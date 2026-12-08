@@ -888,7 +888,7 @@ public class LstTest extends AbstractObjTest {
                 "{2}[a,b,c]>>{<0>,<1>,2}.<<                                                 % {6}<>",
                 "{2}[a,b,{4}c]>>2                                                           % {8}c",
                 // an element reached by >> ascends to its lst, and << takes no depth (a uri's << does)
-                "[1,2,[a=>3],4]>>2.<<                                                       % [1,2,[a=>3],4]",
+                "[1,2,[a=>3],4]>>2.rshift(<..>)                                                       % [1,2,[a=>3],4]",
                 "[1,2,[a=>3],4]>>0.<<                                                       % [1,2,[a=>3],4]",
                 "[1,2,[a=>3],4]>>0.<<5                                                      % noobj",
                 // a ..-led !* reads the lst holding it, by index

@@ -2093,11 +2093,13 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                     InstBuilder.build()
                             .tid(LSHIFT_INST_TID)
                             .dom(A, "any obj")
-                            .rng(B.maybeSome(), "the obj ascended to from the lhs")
-                            .argLst(T(C.maybeSome()), "the depth or path to ascend by (default 1)")
-                            .desc("a shift function \\(f(x) \\mapsto x'\\): ascends out of the lhs obj (sugar'd <<)")
+                            .rng(B.maybeSome(), "the keys selected from a rec, or the obj ascended to")
+                            .argLst(T(C.maybeSome()), "the values to look up on a rec, or the depth or path to ascend by")
+                            .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse or ascends out of other objs (sugar'd <<)")
                             .body((lhs, inst) -> {
                                 final Obj arg = inst.arg(0);
+                                if (lhs.isRec())
+                                    return Rec.Helper.lshiftRec(lhs.asRec(), arg);
                                 if (lhs.isUri()) {
                                     // uri << — pure uri arithmetic, no obj parent link: the uri
                                     // carries its own parent.  a/b/c << => a/b, a/b/c << 2 => a,
@@ -2114,8 +2116,7 @@ public interface Obj extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, I
                                     }
                                     return noobj();
                                 }
-                                // every other obj ascends its parent link, so << never descends: a rec's keys and a
-                                // rel's first are its dom(). A ..-led path ascends, then walks down to a sibling
+                                // Other objs ascend their parent link. A ..-led path can then descend to a sibling.
                                 if (arg.isNoObj())
                                     return lhs.parent();
                                 if (arg.isUri() && arg.uriValue().segments(0, "").equals(".."))

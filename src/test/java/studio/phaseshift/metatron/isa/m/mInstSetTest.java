@@ -1641,8 +1641,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             //  "*a.-<{>>a,>>b/c}.<<.<<                          % *a",
             "*b.>>b>>d>>b/c                                      % 2",
             "*b.>>b>>d>>b>>c                                     % 2",
-            "*b.>>b>>d>>b>>c.<<.<<                               % *a",
-            "*b.>>b>>d>>b>>c.<<.<<.<<.<<                         % *b",
+            "*b.>>b>>d>>b>>c.<<.rshift(<..>)                     % *a",
+            "*b.>>b>>d>>b>>c.<<.rshift(<..>).rshift(<..>).rshift(<..>) % *b",
             "*b.>>b>>d                                           % *a",
             // "*b.>>b>>d.>>.<<.dedup()                          % *a",
             // "*b.>>b>>d.>>.<<.<<.dedup()                       % *b/b",
@@ -1653,9 +1653,9 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*a.>>b>>d>><2/1>                                    % h",
             "*a.>><b/d/2/1>                                      % h",
             // uri << is pure uri arithmetic now — h (a uri leaf) retracts to the empty root.
-            // obj walk-back still works on non-uri leaves (lst/rec << → their container).
+            // lists ascend with <<; a rec can follow its parent link explicitly with >>..
             "*a.>><b/d/2/1>.<<                                   % <>",
-            "*a.>>b>>d>>2.<<.<<.<<                               % *a",
+            "*a.>>b>>d>>2.<<.<<.rshift(<..>)                     % *a",
             "*a.>>b>>d>>2>>{0,1}                                 % {g,h}",
             "*a.>>b>>d>>{1,2}                                    % {f,[g,h]}",
             "*a.>>b>>d.-<[>>1,>>2]                               % [f,[g,h]]",
@@ -1677,10 +1677,24 @@ public class mInstSetTest extends AbstractInstSetTest {
             "true<<4                                                                                                   % noobj",
             "false>>4                                                                                                  % noobj",
             /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-            // poly — >> is the values stream, << is the empty stream (noobj) today;
-            // lst << = indices / rec << = keys is a future enhancement.
-            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]>>                                                                         % {1,2,[d=>3,e=>[f=>4]]}",
-            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]<<                                                                         % noobj",
+            // rec — forward by key and backward by value. The empty selector and # enumerate the range or domain.
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]>>                    % {1,2,[d=>3,e=>[f=>4]]}",
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]>>#                   % {1,2,[d=>3,e=>[f=>4]]}",
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]<<                    % {a,b,c}",
+            "[a=>1,b=>2,c=>[d=>3,e=>[f=>4]]]<<#                   % {a,b,c}",
+            "[a=>1,b=>2]<<1                                       % a",
+            "[a=>1,b=>2]<<3                                       % noobj",
+            "[a=>1,b=>2]<<{1,2}                                   % {a,b}",
+            "[a=>{1,2},b=>2]<<2                                   % {a,b}",
+            "[a=>{1,2},b=>2]<<{1,2}                               % {{2}a,b}",
+            "[a=>{1,2},b=>2]<<#                                   % {a,b}",
+            "[a=>{2}1,b=>1]<<1                                    % {{2}a,b}",
+            "[a=>1,b=>2]<<{1,1}                                   % {2}a",
+            "[1=>a,2=>b]>>{1,1}                                   % {2}a",
+            "[{2}1=>a,1=>b]>>{1,1}                                % a",
+            "[outer=>[a=>1,b=>2]]>>outer.<<                       % {a,b}",
+            "[,]<<                                               % noobj",
+            "[,]>>#                                              % noobj",
             /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
             // uri — pure uri arithmetic: << retracts (the parent); no obj parent links
             "a/b/c <<                                                                                                  % a/b",

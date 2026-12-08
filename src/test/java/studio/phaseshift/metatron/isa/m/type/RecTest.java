@@ -291,8 +291,8 @@ public class RecTest extends AbstractObjTest {
             "[a=>{2}[1,2,3]]>>(a/+)                                                      % {{2}1,{2}2,{2}3}",
             "[a=>{2}[b=>1]]>>a>>b                                                        % {2}1",
             "[y=>[c=>7],a=>{[b=>!*<../../y>],[q=>1]},a/b/d=>2]>>(a/b)                    % [c=>7,d=>2]",
-            // a lst in a bag has no parent of its own (an objs takes none): the read parents it, so << climbs to the holder
-            "[a=>{[[b=>1]],[q=>2]}]>>(a/0).<<.<<                                         % [a=>{[[b=>1]],[q=>2]}]",
+            // a lst in a bag has no parent of its own; the read gives it the link back to the holder
+            "[a=>{[[b=>1]],[q=>2]}]>>(a/0).rshift(<..>).<<                                         % [a=>{[[b=>1]],[q=>2]}]",
             "[x=>[b=>[c=>1]],a=>!*<../x>,a/b/c=>2]>>(a/b)                                % [c=>{1,2}]",
             "[x=>[b=>[c=>1]],a=>!*<../x>,a/b/c=>2]>>(a/b/c)                              % {1,2}",
             // OPEN, the costs of reading the normal form, each as the merge holds it: a reference inside a bulked poly

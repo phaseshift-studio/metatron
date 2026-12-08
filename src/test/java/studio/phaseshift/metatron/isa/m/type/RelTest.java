@@ -304,7 +304,7 @@ public class RelTest extends AbstractObjTest {
             // >> descends: a rel's second, or by key into it
             "(1=>(2=>3))>>                                                 % (2=>3)",
             "(1=>(2=>3))>>1                                                % (2=>3)",
-            // << ascends the parent link, as on every obj. A rel's first is its dom(), not its parent, and a literal
+            // << ascends the parent link, on a rel. A rel's first is its dom(), not its parent, and a literal
             // rel has no parent
             "(a=>b)<<                                                      % noobj",
             "(1=>(2=>3))<<                                                 % noobj",
@@ -316,7 +316,7 @@ public class RelTest extends AbstractObjTest {
             "[1,(2=>3)]>>1.<<                                              % [1,(2=>3)]",
             "[k=>(2=>3),j=>7]>>k.<<                                        % [k=>(2=>3),j=>7]",
             "(1=>2)>>1.<<                                                  % (1=>2)",
-            "(1=>[k=>(2=>3)])>>1>>k.<<.<<                                  % (1=>[k=>(2=>3)])",
+            "(1=>[k=>(2=>3)])>>1>>k.<<.rshift(<..>)                                  % (1=>[k=>(2=>3)])",
             "{2}(1=>(2=>3))>>1.<<                                          % {2}(1=>(2=>3))",
             // a ..-led path ascends, then walks down to a sibling. << takes no other arg
             "[(1=>2),7]>>0.lshift(<../1>)                                  % 7",

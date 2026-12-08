@@ -462,13 +462,11 @@ menu entry X of the [distributed computing reference](distributed-computing-mtro
 
 ## 11. right-shift / left-shift (`>>`, `<<`)
 
-`>>` descends into an obj and `<<` ascends out of it. On a poly, `>>` selects children: by index on a `lst`, by key on
-a `rec`, the second of a `rel`. An obj reached by `>>` keeps a link to the poly it came from, and `<<` follows that link
-back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent. On an anchored
-read (`@`) each step by key or index is anchored at its own address, so `@x>>a` is `@x/a` and a mutation through the
-step writes back (see uri dereferencing). A step that names no one address answers a value: a pattern's matches, a
-branch (`<{a,b}>`), a trailing `/` (the relation), `..`, a key with a query, a rel's step, and a step into a graph's
-vertex or edge, which is its own place.
+On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. On a
+`rec`, `<<` selects by value through the converse. Other objs reached through a poly can use `<<` to follow their
+parent link. On an anchored read (`@`), each step by key or index carries its own address, so `@x>>a` is `@x/a`
+and a mutation through the step writes back. Pattern matches, branches (`<{a,b}>`), relation reads with a
+trailing `/`, `..`, keys with queries, rel steps, and steps into graph elements answer values.
 
 ### lsts
 
@@ -476,17 +474,22 @@ vertex or edge, which is its own place.
 [1,2,[a=>3],4]>>2                  [-- [a=>3]            (by index) --]
 [1,2,[a=>3],4]>>(-2)               [-- [a=>3]            (negative indices) --]
 [1,2,[a=>3],4]>>+                  [-- {1,2,[a=>3],4}    (selectors are uris) --]
-[1,2,[a=>3],4]>>2.<<               [-- [1,2,[a=>3],4]    (back to the lst) --]
+[1,2,[a=>3],4]>>2.rshift(<..>)      [-- [1,2,[a=>3],4]    (back to the lst) --]
 ```
 
 ### recs
 
+Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, as `dom()` does.
+A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
+two selected values contributes twice.
+
 ```mtron_pre
-[a=>1,b=>2,c=>[d=>3]].dom()        [-- {a,b,c}           (extract keys) --]
-[a=>1,b=>2,c=>[d=>3]].rng()        [-- {1,2,[d=>3]}      (extract values) --]
-[a=>1,b=>2,c=>[d=>[e=>3]]]>>c      [-- [d=>[e=>3]]       (access by key) --]
-[a=>1,b=>2,c=>[d=>[e=>3]]]>>c/d/e  [-- 3                 (walk nested structure) --]
-[a=>1,b=>2,c=>[d=>[e=>3]]]>>c>>d.<<.<<  [-- [a=>1,b=>2,c=>[d=>[e=>3]]]  (ascend twice) --]
+[a=>1,b=>2,c=>[d=>3]]>>{a,c}      [-- {1,[d=>3]} --]
+[a=>1,b=>2,c=>[d=>3]]>>#          [-- {1,2,[d=>3]} --]
+[a=>1,b=>2,c=>[d=>[e=>3]]]>>c/d/e [-- 3 --]
+[a=>{1,2},b=>2]<<2                [-- {a,b} --]
+[a=>{1,2},b=>2]<<{1,2}            [-- {{2}a,b} --]
+[a=>{1,2},b=>2]<<#                [-- {a,b} --]
 ```
 
 ### rels

@@ -692,9 +692,26 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * {@code @x>>a} is {@code @x/a}
          */
         public static Obj rshiftRec(final Rec lhs, final Obj arg) {
-            return arg.isNoObj()
-                    ? objs(lhs.elements().map(entry -> Space.Helper.anchor(entry.second(), lhs, entry.first())))
-                    : objs(arg.stream().map(k -> Space.Helper.anchor(lhs.at(k), lhs, k)));
+            if (arg.isNoObj() || (arg.isUri() && arg.c().isOne() && HASH_FURI.equals(arg.uriValue())))
+                return objs(lhs.elements().map(entry -> Space.Helper.anchor(entry.second(), lhs, entry.first())));
+            return objs(arg.stream().map(key -> {
+                // Uri lookup handles selector points itself. A bulked scalar repeats an ordinary lookup
+                // when its exact spelling names no stored key.
+                final cInt point = key.tid().p();
+                if (!key.isUri() && !point.isOne() && !lhs.jvm().containsKey(key))
+                    return lhs.at(key.p(cInt.ONE())).c(c -> c.mult(point));
+                return Space.Helper.anchor(lhs.at(key), lhs, key);
+            }));
+        }
+
+        /**
+         * An explicit value selects through the converse. With no selector or with #, enumerate the domain,
+         * so a key appears once even when it reaches several values.
+         */
+        public static Obj lshiftRec(final Rec lhs, final Obj arg) {
+            return arg.isNoObj() || (arg.isUri() && arg.c().isOne() && HASH_FURI.equals(arg.uriValue()))
+                    ? objs(lhs.keys())
+                    : rshiftRec(conv(lhs), arg);
         }
 
         /**
