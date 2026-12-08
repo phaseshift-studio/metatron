@@ -1315,19 +1315,21 @@ returns an arrow whose key can be used in another uri. A poly supplies the other
 `[mesa_ridge=>[temp=>18]]`, the keys are objects in a record. Reading the record at `mesa_ridge/temp` follows
 those same keys as successive segments of an address.
 
-There is a corresponding passage from data to code. Two lists of steps can be different as lists and give
-the same answer when run.
+There is a corresponding passage from data to code. Start with the temperature at Taos. Add the
+temperatures at Mesa Ridge and Santa Fe in separate steps, then try adding their subtotal in one step.
 
 ```mtron
-mtron> [1,plus(2),plus(3)]>|
-==>6
-mtron> [1,plus(5)]>|
-==>6
+mtron> [*/data/weather/taos/temp,
+        plus(*/data/weather/mesa_ridge/temp),
+        plus(*/data/weather/santa_fe/temp)]>|
+==>59
+mtron> [*/data/weather/taos/temp,
+        plus(*</data/weather/{mesa_ridge,santa_fe}/temp>.sum())]>|
+==>59
 ```
-Both answer $6$. The first list still has a third position that the second lacks. The ordered fold takes
-concatenation of lists to serial composition of steps (Claim 22). That is what the homomorphism preserves.
-Inspecting a position and executing the composition are two observations of the same material. The first
-distinguishes these lists, while the second gives the same integer.
+Both answer $59$. The first list has a third position for the Santa Fe addition. The second ends at the
+subtotal addition. The ordered fold takes concatenation of lists to serial composition of steps (Claim 22).
+A read of a position distinguishes the two lists even though executing them gives the same integer.
 
 The name and temperature reads can travel to their owners. A sum of temperatures can travel there too, provided
 the partial sums are added once. A named read needs the station key to assemble its answer. An overwrite needs
