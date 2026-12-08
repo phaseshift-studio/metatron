@@ -27,10 +27,23 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.XML_TID;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.parser.Parser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractSerializerTest;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -53,6 +66,86 @@ public class ObjXMLSerializerTest extends AbstractSerializerTest<Document> {
     // ===================================================================
     //  Parse tests
     // ===================================================================
+
+    static Stream<Arguments> markupExamples() throws IOException {
+        return Stream.of(
+                Arguments.of("html", Files.readString(Path.of("src/test/resources/web/index.html")), false),
+                Arguments.of("xml", Files.readString(Path.of("src/test/resources/logback-testing.xml")), false),
+                Arguments.of("html", "<html><head></head><body><p>one</p></body></html>", true),
+                Arguments.of(
+                        "html",
+                        "<!DOCTYPE html><!--before--><HTML><head><meta charset=utf-8><title>A</title></head><body><p>left <b>x</b> right &amp; end</p></body></HTML><!--after-->",
+                        false),
+                Arguments.of(
+                        "html",
+                        "<html lang=en><head><title class=x> one  two </title><title>second</title></head><body>  <script>if (a < b) f()</script><!--body--><pre> a  b </pre></body></html>",
+                        false),
+                Arguments.of("html", "<html><body><ul><li>one<li>two</ul>", false),
+                Arguments.of("xml", "<Root><Item>one</Item></Root>", true),
+                Arguments.of(
+                        "xml",
+                        "<?xml version=\"1.0\"?><!--before--><Root tag='x'>left <Item ID='1'/> right<![CDATA[a < b]]><!--inner--></Root><?done ok?>",
+                        false),
+                Arguments.of("xml", "<Root>  <X/>   <X/>  </Root>", false),
+                Arguments.of("xml", "<html><Mixed ID='7'/></html>", false),
+                Arguments.of(
+                        "html",
+                        "<html><body><pre>\n\nvalue</pre><textarea>\n\nvalue</textarea>before&#x20;<b>x</b>&#x20;after</body></html>",
+                        false),
+                Arguments.of(
+                        "html",
+                        "<html><body><svg viewBox='0 0 1 1'><linearGradient id='g'/></svg><a href='?a=1&amp;b=2'>link</a></body></html>",
+                        false),
+                Arguments.of(
+                        "xml",
+                        "<p:Feed xmlns:p='urn:feed' xml:lang='en'><p:Entry attr='v' order='o' prolog='p' epilog='e'/>a&#x20;b</p:Feed>",
+                        false));
+    }
+
+    // Node equality in jsoup is identity. Compare the parsed tree, including every text node and
+    // document-level node, while treating attribute order as insignificant.
+    private static Object tree(final Node node) {
+        if (!(node instanceof Element element)) return List.of(node.nodeName(), node.outerHtml());
+        final Map<String, String> attributes = new TreeMap<>();
+        element.attributes().forEach(attr -> attributes.put(attr.getKey(), attr.getValue()));
+        return List.of(
+                element.tagName(),
+                element.tag().namespace(),
+                attributes,
+                element.childNodes().stream().map(ObjXMLSerializerTest::tree).toList());
+    }
+
+    private static Object documentTree(final String markup, final String type) {
+        final Document doc = Jsoup.parse(markup, "", type.equals("html") ? Parser.htmlParser() : Parser.xmlParser());
+        doc.outputSettings().prettyPrint(false);
+        return tree(doc);
+    }
+
+    @ParameterizedTest
+    @MethodSource("markupExamples")
+    void documentRoundTrip(final String type, final String source, final boolean canonical) {
+        final String start = str(source).toString() + ".as(" + type + "::T)";
+        final Str original = eval(start);
+        final Str rebuilt = eval(start + ".as(rec::T).as(" + type + "::T)");
+        assertEquals(source, original.strValue());
+        assertEquals(original.tid(), rebuilt.tid());
+        assertEquals(documentTree(source, type), documentTree(rebuilt.strValue(), type));
+        final ObjXMLSerializer serializer =
+                type.equals("html") ? ObjHTMLSerializer.single() : ObjXMLSerializer.single();
+        final Document input = Jsoup.parse(source, "", type.equals("html") ? Parser.htmlParser() : Parser.xmlParser());
+        input.outputSettings().prettyPrint(false);
+        assertEquals(tree(input), tree(serializer.write(serializer.read(input))));
+        if (canonical) assertEquals(source, rebuilt.strValue());
+    }
+
+    @ParameterizedTest
+    @MethodSource("markupExamples")
+    void recordRoundTrip(final String type, final String source, final boolean canonical) {
+        final String first = str(source).toString() + ".as(" + type + "::T).as(rec::T)";
+        final Rec original = eval(first);
+        final Rec rebuilt = eval(first + ".as(" + type + "::T).as(rec::T)");
+        assertEquals(original, rebuilt);
+    }
 
     @Test
     public void testParseProducesRec() {

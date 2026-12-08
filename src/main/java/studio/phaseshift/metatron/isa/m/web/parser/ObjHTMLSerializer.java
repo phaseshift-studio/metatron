@@ -23,6 +23,7 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_HTML_SERIALIZE
 
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.parser.Parser;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
@@ -41,6 +42,17 @@ public class ObjHTMLSerializer extends ObjXMLSerializer {
 
     public static ObjHTMLSerializer single() {
         return INSTANCE;
+    }
+
+    @Override
+    protected Parser parser() {
+        return Parser.htmlParser();
+    }
+
+    @Override
+    protected Document parseDocument(final String markup) {
+        super.parseDocument(markup); // Validate the explicit root before HTML normalization.
+        return parser().parseInput(markup, "");
     }
 
     @Override

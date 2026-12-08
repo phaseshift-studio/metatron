@@ -32,9 +32,13 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.CDataNode;
+import org.jsoup.nodes.Comment;
 import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
 import org.jsoup.parser.Parser;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -64,271 +68,150 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         super(serializerId, serializerId);
     }
 
-    private Rec readElement(final Element element) {
-        final String tagName = element.nodeName();
-        Rec record = rec().at(uri(TAG), uri(tagName));
+    // Ordinary children stay in out. When text or other DOM nodes are interleaved, order
+    // records their positions, referring to out children in sequence and named HTML children by key.
+    private Rec readElement(final Element element, final String role) {
+        Rec record = role.isEmpty() ? rec().at(uri(TAG), uri(element.tagName())) : rec();
         Rec reserved = rec();
         for (final org.jsoup.nodes.Attribute attribute : element.attributes()) {
             final String key = attribute.getKey();
-            if (key.equals(TAG) || key.equals(OUT) || key.equals(TEXT) || key.equals(DATA) || key.equals("attr")) {
-                reserved = reserved.at(uri(key), str(attribute.getValue()));
-                continue;
+            if (isField(key, role) || !key.matches("[A-Za-z_][A-Za-z0-9_-]*")) {
+                // Qualified names such as xmlns:p are literal XML names, not mtron addresses.
+                reserved = reserved.at(str(key), str(attribute.getValue()));
+            } else {
+                Obj value = str(attribute.getValue());
+                if (key.equalsIgnoreCase(SRC) || key.equalsIgnoreCase(HREF)) {
+                    final Obj link = uri(attribute.getValue());
+                    if (link.uriValue().toString().equals(attribute.getValue())) value = link;
+                }
+                record = record.at(uri(key), value);
             }
-            record = record.at(
-                    uri(key),
-                    key.equalsIgnoreCase(SRC) || key.equalsIgnoreCase(HREF)
-                            ? uri(attribute.getValue())
-                            : str(attribute.getValue()));
         }
-
         if (reserved.count() > 0) record = record.at(uri("attr"), reserved);
 
-        // Process children
         final List<Obj> children = new ArrayList<>();
-        element.children().forEach(e -> children.add(readElement(e)));
-
-        if (!children.isEmpty()) {
-            record = record.at(uri(OUT), lst(children));
+        final List<Obj> order = new ArrayList<>();
+        for (final Node node : element.childNodes()) {
+            if (node instanceof Element child) {
+                final String name = child.tagName();
+                final boolean named = (role.equals(HTML) && (name.equals(HEAD) || name.equals(BODY)))
+                        || (role.equals(HEAD) && name.equals(TITLE));
+                if (named && record.at(uri(name)).isNoObj()) {
+                    final boolean plainTitle = name.equals(TITLE)
+                            && child.attributesSize() == 0
+                            && (child.childNodeSize() == 0
+                                    || child.childNodeSize() == 1 && child.childNode(0) instanceof TextNode);
+                    record = record.at(uri(name), plainTitle ? str(child.wholeText()) : readElement(child, name));
+                    order.add(uri(name));
+                } else {
+                    children.add(readElement(child, ""));
+                    order.add(uri(OUT));
+                }
+            } else if (element.childNodeSize() == 1 && node instanceof DataNode data) {
+                record = record.at(uri(DATA), str(data.getWholeData()));
+            } else if (element.childNodeSize() == 1 && node instanceof TextNode text && !(node instanceof CDataNode)) {
+                record = record.at(uri(TEXT), str(text.getWholeText()));
+            } else {
+                order.add(readNode(node));
+            }
         }
-
-        if (!element.ownText().isBlank()) record = record.at(uri(TEXT), str(element.ownText()));
-        if (!element.data().isBlank()) record = record.at(uri(DATA), str(element.data()));
-
+        if (!children.isEmpty()) record = record.at(uri(OUT), lst(children));
+        if (!order.isEmpty() && !order.equals(defaultOrder(record, children.size(), role)))
+            record = record.at(uri(ORDER), lst(order));
         return record;
     }
 
-    private Rec readHtmlElement(final Element htmlElement) {
-        Rec rec = rec();
-
-        // Find head and body children
-        Element headElement = null;
-        Element bodyElement = null;
-
-        for (Element child : htmlElement.children()) {
-            if (child.nodeName().equals(HEAD)) {
-                headElement = child;
-            } else if (child.nodeName().equals(BODY)) {
-                bodyElement = child;
-            }
-        }
-
-        // Add head and body as direct keys
-        if (headElement != null) {
-            rec = rec.at(uri(HEAD), readHeadElement(headElement));
-        }
-        if (bodyElement != null) {
-            rec = rec.at(uri(BODY), readBodyElement(bodyElement));
-        }
-
-        // Store attributes
-        for (org.jsoup.nodes.Attribute a : htmlElement.attributes()) {
-            rec = rec.at(uri(a.getKey()), str(a.getValue()));
-        }
-
-        return rec;
+    private static boolean isField(final String key, final String role) {
+        return switch (key) {
+            case TAG, TEXT, OUT, DATA, ORDER, "attr", "prolog", "epilog" -> true;
+            case HEAD, BODY -> role.equals(HTML);
+            case TITLE -> role.equals(HEAD);
+            default -> false;
+        };
     }
 
-    private Rec readHeadElement(final Element headElement) {
-        Rec rec = rec();
-        final List<Obj> children = new ArrayList<>();
-
-        for (Element child : headElement.children()) {
-            if (child.nodeName().equals(TITLE)) {
-                rec = rec.at(uri(TITLE), str(child.text()));
-            } else {
-                // All other head children (meta, link, style, script, etc.)
-                children.add(readElement(child));
-            }
-        }
-
-        // Add other children as list
-        if (!children.isEmpty()) {
-            rec = rec.at(uri(OUT), lst(children));
-        }
-
-        // Store attributes
-        for (org.jsoup.nodes.Attribute a : headElement.attributes()) {
-            rec = rec.at(uri(a.getKey()), str(a.getValue()));
-        }
-
-        return rec;
+    private static List<Obj> defaultOrder(final Rec record, final int children, final String role) {
+        final List<Obj> order = new ArrayList<>();
+        for (final String name :
+                role.equals(HTML) ? List.of(HEAD, BODY) : role.equals(HEAD) ? List.of(TITLE) : List.<String>of())
+            if (!record.at(uri(name)).isNoObj()) order.add(uri(name));
+        for (int i = 0; i < children; i++) order.add(uri(OUT));
+        return order;
     }
 
-    private Rec readBodyElement(final Element bodyElement) {
-        Rec rec = rec();
-        final List<Obj> outgoing = new ArrayList<>();
-
-        // Process all body children
-        bodyElement.children().forEach(e -> outgoing.add(readElement(e)));
-
-        if (!outgoing.isEmpty()) {
-            rec = rec.at(uri(OUT), lst(outgoing));
-        }
-
-        // Store attributes
-        for (org.jsoup.nodes.Attribute a : bodyElement.attributes()) {
-            rec = rec.at(uri(a.getKey()), str(a.getValue()));
-        }
-
-        if (!bodyElement.ownText().isBlank()) rec = rec.at(uri(TEXT), str(bodyElement.ownText()));
-
-        return rec;
+    private Obj readNode(final Node node) {
+        if (node instanceof Comment comment) return rec().at(uri("comment"), str(comment.getData()));
+        if (node instanceof CDataNode cdata) return rec().at(uri("cdata"), str(cdata.getWholeText()));
+        if (node instanceof TextNode text) return str(text.getWholeText());
+        if (node instanceof DataNode data) return rec().at(uri(DATA), str(data.getWholeData()));
+        // Declarations and doctypes carry their own markup delimiters.
+        return rec().at(uri("markup"), str(node.outerHtml()));
     }
 
-    private Element writeElement(final Rec rec, final Element element) {
-        rec.at(uri(DATA)).ifPresent(data -> {
-            final DataNode dataNode = new DataNode(data.strValue());
-            element.appendChild(dataNode);
+    private void appendNode(final Element parent, final Obj value) {
+        if (value.isStr()) {
+            parent.appendChild(new TextNode(value.strValue()));
+        } else {
+            final Rec node = value.asRec();
+            if (node.at(uri("comment")).isStr())
+                parent.appendChild(new Comment(node.at(uri("comment")).strValue()));
+            else if (node.at(uri("cdata")).isStr())
+                parent.appendChild(new CDataNode(node.at(uri("cdata")).strValue()));
+            else if (node.at(uri(DATA)).isStr())
+                parent.appendChild(new DataNode(node.at(uri(DATA)).strValue()));
+            else Parser.parseXmlFragment(node.at(uri("markup")).strValue(), "").forEach(parent::appendChild);
+        }
+    }
+
+    private void writeElement(final Rec record, final Element element, final String role) {
+        record.at(uri("attr"))
+                .ifPresent(attrs -> attrs.asRec()
+                        .elements()
+                        .forEach(attr -> element.attr(
+                                attr.first().isStr()
+                                        ? attr.first().strValue()
+                                        : attr.first().uriValue().toString(),
+                                attr.second().strValue())));
+        record.elements().forEach(entry -> {
+            final String key = entry.first().uriValue().toString();
+            final Obj value = entry.second();
+            if (!isField(key, role) && !value.isRec() && !value.isLst())
+                element.attr(
+                        key,
+                        value.isStr()
+                                ? value.strValue()
+                                : value.isUri() ? value.uriValue().toString() : value.toString());
         });
-        rec.at(uri(TEXT)).ifPresent(text -> element.text(text.strValue()));
 
-        // Process children list
-        final Obj outgoing = rec.at(uri(OUT));
-        if (!outgoing.isNoObj() && outgoing.isLst()) {
-            outgoing.asLst().elements().forEach(out -> {
-                if (out.isRec()) {
-                    final Rec outRec = out.asRec();
-                    final String tagName =
-                            outRec.at(uri(TAG)).orElse(uri(DIV)).uriValue().toString();
-                    final Element newElement = new Element(tagName);
-                    element.appendChild(writeElement(outRec, newElement));
-                }
-            });
+        record.at(uri(DATA)).ifPresent(data -> element.appendChild(new DataNode(data.strValue())));
+        record.at(uri(TEXT)).ifPresent(text -> element.appendChild(new TextNode(text.strValue())));
+        final Obj out = record.at(uri(OUT));
+        final List<Obj> children = out.isLst() ? out.asLst().elements().toList() : List.of();
+        final Obj layout = record.at(uri(ORDER));
+        final List<Obj> order =
+                layout.isLst() ? layout.asLst().elements().toList() : defaultOrder(record, children.size(), role);
+        final var remaining = children.iterator();
+        for (final Obj item : order) {
+            if (!item.isUri()) {
+                appendNode(element, item);
+            } else if (item.equals(uri(OUT))) {
+                if (remaining.hasNext()) appendElement(element, remaining.next().asRec(), role);
+            } else {
+                final String name = item.uriValue().toString();
+                final Obj child = record.at(item);
+                if (child.isRec()) writeElement(child.asRec(), element.appendElement(name), name);
+                else if (child.isStr()) element.appendElement(name).appendChild(new TextNode(child.strValue()));
+            }
         }
-
-        final Obj reserved = rec.at(uri("attr"));
-        if (reserved.isRec())
-            reserved.asRec()
-                    .elements()
-                    .forEach(attr -> element.attr(
-                            attr.first().uriValue().toString(), attr.second().strValue()));
-
-        // Process attributes (skip special keys: text, data, tag, children)
-        rec.elements()
-                .filter(e -> !e.first().uriValue().toString().equals(TEXT)
-                        && !e.first().uriValue().toString().equals(DATA)
-                        && !e.first().uriValue().toString().equals(TAG)
-                        && !e.first().uriValue().toString().equals(OUT))
-                .forEach(e -> {
-                    if (!e.second().isRec() && !e.second().isLst()) {
-                        final String attrValue = e.second().isStr()
-                                ? e.second().strValue()
-                                : (e.second().isUri()
-                                        ? e.second().uriValue().toString()
-                                        : e.second().toString());
-                        element.attr(e.first().uriValue().toString(), attrValue);
-                    }
-                });
-        return element;
+        remaining.forEachRemaining(child -> appendElement(element, child.asRec(), role));
     }
 
-    private Element writeHtmlElement(final Rec htmlRec, final Element htmlElement) {
-        // Write head if present
-        final Obj headObj = htmlRec.at(uri(HEAD));
-        if (!headObj.isNoObj() && headObj.isRec()) {
-            final Element headElement = htmlElement.appendElement(HEAD);
-            writeHeadElement(headObj.asRec(), headElement);
-        }
-
-        // Write body if present
-        final Obj bodyObj = htmlRec.at(uri(BODY));
-        if (!bodyObj.isNoObj() && bodyObj.isRec()) {
-            final Element bodyElement = htmlElement.appendElement(BODY);
-            writeBodyElement(bodyObj.asRec(), bodyElement);
-        }
-
-        // Process attributes (skip head, body)
-        htmlRec.elements()
-                .filter(e -> !e.first().uriValue().toString().equals(HEAD)
-                        && !e.first().uriValue().toString().equals(BODY))
-                .forEach(e -> {
-                    if (!e.second().isRec() && !e.second().isLst()) {
-                        final String attrValue = e.second().isStr()
-                                ? e.second().strValue()
-                                : (e.second().isUri()
-                                        ? e.second().uriValue().toString()
-                                        : e.second().toString());
-                        htmlElement.attr(e.first().uriValue().toString(), attrValue);
-                    }
-                });
-
-        return htmlElement;
-    }
-
-    private Element writeHeadElement(final Rec headRec, final Element headElement) {
-        // Write title if present
-        final Obj titleObj = headRec.at(uri(TITLE));
-        if (!titleObj.isNoObj()) {
-            final Element titleElement = headElement.appendElement(TITLE);
-            titleElement.text(titleObj.strValue());
-        }
-
-        // Write other children (meta, link, style, script, etc.)
-        final Obj childrenObj = headRec.at(uri(OUT));
-        if (!childrenObj.isNoObj() && childrenObj.isLst()) {
-            childrenObj.asLst().elements().forEach(child -> {
-                if (child.isRec()) {
-                    final Rec childRec = child.asRec();
-                    final String tagName =
-                            childRec.at(uri(TAG)).orElse(uri("meta")).uriValue().toString();
-                    final Element newElement = new Element(tagName);
-                    headElement.appendChild(writeElement(childRec, newElement));
-                }
-            });
-        }
-
-        // Process attributes (skip title, children)
-        headRec.elements()
-                .filter(e -> !e.first().uriValue().toString().equals(TITLE)
-                        && !e.first().uriValue().toString().equals(OUT))
-                .forEach(e -> {
-                    if (!e.second().isRec() && !e.second().isLst()) {
-                        final String attrValue = e.second().isStr()
-                                ? e.second().strValue()
-                                : (e.second().isUri()
-                                        ? e.second().uriValue().toString()
-                                        : e.second().toString());
-                        headElement.attr(e.first().uriValue().toString(), attrValue);
-                    }
-                });
-
-        return headElement;
-    }
-
-    private Element writeBodyElement(final Rec bodyRec, final Element bodyElement) {
-        // Write text if present
-        bodyRec.at(uri(TEXT)).ifPresent(text -> bodyElement.text(text.strValue()));
-
-        // Write children
-        final Obj childrenObj = bodyRec.at(uri(OUT));
-        if (!childrenObj.isNoObj() && childrenObj.isLst()) {
-            childrenObj.asLst().elements().forEach(child -> {
-                if (child.isRec()) {
-                    final Rec childRec = child.asRec();
-                    final String tagName =
-                            childRec.at(uri(TAG)).orElse(uri(DIV)).uriValue().toString();
-                    final Element newElement = new Element(tagName);
-                    bodyElement.appendChild(writeElement(childRec, newElement));
-                }
-            });
-        }
-
-        // Process attributes (skip text, children)
-        bodyRec.elements()
-                .filter(e -> !e.first().uriValue().toString().equals(TEXT)
-                        && !e.first().uriValue().toString().equals(OUT))
-                .forEach(e -> {
-                    if (!e.second().isRec() && !e.second().isLst()) {
-                        final String attrValue = e.second().isStr()
-                                ? e.second().strValue()
-                                : (e.second().isUri()
-                                        ? e.second().uriValue().toString()
-                                        : e.second().toString());
-                        bodyElement.attr(e.first().uriValue().toString(), attrValue);
-                    }
-                });
-
-        return bodyElement;
+    private void appendElement(final Element parent, final Rec child, final String role) {
+        final String name = child.at(uri(TAG))
+                .orElse(uri(role.equals(HEAD) ? "meta" : DIV))
+                .uriValue()
+                .toString();
+        writeElement(child, parent.appendElement(name), "");
     }
 
     protected Element root(final Document document) {
@@ -336,16 +219,32 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         return document.child(0);
     }
 
-    protected final Document parseDocument(final String markup) {
-        // The XML tree builder exposes the supplied root. The HTML tree builder synthesizes one for fragments.
+    protected Parser parser() {
+        return Parser.xmlParser();
+    }
+
+    protected Document parseDocument(final String markup) {
         final Document document = Jsoup.parse(markup, "", Parser.xmlParser());
-        return root(document).normalName().equals(HTML) ? Jsoup.parse(markup) : document;
+        root(document);
+        return document;
     }
 
     @Override
     public Rec read(final Document document) {
         final Element element = root(document);
-        return element.normalName().equals(HTML) ? rec().at(uri(HTML), readHtmlElement(element)) : readElement(element);
+        final boolean html = element.tagName().equals(HTML)
+                && document.parser().defaultNamespace().equals(Parser.NamespaceHtml);
+        Rec record = html ? rec().at(uri(HTML), readElement(element, HTML)) : readElement(element, "");
+        final List<Obj> prolog = document.childNodes().subList(0, element.siblingIndex()).stream()
+                .map(this::readNode)
+                .toList();
+        final List<Obj> epilog =
+                document.childNodes().subList(element.siblingIndex() + 1, document.childNodeSize()).stream()
+                        .map(this::readNode)
+                        .toList();
+        if (!prolog.isEmpty()) record = record.at(uri("prolog"), lst(prolog));
+        if (!epilog.isEmpty()) record = record.at(uri("epilog"), lst(epilog));
+        return record;
     }
 
     @Override
@@ -358,28 +257,33 @@ public class ObjXMLSerializer extends AbstractObjSerializer<Document> {
         if (obj.isStr()) return parseDocument(obj.strValue());
         if (!obj.isRec()) throw MTronException.of("expected a markup string or element rec");
 
-        final Document document = new Document("");
+        final Document document = parser().parseInput("", "");
+        document.empty();
+        document.outputSettings().prettyPrint(false);
         final Rec record = obj.asRec();
         final Obj html = record.at(uri(HTML));
         final Obj tag = record.at(uri(TAG));
-        if (html.isRec()
-                && !html.asRec().at(uri("attr")).isRec()
-                && !html.asRec().at(uri("node")).isLst()) {
-            writeHtmlElement(html.asRec(), document.appendElement(HTML));
+        record.at(uri("prolog"))
+                .ifPresent(nodes -> nodes.asLst().elements().forEach(node -> appendNode(document, node)));
+        if (tag.isUri()) {
+            writeElement(record, document.appendElement(tag.uriValue().toString()), "");
+        } else if (html.isRec()
+                && !html.asRec().at(uri("node")).isLst()
+                && (!html.asRec().at(uri("attr")).isRec()
+                        || html.asRec().at(uri(HEAD)).isRec()
+                        || html.asRec().at(uri(BODY)).isRec())) {
+            writeElement(html.asRec(), document.appendElement(HTML), HTML);
         } else {
-            document.parser(Parser.xmlParser());
-            document.outputSettings().syntax(Document.OutputSettings.Syntax.xml);
-            if (tag.isUri()) {
-                writeElement(record, document.appendElement(tag.uriValue().toString()));
-            } else {
-                // XML records persisted by the DOM serializer use [root => [attr => ..., node => ..., text => ...]].
-                if (record.count() != 1) throw MTronException.of("expected a tagged element or a single root entry");
-                final Rel entry = record.elements().findFirst().orElseThrow();
-                writeLegacyElement(entry, document);
-            }
+            if (record.count() != 1) throw MTronException.of("expected a tagged element or a single root entry");
+            writeLegacyElement(record.elements().findFirst().orElseThrow(), document);
         }
+        record.at(uri("epilog"))
+                .ifPresent(nodes -> nodes.asLst().elements().forEach(node -> appendNode(document, node)));
         root(document);
-        return document;
+        // Resolve element namespaces in their complete context, including inherited xmlns bindings and SVG.
+        final Document result = parser().parseInput(document.outerHtml(), "");
+        result.outputSettings().prettyPrint(false);
+        return result;
     }
 
     private void writeLegacyElement(final Rel entry, final Element parent) {
