@@ -193,12 +193,15 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
 
     /**
      * A VECTOR COLLECTION'S TYPE IS ITS OWN, the one shape its instset holds (an id, a document, an embedding), read at
-     * the collection's level; a wildcard collection answers the type of every collection.
+     * the collection's level; a wildcard collection answers the type of every collection. Only a collection the store
+     * holds has one: the instset keeps the type of a collection dropped past the space (through its client, say), and
+     * that type answers for nothing.
      */
     @Override
     public Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
         final boolean wildcard = ALL.name().equals(collectionName) || fURI.Singleton.WILD_ONE.name().equals(collectionName);
-        return (wildcard ? this.collections() : Stream.of(collectionName))
+        return this.collections()
+                .filter(collection -> wildcard || collection.equals(collectionName))
                 .map(collection -> this.schemaInstset.read(this.schemaInstset.vid().extend(collection)))
                 .filter(Obj::isType)
                 .map(type -> IdObj.of(type.vid(), type))
@@ -211,11 +214,14 @@ public class vecSpace extends AbstractSpace<VectorDBClient> implements SchemaSpa
     }
 
     /**
-     * A vector collection's records have the one shape its type states: an id, a document, an embedding.
+     * A vector collection's records have the one shape its type states: an id, a document, an embedding. A collection
+     * the store does not hold has none, whatever type its instset keeps.
      */
     @Override
     public Rec fields(final String collection) {
-        final Obj type = this.schemaInstset.readDeclared(this.schemaInstset.vid().extend(collection));
+        final Obj type = this.collections().anyMatch(collection::equals)
+                ? this.schemaInstset.readDeclared(this.schemaInstset.vid().extend(collection))
+                : noobj();
         return type.isType() ? type.<Type>as().isPredicateObj().asRec() : rec0();
     }
 

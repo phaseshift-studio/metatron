@@ -156,6 +156,22 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest {
         super.testDataPathSegmentTypes(code, segmentType, answer);
     }
 
+    /**
+     * a collection's type is read while the store holds the collection. One dropped past the space (here through the
+     * client, as clearDatabase drops them) answers no type, by name or by wildcard, and no fields, though the space's
+     * instset keeps the type the write that created the collection registered
+     */
+    @Test
+    public void testACollectionDroppedPastTheSpaceHasNoType() throws Exception {
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<vctr:pile/volta> -> \"cell\"", "\"cell\"");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:pile>.count()", "1");
+        AbstractMetatronTest.checkEquality(LOG, rec0(), ((vecSpace) this.space).fields("pile"), false);
+        staticClient.deleteCollection("pile");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:pile>", "noobj");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*<vctr:+>", "noobj");
+        AbstractMetatronTest.checkEquality(LOG, rec0(), ((vecSpace) this.space).fields("pile"), true);
+    }
+
     // =========================================================================
     //  Core vecSpace tests — mInstSetTest style
     // =========================================================================
