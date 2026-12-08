@@ -154,8 +154,8 @@ $$
 A *wildcard* reads every child, $D(p \ast q) = \sum_{\sigma \in \Sigma} D(p\,\sigma\,q)$.
 
 The read is a lookup, the subtree is a change of directory to $p$, and the part is everything below $p$ with its
-address kept. A wildcard reads a whole level: on a matrix stored row by row, `*m/0/+` is the first row and `*m/+/0` the
-first column.
+address kept. A wildcard reads a whole level. In the weather table, `*/data/weather/santa_fe/+` reads Santa Fe’s
+fields and `*/data/weather/+/temp` reads the temperature column.
 
 A factored address writes the shared prefix once. Reading its branches gathers the subtrees reached by their paths:
 
@@ -192,29 +192,73 @@ path contributed a value even when two leaves agree.
 Let $s$ be the path to Santa Fe, $E$ the arrow `temp=>18`, and $F$ the arrow `wind_kph=>8.0`. Trace just
 those two fields. Their part of the drawing reads $s \cdot E + s \cdot F$. Each product is a complete walk.
 
-The weather examples share one cluster. `harvest()` starts the peers with the weather boot fixture.
-The coordinator hashes the station key to choose a peer. Each peer serves its own share.
+## Setting up the weather cluster
+
+Run these setup blocks in order in a fresh metatron session on the coordinator.
+`harvest()` starts and dials one WebSocket peer per number.
 
 ```mtron_pre
-[HIDDEN] fsspace::[pattern=>weatherfs:#,route=>[weatherfs:=><.>]]@~::mem/space/weatherfs
-[HIDDEN] *<weatherfs:boot/peer.boot.mtron>
-[HIDDEN] *<weatherfs:src/test/resources/boot/space/weather/peer.boot.mtron>
-{0,1}.harvest(<src/test/resources/boot/space/weather/peer.boot.mtron>)
-[HIDDEN] [//0=><ws://localhost:1111/mtron>,//1=><ws://localhost:1112/mtron>].to(<//0::net/prefix>)
-[HIDDEN] [//0=><ws://localhost:1111/mtron>,//1=><ws://localhost:1112/mtron>].to(<//1::net/prefix>)
-[HIDDEN] @//0::mem/space/data/route >>= [/data/weather=>none]
-[HIDDEN] @//0::mem/space/data/route >>= +[/data/weather=><//0/data/weather>]
-[HIDDEN] @//1::mem/space/data/route >>= [/data/weather=>none]
-[HIDDEN] @//1::mem/space/data/route >>= +[/data/weather=><//1/data/weather>]
-[NO_OUTPUT] |inst?{?}(){ /
+[NO_PROMPT] [MAXOUTPUT 0] import(/m/web);
+[NO_PROMPT] [MAXOUTPUT 0] harvest?rec<=int{*}(uri{?}::T){ /
+  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0). /
+    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T) /
+}@harvest;
+```
+
+```mtron_pre
+{0,1}.harvest()
+```
+
+Register the same peer names on both peers.
+
+```mtron_pre
+[NO_PROMPT] [MAXOUTPUT 0] [//0=><ws://localhost:1111/mtron>,//1=><ws://localhost:1112/mtron>].to(<//0::net/prefix>);
+[NO_PROMPT] [MAXOUTPUT 0] [//0=><ws://localhost:1111/mtron>,//1=><ws://localhost:1112/mtron>].to(<//1::net/prefix>);
+```
+
+All three data spaces serve `/data/#`. After each `move()`, the peer mounts a space with a route
+to itself.
+
+```mtron_pre
+[NO_PROMPT] [MAXOUTPUT 0] 0.move(//0).-<memspace::[pattern=>/data/#, /
+  route=>[/data/weather=><//0/data/weather>]]@~::mem/space/data;
+```
+
+```mtron_pre
+[NO_PROMPT] [MAXOUTPUT 0] 1.move(//1).-<memspace::[pattern=>/data/#, /
+  route=>[/data/weather=><//1/data/weather>]]@~::mem/space/data;
+```
+
+Mount the coordinator’s space last and give it the hash route across both peers.
+
+```mtron_pre
+[NO_PROMPT] [MAXOUTPUT 0] memspace::[pattern=>/data/#, /
+                                      route=>[/data/weather=>hash(<//{0,1}/data/weather>)]]@~::mem/space/data;
+```
+
+Load the four station records through the coordinator’s route.
+
+```mtron_pre
+[NO_PROMPT] [MAXOUTPUT 0] |inst?{?}(){ /
   /data/weather -> [ /
     mesa_ridge       => [name=>'Mesa Ridge',      temp=>18, wind_kph=>12.5, raining=>false, readings=>{16,17,18}], /
     taos             => [name=>'Taos',            temp=>23, wind_kph=>4.5,  raining=>true,  readings=>{21,22,23}], /
     santa_fe         => [name=>'Santa Fe',        temp=>18, wind_kph=>8.0,  raining=>false, readings=>{15,16,18}], /
     nvidia_blackwell => [name=>'NvidiaBlackwell', temp=>32, wind_kph=>96.0, raining=>false, readings=>{30,31,32}]] /
 }@load_weather;
-load_weather().dom().count()
-from?hop=0(//1/data/weather/taos/temp)
+[NO_PROMPT] [MAXOUTPUT 0] load_weather();
+```
+
+The three route tables explain the reads that follow. An authority names one partition. At the
+coordinator, the unqualified path reads across both partitions.
+
+```mtron_pre
+*::mem/space/data/route
+*<//0::mem/space/data/route>
+*<//1::mem/space/data/route>
+*//0/data/weather
+*//1/data/weather
+*/data/weather
 ```
 
 ## Path bindings
@@ -277,35 +321,56 @@ the place where its data is held.
 **Definition 6 (layout).** A *layout* of a structure $D$ is a sum $D = O_1 + \cdots + O_m$ of *objects*, each an
 expression stored as one unit. Two layouts are *equivalent* when they denote the same structure.
 
-A matrix $m$ with entries $a_{ij}$ has an entry-wise, a row-wise, and a nested layout, which are equivalent by
-distributivity:
+The weather records are a table whose row keys name stations and whose column keys name fields.
+Let $w$ be its root and $a_{s,f}$ the value at station $s$, field $f$. Distributivity lets us store
+each field on its own, store one record per station, or store all the station records together.
 
 $$
 \begin{equation*}
-\sum_{i,j} \big(m\,i\,j \Rightarrow a_{ij}\big)
-\;=\; \sum_{i} m\,i \cdot \Big(\sum_{j} \big(j \Rightarrow a_{ij}\big)\Big)
-\;=\; m \cdot \Big(\sum_{i} i \cdot \sum_{j} \big(j \Rightarrow a_{ij}\big)\Big).
+\sum_{s,f} \big(w\,s\,f \Rightarrow a_{s,f}\big)
+\;=\; \sum_s w\,s \cdot \Big(\sum_f \big(f \Rightarrow a_{s,f}\big)\Big)
+\;=\; w \cdot \Big(\sum_s s \cdot \sum_f \big(f \Rightarrow a_{s,f}\big)\Big).
 \end{equation*}
 $$
 
-Read the circled $6$ again. In the drawing its coordinate is $(2,3)$, counting from one. In a mtron
-list the first index is zero, so the walk is `1/2`. Store the three rows separately at `m` and the
-whole matrix as a single nested list at `n`.
+Build the row and nested layouts from `/data/weather`. The first write stores each station as one
+object under its key. The second stores all four station records in one object.
 
 ```mtron_pre
-m/0 -> [1,2,3]
-m/1 -> [4,5,6]
-m/2 -> [7,8,9]
-n -> [[1,2,3],[4,5,6],[7,8,9]]
-*m/1/2
-*n/1/2
-*m/+/2
-*n/+/2
+*/data/weather.dom().(station=>uri::T){ /
+  *</data/weather/${*station}>.to(</data/station_rows/${*station}>) /
+}.count()
+[NO_OUTPUT] */data/weather.to(/data/station_table)
 ```
 
-Both point reads give $6$. Widen the reference to the third column and each layout contributes
-$3$, $6$, and $9$. The column read gives up the row coordinates. At a weather station that same
-choice determines whether a reader can still say *whose* temperature it has received.
+Read the temperature column as a vector $\mathbf t$, in the order Mesa Ridge, Taos, Santa Fe,
+NvidiaBlackwell. A two-row matrix $W$ selects Taos in its first row and totals the column in its second.
+
+$$
+W\mathbf t =
+\begin{bmatrix}
+0&1&0&0\\
+1&1&1&1
+\end{bmatrix}
+\begin{bmatrix}
+18\\23\\18\\32
+\end{bmatrix}
+=
+\begin{bmatrix}
+23\\91
+\end{bmatrix}.
+$$
+
+In mtron, each row of $W$ can be carried out by reading the station keys with coefficient $1$.
+The first row reads `taos/temp`. The second reads `+/temp` and sums its values, counting both
+occurrences of $18$. The same two operations give the same matrix product under either layout.
+
+```mtron_pre
+*/data/station_rows/taos/temp
+*/data/station_table/taos/temp
+*/data/station_rows/+/temp.sum()
+*/data/station_table/+/temp.sum()
+```
 
 Figure 3 gives a row-wise layout of the weather graph in Figure 2. Each box is one stored record.
 In the graph, take the edge labeled `temp` out of `santa_fe`. In the box at `/data/weather/santa_fe`,
@@ -429,13 +494,18 @@ For the next layout, give each peer a local route for `/data/new` and install th
 coordinator. The literal field name takes precedence over the station hash.
 
 ```mtron_pre
-[NO_OUTPUT] @//0::mem/space/data/route >>= +[/data/new=><//0/data/new>]
-[NO_OUTPUT] @//1::mem/space/data/route >>= +[/data/new=><//1/data/new>]
-[NO_OUTPUT] @::mem/space/data/route >>= +[/data/new        => hash(<//{0,1}/data/new>), /
-                                       /data/new/+      => hash(<//{0,1}/data/new/+>), /
-                                       /data/new/+/name => <//0/data/new/+/name>, /
-                                       /data/new/+/temp => <//1/data/new/+/temp>]
+[NO_PROMPT] [MAXOUTPUT 0] @//0::mem/space/data/route >>= +[/data/new=><//0/data/new>];
+[NO_PROMPT] [MAXOUTPUT 0] @//1::mem/space/data/route >>= +[/data/new=><//1/data/new>];
+[NO_PROMPT] [MAXOUTPUT 0] @::mem/space/data/route >>= +[/data/new        => hash(<//{0,1}/data/new>), /
+  /data/new/+      => hash(<//{0,1}/data/new/+>), /
+  /data/new/+/name => <//0/data/new/+/name>, /
+  /data/new/+/temp => <//1/data/new/+/temp>];
+```
+
+```mtron_pre
 *::mem/space/data/route
+*<//0::mem/space/data/route>
+*<//1::mem/space/data/route>
 ```
 
 Copy each station record to `/data/new/<station>`. At that address the keys presented to the route are
@@ -648,7 +718,7 @@ Reordering two contributions preserves their sum. Delivering one twice can chang
 
 A walk returns objects. Two algebras govern what happens when those objects are collected. A record keeps branches
 together at a key, as
-`N` and `T` meet at Taos. A list keeps the order in which steps are to be taken. When the list holds calls, folding the
+`B` and `A` meet at Taos. A list keeps the order in which steps are to be taken. When the list holds calls, folding the
 list runs those steps in order.
 
 > **Monos, polys, and calls.** metatron's type system has three kinds of object. A *mono* is one value: a `bool`, an
@@ -1038,7 +1108,7 @@ exclude one that changes a required answer.
 | entry | mtron        | pattern                                | law                                                                                                                     | description                                                                                                                            |
 |-------|--------------|----------------------------------------|-------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | **A** | $\checkmark$ | trie / prefix-suffix compression       | $a\,b\,d + a\,c\,d = a\,(b + c)\,d$                                                                                     | common prefixes and suffixes factor into one branched uri `<a/{b,c}/d>`, compressing a grid of paths without loss (Claim 2)            |
-| **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                                    | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`*m/0/+`, `*m/+/0`) (Claim 5)                 |
+| **B** | $\checkmark$ | layout-invariant views                 | $D = \sum_i O_i = \sum_j O'_j \implies D(p) = D'(p)$                                                                    | entry-wise, row-wise, and nested layouts trade `+` for `·` (`[]`) behind the same reads (`taos/temp`, `+/temp`) (Claim 5)                 |
 | **C** | $\checkmark$ | colocation vs. dislocation             | $p \cdot (E + F) = p \cdot E + p \cdot F$                                                                               | factoring keeps parts in one object at one place (cache); expanding splits them across tiers or continents (Claim 8)                   |
 | **D** | $\checkmark$ | data-local shard & routed fiber        | $D(p)\,r = \big(\sum_j (\pi_j D)(p)\,r\big)\,C(r)$                                                                      | a route hashes a key segment to its orthogonal fiber $\pi_j$; each place folds its own rows natively (`?hop=0`) (Claim 7)              |
 | **E** | $\checkmark$ | replicated reads                       | $x \oplus x = x \implies (D + R)\,\oplus = D\,\oplus$                                                                   | copying a subtree to every place (`<//{0,1}/data/a>`) serves reads locally; idempotent folds answer unchanged (Claim 9)                |

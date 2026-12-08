@@ -20,9 +20,9 @@
   mesa\_ridge & 18\\
   nvidia\_blackwell & 32
 \end{tabular}};
-\node[result] (answer) at (0,-3) {taos $\Rightarrow$ [N $\Rightarrow$ name $\Rightarrow$ 'Taos', T $\Rightarrow$ temp $\Rightarrow$ 23]};
-\draw[->] (names.south) -- node[left,font=\small\ttfamily] {name:N} (answer.north -| names.south);
-\draw[->] (temps.south) -- node[right,font=\small\ttfamily] {temp:T} (answer.north -| temps.south);
-\node[font=\normalsize] at (0,-3.75) {$t\cdot N + t\cdot T = t\cdot (N + T)$};
+\node[result] (answer) at (0,-3) {taos $\Rightarrow$ [B $\Rightarrow$ name $\Rightarrow$ 'Taos', A $\Rightarrow$ temp $\Rightarrow$ 23]};
+\draw[->] (names.south) -- node[left,font=\small\ttfamily] {name:B} (answer.north -| names.south);
+\draw[->] (temps.south) -- node[right,font=\small\ttfamily] {temp:A} (answer.north -| temps.south);
+\node[font=\normalsize] at (0,-3.75) {$t\cdot B + t\cdot A = t\cdot (B + A)$};
 \end{tikzpicture}
 \end{equation*}
