@@ -38,6 +38,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.sys.LogAnalyzer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -90,6 +92,74 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
             assertEquals(true, this.captured.getFirst().endsWith("] missing sink"));
         } finally {
             GraphittyLogger.registerPaneWriter((id, msg) -> {});
+        }
+    }
+
+    @Test
+    void testConcurrentLogAnalysis() {
+        final LogAnalyzer analyzer = new LogAnalyzer();
+        final var amy = f("/usr/amy");
+        final var app = f("/dev/test_app");
+        java.util.stream.IntStream.range(0, 1000)
+                .parallel()
+                .forEach(i -> analyzer.count(i % 4 == 0 ? Level.TRACE : Level.INFO, i % 2 == 0 ? amy : app));
+        final Analysis result = analyzer.analysis();
+        assertEquals(250L, result.at("events/trace").intValue());
+        assertEquals(750L, result.at("events/info").intValue());
+        assertEquals(500L, result.at("source").asRec().at(uri(amy)).intValue());
+        assertEquals(500L, result.at("source").asRec().at(uri(app)).intValue());
+    }
+
+    @Test
+    void testLogAnalysisCountsAcceptedEventsByLevelAndCompleteSenderUri() {
+        final Obj previous = Machine.read(Machine.Helper.LOG_SINK);
+        final Obj amy = str("parent", null, f("/usr/log_analysis_amy"));
+        final Obj childSender = str("child", null, f("/usr/log_analysis_amy/worker"));
+        try {
+            Machine.write(
+                    Machine.Helper.LOG_SINK,
+                    ObjmtronSerializer.parse("[level=>[info=>[/usr/log_analysis_amy/#,/usr/log_analysis_amy]]]"));
+            final Rec before =
+                    ObjmtronSerializer.parse("*/sys/log?analq").apply().asRec();
+            amy.logger().targetPane(0).info("first");
+            amy.logger().warn("second");
+            childSender.logger().info("third");
+            childSender.logger().debug("filtered");
+            final Rec after =
+                    ObjmtronSerializer.parse("*/sys/log?analq").apply().asRec();
+            for (final String name : List.of("info", "warn")) {
+                final Obj prior = before.asRec().at("events").asRec().at(name);
+                final Obj count = after.at("events").asRec().at(name);
+                assertEquals(Analysis.COUNTER_TID, count.tid().basePath());
+                assertEquals(
+                        (prior.isNoObj() ? 0 : prior.intValue()) + ("info".equals(name) ? 2 : 1), count.intValue());
+            }
+            final Rec sources = after.at("source");
+            assertEquals(2L, sources.jvm().get(uri(amy.vid())).intValue());
+            assertEquals(1L, sources.jvm().get(uri(childSender.vid())).intValue());
+            final Machine child = Machine.current().push(f("~::log_analysis_child::"));
+            try {
+                amy.logger().info("child frame");
+                final Rec local =
+                        ObjmtronSerializer.parse("*~/sys/log?analq").apply().asRec();
+                assertEquals(
+                        1L, local.at("source").asRec().jvm().get(uri(amy.vid())).intValue());
+            } finally {
+                child.pop();
+            }
+            assertEquals(
+                    2L,
+                    Machine.read(f("/sys/log?analq"))
+                            .asRec()
+                            .at("source")
+                            .asRec()
+                            .jvm()
+                            .get(uri(amy.vid()))
+                            .intValue());
+        } finally {
+            Machine.write(Machine.Helper.LOG_SINK, previous);
+            Machine.write(childSender.vid(), noobj());
+            Machine.write(amy.vid(), noobj());
         }
     }
 

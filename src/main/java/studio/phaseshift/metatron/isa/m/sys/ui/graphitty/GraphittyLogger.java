@@ -43,7 +43,9 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.sys.LogAnalyzer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.StatusLine;
@@ -305,11 +307,18 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
             final String line = Graphitty.string("[{{b}}%s{{/b}}] ".formatted(source)) + payload;
             if (hasTargetPane()) paneWriter.accept(effectivePaneId(), formatPaneMessage(level, line));
             else this.logger().makeLoggingEventBuilder(level).log(line);
-            if (sink instanceof Rec config && PUBLISHING.get() == null) {
+            if (sink instanceof Rec config) {
+                final fURI sender = fURI.Singleton.f(source);
+                if (!(this.source instanceof Obj) && !LogObj.check(config, level, sender)) return this;
+                final Machine machine = Machine.current();
+                final fURI at = Machine.Helper.locate(machine.vid(), address);
+                if (machine.memory().findSpace(at) instanceof MachineSpace space) {
+                    final LogAnalyzer analyzer = space.logAnalyzer(at);
+                    if (analyzer != null) analyzer.count(level, sender);
+                }
+                if (PUBLISHING.get() != null) return this;
                 final Obj roots = config.at(ROOT);
-                if (roots.isNoObj()
-                        || (!(this.source instanceof Obj) && !LogObj.check(config, level, fURI.Singleton.f(source))))
-                    return this;
+                if (roots.isNoObj()) return this;
                 PUBLISHING.set(true);
                 try {
                     (roots.isLst() ? roots.asLst().elements() : roots.stream())

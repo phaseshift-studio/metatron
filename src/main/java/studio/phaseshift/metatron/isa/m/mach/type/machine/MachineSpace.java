@@ -54,6 +54,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.sys.LogAnalyzer;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
@@ -108,6 +109,15 @@ import studio.phaseshift.metatron.util.MTronException;
 public final class MachineSpace extends memSpace {
 
     private final Machine owner;
+    private final LogAnalyzer logAnalyzer = new LogAnalyzer();
+    private final fURI logAddress;
+
+    public LogAnalyzer logAnalyzer(final fURI address) {
+        return this.logAddress.equals(address) || (this.location.equals(f("::")) && address.equals(f("/sys/log")))
+                ? this.logAnalyzer
+                : null;
+    }
+
     /**
      * the machine's location, {@code ::a::b::} (the root's {@code ::})
      */
@@ -149,6 +159,7 @@ public final class MachineSpace extends memSpace {
         super(mutableMap(uri(PATTERN), uri(pattern(machine.vid()))), MEM_SPACE_TID, machine.vid(), false);
         this.owner = machine;
         this.location = machine.vid();
+        this.logAddress = Machine.Helper.locate(this.location, Machine.Helper.LOG_SINK);
         final List<String> closed = this.location.machine();
         this.labels = closed.subList(0, Math.max(1, closed.size() - 1));
         this.store = Space.Helper.directReaderWrapper(super.directReader(), this.location);
@@ -340,6 +351,8 @@ public final class MachineSpace extends memSpace {
             final MachineSpace space = this.child(child);
             return null == space ? noobj() : space.read(vid);
         }
+        if (vid.hasQ(QCollection.ANALQ) && vid.qMap().size() == 1 && logAnalyzer(vid.qLess()) != null)
+            return this.logAnalyzer.analysis();
         if (null == this.owner || !this.covers(vid)) return super.read(vid);
         final String part = this.part(vid.qLess());
         final List<String> branch = vid.qLess().segments();

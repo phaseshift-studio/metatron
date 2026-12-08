@@ -18,14 +18,17 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.analyzer;
 
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.util.CommonUtil;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.Comparator;
 import java.util.HashSet;
@@ -40,18 +43,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.DoubleSupplier;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ANALYZER_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.network.WireTrace;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.util.CommonUtil;
 
 /**
  * The concrete {@link Analyzer}, as {@code BasicTracer} is the concrete tracer: a rec whose {@code analysis} field is
@@ -83,27 +82,38 @@ public class BasicAnalyzer extends MRec implements Analyzer {
      * {@code total}, keeping the least and the greatest; a gauge holds its reading's bits, or is SAMPLED from
      * {@code sample} as it is read. The kind is fixed at birth.
      */
-    private record Meter(fURI kind, LongAdder count, LongAdder total, AtomicLong min, AtomicLong max, AtomicLong gauge,
-                         DoubleSupplier sample) {
+    private record Meter(
+            fURI kind,
+            LongAdder count,
+            LongAdder total,
+            AtomicLong min,
+            AtomicLong max,
+            AtomicLong gauge,
+            DoubleSupplier sample) {
 
         private static Meter of(final fURI kind) {
-            return new Meter(kind, new LongAdder(), new LongAdder(), new AtomicLong(Long.MAX_VALUE),
-                    new AtomicLong(Long.MIN_VALUE), new AtomicLong(), null);
+            return new Meter(
+                    kind,
+                    new LongAdder(),
+                    new LongAdder(),
+                    new AtomicLong(Long.MAX_VALUE),
+                    new AtomicLong(Long.MIN_VALUE),
+                    new AtomicLong(),
+                    null);
         }
 
         /**
          * the meter's reading — a sampled gauge's taken now, which throws when what it samples fails
          */
         private Obj read() {
-            if (null != this.sample)
-                return BasicAnalysis.gauge(this.sample.getAsDouble());
-            if (Analysis.COUNTER_TID.equals(this.kind))
-                return BasicAnalysis.counter(this.count.sum());
+            if (null != this.sample) return BasicAnalysis.gauge(this.sample.getAsDouble());
+            if (Analysis.COUNTER_TID.equals(this.kind)) return BasicAnalysis.counter(this.count.sum());
             if (Analysis.GAUGE_TID.equals(this.kind))
                 return BasicAnalysis.gauge(Double.longBitsToDouble(this.gauge.get()));
             // a timer read between its birth and its first observation has no extremes yet, not Long's
             final long count = this.count.sum();
-            return BasicAnalysis.timer(count, this.total.sum(), 0L == count ? 0L : this.min.get(), 0L == count ? 0L : this.max.get());
+            return BasicAnalysis.timer(
+                    count, this.total.sum(), 0L == count ? 0L : this.min.get(), 0L == count ? 0L : this.max.get());
         }
     }
 
@@ -162,25 +172,32 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         // ... AND SO ARE ITS MUTES, which it takes from the rec as it takes its settings: a pushed machine's analyzer
         // mutes what its parent's did, and one written as analyzer::[mute=>[time]] starts muted
         if (this.at(MUTE) instanceof Obj inherited && inherited.isLst())
-            this.muted.set(Set.copyOf(inherited.asLst().elements().map(Obj::uriValue).toList()));
-        this.jvm().put(MUTE, auto_(instLambda(lhs -> this.muted.get().isEmpty() ? noobj()
-                : lst(this.muted.get().stream().sorted(Comparator.comparing(fURI::toString)).map(probe -> (Obj) uri(probe)).toList()))).tryToInst());
+            this.muted.set(
+                    Set.copyOf(inherited.asLst().elements().map(Obj::uriValue).toList()));
+        this.jvm()
+                .put(
+                        MUTE,
+                        auto_(instLambda(lhs -> this.muted.get().isEmpty()
+                                        ? noobj()
+                                        : lst(this.muted.get().stream()
+                                                .sorted(Comparator.comparing(fURI::toString))
+                                                .map(probe -> (Obj) uri(probe))
+                                                .toList())))
+                                .tryToInst());
     }
 
     // ======================== recording ========================
 
     @Override
     public Analyzer incr(final fURI probe, final long delta) {
-        if (this.muted(probe))
-            return this;
+        if (this.muted(probe)) return this;
         this.meter(probe, Analysis.COUNTER_TID).count().add(delta);
         return this.changed();
     }
 
     @Override
     public Analyzer record(final fURI probe, final long nanos) {
-        if (this.muted(probe))
-            return this;
+        if (this.muted(probe)) return this;
         final Meter meter = this.meter(probe, Analysis.TIMER_TID);
         meter.count().increment();
         meter.total().add(nanos);
@@ -191,8 +208,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
 
     @Override
     public Analyzer set(final fURI probe, final double value) {
-        if (this.muted(probe))
-            return this;
+        if (this.muted(probe)) return this;
         this.meter(probe, Analysis.GAUGE_TID).gauge().set(Double.doubleToRawLongBits(value));
         return this.changed();
     }
@@ -200,8 +216,16 @@ public class BasicAnalyzer extends MRec implements Analyzer {
     @Override
     public Analyzer gauge(final fURI probe, final DoubleSupplier sample) {
         // cells of its own, so a stray recording at a sampled probe is harmless: the sample is what is read
-        this.meters.put(probe, new Meter(Analysis.GAUGE_TID, new LongAdder(), new LongAdder(),
-                new AtomicLong(Long.MAX_VALUE), new AtomicLong(Long.MIN_VALUE), new AtomicLong(), sample));
+        this.meters.put(
+                probe,
+                new Meter(
+                        Analysis.GAUGE_TID,
+                        new LongAdder(),
+                        new LongAdder(),
+                        new AtomicLong(Long.MAX_VALUE),
+                        new AtomicLong(Long.MIN_VALUE),
+                        new AtomicLong(),
+                        sample));
         return this;
     }
 
@@ -214,23 +238,26 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         // swapped whole, so a concurrent mute and lift never lose each other
         final Set<fURI> before = this.muted.getAndUpdate(probes -> {
             final Set<fURI> next = new HashSet<>(probes);
-            if (muted)
-                next.add(probe);
-            else
-                next.removeIf(path -> path.hasPrefix(probe));
+            if (muted) next.add(probe);
+            else next.removeIf(path -> path.hasPrefix(probe));
             return Set.copyOf(next);
         });
-        // WHAT A MUTED PROBE COUNTED IS DROPPED, as it is muted and again as the mute is lifted: a recording that passed the
-        // gate as the mute landed can leave a count behind, and a probe written back counts from zero. A lift that lifts
-        // nothing drops nothing. A sampled gauge stays registered, hidden while muted, because nothing registers it again
-        if (muted || before.stream().anyMatch(path -> path.hasPrefix(probe)))
-            this.reset(probe);
+        // WHAT A MUTED PROBE COUNTED IS DROPPED, as it is muted and again as the mute is lifted: a recording that
+        // passed the
+        // gate as the mute landed can leave a count behind, and a probe written back counts from zero. A lift that
+        // lifts
+        // nothing drops nothing. A sampled gauge stays registered, hidden while muted, because nothing registers it
+        // again
+        if (muted || before.stream().anyMatch(path -> path.hasPrefix(probe))) this.reset(probe);
         return this;
     }
 
     @Override
     public Analyzer reset(final fURI probe) {
-        this.meters.entrySet().removeIf(meter -> meter.getKey().hasPrefix(probe) && null == meter.getValue().sample());
+        this.meters
+                .entrySet()
+                .removeIf(meter -> meter.getKey().hasPrefix(probe)
+                        && null == meter.getValue().sample());
         return this;
     }
 
@@ -239,11 +266,9 @@ public class BasicAnalyzer extends MRec implements Analyzer {
      */
     private boolean muted(final fURI probe) {
         final Set<fURI> probes = this.muted.get();
-        if (probes.isEmpty())
-            return false;
+        if (probes.isEmpty()) return false;
         for (final fURI path : probes) {
-            if (probe.hasPrefix(path))
-                return true;
+            if (probe.hasPrefix(path)) return true;
         }
         return false;
     }
@@ -254,6 +279,14 @@ public class BasicAnalyzer extends MRec implements Analyzer {
     }
 
     // ======================== reading ========================
+
+    /** Visit each visible counter once, retaining the complete probe URI for grouped analyses. */
+    protected void forEachCounter(final java.util.function.ObjLongConsumer<fURI> visit) {
+        this.meters.forEach((probe, meter) -> {
+            if (Analysis.COUNTER_TID.equals(meter.kind()) && !this.muted(probe))
+                visit.accept(probe, meter.count().sum());
+        });
+    }
 
     @Override
     public Analysis analysis() {
@@ -286,7 +319,10 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         if (NET.equals(this.component))
             // LAZY, like the analysis itself: the trace is built only when someone reads analysis/trace, so a
             // whole-analysis read (a status line, a poll) pays an inst and not the window's recs
-            analysis.put(uri(TRACE), auto_(instLambda(lhs -> WireTrace.trace(WireTrace.DOOR_ROWS))).tryToInst());
+            analysis.put(
+                    uri(TRACE),
+                    auto_(instLambda(lhs -> WireTrace.trace(WireTrace.DOOR_ROWS)))
+                            .tryToInst());
         return new BasicAnalysis(analysis);
     }
 
@@ -308,8 +344,11 @@ public class BasicAnalyzer extends MRec implements Analyzer {
     private Analyzer changed() {
         // an observer's work is counted above and announced never (OBSERVING): the loop it would close is the
         // publication's own delivery measured, published, delivered again
-        if (null == this.component || !Machine.loaded() || OBSERVING.get() || REPLY.get() || !this.pending.compareAndSet(false, true))
-            return this;
+        if (null == this.component
+                || !Machine.loaded()
+                || OBSERVING.get()
+                || REPLY.get()
+                || !this.pending.compareAndSet(false, true)) return this;
         final Machine machine = Machine.current();
         if (null == machine.vid()) {
             this.pending.set(false);
@@ -317,28 +356,52 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         }
         final fURI analyzer = Machine.Helper.part(machine.vid(), this.component).extend(ANALYZER);
         final fURI address = analyzer.extend(ANALYSIS);
-        // THE PUBLICATION IS AN OBSERVATION: its thread is started marked, so it reads its subscriptions and starts each
+        // THE PUBLICATION IS AN OBSERVATION: its thread is started marked, so it reads its subscriptions and starts
+        // each
         // delivery marked, and whatever a delivery runs is the observer's work
         OBSERVING.set(true);
         try {
-            QCollection.docWrap(new VirtualThread(mutableMap(uri(CODE), instLambda(_ -> {
-                try {
-                    // the step is any int the type admits: a negative one is no wait, not a sleep that throws
-                    CommonUtil.sleepThread(Math.max(0L, this.at(uri(STEP)).orElse(jnt(DEFAULT_STEP)).intValue()));
-                } finally {
-                    this.pending.set(false);
-                }
-                try {
-                    final Obj subscriptions = Machine.read(address.addQ(SUBQ));
-                    if (subscriptions.isLst() && !subscriptions.asLst().isEmpty())
-                        QCollection.publish(subscriptions.asLst().elements(), address, this.analysis());
-                } catch (final Exception e) {
-                    // a statistic that can break what it measures is worse than none
-                    this.logger().debug("unable to publish %s: %s", address, e.getMessage());
-                }
-                return noobj();
-            }), uri(SOURCE), auto_from_(analyzer).tryToInst()), MACH_VIRTUAL_THREAD_TID, null),
-                    "metatron-analyzer-" + this.component).applyAsync();
+            QCollection.docWrap(
+                            new VirtualThread(
+                                    mutableMap(
+                                            uri(CODE),
+                                            instLambda(_ -> {
+                                                try {
+                                                    // the step is any int the type admits: a negative one is no wait,
+                                                    // not a sleep that throws
+                                                    CommonUtil.sleepThread(Math.max(
+                                                            0L,
+                                                            this.at(uri(STEP))
+                                                                    .orElse(jnt(DEFAULT_STEP))
+                                                                    .intValue()));
+                                                } finally {
+                                                    this.pending.set(false);
+                                                }
+                                                try {
+                                                    final Obj subscriptions = Machine.read(address.addQ(SUBQ));
+                                                    if (subscriptions.isLst()
+                                                            && !subscriptions
+                                                                    .asLst()
+                                                                    .isEmpty())
+                                                        QCollection.publish(
+                                                                subscriptions
+                                                                        .asLst()
+                                                                        .elements(),
+                                                                address,
+                                                                this.analysis());
+                                                } catch (final Exception e) {
+                                                    // a statistic that can break what it measures is worse than none
+                                                    this.logger()
+                                                            .debug("unable to publish %s: %s", address, e.getMessage());
+                                                }
+                                                return noobj();
+                                            }),
+                                            uri(SOURCE),
+                                            auto_from_(analyzer).tryToInst()),
+                                    MACH_VIRTUAL_THREAD_TID,
+                                    null),
+                            "metatron-analyzer-" + this.component)
+                    .applyAsync();
         } catch (final Exception e) {
             // ... and so is one that breaks the recording, or stops every publication after it
             this.pending.set(false);
