@@ -291,7 +291,8 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
     }
 
     protected boolean accepts(final Level level, final Obj sink) {
-        return this.logger().isEnabledForLevel(level);
+        return this.logger().isEnabledForLevel(level)
+                && (!(sink instanceof Rec) || LogObj.check(sink, level, fURI.Singleton.f(this.toSourceString())));
     }
 
     protected GraphittyLogger logLevel(final Level level, final Object f, final Object... args) {
@@ -318,7 +319,6 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
             else this.logger().makeLoggingEventBuilder(level).log(line);
             if (sink instanceof Rec config) {
                 final fURI sender = fURI.Singleton.f(source);
-                if (!(this.source instanceof Obj) && !LogObj.check(config, level, sender)) return this;
                 if (owner instanceof MachineSpace space) {
                     final LogAnalyzer analyzer = space.logAnalyzer(at);
                     if (analyzer != null) analyzer.count(level, sender);

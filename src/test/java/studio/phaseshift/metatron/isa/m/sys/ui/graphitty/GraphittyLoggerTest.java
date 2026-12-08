@@ -26,6 +26,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -37,6 +40,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.sys.LogAnalyzer;
@@ -89,6 +93,36 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
     void testOffVeto(final String rules, final Level level, final String sender, final boolean expected) {
         final Obj sink = ObjmtronSerializer.parse("[level=>[" + rules + "]]");
         assertEquals(expected, LogObj.check(sink, level, f(sender)));
+    }
+
+    @Test
+    void testClassLoggerOffBeforeConsoleAndPaneOutput() {
+        final Obj previous = Machine.read(Machine.Helper.LOG_SINK);
+        final GraphittyLogger mqtt = Graphitty.log(mqttServer.class);
+        final Logger backend = (Logger) mqtt.logger();
+        final ListAppender<ILoggingEvent> console = new ListAppender<>();
+        console.start();
+        backend.addAppender(console);
+        GraphittyLogger.registerPaneWriter((id, message) -> this.captured.add(Graphitty.strip(message)));
+        try {
+            Machine.write(Machine.Helper.LOG_SINK, ObjmtronSerializer.parse("[level=>[error=>[mqttServer]]]"));
+            mqtt.error("enabled");
+            mqtt.targetPane(0).error("enabled");
+            Machine.write(Machine.Helper.LOG_SINK, ObjmtronSerializer.parse("[level=>[off=>[<#>]]]"));
+            mqtt.error("unable to subscribe to space with subq qproc: %s", "::mem/space/ollama");
+            mqtt.targetPane(-1).error("unable to subscribe to space with subq qproc: %s", "::mem/space/ollama");
+            assertEquals(
+                    List.of("[mqttServer] enabled"),
+                    console.list.stream()
+                            .map(event -> Graphitty.strip(event.getFormattedMessage()))
+                            .toList());
+            assertEquals(List.of("[ERROR] [mqttServer] enabled"), this.captured);
+        } finally {
+            backend.detachAppender(console);
+            console.stop();
+            GraphittyLogger.registerPaneWriter((id, message) -> {});
+            Machine.write(Machine.Helper.LOG_SINK, previous);
+        }
     }
 
     @Test
