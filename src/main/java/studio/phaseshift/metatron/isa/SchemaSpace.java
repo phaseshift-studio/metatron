@@ -18,17 +18,15 @@
 
 package studio.phaseshift.metatron.isa;
 
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.NoObj;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.util.MTronException;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.WILD_ONE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,16 +39,17 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.WILD_ONE;
-import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.NoObj;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Type;
+import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * A space over a database whose collections (tables, document collections, graph labels) have types. A collection's
@@ -81,9 +80,11 @@ public interface SchemaSpace extends Space {
      * collection. A table or a document collection is read as data, its type at its {@code ?typeq}.
      */
     default Iterator<IdObj> resolveCollectionSchema(final String collectionName) {
-        final boolean wildcard = ALL.name().equals(collectionName) || WILD_ONE.name().equals(collectionName);
+        final boolean wildcard =
+                ALL.name().equals(collectionName) || WILD_ONE.name().equals(collectionName);
         return (wildcard ? this.collections() : Stream.of(collectionName))
-                .flatMap(collection -> Stream.ofNullable(Helper.type(this, collection)).map(type -> IdObj.of(Helper.address(this, collection), type)))
+                .flatMap(collection -> Stream.ofNullable(Helper.type(this, collection))
+                        .map(type -> IdObj.of(Helper.address(this, collection), type)))
                 .iterator();
     }
 
@@ -134,7 +135,10 @@ public interface SchemaSpace extends Space {
          * The type of every collection the store holds.
          */
         public static Stream<Type> types(final SchemaSpace space) {
-            return space.collections().map(collection -> type(space, collection)).filter(Objects::nonNull).distinct();
+            return space.collections()
+                    .map(collection -> type(space, collection))
+                    .filter(Objects::nonNull)
+                    .distinct();
         }
 
         /**
@@ -143,11 +147,9 @@ public interface SchemaSpace extends Space {
          */
         public static Type type(final SchemaSpace space, final String collection) {
             final Type routed = routed(space, collection);
-            if (null != routed)
-                return routed;
+            if (null != routed) return routed;
             final Type held = held(space, collection);
-            if (null != held)
-                return held;
+            if (null != held) return held;
             infer(space, collection);
             return held(space, collection);
         }
@@ -159,10 +161,14 @@ public interface SchemaSpace extends Space {
          */
         public static Type declared(final SchemaSpace space, final String collection) {
             final Type routed = routed(space, collection);
-            if (null != routed)
-                return routed;
+            if (null != routed) return routed;
             final Type held = held(space, collection);
-            return null == held || address(space, collection).addQ(QCollection.TYPEQ).equals(held.vid()) ? null : held;
+            return null == held
+                            || address(space, collection)
+                                    .addQ(QCollection.TYPEQ)
+                                    .equals(held.vid())
+                    ? null
+                    : held;
         }
 
         /**
@@ -170,9 +176,14 @@ public interface SchemaSpace extends Space {
          * {@code S} ({@code /g/S => /m/db/grph/schema/modern}); null when the space routes no schema.
          */
         public static fURI schemaRoute(final SchemaSpace space) {
-            return space.at(ROUTE).orElse(rec0()).asRec().elements()
+            return space.at(ROUTE)
+                    .orElse(rec0())
+                    .asRec()
+                    .elements()
                     .filter(entry -> "S".equals(entry.first().uriValue().name()))
-                    .findFirst().map(entry -> entry.second().uriValue()).orElse(null);
+                    .findFirst()
+                    .map(entry -> entry.second().uriValue())
+                    .orElse(null);
         }
 
         /**
@@ -181,20 +192,22 @@ public interface SchemaSpace extends Space {
          * it); a collection's first record is its type.
          */
         public static void admit(final SchemaSpace space, final String collection, final Obj record) {
-            // ONE RECORD AT A TIME: the type is read, widened and declared back in one step, so neither a second writer's
-            // widening nor a declaration landing in between is lost (widened, a declaration would become a description)
+            // ONE RECORD AT A TIME: the type is read, widened and declared back in one step, so neither a second
+            // writer's widening nor a declaration landing in between is lost (widened, a declaration would become a
+            // description)
             synchronized (space) {
-                final Type type = type(space, collection); // declared, else inferred from what the store holds on a miss
-                if (null == type)
-                    publish(space, collection, fields(Stream.of(record)));
+                final Type type =
+                        type(space, collection); // declared, else inferred from what the store holds on a miss
+                if (null == type) publish(space, collection, fields(Stream.of(record)));
                 else if (!address(space, collection).addQ(QCollection.TYPEQ).equals(type.vid())) {
                     if (!record.test(type))
-                        throw MTronException.of("collection %s is declared %s: %s is not one", collection, type.vid(), record);
-                } else if (setting(space, WIDEN).isBool() && !setting(space, WIDEN).boolValue()) {
+                        throw MTronException.of(
+                                "collection %s is declared %s: %s is not one", collection, type.vid(), record);
+                } else if (setting(space, WIDEN).isBool()
+                        && !setting(space, WIDEN).boolValue()) {
                     if (!record.test(type))
                         throw MTronException.of("collection %s is %s: %s is not one", collection, type.vid(), record);
-                } else
-                    publish(space, collection, widen(type, record.as()));
+                } else publish(space, collection, widen(type, record.as()));
             }
         }
 
@@ -218,16 +231,18 @@ public interface SchemaSpace extends Space {
                 count[0]++;
                 tids.add(record.tid());
                 record.<Rec>as().jvm().forEach((key, value) -> {
-                    if (value.isNoObj() || value.isNone())
-                        return;
+                    if (value.isNoObj() || value.isNone()) return;
                     types.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(value.type());
                     present.merge(key, 1L, Long::sum);
                 });
             });
             final Map<Obj, Obj> fields = new LinkedHashMap<>();
-            types.forEach((key, valueTypes) -> fields.put(present.get(key) == count[0] ? key : key.maybe(),
+            types.forEach((key, valueTypes) -> fields.put(
+                    present.get(key) == count[0] ? key : key.maybe(),
                     Type.Helper.findLCD(new ArrayList<>(valueTypes))));
-            return rec(fields, REC_TID, null).selfTID(1 == tids.size() ? tids.iterator().next() : REC_TID).asRec();
+            return rec(fields, REC_TID, null)
+                    .selfTID(1 == tids.size() ? tids.iterator().next() : REC_TID)
+                    .asRec();
         }
 
         /**
@@ -235,11 +250,10 @@ public interface SchemaSpace extends Space {
          * one keeps it), and with {@code infer=>[discover=>eager]} every collection the store holds is inferred now.
          */
         public static void mount(final SchemaSpace space) {
-            if (!space.hasQ(QCollection.TYPEQ_PATTERN))
-                space.addQ(QCollection.typeQ());
-            if (setting(space, DISCOVER).isUri() && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
-                types(space).forEach(type -> {
-                });
+            if (!space.hasQ(QCollection.TYPEQ_PATTERN)) space.addQ(QCollection.typeQ());
+            if (setting(space, DISCOVER).isUri()
+                    && EAGER.equals(setting(space, DISCOVER).uriValue().toString()))
+                types(space).forEach(type -> {});
         }
 
         /**
@@ -259,17 +273,22 @@ public interface SchemaSpace extends Space {
          * {@code ?typeq} first infers the collection by.
          */
         private static Type held(final SchemaSpace space, final String collection) {
-            return TypeHelper.below(QProc.Layer.read(space, address(space, collection).addQ(QCollection.TYPEQ), NoObj::noobj), 1).stream()
-                    .filter(term -> term.isType() && cInt.ONE().within(term.tid().s()))
-                    .findFirst().map(term -> Type.Helper.unit(term).<Type>as()).orElse(null);
+            return TypeHelper.below(
+                            QProc.Layer.read(space, address(space, collection).addQ(QCollection.TYPEQ), NoObj::noobj),
+                            1)
+                    .stream()
+                    .filter(term ->
+                            term.isType() && cInt.ONE().within(term.tid().s()))
+                    .findFirst()
+                    .map(term -> Type.Helper.unit(term).<Type>as())
+                    .orElse(null);
         }
 
         /**
          * Infer a collection the store holds, unless its type is declared or already held.
          */
         private static void infer(final SchemaSpace space, final String collection) {
-            if (null != routed(space, collection) || null != held(space, collection))
-                return;
+            if (null != routed(space, collection) || null != held(space, collection)) return;
             final Rec fields = space.fields(collection);
             if (!fields.isEmpty() || space.collections().anyMatch(collection::equals))
                 publish(space, collection, fields);
@@ -286,17 +305,24 @@ public interface SchemaSpace extends Space {
                     values.put(key.uriValue().name(), value);
             });
             final Map<Obj, Obj> fields = new LinkedHashMap<>();
-            Objects.requireNonNullElse(type.isPredicateObj(), rec0()).asRec().jvm().forEach((key, fieldType) -> {
-                if (!key.isUri()) // the open entry: publish states it again
-                    return;
-                final Obj value = values.remove(key.uriValue().name());
-                fields.put(null == value ? key.maybe() : key, null == value || !fieldType.isType()
-                        ? fieldType
-                        : Type.Helper.findLCD(List.of(fieldType.asType(), value.type())));
-            });
+            Objects.requireNonNullElse(type.isPredicateObj(), rec0())
+                    .asRec()
+                    .jvm()
+                    .forEach((key, fieldType) -> {
+                        if (!key.isUri()) // the open entry: publish states it again
+                        return;
+                        final Obj value = values.remove(key.uriValue().name());
+                        fields.put(
+                                null == value ? key.maybe() : key,
+                                null == value || !fieldType.isType()
+                                        ? fieldType
+                                        : Type.Helper.findLCD(List.of(fieldType.asType(), value.type())));
+                    });
             values.forEach((name, value) -> fields.put(uri(name).maybe(), value.type()));
             // a type description, not an instance of the records' type — the tid names it (see fields(Stream))
-            return rec(fields, REC_TID, null).selfTID(type.tid().equals(record.tid()) ? type.tid() : REC_TID).asRec();
+            return rec(fields, REC_TID, null)
+                    .selfTID(type.tid().equals(record.tid()) ? type.tid() : REC_TID)
+                    .asRec();
         }
 
         /**
@@ -304,17 +330,23 @@ public interface SchemaSpace extends Space {
          * it is declared at. It is open, as tble's types always were: a field yet to come is admitted.
          */
         private static void publish(final SchemaSpace space, final String collection, final Rec fields) {
-            final boolean required = !(setting(space, REQUIRED).isBool() && !setting(space, REQUIRED).boolValue());
+            final boolean required = !(setting(space, REQUIRED).isBool()
+                    && !setting(space, REQUIRED).boolValue());
             final Map<Obj, Obj> predicate = new LinkedHashMap<>();
             fields.jvm().forEach((key, type) -> predicate.put(required ? key : key.maybe(), type));
             predicate.put(T(URI_TID.maybe()), ALL_TYPE);
-            // a rec type given the records' tid and its name as they are: built by T from either, the name would be read as
-            // a registered type, and a records' tid that names one (fox::[...]) would rebase the type onto fox's own tid
-            final Type type = T(REC_TID, null, isa_(rec(predicate)).tryToInst(), null).tid(fields.tid()).vid(address(space, collection).addQ(QCollection.TYPEQ)).as();
+            // a rec type given the records' tid and its name as they are: built by T from either, the name would be
+            // read as a registered type, and a records' tid that names one (fox::[...]) would rebase the type onto
+            // fox's own tid
+            final Type type = T(REC_TID, null, isa_(rec(predicate)).tryToInst(), null)
+                    .tid(fields.tid())
+                    .vid(address(space, collection).addQ(QCollection.TYPEQ))
+                    .as();
             // MType.equals compares a type's name and tid alone, so the held type is told apart by what it states
             final Type held = held(space, collection);
-            if (null == held || !held.tid().equals(type.tid()) || !Objects.equals(held.isPredicateObj(), type.isPredicateObj()))
-                declare(space, collection, type);
+            if (null == held
+                    || !held.tid().equals(type.tid())
+                    || !Objects.equals(held.isPredicateObj(), type.isPredicateObj())) declare(space, collection, type);
         }
 
         /**
@@ -323,7 +355,8 @@ public interface SchemaSpace extends Space {
          * space that places its data elsewhere keeps its collections' types itself.
          */
         public static void declare(final SchemaSpace space, final String collection, final Type type) {
-            final Obj declared = QProc.Layer.write(space, address(space, collection).addQ(QCollection.TYPEQ), records(type), NoObj::noobj);
+            final Obj declared = QProc.Layer.write(
+                    space, address(space, collection).addQ(QCollection.TYPEQ), records(type), NoObj::noobj);
             if (declared.isFail())
                 throw MTronException.of("collection %s can not be declared %s: %s", collection, type, declared);
         }
