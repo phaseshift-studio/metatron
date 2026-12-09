@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.db.vec;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -27,7 +26,6 @@ import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-@Disabled
 public class vecInstSetTest extends AbstractInstSetTest {
 
     public vecInstSetTest() {

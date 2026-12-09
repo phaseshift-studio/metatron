@@ -38,7 +38,6 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -70,10 +69,9 @@ import studio.phaseshift.metatron.util.MTronException;
  * {@link AbstractMetatronTest#checkCodeParseApply}.
  * Seed data is declared via {@link TestData @TestData} annotations.
  * <p>
- * ChromaDB is a blob store with associated vectors.  It does not support
- * nested records, type-preserving round-trips beyond scalar types,
- * or sequential partial updates.  Inherited tests that rely on those
- * semantics are {@code @Disabled} with explanatory notes.
+ * ChromaDB keeps each document as its serialized text beside its vector, and a collection names a document by its path
+ * below the collection, so Space.Helper derives a document's parts, the levels between documents and the partial
+ * writes from the documents stored: the inherited space tests run in full, the shared contract's open-ruling rows aside.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -92,14 +90,6 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
     @Override
     public fURI getTestDataUriPrefix() {
         return f("vctr:" + COLL + "/");
-    }
-
-    @Override
-    public String make(final String expression, final java.lang.reflect.Method testMethod) {
-        if (expression.contains("$$")) {
-            return expression.replace("$$", "vctr:" + COLL);
-        }
-        return super.make(expression, testMethod);
     }
 
     private static Supplier<Space> spaceSupplier() {
@@ -138,17 +128,6 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
             staticClient.deleteCollection(c.name());
         }
     }
-
-    /*@BeforeEach
-    public void seedData() {
-        final Space s = this.space;
-        s.write(f("vctr:" + COLL + "/a"), jnt(345));
-        s.write(f("vctr:" + COLL + "/b"), str("hello"));
-        s.write(f("vctr:" + COLL + "/c"), real(3.14));
-        s.write(f("vctr:" + COLL + "/rec1"), rec(
-                uri("name"), str("Alice"),
-                uri("age"), jnt(30)));
-    }*/
 
     // =========================================================================
     //  A collection reads as data, its type at its ?typeq (SchemaSpaceTestContract)
@@ -527,49 +506,13 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
     //  Inherited tests — DISABLED (ChromaDB blob-store semantics)
     // =========================================================================
 
+    /**
+     * a vector space runs the basic operations: a document is named by its path, and its parts are derived from it
+     */
     @Override
-    @Disabled("ChromaDB is a blob store — no partial-field updates")
-    public void testMonoReadWrite(String w, String r, String e) {
-        super.testMonoReadWrite(w, r, e);
+    protected boolean skipBasicOperations() {
+        return false;
     }
-
-    @Override
-    @Disabled("ChromaDB has no implicit parent container")
-    public void testMonoRootlessReadWrites() {}
-
-    @Override
-    @Disabled("ChromaDB upserts replace entire documents")
-    public void testMonoUpdate() {}
-
-    /*  @Override
-    @Disabled("ChromaDB flattens metadata — no nested record round-trip")
-    public void testNestedRecords(int depth) {
-    }*/
-
-    /*  @Override
-    @Disabled("ChromaDB documents are text blobs — no type-change tracking")
-    public void testTypeChanges(String d, Obj a, Obj b) {
-    }*/
-
-    @Override
-    @Disabled("ChromaDB has flat metadata — no multi-field update semantics")
-    public void testMultiFieldUpdates(int fieldCount) {}
-
-    @Override
-    @Disabled("ChromaDB upserts are idempotent — no sequential counter")
-    public void testSequentialUpdates(int iterations) {}
-
-    @Override
-    @Disabled("ChromaDB has no in-place poly mutation")
-    public void testPolyReadWrite(String w, String m, String r, String e) {}
-
-    @Override
-    @Disabled("ChromaDB is flat — no depth-based access")
-    public void testMonoDepth(String l, String e) {}
-
-    @Override
-    @Disabled("ChromaDB is a blob store — no sequential CRUD tracking")
-    public void testBasicCRUD(String d, String k, String v) {}
 
     // =========================================================================
     //  VectorDBClient.query() tests

@@ -65,7 +65,6 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client;
@@ -92,7 +91,6 @@ import studio.phaseshift.metatron.util.MTronException;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-@SkipRegexTest({@SkipRegexTest.Skip(method = "testRshiftUriGraphSpine")})
 public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
 
     private static final int CHROMADB_PORT = 8000;
