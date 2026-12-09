@@ -33,7 +33,7 @@ import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 
-class MTestRunnerTest extends AbstractMetatronTest {
+class MTestTest extends AbstractMetatronTest {
 
     @Test
     void wireReportIdentifiesAnInstructionWithAJavaBody() {
@@ -48,7 +48,7 @@ class MTestRunnerTest extends AbstractMetatronTest {
             @Override
             public void setup() {}
         };
-        final var report = MTestRunner.wireReport(isa, Machine.current());
+        final var report = MTest.wireReport(isa, Machine.current());
         final var check = report.at(uri(INST)).asLst().lstValue().getFirst().asRec();
         assertEquals(false, report.at(uri("friendly")).boolValue(), report::toString);
         assertEquals(false, check.at(uri("friendly")).boolValue(), check::toString);

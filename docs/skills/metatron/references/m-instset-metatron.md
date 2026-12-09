@@ -21,6 +21,10 @@ choose its own alias.
 through `Machine.write` in the caller's frame, which owns the connections to peers. The documents travel as UTF-8 bytes
 so that mtron expressions in code blocks retain their literal spelling.
 
+For a module stored as objects in space, `MTest` reads the suite and runs each case in a temporary machine frame.
+`MDoc` converts generated Markdown with `as(html::T)`. `MPckg.test()` and `MPckg.doc()` delegate to these runners.
+The full build validates the assembled `module::T` before publishing the typed documents with one `Machine.write`.
+
 An `.instset.mtron` file can contain the `/m/instset::[…]` declaration directly after its header. Use `import()`
 to load the module. A callable wrapper is useful when the file itself serves as an instruction.
 

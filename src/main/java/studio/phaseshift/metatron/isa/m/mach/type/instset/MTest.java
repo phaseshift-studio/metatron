@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TEST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -51,9 +52,9 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 /** Runs an instruction set's mtron test cases and reports their results and wire round trips. */
-public final class MTestRunner {
+public final class MTest {
 
-    private static final fURI MUNIT = M_ISA_TID.extend("munit");
+    private static final fURI MTEST = M_ISA_TID.extend("mtest");
     private static final String MODULE = "module";
     private static final String CASES = "cases";
     private static final String EXPECT = "expect";
@@ -62,12 +63,12 @@ public final class MTestRunner {
     private static final String FAILED = "failed";
     private static final String FRIENDLY = "friendly";
 
-    private MTestRunner() {}
+    private MTest() {}
 
     public static Type type() {
         return TypeBuilder.build()
                 .tid(REC_TID)
-                .vid(MUNIT, "an instruction set module's test configuration")
+                .vid(MTEST, "an instruction set module's test configuration")
                 .isaPredicate(rec(uri(MODULE), URI_TYPE))
                 .create();
     }
@@ -75,7 +76,7 @@ public final class MTestRunner {
     public static Inst instruction() {
         return InstBuilder.build()
                 .tid(M_ISA_INST_TID.extend(RUN))
-                .dom(MUNIT)
+                .dom(MTEST)
                 .rng(REC_TID)
                 .argLst()
                 .desc("run a module's tests and report its mtron wire serialization checks")
@@ -85,25 +86,53 @@ public final class MTestRunner {
     }
 
     public static Rec run(final fURI address) {
-        final ModuleSource module = ModuleSource.read(address);
+        if (!ModuleSource.isModule(address)) return run(address, ModuleSource.readInstSet(address), readSuite(address));
+        return run(ModuleSource.read(address));
+    }
+
+    static Rec run(final ModuleSource module) {
         final Machine parent = Machine.current();
         return ModuleSource.inFrame(() -> {
             final InstSet isa = module.mount();
-            final List<Rec> cases = testCases(module, parent);
-            final long passed = cases.stream()
-                    .filter(result -> result.atDirect(uri(PASSED)).boolValue())
-                    .count();
-            final Rec wire = wireReport(isa, parent);
-            final Map<Obj, Obj> fields = mutableMap(
-                    uri(INSTSET), uri(isa.vid()),
-                    uri(MODULE), uri(address),
-                    uri(CASES), lst(cases.stream().map(Obj.class::cast)),
-                    uri(PASSED), jnt(passed),
-                    uri(FAILED), jnt(cases.size() - passed),
-                    uri(WIRE), wire);
-            fields.put(uri(FORMAT), str(format(rec(fields))));
-            return rec(fields);
+            return report(module.address(), isa, testCases(module, parent), parent);
         });
+    }
+
+    static Rec readSuite(final fURI address) {
+        final fURI source = address.extend(TEST);
+        final Obj suite = Machine.read(source);
+        final Obj type = Machine.read(TEST_TID);
+        if (!(type instanceof Type testType) || !suite.test(testType))
+            throw MTronException.of("expected a test suite at %s: %s", source, suite);
+        return suite.asRec();
+    }
+
+    static Rec run(final fURI address, final InstSet isa, final Rec suite) {
+        final fURI source = address.extend(TEST);
+        final Machine parent = Machine.current();
+        return ModuleSource.inFrame(() -> {
+            InstSet.mount(isa);
+            final List<Rec> cases = suite.jvm().entrySet().stream()
+                    .map(entry -> runCase(entry.getKey(), source, entry.getValue()))
+                    .toList();
+            return report(address, isa, cases, parent);
+        });
+    }
+
+    private static Rec report(
+            final fURI address, final InstSet isa, final List<Rec> cases, final Machine parent) {
+        final long passed = cases.stream()
+                .filter(result -> result.atDirect(uri(PASSED)).boolValue())
+                .count();
+        final Map<Obj, Obj> fields = mutableMap(
+                uri(INSTSET), uri(isa.vid()),
+                uri(MODULE), uri(address),
+                uri(CASES), lst(cases.stream().map(Obj.class::cast)),
+                uri(PASSED), jnt(passed),
+                uri(FAILED), jnt(cases.size() - passed),
+                uri(WIRE), wireReport(isa, parent));
+        fields.put(uri(FORMAT), str(format(rec(fields))));
+        return rec(fields);
     }
 
     private static List<Rec> testCases(final ModuleSource module, final Machine parent) {
@@ -265,7 +294,7 @@ public final class MTestRunner {
                     || (null != constructor && constructor.containsJavaFunction());
         }
         if (value.isObjCall()) return value.asCall().containsJavaFunction();
-        return value.isPoly() && value.asPoly().elements().anyMatch(MTestRunner::containsNativeBody);
+        return value.isPoly() && value.asPoly().elements().anyMatch(MTest::containsNativeBody);
     }
 
     private static String format(final Rec report) {

@@ -55,6 +55,16 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         return parseSource(file, new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8));
     }
 
+    static InstSet readInstSet(final fURI root) {
+        if (root.hasPattern() || root.hasBranches())
+            throw MTronException.of("expected one module address: %s", root);
+        final fURI address = root.extend(INSTSET);
+        final Obj value = Machine.read(address);
+        if (!(value instanceof InstSet isa) || null == isa.vid())
+            throw MTronException.of("expected an addressed instruction set at %s: %s", address, value);
+        return isa;
+    }
+
     /** Read the installer of a module being called directly as an mtron source file. */
     public static Obj readInstaller(final fURI address, final String source) {
         return parseSource(address, source).installer();

@@ -123,7 +123,7 @@ public final class InstSetTool {
                         f("~::mem/space/instsetfiles"));
                 final fURI source = f(FILES + filename);
                 MDoc.run(rec(uri("module"), uri(source), uri("output"), uri(FILES + "doc/")));
-                return runTests ? MTestRunner.run(source) : rec();
+                return runTests ? MTest.run(source) : rec();
             });
             final String markdown = Files.readString(copy.resolve("doc").resolve(name + ".doc.md"));
             final String html = Files.readString(copy.resolve("doc").resolve(name + ".doc.html"));

@@ -19,11 +19,17 @@
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -38,7 +44,6 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -65,16 +70,48 @@ public final class MDoc {
         return InstBuilder.build()
                 .tid(M_ISA_INST_TID.extend(RUN))
                 .dom(MDOC)
-                .rng(REC_TID)
+                .rng(ALL_STAR)
                 .argLst()
                 .desc("write a module's Markdown reference and render it to HTML")
                 .body((lhs, inst) -> MTronException.wrap(() -> run(lhs.asRec())))
                 .create();
     }
 
-    static Rec run(final Rec config) {
-        final ModuleSource module =
-                ModuleSource.read(config.atDirect(uri(MODULE)).uriValue());
+    public static Obj run(final Rec config) {
+        final fURI root = config.atDirect(uri(MODULE)).uriValue();
+        if (ModuleSource.isModule(root)) return runFile(config, ModuleSource.read(root));
+        final Obj documents = render(ModuleSource.readInstSet(root));
+        final Obj output = config.atDirect(uri(OUTPUT));
+        return documents.isFail() ? documents : publish(output.isNoObj() ? root.extend(DOC) : output.uriValue(), documents);
+    }
+
+    static Obj render(final InstSet isa) {
+        final Obj markdown = ModuleSource.inFrame(() -> {
+            InstSet.mount(isa);
+            return str(markdown(isa.vid().name(), rec(), isa), MARKDOWN_TID, null);
+        });
+        final Obj html = toHtml(markdown);
+        return html.isFail() ? html : objs(markdown, html);
+    }
+
+    private static Obj toHtml(final Obj document) {
+        final Obj target = Machine.read(HTML_TID);
+        if (!(target instanceof Type htmlType))
+            throw MTronException.of("module documentation requires the html type");
+        final Obj html = instB(AS_INST_TID, lst(htmlType)).apply(document);
+        if (html.isFail() || (html.isStr() && HTML_TID.equals(html.tid().basePath()))) return html;
+        throw MTronException.of("expected HTML documentation, got %s", html);
+    }
+
+    static Obj publish(final fURI address, final Obj documents) {
+        if (address.hasPattern() || address.hasBranches())
+            throw MTronException.of("expected one documentation address: %s", address);
+        final Obj result = Machine.write(address, documents);
+        if (result.isNoObj()) throw MTronException.of("unable to publish module documentation at %s", address);
+        return result.isFail() ? result : documents;
+    }
+
+    static Obj runFile(final Rec config, final ModuleSource module) {
         final fURI address = module.address();
         final fURI owner = address.splitByAuthority().getLast();
         final String filename = (owner.hasHost() ? owner.localize() : owner).name();
@@ -86,6 +123,15 @@ public final class MDoc {
             throw MTronException.of("expected one documentation directory: %s", directory);
 
         final String markdown = ModuleSource.inFrame(() -> markdown(name, module.metadata(), module.mount()));
+        final Obj rendered = toHtml(str(markdown, MARKDOWN_TID, null));
+        if (rendered.isFail()) return rendered;
+        final String body = rendered.strValue();
+        // Supply the standalone page chrome around the body returned by Markdown's HTML conversion.
+        final String open = "<html><body>";
+        final String close = "</body></html>";
+        final String content = body.startsWith(open) && body.endsWith(close)
+                ? body.substring(open.length(), body.length() - close.length())
+                : body;
         final String html = """
                 <!doctype html>
                 <html lang="en">
@@ -143,7 +189,7 @@ public final class MDoc {
                 %s</main>
                 </body>
                 </html>
-                """.formatted(DocsUtil.esc(name), HTMLMarkdownSerializer.toHTML(markdown));
+                """.formatted(DocsUtil.esc(name), content);
         final fURI outputDirectory = directory.removeQ("append");
         final fURI markdownFile = outputDirectory.extend(name + ".doc.md");
         final fURI htmlFile = outputDirectory.extend(name + ".doc.html");

@@ -66,17 +66,17 @@ machine frame, then import it into the current machine to use its vocabulary.
 
 ```mtron_pre
 fsspace::[pattern=>mtrxdoc:#,q=>[mimeq::[=>]],route=>[mtrxdoc:=><lib/phaseshift/mtrx>]]@~::mem/space/mtrxdoc
-munit::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
+mtest::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
 import(<mtrxdoc:mtrx.instset.mtron>,psmtrx).count()
 psmtrx:iden(2)
 psmtrx:mtrx::[<0>=>[<0>=>1]]
 psmtrx:mtrx::[<0>=>[<0>=>2]] o (psmtrx:mtrx::[<0>=>[<0>=>3]] o psmtrx:mtrx::[<0>=>[<0>=>4]])
 ```
 
-Each `.test.mtron` file contains named records with a quoted `run` expression and an `expect` value. `munit.run()`
+Each `.test.mtron` file contains named records with a quoted `run` expression and an `expect` value. `mtest.run()`
 reports each case with its source file, along with the module's declaration round trips under `wire`. A wire issue
 leaves the test's pass or fail result intact. The test report can also use a source on a connected peer. With peer
-`//0` serving the checkout at `fs:`, use `munit::[module=><//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>].run()>>format` or
+`//0` serving the checkout at `fs:`, use `mtest::[module=><//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>].run()>>format` or
 `import(<//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>,psmtrx)`.
 
 When the coordinator already has the instruction set, it can send the object itself. For example,
@@ -92,6 +92,13 @@ mdoc::[module=><mtrxdoc:mtrx.instset.mtron>,output=><mtrxdoc:doc/>].run()
 
 For the matrix module this writes `lib/phaseshift/mtrx/doc/mtrx.doc.md` and `mtrx.doc.html`. Set `output` to a writable
 directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.
+
+
+A module rooted in space has an instruction set at `instset` and its named `test::T` suite at `test`.
+For a module at `/packages/mtrx`, `mpckg::[module=>/packages/mtrx].test()>>format` runs the suite independently.
+`mpckg::[module=>/packages/mtrx].doc()` publishes the Markdown and HTML values at `/packages/mtrx/doc`.
+`mpckg::[module=>/packages/mtrx].run()` runs the suite, validates the assembled module, publishes its docs,
+and returns the instruction set for `import()`. A failed build preserves the previous docs.
 
 
 ### the words, one line each

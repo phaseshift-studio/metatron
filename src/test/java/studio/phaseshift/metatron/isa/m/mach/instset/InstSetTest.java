@@ -234,6 +234,53 @@ class InstSetTest extends AbstractMetatronTest {
         }
 
         @Test
+        void buildsTheMatrixModuleFromSpace() throws IOException {
+            Machine.evaluate("memspace::[pattern=>/packages/#]@~::mem/space/packages");
+            final var root = f("/packages/mtrx");
+            final Obj isa = Machine.read(f("/phaseshift/mtrx"));
+            final Obj suite = Machine.parse(Files.readString(MATRIX_PRODUCT_TEST));
+            Machine.write(root.extend("instset"), isa);
+            Machine.write(root.extend("test"), suite);
+            final String config = "mpckg::[module=>/packages/mtrx]";
+            final var members = this.frame.instset().members();
+
+            checkCodeParseApply(LOG, "mtest::[module=>/packages/mtrx].run()>>failed", "0");
+            checkCodeParseApply(LOG, config + ".test()>>passed", "7");
+            checkCodeParseApply(LOG, "*/packages/mtrx/doc", "noobj");
+
+            final Obj built = Machine.evaluate(config + ".run()");
+            final InstSet installable = assertInstanceOf(InstSet.class, built, built::toString);
+            assertEquals(f("/phaseshift/mtrx"), installable.vid());
+            assertEquals(members, this.frame.instset().members(), "building leaves the caller's vocabulary intact");
+
+            final Obj docs = Machine.read(root.extend("doc"));
+            assertEquals(2L, docs.stream().count(), docs::toString);
+            assertEquals(
+                    Set.of(f("/m/web/mime/markdown"), f("/m/web/mime/html")),
+                    Set.copyOf(docs.stream().map(value -> value.tid().basePath()).toList()));
+            final Obj html = docs.stream()
+                    .filter(value -> f("/m/web/mime/html").equals(value.tid().basePath()))
+                    .findFirst().orElseThrow();
+            assertTrue(html.strValue().contains("<h1>mtrx</h1>"), html::toString);
+
+            Machine.write(root.extend("test"), Machine.parse("[bad=>[run=>[start(1)],expect=>2]]"));
+            checkCodeParseApply(LOG, config + ".test()>>failed", "1");
+            checkCodeParseApply(LOG, config + ".run()", "<ERROR>");
+            checkEquality(LOG, docs, Machine.read(root.extend("doc")), true);
+
+            Machine.write(root.extend("test"), noobj());
+            Machine.write(root.extend("doc"), noobj());
+            checkCodeParseApply(LOG, config + ".doc().count()", "2");
+            checkEquality(LOG, docs, Machine.read(root.extend("doc")), true);
+            checkCodeParseApply(LOG, "mdoc::[module=>/packages/mtrx].run().count()", "2");
+
+            this.frame = this.frame.pop().push(f("~::mount_mtrx_build::"));
+            Machine.write(f("/built-mtrx"), installable);
+            checkCodeParseApply(LOG, "import(*/built-mtrx,matrix).count()", "1");
+            checkCodeParseApply(LOG, "matrix:iden(1)", "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]");
+        }
+
+        @Test
         void runsTheModuleTestsAndReportsWireChecks() {
             this.checkModuleReport("mtrxfile:mtrx.instset.mtron");
         }
@@ -374,13 +421,13 @@ class InstSetTest extends AbstractMetatronTest {
                 assertTrue(
                         this.frame.instset().members().stream()
                                 .noneMatch(isa -> f("/phaseshift/mtrx").equals(isa.vid())),
-                        "before munit");
+                        "before mtest");
                 this.checkModuleReport(module);
                 assertEquals(this.frame, Machine.current(), "the runner must restore the calling frame");
                 assertTrue(
                         this.frame.instset().members().stream()
                                 .noneMatch(isa -> f("/phaseshift/mtrx").equals(isa.vid())),
-                        "after munit");
+                        "after mtest");
                 checkCodeParseApply(LOG, "import(<" + module + ">,psmtrx).count()", "1");
                 checkCodeParseApply(LOG, "psmtrx:iden(1)", "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]");
                 checkCodeParseApply(LOG, "psmtrx:mtrx::[<0>=>[<0>=>1]]", "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]");
@@ -415,7 +462,7 @@ class InstSetTest extends AbstractMetatronTest {
                     tests.resolve("first.test.mtron"), "[shared=>[run=>[start(1).push(~::case_child::)],expect=>1]]");
             Files.writeString(tests.resolve("second.test.mtron"), "[shared=>[run=>[start(2)],expect=>2]]");
             final Obj routes = Machine.read(f("~::route"));
-            final Obj report = Machine.evaluate("munit::[module=><fixture:sample.instset.mtron>].run()");
+            final Obj report = Machine.evaluate("mtest::[module=><fixture:sample.instset.mtron>].run()");
             assertFalse(report.isFail(), report::toString);
             assertEquals(this.frame, Machine.current(), "a test that pushes must restore the caller");
             assertEquals(routes, Machine.read(f("~::route")), "the suite must leave no route in the caller");
@@ -440,7 +487,7 @@ class InstSetTest extends AbstractMetatronTest {
         }
 
         private void checkModuleReport(final String module) {
-            final var report = Machine.evaluate("munit::[module=><" + module + ">].run()");
+            final var report = Machine.evaluate("mtest::[module=><" + module + ">].run()");
             assertFalse(report.isFail(), report::toString);
             final var result = report.asRec();
             assertEquals(7L, result.at(uri("passed")).intValue(), result::toString);
@@ -460,7 +507,7 @@ class InstSetTest extends AbstractMetatronTest {
             assertEquals(3, wire.at(uri("inst")).asLst().lstValue().size());
             assertEquals(1, wire.at(uri("sugar")).asLst().lstValue().size());
             assertEquals(1, wire.at(uri("rewrite")).asLst().lstValue().size());
-            final var format = Machine.evaluate("munit::[module=><" + module + ">].run()>>format");
+            final var format = Machine.evaluate("mtest::[module=><" + module + ">].run()>>format");
             assertTrue(format.isStr() && format.strValue().contains("PASS  matrix_product"), format::toString);
         }
 

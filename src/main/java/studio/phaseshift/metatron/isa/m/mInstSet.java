@@ -62,7 +62,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MDoc;
-import studio.phaseshift.metatron.isa.m.mach.type.instset.MTestRunner;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.MPckg;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.MTest;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -1075,7 +1076,8 @@ public class mInstSet extends AbstractInstSet {
                                         uri(TYPE),
                                                 lst(
                                                         MDoc.type(),
-                                                        MTestRunner.type(),
+                                                        MTest.type(),
+                                                        MPckg.type(),
                                                         testType,
                                                         mTypes.moduleType(testType),
                                                         //  docWrap(MONO_TYPE, "an atomic obj"),
@@ -1339,7 +1341,8 @@ public class mInstSet extends AbstractInstSet {
                                         uri(INST),
                                                 lst(Stream.of(
                                                                 Stream.of(
-                                                                        MTestRunner.instruction(), MDoc.instruction()),
+                                                                        MTest.instruction(), MDoc.instruction()),
+                                                                MPckg.instructions().stream(),
                                                                 Bytes.BytesType.insts().stream(),
                                                                 mInsts.int_insts().stream(),
                                                                 mInsts.real_insts().stream(),
@@ -4550,6 +4553,8 @@ public class mInstSet extends AbstractInstSet {
     @Override
     public Set<Sugar> sugars() {
         return new LinkedHashSet<>(List.of(
+                // Preserve the short test type name while directing the zero-argument call to its instruction.
+                Sugar.prefix("test()", List.of(M_ISA_INST_TID.extend(TEST)), 0),
                 Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
                 Sugar.prefix("==", List.of(SELECT_INST_TID), 1),
                 Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
