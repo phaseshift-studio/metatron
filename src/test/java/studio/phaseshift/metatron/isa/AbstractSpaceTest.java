@@ -548,11 +548,7 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
                 make(writeExpression), writeObj,
                 make(readExpression), readObj,
                 make(expectedExpression), resultObj);
-        try {
-            assertEquals(resultObj, readObj.selfVID(null));
-        } catch (final Exception e) {
-            LOG.error(e);
-        }
+        assertEquals(resultObj, readObj.selfVID(null));
     }
 
     /**
