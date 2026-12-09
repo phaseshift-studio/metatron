@@ -922,7 +922,11 @@ public class RelTest extends AbstractObjTest {
                         "= a \\Rightarrow (b \\Rightarrow c)\\)."),
                 doc.description().lines().map(String::strip)
                         .filter(line -> line.startsWith("\\(\\alpha") || line.startsWith("=")).toList());
-        assertEquals(List.of("(a=>b=>c).reassoc()", "((a=>b)=>c).{-1}reassoc()", "(a=>b=>c=>d).reassoc(rng)"),
+        assertEquals(
+                List.of(
+                        "(a=>b=>c).reassoc()        [-- (a=>b)=>c      --]",
+                        "((a=>b)=>c).{-1}reassoc()  [-- a=>(b=>c)      --]",
+                        "(a=>b=>c=>d).reassoc(rng)  [-- a=>((b=>c)=>d) --]"),
                 doc.examples());
     }
 
