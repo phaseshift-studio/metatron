@@ -503,18 +503,6 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
     }
 
     // =========================================================================
-    //  Inherited tests — DISABLED (ChromaDB blob-store semantics)
-    // =========================================================================
-
-    /**
-     * a vector space runs the basic operations: a document is named by its path, and its parts are derived from it
-     */
-    @Override
-    protected boolean skipBasicOperations() {
-        return false;
-    }
-
-    // =========================================================================
     //  VectorDBClient.query() tests
     // =========================================================================
 

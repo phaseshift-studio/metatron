@@ -650,11 +650,6 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
         }
     }
 
-    @Override
-    protected boolean skipBasicOperations() {
-        return false;
-    }
-
     /**
      * a container whose key holds a wildcard is refused at a directory: laid out, the key would be written as a pattern,
      * over every file it matches (a wildcard in a key is a segment of the data, never a query)

@@ -292,11 +292,6 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    @Override
-    protected boolean skipBasicOperations() {
-        return false;
-    }
-
     /**
      * a live obj a test can watch close: it counts its closes
      */

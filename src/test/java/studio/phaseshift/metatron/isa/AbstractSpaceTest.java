@@ -1227,10 +1227,6 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
         }*/
     }
 
-    protected boolean skipBasicOperations() {
-        return true; // default: skip. memSpace and fsSpace override to run.
-    }
-
     public String make(final String expression) {
         if (!expression.contains("$$")) return expression;
         final Method testMethod = resolveTestMethod();
@@ -1844,10 +1840,6 @@ public abstract class AbstractSpaceTest extends AbstractMetatronTest {
             // ── ANCHORED write-back (@ then >>=) ──  TODO: pattern write-back issue
     }, delimiter = '%')
     public void testBasicOperations(final String writeExpression, final String readExpression, final String expectedExpression) {
-        if (skipBasicOperations()) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(false, "space does not support basic CRUD operations");
-            return;
-        }
         if (!writeExpression.equals(".")) {
             Machine.current().memory().write(this.testUri("#"), noobj());
         }
