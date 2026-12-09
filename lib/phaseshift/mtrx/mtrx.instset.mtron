@@ -3,8 +3,8 @@
   [instset => /phaseshift/mtrx,
    prefix  => mtrx,
    author  => drstynx,
-   desc    => 'Sparse integer matrices. A row key maps column keys to cells. Missing cells are zero.',
-   test    => <test/#>]
+   desc    => "sparse integer matrices. a row key maps column keys to cells. missing cells are zero.",
+   test    => test/# ]
 | ==]
 |inst?{?}() {
   /m/instset::[
@@ -31,7 +31,7 @@
         }.sum?rec<=rec{*}().as(mtrx:mtrx::T)
       },
       /m/inst/mult?mtrx:mtrx<=mtrx:mtrx(right=>mtrx:mtrx::T){
-        _.(left=>mtrx:mtrx::T){
+        inst(left=>mtrx:mtrx::T){
           *left.dom().(i=>uri::T){
             *left.rshift(*i).dom().(j=>uri::T){
               *right.rshift(*j).dom().(k=>uri::T){

@@ -1,0 +1,53 @@
+#!/bin/sh
+# bin/mcp-hindsight — stdio MCP server for the shared Hindsight bank.
+#
+# Claude Code (and any other harness) launches this with its own cwd and PATH, which may
+# differ from a shell's: a bare `node .hindsight/...` relative path then fails with
+# "Connection closed" (module or node not found). This wrapper resolves the repo root from
+# its own location, cd's there (so HINDSIGHT_CONFIG's relative default resolves), and picks
+# a node: HINDSIGHT_NODE, then PATH, then the usual nvm/homebrew/system locations.
+set -eu
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO"
+
+# Defaults live HERE, not in .mcp.json: a harness that does not expand ${VAR:-default}
+# (or that drops the env block) otherwise starts the server with neither set, and the
+# server exits with "HINDSIGHT_MCP_HARNESS is not set" -> the host reports "connection closed".
+: "${HINDSIGHT_MCP_HARNESS:=claude-code}"
+: "${HINDSIGHT_CONFIG:=$REPO/.hindsight/coding-agent.json}"
+export HINDSIGHT_MCP_HARNESS HINDSIGHT_CONFIG
+
+# Keep a startup log inside the repo: a harness that reports only "connection closed"
+# leaves no other way to see why the server died (missing node, bad version, bank error).
+LOG="$REPO/target/mcp-hindsight.log"
+mkdir -p "$REPO/target" 2>/dev/null || true
+_log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG" 2>/dev/null || true; }
+_log "launch: cwd=$PWD harness=${HINDSIGHT_MCP_HARNESS:-unset} config=${HINDSIGHT_CONFIG:-unset} PATH=$PATH"
+
+NODE="${HINDSIGHT_NODE:-}"
+if [ -z "$NODE" ]; then
+    NODE="$(command -v node 2>/dev/null || true)"
+fi
+if [ -z "$NODE" ]; then
+    for c in "$HOME"/.nvm/versions/node/*/bin/node "$HOME"/.volta/bin/node \
+             "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node \
+             "$HOME"/.asdf/shims/node /usr/local/bin/node /usr/bin/node /opt/homebrew/bin/node; do
+        if [ -x "$c" ]; then NODE="$c"; break; fi
+    done
+fi
+if [ -z "$NODE" ] || [ ! -x "$NODE" ]; then
+    _log "FAIL: node not found (set HINDSIGHT_NODE)"
+    echo "mcp-hindsight: node not found (set HINDSIGHT_NODE to its path)" >&2
+    exit 1
+fi
+_log "node: $NODE ($("$NODE" --version 2>&1))"
+
+# stderr goes to the log, never to stdout (stdout is the JSON-RPC channel).
+# Run as a child (not exec) so a termination leaves an exit code in the log: a harness
+# that reports only "connection closed" otherwise hides whether the server crashed or
+# was killed (rc=143/137 = the harness or the OS took it down).
+_log "starting server"
+"$NODE" "$REPO/.hindsight/coding-agents/dist/mcp-server.js" 2>>"$LOG"
+rc=$?
+_log "server exited rc=$rc"
+exit "$rc"
