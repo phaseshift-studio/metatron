@@ -156,6 +156,31 @@ test('furi — a machine part on the right joins the location (the rows fURITest
     assert.deepEqual(wrong, []);
 });
 
+test('furi — the crossroads folds a location when it is read (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [uri, normal] of [...sharedRows('crossroads.csv'), ...sharedRows('machine-distribution.csv')]) {
+        let folded;
+        try { folded = f(uri); } catch (error) { wrong.push(uri + ': throws ' + error.message); continue; }
+        if (folded.toString() !== normal || !folded.equals(f(normal))) wrong.push(uri + ': ' + folded + ' wanted ' + normal);
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — what no location spells is refused (the rows fURITest reads)', () => {
+    const read = [];
+    for (const [uri] of sharedRows('machine-refusal.csv')) {
+        try { read.push(uri + ' reads as ' + f(uri)); } catch (refused) { /* refused, as the Java port refuses it */ }
+    }
+    assert.deepEqual(read, []);
+});
+
+test('furi — a branch the dots distribute over two uris is a sum only the Java port builds', () => {
+    /* fURITest.testAMachineBranchDistributesOverTheDotsThatMeetIt reads these as sums of uris, which this port has no
+       sum to build; the terms that land on one uri add their points (machine-distribution.csv) */
+    for (const uri of ['::a::{b::c,d}::..', '::a::{,..}/x', '::a::{{..,c},d}::'])
+        assert.throws(() => f(uri), /distributes into a sum of uris, which only the Java port builds/, uri);
+});
+
 test('furi — a hop on the right switches machines, a product only the Java port carries (fURITest.testMult)', () => {
     for (const [uri, other] of [['a', '//1'], ['::a::', '//1/x'], ['//0', '//1::b::/x'], ['/x', '::b:://1']])
         assert.throws(() => f(uri).mult(f(other)), /a hop on the right switches machines/, uri + ' times ' + other);

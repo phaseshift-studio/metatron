@@ -1,0 +1,24 @@
+# A MACHINE PART REFUSES WHAT NO LOCATION SPELLS, and both fURI ports refuse each uri here.
+#   Java: fURITest.testAMachinePartRefusesWhatNoLocationSpells (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri
+# an empty label but a machine's closing, a label crossing into another context, a brace that is not a whole label
+::a::::b
+::{b,::c}
+::a{,::b}
+::{b/x,c}
+# a variable hangs from a machine, never from a part (ruling 11): ::a:::c, not ::a:c
+::a:c
+//0::a:c
+::a::proc:c
+# the crossroads cannot go back past the text's own first host, as only a trail answers that; it moves no machine below
+# here onto a host; a variable needs a machine part to hang from; and a later hop takes none
+//e/x//.//..//..
+::a::/x//.//..
+~::c:://.//e
+//h:x//.//e
+//0:::c//.//1
+//h:c::.
+//a::b::proc/c::.~:::v
+# nor does a transport's location go back past its host, as a transport names a host
+ws://h::a::/x//.//..

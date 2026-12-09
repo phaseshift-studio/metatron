@@ -1,0 +1,21 @@
+# A BRANCH DISTRIBUTES OVER THE DOTS THAT MEET IT (ruling 18), read by both fURI ports: the rows whose terms land on
+# one uri, which add their points. Terms that land on different uris make a sum of uris, which only the Java port builds,
+# so those rows stay in fURITest's own @CsvSource.
+#   Java: fURITest.testAMachineBranchDistributesOverTheDotsThatMeetIt (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % the uri as read
+::a::{b,c}::..          % ::a::{2}
+::a::{{2}b,c}::..       % ::a::{3}
+::{a,b}::..             % ::{2}
+~::{b,c}::..            % ~::{2}
+::a::{b,c}::..::d::     % ::a::d::{2}
+# an empty term is the location closed without the label, and a brace that is not a whole label distributes nothing
+::a::{,b::..}           % ::a::{2}
+::a::{b,c}x::..         % ::a::
+# a dot that meets no branch leaves it a branch
+::a::{b,c}::d::..       % ::a::{b,c}::
+::a::{b,c}::/x          % ::a::{b,c}::/x
+# a location's point follows its closing, but a host's bare root takes none: it is written as the host itself
+//h::{2}                % //h::{2}
+::a::{2}                % ::a::{2}
+::{2}                   % ::{2}

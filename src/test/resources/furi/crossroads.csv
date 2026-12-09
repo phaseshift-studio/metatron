@@ -1,0 +1,73 @@
+# THE CROSSROADS FOLDS WHEN A URI IS READ (docs/design/furi-location-data.md §4, ruling 7), read by both fURI ports.
+#   Java: fURITest.testTheCrossroadsFolds (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % its normal form
+<//a//.//e>                     % //a//e
+<//0//./x>                      % //0/x
+<::a::.::c::>                   % ::a::c::
+<//a::.::x::>                   % //a::x::
+<//.//e>                        % //e
+<//a::b::/c/d//.//e>            % //a//e::b::/c/d
+<//a::b::/c/d//.//e::x::>       % //a//e::x::/c/d
+<//e::a::b::/d/e/f//.//..//f>   % //f::a::b::/d/e/f
+<//a::b::/c/d::.::x::y::>       % //a::x::y::/c/d
+<//a::b::/c/d::./x>             % //a::b::/x
+<//0::a:://1::b::/c::.::x::>    % //0::a:://1::x::/c
+<//a//b/c::./x>                 % //a//b/x
+<//1//2/c/d//.//..>             % //1/c/d
+<//a::b:://.//e>                % //a//e::b::
+<//a::b::c::/x::.::..>          % //a::b::/x
+<//a::b::c::/x::.::..::d::>     % //a::b::d::/x
+<::a::/x//.//e>                 % //e::a::/x
+# a dot after the machine is here on the network, which moves no host, so only the data after it moves
+<::b:://./x>                    % ::b::/x
+<::b::/y//./x>                  % ::b::/x
+<//a::b::/c/d//.//e/x>          % //a//e::b::/x
+<//a::b::/c/{d,e}//.//f>        % //a//f::b::/c/{d,e}
+<//a/c/d//./x>                  % //a/x
+# a part rides along as a machine does, and here's part is reached from a crossroads as here's child is
+<//a::b::proc/fail//.//e>  % //a//e::b::proc/fail
+<//a::b::/c::.~::proc>     % //a::b::proc/c
+# a dot leaves the machine part as it is, the :: before it closing the label it follows, as /a/. is /a/, and
+# here alone is no move
+<::a::./x>                      % ::a::/x
+<//0::a::.>                     % //0::a::
+<::a::.:c>                      % ::a:::c
+<//a::b::proc/c::.~::>          % //a::b::proc/c
+<//a::b::/c::.~::>              % //a::b::/c
+# up from a part is to its machine, and up from a machine to the one above it
+<//a::b::proc/c::.::..>         % //a::b::/c
+<//a::b::/c::.::..>             % //a/c
+# a route written as it was taken drops a hop with its machine part (§5); only a move takes the machine back
+<//0::a::b:://1::c::d:://..>    % //0::a::b::
+<::p:://1//..>                  % ::p::
+<//a::x:://b::y:://..//c>       % //a::x:://c
+# a variable hangs from a machine, the host's root when it wrote none, and rides along as one
+<//a/c::.:v>                    % //a:::v
+<:c//.//e>                      % //e:::c
+<x/y::.::m::>                   % ::m:::x/y
+# a transport's metatron location, a machine part after its host, folds alike, its scheme on its first host
+# (Marko, 2026-12-04)
+<ws://h::a::/x//.//e>           % ws://h//e::a::/x
+<ws://h:8555::a::/x::.::b::>    % ws://h:8555::b::/x
+<//a::b::/c::.~::x::>           % //a::b::x::/c
+# up from the machine stood on, to a machine, and a reference below here stays as written
+<::a::b::..::c::>               % ::a::c::
+<~::..>                         % ~::..
+<~::..::b::>                    % ~::..::b::
+# up from the root is the anti-machine, the span -n after n steps (ruling 18 as Marko refined it
+# 2026-12-05: "it's {-n} for each backwards step past the root"), a uri like any other; a use refuses it
+<::..>                          % {-1}::
+<::..::..>                      % {-2}::
+<::a::..::..>                   % {-1}::
+<::..::d::>                     % {-1}::d::
+<//a/c::.::..>                  % {-1}//a/c
+# a dot that opens no dimension is data, and a leading //.. stays as written: it goes back past the text's own hosts,
+# which only a trail answers (§15)
+<//a/b//.c>                     % //a/b//.c
+</a/x::.y>                      % /a/x::.y
+<//../x>                        % //../x
+# RFC 3986 reads a scheme's text wherever it spells no metatron location, a machine part after its host (Marko,
+# 2026-12-04: "stick to RFC if possible and natural")
+<ws://h//./x>                   % ws://h//./x
+<https://h/docs//./x>           % https://h/docs//./x

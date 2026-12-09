@@ -627,6 +627,215 @@ function hopsEnd(path) {
     return at;
 }
 
+/* a location's point after its closing, ::a::{2}: one whole number in braces, as a range reads as a branch of labels */
+const POINT_LABEL_RE = /^\{-?\d+\}$/;
+/* a stand-in for a brace while the fold says whether a .. pops it */
+const PLACEHOLDER_LABEL = '\uE000';
+/* a .. as a label of a brace's body: a term, a term behind its point ({2}..), a label of a term (b::..) or a term of a
+   nested brace ({..,c}) */
+const DOTS_LABEL_RE = /(?:^|[{,}]|::)\.\.(?:$|[},]|::)/;
+
+/* THE CROSSROADS (docs/design/furi-location-data.md §4, ruling 7; the Java fURI.Singleton.crossroads): a location and
+   its data read as moves along three dimensions, the network, the machine and the data. A . is "here" on the dimension
+   its delimiter names: a no-op on the dimension the text is on (//a//.//e is //a//e, ::a::.::c:: is ::a::c::), and on
+   one the text already passed the crossroads, after which each part is a move from here along its own dimension, the
+   other two riding along: //e appends e, dialed from the last host's root (//a::b::/c/d//.//e is //a//e::b::/c/d), //..
+   drops the last host, ::x:: sets the machine from the host's root and ~::x:: goes below here, ::.. goes up to a
+   machine, /x sets the data and :x a variable. Written without a crossroads, a route is as it was taken: //.. drops a
+   hop with its machine part. A step up past the root is counted: the anti-machine, the root's span -n after n steps
+   (ruling 18). The answer is the normal form's text, its crossroads and no-op dots folded, and the steps taken past the
+   root. Refused: going back past the text's own first host, which only a trail answers; a machine below here moved
+   onto a host; a variable right after a host, where a colon reads a port; and a later hop's variable, which waits for
+   §8 */
+function crossroads(text) {
+    const last = (list) => list[list.length - 1];
+    const hosts = [null]; // the reader's own stop first
+    const machines = [null];
+    let data = '';
+    let relative = false;
+    let moving = false; // past a crossroads, every part is a move
+    let fresh = true; // the next ::label opens a machine part from the host's root
+    let dimension = 0; // 0 the network, 1 the machine, 2 the data
+    let pastRoot = 0; // the steps taken above the root, the anti-machine's negated span
+    let i = 0;
+    while (i < text.length) {
+        if (dimension === 2) {
+            /* data runs on to the next crossroads, a //. or ::. outside braces (ruling 6) */
+            let at = i;
+            for (let depth = 0; at < text.length; at++) {
+                depth += text[at] === '{' ? 1 : text[at] === '}' && depth > 0 ? -1 : 0;
+                if (depth === 0 && (text.startsWith('//.', at) || text.startsWith('::.', at))
+                    && (at + 3 === text.length || text[at + 3] === '/' || text[at + 3] === ':'
+                        || text.startsWith('~::', at + 3))) break;
+            }
+            data += text.slice(i, at);
+            if (at === text.length) break;
+            dimension = text.startsWith('//', at) ? 0 : 1;
+            /* here on the machine, where a host wrote none, is that host's root */
+            if (dimension === 1 && last(hosts) != null && last(machines) == null) machines[machines.length - 1] = [''];
+            moving = true;
+            fresh = true;
+            i = at + 3;
+        } else if (text.startsWith('//', i)) {
+            /* an authority as a uri reads one: a host, an IP literal's colons its own, and at most a numeric port */
+            let end = i + 2;
+            if (end < text.length && text[end] === '[') end = Math.max(end + 1, text.indexOf(']', end) + 1);
+            while (end < text.length && '?[&<>:/'.indexOf(text[end]) < 0) end++;
+            if (end + 1 < text.length && text[end] === ':' && /[0-9]/.test(text[end + 1]))
+                for (end++; end < text.length && /[0-9]/.test(text[end]); end++) ;
+            const authority = text.slice(i + 2, end);
+            i = end;
+            if (authority === '.') moving = moving || dimension !== 0;
+            else if (authority === '..') {
+                if (hosts.length === 1) throw new Error(text + ' goes back past its own first host, which only a trail answers');
+                hosts.pop();
+                const back = machines.pop();
+                if (moving) machines[machines.length - 1] = back;
+            } else {
+                const carried = moving ? last(machines) : null;
+                if (moving) machines[machines.length - 1] = null;
+                if (carried != null && carried[0] === '~')
+                    throw new Error(text + ' moves a machine below here onto a host, where here is not');
+                hosts.push(authority);
+                machines.push(carried);
+                fresh = true;
+            }
+            dimension = 0;
+        } else if (text.startsWith('::', i) || text.startsWith('~::', i)) {
+            if (text[i] === '~') {
+                if (last(machines) == null) machines[machines.length - 1] = ['~'];
+                fresh = false;
+                i++;
+                /* here alone names no move: the :: after ~ is the anchor's own, never a closing */
+                if (text.startsWith('::', i) && (i + 2 === text.length || text[i + 2] === '/'
+                    || (text[i + 2] === ':' && !text.startsWith('::', i + 2)))) i += 2;
+            }
+            while (text.startsWith('::', i)) {
+                let end = i + 2;
+                for (let brace = 0; end < text.length && (brace !== 0 || (text[end] !== '/' && text[end] !== ':')); end++)
+                    brace += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0;
+                const label = text.slice(i + 2, end);
+                i = end;
+                if (label === '.') {
+                    /* here on the machine dimension: the :: before the dot closed the label it follows, so ::a::. is
+                       ::a::, as RFC 3986 folds /a/. to /a/ */
+                    const machine = last(machines);
+                    if (machine != null && machine.length > 1 && last(machine) !== '' && last(machine) !== '..')
+                        machine.push('');
+                    continue;
+                }
+                /* a machine closes with :: (ruling 11): a label goes on below a closed machine, and an empty one closes
+                   the machine it ends */
+                if ((fresh && label !== '..') || last(machines) == null) machines[machines.length - 1] = [''];
+                const machine = last(machines);
+                if (machine.length > 1 && last(machine) === '' && label !== '') machine.pop();
+                if (label === '..') {
+                    /* up to a machine: past what the text wrote a reference below here stays as written, and up from
+                       the root is a step into the anti-machine, counted */
+                    if (machine.length > 1 && last(machine) !== '..') machine.pop();
+                    else if (machine[0] === '~') machine.push(label);
+                    else pastRoot++;
+                    if (machine.length > 1 && last(machine) !== '..') machine.push('');
+                } else if (label !== '' || (machine.length > 1 && last(machine) !== '' && last(machine) !== '..'))
+                    machine.push(label);
+                fresh = false;
+            }
+            dimension = 1;
+        } else {
+            /* the data opens: from a crossroads it is set anew, and a single colon opens a variable, which hangs from a
+               machine part, as right after a host a colon reads a port (§8) */
+            if (text[i] === ':' && last(hosts) != null && last(machines) == null)
+                throw new Error(text + ' puts a variable right after a host, where a colon reads a port');
+            if (moving) data = '';
+            relative = text[i] !== '/';
+            i += text[i] === ':' ? 1 : 0;
+            dimension = 2;
+        }
+    }
+    let normal = '';
+    for (let h = 0; h < hosts.length; h++) {
+        if (hosts[h] != null) normal += '//' + hosts[h];
+        /* after a host its bare root is the host itself (ruling 1), written only for a variable to hang from */
+        const machine = machines[h];
+        if (machine != null && !(hosts[h] != null && machine.length === 1 && machine[0] === ''
+            && !(relative && data !== '' && h === hosts.length - 1)))
+            normal += machineText(machine);
+    }
+    if (data !== '') {
+        if (relative && hosts.length > 2)
+            throw new Error(text + ' gives a later hop a variable, which waits for the variables of §8');
+        normal += (!relative ? '' : last(machines) != null ? ':' : last(hosts) != null ? ':::' : '') + data;
+    }
+    return [normal, pastRoot];
+}
+
+/* A BRANCH IN THE MACHINE PART DISTRIBUTES OVER THE DOTS THAT MEET IT (ruling 18; the Java fURI.Singleton.distributed):
+   a braced label that a later .. pops, or one that holds a .. itself, is the sum of its terms, each parsed, and so
+   folded, alone; a term's point goes with it ({{2}b,c}). Terms that land on one uri add their points, so
+   ::a::{b,c}::.. is ::a:: twice, ::a::{2}; terms that land on different uris make a sum of uris (::a::{b::c,d}::.. is
+   {::a::,::a::b::}), which only the Java port builds, so it is refused here. The location is the text from its host
+   or its machine part to the end of its data, pathStart where the data's text begins in it; the answer is null when no
+   brace in the location is to be distributed */
+function distributed(prefix, location, pathStart, suffix) {
+    /* the machine part the location leads with, read as machineOf reads it: a brace in the data is the data's */
+    const lead = location.startsWith('::', pathStart) ? pathStart
+        : location.startsWith('~::', pathStart) ? pathStart + 1 : -1;
+    if (lead === -1 || location.includes(PLACEHOLDER_LABEL)) return null;
+    let machineEnd = lead;
+    while (machineEnd < location.length && location.startsWith('::', machineEnd)) {
+        machineEnd += 2;
+        for (let depth = 0; machineEnd < location.length
+        && (depth !== 0 || (location[machineEnd] !== '/' && location[machineEnd] !== ':')); machineEnd++)
+            depth += location[machineEnd] === '{' ? 1 : location[machineEnd] === '}' ? -1 : 0;
+    }
+    for (let open = location.indexOf('::{', lead); open >= 0 && open < machineEnd; open = location.indexOf('::{', open + 1)) {
+        /* the brace whole, as a label only when it is the whole label: a / or a : ends it, or the text does */
+        let close = open + 2;
+        for (let depth = 0; close < machineEnd; close++) {
+            depth += location[close] === '{' ? 1 : location[close] === '}' ? -1 : 0;
+            if (depth === 0) break;
+        }
+        if (close >= machineEnd
+            || (close + 1 < location.length && location[close + 1] !== '/' && location[close + 1] !== ':')) continue;
+        const body = location.slice(open + 3, close);
+        /* a .. anywhere in the brace is a term that walks; else the fold says whether a later .. pops the brace */
+        if (!DOTS_LABEL_RE.test(body)) {
+            if (!location.includes('::.')) continue;
+            let popped;
+            try {
+                popped = !crossroads(location.slice(0, open + 2) + PLACEHOLDER_LABEL + location.slice(close + 1))[0]
+                    .includes(PLACEHOLDER_LABEL);
+            } catch (refused) {
+                return null; // what the fold refuses is refused as written, by the parse that follows
+            }
+            if (!popped) continue;
+        }
+        /* each term in the brace's place, with its point: an empty term is the location without the label, closed
+           unless what follows brings its own closing */
+        const before = prefix + location.slice(0, open);
+        const after = location.slice(close + 1) + suffix;
+        const terms = splitBranchElements(body).map((term) => {
+            const point = term.startsWith('{') ? term.indexOf('}') : -1;
+            const pointed = point > 0 && COEFFICIENT_BODY_RE.test(term.slice(1, point));
+            const label = pointed ? term.slice(point + 1) : term;
+            const parsed = f(before + (label !== '' ? '::' + label : after.startsWith('::') ? '' : '::') + after);
+            return pointed ? parsed.d(parsed.d().mult(cInt.of(term.slice(1, point)))) : parsed;
+        });
+        /* like terms add their points (the Java Helper.sum keys a term by the uri without its point) */
+        const sum = [];
+        for (const term of terms) {
+            const like = sum.find((entry) => entry.uri.equals(term.d(cInt.ONE_)));
+            if (like) like.point = like.point.plus(term.d());
+            else sum.push({uri: term.d(cInt.ONE_), point: term.d()});
+        }
+        const live = sum.filter((entry) => !entry.point.isZero());
+        if (live.length === 0) return sum[0].uri.d(cInt.ZERO_);
+        if (live.length === 1 && !live[0].uri.hasBranches()) return live[0].uri.d(live[0].point);
+        throw new Error(prefix + location + suffix + ' distributes into a sum of uris, which only the Java port builds');
+    }
+    return null;
+}
+
 function parseQuery(query) {
     const map = new Map();
     if (query == null || query === '') return map;
@@ -1649,10 +1858,12 @@ function _parse(raw) {
 
     // 3. leading span {b} before a `/` or a lone atom (type slots)
     let span = cInt.ONE_;
+    let spanText = '';
     const spanMatch = /^\{([^{}]+)\}(?=\/|~?::|[^/{}?&[\]:]+($|[\{[?]))/.exec(head);
     if (spanMatch && COEFFICIENT_BODY_RE.test(spanMatch[1])) {
         span = cInt.of(spanMatch[1]);
-        head = head.slice(spanMatch[1].length + 2);
+        spanText = spanMatch[0];
+        head = head.slice(spanText.length);
     }
 
     // 4. scheme: the `:` before any `/`
@@ -1666,6 +1877,7 @@ function _parse(raw) {
     }
 
     // 5. authority `//host[:port]` (IPv6 IP-literal bracketed)
+    let authText = null;
     if (rest.startsWith('//')) {
         rest = rest.slice(2);
         /* the authority ends at its path or at a machine part, :: with no slash (//localhost:1112::c::); an IPv6
@@ -1675,6 +1887,7 @@ function _parse(raw) {
         const machineAt = rest.indexOf('::', bracket + 1);
         if (machineAt !== -1 && (end === -1 || machineAt < end)) end = machineAt;
         const auth = end === -1 ? rest : rest.slice(0, end);
+        authText = auth;
         rest = end === -1 ? '' : rest.slice(end);
         if (auth.startsWith('[')) {
             const close = auth.indexOf(']');
@@ -1704,9 +1917,11 @@ function _parse(raw) {
         pathStr = rest.slice(0, ps);
     }
     if (coeffText == null) {
-        /* the point closes the text (a braced machine label, ::{0,1}::, is no point) */
+        /* the point closes the text, but a brace right after :: is a machine label (::{0,1}::, ::a::{2}), whose
+           whole number step 8 reads as the location's point */
         const brace = lastTopLevelBrace(pathStr);
-        if (brace && brace[1] === pathStr.length - 1 && COEFFICIENT_BODY_RE.test(pathStr.slice(brace[0] + 1, brace[1]))) {
+        if (brace && brace[1] === pathStr.length - 1 && COEFFICIENT_BODY_RE.test(pathStr.slice(brace[0] + 1, brace[1]))
+            && !(brace[0] >= 2 && pathStr.slice(brace[0] - 2, brace[0]) === '::')) {
             coeffText = pathStr.slice(brace[0], brace[1] + 1);
             pathStr = pathStr.slice(0, brace[0]);
         }
@@ -1715,11 +1930,46 @@ function _parse(raw) {
     if (coeffText && coeffText.startsWith('{') && coeffText.endsWith('}'))
         d = cInt.of(coeffText.slice(1, -1));
 
-    // 7. the machine part a location leads with (a scheme with no authority names opaque data), then the data
-    let machine = [];
-    if (!hasTemplates && (scheme == null || host != null)) [machine, pathStr] = machineOf(pathStr);
+    // 7. THE CROSSROADS (ruling 7): a location and its data that hold a dot read as moves first, and the normal form
+    //    they fold to is what is parsed, a machine branch the dots meet distributed first (ruling 18). A scheme's text
+    //    folds only where it spells a metatron location, a machine part after its host (ws://h::a::/x//.//e is
+    //    ws://h//e::a::/x); elsewhere it reads as RFC 3986 reads it (ws://h//./x). A leading //.. stays as written
+    if (!hasTemplates && host !== '..' && (scheme == null || (host != null && host !== '' && pathStr.startsWith('::')))) {
+        const prefix = spanText + (scheme == null ? '' : scheme + ':');
+        const location = (host == null ? '' : '//' + authText) + pathStr;
+        const suffix = rest.slice(pathStr.length) + (queryStr == null ? '' : '?' + queryStr);
+        if (s.includes('::{') && s.includes('..')) {
+            const sum = distributed(prefix, location, location.length - pathStr.length, suffix);
+            if (sum != null) return sum;
+        }
+        if (s.includes('//.') || s.includes('::.')) {
+            const [folded, pastRoot] = crossroads(location);
+            if (scheme != null && !folded.startsWith('//'))
+                throw new Error(s + " goes back past its transport's host, and a transport names a host");
+            /* a walk past the root reaches the anti-machine: the location carries its span -n after n steps */
+            if (folded !== location || pastRoot > 0) {
+                const parsed = _parse(prefix + folded + suffix);
+                return pastRoot === 0 ? parsed : parsed.b(parsed.b().mult(cInt.of(-pastRoot)));
+            }
+        }
+    }
 
-    // 8. path segments (branch-aware)
+    // 8. the machine part a location leads with (a scheme with no authority names opaque data), then the data. A
+    //    location's point follows its closing (::a::{2}): a last label that is one whole number, with no data after
+    //    it, is the point of the location before it, save after a host's bare root, which is written as the host
+    //    itself, where it stays the label it is (//h::{2})
+    let machine = [];
+    if (!hasTemplates && (scheme == null || host != null)) {
+        [machine, pathStr] = machineOf(pathStr);
+        if (machine.length > 1 && pathStr === '' && POINT_LABEL_RE.test(machine[machine.length - 1])
+            && !(host != null && machine.length === 2)) {
+            d = d.mult(cInt.of(machine[machine.length - 1].slice(1, -1)));
+            machine = machine.slice(0, -1);
+            if (machine.length > 1) machine.push('');
+        }
+    }
+
+    // 9. path segments (branch-aware)
     let path = pathStr === '' ? [] : splitPath(pathStr);
     if (pathStr !== '' && pathStr.endsWith('/')) path.push('');
     if (path.length && path.every((x) => x === '')) path = [];

@@ -337,67 +337,11 @@ public class fURITest extends AbstractMetatronTest {
      * delimiter names, a no-op on the dimension the uri is on and the crossroads on one it already passed, after which
      * each part moves along its own dimension from here and the other two ride along. A machine closes with {@code ::}
      * and a part is a label left unclosed (ruling 11); a {@code ..} goes up to a machine. A crossroads folds away when the
-     * uri is read, so the printed form is the normal form. Each row: the uri % its normal form.
+     * uri is read, so the printed form is the normal form. Each row: the uri % its normal form. The rows are shared
+     * with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "<//a//.//e>                     % //a//e",
-            "<::a::.::c::>                   % ::a::c::",
-            "<//a::.::x::>                   % //a::x::",
-            "<//.//e>                        % //e",
-            "<//a::b::/c/d//.//e>            % //a//e::b::/c/d",
-            "<//a::b::/c/d//.//e::x::>       % //a//e::x::/c/d",
-            "<//e::a::b::/d/e/f//.//..//f>   % //f::a::b::/d/e/f",
-            "<//a::b::/c/d::.::x::y::>       % //a::x::y::/c/d",
-            "<//a::b::/c/d::./x>             % //a::b::/x",
-            "<//0::a:://1::b::/c::.::x::>    % //0::a:://1::x::/c",
-            "<//a//b/c::./x>                 % //a//b/x",
-            "<//1//2/c/d//.//..>             % //1/c/d",
-            "<//a::b:://.//e>                % //a//e::b::",
-            "<//a::b::c::/x::.::..>          % //a::b::/x",
-            "<//a::b::c::/x::.::..::d::>     % //a::b::d::/x",
-            "<::a::/x//.//e>                 % //e::a::/x",
-            "<//a::b::/c/d//.//e/x>          % //a//e::b::/x",
-            "<//a::b::/c/{d,e}//.//f>        % //a//f::b::/c/{d,e}",
-            "<//a/c/d//./x>                  % //a/x",
-            // a part rides along as a machine does, and here's part is reached from a crossroads as here's child is
-            "<//a::b::proc/fail//.//e>  % //a//e::b::proc/fail",
-            "<//a::b::/c::.~::proc>     % //a::b::proc/c",
-            // a dot leaves the machine part as it is, the :: before it closing the label it follows, as /a/. is /a/, and
-            // here alone is no move
-            "<::a::./x>                      % ::a::/x",
-            "<//0::a::.>                     % //0::a::",
-            "<::a::.:c>                      % ::a:::c",
-            "<//a::b::proc/c::.~::>          % //a::b::proc/c",
-            "<//a::b::/c::.~::>              % //a::b::/c",
-            // up from a part is to its machine, and up from a machine to the one above it
-            "<//a::b::proc/c::.::..>         % //a::b::/c",
-            "<//a::b::/c::.::..>             % //a/c",
-            // a route written as it was taken drops a hop with its machine part (§5); only a move takes the machine back
-            "<//0::a::b:://1::c::d:://..>    % //0::a::b::",
-            "<::p:://1//..>                  % ::p::",
-            "<//a::x:://b::y:://..//c>       % //a::x:://c",
-            // a variable hangs from a machine, the host's root when it wrote none, and rides along as one
-            "<//a/c::.:v>                    % //a:::v",
-            "<:c//.//e>                      % //e:::c",
-            "<x/y::.::m::>                   % ::m:::x/y",
-            // a transport's metatron location, a machine part after its host, folds alike, its scheme on its first host
-            // (Marko, 2026-12-04)
-            "<ws://h::a::/x//.//e>           % ws://h//e::a::/x",
-            "<ws://h:8555::a::/x::.::b::>    % ws://h:8555::b::/x",
-            "<//a::b::/c::.~::x::>           % //a::b::x::/c",
-            // up from the machine stood on, to a machine, and a reference below here stays as written
-            "<::a::b::..::c::>               % ::a::c::",
-            "<~::..>                         % ~::..",
-            "<~::..::b::>                    % ~::..::b::",
-            // up from the root is the anti-machine, the span -n after n steps (ruling 18 as Marko refined it
-            // 2026-12-05: "it's {-n} for each backwards step past the root"), a uri like any other; a use refuses it
-            "<::..>                          % {-1}::",
-            "<::..::..>                      % {-2}::",
-            "<::a::..::..>                   % {-1}::",
-            "<::..::d::>                     % {-1}::d::",
-            "<//a/c::.::..>                  % {-1}//a/c",
-    })
+    @CsvFileSource(resources = "/furi/crossroads.csv", delimiter = '%')
     public void testTheCrossroadsFolds(final String furi, final String normal) {
         final fURI folded = idem(furi.trim());
         assertEquals(normal.trim(), folded.toString());
@@ -454,17 +398,10 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label but a machine's closing, a label crossing into
      * another context, a brace that is not a whole label, a variable on a part, and a crossroads that goes back past the
-     * uri's own first host.
+     * uri's own first host. The rows are shared with the JS port, whose test reads the same file.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {"::a::::b", "::{b,::c}", "::a{,::b}", "::{b/x,c}",
-            // a variable hangs from a machine, never from a part (ruling 11): ::a:::c, not ::a:c
-            "::a:c", "//0::a:c", "::a::proc:c",
-            // the crossroads cannot go back past the text's own first host, as only a trail answers that; it moves no
-            // machine below here onto a host; a variable needs a machine part to hang from; and a later hop takes none
-            "//e/x//.//..//..", "::a::/x//.//..", "~::c:://.//e", "//h:x//.//e", "//0:::c//.//1",
-            // nor does a transport's location go back past its host, as a transport names a host
-            "ws://h::a::/x//.//.."})
+    @CsvFileSource(resources = "/furi/machine-refusal.csv", delimiter = '%')
     public void testAMachinePartRefusesWhatNoLocationSpells(final String furi) {
         assertThrows(MTronException.class, () -> f(furi.trim()));
     }
@@ -551,28 +488,19 @@ public class fURITest extends AbstractMetatronTest {
      * that pops a branch pops each term, so the terms sum, and a {@code ..} in a branch is a term like any other. In the
      * machine part the sum is made as the uri is read, where the location is folded; a dot that meets no branch leaves it
      * a branch. A location's point follows its closing ({@code ::a::{2}}), as a path's does ({@code /a{2}}), so a sum
-     * reads back as written. Each row: the uri % the uri as read.
+     * reads back as written. Each row: the uri % the uri as read. The rows whose terms land on one uri are shared with
+     * the JS port, whose test reads the same file; the sums of uris below only this port builds.
      */
     @ParameterizedTest
+    @CsvFileSource(resources = "/furi/machine-distribution.csv", delimiter = '%')
     @CsvSource(delimiter = '%', value = {
-            "::a::{b,c}::..          % ::a::{2}",
-            "::a::{{2}b,c}::..       % ::a::{3}",
-            "::{a,b}::..             % ::{2}",
-            "~::{b,c}::..            % ~::{2}",
-            "::a::{b,c}::..::d::     % ::a::d::{2}",
             "::a::{b::c,d}::..       % {::a::,::a::b::}",
             "::a::{..,b}::           % {::,::a::b::}",
-            "::a::{b,c}::d::..       % ::a::{b,c}::",
-            "::a::{b,c}::/x          % ::a::{b,c}::/x",
             // an empty term is the location closed without the label; a .. behind a point or in a nested brace walks too
             "::a::{,..}              % {::,::a::}",
             "::a::{,..}/x            % {/x,::a::/x}",
             "::a::{{2}..,b}::        % {{2}::,::a::b::}",
             "::a::{{..,c},d}::       % {::,::a::c::,::a::d::}",
-            // a host's bare root takes no point: it is written as the host itself
-            "//h::{2}                % //h::{2}",
-            "::a::{2}                % ::a::{2}",
-            "::{2}                   % ::{2}",
     })
     public void testAMachineBranchDistributesOverTheDotsThatMeetIt(final String furi, final String read) {
         final fURI parsed = idem(furi.trim());

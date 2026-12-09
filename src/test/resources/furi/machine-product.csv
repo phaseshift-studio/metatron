@@ -38,6 +38,9 @@ x                   % ::b::          % ::b:::x
 //0//1:ab           % ::b::          % //0::b:://1:ab
 //0///x             % ::b::          % //0::b::///x
 //0/a//1/b          % ::c::          % //0::c::/a//1/b
+# nor is here's . a stop: it folds when the uri is read (ruling 7), on the right as on the left
+x                   % ::b:://./x     % ::b:::x/x
+//0//./x            % ::b::          % //0::b::/x
 # both paths as written: a .. never pops a hop, and a right that names no stop joins its data as it stands
 //1//2/../x         % ::b::          % //1//2::b::/../x
 //0//1/..           % ::b::          % //0//1::b::/..
