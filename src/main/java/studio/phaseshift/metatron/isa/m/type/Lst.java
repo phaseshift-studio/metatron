@@ -300,7 +300,8 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * run, so a declared {@code {*}int::T} takes any number of arguments. The entries as they are when none lays.
          */
         public static List<Obj> laid(final List<Obj> entries) {
-            final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPoly() || entry.isType()) &&
+            // an arrow's span is its type's power, no layout (Marko, 2026-12-09): {-1}created::(lop=>marko) is one slot
+            final Predicate<Obj> lays = entry -> (entry.isMono() || entry.isPoly() || entry.isType()) && !entry.isRel() &&
                     !entry.tid().s().isOne() && entry.tid().s().isExact() && null != entry.tid().s().min();
             return entries.stream().noneMatch(lays) ? entries : entries.stream()
                     // each index of a laid run is the entry without its span (TypeHelper.span: a base type's vid loses

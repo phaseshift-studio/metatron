@@ -34,12 +34,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public interface Type extends Obj {
 
@@ -519,10 +517,11 @@ public interface Type extends Obj {
 
         /**
          * The mass at one index: a type's or an instruction's point (its span is a run of it, P·P = P for a type),
-         * a value's or a stream's count.
+         * an arrow's point (its span is its type's power, the relation's, Marko 2026-12-09), a value's or a stream's
+         * count.
          */
         public static cInt mass(final Obj obj) {
-            return obj.isType() || obj.isCall() ? obj.tid().p() : obj.c();
+            return obj.isType() || obj.isCall() || obj.isRel() ? obj.tid().p() : obj.c();
         }
 
         static boolean basePathEquals(final fURI a, final fURI b) {

@@ -1669,7 +1669,7 @@ public final class mInsts {
                 InstBuilder.build()
                         .tid(
                                 CONV_INST_TID,
-                                "the converse of the lhs rel: its ends swapped, each nested rel conversed through, and its coefficient kept, (a=>b) to (b=>a) and a=>(b=>c) to (c=>b)=>a, the transpose of its matrix")
+                                "the converse of the lhs rel: its ends swapped, each nested rel conversed through, its point kept and its type run backward, (a=>b) to (b=>a), a=>(b=>c) to (c=>b)=>a and created::(marko=>lop) to {-1}created::(lop=>marko), the transpose of its matrix")
                         .dom(REL_TID, "a rel")
                         .rng(REL_TID, "the converse, the inverse under composition at ends that are no rels")
                         .argLst()

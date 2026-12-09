@@ -41,6 +41,8 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REASSOC_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
@@ -878,6 +880,59 @@ public class RelTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testRelNestedComposition(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            // a typed arrow runs back in its type's converse (Marko, 2026-12-09): the span of its label negated and
+            // its point kept, so the converse is an involution on the label as on the ends
+            "(created::(marko=>lop)).conv()                            % {-1}created::(lop=>marko)",
+            "(created::(marko=>lop)).conv().conv()                     % created::(marko=>lop)",
+            "({-1}created::(lop=>marko)).conv()                        % created::(marko=>lop)",
+            "(created{2}::(marko=>lop)).conv()                         % {-1}created{2}::(lop=>marko)",
+            "({2}knows::(a=>c)).conv()                                 % {-2}knows::(c=>a)",
+            "(created::(a=>(b=>c))).conv()                             % {-1}created::((c=>b)=>a)",
+            // the converse is no negation, which is the point's: the additive inverse
+            "(created::(marko=>lop)).neg()                             % created{-1}::(marko=>lop)",
+            "(created::(marko=>lop)).conv().neg()                      % {-1}created{-1}::(lop=>marko)",
+            // an arrow counts its point, its type's span being a power (Marko, 2026-12-09): a walk through the converse
+            // counts its paths once, as a walk through the arrow does
+            "(josh=>lop).mult((created::(marko=>lop)).conv())          % (josh=>marko)",
+            "(josh=>lop).mult((created{2}::(marko=>lop)).conv())       % {2}(josh=>marko)",
+            // and so does a count, a bag and a lhs the processor runs as one copy: its copies go back as its point
+            "(created::(marko=>lop)).conv().count()                    % 1",
+            "[{-1}created::(lop=>marko),{-1}created::(lop=>josh)]>-.count()    % 2",
+            "(created{2}::(marko=>lop)).conv().conv()                  % created{2}::(marko=>lop)",
+            // rel is every pair, its own converse, so an untyped arrow keeps its tid
+            "(marko=>lop).conv()                                       % (lop=>marko)",
+            "{2}(marko=>lop).conv()                                    % {2}(lop=>marko)",
+    }, delimiter = '%')
+    public void testATypedArrowRunsBackInItsTypesConverse(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE DOM CHECK CHANGES NO ANSWER ON A TYPED ARROW (Marko, 2026-12-09), as TyperTest pins it for values: with the
+     * check off, as the shipped boot sets it, the processor runs a lhs of copies as one copy and puts its copies back on
+     * the answer, and an arrow's copies are its point. Read as span times point, the -1 of a converse arrow negated the
+     * answer, so conv twice came back as the additive inverse.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(created::(marko=>lop)).conv().conv()                     % created::(marko=>lop)",
+            "(created::(marko=>lop)).conv().neg()                      % {-1}created{-1}::(lop=>marko)",
+            "(created::(marko=>lop)).conv().count()                    % 1",
+            "(josh=>lop).mult((created::(marko=>lop)).conv())          % (josh=>marko)",
+    }, delimiter = '%')
+    public void testATypedArrowsConverseAnswersAlikeWithTheDomCheckOff(final String code, final String expected) {
+        try {
+            for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
+                Machine.current().compiler().typer().at("check/inst_dom", check, MUTABLE);
+                assertDoesNotThrow(() -> AbstractMetatronTest.checkCodeParseApply(LOG, code, expected), "inst_dom=" + check);
+            }
+        } finally {
+            Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, MUTABLE);
+        }
     }
 
     @ParameterizedTest

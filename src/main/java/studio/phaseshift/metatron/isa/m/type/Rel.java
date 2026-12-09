@@ -108,12 +108,13 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         return this.secondDirect().autoResolve(this);
     }
 
+    // an end carries the arrow's point, its mass; the span is its type's power (Marko, 2026-12-09), no count
     default Obj firstDirect() {
-        return this.c().isOne() ? this.jvm().get0() : this.jvm().get0().c(c -> c.mult(this.c()));
+        return this.tid().p().isOne() ? this.jvm().get0() : this.jvm().get0().c(c -> c.mult(this.tid().p()));
     }
 
     default Obj secondDirect() {
-        return this.c().isOne() ? this.jvm().get1() : this.jvm().get1().c(c -> c.mult(this.c()));
+        return this.tid().p().isOne() ? this.jvm().get1() : this.jvm().get1().c(c -> c.mult(this.tid().p()));
     }
 
     default Rel first(final Obj key) {
@@ -164,7 +165,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
     @Override
     default <O extends Obj> Stream<O> elements() {
-        return Stream.of(this.jvm().get0().c(c -> c.mult(this.c())).as(), this.jvm().get1().c(c -> c.mult(this.c())).as());
+        return Stream.of(this.jvm().get0().c(c -> c.mult(this.tid().p())).as(), this.jvm().get1().c(c -> c.mult(this.tid().p())).as());
     }
 
     @Override
@@ -267,7 +268,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 final Obj image = rhs.jvm().get1().apply(member.c(cInt.ONE()));
                 if (image.isFail())
                     return image;
-                final cInt count = this.c().mult(rhs.c()).mult(member.c()).mult(pattern.c());
+                // an arrow's span is its type's power, never a count (Marko, 2026-12-09), so paths count by points
+                final cInt count = this.tid().p().mult(rhs.tid().p()).mult(member.c()).mult(pattern.c());
                 image.stream().forEach(y -> arrows.add(rel(domain, y).c(count)));
             }
         }
@@ -284,7 +286,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     }
 
     /**
-     * The converse: the ends swapped and the coefficient kept, {@code (a=>b)} to {@code (b=>a)}. It is the transpose of
+     * The converse: the ends swapped and the point kept, {@code (a=>b)} to {@code (b=>a)}. It is the transpose of
      * the arrow's matrix and an involution. At an arrow whose ends are no rels it is the inverse under composition at
      * those ends: {@code (a=>b)·(b=>a)} is {@code a=>a}.
      * <p>
@@ -294,12 +296,17 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
      * Swapping only the outer ends answered {@code (b=>(c=>d))=>a}. A nested end is conversed too, while composition
      * meets an end as a vertex, so a rel with a nested end composes with its converse to nothing:
      * {@code (a=>(b=>c))·((c=>b)=>a)} meets {@code b=>c} with {@code c=>b}.
+     * <p>
+     * A TYPED ARROW RUNS BACK IN ITS TYPE'S CONVERSE (Marko, 2026-12-09): {@code created::(marko=>lop)} is
+     * {@code {-1}created::(lop=>marko)}, the span of its type negated and its point kept, so the converse is still an
+     * involution. rel is every pair, its own converse, so an untyped arrow keeps its tid.
      */
     default Rel conv() {
         final UnaryOperator<Obj> through = end -> objs(end.stream().map(member -> member.isRel() ? member.asRel().conv() : member));
+        final fURI tid = REL_TID.equals(this.tid().basePath()) ? this.tid() : this.tid().s(this.tid().s().neg());
         // the ends as stored: firstDirect()/secondDirect() carry the rel's point onto them, which the tid already keeps,
         // so read through them a pointed rel's converse compounded its point ({2}(a=>b) twice was {2}({4}a=>{4}b))
-        return rel(Pair.with(through.apply(this.jvm().get1()), through.apply(this.jvm().get0())), this.tid(), null);
+        return rel(Pair.with(through.apply(this.jvm().get1()), through.apply(this.jvm().get0())), tid, null);
     }
 
     /**
@@ -528,9 +535,9 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final Map<List<Obj>, Set<fURI>> tids = new HashMap<>();
             members.stream().filter(kept.negate()).map(Obj::asRel).forEach(rel -> rel.jvm().get0().stream().forEach(head -> {
                 final List<Obj> key = List.of(head.c(cInt.ONE()), uri(generic.apply(rel)));
-                tids.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(rel.c(cInt.ONE()).tid());
+                tids.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(rel.p(cInt.ONE()).tid());
                 rel.jvm().get1().stream().forEach(tail -> tails.computeIfAbsent(key, _ -> new ArrayList<>())
-                        .add(tail.c(tail.c().mult(head.c()).mult(rel.c()))));
+                        .add(tail.c(tail.c().mult(head.c()).mult(Obj.Helper.copies(rel)))));
             }));
             final List<Obj> coupled = new ArrayList<>(members.stream().filter(kept).toList());
             tails.forEach((head, counted) -> {
@@ -583,8 +590,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         private static Stream<Rel> layout(final List<Rel> arrows, final boolean oneDom, final boolean oneRng) {
             return arrows.stream().collect(Collectors.groupingBy(arrow -> List.of(oneDom ? arrow.jvm().get0() : noobj(), oneRng ? arrow.jvm().get1() : noobj()), LinkedHashMap::new, Collectors.toList()))
                     .values().stream().map(group -> rel(
-                            oneDom ? group.getFirst().jvm().get0() : objs(group.stream().map(arrow -> arrow.jvm().get0().c(arrow.c()))),
-                            oneRng && !oneDom ? group.getFirst().jvm().get1() : objs(group.stream().map(arrow -> arrow.jvm().get1().c(arrow.c())))));
+                            oneDom ? group.getFirst().jvm().get0() : objs(group.stream().map(arrow -> arrow.jvm().get0().c(Obj.Helper.copies(arrow)))),
+                            oneRng && !oneDom ? group.getFirst().jvm().get1() : objs(group.stream().map(arrow -> arrow.jvm().get1().c(Obj.Helper.copies(arrow))))));
         }
     }
 

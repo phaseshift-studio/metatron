@@ -169,8 +169,10 @@ public interface Processor extends Component {
             // A ONE-MEMBER STREAM IS ITS MEMBER. `objs()` collapses a single element everywhere else, but a BARRIER
             // (a reducer/gather) accumulates its input into a stream, so a single upstream value arrives wrapped in a
             // one-member objs. Unwrap it, so the call is resolved against the value the reducer gathered rather than
-            // against the wrapper.
-            final Obj subject = lhs.isObjs() && lhs.c().isOne() && 1L == lhs.objsValue().spliterator().getExactSizeIfKnown()
+            // against the wrapper. One copy is read as a member holds it: an arrow's point (Marko, 2026-12-09), as the
+            // count of a wrapped converse arrow is -1, span times point
+            final Obj subject = lhs.isObjs() && 1L == lhs.objsValue().spliterator().getExactSizeIfKnown()
+                    && Obj.Helper.copies(lhs.objsValue().iterator().next()).isOne()
                     ? lhs.objsValue().iterator().next()
                     : lhs;
             return invoke(subject, Selector.Helper.resolve(subject, inst), inst);
@@ -192,7 +194,7 @@ public interface Processor extends Component {
             final boolean domCheck = Typer.Helper.instDom();
             if (domCheck && !isMonadicInst && !lhs.isFail() && !lhs.isCaughtFail()
                     && !Typer.Helper.domRngMatch(clhs, cinst.dom()) && clhs.unique()) {
-                clhs = clhs.c(cInt::one);
+                clhs = Obj.Helper.oneCopy(clhs);
                 // bindQ is applied by the compiler (ScoringResolver.resolveInst); the resolved
                 // inst already carries ?block, so no second bindQ is needed at apply time.
                 cinst = Selector.Helper.resolve(clhs, original);
@@ -201,14 +203,14 @@ public interface Processor extends Component {
                     return unresolved(lhs, original);
                 if (!Typer.Helper.domRngMatch(clhs, cinst.dom()))
                     return transientFail(MTronException.of("lhs range does not match inst domain: %s => %s [%s]", clhs.rng(), cinst.dom(), cinst));
-            } else if (!domCheck && !clhs.c().isOne() && !isMonadicInst && !lhs.isFail() && !lhs.isCaughtFail()
-                    && !clhs.c().within(cinst.dom().c()) && cInt.ONE().within(cinst.dom().c()) && clhs.unique()) {
+            } else if (!domCheck && !Obj.Helper.copies(clhs).isOne() && !isMonadicInst && !lhs.isFail() && !lhs.isCaughtFail()
+                    && !Obj.Helper.copies(clhs).within(cinst.dom().c()) && cInt.ONE().within(cinst.dom().c()) && clhs.unique()) {
                 // THE COUNT IS THE PROCESSOR'S, CHECK OR NO CHECK (Marko, 2026-11-13): the dom check decides whether a lhs
                 // the dom does not take fails, never what an answer counts. With it off, a lhs of copies whose count the
                 // dom does not take (a dom of one, never {0}) still runs as one copy and its count goes back on the
                 // answer below, so an inst's body never sees a count it was not built for: >> answers the field as
                 // stored, and {2}[name=>5]>>name was 5, where the check on makes it {2}5
-                clhs = clhs.c(cInt::one);
+                clhs = Obj.Helper.oneCopy(clhs);
                 modulateC = true;
             }
             final Obj rhs = applyFunction(clhs, cinst, original, isMonadicInst);
@@ -219,10 +221,12 @@ public interface Processor extends Component {
             // {point}value{span}, its span curled up). The lhs was compressed to one copy, so its point multiplies the
             // answer's, with the inst's, and a value's span multiplies the answer's span: {3}5{3}.plus(1) is {3}6{3}, as it
             // is with the typer's dom check off. c(lhs.c()) wrote span x point into the point alone, so it answered {9}6.
-            // An answer that is no mono value (a stream, a poly, a fail) takes the whole count: a lst's span is its slots
-            final cInt span = lhs.tid().s();
+            // An answer that is no mono value (a stream, a poly, a fail) takes the whole count: a lst's span is its slots.
+            // An arrow's copies are its point and its span its type's power, no layout (Marko, 2026-12-09), so a converse
+            // neither negates the answer nor lays it
+            final cInt span = lhs.isRel() ? cInt.ONE() : lhs.tid().s();
             return span.isOne() || !rhs.isMono()
-                    ? rhs.c(c -> c.mult(lhs.c()).mult(cc))
+                    ? rhs.c(c -> c.mult(Obj.Helper.copies(lhs)).mult(cc))
                     : rhs.tid(rhs.tid().s(rhs.tid().s().mult(span))).p(rhs.tid().p().mult(lhs.tid().p()).mult(cc));
         }
 

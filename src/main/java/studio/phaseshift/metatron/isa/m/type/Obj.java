@@ -381,7 +381,9 @@ public interface Obj
         else if (this.isUri()) return URI_TID.c(this.c());
         else if (this.isLst()) return LST_TID.c(this.c());
         else if (this.isRec()) return REC_TID.c(this.c());
-        else if (this.isRel()) return REL_TID.c(this.c());
+        // so does an arrow's (Marko, 2026-12-09): its span is its type's power, {-1}created the converse of created, and
+        // folded into the point it read as the additive inverse, rel{-1}
+        else if (this.isRel()) return REL_TID.s(this.tid().s()).p(this.tid().p());
         else if (this.isInst())
             return M_ISA_INST_TID
                     .c(this.c())
@@ -948,6 +950,39 @@ public interface Obj
         }
 
         /**
+         * THE COUNTS AGREE, lhs's within rhs's. An arrow is judged by its point, its mass: its span is its type's power,
+         * the relation it is an arrow of, and part of that type's name (Marko, 2026-12-09: {@code {-1}created::(lop=>marko)}
+         * is one arrow of created's converse). Any other value's span lays copies, so its count, span times point, is
+         * judged.
+         */
+        private static boolean countsWithin(final Obj lhs, final Obj rhs) {
+            if (lhs.isRel()) return lhs.tid().p().within(rhs.tid().p());
+            // a stream of arrows holds their copies, where its count, span times point, totals a converse's -1
+            if (lhs.isObjs() && lhs.stream().anyMatch(Obj::isRel))
+                return lhs.stream().map(Helper::copies).reduce(cInt.ZERO(), cInt::plus).within(rhs.c());
+            return lhs.c().within(rhs.c());
+        }
+
+        /**
+         * HOW MANY COPIES AN OBJ HOLDS: an arrow's point, as the span of its type is a power of the relation it names,
+         * never a count (Marko, 2026-12-09: {@code {-1}created::(lop=>marko)} is one arrow of created's converse), and
+         * any other obj's count, span times point, a value's span laying copies. c() stays span times point; this is
+         * the read wherever the copies are meant.
+         */
+        public static cInt copies(final Obj obj) {
+            return obj.isRel() ? obj.tid().p() : obj.c();
+        }
+
+        /**
+         * ONE COPY OF AN OBJ: an arrow at point one, its type's span kept, and any other obj counting one. Written as
+         * the count one, c(1), a converse arrow folds its span into the point, {@code {-1}created{-1}::(lop=>marko)},
+         * one copy of the additive inverse.
+         */
+        public static Obj oneCopy(final Obj obj) {
+            return obj.isRel() ? obj.p(cInt.ONE()) : obj.c(cInt::one);
+        }
+
+        /**
          * Consolidated type-check: is {@code lhs} an instance of type {@code rhs}?
          * <p>
          * Single canonical entry-point for the universal checks (auto, noobj,
@@ -984,7 +1019,7 @@ public interface Obj
             // testNominally compares names, and a nominal type's coefficient is on its tid (T(person{2}) is
             // person::T with tid rec{2}), so the coefficient is judged here
             if (rhs.isType() && rhs.asType().isNominal()) {
-                return lhs.c().within(rhs.c()) && lhs.testNominally(rhs);
+                return countsWithin(lhs, rhs) && lhs.testNominally(rhs);
             }
             // if (!lhs.baseTypeID().test(rhs.baseTypeID()))
             //    return false;
@@ -994,7 +1029,7 @@ public interface Obj
             //    return false;
             // ── same-VID fast-path (coefficient + predicate guard) ──
             if (null != lhs.vid() && Objects.equals(lhs.vid(), rhs.vid()))
-                return lhs.c().within(rhs.c())
+                return countsWithin(lhs, rhs)
                         && (!rhs.isType()
                                 || !rhs.asType().hasPredicate()
                                 || (lhs.isType()
@@ -1023,7 +1058,7 @@ public interface Obj
                     // stream's tid is the sum of its objs' ({/m/rec,being}), which a name matches when one summand
                     // does. P(a+b) = a+b exactly when P(a) = a and P(b) = b: {being::[age=>29],[blah=>'stuff']} is no
                     // being{+}::T
-                    return lhs.c().within(rhs.c())
+                    return countsWithin(lhs, rhs)
                             && (rhs.asType().isRootType()
                                     || !rhs.asType().hasPredicate()
                                     || (lhs.isType()
@@ -1052,7 +1087,7 @@ public interface Obj
             if (rhs.isObjCall()) return rhs.apply(lhs).test(rhs.rng());
 
             // ── coefficient bounds ──
-            if (!lhs.c().within(rhs.c())) return false;
+            if (!countsWithin(lhs, rhs)) return false;
 
             // ── root type (T::T or ALL without predicate) accepts everything ──
             if (rhs.isType()
@@ -2050,7 +2085,7 @@ public interface Obj
                             .seed(jnt(0))
                             .body((lhs, inst) -> inst.seed()
                                     .jvm(lhs.stream()
-                                            .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + b.c().max()))
+                                            .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max()))
                                             .intValue() /* * inst.c().max()*/))
                             .law(Law.pure)
                             .derivation(count_(), map_(jnt(1)).sum_())

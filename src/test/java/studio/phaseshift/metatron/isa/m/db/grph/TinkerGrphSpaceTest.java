@@ -84,6 +84,7 @@ import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 /**
@@ -572,6 +573,32 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                         "its sum is rel's, declared ahead of what plus can do: a zero computed at run time is an empty "
                                 + "stream no plus is applied to, and PLUS takes one rel on the left, its point weighting a "
                                 + "computed argument",
+                        "\\?decq (monoidic|right_distributive)",
+                        "\\*a\\.zero\\(\\)\\.one\\(\\)",
+                        "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                        "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
+                        "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
+                .verify();
+    }
+
+    /**
+     * A LABEL HOLDS ITS ELEMENT'S ALGEBRA, AND ITS CONVERSE RUNS BACK IN THE LABEL'S (Marko, 2026-12-09): knows, a type
+     * below element's address that declares nothing, reads element's declaration, and conv takes
+     * {@code knows::(marko=>josh)} to {@code {-1}knows::(josh=>marko)}, so the converse templates judge the involution
+     * on the label as on the ends, and the tool its anti-distribution. It waits where element waits, on rel's sum.
+     */
+    @Test
+    public void testALabelHoldsItsElementsAlgebra() {
+        final fURI knows = grphInstSet.ELEMENT_TID.extend("knows");
+        new AlgebraTester()
+                .register(
+                        TypeBuilder.build()
+                                .tid(grphInstSet.ELEMENT_TID)
+                                .vid(knows, "a label: the arrows its edges draw, out to in")
+                                .create(),
+                        rel(uri("marko"), uri("josh")).tid(knows),
+                        rel(uri("josh"), uri("marko")).tid(knows),
+                        "its sum is element's, which is rel's (testTheElementHoldsItsDeclaredAlgebra)",
                         "\\?decq (monoidic|right_distributive)",
                         "\\*a\\.zero\\(\\)\\.one\\(\\)",
                         "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
