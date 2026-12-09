@@ -39,17 +39,13 @@ import java.util.function.Supplier;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
  * ThreadExecutor — single funnel for all metatron threading, one for the whole server.
@@ -141,7 +137,6 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
 
     @Override
     public void shutdown() {
-        //this.jvm().getOrDefault(uri(RUN),lst0()).elements().map(x->(AbstractThread)x).forEach(AbstractThread::stop);
         this.running = false;
         this.service.shutdown();
     }
@@ -184,32 +179,18 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
         this.execute(wrapper);
     }
 
-    private final Set<fURI> executedVids = Collections.synchronizedSet(new HashSet<>());
-
     // ======================== Metatron-aware thread execution ========================
 
     /**
-     * Execute a metatron {@code AbstractThread} through this executor.
-     * Idempotent: if the thread has already been executed (tracked by vid),
-     * this call is a no-op.  On first execution the thread is added to the
-     * {@code run} list; on completion it moves to {@code stop}, which keeps the newest {@link #HISTORY} ended threads
-     * and every named one.
+     * Execute a metatron {@code AbstractThread} through this executor: its start time is stamped, it is added to the
+     * {@code run} list, and making its task starts it (its state is run from then on, see
+     * {@link AbstractThread#createTask()}); on completion it moves to {@code stop}, which keeps the newest
+     * {@link #HISTORY} ended threads and every named one.
      * Both lists are exposed via the Rec jvm for mtron URI queries.
      */
     public void execute(final AbstractThread thread) {
         final Lst run = this.at(uri(RUN)).asLst();
-        if (false && run.lstValue()
-                .stream()
-                .map(Obj.Helper::getAutoPointer)
-                .filter(Optional::isPresent)
-                .anyMatch(t -> Objects.equals(t.get(), thread.vid())))
-            return;
-        thread.jvm().put(uri(STATE), uri(RUN));
         thread.jvm().put(uri(TIME), mathInstSet.nowDatetime());
-        thread.jvm().put(uri(RUNTIME),
-                auto_(instLambda((lhs, inst) -> mathInstSet.normalizeTime(
-                        real((double) System.currentTimeMillis() - mathInstSet.datetimeToMillis(this.at(TIME)), MATH_MILLIS_TID, null)))).tryToInst());
-        /// TODO: auto_(from_(uri(this.vid().extend(TIME))).minus_(instB(MATH_DATETIME_NOW_INST_TID, lst()))));
         final Inst pointer = auto_from_(thread.vid()).tryToInst().as();
         run.lstValue().add(pointer);
         final Runnable task = thread.createTask();
@@ -267,64 +248,8 @@ public class ThreadExecutor extends AbstractExecutorService implements Rec {
         }
     }
 
-    // ======================== Builder ========================
-
     @Override
     public Obj clone() {
         return this;
-    }
-
-    public static class Builder {
-
-        protected Code code = null;
-        protected Obj until = noobj();
-        protected Real loop = real(0.0d).zero();
-        protected fURI vid = null;
-        protected fURI source = null;
-
-        public static Builder build() {
-            return new Builder();
-        }
-
-        public Builder code(final Code code) {
-            this.code = code;
-            return this;
-        }
-
-        public Builder loop(final Real timeUnit) {
-            this.loop = timeUnit;
-            return this;
-        }
-
-        public Builder vid(final fURI vid) {
-            this.vid = vid;
-            return this;
-        }
-
-        /**
-         * Set the source object (the Obj that spawned this thread).
-         */
-        public Builder source(final fURI sourceVid) {
-            this.source = sourceVid;
-            return this;
-        }
-
-        public VirtualThread spawnVirtualThread() {
-            final Map<Obj, Obj> jvm = mutableMap(uri(LOOP), this.loop);
-            if (null != this.code)
-                jvm.put(uri(CODE), this.code);
-            if (null != this.source)
-                jvm.put(uri(SOURCE), auto_from_(this.source).tryToInst());
-            return new VirtualThread(jvm, machInstSet.MACH_VIRTUAL_THREAD_TID, this.vid);
-        }
-
-        public CoreThread spawnCoreThread() {
-            final Map<Obj, Obj> jvm = mutableMap(uri(LOOP), this.loop);
-            if (null != this.code)
-                jvm.put(uri(CODE), this.code);
-            if (null != this.source)
-                jvm.put(uri(SOURCE), auto_from_(this.source).tryToInst());
-            return new CoreThread(jvm, machInstSet.MACH_CORE_THREAD_TID, this.vid);
-        }
     }
 }

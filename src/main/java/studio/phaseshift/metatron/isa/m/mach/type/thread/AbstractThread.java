@@ -35,16 +35,14 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_MILLIS_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
@@ -68,6 +66,34 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     protected final FutureObj<Obj> future = new FutureObj<>();
 
     private Machine landedPerspective;
+    /**
+     * WHAT THE THREAD IS DOING, as the thread itself says (Marko, 2026-12-09): run once it is started, pause once it has
+     * parked at a cycle boundary, run again once it wakes, and stop once its task has ended (and before it ever starts).
+     * stop(), pause(), resume() and yield() only ask; the thread changes its state when it does what was asked. No rec
+     * field holds it, so no write steers the thread.
+     */
+    private volatile Uri state = uri(STOP);
+    /**
+     * A STOP WAS ASKED, for good: the thread ends at its next cycle boundary, or at once if it is parked. Owner loops
+     * read it on every pass, as a pass may swallow the stop's interrupt.
+     */
+    private volatile boolean stopping = false;
+    /**
+     * A PAUSE IS ASKED, until a resume: the thread parks at its next cycle boundary, and stays parked while it holds.
+     */
+    private volatile boolean pausing = false;
+    /**
+     * WHOM A YIELD HANDS THE TURN TO: resumed once this thread has parked, not before. Guarded by this thread's monitor.
+     */
+    private mThread partner = null;
+    /**
+     * WHEN THE TASK ENDED (epoch millis), 0 while it has not: runtime() stops counting there.
+     */
+    private volatile long endMillis = 0L;
+    /**
+     * WHAT THE THREAD RUNS ON, the obj it was applied to: no rec field, so a rec that carries one starts nothing.
+     */
+    protected Obj lhs = noobj();
 
     /**
      * WHERE THIS THREAD ENDED. A frame of reference is per-thread, so work handed to a worker thread moves ITS
@@ -98,8 +124,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
 
     /**
      * Non-blocking apply — submits to {@code ThreadExecutor} and returns
-     * this thread immediately.  Use {@link #result()} or
-     * {@link #applyAsync(Obj)}.{@code get()} to block for the result.
+     * this thread immediately.  Use {@link #await(long)} to block for its rhs.
      *
      * <p>Subclasses with truly synchronous execution (e.g.
      * {@code SwarmProcessor}) override this to run inline and return the
@@ -122,7 +147,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                 this.logger().warn("thread currently running, ignoring %s", other);
                 return this.future;
             }
-            this.jvm().put(uri(LHS), other);
+            this.lhs = other;
             ThreadExecutor.instance().execute(this);
         }
         return this.future;
@@ -137,17 +162,6 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
             if (null != parent && null != parent.vid())
                 jvm.put(uri(SOURCE), auto_from_(parent.vid()).tryToInst());
         }
-        // the RESULT hand-off: a lazy auto (not the raw future) so the thread rec stays serializable and type-checkable
-        // — reading it dereferences (`>>rhs`) and blocks on the future exactly once, at the gather. Its range is the
-        // code's, any multiplicity: a thread that computes a stream answers the stream, not a range fail. The wait is
-        // the thread's own timeout, a time::T read direct so it never fires (a bare number is millis, as loop's is)
-        jvm.put(uri(RHS), auto_(instLambda("await", ALL.maybe(), ALL.maybeSome(), (_, _) -> this.future.get(
-                this.jvm().containsKey(uri(TIMEOUT))
-                        ? this.atDirect(uri(TIMEOUT)).as(MILLIS_TYPE).realValue().longValue()
-                        : Machine.current().processor().tracer().futureTimeoutMillis()))).tryToInst());
-        if (jvm.containsKey(uri(LHS)))
-            this.applyAsync(this.at(uri(LHS)));
-
     }
 
     protected AbstractThread() {
@@ -182,11 +196,6 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
         return this;
     }
 
-    /*@Override
-    public AbstractThread clone() {
-        return super.clone();
-    }*/
-
     /**
      * Set by {@code ThreadExecutor} before the task begins executing.
      */
@@ -218,11 +227,35 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
         return Obj.Helper.getAutoPointer(this.source());
     }
 
+    /**
+     * @return what the thread is doing, as it says: run, pause or stop. Never the Java thread's scheduler state: a
+     * stopped thread's worker still files it in the executor's history, and a worker BLOCKED there for a moment read
+     * run for a thread whose rhs was in
+     */
     public Uri state() {
-        // THE LIFECYCLE IS THE RECORD'S, the key execute(), pause(), resume() and stop() write and result() waits on,
-        // never the Java thread's scheduler state: a stopped thread's worker still files it in the executor's history,
-        // and a worker BLOCKED there for a moment read RUN for a thread whose result was in
-        return this.jvm().getOrDefault(uri(STATE), uri(STOP)).as();
+        return this.state;
+    }
+
+    /**
+     * @return whether a stop was asked: a loop that works for this thread's owner reads it on every pass
+     */
+    public boolean stopping() {
+        return this.stopping;
+    }
+
+    /**
+     * @return whether a pause is asked: a computer reads it between monad steps
+     */
+    protected boolean pausing() {
+        return this.pausing;
+    }
+
+    /**
+     * @return whether this thread has a next cycle to pause before: a looping thread has (a computer has its next monad
+     * step, so it overrides this)
+     */
+    protected boolean pausable() {
+        return this.jvm().containsKey(uri(LOOP)) && this.at(LOOP).realValue() >= 0.0d;
     }
 
     /**
@@ -235,63 +268,40 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     // ======================== Task (shared do-while loop) ========================
 
     /**
-     * The Runnable executed by ThreadExecutor.  Evaluates {@code CODE} against
-     * {@code LHS}, respecting the optional {@code LOOP} interval.  Subclasses
-     * do not need to override this — the loop semantics are identical for
-     * virtual and core threads.
+     * The Runnable executed by ThreadExecutor: the one lifecycle every thread runs, a computer's too. Making it starts
+     * the thread, so its state is run from here (the executor makes it as it submits the thread). Each cycle applies
+     * {@link #cycle(Obj)} to the thread's lhs and writes the answer at {@code rhs}; with a {@code loop}, the cycles
+     * repeat that far apart. Between cycles the thread does what was asked: a stop ends it, a pause parks it
+     * ({@link #park()}). Its end, however it comes, is acknowledged last: its state becomes stop.
      */
-    public Runnable createTask() {
+    public final Runnable createTask() {
+        this.state = uri(RUN);
         return () -> {
             try {
                 if (this.jvm().containsKey(uri(LOOP)) && this.at(LOOP).realValue() < 0.0d)
                     this.jvm().remove(uri(LOOP));
-                do {
-                    final Obj result = this.jvm().getOrDefault(uri(CODE), noobj()).apply(this.at(LHS));
-                    this.jvm().put(uri(RESULT), result);
-                    this.complete(result);
-                    // A STOPPED LOOP BREAKS HERE, and says so. A thread that does not loop has made its one pass by
-                    // now, so its stop is its end, not an interruption: a timeout's alarm stood down, a reader whose
-                    // session hung up, a render loop shut down -- each would warn for ending as it was asked to
-                    if (this.jvm().containsKey(uri(LOOP)) && (this.thread.isInterrupted() || this.at(STATE).equals(uri(STOP)))) {
-                        if (!this.thread.isInterrupted())
-                            this.thread.interrupt();
-                        this.logger().warn("thread {{y}}interrupted{{X}} at %s",
-                                LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+                while (true) {
+                    final Obj rhs = this.cycle(this.lhs);
+                    this.jvm().put(uri(RHS), rhs);
+                    this.complete(rhs);
+                    if (!this.jvm().containsKey(uri(LOOP)))
                         break;
-                    }
-                    if (this.at(STATE).equals(uri(PAUSE))) {
-                        // THE YIELD IS READ, never written: at(key, value, MUTABLE) WRITES its value at the key and answers
-                        // this thread, so at(YIELD, noobj(), MUTABLE) erased the partner and handed the pausing thread to
-                        // the resolver, and no pause ever resumed its partner (Marko, 2026-12-02). An !* pointer fires here,
-                        // so the partner arrives as the thread itself
-                        final Obj yieldTo = this.at(YIELD);
-                        if (!yieldTo.isNoObj()) {
-                            try {
-                                final AbstractThread partner = resolveYield(yieldTo);
-                                if (null != partner)
-                                    partner.resume();
-                            } catch (final Exception e) {
-                                this.logger().warn("unable to resume yield target: %s", e.getMessage());
-                            }
-                        }
-                        synchronized (AbstractThread.this) {
-                            while (this.at(STATE).equals(uri(PAUSE))) {
-                                try {
-                                    AbstractThread.this.wait();
-                                } catch (final InterruptedException e) {
-                                    Thread.currentThread().interrupt();
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (this.jvm().containsKey(uri(LOOP))) {
-                        CommonUtil.sleepThread(this.at(LOOP).as(MILLIS_TYPE).realValue().intValue());
-                    }
-                } while (this.jvm().containsKey(uri(LOOP)));
+                    this.rest(this.at(LOOP).as(MILLIS_TYPE).realValue().longValue());
+                    if (this.stopping || this.thread.isInterrupted() || !this.park())
+                        break;
+                }
+                // A STOPPED LOOP SAYS SO. A thread that does not loop has made its one pass by now, so its stop is its
+                // end, not an interruption: a timeout's alarm stood down, a reader whose session hung up, a render loop
+                // shut down -- each would warn for ending as it was asked to
+                if (this.jvm().containsKey(uri(LOOP)) && (this.stopping || this.thread.isInterrupted())) {
+                    if (!this.thread.isInterrupted())
+                        this.thread.interrupt();
+                    this.logger().warn("thread {{y}}interrupted{{X}} at %s",
+                            LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
+                }
             } catch (final Exception e) {
                 if (null != this.thread && (null == e.getMessage() || !e.getMessage().contains("nterrupt"))) {
-                    this.jvm().put(uri(RESULT), fail(e));
+                    this.jvm().put(uri(RHS), fail(e));
                     this.logger().error("thread execution failed: %s", e.getMessage());
                     // THE FUTURE IS COMPLETED WITH THE FAIL: a waiter must not outlive the thread it waits on.
                     // An uncompleted future turns a raised error into silence -- get() waits out its timeout and
@@ -302,45 +312,122 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                     }
                 }
             } finally {
-                this.stop();
                 // a thread that ends without ever completing its future (interrupted, or stopped mid-loop)
                 // cancels it, so a waiter raises rather than blocking on a result that is never coming
                 if (null != this.future && !this.future.isDone())
                     this.future.cancel(false);
+                // THE END IS ACKNOWLEDGED LAST: whoever waits for the stop finds the rhs final and the future settled
                 synchronized (AbstractThread.this) {
+                    this.endMillis = System.currentTimeMillis();
                     this.ended = true;
+                    this.state = uri(STOP);
                     AbstractThread.this.notifyAll();
                 }
             }
         };
     }
 
-    // ======================== Result access ========================
-
-    public Obj result() {
-        return this.at(RESULT);
+    /**
+     * THE REST BETWEEN CYCLES, the loop's delay: it ends early when a pause, a yield or a stop is asked, so the thread
+     * answers at once, and on the stop's interrupt, as the stop it is (no failure, and the rhs stays the last cycle's).
+     */
+    private void rest(final long millis) {
+        synchronized (this) {
+            final long deadline = System.currentTimeMillis() + millis;
+            try {
+                long wait = millis;
+                while (!this.stopping && !this.pausing && 0L < wait) {
+                    this.wait(wait);
+                    wait = deadline - System.currentTimeMillis();
+                }
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
-    public Obj result(final long timeout, final TimeUnit unit) {
+    /**
+     * ONE CYCLE of this thread's work: its code applied to its lhs. A computer's cycle is a run of its code.
+     */
+    protected Obj cycle(final Obj lhs) {
+        return this.jvm().getOrDefault(uri(CODE), noobj()).apply(lhs);
+    }
+
+    /**
+     * THE THREAD PAUSES HERE, at a boundary of its work, when a pause is asked: its state becomes pause, the partner a
+     * yield named is resumed (the turn passes once this thread has paused, not before), and it waits for a resume or a
+     * stop. Waking, its state is what it was before. A computer parks between monad steps.
+     *
+     * @return whether the thread works on: false once a stop is asked, or its carrier is interrupted
+     */
+    protected final boolean park() {
+        final Uri before;
+        final mThread turn;
         synchronized (this) {
-            final long endTime = System.currentTimeMillis() + unit.toMillis(timeout);
-            while (System.currentTimeMillis() < endTime) {
-                if (this.jvm().getOrDefault(uri(STATE), noobj()).equals(uri(STOP))) {
-                    return this.jvm().getOrDefault(uri(RESULT), noobj());
-                }
+            if (this.stopping || !this.pausing)
+                return !this.stopping;
+            before = this.state;
+            this.state = uri(PAUSE);
+            turn = this.partner;
+            this.partner = null;
+            this.notifyAll();
+        }
+        if (null != turn)
+            turn.resume();
+        synchronized (this) {
+            try {
+                while (this.pausing && !this.stopping)
+                    this.wait();
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                this.state = before;
+                this.notifyAll();
+            }
+            return !this.stopping && !Thread.currentThread().isInterrupted();
+        }
+    }
+
+    // ======================== Await ========================
+
+    /**
+     * Waits until this thread has stopped, its task ended, then answers its rhs; a thread never started has stopped
+     * already. Throws when {@code millis} pass first, which leaves the thread running, and when the waiter is
+     * interrupted, which interrupts the thread's carrier too.
+     */
+    public Obj await(final long millis) {
+        synchronized (this) {
+            final long deadline = System.currentTimeMillis() + millis;
+            while (!uri(STOP).equals(this.state)) {
+                final long wait = deadline - System.currentTimeMillis();
+                if (0L >= wait)
+                    throw MTronException.of("await timed out after %d ms for thread %s", millis, this.vid());
                 try {
-                    final long waitTime = Math.min(10, endTime - System.currentTimeMillis());
-                    if (waitTime > 0) {
-                        this.wait(waitTime);
-                    }
+                    this.wait(wait);
                 } catch (final InterruptedException e) {
                     if (null != this.thread)
                         this.thread.interrupt();
-                    throw MTronException.of("interrupted while waiting for result");
+                    throw MTronException.of("interrupted while awaiting thread %s", this.vid());
                 }
             }
+            // A THREAD THAT ENDED WITHOUT ANSWERING (interrupted, or stopped mid-cycle) canceled its future: the waiter
+            // raises, as it would have on the future, rather than take a stale rhs for the answer
+            if (this.future.isCancelled())
+                throw MTronException.of("thread %s stopped before it answered", this.vid());
+            return this.jvm().getOrDefault(uri(RHS), noobj());
         }
-        throw MTronException.of("result wait timeout for thread %s", this.vid());
+    }
+
+    /**
+     * @return how long this thread has run: from its start (its rec's time) to now, or to its end once it has ended,
+     * and zero before it starts
+     */
+    public Obj runtime() {
+        if (!this.jvm().containsKey(uri(TIME)))
+            return real(0.0d, MATH_MILLIS_TID, null);
+        final long end = 0L == this.endMillis ? System.currentTimeMillis() : this.endMillis;
+        return mathInstSet.normalizeTime(
+                real((double) end - mathInstSet.datetimeToMillis(this.at(TIME)), MATH_MILLIS_TID, null));
     }
 
     // ======================== Lifecycle ========================
@@ -353,9 +440,13 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
             this.logger().debug("closing at %s", mathInstSet.nowDatetime());
     }
 
+    /**
+     * Asks this thread to stop, for good: it ends at its next cycle boundary, or at once if it is parked, and its state
+     * becomes stop when it has. Its carrier is interrupted, so a wait in its work ends too.
+     */
     public void stop() {
         synchronized (this) {
-            this.jvm().put(uri(STATE), uri(STOP));
+            this.stopping = true;
             if (!this.ended && null != this.thread && !this.thread.isInterrupted())
                 this.thread.interrupt();
             this.notifyAll();
@@ -363,58 +454,62 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     }
 
     /**
-     * Pauses this thread after the current cycle completes.
-     * No-op if state is already PAUSE or STOP.
-     * Only effective for looping threads.
+     * Asks this thread to pause: it parks at its next cycle boundary, and its state becomes pause when it has. Refused
+     * with a warning once it is stopped or asked to stop, or when it has no next cycle to pause before.
      */
     public void pause() {
         synchronized (this) {
-            if (this.at(STATE).equals(uri(STOP))) {
+            if (this.stopping || this.ended) {
                 this.logger().warn("cannot pause a stopped thread");
                 return;
             }
-            if (!this.jvm().containsKey(uri(LOOP)) || this.at(LOOP).realValue() < 0.0d) {
+            if (!this.pausable()) {
                 this.logger().warn("only looping threads can be paused");
                 return;
             }
-            this.jvm().put(uri(STATE), uri(PAUSE));
+            this.pausing = true;
             this.notifyAll();
         }
     }
 
     /**
-     * Resumes a paused thread.  No-op if state is RUN, warn if STOP.
+     * Asks a paused thread to run again: it wakes, and its state becomes run when it has. A no-op on a thread no pause
+     * holds; refused with a warning once it is stopped or asked to stop.
      */
     public void resume() {
         synchronized (this) {
-            if (this.at(STATE).equals(uri(RUN)))
-                return;
-            if (this.at(STATE).equals(uri(STOP))) {
+            if (this.stopping || this.ended) {
                 this.logger().warn("cannot resume a stopped thread");
                 return;
             }
-            this.jvm().put(uri(STATE), uri(RUN));
+            this.pausing = false;
+            this.partner = null;
             this.notifyAll();
         }
     }
 
     /**
-     * Resolves a yield pointer (auto-from or plain URI) to the target AbstractThread, or the partner itself, which an
-     * auto-from pointer ({@code !*<…>}) is by the time at() answers it.
+     * Asks this thread to pause and hand the turn to {@code partner}: the partner is resumed once this thread has
+     * parked, not before (at once, when it is parked already). A partner that is null (absent) is no one, so the yield
+     * is a pause. Refused as a pause is.
      */
-    private static AbstractThread resolveYield(final Obj yieldObj) {
-        if (yieldObj instanceof AbstractThread partner)
-            return partner;
-        if (yieldObj.isUri()) {
-            final Obj resolved = Machine.read(yieldObj.uriValue().qLess());
-            if (resolved instanceof AbstractThread t)
-                return t;
-        } else if (yieldObj.isInst()) {
-            // auto-from pointer — apply it to resolve
-            final Obj resolved = yieldObj.asInst().apply(noobj());
-            if (resolved instanceof AbstractThread t)
-                return t;
+    public void yield(final mThread partner) {
+        final boolean parked;
+        synchronized (this) {
+            if (this.stopping || this.ended) {
+                this.logger().warn("cannot yield from a stopped thread");
+                return;
+            }
+            if (!this.pausable()) {
+                this.logger().warn("only looping threads can yield");
+                return;
+            }
+            this.pausing = true;
+            parked = uri(PAUSE).equals(this.state);
+            this.partner = parked ? null : partner;
+            this.notifyAll();
         }
-        return null;
+        if (parked && null != partner)
+            partner.resume();
     }
 }

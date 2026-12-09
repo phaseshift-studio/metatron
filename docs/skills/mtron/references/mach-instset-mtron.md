@@ -293,9 +293,9 @@ separate axes of a machine.
 
 | type                               | description                                                                                                                                                                                                                                                                                                                                           |
 |------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `processor::T`                     | the runtime contract: executes a `code::T`, reports `state` (`stop`, `run`, `pause`) and `result`                                                                                                                                                                                                                                                     |
+| `processor::T`                     | the runtime contract: executes a `code::T`, each evaluation in a computer it mints                                                                                                                                                                                                                                                                    |
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
-| `computer::T`, `swarm_computer::T` | the computer an evaluation runs in: its code and the state of the run                                                                                                                                                                                                                                                                                 |
+| `computer::T`, `swarm_computer::T` | the computer an evaluation runs in, a `thread::T`: its code, the state of the run (`cache`) and its `rhs`                                                                                                                                                                                                                                             |
 | `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default); a pushed machine's processor carries a copy of its parent's |
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
@@ -381,14 +381,16 @@ analysis, pulled on demand (the mtron form of a recording rule):
 */m/mach/thread?docq
 ```
 
-| key       | value                                        |
-|-----------|----------------------------------------------|
-| `code`    | the code executed                            |
-| `time`    | the start time                               |
-| `runtime` | the running time                             |
-| `loop`    | the repeat delay; absent, the code runs once |
-| `state`   | the current state                            |
-| `result`  | the last result                              |
+| key    | value                                                            |
+|--------|------------------------------------------------------------------|
+| `code` | the code executed                                                |
+| `time` | the start time                                                   |
+| `loop` | the repeat delay; absent, the code runs once                     |
+| `rhs`  | the right-hand side: the last result, projected as `thread>>rhs` |
+
+A thread holds data only. `stop()`, `pause()`, `resume()` and `yield(thread::T)` ask, and the thread changes its
+`state()` (`run`, `pause` or `stop`) when it does what was asked; `runtime()` answers how long it has run, and `await()`
+waits for it to end and answers its `rhs`.
 
 `thread::T` is the base, and `core::T` (a platform thread) and `virtual::T` (a virtual thread) are its strategies, e.g.
 `core::[code=>…,loop=>second::1.0]@~/sys/thread/…`. Evaluation runs on virtual threads by default. The executor lists
@@ -732,8 +734,8 @@ before it is counted. A peer that catches its own failure answers the recovery:
 1.plus(a).catch(34)
 ```
 
-**Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ future and holds a
-timeout fail (`future get timed out after 2000 ms`) in that peer's place.
+**Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ await of the lane and
+holds a timeout fail (`await timed out after 2000 ms`) in that peer's place.
 
 `*~::net/host` answers the host the current machine runs on; peers forked on one host are told apart by their
 service authority.

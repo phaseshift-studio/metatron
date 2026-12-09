@@ -27,13 +27,18 @@ import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_COMPUTER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * Verifies that BasicSwarmComputer's monadic state (running, barriers, halted)
@@ -140,21 +145,22 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     // ======================== Pause / resume lifecycle ========================
 
     @Test
-    public void testPauseAndResumePreservesState() {
+    public void testPauseAndResumeAreAsks() {
         final Code code = ObjmtronSerializer.parse("1.plus(2)").as();
         final BasicSwarmComputer mach = BasicSwarmComputer.of(code);
 
-        // Pause before execution sets STATE=PAUSE in jvm
+        // A pause asks: a computer may pause between monad steps, looping or not, and its state answers when it parks
         mach.pause();
-        assertEquals(uri(PAUSE), mach.jvm().get(uri(STATE)), "state should be PAUSE after pause()");
+        assertEquals(uri(STOP), mach.state(), "asked to pause, a computer never started still says stop");
 
-        // Resume sets STATE=RUN
+        // A resume asks it to run on
         mach.resume();
-        assertEquals(uri(RUN), mach.jvm().get(uri(STATE)), "state should be RUN after resume()");
+        assertEquals(uri(STOP), mach.state(), "asked to resume, it still says stop");
 
         // Execute synchronously — should complete regardless of prior pause/resume
         final Obj result = mach.apply(noobj());
         assertFalse(result.isNoObj(), "should produce result after pause/resume cycle");
+        assertSame(result, mach.<Obj>at(RHS), "a run's answer is the computer's rhs");
     }
 
     @Test
@@ -177,8 +183,11 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
         Thread.sleep(50);
         mach.pause();
 
-        // --- paused ---
-        final String statePaused = mach.jvm().get(uri(STATE)).toString();
+        // --- paused: the computer says so once it has parked between monad steps ---
+        final long parked = System.currentTimeMillis() + 5_000;
+        while (uri(RUN).equals(mach.state()) && System.currentTimeMillis() < parked)
+            Thread.sleep(5);
+        final String statePaused = mach.state().toString();
         snaps.add(new Snap("paused",
                 mach.running().elements().count(),
                 mach.barriers().elements().count(),
@@ -187,8 +196,8 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
 
         // --- resume ---
         mach.resume();
-        final Obj result = mach.result();
-        final String stateDone = mach.jvm().get(uri(STATE)).toString();
+        final Obj result = mach.await(30_000);
+        final String stateDone = mach.state().toString();
 
         // --- done ---
         snaps.add(new Snap("done",
@@ -214,31 +223,31 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testStopSetsStateToStop() {
+    public void testAStoppedComputerRunsNoFurther() {
         final Code code = ObjmtronSerializer.parse("1.plus(2)").as();
         final BasicSwarmComputer mach = BasicSwarmComputer.of(code);
 
         mach.stop();
-        assertEquals(uri(STOP), mach.jvm().get(uri(STATE)), "state should be STOP after stop()");
+        assertTrue(mach.stopping(), "the stop is asked, for good");
+        assertEquals(uri(STOP), mach.state(), "a computer never started says stop");
+        assertTrue(mach.apply(noobj()).isFail(), "a stopped computer's run answers the interruption");
     }
 
     @Test
-    public void testPausedMachineCanBeCloned() {
+    public void testAComputerCloneKeepsTheRunAndStartsItsOwnLifecycle() {
         final Code code = ObjmtronSerializer.parse("1.plus(2)").as();
         final BasicSwarmComputer mach = BasicSwarmComputer.of(code);
 
-        // Execute to populate halted, then pause
+        // Execute to populate halted, then ask a pause
         mach.apply(noobj());
-        mach.jvm().put(uri(STATE), uri(PAUSE)); // simulate paused state
+        mach.pause();
 
         // Count what's in the queues
         final long haltedCount = mach.halted().stream().count();
-        System.out.printf("paused clone: halted=%d%n", haltedCount);
 
-        // Clone the paused machine
+        // Clone the machine: the run's state is in its rec, the lifecycle is the clone's own
         final BasicSwarmComputer clone = mach.clone(mach.jvm(), mach.tid(), mach.vid());
-        assertEquals(uri(PAUSE), clone.jvm().get(uri(STATE)),
-                "clone should preserve PAUSE state");
+        assertEquals(uri(STOP), clone.state(), "a clone never started says stop");
 
         // Verify queues survived the clone — counts preserved
         assertEquals(haltedCount, clone.halted().stream().count(),
@@ -252,7 +261,8 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
         final Code code = ObjmtronSerializer.parse("1.plus(2)").as();
         final BasicSwarmComputer mach = BasicSwarmComputer.of(code);
 
-        // Machine has thread lifecycle operations
+        // Machine has thread lifecycle operations, and computer::T refines thread::T
+        assertTrue(mach.test(MACH_THREAD_TYPE), "a computer is a thread::T");
         assertNotNull(mach.state(), "machine should have thread state");
         assertNotNull(mach.future(), "machine should have a future");
         assertNotNull(mach.source(), "machine should have a source");
@@ -267,7 +277,15 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
         mach.applyAsync(noobj());
 
         // Block for result
-        final Obj result = mach.result();
+        final Obj result = mach.await(30_000);
         assertFalse(result.isNoObj(), "async execution should produce non-noobj result");
+    }
+
+    @Test
+    public void testAComputerRefusesALoop() {
+        final MTronException refused = assertThrows(MTronException.class, () -> new BasicSwarmComputer(
+                mutableMap(uri(CODE), ObjmtronSerializer.parse("1.plus(2)"), uri(LOOP), real(5.0d)),
+                MACH_SWARM_COMPUTER_TID, null));
+        assertTrue(refused.getMessage().contains("loop is refused"), refused.getMessage());
     }
 }

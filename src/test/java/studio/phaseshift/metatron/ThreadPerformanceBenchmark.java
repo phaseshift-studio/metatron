@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -64,7 +64,7 @@ public class ThreadPerformanceBenchmark extends AbstractMetatronTest {
                     VirtualThread mtronThread = ObjmtronSerializer.parse("virtual::[code=>_.repeat(code=>plus(1),until=>is(gt(100)))]@thread_" + threadId).as();
                     mtronThread.apply(jnt(1));
                     //LOG.info(mtronThread);
-                    if (!mtronThread.isFail() && mtronThread.result(60, TimeUnit.SECONDS).equals(jnt(101))) {
+                    if (!mtronThread.isFail() && mtronThread.await(60_000).equals(jnt(101))) {
                         successCount.incrementAndGet();
                     } else {
                         failCount.incrementAndGet();

@@ -27,7 +27,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.ListMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.mThread;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -47,7 +46,6 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_SWARM_COMPUTER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad.statefulMonad;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -61,17 +59,17 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  *
  * A BasicSwarmComputer processes code through a monadic step-loop with barrier
  * synchronization and halted-object collection.  It extends {@code VirtualThread}
- * so execution runs on a cheap virtual thread; lifecycle control (stop, pause,
- * resume) is inherited from {@code AbstractThread}.
+ * so execution runs on a cheap virtual thread, and it LINES UP WITH A THREAD (Marko, 2026-12-09): its lifecycle
+ * (stop, pause, resume, yield, await) is the thread's, its one cycle is a run of its code ({@link #cycle(Obj)}), and
+ * it pauses between monad steps where a thread pauses between cycles. Anything else is a computer's extension.
  *
  * Machine state lives in the jvm map:
  *   {@code /code}     — the Code being executed
- *   {@code /start}    — the input object (set by apply())
- *   {@code /result}   — the final result (set when processing completes)
- *   {@code /on_halted} - callback for when a monad halts
+ *   {@code /rhs}      — the halted objects, once a run ends
+ *   {@code /on_halt}  — callback for when a monad halts
  *   {@code /cache/run}      — the active monad queue (ListMonad)
  *   {@code /cache/barrier}  — the barrier monad queue (LinkedList)
- *   {@code /cache/halted}   — collected halted objects
+ *   {@code /cache/halted}   — collected halted objects, the live view of a run
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -112,6 +110,10 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         // set before super: the write that files this computer, made there, is trimmed by its processor's history,
         // which asks whether the computer is running (a re-coded copy filed as its run starts is)
         this.runs = runs;
+        // A COMPUTER RUNS ITS CODE ONCE (Marko, 2026-12-09: loop refused for now): a second cycle would run over the
+        // halted objects of the first
+        if (jvm.containsKey(uri(LOOP)))
+            throw MTronException.of("a computer runs its code once: loop is refused");
         // ~::proc/comp/<n>: the computer is written into the processor of the machine it is minted in, which
         // indexes it by <n> (~ resolves to that machine's vid on write) -- its evaluation's fails are filed beneath it
         super(jvm, tid, null == vid ? f("~::proc/comp").extend(String.valueOf(PROCESSOR_COUNTER.incrementAndGet())) : vid);
@@ -123,8 +125,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         final Map<Obj, Obj> cache = new LinkedHashMap<>(this.jvm().getOrDefault(uri(CACHE), rec()).recValue());
         cache.putIfAbsent(uri(RUN), RUNNING_SUPPLIER.get());
         cache.putIfAbsent(uri(BARRIER), lst(new LinkedList<>()));
-        // RESULT is an auto-pointer to HALTED — always live, never stale
-        this.jvm().put(uri(RESULT), auto_from_(uri(this.vid().extend(HALTED))).tryToInst());
         this.jvm().putIfAbsent(uri(ON_HALT), makeOnHalt());
         this.jvm().put(uri(CACHE), rec(cache));
         // HALTED is objs0() — an appendable noobj (isNoObj() true while empty) — so rec(cache)'s cleanMap
@@ -189,14 +189,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         return this.jvm().getOrDefault(uri(CACHE), rec()).asRec();
     }
 
-    @Override
-    public Computer add(final mThread worker) {
-        final Lst pool = this.at(THREAD).orElse(lst());
-        pool.lstValue().add(worker);
-        this.at(THREAD, pool, MUTABLE);
-        return this;
-    }
-
     // ======================== Halt callback ========================
 
     /**
@@ -228,40 +220,11 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
     // ======================== Lifecycle (overrides for machine semantics) ========================
 
     /**
-     * Block until the machine completes, then return the halted objects.
-     * Overrides the non-blocking {@code AbstractThread.result()} which just
-     * reads the RESULT field without waiting.
+     * A COMPUTER PAUSES BETWEEN MONAD STEPS, so it always has a next step to pause before, looping or not
      */
     @Override
-    public Obj result() {
-        synchronized (this) {
-            while (!this.jvm().getOrDefault(uri(STATE), noobj()).equals(uri(STOP))) {
-                try {
-                    this.wait(10);
-                } catch (final InterruptedException e) {
-                    if (null != this.thread)
-                        this.thread.interrupt();
-                    throw MTronException.of("interrupted while waiting for machine result");
-                }
-            }
-            return this.atDirect(RESULT); // auto-resolves !*<self>/halted
-        }
-    }
-
-    /**
-     * Allow pausing without requiring a LOOP key (unlike vanilla AbstractThread
-     * which only allows pausing of looping threads).
-     */
-    @Override
-    public void pause() {
-        synchronized (this) {
-            if (this.at(STATE).equals(uri(STOP))) {
-                this.logger().warn("cannot pause a stopped machine");
-                return;
-            }
-            this.jvm().put(uri(STATE), uri(PAUSE));
-            this.notifyAll();
-        }
+    protected boolean pausable() {
+        return true;
     }
 
     // ======================== Resolution ========================
@@ -311,16 +274,20 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
                 this.logger().warn("machine currently running, ignoring %s", other);
                 return this;
             }
-            this.jvm().put(uri(LHS), other);
+            this.lhs = other;
         }
-        return runMonadicLoop();
+        // A RUN'S ANSWER IS THE COMPUTER'S RHS, however it ran: a synchronous run publishes it as the cycle of an
+        // asynchronous one does
+        final Obj rhs = this.runMonadicLoop();
+        this.jvm().put(uri(RHS), rhs);
+        return rhs;
     }
 
     /**
      * The monadic processing loop — resolves code, creates initial and barrier
      * monads, and processes the running/barrier queues until completion or
      * interruption.  Shared by {@link #apply(Obj)} (sync) and
-     * {@link #createTask()} (async via {@link #applyAsync(Obj)}).
+     * {@link #cycle(Obj)} (async via {@link #applyAsync(Obj)}).
      */
     private Obj runMonadicLoop() {
         // THE RUN IS COUNTED BY THE MACHINE'S PROCESSOR as it starts and timed to its end, into ~::proc/analyzer,
@@ -363,9 +330,9 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
     }
 
     private Obj runMonads(final Analyzer statistics) {
-        final Code code = this.resolve(this.at(LHS)).code();
+        final Code code = this.resolve(this.lhs).code();
         if (this.running().c().isZero()) {
-            final Obj start = this.at(LHS);
+            final Obj start = this.lhs;
             // A HEAD THAT GATHERS IS APPLIED ONCE, HERE, to what started: resolve() minted its barrier as it does every
             // gather's, and that barrier ran the head a second time, over nothing (count().plus(1) applied to nothing
             // answered {2}1, and a code headed by a cut, a seeded lane, shipped its program twice). The monad seeded
@@ -376,23 +343,11 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         }
 
         // Monadic processing loop
-        while (!this.at(STATE).equals(uri(STOP)) && this.infiniteFailCounter.get() < MAX_FAILS) {
+        while (!this.stopping() && this.infiniteFailCounter.get() < MAX_FAILS) {
 
-            // --- Pause check ---
-            if (this.at(STATE).equals(uri(PAUSE))) {
-                synchronized (this) {
-                    while (this.at(STATE).equals(uri(PAUSE))) {
-                        try {
-                            this.wait();
-                        } catch (final InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            break;
-                        }
-                    }
-                }
-                if (this.at(STATE).equals(uri(STOP)))
-                    break;
-            }
+            // --- Pause check: the computer parks between monad steps, as a thread parks between cycles ---
+            if (this.pausing() && !this.park())
+                break;
 
             final StatefulMonad m = (StatefulMonad) this.running().take();
             if (null != m) {
@@ -486,8 +441,8 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
             }
         }
 
-        // Build result (RESULT already points to HALTED via auto-from set in constructor)
-        if (this.at(STATE).equals(uri(STOP))) {
+        // Build the answer: the halted objects, unless the run was stopped or failed into a loop
+        if (this.stopping()) {
             return fail(MTronException.of(Graphitty.sillyPrint("machine interrupted", false, true)));
         } else if (this.infiniteFailCounter.get() >= MAX_FAILS) {
             return fail(MTronException.of(Graphitty.sillyPrint("machine failed", false, true)),
@@ -499,27 +454,18 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
     }
 
     /**
-     * Async execution via {@code ThreadExecutor}.  Called after
-     * {@link #applyAsync(Obj)} submits this thread.  Wraps
-     * {@link #runMonadicLoop()} with error handling and lifecycle management.
+     * A COMPUTER'S CYCLE IS A RUN OF ITS CODE, answered with the halted objects. A run that raises answers its fail,
+     * which the lifecycle writes as the rhs without logging it as a thread's failure; an interrupt still ends the task.
      */
     @Override
-    public Runnable createTask() {
-        return () -> {
-            try {
-                this.complete(runMonadicLoop());
-            } catch (final Exception e) {
-                if (null != this.thread && null != e.getMessage() && !e.getMessage().contains("nterrupt")) {
-                    this.complete(fail(e));
-                    //this.logger().error("machine execution failed: %s", e.getMessage());
-                }
-            } finally {
-                this.stop();
-                synchronized (this) {
-                    this.notifyAll();
-                }
-            }
-        };
+    protected Obj cycle(final Obj lhs) {
+        try {
+            return this.runMonadicLoop();
+        } catch (final RuntimeException e) {
+            if (null == e.getMessage() || e.getMessage().contains("nterrupt"))
+                throw e;
+            return fail(e);
+        }
     }
 
     // ======================== Monad splitting ========================
@@ -559,8 +505,6 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         map.putIfAbsent(uri(HALTED), this.halted());
         ((Map<Obj, Obj>) jvm).put(uri(CACHE), rec(map));
         clone.self(jvm, tid, null == this.vid() ? vid : this.vid());
-        // RESULT auto-pointer must point to the clone's own HALTED
-        clone.at(uri(f(CACHE).extend(RESULT)), auto_from_(uri(clone.vid().extend(HALTED))).tryToInst(), MUTABLE);
         clone.at(uri(f(CACHE).extend(ON_HALT)), clone.makeOnHalt(), MUTABLE); // fresh callback bound to the clone
         clone.infiniteFailCounter.set(0);
         return clone;

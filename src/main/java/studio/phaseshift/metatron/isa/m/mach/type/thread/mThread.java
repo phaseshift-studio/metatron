@@ -23,8 +23,6 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 
-import java.util.concurrent.TimeUnit;
-
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.CURRENT_SYS;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
@@ -34,7 +32,8 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
  * Both {@code AbstractThread} (and its subclasses {@code VirtualThread},
  * {@code CoreThread}) and {@code Computer} (a computing instance — the watchdog for the chip) share this
  * contract.  A thread is a callable object with a lifecycle: it can be started, paused, resumed, and
- * stopped, and it yields a result.
+ * stopped, and its answer is its rhs. Stop, pause, resume and yield ASK: the thread changes its state when it does
+ * what was asked (Marko, 2026-12-09).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -45,45 +44,56 @@ public interface mThread extends Rec {
     // ======================== Lifecycle ========================
 
     /**
-     * Stop this thread.  After this call, the thread is in the STOP state
-     * and cannot be resumed.  Any underlying Java thread is interrupted.
+     * Ask this thread to stop, for good: it ends at its next cycle boundary, or at once if it is parked, and its state
+     * becomes STOP when it has. Any underlying Java thread is interrupted.
      */
     void stop();
 
     /**
-     * Pause this thread at the next cycle boundary.  No-op if the thread
-     * is already stopped.  Only effective for looping/iterating threads.
+     * Ask this thread to pause at its next cycle boundary: its state becomes PAUSE when it has. Refused if the thread
+     * is stopped, and effective only for a thread with a next cycle (a looping thread, a computer).
      */
     void pause();
 
     /**
-     * Resume a paused thread.  No-op if the thread is already running.
+     * Ask a paused thread to run again: its state becomes RUN when it has woken. No-op if no pause holds it.
      */
     void resume();
+
+    /**
+     * Ask this thread to pause and hand the turn to {@code partner}, which is resumed once this thread has paused.
+     *
+     * @param partner the thread that runs next
+     */
+    void yield(final mThread partner);
 
     // ======================== State ========================
 
     /**
-     * @return the current lifecycle state (RUN, PAUSE, or STOP)
+     * @return the lifecycle state the thread itself acknowledged (RUN, PAUSE, or STOP)
      */
     Uri state();
+
+    /**
+     * @return how long the thread has run (a time::T): to now, or to its end once it has ended
+     */
+    Obj runtime();
 
     // ======================== Execution ========================
 
     /**
-     * Synchronously call this thread with the given input and return the
-     * result.  Blocks until execution completes.
+     * Start this thread on the given input and return it at once; {@link #await(long)} waits for its rhs. A computer
+     * runs synchronously instead and returns what it computed.
      *
      * @param input the input object
-     * @return the result of execution
+     * @return this thread (a computer's answer, for a computer)
      */
     Obj apply(final Obj input);
 
     /**
      * Asynchronously call this thread with the given input.  Returns a
      * {@code FutureObj} immediately; the caller can block on
-     * {@link FutureObj#get()} or use {@link #result()} to wait for
-     * completion.
+     * {@link FutureObj#get()} or {@link #await(long)} for completion.
      *
      * @param input the input object
      * @return a future that will hold the result
@@ -100,22 +110,25 @@ public interface mThread extends Rec {
         return this.applyAsync(noobj());
     }
 
-    // ======================== Result ========================
+    // ======================== Await ========================
 
     /**
-     * @return the result of the last execution, or noobj if none
-     */
-    Obj result();
-
-    /**
-     * Block for up to {@code timeout} {@code unit}s waiting for a result.
-     * Throws {@code MTronException} on timeout.
+     * Block until this thread has stopped, then answer its rhs. Throws {@code MTronException} when {@code millis}
+     * pass first, leaving the thread running.
      *
-     * @param timeout the maximum time to wait
-     * @param unit    the time unit of the timeout argument
-     * @return the result object
+     * @param millis the most milliseconds to wait
+     * @return the thread's rhs
      */
-    Obj result(final long timeout, final TimeUnit unit);
+    Obj await(final long millis);
+
+    /**
+     * {@link #await(long)} for as long as the machine's tracer allows a future ({@code futureTimeoutMillis}).
+     *
+     * @return the thread's rhs
+     */
+    default Obj await() {
+        return this.await(this.future().timeout());
+    }
 
     // ======================== Source ========================
 

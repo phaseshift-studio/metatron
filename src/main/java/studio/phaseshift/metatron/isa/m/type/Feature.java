@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.isa.m.type;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -35,19 +34,7 @@ public interface Feature {
         }
     }
 
-    /**
-     * Provides a {@link ThreadExecutor.Builder} pre-seeded with the source
-     * set to this object's {@code vid()}.  The symmetry with {@link HasLogger#logger()}:
-     * every log message knows its source; every spawned thread knows its source.
-     */
-    interface HasThread {
-
-        default ThreadExecutor.Builder thread() {
-            return ThreadExecutor.Builder.build().source(((Obj) this).vid());
-        }
-    }
-
-    interface SelfClone extends HasLogger, HasThread {
+    interface SelfClone extends HasLogger {
 
         default <O extends Obj> O clone(final Object jvm, final fURI tid, final fURI vid) {
             this.logger().warn("this obj doesn't support pure cloning");

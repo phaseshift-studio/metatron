@@ -28,7 +28,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
@@ -43,11 +42,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
@@ -296,20 +295,24 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * THE MERGE: every lane's answer, each awaited through its {@code rhs} once all were submitted, a lane run nothing
-     * ({@code noobj}) answering nothing. A partition merges its lanes the same way ({@link PartitionInst}).
+     * A STARTED LANE: its thread, and how long the merge waits for the thread to stop ({@link #lane})
      */
-    static Obj await(final List<Obj> threads) {
-        return objs(threads.stream().map(thread -> {
-            if (thread.isNoObj())
-                return thread;
+    record Run(Obj thread, long millis) {
+    }
+
+    /**
+     * THE MERGE: every lane's answer, each awaited once all were submitted (its rhs, once its thread has stopped), a
+     * lane run nothing ({@code noobj}) answering nothing. A partition merges its lanes the same way
+     * ({@link PartitionInst}).
+     */
+    static Obj await(final List<Run> runs) {
+        return objs(runs.stream().map(run -> {
+            if (run.thread().isNoObj())
+                return run.thread();
             // A LANE WHOSE WAIT FAILED IS STOPPED: the branch answers its failure, so nothing the lane does after counts
-            final AbstractThread lane = (AbstractThread) thread;
+            final AbstractThread lane = (AbstractThread) run.thread();
             try {
-                final Obj answer = lane.at(uri(RHS));
-                if (!lane.future().isDone())
-                    lane.stop();
-                return answer;
+                return lane.await(run.millis());
             } catch (final RuntimeException e) {
                 lane.stop();
                 throw e;
@@ -333,13 +336,14 @@ public class BranchInst extends MInst {
      * where the caller stands, so a lane whose cut moves into another machine moves only its own thread: the caller is
      * never left anywhere else.
      */
-    static Obj lane(final Lane lane, final Obj input) {
+    static Run lane(final Lane lane, final Obj input) {
         final List<Inst> member = program(lane.member());
         final Obj code = lane.seeded() ? code(member) : start_(input).addInsts(member);
-        // THE LANE'S THREAD WAITS AS LONG AS ITS CUTS MAY RUN, and a second more: a cut times its own run from when it
-        // starts, after the lane has compiled, so the branch's wait (the thread's own default, else) must not cut a timed
-        // lane short; the cut's wait is the one that times out. A move or a branch not yet compiled to its cuts times the
-        // same, a keyed branch by its keys, wherever in the lane it stands (insts): a stay's tail, an argument's code
+        // THE MERGE WAITS FOR THE LANE AS LONG AS ITS CUTS MAY RUN, and a second more: a cut times its own run from when
+        // it starts, after the lane has compiled, so the branch's wait (the machine's future timeout, else) must not cut
+        // a timed lane short; the cut's wait is the one that times out. A move or a branch not yet compiled to its cuts
+        // times the same, a keyed branch by its keys, wherever in the lane it stands (insts): a stay's tail, an argument's
+        // code
         final long seconds = insts(lane.member())
                 .flatMap(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()) && inst.args().isRec()
                         ? routes(inst).<Rel>elements().map(route -> route.first().uriValue().q(TIMEOUT))
@@ -348,9 +352,9 @@ public class BranchInst extends MInst {
                 .filter(Objects::nonNull)
                 .mapToLong(timeout -> machInstSet.Helper.seconds(timeout).realValue().longValue())
                 .max().orElse(-1L);
-        return (0 > seconds ? VirtualThread.virtual(code) : new VirtualThread(CommonUtil.mutableMap(uri(CODE), code,
-                uri(TIMEOUT), machInstSet.Helper.seconds(String.valueOf(seconds + 1))), MACH_VIRTUAL_THREAD_TID, null))
-                .apply(noobj());
+        final VirtualThread thread = VirtualThread.virtual(code);
+        thread.apply(noobj());
+        return new Run(thread, 0 > seconds ? thread.future().timeout() : TimeUnit.SECONDS.toMillis(seconds + 1));
     }
 
     /**

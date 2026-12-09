@@ -207,29 +207,30 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
                         studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID,
                         studio.phaseshift.metatron.util.CommonUtil.mintShortUUID(
                                 studio.phaseshift.metatron.furi.fURI.Singleton.f("~/thread"), true)) {
+                    // THE WATCH IS THE THREAD'S ONE CYCLE, so the thread's lifecycle wraps it: its state is run while it
+                    // watches and stop once it has stopped watching
                     @Override
-                    public Runnable createTask() {
-                        return () -> {
-                            LOG.debug("change stream watcher started for: %s", basePath);
-                            try {
-                                while (running.get() && cursor.hasNext()) {
-                                    final ChangeStreamDocument<Document> change = cursor.next();
-                                    processChangeEvent(basePath, collectionName, change);
-                                }
-                            } catch (final Exception e) {
-                                if (running.get()) {
-                                    LOG.error("change stream error for %s: %s", basePath, e.getMessage());
-                                }
-                            } finally {
-                                running.set(false);
-                                try {
-                                    cursor.close();
-                                } catch (final Exception ignored) {
-                                }
-                                activeWatchers.remove(basePath);
-                                LOG.debug("change stream watcher stopped for: %s", basePath);
+                    protected Obj cycle(final Obj lhs) {
+                        LOG.debug("change stream watcher started for: %s", basePath);
+                        try {
+                            while (running.get() && cursor.hasNext()) {
+                                final ChangeStreamDocument<Document> change = cursor.next();
+                                processChangeEvent(basePath, collectionName, change);
                             }
-                        };
+                        } catch (final Exception e) {
+                            if (running.get()) {
+                                LOG.error("change stream error for %s: %s", basePath, e.getMessage());
+                            }
+                        } finally {
+                            running.set(false);
+                            try {
+                                cursor.close();
+                            } catch (final Exception ignored) {
+                            }
+                            activeWatchers.remove(basePath);
+                            LOG.debug("change stream watcher stopped for: %s", basePath);
+                        }
+                        return noobj();
                     }
                 };
         watcher.applyAsync();

@@ -36,12 +36,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-import static studio.phaseshift.metatron.Tokens.STATE;
-import static studio.phaseshift.metatron.Tokens.STOP;
 import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A rendering surface that draws {@link Widget} instances at fixed or
@@ -239,9 +236,10 @@ public class FloatingSurface {
         // platform thread of the system executor's pool (listed under /sys/thread/executor), never a carrier
         this.renderThread = docWrap(CoreThread.core(instLambda(_ -> {
             // A STOP IS THE SURFACE'S SHUTDOWN. The loop is the surface's one writer, so mtron's stop on it ends the
-            // surface as shutdown() does. The state is read on every pass, as a pass may swallow the stop's interrupt.
+            // surface as shutdown() does. The stop is read on every pass, as a pass may swallow the stop's interrupt: the
+            // ask, not the state, which says stop only once the thread has ended
             final AbstractThread self = BootLoader.CURRENT_THREAD.get();
-            while (this.running && !self.at(STATE).equals(uri(STOP))) {
+            while (this.running && !self.stopping()) {
                 try {
                     // urgent (widget) passes first, then console output; polling
                     // rather than blocking on one queue so neither can starve

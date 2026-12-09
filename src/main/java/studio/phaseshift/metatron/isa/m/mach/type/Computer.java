@@ -25,18 +25,13 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
  * computer::T — a computing instance: a thread (the watchdog for the chip) whose {@link #cache()} is the swappable,
  * persistable computation state. A {@code Processor} is the architecture; a {@code Computer} is the instance that
  * architecture mints ({@code processor.apply(code)}). The lifecycle is inherited from {@code mThread} verbatim —
- * {@code apply}/{@code applyAsync} start, {@code stop} interrupts, {@code pause}/{@code resume} gate — and the
- * computer adds only two things: {@link #add(mThread)} (a worker; the computer instructs it how to be useful) and
- * {@link #cache()} (the "L1 cache" — the current working set, distinct from the machine's {@code memory}).
+ * {@code apply}/{@code applyAsync} start, {@code stop}/{@code pause}/{@code resume}/{@code yield} ask, and the answer
+ * is the rhs — and computer::T refines thread::T, so the computer adds only {@link #cache()} (the "L1 cache" — the
+ * current working set, distinct from the machine's {@code memory}).
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public interface Computer extends mThread {
-
-    /**
-     * add a worker; the computer instructs it how to be useful (swarm: run the monadic loop over the cache).
-     */
-    Computer add(mThread worker);
 
     /**
      * the swappable, persistable computation state — a single Rec addressed at {@code ::proc/<vid>/cache/<field>}.

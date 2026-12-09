@@ -81,7 +81,6 @@ public interface Obj
                 Streamable<Obj>,
                 Iterable<Obj>,
                 Feature.HasLogger,
-                Feature.HasThread,
                 Cloneable,
                 Predicate<Obj> {
 

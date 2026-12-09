@@ -214,10 +214,9 @@ public class machInstSet extends AbstractInstSet {
     public static final Type MACH_MONAD_TYPE =
             TypeBuilder.build().tid(LST_TID).vid(MACH_MONAD_TID).create();
     public static Type MACH_VIRTUAL_THREAD_TYPE;
-    // Common thread predicate shared by core and virtual. A RUNNING THREAD IS A thread::T: its runtime is computed (the
-    // executor stores an !auto), and a nominal slot (time::T) refuses an inst-valued field, so the slot takes any obj
-    // --
-    // with time::T there, no running thread was a thread::T, and stop, pause and resume resolved against none
+    // Common thread predicate shared by core and virtual, and refined by computer::T: DATA ONLY (Marko, 2026-12-09).
+    // What a thread does is asked of it by instruction (stop, pause, resume, yield) and read off it by instruction
+    // (state, runtime, await), never written into it
     public static final Type MACH_THREAD_TYPE = TypeBuilder.build()
             .tid(REC_TID)
             .vid(MACH_THREAD_TID)
@@ -229,26 +228,15 @@ public class machInstSet extends AbstractInstSet {
                             URI_TYPE,
                             uri(TIME).maybe(),
                             DATETIME_TYPE,
-                            uri(RUNTIME).maybe(),
-                            T(ALL),
-                            uri(YIELD).maybe(),
-                            T(MACH_THREAD_TID),
                             uri(LOOP).maybe(),
                             TIME_TYPE,
-                            uri(TIMEOUT).maybe(),
-                            TIME_TYPE,
-                            uri(STATE).maybe().asUri(),
-                            union_(uri(STOP), uri(RUN), uri(PAUSE)).tryToInst(),
-                            uri(RESULT).maybe(),
+                            uri(RHS).maybe(),
                             T(ALL.maybeSome())),
                     Map.of(
                             uri(CODE), "the thread's executing code",
                             uri(TIME).maybe(), "the datetime::T when the thread was started",
-                            uri(RUNTIME).maybe(), "computes the thread's current running time::T",
                             uri(LOOP).maybe(), "delay to repeat code evaluation (default is evaluate once)",
-                            uri(TIMEOUT).maybe(), "how long a read of rhs waits for the result (default is 5 seconds)",
-                            uri(STATE).maybe(), "current state of the thread",
-                            uri(RESULT).maybe(), "the last result produced by the thread"))
+                            uri(RHS).maybe(), "the right-hand side: the last result the thread produced, projected as thread>>rhs"))
             .desc("the thread base type")
             .create();
     public static Type MACH_CORE_THREAD_TYPE;
@@ -363,27 +351,15 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the processor contract of machine::T — a machine's execution axis and the sibling of its compiler: the compiler decides what a program means, the processor runs the code::T the compiler produced. Each evaluation runs in a computer the processor mints, and the processor files every fail no evaluation caught. A pushed machine gets a fresh processor of its parent's architecture, so its computers and fail stacks are its own.")
                                                         .isaPredicate(
                                                                 rec(
-                                                                        uri(STATE)
+                                                                        uri(TRACER)
                                                                                         .maybe()
                                                                                         .asUri(),
-                                                                                union_(uri(STOP), uri(RUN), uri(PAUSE))
-                                                                                        .tryToInst(),
-                                                                        uri(RESULT)
-                                                                                        .maybe(),
-                                                                                T(ALL.maybeSome()),
-                                                                        uri(TRACER)
-                                                                                        .maybe(),
                                                                                 T(MACH_TRACER_TID),
                                                                         uri(ANALYZER)
-                                                                                        .maybe(),
+                                                                                        .maybe()
+                                                                                        .asUri(),
                                                                                 T(MACH_ANALYZER_TID)),
                                                                 Map.of(
-                                                                        uri(STATE)
-                                                                                        .maybe(),
-                                                                                "the run state: stop, run or pause",
-                                                                        uri(RESULT)
-                                                                                        .maybe(),
-                                                                                "the objs the last evaluation produced",
                                                                         uri(TRACER)
                                                                                         .maybe(),
                                                                                 "the processor's diagnostics (tracer::T), as the compiler's typer is its type checking: a pushed machine's processor carries a copy of its parent's",
@@ -409,10 +385,10 @@ public class machInstSet extends AbstractInstSet {
                                                         .create(),
                                                 // the computer family — the computing instance the architecture mints
                                                 MACH_COMPUTER_TYPE = TypeBuilder.build()
-                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .tid(MACH_THREAD_TID)
                                                         .vid(
                                                                 MACH_COMPUTER_TID,
-                                                                "the computing instance a processor mints for one evaluation: the code it runs and the state of the run")
+                                                                "the computing instance a processor mints for one evaluation: a thread::T (Marko, 2026-12-09: a computer lines up with a thread, and anything else is its extension) whose one cycle is a run of its code, its cache the state of the run and its rhs what the run halted with. It pauses between monad steps, and it runs once: loop is refused")
                                                         .isaPredicate(
                                                                 rec(
                                                                         uri(CODE),
@@ -1677,15 +1653,6 @@ public class machInstSet extends AbstractInstSet {
                                         lst(Stream.concat(
                                                 Stream.empty(),
                                                 Stream.of(
-                                                        /* instC(THREAD_INST_TID.dom(ALL.maybe()).rng(MACH_THREAD_TID), lst(T(ALL)), (lhs, inst) -> {
-                                                            final fURI baseVID = f("~/thread");
-                                                            final VirtualThread thread = new VirtualThread(mutableMap(uri(CODE), inst.arg(0)), MACH_VIRTUAL_THREAD_TID, CommonUtil.mintShortUUID(baseVID, true));
-                                                            final AbstractThread parent = BootLoader.CURRENT_THREAD.get();
-                                                            if (null != parent && null != parent.vid())
-                                                                thread.jvm().put(uri(SOURCE), auto_from_(uri(parent.vid())).tryToInst());
-                                                            thread.applyAsync(lhs);
-                                                            return thread;
-                                                        }),*/
                                                         // PUSH AT AN ADDRESS IS move-to-the-machine-above then push —
                                                         // the algebra Marko gave:
                                                         // push(~::..::b::) == move(~::..).push(~::b::). So the frame
@@ -1952,20 +1919,21 @@ public class machInstSet extends AbstractInstSet {
                                                                 .tid(MACH_INST_TID.extend("stop"))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
-                                                                        "the thread rec to halt: the lhs is the thread itself, never a value it carries")
+                                                                        "the thread rec to stop: the lhs is the thread itself, never a value it carries")
                                                                 .rng(
                                                                         MACH_THREAD_TID,
-                                                                        "the same thread, now stopped — its state is `stop` and its carrier interrupted")
+                                                                        "the same thread, asked to stop — its state() says `stop` once it has ended")
                                                                 .argLst()
                                                                 .desc("""
-                                        halt a thread for good. The thread's `state` becomes `stop`, its carrier is
-                                        interrupted and any waiter is woken: a stopped thread runs no further cycle, and
-                                        `resume` refuses it — a stop ends a thread's life, where a pause holds it. The rec
-                                        stays where it was, so `result` and `runtime` remain readable from the address that
-                                        held it. A stop ends what the thread does for its owner too: a console's render loop
-                                        shuts its surface down (its widgets stop, and a console that paints its screen shows
-                                        output at its next prompt), an mqtt session's reader closes the session, and a
-                                        timeout's alarm runs the time out at once.""")
+                                        ask a thread to stop, for good. Its carrier is interrupted and any waiter is woken:
+                                        the thread ends at its next cycle boundary (at once, if it is paused), and only then
+                                        does its `state()` say `stop` — stop asks, the thread answers. A stopped thread runs
+                                        no further cycle, and `resume` refuses it — a stop ends a thread's life, where a
+                                        pause holds it. The rec stays where it was, so `rhs` and `runtime()` remain readable
+                                        from the address that held it. A stop ends what the thread does for its owner too: a
+                                        console's render loop shuts its surface down (its widgets stop, and a console that
+                                        paints its screen shows output at its next prompt), an mqtt session's reader closes
+                                        the session, and a timeout's alarm runs the time out at once.""")
                                                                 .example(
                                                                         "*<~/thread/ping>.stop()    [-- halt the loop at ping, keeping its rec --]")
                                                                 .body((lhs, inst) -> {
@@ -1977,19 +1945,20 @@ public class machInstSet extends AbstractInstSet {
                                                                 .tid(MACH_INST_TID.extend("pause"))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
-                                                                        "the thread rec to hold: only a looping thread has a next cycle to hold between")
+                                                                        "the thread rec to hold: only a looping thread has a next cycle to hold before")
                                                                 .rng(
                                                                         MACH_THREAD_TID,
-                                                                        "the same thread, now paused after the cycle it was in — the lhs flows through")
+                                                                        "the same thread, asked to pause — the lhs flows through")
                                                                 .argLst()
                                                                 .desc("""
-                                        hold a looping thread between cycles. Its `state` becomes `pause` and it sleeps until
-                                        `resume` wakes it, its rec and `result` untouched — a pause is a hold, where a stop
-                                        is the end. A thread that does not loop, or that is already stopped, is refused with
-                                        a warning and left as it was: with no next cycle there is nothing to pause
-                                        between.""")
+                                        ask a looping thread to hold between cycles. It parks at its next cycle boundary, and
+                                        only then does its `state()` say `pause`; it sleeps until `resume` wakes it, its rec
+                                        and `rhs` untouched — a pause is a hold, where a stop is the end. A thread that does
+                                        not loop, or that is stopped, is refused with a warning and left as it was: with no
+                                        next cycle there is nothing to pause between. A computer pauses between its monad
+                                        steps.""")
                                                                 .example(
-                                                                        "*<~/thread/ping>.pause()   [-- hold the loop between cycles, result intact --]")
+                                                                        "*<~/thread/ping>.pause()   [-- hold the loop between cycles, rhs intact --]")
                                                                 .body((lhs, inst) -> {
                                                                     ((AbstractThread) lhs).pause();
                                                                     return lhs;
@@ -2002,19 +1971,105 @@ public class machInstSet extends AbstractInstSet {
                                                                         "the paused thread rec to wake — the lhs is the thread itself")
                                                                 .rng(
                                                                         MACH_THREAD_TID,
-                                                                        "the same thread, now running again — the lhs flows through")
+                                                                        "the same thread, asked to run again — the lhs flows through")
                                                                 .argLst()
                                                                 .desc("""
-                                        let a paused thread run again. Its `state` becomes `run` and its waiter is woken, so
-                                        the next cycle follows immediately — the opposing edge of `pause`, and a no-op on a
-                                        thread that is already running. A stopped thread is refused with a warning: `stop`
-                                        ends a thread, so there is nothing left for a resume to restart.""")
+                                        ask a paused thread to run again. It wakes, and only then does its `state()` say
+                                        `run`, so the next cycle follows at once — the opposing edge of `pause`, and a no-op
+                                        on a thread no pause holds. A stopped thread is refused with a warning: `stop` ends a
+                                        thread, so there is nothing left for a resume to restart.""")
                                                                 .example(
                                                                         "*<~/thread/ping>.resume()  [-- wake the loop: the next cycle follows --]")
                                                                 .body((lhs, inst) -> {
                                                                     ((AbstractThread) lhs).resume();
                                                                     return lhs;
                                                                 })
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(MACH_INST_TID.extend("yield"))
+                                                                .dom(
+                                                                        MACH_THREAD_TID,
+                                                                        "the looping thread that gives up its turn: it is asked to pause")
+                                                                .rng(
+                                                                        MACH_THREAD_TID,
+                                                                        "the same thread, asked to pause — the lhs flows through")
+                                                                .argLst(
+                                                                        T(MACH_THREAD_TID.maybe()),
+                                                                        "the thread that takes the turn: resumed once the lhs has paused (absent, no one takes it, and the yield is a pause)")
+                                                                .desc("""
+                                        hand the turn from one thread to another, a coroutine's step. The lhs is asked to
+                                        pause, as `pause` asks, and the argument is resumed once the lhs has parked at its
+                                        cycle boundary, not before (at once, when the lhs is paused already). Two looping
+                                        threads that yield to each other take turns. A thread that does not loop, or that is
+                                        stopped, is refused with a warning, and its partner is left as it was. A partner that
+                                        does not exist (yet) is no one: the yield is then a pause.""")
+                                                                .example(
+                                                                        "*<~/thread/a>.yield(*<~/thread/b>)  [-- a pauses, and b runs once a has --]")
+                                                                .body((lhs, inst) -> {
+                                                                    ((AbstractThread) lhs).yield(inst.arg(0).isNoObj() ? null : (AbstractThread) inst.arg(0));
+                                                                    return lhs;
+                                                                })
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(MACH_INST_TID.extend("state"))
+                                                                .dom(
+                                                                        MACH_THREAD_TID,
+                                                                        "the thread whose state is read")
+                                                                .rng(
+                                                                        URI_TID,
+                                                                        "stop, run or pause")
+                                                                .argLst()
+                                                                .desc("""
+                                        what a thread is doing, as the thread itself says: `run` once it is started, `pause`
+                                        once it has parked at a cycle boundary, `run` again once it wakes, and `stop` once it
+                                        has ended (and before it starts). `stop`, `pause`, `resume` and `yield` only ask, so
+                                        a thread asked to pause says `run` until it has paused. No rec field holds the state:
+                                        nothing written into a thread steers it.""")
+                                                                .example(
+                                                                        "*<~/thread/ping>.state()   [-- run, pause or stop --]")
+                                                                .body((lhs, inst) -> ((AbstractThread) lhs).state())
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(MACH_INST_TID.extend("runtime"))
+                                                                .dom(
+                                                                        MACH_THREAD_TID,
+                                                                        "the thread whose running time is read")
+                                                                .rng(
+                                                                        MATH_TIME_TID,
+                                                                        "the time::T it has run: to now while it runs, to its end once it has stopped")
+                                                                .argLst()
+                                                                .desc("""
+                                        how long a thread has run: from its start (its `time`) to now, or to its end once it
+                                        has stopped, so a stopped thread's runtime holds still. A thread never started has
+                                        run for no time.""")
+                                                                .example(
+                                                                        "*<~/thread/ping>.runtime() [-- how long the loop at ping has run --]")
+                                                                .body((lhs, inst) -> ((AbstractThread) lhs).runtime())
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(MACH_INST_TID.extend("await"))
+                                                                .dom(
+                                                                        MACH_THREAD_TID,
+                                                                        "the thread to wait for")
+                                                                .rng(
+                                                                        ALL.maybeSome(),
+                                                                        "the thread's rhs, once it has stopped")
+                                                                .argLst(
+                                                                        T(MATH_TIME_TID.maybe()),
+                                                                        "the most time to wait: the machine's future timeout (its tracer's) when absent")
+                                                                .desc("""
+                                        wait for a thread to end, then answer its `rhs`: the join of a thread, and for a
+                                        looping thread the rhs of its last cycle once it is stopped. A thread never started
+                                        answers at once. When the time runs out first, `await` fails and the thread runs on
+                                        (stop it if its answer no longer counts), and a thread that ended without answering,
+                                        stopped mid-cycle, fails the await too.""")
+                                                                .example(
+                                                                        "*<~/thread/job>.await()           [-- the job's rhs, once it has ended --]")
+                                                                .example(
+                                                                        "*<~/thread/job>.await(second::5)  [-- fails after five seconds, the job running on --]")
+                                                                .body((lhs, inst) -> inst.arg(0).isNoObj()
+                                                                        ? ((AbstractThread) lhs).await()
+                                                                        : ((AbstractThread) lhs).await(inst.arg(0).as(MILLIS_TYPE).realValue().longValue()))
                                                                 .create(),
                                                         InstBuilder.build()
                                                                 .tid(CUT_INST_TID)
@@ -2076,8 +2131,8 @@ public class machInstSet extends AbstractInstSet {
                                                                     // A CUT TIMES ITS RUN (Marko, 2026-11-24: all
                                                                     // timeout logic lives in the cut, and a
                                                                     // move's ?timeout, as a branch's, compiles onto
-                                                                    // it). The run goes on a virtual::T that
-                                                                    // waits at most ?timeout whole seconds for it, held
+                                                                    // it). The run goes on a virtual::T the cut
+                                                                    // awaits at most ?timeout whole seconds, held
                                                                     // as the time it is (second::n), as
                                                                     // a q value cannot carry a typed time yet; a local
                                                                     // cut's landing is this thread's, so
@@ -2090,15 +2145,9 @@ public class machInstSet extends AbstractInstSet {
                                                                                 inst.tid()
                                                                                         .removeQ(TIMEOUT),
                                                                                 inst.args());
-                                                                        final VirtualThread run = new VirtualThread(
-                                                                                mutableMap(
-                                                                                        uri(CODE),
-                                                                                        instLambda((l, i) ->
-                                                                                                untimed.apply(lhs)),
-                                                                                        uri(TIMEOUT),
-                                                                                        seconds),
-                                                                                MACH_VIRTUAL_THREAD_TID,
-                                                                                null);
+                                                                        final VirtualThread run = VirtualThread.virtual(
+                                                                                instLambda((l, i) ->
+                                                                                        untimed.apply(lhs)));
                                                                         run.apply(noobj());
                                                                         // A RUN THAT OUTLIVES ITS TIME IS STOPPED: the
                                                                         // caller is told it failed, so nothing
@@ -2106,14 +2155,13 @@ public class machInstSet extends AbstractInstSet {
                                                                         // program's peer is not reached by the stop)
                                                                         final Obj answer;
                                                                         try {
-                                                                            answer = run.at(uri(RHS));
+                                                                            answer = run.await(seconds.as(MILLIS_TYPE)
+                                                                                    .realValue().longValue());
                                                                         } catch (final RuntimeException e) {
                                                                             run.stop();
                                                                             throw e;
                                                                         }
-                                                                        if (!run.future()
-                                                                                .isDone()) run.stop();
-                                                                        else if (null != run.landedPerspective())
+                                                                        if (null != run.landedPerspective())
                                                                             Machine.current(run.landedPerspective());
                                                                         return answer;
                                                                     }
