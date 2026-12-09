@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
 # bin/metatron-remote — run the container build loop on the least-loaded machine.
 #
-#   bin/metatron-remote build test -Dtest=X     # same arguments as bin/metatron-docker
-#   bin/metatron-remote mvn clean install       # any command, run in the build container
+#   bin/metatron-remote --harness dsh --desc "fix grph tests" build test -Dtest=X
+#                                           # same arguments as bin/metatron-docker
+#   bin/metatron-remote --harness claude --desc "inspect flaky test" mvn install
+#                                           # any command, run in the build container
 #   bin/metatron-remote status                  # what runs where, and how loaded
 #   bin/metatron-remote kill                    # kill running build containers (every host)
 #   bin/metatron-remote --host ginger.local kill          # only that machine
 #   bin/metatron-remote kill metatron-build-<epoch>-<pid> # only that container
 #   bin/metatron-remote --dry-run kill          # list what would be killed
-#   bin/metatron-remote --host ginger.local mvn clean install   # pin a machine
-#   bin/metatron-remote --dry-run build         # print the decision, run nothing
+#   bin/metatron-remote --host ginger.local --harness dsh --desc "pinned build" mvn install
+#                                           # pin a machine
+#   bin/metatron-remote --dry-run --harness dsh --desc "plan only" build
+#                                           # print the decision, run nothing
+#   bin/metatron-remote --harness dsh --desc "fix grph tests" build
+#                                            # optional here: --harness/--desc are REQUIRED
+#                                            # by bin/metatron-docker (the agent entry point),
+#                                            # which forwards them here; a direct call may
+#                                            # omit them.
 #
 # Configuration lives in bin/test/metatron-remote.env (gitignored; copy the .example).
 # Everything else has a default here.
@@ -115,12 +124,14 @@ mvn_of() {  # local|host -> "pid  cmdline" for host-side maven, one per line
     return 0
 }
 
-builds_of() {  # local|host -> "name<TAB>status"
+builds_of() {  # local|host -> "name<TAB>status<TAB>harness<TAB>desc"
     if [ "$1" = local ]; then
-        docker ps --filter name=metatron-build --format '{{.Names}}	{{.Status}}' 2>/dev/null
+        docker ps --filter name=metatron-build \
+            --format '{{.Names}}	{{.Status}}	{{.Label "metatron.harness"}}	{{.Label "metatron.desc"}}' 2>/dev/null
     else
         ssh "${SSH_OPTS[@]}" "$1" sh -s <<'BLD' 2>/dev/null
-docker ps --filter name=metatron-build --format '{{.Names}}	{{.Status}}'
+docker ps --filter name=metatron-build \
+    --format '{{.Names}}	{{.Status}}	{{.Label "metatron.harness"}}	{{.Label "metatron.desc"}}'
 BLD
     fi
 }
@@ -140,8 +151,12 @@ score() {  # load cores running -> per-core load + in-flight builds
     awk -v l="$1" -v c="$2" -v r="$3" 'BEGIN { if (c < 1) c = 1; printf "%.2f", l / c + r }'
 }
 
-record() {  # machine args rc duration
-    printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" \
+record() {  # machine args rc duration harness desc
+    # fields are TAB-separated, so a description must not smuggle a TAB or newline in
+    local desc_safe="${6:-}"
+    desc_safe="${desc_safe//$'\t'/ }"
+    desc_safe="${desc_safe//$'\n'/ }"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" "${5:-}" "$desc_safe" \
         >> "$LOG_FILE" 2>/dev/null || true
 }
 
@@ -180,6 +195,8 @@ svc_row() {  # label load cores building mem_gb mem_pct
 # ---------- arguments ----------
 DRY=0
 PIN_HOST=""
+HARNESS=""
+DESC=""
 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -187,6 +204,12 @@ while [ $# -gt 0 ]; do
         --host)        [ $# -ge 2 ] || { echo "--host needs a host name" >&2; exit 2; }
                        PIN_HOST="$2"; shift 2 ;;
         --host=*)      PIN_HOST="${1#--host=}"; shift ;;
+        --harness)     [ $# -ge 2 ] || { echo "--harness needs dsh|claude|codex" >&2; exit 2; }
+                       HARNESS="$2"; shift 2 ;;
+        --harness=*)   HARNESS="${1#--harness=}"; shift ;;
+        --desc)        [ $# -ge 2 ] || { echo "--desc needs a short description" >&2; exit 2; }
+                       DESC="$2"; shift 2 ;;
+        --desc=*)      DESC="${1#--desc=}"; shift ;;
         *)             ARGS+=("$1"); shift ;;
     esac
 done
@@ -260,23 +283,23 @@ if [ "$VERB" = status ]; then
 
     # ---- what is building right now ----
     n_loc=0; n_rem=0
-    while IFS=$'\t' read -r name st; do
+    while IFS=$'\t' read -r name st harness desc; do
         [ -z "${name:-}" ] && continue
         n_loc=$((n_loc + 1))
         ph="$(phase_of local "$name")"
         case "$ph" in testing) pc="$C_BLU" ;; compiling) pc="$C_MAG" ;; *) pc="$C_YEL" ;; esac
-        printf '  %s%-11s%s %-14s %-30s %s\n' "$pc" "[$ph]" "$C_OFF" "$LOCAL_LABEL" "$name" "$st"
+        printf '  %s%-11s%s %-14s %-8s %-30s %s  %s\n' "$pc" "[$ph]" "$C_OFF" "$LOCAL_LABEL" "${harness:--}" "$name" "$st" "${desc:-}"
     done <<< "$(builds_of local)"
 
     for h in "${HOSTS[@]}"; do
         lbl="${h#*@}"
         [ "${M_OK[$lbl]}" = 1 ] || continue        # unreachable hosts are already reported above
-        while IFS=$'\t' read -r name st; do
+        while IFS=$'\t' read -r name st harness desc; do
             [ -z "${name:-}" ] && continue
             n_rem=$((n_rem + 1))
             ph="$(phase_of "$h" "$name")"
             case "$ph" in testing) pc="$C_BLU" ;; compiling) pc="$C_MAG" ;; *) pc="$C_YEL" ;; esac
-            printf '  %s%-11s%s %-14s %-30s %s\n' "$pc" "[$ph]" "$C_OFF" "$lbl" "$name" "$st"
+            printf '  %s%-11s%s %-14s %-8s %-30s %s  %s\n' "$pc" "[$ph]" "$C_OFF" "$lbl" "${harness:--}" "$name" "$st" "${desc:-}"
         done <<< "$(builds_of "$h")"
     done
 
@@ -297,12 +320,15 @@ if [ "$VERB" = status ]; then
     if [ -s "$LOG_FILE" ]; then
         echo
         echo "recent"
-        tail -8 "$LOG_FILE" | tac | while IFS=$'\t' read -r ts mach args rc dur; do
+        printf '  %-11s %-13s %-8s %-30s %-8s %8s  %s\n' \
+            "status" "machine" "harness" "task" "result" "when" "desc"
+        tail -8 "$LOG_FILE" | tac | while IFS=$'\t' read -r ts mach args rc dur harness desc; do
             [ -z "${ts:-}" ] && continue
+            harness="${harness:--}"
             if [ "$rc" = "0" ]; then tc="$C_GRN"; tag="[complete]"; out="ok"
             else tc="$C_RED"; tag="[failed]"; out="exit $rc"; fi
-            printf '  %s%-10s%s %-13s %s%-32.32s%s %-9s %8s ago\n' \
-                "$tc" "$tag" "$C_OFF" "$mach" "$C_MAG" "$args" "$C_OFF" "$out" "$(human_age "$ts")"
+            printf '  %s%-11s%s %-13s %-8s %s%-30.30s%s %-8s %8s  %s\n' \
+                "$tc" "$tag" "$C_OFF" "$mach" "$harness" "$C_MAG" "$args" "$C_OFF" "$out" "$(human_age "$ts")" "${desc:-}"
         done
         echo
         awk -F'\t' '{n++; if ($4=="0") ok++; else bad++} END {printf "  %d finished: %d ok, %d failed\n", n, ok, bad}' "$LOG_FILE"
@@ -389,6 +415,15 @@ case "$VERB" in
         METATRON_REMOTE_ACTIVE=1 METATRON_BUILD_REMOTE=0 exec "$REPO_ROOT/bin/metatron-docker" "${ARGS[@]}" ;;
 esac
 
+# ---------- who is asking, and what they are asking for ----------
+# OPTIONAL here: bin/metatron-docker is the entry point agents use, and it requires both
+# and forwards them. A direct call may omit them (harness/desc are then recorded empty and
+# show as "-" in status). A harness that IS given must be one of the three.
+case "$HARNESS" in
+    dsh|claude|codex|"") ;;
+    *)  die "--harness must be dsh, claude or codex (got '${HARNESS}')" ;;
+esac
+
 # `mvn clean` cannot work remotely: the loop bind-mounts .docker-target over /work/target,
 # and a mount point cannot be deleted. Say so instead of letting maven fail on it.
 case "${ARGS[*]}" in
@@ -451,23 +486,24 @@ else
 fi
 
 if [ "$WHERE" = local ]; then
-    if [ "$DRY" = 1 ]; then say "would run locally: $(q "${ARGS[@]}")"; exit 0; fi
-    say "running on ${LOCAL_LABEL} (local)"
+    if [ "$DRY" = 1 ]; then say "would run locally: $(q "${ARGS[@]}")"; say "job: ${HARNESS} — ${DESC}"; exit 0; fi
+    say "running on ${LOCAL_LABEL} (local) — ${HARNESS}: ${DESC}"
     started=$(date +%s)
     set +e
-    METATRON_REMOTE_ACTIVE=1 METATRON_BUILD_REMOTE=0 "$REPO_ROOT/bin/metatron-docker" "${ARGS[@]}"
+    METATRON_REMOTE_ACTIVE=1 METATRON_BUILD_REMOTE=0 METATRON_HARNESS="$HARNESS" METATRON_TASK_DESC="$DESC" \
+        "$REPO_ROOT/bin/metatron-docker" "${ARGS[@]}"
     rc=$?
     set -e
-    record "$LOCAL_LABEL" "${ARGS[*]}" "$rc" "$(( $(date +%s) - started ))s"
+    record "$LOCAL_LABEL" "${ARGS[*]}" "$rc" "$(( $(date +%s) - started ))s" "$HARNESS" "$DESC"
     exit "$rc"
 fi
 
 # ---------- run remotely ----------
 TREE="${REMOTE_BASE}/$(printf '%s' "$REPO_ROOT" | sed 's|^/||; s|/|_|g')"
-say "running on ${BEST_HOST#*@} (${TREE})"
+say "running on ${BEST_HOST#*@} (${TREE}) — ${HARNESS}: ${DESC}"
 if [ "$DRY" = 1 ]; then
     say "would rsync ${REPO_ROOT}/ -> ${BEST_HOST}:~/${TREE}/"
-    say "would run: cd ~/${TREE} && METATRON_HOST_REPO=\$PWD TESTCONTAINERS_HOST_OVERRIDE=${BEST_IP} METATRON_DOCKER_GID=${BEST_GID} bin/metatron-docker $(q "${ARGS[@]}")"
+    say "would run: cd ~/${TREE} && METATRON_HOST_REPO=\$PWD TESTCONTAINERS_HOST_OVERRIDE=${BEST_IP} METATRON_DOCKER_GID=${BEST_GID} METATRON_HARNESS=$(q "$HARNESS") METATRON_TASK_DESC=$(q "$DESC") bin/metatron-docker $(q "${ARGS[@]}")"
     exit 0
 fi
 
@@ -498,7 +534,7 @@ set +e
 # Only when stdout IS a terminal: an agent capturing output wants the plain pipe.
 TTY_OPT=""
 [ -t 1 ] && TTY_OPT="-tt"
-ssh $TTY_OPT "${SSH_OPTS[@]}" "$BEST_HOST" "cd ~/${TREE} && METATRON_REMOTE_ACTIVE=1 METATRON_BUILD_REMOTE=0 METATRON_HOST_REPO=\$PWD METATRON_DOCKER_GID=${BEST_GID} TESTCONTAINERS_HOST_OVERRIDE=${BEST_IP} bin/metatron-docker $(q "${ARGS[@]}")"
+ssh $TTY_OPT "${SSH_OPTS[@]}" "$BEST_HOST" "cd ~/${TREE} && METATRON_REMOTE_ACTIVE=1 METATRON_BUILD_REMOTE=0 METATRON_HOST_REPO=\$PWD METATRON_DOCKER_GID=${BEST_GID} TESTCONTAINERS_HOST_OVERRIDE=${BEST_IP} METATRON_HARNESS=$(q "$HARNESS") METATRON_TASK_DESC=$(q "$DESC") bin/metatron-docker $(q "${ARGS[@]}")"
 rc=$?
 set -e
 
@@ -506,5 +542,5 @@ set -e
 for d in .docker-target target; do
     rsync -a "${BEST_HOST}:~/${TREE}/${d}/" "$REPO_ROOT/${d}/" 2>/dev/null || true
 done
-record "${BEST_HOST#*@}" "${ARGS[*]}" "$rc" "$(( $(date +%s) - started ))s"
+record "${BEST_HOST#*@}" "${ARGS[*]}" "$rc" "$(( $(date +%s) - started ))s" "$HARNESS" "$DESC"
 exit "$rc"

@@ -859,7 +859,7 @@ body {
     color: var(--white);
     font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     line-height: 1.6;
-    font-size: 1.2rem;
+    font-size: 1.0rem;
 }
 
 /* ── atmospheric backdrop: radial glows + dot-grid ── */
