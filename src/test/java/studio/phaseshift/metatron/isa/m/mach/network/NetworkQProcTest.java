@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +29,8 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -40,6 +43,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.ANALQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -135,6 +139,49 @@ public class NetworkQProcTest extends AbstractMetatronTest {
         } finally {
             network.qs().lstValue().removeIf(q -> ANALQ_PATTERN.equals(q.<QProc>as().pattern()));
         }
+    }
+
+    @Test
+    void shouldSelectAndSumListenerAnalyses() {
+        final Machine frame = Machine.current().push(f("~::listener_analq_test::"));
+        try {
+            checkCodeParseApply(LOG, "*<~::net/listener/http/#?analq>.count()", "0");
+            final Network network = frame.network();
+            addListener(network, "http://localhost:18991", 1, 10);
+            addListener(network, "http://localhost:18992", 2, 20);
+            addListener(network, "ws://localhost:18993", 8, 80);
+            addListener(network, "ws://localhost:18994", 8, 80);
+
+            Machine.evaluate("@~::net/q >>= mult([analq::[=>]])");
+            Analyzer.Helper.incr(network.analq(), f("requests"), 100);
+            final String first = "analysis::[requests=>counter::1,latency=>timer::[count=>1,total=>10,min=>10,max=>10]]";
+            checkCodeParseApply(LOG, "*<~::net/listener/http/localhost/18991?analq>", first);
+            checkCodeParseApply(LOG, "*<http://localhost:18991/#?analq>", first);
+            checkCodeParseApply(LOG, "*<~::net/listener/http/localhost/18994?analq>", "noobj");
+            checkCodeParseApply(LOG, "*<~::net/listener/http/#?analq>.count()", "2");
+            checkCodeParseApply(LOG, "*<~::net/listener/http/#?analq>.sum()",
+                    "analysis::[requests=>counter::3,latency=>timer::[count=>2,total=>30,min=>10,max=>20]]");
+            checkCodeParseApply(LOG, "*<~::net/listener/ws/#?analq>.sum()",
+                    "analysis::[requests=>counter::16,latency=>timer::[count=>2,total=>160,min=>80,max=>80]]");
+        } finally {
+            frame.pop();
+        }
+    }
+
+    private static void addListener(final Network network, final String address, final long count, final long nanos) {
+        final fURI origin = f(address);
+        final Listener listener = new Listener(Map.of(uri(ORIGIN), uri(origin)), REC_TID, network) {
+            @Override
+            public fURI protocol() {
+                return f(origin.scheme());
+            }
+
+            @Override
+            protected void unbind() {}
+        };
+        Network.Helper.listen(network, listener, rec());
+        Analyzer.Helper.incr(listener.analyzer(), f("requests"), count);
+        Analyzer.Helper.record(listener.analyzer(), f("latency"), nanos);
     }
 
     /**

@@ -49,6 +49,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
@@ -245,6 +246,21 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
     public Obj read(final fURI vid) {
         final fURI at = this.stored(vid);
         if (null == at) return this.reach(vid, () -> Network.super.read(vid), listener -> listener.read(vid));
+
+        // Select the listeners by their registry keys, then ask each socket's declared analq.
+        if (at.hasQ(QCollection.ANALQ) && at.qMap().size() == 1
+                && !at.segments().isEmpty() && LISTENER.equals(at.segments().getFirst())) {
+            final fURI selection = at.qLess().pretract(1);
+            return objs(this.listeners().elements()
+                    .filter(entry -> entry.first().isUri() && entry.first().uriValue().test(selection))
+                    .map(Rel::second)
+                    .filter(Obj::isRec)
+                    .map(entry -> entry.asRec().atDirect(uri(SERVER)))
+                    .filter(held -> held instanceof Listener listener && !listener.closed())
+                    .map(Listener.class::cast)
+                    .filter(listener -> listener.hasQ(QCollection.ANALQ_PATTERN))
+                    .map(listener -> listener.read(listener.pattern().addQ(QCollection.ANALQ))));
+        }
         // THE TABLE ANSWERS WHAT THIS FRAME SEES, shadowing included -- the question a reader standing in a frame
         // actually asks: the frame's OWN table may be empty while the root's names resolve there. Marked, because a
         // name is spoken `//ginger`; the stored spelling is one strip away (prefixes()), and the write below makes

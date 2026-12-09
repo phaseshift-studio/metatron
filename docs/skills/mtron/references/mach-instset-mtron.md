@@ -365,6 +365,10 @@ sampled when the analysis is read, so a connect shows before any frame is sent).
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.
 
+Read a listener's analysis by its registry key, for example `*::net/listener/http/localhost/8777?analq`.
+`*::net/listener/http/#?analq` streams the analyses of matching HTTP sockets. Append `.sum()` to add their
+counters and combine their timers.
+
 A metric no producer records can be attached to the analyzer as a **derived `!` field** — a live computation over the
 analysis, pulled on demand (the mtron form of a recording rule):
 

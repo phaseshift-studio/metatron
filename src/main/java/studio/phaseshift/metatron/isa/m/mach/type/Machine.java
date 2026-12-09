@@ -39,6 +39,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
@@ -183,6 +184,10 @@ public interface Machine extends Rec, AutoCloseable {
         // must not run for an address the network does not claim — otherwise the network's subq would capture a
         // purely local `?subq` registration that belongs to the space covering it.
         final Network network = machine.network();
+        if (name.hasHost() && name.hasQ(QCollection.ANALQ)) {
+            final Listener listener = Network.Helper.listenerFor(name.origin());
+            if (null != listener && QProc.Helper.declaresQProcs(listener, name)) return listener.read(name);
+        }
         final Obj dispatched = !name.hasHost() ? noobj() : QProc.Layer.read(network, name, () -> network.read(name));
         if (!dispatched.isNoObj()) return dispatched;
         // A MACHINE IS NEVER ITS OWN PEER (Marko, 2026-11-28): a machine address no peer answered that reaches this

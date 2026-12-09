@@ -33,7 +33,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * BasicAnalysis — the {@code analysis::T} value: a Rec of probes whose leaves are meters (counter / gauge / timer). An
- * {@link Analyzer} builds one each time it is read; {@link #merge(Analysis, Analysis)} is the monoid that folds one
+ * {@link Analyzer} builds one each time it is read; {@link #merge(Rec, Rec)} is the monoid that folds one
  * analysis into another.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -65,8 +65,29 @@ public class BasicAnalysis extends MRec implements Analysis {
 
     // ======================== the monoid ========================
 
-    public static Analysis merge(final Analysis a, final Analysis b) {
-        return new BasicAnalysis(merge(a.jvm(), b.jvm()));
+    public static Analysis merge(final Rec a, final Rec b) {
+        return new BasicAnalysis(merge(scale(a, a.c().max()), scale(b, b.c().max())));
+    }
+
+    // Equal snapshots can arrive as one bulked value. Scaling preserves a timer's extrema.
+    private static Map<Obj, Obj> scale(final Rec analysis, final long coefficient) {
+        if (1L == coefficient) return analysis.jvm();
+        final Map<Obj, Obj> scaled = new LinkedHashMap<>();
+        analysis.jvm().forEach((key, meter) -> {
+            final fURI kind = meter.tid().basePath();
+            if (COUNTER_TID.equals(kind)) scaled.put(key, counter(coefficient * meter.intValue()));
+            else if (TIMER_TID.equals(kind)) {
+                final Rec timing = meter.asRec();
+                scaled.put(key, timer(coefficient * timing.at(uri(COUNT)).intValue(),
+                        coefficient * timing.at(uri(TOTAL)).intValue(), timing.at(uri(MIN)).intValue(),
+                        timing.at(uri(MAX)).intValue()));
+            } else if (meter.isRec()) {
+                scaled.put(key, rec(scale(meter.asRec(), coefficient)));
+            } else {
+                scaled.put(key, meter);
+            }
+        });
+        return scaled;
     }
 
     /**

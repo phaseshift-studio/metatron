@@ -55,6 +55,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
@@ -1653,6 +1654,16 @@ public class machInstSet extends AbstractInstSet {
                                         lst(Stream.concat(
                                                 Stream.empty(),
                                                 Stream.of(
+                                                        InstBuilder.build()
+                                                                .tid(SUM_INST_TID, "merge a stream of analyses")
+                                                                .dom(Analysis.ANALYSIS_TID.maybeSome(), "zero or more analyses")
+                                                                .rng(Analysis.ANALYSIS_TID, "the combined meters")
+                                                                .argLst()
+                                                                .seed(new BasicAnalysis())
+                                                                .body((lhs, _) -> lhs.stream().map(Obj::asRec)
+                                                                        .reduce(new BasicAnalysis(), BasicAnalysis::merge))
+                                                                .law(Law.pure)
+                                                                .create(),
                                                         // PUSH AT AN ADDRESS IS move-to-the-machine-above then push —
                                                         // the algebra Marko gave:
                                                         // push(~::..::b::) == move(~::..).push(~::b::). So the frame
