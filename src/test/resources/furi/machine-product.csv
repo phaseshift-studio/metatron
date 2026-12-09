@@ -18,6 +18,7 @@ x                   % ::b::          % ::b:::x
 ::a::/x             % ::b::/y        % ::a::b::/x/y
 ::a::               % ::proc/fail    % ::a::proc/fail
 ::a::proc/fail      % ::b::          % ::a::proc::b::/fail
+{a,b}               % ::c::          % ::c:::{a,b}
 /x{2}               % ::b::/y{3}     % ::b::/x/y{6}
 //32?a=1            % ::net?b=2      % //32::net?b=2&a=1
 # a right that names no label below its anchor joins nothing, so the closing stays
@@ -26,9 +27,24 @@ x                   % ::b::          % ::b:::x
 # a route's machine part joins the stop it stands at, its last (docs/design/furi-location-data.md §19 (c))
 //0//1              % ::b::          % //0//1::b::
 //0//1/x            % ::b::          % //0//1::b::/x
+//0//1//2           % ::b::          % //0//1//2::b::
+//0//1:8080         % ::b::          % //0//1:8080::b::
 //0//1::a::         % ::b::          % //0//1::a::b::
 //0::a:://1         % ::b::/y        % //0::a:://1::b::/y
 ::a:://1/x          % ::net          % ::a:://1::net/x
-# a right with no machine part leaves the location's as it is
+<ws://h//1/../x>    % ::b::          % ws://h//1::b::/../x
+# no stop: a hop takes no variable, a port is numeric, an authority is named, and a // after the data is data
+//0//1:::c          % ::b::          % //0::b:://1:::c
+//0//1:ab           % ::b::          % //0::b:://1:ab
+//0///x             % ::b::          % //0::b::///x
+//0/a//1/b          % ::c::          % //0::c::/a//1/b
+# both paths as written: a .. never pops a hop, and a right that names no stop joins its data as it stands
+//1//2/../x         % ::b::          % //1//2::b::/../x
+//0//1/..           % ::b::          % //0//1::b::/..
+x                   % ::b::/y/..//1  % ::b:::x/y/..//1
+x                   % <file:////1/x> % x//1/x
+# a right with no machine part leaves the location's as it is, and the data is rooted under any location
 ::a::b::            % x              % ::a::b::/x
 //32::net           % peer           % //32::net/peer
+//32                % peer           % //32/peer
+a                   % b              % a/b

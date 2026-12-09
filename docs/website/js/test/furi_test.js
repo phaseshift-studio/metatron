@@ -159,6 +159,12 @@ test('furi — a machine part on the right joins the location (the rows fURITest
 test('furi — a hop on the right switches machines, a product only the Java port carries (fURITest.testMult)', () => {
     for (const [uri, other] of [['a', '//1'], ['::a::', '//1/x'], ['//0', '//1::b::/x'], ['/x', '::b:://1']])
         assert.throws(() => f(uri).mult(f(other)), /a hop on the right switches machines/, uri + ' times ' + other);
+    assert.equal(f('').mult(f('//1')).toString(), '//1', 'the empty uri is the unit');
+    /* against a machine part the Java port multiplies a sum term by term when a term carries its own root
+       (AbstractfURI.mult); this port has no sum of uris to build */
+    for (const uri of ['{/0,/1}', '{/a,b}'])
+        assert.throws(() => f(uri).mult(f('::c::')), /a sum of rooted terms times a machine part/,
+            uri + ' times ::c::');
 });
 
 test('furi — a location keeps its machine part through every data operation', () => {

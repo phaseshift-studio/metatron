@@ -317,8 +317,9 @@ public class fURITest extends AbstractMetatronTest {
      * its data, and the product chains the locations and concatenates the data): its labels join below the location's
      * closing, as {@code Machine.Helper.part} names a machine's part, so {@code //32 * ::net} is {@code //32::net},
      * {@code ::a::b:: * ::net} is {@code ::a::b::net} and the root's {@code :: * ::net} is {@code ::net}. A route's
-     * machine part joins its last stop ({@code //0//1 * ::b::} is {@code //0//1::b::}), and a right that names no label
-     * below its anchor joins nothing. Each row: a uri % another % their product, in its normal form. The rows are shared
+     * machine part joins its last stop ({@code //0//1 * ::b::} is {@code //0//1::b::}), Claude's reading of ruling 20
+     * that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule, and a right that names no label below
+     * its anchor joins nothing. Each row: a uri % another % their product, in its normal form. The rows are shared
      * with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file; a hop on the right switches
      * machines, a product only this port carries ({@link #testMult}).
      */
@@ -1712,9 +1713,11 @@ public class fURITest extends AbstractMetatronTest {
             , "http://              | a.com/b                  | http://a.com/b"
             , "http://              | a.com?x=1                | http://a.com?x=1"
             , "http://              | /a/b                     | http:///a/b"
-            // a hop on the right follows the location this uri stands at, its machine part with it (a machine part alone
-            // joins the location: testAMachinePartJoinsTheLocation reads those rows, shared with the JS port)
+            // a hop on the right follows the location this uri stands at, its machine part with it, and the empty
+            // uri is the unit (a machine part alone joins the location: testAMachinePartJoinsTheLocation reads
+            // those rows, shared with the JS port)
             , "::a::                | //1/x                    | ::a:://1/x"
+            , "                     | //1                      | //1"
             , "//0                  | //1::b::/x               | //0//1::b::/x"
             , "//0::a::             | //1::b::/x               | //0::a:://1::b::/x"
     }, delimiter = '|')

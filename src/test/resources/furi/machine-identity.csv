@@ -21,3 +21,4 @@
 /x/y        % ::a::/x    % false % false % false
 ::a::/x/y   % /x         % false % false % false
 ::a::/x     % #          % false % true  % true
+//1//2/../x % //1//x     % false % false % false

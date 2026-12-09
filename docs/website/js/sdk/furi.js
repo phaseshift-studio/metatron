@@ -489,9 +489,14 @@ function topLevelQuestion(text) {
     return -1;
 }
 
+/* the folded segments, or null when nothing folds. A route's hops lead its path and are its location, never data
+   (the Java AbstractfURI.foldDotSegments), so the fold starts past them and a .. never pops one: //1//2/../x keeps
+   its .., where popping the hop would spell the route //1//x */
 function foldDotSegments(path) {
+    const hops = hopsEnd(path);
+    const from = 1 < hops ? hops : 0;
     let folded = null;
-    for (let i = 0; i < path.length; i++) {
+    for (let i = from; i < path.length; i++) {
         const seg = path[i];
         if (seg === '.') {
             if (folded == null) folded = path.slice(0, i);
@@ -499,7 +504,7 @@ function foldDotSegments(path) {
         }
         if (seg === '..') {
             if (folded == null) folded = path.slice(0, i);
-            if (folded.length && folded[folded.length - 1] !== '..') folded.pop();
+            if (folded.length > from && folded[folded.length - 1] !== '..') folded.pop();
             else folded.push(seg); // a leading `..` is kept (a displacement)
             continue;
         }
@@ -1477,37 +1482,49 @@ class fURI {
         return true;
     }
 
-    /* THE PRODUCT (the Java AbstractfURI.mult): this uri's data extended by the other's, their points multiplied.
-       A MACHINE PART ON THE RIGHT JOINS THE LOCATION THIS URI STANDS AT (ruling 20: the locations chain, the data
-       concatenates), a route's at its last stop: //32 times ::net is //32::net, ::a::b:: times ::net is ::a::b::net,
-       //0//1 times ::b:: is //0//1::b::. Data under a machine part is rooted there (::a:: times ::b::/x is
-       ::a::b::/x), and relative data stays the machine's variable (x times ::b:: is ::b:::x). A hop on the right
-       (//1, ::b:://1) switches machines, a product only the Java port carries: refused here, never misread */
+    /* THE PRODUCT (the Java AbstractfURI.mult): this uri's data extended by the other's as they are written, their
+       points multiplied, and the data rooted under a location (//32 times peer is //32/peer). A MACHINE PART ON THE
+       RIGHT JOINS THE LOCATION THIS URI STANDS AT (ruling 20: the locations chain, the data concatenates): //32 times
+       ::net is //32::net and ::a::b:: times ::net is ::a::b::net, while relative data stays the machine's variable
+       (x times ::b:: is ::b:::x). A route's joins its last stop (//0//1 times ::b:: is //0//1::b::), Claude's reading
+       of ruling 20 that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule. A hop on the right (//1,
+       ::b:://1) switches machines, and against a machine part a sum whose terms carry their own root is multiplied
+       term by term ({/0,/1} times ::c::): products only the Java port carries, so they are refused here, though the
+       empty uri is still the unit. This port's parse reads a later hop's bracketed host (//0//[::1]:8555) as a poly,
+       so no product sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
-        const newPath = [...this.folded().path()];
-        const o = other.folded();
-        if ((o.host() != null && o.host() !== '') || hopsEnd(o.path()) > 1)
+        const hop = (other.host() != null && other.host() !== '')
+            || (other.machine().length !== 0 && hopsEnd(other.path()) > 1);
+        if (hop && this.isEmpty()) return other;
+        if (hop)
             throw new Error('a hop on the right switches machines, a product only the Java port carries: '
                 + this + ' times ' + other);
+        if (other.machine().length !== 0 && this.hasBranches()
+            && this.branches().some((term) => term.path().length !== 0 && term.path()[0] === ''))
+            throw new Error('a sum of rooted terms times a machine part is multiplied term by term, a product only the'
+                + ' Java port carries: ' + this + ' times ' + other);
+        const newPath = [...this._path];
         let machine = this._machine;
-        if (o.machine().length !== 0) {
+        if (other.machine().length !== 0) {
             const end = hopsEnd(newPath);
             if (end > 1) {
                 const stop = _parse('//' + newPath[end - 1]);
-                newPath[end - 1] = stop.machine(joinMachine(stop.machine(), o.machine())).toString().slice(2);
-            } else machine = joinMachine(machine, o.machine());
+                newPath[end - 1] = stop.machine(joinMachine(stop.machine(), other.machine())).toString().slice(2);
+            } else machine = joinMachine(machine, other.machine());
         }
-        if (o.path().length) {
-            const rooted = machine.length !== 0 && (newPath.length === 0 || newPath[0] === '');
+        if (other.path().length) {
+            /* read before the path below changes: a uri keeps the array it is given */
+            const rooted = located(_of(this._span, this._scheme, this._host, this._port, machine, newPath, this._point,
+                this._poly, this._query, this._templates));
             if (newPath.length && newPath[newPath.length - 1] === '') newPath.pop();
-            newPath.push(...(o.path()[0] === '' ? o.path().slice(1) : o.path()));
+            newPath.push(...(other.path()[0] === '' ? other.path().slice(1) : other.path()));
             if (rooted && newPath[0] !== '') newPath.unshift('');
         }
         const newQ = canonicalQ(this._query);
-        for (const [k, v] of o.qMap()) newQ.set(k, v);
+        for (const [k, v] of other.qMap()) newQ.set(k, v);
         return _of(this._span, this._scheme, this._host, this._port, machine, newPath,
-            this._point.mult(o.d()), this._poly, newQ, this._templates).folded();
+            this._point.mult(other.d()), this._poly, newQ, this._templates);
     }
 
     neg() {
