@@ -1196,10 +1196,7 @@ import { topologyGraph, topologyLayout, topologyElement } from './net-topology.j
                 if (!endpoint.isUri()) return;
                 at = f(endpoint.js.toString()).origin();
             }
-            const labels = at.machine();
-            const stand = labels.length > 1 && labels[labels.length - 1] === ""
-                ? labels.slice(0, -1) : (labels.length ? labels : [""]);
-            api.open({tid: "/m/mach/component/network", vid: at.machine([...stand, "net"]).toString(),
+            api.open({tid: "/m/mach/component/network", vid: at.mult(f("::net")).toString(),
                 raw: "", shortTid: "network"});
         } : null;
         let drawn = null;

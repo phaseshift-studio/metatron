@@ -158,6 +158,9 @@ function withFakeDocument() {
     globalThis.document = {
         hidden: false,
         createElement: (tag) => new FakeElement(tag),
+        /* the network's topology view draws in svg, and listens for the page's network events */
+        createElementNS: (namespace, tag) => new FakeElement(tag),
+        addEventListener: () => { },
         /* the wire panel writes a cell's text as a text node beside its arrow */
         createTextNode: (text) => {
             const el = new FakeElement("#text");
@@ -687,4 +690,31 @@ test('pollPanel — a read still running is never joined by another', async () =
     await pause(200);
     life.abort();
     assert.equal(most, 1);
+});
+
+test('network topology view — a click opens the machine\'s network, its location times ::net', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        /* draw a door's answer, click every machine but the root, and collect the networks opened */
+        const clicked = async (vid, answer) => {
+            const opened = [];
+            const panel = resolve('network').views.topology({vid},
+                {mtron: (expr) => Promise.resolve(answer(expr)), open: (card) => opened.push(card.vid), signal: life.signal});
+            await pause(20);
+            elementsIn(panel).filter((el) => el.listeners.click).forEach((door) => door.click());
+            await pause(20);
+            return opened.sort();
+        };
+        /* this machine's door names locations: //35 is //35::net */
+        assert.deepEqual(await clicked('::net', () => '[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]'),
+            ['//35::net', '//36::net']);
+        /* a peer's door: an origin opens by itself, a name by the endpoint the peer's prefix table gives it */
+        assert.deepEqual(await clicked('//1::net', (expr) => /prefix/.test(expr) ? '[//coordinator=><ws://localhost:1112>]'
+            : '[::=>//coordinator,//coordinator=>{ws://localhost:1111,::,ws://localhost:1113}]'),
+            ['ws://localhost:1111::net', 'ws://localhost:1112::net', 'ws://localhost:1113::net']);
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
 });
