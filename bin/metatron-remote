@@ -53,6 +53,7 @@ REMOTE_BASE="${METATRON_BUILD_ROOT:-build/metatron}"
 MAX_BUILDS="${METATRON_MAX_REMOTE_BUILDS:-0}"
 MAX_WAIT="${METATRON_MAX_BUILD_WAIT:-1800}"
 FALLBACK="${METATRON_BUILD_FALLBACK:-0}"
+LOCAL_BUILDS="${METATRON_BUILD_LOCAL:-1}"
 LOCAL_LABEL="${METATRON_LOCAL_LABEL:-booger}"
 LOG_FILE="${METATRON_BUILD_LOG:-$HOME/.metatron-builds.log}"
 SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=4)
@@ -278,6 +279,12 @@ if [ "$VERB" = status ]; then
         _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
         [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
     fi
+    if [ "$LOCAL_BUILDS" = 0 ]; then
+        _row="$(printf '    %s%s%s takes no builds (METATRON_BUILD_LOCAL=0)' "$C_YEL" "$LOCAL_LABEL" "$C_OFF")"
+        _mrows+=("$_row")
+        _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
+        [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
+    fi
     printf '%s\n' "${_mrows[@]}"
     printf '%s\n\n' "$(printf '\xe2\x94\x80%.0s' $(seq 1 "$_mw"))"
 
@@ -471,10 +478,21 @@ fi
         say "${h#*@} unreachable"
     fi
 done
-[ -n "$PIN_HOST" ] || say "${LOCAL_LABEL} score ${LOCAL_SCORE}   (load/cores, no in-flight weight)"
+[ -n "$PIN_HOST" ] || {
+    if [ "$LOCAL_BUILDS" = 0 ]; then
+        say "${LOCAL_LABEL} takes no builds   (METATRON_BUILD_LOCAL=0)"
+    else
+        say "${LOCAL_LABEL} score ${LOCAL_SCORE}   (load/cores, no in-flight weight)"
+    fi
+}
 
 if [ -n "$PIN_HOST" ]; then
     :                                 # already decided above
+elif [ "$LOCAL_BUILDS" = 0 ]; then
+    # this machine is not a build host (METATRON_BUILD_LOCAL=0): with no remote free,
+    # say why and stop rather than quietly falling back to work here
+    [ -n "$BEST_HOST" ] || die "no usable build host and ${LOCAL_LABEL} takes no builds (METATRON_BUILD_LOCAL=0) — run 'bin/metatron-remote status' for the reason"
+    WHERE=remote
 elif [ "${METATRON_FORCE_REMOTE:-0}" = 1 ] && [ -n "$BEST_HOST" ]; then
     WHERE=remote                      # explicit override, e.g. to warm/verify a host
 elif [ -n "$BEST_HOST" ] && awk -v g="$BEST_SCORE" -v b="$LOCAL_SCORE" 'BEGIN { exit !(g <= b) }'; then
