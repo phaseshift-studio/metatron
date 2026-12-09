@@ -20,3 +20,11 @@ choose its own alias.
 `MDoc` builds a single Markdown document and renders it through `HTMLMarkdownSerializer`. It writes both documents
 through `Machine.write` in the caller's frame, which owns the connections to peers. The documents travel as UTF-8 bytes
 so that mtron expressions in code blocks retain their literal spelling.
+
+An `.instset.mtron` file can contain the `/m/instset::[…]` declaration directly after its header. Use `import()`
+to load the module. A callable wrapper is useful when the file itself serves as an instruction.
+
+`InstSetTool.verify(Path)` validates one package directory in a booted machine. The overload that takes a package
+root checks the header's `instset` against the directory's exact path below that root. The tool validates the file
+layout, regenerates both documentation files in a temporary copy, and runs the tests selected by the header when
+`test/` is present. Missing optional fields and directories are reported as warnings.

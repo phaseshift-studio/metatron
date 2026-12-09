@@ -72,7 +72,7 @@ public final class MDoc {
                 .create();
     }
 
-    private static Rec run(final Rec config) {
+    static Rec run(final Rec config) {
         final ModuleSource module =
                 ModuleSource.read(config.atDirect(uri(MODULE)).uriValue());
         final fURI address = module.address();
