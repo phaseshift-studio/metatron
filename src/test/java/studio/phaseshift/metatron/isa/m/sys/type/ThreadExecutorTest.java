@@ -343,6 +343,8 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
                     this.jvm().put(uri(STATE), uri(RUN));
                     final Obj result = this.at(CODE).apply(this.at(START));
                     this.jvm().put(uri(RESULT), result);
+                    // a task that replaces createTask() ends its own lifecycle, as the default task's finally does
+                    this.stop();
                     done.countDown();
                 };
             }
@@ -377,6 +379,30 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         final Obj result = thread.result(5, TimeUnit.SECONDS);
         assertEquals(expected, result, desc + ": result should match");
         assertEquals(uri(STOP), thread.state(), desc + ": should be STOP after single execution");
+    }
+
+    @Test
+    void testStateIsStopWhileItsWorkerWaitsOnTheHistory() throws Exception {
+        // AFTER ITS THREAD STOPS, THE WORKER STILL FILES IT in the executor's history. Holding the history keeps the
+        // worker there, BLOCKED, as the full suite's contention did for a moment: a state() read off the worker then
+        // answered RUN for a thread whose result was in
+        final AtomicReference<Thread> worker = new AtomicReference<>();
+        final VirtualThread thread = new VirtualThread(mutableMap(uri(CODE), jnt(1)), MACH_VIRTUAL_THREAD_TID, null) {
+            @Override
+            public void setJavaThread(final Thread javaThread) {
+                worker.set(javaThread);
+                super.setJavaThread(javaThread);
+            }
+        };
+        synchronized (this.executor.jvm().get(uri(STOP))) {
+            thread.apply(noobj());
+            assertEquals(jnt(1), thread.result(5, TimeUnit.SECONDS), "the thread should have its result");
+            final long deadline = System.currentTimeMillis() + 5000;
+            while (Thread.State.BLOCKED != worker.get().getState() && System.currentTimeMillis() < deadline)
+                Thread.sleep(1);
+            assertEquals(Thread.State.BLOCKED, worker.get().getState(), "the worker should wait to file its thread");
+            assertEquals(uri(STOP), thread.state(), "a thread whose worker is filing it should be STOP");
+        }
     }
 
     // =========================================================

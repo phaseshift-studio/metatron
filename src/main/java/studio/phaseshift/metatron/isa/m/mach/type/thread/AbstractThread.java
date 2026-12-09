@@ -52,21 +52,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public abstract class AbstractThread extends MRec implements mThread, Closeable, NotDetachable {
 
-    protected static Uri threadState(final Thread thread) {
-        if (null == thread)
-            return uri(STOP);
-        final Thread.State state = thread.getState();
-        if (state.equals(Thread.State.NEW) ||
-                state.equals(Thread.State.RUNNABLE) ||
-                state.equals(Thread.State.TERMINATED))
-            return uri(STOP);
-        if (state.equals(Thread.State.BLOCKED) ||
-                state.equals(Thread.State.WAITING) ||
-                state.equals(Thread.State.TIMED_WAITING))
-            return uri(RUN);
-        throw MTronException.of("unknown thread state: %s", state.name());
-    }
-
     protected Thread thread;
     /**
      * THE TASK HAS ENDED, and the Java thread that ran it is no longer this thread's: a core thread's is a pooled one,
@@ -234,7 +219,10 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     }
 
     public Uri state() {
-        return threadState(this.thread);
+        // THE LIFECYCLE IS THE RECORD'S, the key execute(), pause(), resume() and stop() write and result() waits on,
+        // never the Java thread's scheduler state: a stopped thread's worker still files it in the executor's history,
+        // and a worker BLOCKED there for a moment read RUN for a thread whose result was in
+        return this.jvm().getOrDefault(uri(STATE), uri(STOP)).as();
     }
 
     /**
