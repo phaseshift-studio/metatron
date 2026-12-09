@@ -1,0 +1,34 @@
+# A MACHINE PART ON THE RIGHT JOINS THE LOCATION: the product of two uris, read by both fURI ports.
+#   Java: fURITest.testAMachinePartJoinsTheLocation (@CsvFileSource)
+#   JS:   docs/website/js/test/furi_test.js
+# columns: a uri % another % their product, in its normal form
+# a hop on the right (//1, ::b:://1) switches machines, a product only the Java port carries (fURITest.testMult).
+//32                % ::net          % //32::net
+::a::b::            % ::net          % ::a::b::net
+::                  % ::net          % ::net
+//32::a::           % ::net          % //32::a::net
+//localhost:1112    % ::c::          % //localhost:1112::c::
+<ws://h:8555>       % ::b::          % ws://h:8555::b::
+~::c::              % ::d::          % ~::c::d::
+# the data stays as written, and the right's follows it (ruling 20: the locations chain, the data concatenates)
+/x                  % ::b::          % ::b::/x
+x                   % ::b::          % ::b:::x
+//0                 % ::b::/x        % //0::b::/x
+::a::               % ::b::/x        % ::a::b::/x
+::a::/x             % ::b::/y        % ::a::b::/x/y
+::a::               % ::proc/fail    % ::a::proc/fail
+::a::proc/fail      % ::b::          % ::a::proc::b::/fail
+/x{2}               % ::b::/y{3}     % ::b::/x/y{6}
+//32?a=1            % ::net?b=2      % //32::net?b=2&a=1
+# a right that names no label below its anchor joins nothing, so the closing stays
+::a::               % ::             % ::a::
+//32                % ::             % //32
+# a route's machine part joins the stop it stands at, its last (docs/design/furi-location-data.md §19 (c))
+//0//1              % ::b::          % //0//1::b::
+//0//1/x            % ::b::          % //0//1::b::/x
+//0//1::a::         % ::b::          % //0//1::a::b::
+//0::a:://1         % ::b::/y        % //0::a:://1::b::/y
+::a:://1/x          % ::net          % ::a:://1::net/x
+# a right with no machine part leaves the location's as it is
+::a::b::            % x              % ::a::b::/x
+//32::net           % peer           % //32::net/peer

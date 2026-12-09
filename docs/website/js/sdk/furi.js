@@ -593,6 +593,35 @@ function located(uri) {
     return uri._machine.length === 0 ? uri._host != null : !uri.isRelative();
 }
 
+/* a machine part on the right joins a location's below its closing, as the normal form appends it: ::a::b:: and
+   ::net make ::a::b::net, the root's :: and ::net make ::net, and a right that names no label below its anchor
+   joins nothing, so the closing stays (::a:: and :: make ::a::) */
+function joinMachine(left, right) {
+    if (left.length === 0) return right;
+    const keep = right.length > 1 && left.length > 1 && left[left.length - 1] === '' ? left.length - 1 : left.length;
+    return [...left.slice(0, keep), ...right.slice(1)];
+}
+
+/* where a route's hops end, the index of the first segment past them (the Java fURI.Helper.hopsEnd). A hop is an
+   empty segment and then the authority it switches to, a host and at most a numeric port, with its machine part
+   (1::b::, [::1]:8555::b::); a hop's variable waits for §8 (1:::c is no hop). The hops lead the path and end where
+   its data begins: //0//1::b::/x is ['', '', '1::b::', 'x'], its hops ending at 3 */
+function hopsEnd(path) {
+    if (path.length === 0 || path[0] !== '') return 0;
+    let at = 1;
+    for (; at + 1 < path.length && path[at] === ''; at += 2) {
+        const next = path[at + 1];
+        const bracket = next.startsWith('[') ? Math.max(0, next.indexOf(']')) : 0;
+        const machine = next.indexOf('::', bracket);
+        const authority = machine === -1 ? next : next.slice(0, machine);
+        const colon = next.startsWith('[') ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
+        if (authority === '' || authority === '.'
+            || (colon !== -1 && !/^[0-9]+$/.test(authority.slice(colon + 1)))
+            || (machine !== -1 && next.slice(machine).replaceAll('::', '').includes(':'))) break;
+    }
+    return at;
+}
+
 function parseQuery(query) {
     const map = new Map();
     if (query == null || query === '') return map;
@@ -1448,17 +1477,36 @@ class fURI {
         return true;
     }
 
+    /* THE PRODUCT (the Java AbstractfURI.mult): this uri's data extended by the other's, their points multiplied.
+       A MACHINE PART ON THE RIGHT JOINS THE LOCATION THIS URI STANDS AT (ruling 20: the locations chain, the data
+       concatenates), a route's at its last stop: //32 times ::net is //32::net, ::a::b:: times ::net is ::a::b::net,
+       //0//1 times ::b:: is //0//1::b::. Data under a machine part is rooted there (::a:: times ::b::/x is
+       ::a::b::/x), and relative data stays the machine's variable (x times ::b:: is ::b:::x). A hop on the right
+       (//1, ::b:://1) switches machines, a product only the Java port carries: refused here, never misread */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
         const newPath = [...this.folded().path()];
         const o = other.folded();
+        if ((o.host() != null && o.host() !== '') || hopsEnd(o.path()) > 1)
+            throw new Error('a hop on the right switches machines, a product only the Java port carries: '
+                + this + ' times ' + other);
+        let machine = this._machine;
+        if (o.machine().length !== 0) {
+            const end = hopsEnd(newPath);
+            if (end > 1) {
+                const stop = _parse('//' + newPath[end - 1]);
+                newPath[end - 1] = stop.machine(joinMachine(stop.machine(), o.machine())).toString().slice(2);
+            } else machine = joinMachine(machine, o.machine());
+        }
         if (o.path().length) {
+            const rooted = machine.length !== 0 && (newPath.length === 0 || newPath[0] === '');
             if (newPath.length && newPath[newPath.length - 1] === '') newPath.pop();
             newPath.push(...(o.path()[0] === '' ? o.path().slice(1) : o.path()));
+            if (rooted && newPath[0] !== '') newPath.unshift('');
         }
         const newQ = canonicalQ(this._query);
         for (const [k, v] of o.qMap()) newQ.set(k, v);
-        return _of(this._span, this._scheme, this._host, this._port, this._machine, newPath,
+        return _of(this._span, this._scheme, this._host, this._port, machine, newPath,
             this._point.mult(o.d()), this._poly, newQ, this._templates).folded();
     }
 

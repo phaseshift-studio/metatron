@@ -144,6 +144,23 @@ test('furi — a machine part is part of the uri\'s identity (the rows fURITest 
     assert.deepEqual(wrong, []);
 });
 
+test('furi — a machine part on the right joins the location (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [uri, other, product] of sharedRows('machine-product.csv')) {
+        let joined;
+        try { joined = f(uri).mult(f(other)); } catch (error) { wrong.push(uri + ' * ' + other + ': throws ' + error.message); continue; }
+        const want = f(product);
+        if (joined.toString() !== product || !joined.equals(want)) wrong.push(uri + ' * ' + other + ': ' + joined + ' wanted ' + product);
+        else if (joined.hashCode() !== want.hashCode()) wrong.push(uri + ' * ' + other + ': equal, but hashed apart');
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — a hop on the right switches machines, a product only the Java port carries (fURITest.testMult)', () => {
+    for (const [uri, other] of [['a', '//1'], ['::a::', '//1/x'], ['//0', '//1::b::/x'], ['/x', '::b:://1']])
+        assert.throws(() => f(uri).mult(f(other)), /a hop on the right switches machines/, uri + ' times ' + other);
+});
+
 test('furi — a location keeps its machine part through every data operation', () => {
     assert.equal(f('::a::b::').extend('x').toString(), '::a::b::/x', 'a machine\'s data is absolute');
     assert.equal(f('::a::proc').extend('fail').toString(), '::a::proc/fail', 'a part\'s too, built absolute, never refused');

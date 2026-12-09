@@ -313,6 +313,25 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A MACHINE PART ON THE RIGHT JOINS THE LOCATION THIS URI STANDS AT (ruling 20: a uri is a pair, its location and
+     * its data, and the product chains the locations and concatenates the data): its labels join below the location's
+     * closing, as {@code Machine.Helper.part} names a machine's part, so {@code //32 * ::net} is {@code //32::net},
+     * {@code ::a::b:: * ::net} is {@code ::a::b::net} and the root's {@code :: * ::net} is {@code ::net}. A route's
+     * machine part joins its last stop ({@code //0//1 * ::b::} is {@code //0//1::b::}), and a right that names no label
+     * below its anchor joins nothing. Each row: a uri % another % their product, in its normal form. The rows are shared
+     * with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file; a hop on the right switches
+     * machines, a product only this port carries ({@link #testMult}).
+     */
+    @ParameterizedTest
+    @CsvFileSource(resources = "/furi/machine-product.csv", delimiter = '%')
+    public void testAMachinePartJoinsTheLocation(final String uri, final String other, final String product) {
+        final fURI joined = f(uri.trim()).mult(f(other.trim()));
+        assertEquals(product.trim(), joined.toString());
+        assertEquals(f(product.trim()), joined);
+        assertEquals(f(product.trim()).hashCode(), joined.hashCode());
+    }
+
+    /**
      * THE CROSSROADS (docs/design/furi-location-data.md §4, ruling 7): a {@code .} is "here" on the dimension its
      * delimiter names, a no-op on the dimension the uri is on and the crossroads on one it already passed, after which
      * each part moves along its own dimension from here and the other two ride along. A machine closes with {@code ::}
@@ -1693,13 +1712,8 @@ public class fURITest extends AbstractMetatronTest {
             , "http://              | a.com/b                  | http://a.com/b"
             , "http://              | a.com?x=1                | http://a.com?x=1"
             , "http://              | /a/b                     | http:///a/b"
-            // a machine part on the right joins this one, as the normal form appends it
-            , "::a::                | ::b::/x                  | ::a::b::/x"
-            , "::a::                | ::proc/fail         | ::a::proc/fail"
-            , "::a::                | ::                       | ::a::"
-            , "::a::proc/fail       | ::b::                    | ::a::proc::b::/fail"
-            , "//0                  | ::b::/x                  | //0::b::/x"
-            , "/x                   | ::b::                    | ::b::/x"
+            // a hop on the right follows the location this uri stands at, its machine part with it (a machine part alone
+            // joins the location: testAMachinePartJoinsTheLocation reads those rows, shared with the JS port)
             , "::a::                | //1/x                    | ::a:://1/x"
             , "//0                  | //1::b::/x               | //0//1::b::/x"
             , "//0::a::             | //1::b::/x               | //0::a:://1::b::/x"
