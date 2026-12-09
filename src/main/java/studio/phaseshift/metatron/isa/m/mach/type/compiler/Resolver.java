@@ -201,6 +201,10 @@ public interface Resolver extends Component {
             Obj token = lhs.isType() ? lhs : lhs.type();
             final List<Inst> resolvedCode = new ArrayList<>();
             boolean fullResolution = true;
+            // A STEP THE COMPILER COULD NOT BIND TYPES NOTHING AFTER IT (Marko, 2026-12-09): its output is unknown, #,
+            // which every domain admits, so the overloads of a base domain tied and the first registered was bound, and
+            // run time never chose again for the object it was given ((created::(marko=>lop)).conv().conv() ran uri's conv)
+            boolean unbound = false;
             int i = 0;
             for (final Inst inst : code.insts()) {
                 final Obj before = token;
@@ -212,6 +216,15 @@ public interface Resolver extends Component {
                     // time
                     final Inst resolvedInst =
                             bound.hasf() ? FiberedRec.Helper.resolve(token.asType(), bound, inst) : bound;
+                    // so a base domain's overload picked against it is a guess, left to run time and its objects. A step
+                    // whose domain is # or generic binds as before, and so does a reducer, which gathers its stream here or
+                    // never
+                    if (unbound && resolvedInst.hasf() && !resolvedInst.isBatching() && resolvedInst.dom().isBaseType()
+                            && !resolvedInst.dom().isRootType() && !resolvedInst.dom().isGeneric()) {
+                        resolvedCode.add(inst.clone().selfVID(f(i++)).as());
+                        fullResolution = false;
+                        continue;
+                    }
                     if (!resolvedInst.hasDom()) {
                         resolvedCode.add(inst.clone().selfVID(f(i)).as());
                         token = inst.hasRng() ? inst.rng() : token;
@@ -317,6 +330,8 @@ public interface Resolver extends Component {
                                 : cInt.of(span.max() - span.min() + (zero ? 0L : 1L));
                         token = met.c(runs.mult(resolvedInst.tid().p()).plus(zero ? before.c() : cInt.ZERO()));
                     }
+                    unbound = (!resolvedInst.hasf() && !inst.hasRng() && !resolvedInst.isInitial())
+                            || (unbound && token.isType() && token.asType().isRootType());
                 } catch (final Exception e) {
                     resolvedCode.add(inst.clone().selfVID(f(i)).as());
                     LOG.debug("runtime resolution of %s required", inst);

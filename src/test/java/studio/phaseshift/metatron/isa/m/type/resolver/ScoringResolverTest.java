@@ -160,6 +160,33 @@ public class ScoringResolverTest extends AbstractResolverTest {
     }
 
     /**
+     * A STEP THE COMPILER COULD NOT BIND TYPES NOTHING AFTER IT (Marko, 2026-12-09): a value named by a type no set
+     * declares gives its first step nothing to bind at compile time, so that step resolves at run time, on the value,
+     * and its output is unknown, #. Every domain admits #, so a base domain's overloads tied, the first registered was
+     * bound, and run time never chose again: {@code (created::(marko=>lop)).conv().conv()} ran uri's conv. A base
+     * domain's overload picked after an unbound step is now left to run time and its objects. A reducer still binds at
+     * compile time, where it gathers its stream (a deferred count answered each arrow apart), and a step whose domain is
+     * # or generic binds as before, the unbound mark carried past it while its output stays #. The converse is an
+     * involution, so the conv rows answer alike whether conv marks the label or not; the row through {@code id()} first
+     * is a control, resolved before as after, and the two rows before it fail against a resolver without the rule. The first
+     * step resolves at run time, on its value, which FirstFindSelector, the other selector, cannot do for a value named by
+     * an undeclared type, with or without this rule, so the rows are this selector's.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "(created::(marko=>lop)).conv().conv()                                    % created::(marko=>lop)",
+                "(created::(marko=>lop)).conv().conv().conv().conv()                      % created::(marko=>lop)",
+                "(created::(marko=>lop)).conv().id().conv()                               % created::(marko=>lop)",
+                "[created::(marko=>lop),created::(josh=>lop)]>-.conv().count()            % 2",
+                "(created::(marko=>lop)).id().neg()                                       % created{-1}::(marko=>lop)",
+            },
+            delimiter = '%')
+    public void testAStepAfterAnUnboundOneResolvesAtRunTime(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * RUNTIME RESOLUTION GOES THROUGH THE MACHINE (Marko, 2026-11-10): a call resolved against a value asks the selector
      * the machine's resolver holds at that moment, {@code ~::compiler/resolver/selector}, never a process-wide default.
      * A selector written there is asked, and once another is written in its place it is asked no more. Each call is
