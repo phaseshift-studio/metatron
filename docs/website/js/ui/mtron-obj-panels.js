@@ -19,7 +19,7 @@ import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
 import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
-import { topologyGraph, topologyLayout, topologyElement } from './net-topology.js';
+import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './net-topology.js';
 
     const panels = new Map();
 
@@ -1166,7 +1166,8 @@ import { topologyGraph, topologyLayout, topologyElement } from './net-topology.j
        door answers it (~::net/topology is [source => {peers}] in prefix names), drawn as a flow
        chart (net-topology.js). It reads where the console stands, as the panel does. The same
        answer draws the same picture, so a poll that brings it again changes nothing on screen,
-       and a read that fails keeps the last picture and says so. */
+       and a read that fails keeps the last picture and says so. A new picture also reads the
+       network's prefix table, whose endpoints color the arrows and resolve another machine's names. */
     function networkTopologyPanel(env, api) {
         const box = node("div", "mpanel ntopo-panel");
         const network = f(String((env && env.vid) || "~::net"));
@@ -1179,36 +1180,36 @@ import { topologyGraph, topologyLayout, topologyElement } from './net-topology.j
         box.appendChild(head);
         const stage = node("div", "ntopo-stage");
         box.appendChild(stage);
-        /* A CLICK OPENS THE MACHINE'S NETWORK, its location's net part (//32 is //32::net, ::a::b:: is
-           ::a::b::net). A NAME IS ITS ANSWERER'S: another machine's network (//0::net) names its peers in
-           its own prefix table, so there a name opens by the endpoint that table gives it
-           (ws://localhost:8555::net); an origin names itself anywhere. A name the table does not hold
-           opens nothing, never a machine this one happens to call by that name. */
-        const open = (api && typeof api.open === "function") ? async (name) => {
+        /* the table the drawing on screen was read with: the names it shows are its names */
+        let prefixes = null;
+        /* A CLICK OPENS THE MACHINE'S NETWORK on its own [topology] view, at its location's net part
+           (//32 is //32::net, ::a::b:: is ::a::b::net). A NAME IS ITS ANSWERER'S: another machine's
+           network (//0::net) names its peers in its own prefix table, so there a name opens by the
+           endpoint that table gives it (ws://localhost:8555::net); an origin names itself anywhere. A
+           name the table does not hold opens nothing, never a machine this one happens to call by it. */
+        const open = (api && typeof api.open === "function") ? (name) => {
             let at = f(name);
-            if (network.host() && !at.scheme()) {
-                let endpoint;
-                try {
-                    endpoint = parse(String((await api.mtron(deref(network.extend("prefix")))) || "noobj").trim()).at(name);
-                } catch (ignored) {
-                    return;
-                }
-                if (!endpoint.isUri()) return;
-                at = f(endpoint.js.toString()).origin();
+            if (network.host()) {
+                const endpoint = endpointOf(name, prefixes);
+                if (!endpoint) return;
+                at = f(endpoint).origin();
             }
             api.open({tid: "/m/mach/component/network", vid: at.mult(f("::net")).toString(),
-                raw: "", shortTid: "network"});
+                raw: "", shortTid: "network", view: "topology"});
         } : null;
+        /* a read where the console stands: a ~ address moves to the console's frame, as the panel's reads do */
+        const read = async (at) => {
+            const frame = (api && api.currentFrame) ? api.currentFrame() : null;
+            return String((await api.mtron((at.charAt(0) === "~" && frame) ? "move(<" + frame + ">)." + deref(at) : deref(at))) || "").trim();
+        };
         let drawn = null;
         let token = 0;
 
         async function load() {
             const my = ++token;
-            const frame = (api && api.currentFrame) ? api.currentFrame() : null;
-            const expr = (address.charAt(0) === "~" && frame) ? "move(<" + frame + ">)." + deref(address) : deref(address);
             let text;
             try {
-                text = String((await api.mtron(expr)) || "").trim();
+                text = await read(address);
             } catch (problem) {
                 if (my === token) summary.textContent = "not read: " + (problem && problem.message ? problem.message : problem);
                 return;
@@ -1224,17 +1225,22 @@ import { topologyGraph, topologyLayout, topologyElement } from './net-topology.j
                 + dials + (dials === 1 ? " connection" : " connections") : "—";
             const signature = machines ? JSON.stringify(graph) : text;
             if (signature === drawn) return;
-            drawn = signature;
-            stage.textContent = "";
             if (!machines) {
+                drawn = signature;
+                stage.textContent = "";
                 stage.appendChild(node("div", "mpanel-empty", !text || text === "noobj" || graph
                     ? "no topology at " + address : text));
                 return;
             }
-            stage.appendChild(topologyElement(topologyLayout(graph), open));
-            stage.appendChild(node("div", "ntopo-legend", dials
-                ? "an arrow points at the machine dialed · dashed: its own connections are not in this answer"
-                : "no live connections"));
+            let table = null;
+            try {
+                table = parse((await read(network.extend("prefix").toString())) || "noobj");
+            } catch (ignored) { /* no table: the arrows keep the plain color, another machine's names open nothing */ }
+            if (my !== token) return;
+            prefixes = table;
+            drawn = signature;
+            stage.textContent = "";
+            stage.appendChild(topologyElement(topologyLayout(graph), open, prefixes));
         }
 
         if (address.charAt(0) === "~") {

@@ -1048,6 +1048,9 @@ function inspectObjCard(objCard, host, env, options) {
     else probeRecPanel(objCard, host, env);
     renderObjCard(objCard, host);
     if (!objCard.objPanel && env.vid) ensurePretty(objCard, host);
+    /* an env may name the view to open on (the topology view opens a machine's network on its
+       [topology] tab); a view the card does not have leaves it where it opened */
+    if (env.view) objCardTabTo(objCard, host, env.view);
     updateBack(objCard, host);
     if (options && options.open && host.dialog && !host.dialog.open) host.dialog.showModal();
 }
@@ -1251,7 +1254,7 @@ function rememberModal(env) {
     const same = last && last.tid === env.tid && last.vid === env.vid && last.expr === env.expr;
     if (same) return;
     modalTrail.splice(modalAt + 1);
-    modalTrail.push({tid: env.tid || null, vid: env.vid || null, raw: env.raw || "", shortTid: env.shortTid || null, expr: env.expr || null});
+    modalTrail.push({tid: env.tid || null, vid: env.vid || null, raw: env.raw || "", shortTid: env.shortTid || null, expr: env.expr || null, view: env.view || null});
     if (modalTrail.length > MODAL_TRAIL_MAX) modalTrail.splice(0, modalTrail.length - MODAL_TRAIL_MAX);
     modalAt = modalTrail.length - 1;
     paintTrail();

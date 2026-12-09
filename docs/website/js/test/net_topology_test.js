@@ -18,7 +18,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../sdk/obj_mtron_serializer.js';
-import { topologyGraph, topologyLayout, GEOMETRY } from '../ui/net-topology.js';
+import { topologyGraph, topologyLayout, transportOf, endpointOf, GEOMETRY } from '../ui/net-topology.js';
 
 /* the answers NetworkInstSetTest pins (2026-12-09, f6db29507): /m/mach/inst/topology over three
    peers, the same after //35 hangs up on //36, an alias and a stack no peer has; and the door at
@@ -213,4 +213,40 @@ test('topology layout — parts no link joins stack as bands, the root\'s first'
 test('topology layout — the same answer lays out the same, so a poll moves nothing', () => {
     assert.deepEqual(layoutOf(OFFLINE), layoutOf(OFFLINE));
     assert.deepEqual(topologyLayout({root: null, nodes: [], links: []}).nodes, []);
+});
+
+test('topology layout — each arrow names the machine it points into, the one dialed', () => {
+    const layout = layoutOf('[//a=>//b,//b=>//c,//c=>//a]');
+    assert.deepEqual(link(layout, '//a', '//b').arrows.map((a) => a.into), ['//b']);
+    /* //c dials the root: the arrow on //c's branch points into //a */
+    assert.deepEqual(link(layout, '//a', '//c').arrows.map((a) => a.into), ['//a']);
+    /* the bracket: //b dials //c */
+    assert.deepEqual(link(layout, '//b', '//c').arrows.map((a) => a.into), ['//c']);
+    assert.deepEqual(link(layoutOf(CLIQUE), '//32', '//35').arrows.map((a) => a.into).sort(), ['//32', '//35']);
+});
+
+test('topology transport — the scheme names it, tls folding into its transport; an mcp dial is ws at /mcp', () => {
+    assert.equal(transportOf('ws://localhost:1111/mtron'), 'ws');
+    assert.equal(transportOf('wss://localhost:1111/mtron'), 'ws');
+    assert.equal(transportOf('http://localhost:8777/mtron'), 'http');
+    assert.equal(transportOf('https://localhost:8777/mtron'), 'http');
+    assert.equal(transportOf('ws://localhost:1111/mcp'), 'mcp');
+    assert.equal(transportOf('http://localhost:8777/mcp'), 'mcp');
+    assert.equal(transportOf('mqtt://localhost:1883'), 'mqtt');
+    /* mcp is the route itself, not any path below it */
+    assert.equal(transportOf('ws://localhost:1111/mcp/tools'), 'ws');
+    assert.equal(transportOf('loop://local'), null);
+    assert.equal(transportOf(null), null);
+});
+
+test('topology endpoint — a name\'s endpoint is its prefix row; an origin is its own; :: has none', () => {
+    const prefixes = parse('[//0=>ws://localhost:1111/mtron,//coordinator=>ws://localhost:8555/mtron]');
+    assert.equal(endpointOf('//0', prefixes), 'ws://localhost:1111/mtron');
+    assert.equal(endpointOf('ws://localhost:1112', prefixes), 'ws://localhost:1112');
+    assert.equal(endpointOf('::', prefixes), null);
+    assert.equal(endpointOf('//9', prefixes), null);
+    /* no table read: only an origin still names its endpoint */
+    assert.equal(endpointOf('//0', null), null);
+    assert.equal(endpointOf('//0', parse('noobj')), null);
+    assert.equal(endpointOf('ws://localhost:1112', null), 'ws://localhost:1112');
 });

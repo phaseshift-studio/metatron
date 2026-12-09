@@ -16,7 +16,13 @@
  * next column share one trunk and part where they reach it, and a link inside a column is a
  * bracket beside it. The model and the layout are pure (no DOM), so node:test holds them; the
  * widget is the only browser part.
+ *
+ * AN ARROW'S COLOR IS HOW ITS MACHINE IS DIALED: the endpoint the answering machine's prefix
+ * table gives the machine the arrow points into (//0 => ws://localhost:1111/mtron), read by its
+ * transport. The door names a live dial by that endpoint's origin, so the endpoint is what was
+ * dialed; hovering an arrow shows its row.
  */
+import { f } from '../sdk/furi.js';
 
 /* names in the order a reader expects: //2 before //10 */
 const COLLATOR = new Intl.Collator('en', {numeric: true});
@@ -62,6 +68,32 @@ function topologyGraph(value) {
     };
 }
 
+/* a dial's transport by its endpoint's scheme; tls is the same transport */
+const SCHEME_TRANSPORT = {ws: 'ws', wss: 'ws', http: 'http', https: 'http', mqtt: 'mqtt', mqtts: 'mqtt'};
+
+/**
+ * The transport a dial at this endpoint speaks: mcp by its route, since an mcp peer is dialed over
+ * ws at /mcp (ws://localhost:1111/mcp, as PeerCluster dials one), else ws, http or mqtt by its
+ * scheme. null for no endpoint, or one none of the four names (loop://).
+ */
+function transportOf(endpoint) {
+    if (!endpoint) return null;
+    const at = f(endpoint);
+    if (at.name() === 'mcp') return 'mcp';
+    return SCHEME_TRANSPORT[at.scheme()] || null;
+}
+
+/**
+ * A machine's endpoint as the answering machine's prefix table gives it (//0 => ws://localhost:1111/mtron).
+ * A machine the door names by its origin (ws://localhost:1112) is its own endpoint; one with neither (::,
+ * the frame's own address) has none.
+ */
+function endpointOf(name, prefixes) {
+    const row = prefixes ? prefixes.at(name) : null;
+    if (row && row.isUri()) return row.js.toString();
+    return f(name).scheme() ? name : null;
+}
+
 /* the drawing's measures, in svg units (px at scale 1) */
 const GEOMETRY = {
     margin: 14,
@@ -74,9 +106,9 @@ const GEOMETRY = {
     channel: 64,     // the least gap between two columns
     lead: 10,        // from a column to its first bracket, and from the brackets to the trunks
     track: 9,        // between two vertical runs
-    tail: 24,        // from the last trunk to the next column: room for an arrow at each end
+    tail: 26,        // from the last trunk to the next column: room for an arrow at each end
     radius: 5,       // an elbow
-    arrow: 7,        // an arrow's length
+    arrow: 8,        // an arrow's length: a colored mark reads at 8px and up
     bandGap: 22      // between two parts of the graph no link joins
 };
 
@@ -123,8 +155,8 @@ function elbows(points, radius) {
  * root's band first; a column is a hop from the root. Every link joins one column to the next
  * or stays inside a column, because a breadth-first walk puts two neighbors at most one hop
  * apart. A box's left side takes one port per neighbor in the column before it; its right side
- * one port for its trunk into the next column and one per bracket. Each arrow is its tip and
- * the way it points: into the machine that is dialed.
+ * one port for its trunk into the next column and one per bracket. Each arrow is its tip, the
+ * way it points, and the machine it points into: the one that is dialed.
  */
 function topologyLayout(graph) {
     const g = GEOMETRY;
@@ -255,8 +287,8 @@ function topologyLayout(graph) {
                 ...link,
                 d: elbows([[upper.x + upper.w, yu], [x, yu], [x, yl], [lower.x + lower.w, yl]], g.radius),
                 arrows: [
-                    ...(downward ? [{x: lower.x + lower.w, y: yl, dir: 'left'}] : []),
-                    ...(upward ? [{x: upper.x + upper.w, y: yu, dir: 'left'}] : [])
+                    ...(downward ? [{x: lower.x + lower.w, y: yl, dir: 'left', into: lower.name}] : []),
+                    ...(upward ? [{x: upper.x + upper.w, y: yu, dir: 'left', into: upper.name}] : [])
                 ]
             };
         }
@@ -268,8 +300,8 @@ function topologyLayout(graph) {
             ...link,
             d: elbows([[u.x + u.w, u.trunkY], [u.trunk, u.trunkY], [u.trunk, yv], [v.x, yv]], g.radius),
             arrows: [
-                ...(dials ? [{x: v.x, y: yv, dir: 'right'}] : []),
-                ...(dialed ? [{x: u.trunk + g.radius + 1, y: yv, dir: 'left'}] : [])
+                ...(dials ? [{x: v.x, y: yv, dir: 'right', into: v.name}] : []),
+                ...(dialed ? [{x: u.trunk + g.radius + 1, y: yv, dir: 'left', into: u.name}] : [])
             ]
         };
     });
@@ -291,27 +323,49 @@ function svg(tag, attrs, cls) {
     return el;
 }
 
+/* the transports a key names, in their fixed color order; an arrow none of them names keeps the plain color */
+const TRANSPORTS = ['ws', 'http', 'mcp', 'mqtt'];
+
+/* an arrowhead with its tip at (x, y), pointing right or left */
+function headPath(x, y, dir) {
+    const back = dir === 'right' ? -GEOMETRY.arrow : GEOMETRY.arrow;
+    return 'M' + x + ',' + y + ' L' + (x + back) + ',' + (y - GEOMETRY.arrow / 2)
+        + ' L' + (x + back) + ',' + (y + GEOMETRY.arrow / 2) + ' Z';
+}
+
 /**
- * The layout drawn: boxes, connectors and arrows. Hovering a machine lights its links and its
- * neighbors; `open(name)`, when given, is what a click on a machine other than the root does.
+ * The layout drawn, with a key beneath: boxes, connectors and arrows. Hovering a machine lights its
+ * links and its neighbors; hovering an arrow shows the prefix row of the machine it points into, and
+ * the arrow wears that row's transport. `prefixes` is the answering machine's prefix table, and
+ * `open(name)`, when given, is what a click on a machine other than the root does.
  */
-function topologyElement(layout, open) {
+function topologyElement(layout, open, prefixes) {
     const g = GEOMETRY;
+    const figure = document.createElement('div');
+    figure.className = 'ntopo-figure';
     const drawing = svg('svg', {viewBox: '0 0 ' + layout.width + ' ' + layout.height,
         width: layout.width, height: layout.height, role: 'img'}, 'ntopo');
     const links = svg('g', {}, 'ntopo-links');
     const arrows = svg('g', {}, 'ntopo-arrows');
     const nodes = svg('g', {}, 'ntopo-nodes');
     const touching = new Map(layout.nodes.map((n) => [n.name, []]));
+    const worn = new Set();
     layout.links.forEach((link) => {
         const parts = [svg('path', {d: link.d}, 'ntopo-link')];
         links.appendChild(parts[0]);
         link.arrows.forEach((arrow) => {
-            const back = arrow.dir === 'right' ? -g.arrow : g.arrow;
-            const head = svg('path', {
-                d: 'M' + arrow.x + ',' + arrow.y + ' L' + (arrow.x + back) + ',' + (arrow.y - g.arrow / 2)
-                    + ' L' + (arrow.x + back) + ',' + (arrow.y + g.arrow / 2) + ' Z'
-            }, 'ntopo-arrow');
+            const endpoint = endpointOf(arrow.into, prefixes);
+            const transport = transportOf(endpoint);
+            worn.add(transport);
+            const head = svg('g', {}, 'ntopo-head' + (transport ? ' t-' + transport : ''));
+            /* the mark is small, so the hover takes a circle around it */
+            head.appendChild(svg('circle', {cx: arrow.x + (arrow.dir === 'right' ? -g.arrow : g.arrow) / 2,
+                cy: arrow.y, r: g.arrow}, 'ntopo-hit'));
+            head.appendChild(svg('path', {d: headPath(arrow.x, arrow.y, arrow.dir)}, 'ntopo-arrow'));
+            const title = svg('title');
+            title.textContent = !endpoint ? arrow.into + ' · no prefix names it'
+                : endpoint === arrow.into ? endpoint : arrow.into + ' => ' + endpoint;
+            head.appendChild(title);
             parts.push(head);
             arrows.appendChild(head);
         });
@@ -353,7 +407,26 @@ function topologyElement(layout, open) {
     drawing.appendChild(links);
     drawing.appendChild(arrows);
     drawing.appendChild(nodes);
-    return drawing;
+    figure.appendChild(drawing);
+    /* THE KEY names only what the drawing wears: each transport an arrow is colored by, then what an
+       arrow and a dashed box mean */
+    const key = document.createElement('div');
+    key.className = 'ntopo-legend';
+    if (!layout.links.length) key.appendChild(document.createTextNode('no live connections'));
+    [...TRANSPORTS, null].filter((transport) => worn.has(transport)).forEach((transport) => {
+        const item = document.createElement('span');
+        item.className = 'ntopo-key';
+        const swatch = svg('svg', {width: g.arrow, height: g.arrow, viewBox: '0 0 ' + g.arrow + ' ' + g.arrow},
+            'ntopo-swatch' + (transport ? ' t-' + transport : ''));
+        swatch.appendChild(svg('path', {d: headPath(g.arrow, g.arrow / 2, 'right')}, 'ntopo-arrow'));
+        item.appendChild(swatch);
+        item.appendChild(document.createTextNode(transport || 'other'));
+        key.appendChild(item);
+    });
+    if (layout.links.length) key.appendChild(document.createTextNode('an arrow points at the machine dialed'
+        + (layout.nodes.some((n) => !n.source) ? ' · dashed: its own connections are not in this answer' : '')));
+    figure.appendChild(key);
+    return figure;
 }
 
-export { topologyGraph, topologyLayout, topologyElement, GEOMETRY };
+export { topologyGraph, topologyLayout, topologyElement, transportOf, endpointOf, GEOMETRY };

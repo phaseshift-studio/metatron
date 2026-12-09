@@ -3384,12 +3384,33 @@ button.machine-tile:focus-visible {
 .ntopo-node.heard text { fill: var(--dim); }
 .ntopo-node.door { cursor: pointer; }
 .ntopo-node.door:hover rect { stroke: var(--link); }
-.ntopo-link, .ntopo-arrow, .ntopo-node { transition: opacity .12s; }
-.ntopo.focus .ntopo-link, .ntopo.focus .ntopo-arrow, .ntopo.focus .ntopo-node { opacity: .28; }
+/* AN ARROW WEARS ITS TRANSPORT: how the machine it points into is dialed (ws, http, mcp, mqtt).
+   The four hues are categorical slots validated together against --panel (the dataviz skill's
+   validate_palette.js, every pair, since any two arrows can meet). mqtt's hue sits nearest http's
+   for a protan reader, so mqtt is also drawn hollow: that pair never rests on hue alone. An arrow
+   no prefix names keeps the plain color. Hovering an arrow shows its prefix row. */
+.ntopo-figure { --t-ws: #3987e5; --t-http: #c98500; --t-mcp: #d55181; --t-mqtt: #008300; }
+.ntopo-figure .t-ws .ntopo-arrow { fill: var(--t-ws); }
+.ntopo-figure .t-http .ntopo-arrow { fill: var(--t-http); }
+.ntopo-figure .t-mcp .ntopo-arrow { fill: var(--t-mcp); }
+.ntopo-figure .t-mqtt .ntopo-arrow { fill: var(--panel); stroke: var(--t-mqtt); stroke-width: 1.5; }
+.ntopo-hit { fill: transparent; }
+.ntopo-head { cursor: help; }
+.ntopo-link, .ntopo-head, .ntopo-node { transition: opacity .12s; }
+.ntopo.focus .ntopo-link, .ntopo.focus .ntopo-head, .ntopo.focus .ntopo-node { opacity: .28; }
 .ntopo.focus .on { opacity: 1; }
 .ntopo.focus .ntopo-link.on { stroke: var(--fg); }
-.ntopo.focus .ntopo-arrow.on { fill: var(--fg); }
-.ntopo-legend { color: var(--faint); font-size: 10.5px; padding-top: .35rem; }
+.ntopo-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .15rem .7rem;
+    color: var(--faint);
+    font-size: 10.5px;
+    padding-top: .35rem;
+}
+.ntopo-key { display: inline-flex; align-items: center; gap: .3rem; color: var(--dim); }
+.ntopo-swatch { flex: none; overflow: visible; }
 
 /* a pinned card: the same object view, without the dialog's chrome */
 .obj-card {

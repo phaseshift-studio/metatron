@@ -692,7 +692,7 @@ test('pollPanel — a read still running is never joined by another', async () =
     assert.equal(most, 1);
 });
 
-test('network topology view — a click opens the machine\'s network, its location times ::net', async () => {
+test('network topology view — a click opens the machine\'s network on its topology view, its location times ::net', async () => {
     withFakeDocument();
     const life = new AbortController();
     try {
@@ -700,19 +700,57 @@ test('network topology view — a click opens the machine\'s network, its locati
         const clicked = async (vid, answer) => {
             const opened = [];
             const panel = resolve('network').views.topology({vid},
-                {mtron: (expr) => Promise.resolve(answer(expr)), open: (card) => opened.push(card.vid), signal: life.signal});
+                {mtron: (expr) => Promise.resolve(answer(expr)), open: (card) => opened.push(card.vid + ' ' + card.view), signal: life.signal});
             await pause(20);
             elementsIn(panel).filter((el) => el.listeners.click).forEach((door) => door.click());
             await pause(20);
             return opened.sort();
         };
         /* this machine's door names locations: //35 is //35::net */
-        assert.deepEqual(await clicked('::net', () => '[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]'),
-            ['//35::net', '//36::net']);
+        assert.deepEqual(await clicked('::net', (expr) => /prefix/.test(expr)
+            ? '[//32=>ws://localhost:1143/mtron,//35=>ws://localhost:1146/mtron,//36=>ws://localhost:1147/mtron]'
+            : '[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]'),
+            ['//35::net topology', '//36::net topology']);
         /* a peer's door: an origin opens by itself, a name by the endpoint the peer's prefix table gives it */
         assert.deepEqual(await clicked('//1::net', (expr) => /prefix/.test(expr) ? '[//coordinator=><ws://localhost:1112>]'
             : '[::=>//coordinator,//coordinator=>{ws://localhost:1111,::,ws://localhost:1113}]'),
-            ['ws://localhost:1111::net', 'ws://localhost:1112::net', 'ws://localhost:1113::net']);
+            ['ws://localhost:1111::net topology', 'ws://localhost:1112::net topology', 'ws://localhost:1113::net topology']);
+        /* no prefix table: a peer's names open nothing, never a machine this one calls by the same name */
+        assert.deepEqual(await clicked('//1::net', (expr) => /prefix/.test(expr) ? 'noobj'
+            : '[::=>//coordinator,//coordinator=>{ws://localhost:1111,::}]'), ['ws://localhost:1111::net topology']);
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network topology view — an arrow wears the transport its machine is dialed over, and names its prefix row', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        /* the machines' names run opposite to the transports' order, so the key's order is its own */
+        const prefixes = '[//coordinator=>ws://localhost:8555/mtron,//0=>mqtt://localhost:1883,'
+            + '//1=>ws://localhost:1112/mcp,//2=>http://localhost:1113/mtron,//3=>ws://localhost:1114/mtron]';
+        const answer = '[//coordinator=>{//0,//1,//2,//3,//4},//0=>//coordinator]';
+        const panel = resolve('network').views.topology({vid: '~::net'},
+            {mtron: (expr) => Promise.resolve(/prefix/.test(expr) ? prefixes : answer), open: () => { }, signal: life.signal});
+        await pause(20);
+        const parts = elementsIn(panel);
+        const heads = parts.filter((el) => /^ntopo-head/.test(el.attrs.class || ''))
+            .map((el) => el.attrs.class + ' | ' + el.children.find((child) => child.tag === 'title').textContent).sort();
+        assert.deepEqual(heads, [
+            'ntopo-head t-http | //2 => http://localhost:1113/mtron',
+            'ntopo-head t-mcp | //1 => ws://localhost:1112/mcp',
+            'ntopo-head t-mqtt | //0 => mqtt://localhost:1883',
+            'ntopo-head t-ws | //3 => ws://localhost:1114/mtron',
+            /* //0 dials back: that arrow points into the coordinator */
+            'ntopo-head t-ws | //coordinator => ws://localhost:8555/mtron',
+            /* a machine the table does not name keeps the plain color and says so */
+            'ntopo-head | //4 · no prefix names it'
+        ]);
+        /* the key names only what the drawing wears, in the fixed order */
+        assert.deepEqual(parts.filter((el) => el.className === 'ntopo-key')
+            .map((el) => el.children.at(-1).textContent), ['ws', 'http', 'mcp', 'mqtt', 'other']);
     } finally {
         life.abort();
         globalThis.document = savedDocument;
