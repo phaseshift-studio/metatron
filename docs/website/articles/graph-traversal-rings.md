@@ -745,6 +745,7 @@ mtron> *//1/data/g.mult(*//0/data/g).explain()>>format
                                    *</data/g?hop=0>.mult(pure_from(ws://localhost:1111/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
+   
     (Δ₁g)·(Δ₀g)
    """
 ```
@@ -799,6 +800,7 @@ mtron> *g * *g.explain()>>format
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
+   
     g·g = Σₚ (Δₚg)·g
    """
 ```
@@ -905,6 +907,7 @@ mtron> */data/g * */data/a.explain()>>format
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
+   
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
@@ -959,6 +962,7 @@ mtron> *g.sum() * *g.explain()>>format
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{1}
             └─►//1─{1}─{1}─┘
+   
     Σ(g)·g = Σₚ Σ(g)·(Δₚg)
    """
 ```
@@ -1012,6 +1016,7 @@ mtron> *m * *g.sum().explain()>>format
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
         └─►//1─{*}─{*}─┘
+   
     Σ(m·g) = Σₚ (m·Δₚ)·(Δₚg)
    """
 ```
@@ -1081,6 +1086,7 @@ mtron> */data/c.conv() * */i/w1.explain()>>format
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─{*}─┘
+   
     c.conv()·w1 = Σₚ (Δₚc).conv()·(Δₚw1)
    """
 mtron> */data/c.conv() * */i/w1.to(</i/w2/>);
@@ -1180,6 +1186,7 @@ mtron> */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()>>format
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─{*}─┘
+   
     (k·k)·k.conv() = Σₚ ((Δₚk)·k)·k.conv()
    """
 mtron> *modernR.mult(*modernR).mult(*modernR.conv())

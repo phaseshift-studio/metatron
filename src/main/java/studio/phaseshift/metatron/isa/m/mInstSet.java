@@ -3310,7 +3310,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                                                         () ->
                                                                                                                                 str(
                                                                                                                                         table
-                                                                                                                                                + " "
+                                                                                                                                                + "\n "
                                                                                                                                                 + equation
                                                                                                                                                 + "\n")),
                                                                                                                 Poly

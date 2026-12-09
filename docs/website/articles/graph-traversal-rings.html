@@ -1206,6 +1206,7 @@ mtron&gt; *//1/data/g.mult(*//0/data/g).explain()&gt;&gt;format
                                    *&lt;/data/g?hop=0&gt;.mult(pure_from(ws://localhost:1111/data/g)))]                                     
    
    {*}────►//1─{*}─{*}─{*}───►//local─{*}
+   
     (Δ₁g)·(Δ₀g)
    &quot;&quot;&quot;
 </code></pre>
@@ -1251,6 +1252,7 @@ mtron&gt; *g * *g.explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
+   
     g·g = Σₚ (Δₚg)·g
    &quot;&quot;&quot;
 </code></pre>
@@ -1346,6 +1348,7 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
         ┌─►//0─{*}─{*}─{*}─┐
    {*}──┤                  ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─┘
+   
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
@@ -1393,6 +1396,7 @@ mtron&gt; *g.sum() * *g.explain()&gt;&gt;format
             ┌─►//0─{1}─{1}─┐
    {*}─{1}──┤              ├─►//local─{2}─{1}
             └─►//1─{1}─{1}─┘
+   
     Σ(g)·g = Σₚ Σ(g)·(Δₚg)
    &quot;&quot;&quot;
 </code></pre>
@@ -1438,6 +1442,7 @@ mtron&gt; *m * *g.sum().explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─┐
    {*}──┤              ├─►//local─{*}─{*}
         └─►//1─{*}─{*}─┘
+   
     Σ(m·g) = Σₚ (m·Δₚ)·(Δₚg)
    &quot;&quot;&quot;
 </code></pre>
@@ -1496,6 +1501,7 @@ mtron&gt; */data/c.conv() * */i/w1.explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}─{1}
         └─►//1─{*}─{*}─{*}─{*}─┘
+   
     c.conv()·w1 = Σₚ (Δₚc).conv()·(Δₚw1)
    &quot;&quot;&quot;
 mtron&gt; */data/c.conv() * */i/w1.to(&lt;/i/w2/&gt;);
@@ -1588,6 +1594,7 @@ mtron&gt; */data/k.mult(*/data/k).mult(*/data/k.conv()).explain()&gt;&gt;format
         ┌─►//0─{*}─{*}─{*}─{*}─┐
    {*}──┤                      ├─►//local─{*}
         └─►//1─{*}─{*}─{*}─{*}─┘
+   
     (k·k)·k.conv() = Σₚ ((Δₚk)·k)·k.conv()
    &quot;&quot;&quot;
 mtron&gt; *modernR.mult(*modernR).mult(*modernR.conv())

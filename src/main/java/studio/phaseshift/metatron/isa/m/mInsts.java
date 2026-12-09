@@ -18,6 +18,35 @@
 
 package studio.phaseshift.metatron.isa.m;
 
+import com.google.common.hash.Hashing;
+import net.objecthunter.exp4j.ExpressionBuilder;
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.*;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.*;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
+import java.util.function.UnaryOperator;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -43,34 +72,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import com.google.common.hash.Hashing;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiFunction;
-import java.util.function.UnaryOperator;
-import java.util.regex.MatchResult;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import net.objecthunter.exp4j.ExpressionBuilder;
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.BasicStatefulMonad;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.*;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.*;
 
 /**
  * THE /m INSTRUCTIONS, DECLARED — one slice per carrier, in the shape {@code catInstSet}'s supporting classes use.
@@ -104,7 +105,8 @@ public final class mInsts {
     private static final fURI REPEAT_UNTIL_PROBE = f(REPEAT).extend(UNTIL);
     private static final fURI REPEAT_CODE_PROBE = f(REPEAT).extend(CODE);
 
-    private mInsts() {}
+    private mInsts() {
+    }
 
     /**
      * {@code int::T}'s operations: the ring's own, the comparisons, and the folds.
@@ -232,8 +234,8 @@ public final class mInsts {
                                         .map(l -> l.c().isOne()
                                                 ? l.intValue()
                                                 : Math.powExact(
-                                                        l.intValue(),
-                                                        l.c().max().intValue()))
+                                                l.intValue(),
+                                                l.c().max().intValue()))
                                         .reduce(inst.seed().intValue(), (a, b) -> a * b)))
                         .example("{1,2,3,4}.prod() [-- 24 --]")
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
@@ -481,7 +483,7 @@ public final class mInsts {
                                                 inst.seed(),
                                                 (a, b) -> real(a.realValue()
                                                         + (b.realValue()
-                                                                * b.c().max().doubleValue())))
+                                                        * b.c().max().doubleValue())))
                                         .realValue()))
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),
@@ -721,7 +723,7 @@ public final class mInsts {
                         .rng(BYTES_TID, "the lhs bool as bytes")
                         .argLst(BYTES_TYPE, "the bytes type that receives the value")
                         .body((lhs, inst) -> bytes(
-                                lhs.boolValue() ? ByteBuffer.wrap(new byte[] {1}) : ByteBuffer.wrap(new byte[] {0}),
+                                lhs.boolValue() ? ByteBuffer.wrap(new byte[]{1}) : ByteBuffer.wrap(new byte[]{0}),
                                 inst.arg(0).vidOrTid(),
                                 lhs.vid()))
                         .law(Law.pure)
@@ -1011,8 +1013,8 @@ public final class mInsts {
                         .argLst(T(STR_TID), "the regex for matching")
                         .desc("check whether the lhs str matches the regex arg")
                         .body((lhs, inst) -> CommonUtil.findSafely(
-                                        REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern),
-                                        lhs.strValue())
+                                REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern),
+                                lhs.strValue())
                                 ? lhs
                                 : noobj())
                         .law(Law.pure, Law.idempotent)
@@ -1427,8 +1429,8 @@ public final class mInsts {
                         .argLst(STR_TYPE, "the regex for matching")
                         .desc("check whether the lhs str matches the regex arg")
                         .body((lhs, inst) -> CommonUtil.findSafely(
-                                        REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern),
-                                        lhs.uriValue().toString())
+                                REGEX_CACHE.computeIfAbsent(inst.arg(0).strValue(), CommonUtil::guardPattern),
+                                lhs.uriValue().toString())
                                 ? lhs
                                 : noobj())
                         .law(Law.pure, Law.idempotent)
@@ -1696,9 +1698,9 @@ public final class mInsts {
                                 The inner relation being rotated must be an unaddressed plain rel with unit span and point.
                                 If the path reaches no relation or the inner relation cannot be rotated, the result is noobj.
                                 """)
-                        .example("(a=>b=>c).reassoc()")
-                        .example("((a=>b)=>c).{-1}reassoc()")
-                        .example("(a=>b=>c=>d).reassoc(rng)")
+                        .example("(a=>b=>c).reassoc()        [-- (a=>b)=>c      --]")
+                        .example("((a=>b)=>c).{-1}reassoc()  [-- a=>(b=>c)      --]")
+                        .example("(a=>b=>c=>d).reassoc(rng)  [-- a=>((b=>c)=>d) --]")
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1895,9 +1897,9 @@ public final class mInsts {
                         // three slots are named by the description instead
                         .argLst(T(ALL), T(ALL).maybe(), T(ALL).maybe())
                         .body((lhs, inst) -> lhs.<Lst>as()
-                                        .elements()
-                                        .anyMatch(
-                                                r -> r.test(inst.arg(0)) || r.test(inst.arg(1)) || r.test(inst.arg(2)))
+                                .elements()
+                                .anyMatch(
+                                        r -> r.test(inst.arg(0)) || r.test(inst.arg(1)) || r.test(inst.arg(2)))
                                 ? lhs
                                 : noobj())
                         .law(Law.pure, Law.idempotent)
@@ -2238,7 +2240,7 @@ public final class mInsts {
                         .rng(REC_TID, "the rec with its entries reversed")
                         .argLst()
                         .body((lhs, inst) -> new ArrayList<Rel>(
-                                        lhs.asRec().elements().toList())
+                                lhs.asRec().elements().toList())
                                 .reversed().stream().collect(new CommonUtil.RecCollector(lhs.tid(), lhs.vid())))
                         .law(Law.involution, Law.pure)
                         .create(),
@@ -2264,8 +2266,8 @@ public final class mInsts {
                         .body((lhs, inst) -> inst.arg(0).isRel()
                                 ? (lhs.<Rec>as().elements().anyMatch(r -> r.test(inst.arg(0))) ? lhs : noobj())
                                 : (lhs.<Rec>as().elements().map(Rel::first).anyMatch(r -> r.test(inst.arg(0)))
-                                        ? lhs
-                                        : noobj()))
+                                ? lhs
+                                : noobj()))
                         .law(Law.pure, Law.idempotent)
                         .converse(HAS_INST_TID.dom(REC_TID).rng(REC_TID.maybe()).args(ALL))
                         .create(),
@@ -2529,16 +2531,16 @@ public final class mInsts {
         // sum of runs, no one word, so it stays one slot. A lone inst is the code of its one step, so it casts as that
         // code, whose coefficient is one: its own point stays on its step and is not counted again on the lst
         final BiFunction<Obj, Inst, Obj> steps = (lhs, _) -> lst(lhs.asCode().codeValue().stream()
-                        .flatMap(step -> {
-                            final cInt span = step.tid().s();
-                            if (span.isOne() || !span.isExact() || null == span.min()) return Stream.<Obj>of(step);
-                            final Inst run = step.tid(step.tid().s(span.min() < 0L ? cInt.ANTIONE() : null))
-                                    .asInst();
-                            final Inst bare = run.tid(run.tid().p(null)).asInst();
-                            return Stream.<Obj>concat(Stream.of(run), Stream.generate(() -> (Obj) bare))
-                                    .limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.abs(span.min())));
-                        })
-                        .toList())
+                .flatMap(step -> {
+                    final cInt span = step.tid().s();
+                    if (span.isOne() || !span.isExact() || null == span.min()) return Stream.<Obj>of(step);
+                    final Inst run = step.tid(step.tid().s(span.min() < 0L ? cInt.ANTIONE() : null))
+                            .asInst();
+                    final Inst bare = run.tid(run.tid().p(null)).asInst();
+                    return Stream.<Obj>concat(Stream.of(run), Stream.generate(() -> (Obj) bare))
+                            .limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.abs(span.min())));
+                })
+                .toList())
                 .c(c -> c.mult(lhs.c()));
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build()
@@ -2569,20 +2571,20 @@ public final class mInsts {
                         .body((lhs, _) -> lhs.asCode().codeValue().size() == 1
                                 ? lhs.asCode().codeValue().getFirst()
                                 : instC(
-                                                M_ISA_INST_TID
-                                                        .dom(lhs.asCode()
-                                                                .insts()
-                                                                .getFirst()
-                                                                .dom()
-                                                                .tid())
-                                                        .rng(lhs.asCode()
-                                                                .insts()
-                                                                .getLast()
-                                                                .rng()
-                                                                .tid()),
-                                                lst(),
-                                                lhs.asCode())
-                                        .c(lhs.c()))
+                                M_ISA_INST_TID
+                                        .dom(lhs.asCode()
+                                                .insts()
+                                                .getFirst()
+                                                .dom()
+                                                .tid())
+                                        .rng(lhs.asCode()
+                                                .insts()
+                                                .getLast()
+                                                .rng()
+                                                .tid()),
+                                lst(),
+                                lhs.asCode())
+                                .c(lhs.c()))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -2657,25 +2659,25 @@ public final class mInsts {
                                 // splicing its members into another branch would drop its keys or its deal, so it
                                 // joins whole, as one member, as any other code does
                                 return branch_(Stream.of(lhs, inst.arg(0))
-                                                .flatMap(side -> 1
-                                                                        == side.asCode()
-                                                                                .insts()
-                                                                                .size()
-                                                                && BRANCH_INST_TID.equals(side.asCode()
-                                                                        .insts()
-                                                                        .getFirst()
-                                                                        .tid()
-                                                                        .basePath())
-                                                                && !BranchInst.isLayout(side.asCode()
-                                                                        .insts()
-                                                                        .getFirst())
-                                                        ? side.asCode()
-                                                                .insts()
-                                                                .getFirst()
-                                                                .args()
-                                                                .<Obj>elements()
-                                                        : Stream.of(side))
-                                                .toArray(Obj[]::new))
+                                        .flatMap(side -> 1
+                                                == side.asCode()
+                                                .insts()
+                                                .size()
+                                                && BRANCH_INST_TID.equals(side.asCode()
+                                                .insts()
+                                                .getFirst()
+                                                .tid()
+                                                .basePath())
+                                                && !BranchInst.isLayout(side.asCode()
+                                                .insts()
+                                                .getFirst())
+                                                ? side.asCode()
+                                                .insts()
+                                                .getFirst()
+                                                .args()
+                                                .<Obj>elements()
+                                                : Stream.of(side))
+                                        .toArray(Obj[]::new))
                                         .as();
                             }
                         })
@@ -2770,9 +2772,9 @@ public final class mInsts {
                                                 inst.arg(0).isNoObj()
                                                         ? new Random().nextInt()
                                                         : new Random()
-                                                                .nextInt(inst.arg(0)
-                                                                        .intValue()
-                                                                        .intValue())))
+                                                        .nextInt(inst.arg(0)
+                                                                .intValue()
+                                                                .intValue())))
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
@@ -2840,7 +2842,7 @@ public final class mInsts {
                                             final Comparator<Obj> cmp =
                                                     inst.arg(0).isNoObj()
                                                             ? CommonUtil.ObjComparator.single()
-                                                                    .thenComparing(Obj::toString)
+                                                            .thenComparing(Obj::toString)
                                                             : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
                                             final List<List<Obj>> streams = lhs.elements()
                                                     .map(o -> o.stream()
@@ -2851,14 +2853,14 @@ public final class mInsts {
                                                     streams.get(a[0]).get(a[1]),
                                                     streams.get(b[0]).get(b[1])));
                                             for (int i = 0; i < streams.size(); i++)
-                                                if (!streams.get(i).isEmpty()) heap.add(new int[] {i, 0});
+                                                if (!streams.get(i).isEmpty()) heap.add(new int[]{i, 0});
                                             final List<Obj> merged = new ArrayList<>();
                                             while (!heap.isEmpty()) {
                                                 final int[] top = heap.poll();
                                                 merged.add(streams.get(top[0]).get(top[1]));
                                                 if (top[1] + 1
                                                         < streams.get(top[0]).size())
-                                                    heap.add(new int[] {top[0], top[1] + 1});
+                                                    heap.add(new int[]{top[0], top[1] + 1});
                                             }
                                             // the merge bulks as order's lhs does (objs() bulks as it builds), so a
                                             // merge of sorted
@@ -2926,7 +2928,7 @@ public final class mInsts {
                                                 "a comparison \\(f(x) \\mapsto x > \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
                                         .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0))
                                                 .filter(l -> CommonUtil.ObjComparator.single()
-                                                                .compare(l, inst.arg(0))
+                                                        .compare(l, inst.arg(0))
                                                         > 0)
                                                 .isPresent()))
                                         .law(Law.poset, Law.pure)
@@ -2940,7 +2942,7 @@ public final class mInsts {
                                                 "a comparison \\(f(x) \\mapsto x \\geq \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
                                         .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0))
                                                 .filter(l -> CommonUtil.ObjComparator.single()
-                                                                .compare(l, inst.arg(0))
+                                                        .compare(l, inst.arg(0))
                                                         >= 0)
                                                 .isPresent()))
                                         .law(Law.poset, Law.pure)
@@ -2954,7 +2956,7 @@ public final class mInsts {
                                                 "a comparison \\(f(x) \\mapsto x < \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
                                         .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0))
                                                 .filter(l -> CommonUtil.ObjComparator.single()
-                                                                .compare(l, inst.arg(0))
+                                                        .compare(l, inst.arg(0))
                                                         < 0)
                                                 .isPresent()))
                                         .law(Law.poset, Law.pure)
@@ -2968,7 +2970,7 @@ public final class mInsts {
                                                 "a comparison \\(f(x) \\mapsto x \\leq \\mathtt{arg}_0\\) by the order the lhs's type declares: its poset's order projection of each side")
                                         .body((lhs, inst) -> bool(Inst.Helper.alignLHSType(lhs, inst.arg(0))
                                                 .filter(l -> CommonUtil.ObjComparator.single()
-                                                                .compare(l, inst.arg(0))
+                                                        .compare(l, inst.arg(0))
                                                         <= 0)
                                                 .isPresent()))
                                         .law(Law.poset, Law.pure)
@@ -3306,8 +3308,8 @@ public final class mInsts {
                                                         profile.record(REPEAT_STATE_PROBE, System.nanoTime() - book1);
                                                     final Obj emitCode = emitPredicate.isCall()
                                                             ? emitPredicate
-                                                                    .<Call>as()
-                                                                    .asCode()
+                                                            .<Call>as()
+                                                            .asCode()
                                                             : emitPredicate;
                                                     final long emit0 = null == profile ? 0L : System.nanoTime();
                                                     final boolean emit = emitCode.apply(repeatMonad)
@@ -3326,8 +3328,8 @@ public final class mInsts {
                                                     // terminates.
                                                     final Obj untilCode = untilPredicate.isCall()
                                                             ? untilPredicate
-                                                                    .<Call>as()
-                                                                    .asCode()
+                                                            .<Call>as()
+                                                            .asCode()
                                                             : untilPredicate;
                                                     final long until0 = null == profile ? 0L : System.nanoTime();
                                                     final boolean until = untilCode
@@ -3411,7 +3413,7 @@ public final class mInsts {
                                             final Comparator<Obj> cmp =
                                                     inst.arg(0).isNoObj()
                                                             ? CommonUtil.ObjComparator.single()
-                                                                    .thenComparing(Obj::toString)
+                                                            .thenComparing(Obj::toString)
                                                             : CommonUtil.ObjProjectionComparator.of(inst.arg(0));
                                             return lst(objs(lhs.stream()).stream()
                                                     .sorted(cmp)
@@ -3461,13 +3463,13 @@ public final class mInsts {
                                                             .elements()
                                                             .forEach(kv -> {
                                                                 final Obj kk = kv.first()
-                                                                                .isObjCall()
+                                                                        .isObjCall()
                                                                         ? kv.first()
-                                                                                .apply(e)
+                                                                        .apply(e)
                                                                         : (e.isRec()
-                                                                                ? e.asRec()
-                                                                                        .at(kv.first())
-                                                                                : e);
+                                                                        ? e.asRec()
+                                                                        .at(kv.first())
+                                                                        : e);
                                                                 if (!kk.isNoObj()) // TODO: if the group value is not a
                                                                     // barrier, then process
                                                                     // immediately.
@@ -3480,12 +3482,12 @@ public final class mInsts {
                                                                             (k, v) -> (v == null)
                                                                                     ? lst(kv.second(), e)
                                                                                     : v.asLst()
-                                                                                            .at(
-                                                                                                    jnt(1),
-                                                                                                    v.asLst()
-                                                                                                            .at(jnt(1))
-                                                                                                            .append(e),
-                                                                                                    MUTABLE));
+                                                                                    .at(
+                                                                                            jnt(1),
+                                                                                            v.asLst()
+                                                                                                    .at(jnt(1))
+                                                                                                    .append(e),
+                                                                                            MUTABLE));
                                                             }));
                                             return result.entrySet().stream()
                                                     .map(kv -> rel(
@@ -3527,11 +3529,11 @@ public final class mInsts {
                                             final Obj arg = inst.arg(0);
                                             if (!arg.isCall()
                                                     || arg.asCall()
-                                                            .insts()
-                                                            .getFirst()
-                                                            .tid()
-                                                            .basePath()
-                                                            .equals(BLOCK_INST_TID)) return lhs.apply(arg);
+                                                    .insts()
+                                                    .getFirst()
+                                                    .tid()
+                                                    .basePath()
+                                                    .equals(BLOCK_INST_TID)) return lhs.apply(arg);
                                             // x.swap(|f(y,z).g()) is x.map(y).f(x,z).g(): the operands f would have
                                             // seen, transposed. y is
                                             // evaluated against x as any arg is (x.^mult(^mult(b)) is b/x/x), the args
@@ -3552,17 +3554,17 @@ public final class mInsts {
                                                         first.args(
                                                                 args.isRec()
                                                                         ? rec(Stream.concat(
-                                                                                args.<Rel>elements()
-                                                                                        .limit(1)
-                                                                                        .map(named -> rel(
-                                                                                                named.first(), lhs)),
-                                                                                args.<Rel>elements()
-                                                                                        .skip(1)))
+                                                                        args.<Rel>elements()
+                                                                                .limit(1)
+                                                                                .map(named -> rel(
+                                                                                        named.first(), lhs)),
+                                                                        args.<Rel>elements()
+                                                                                .skip(1)))
                                                                         : lst(Stream.concat(
-                                                                                        Stream.of(lhs),
-                                                                                        args.<Obj>elements()
-                                                                                                .skip(1))
-                                                                                .toList())));
+                                                                                Stream.of(lhs),
+                                                                                args.<Obj>elements()
+                                                                                        .skip(1))
+                                                                        .toList())));
                                                 insts.addFirst(map_(first.arg(0))
                                                         .tryToInst()
                                                         .asInst());
@@ -3580,10 +3582,10 @@ public final class mInsts {
                                                     final Obj readObj = Machine.read(
                                                             inst.arg(0).isInt()
                                                                     ? f(inst.arg(0)
-                                                                            .intValue()
-                                                                            .intValue())
+                                                                    .intValue()
+                                                                    .intValue())
                                                                     : inst.arg(0)
-                                                                            .uriValue());
+                                                                    .uriValue());
                                                     // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS
                                                     // ITSELF. Types, machines
                                                     // and SPACES are exempt from the detaching copy: everything else
@@ -3647,7 +3649,7 @@ public final class mInsts {
                                             if (terms.stream()
                                                     .anyMatch(term -> (!term.hasScheme() || !term.hasHost())
                                                             && !Space.Helper.placement(term)
-                                                                    .isUri()))
+                                                            .isUri()))
                                                 throw MTronException.of(
                                                         "pure_from reads an address that names its machine, a scheme and a host: %s",
                                                         address);
@@ -3662,7 +3664,7 @@ public final class mInsts {
                                                 if (term.hasHost()
                                                         && !Network.Helper.reachesSelf(term)
                                                         && !Network.Helper.reach(machine, term.origin(), FROM_INST_TID)
-                                                                .isObjInst()
+                                                        .isObjInst()
                                                         && !Network.Helper.reachable(machine, term.origin()))
                                                     throw Network.Helper.unreachable(
                                                             machine, PURE_FROM_INST_TID, term.origin());
@@ -3723,26 +3725,26 @@ public final class mInsts {
                                                     .max(Comparator.comparingDouble(
                                                             (final Map.Entry<fURI, Long> place) -> place.getValue()
                                                                     / -Math.log(((Hashing.murmur3_128()
-                                                                                                    .newHasher()
-                                                                                                    .putString(
-                                                                                                            key,
-                                                                                                            StandardCharsets
-                                                                                                                    .UTF_8)
-                                                                                                    .putString(
-                                                                                                            (place.getKey()
-                                                                                                                                    .hasHost()
-                                                                                                                            ? place.getKey()
-                                                                                                                                    .origin()
-                                                                                                                            : place
-                                                                                                                                    .getKey())
-                                                                                                                    .toString(),
-                                                                                                            StandardCharsets
-                                                                                                                    .UTF_8)
-                                                                                                    .hash()
-                                                                                                    .asLong()
-                                                                                            >>> 11)
-                                                                                    + 0.5)
-                                                                            / 0x1p53)))
+                                                                    .newHasher()
+                                                                    .putString(
+                                                                            key,
+                                                                            StandardCharsets
+                                                                                    .UTF_8)
+                                                                    .putString(
+                                                                            (place.getKey()
+                                                                                    .hasHost()
+                                                                                    ? place.getKey()
+                                                                                    .origin()
+                                                                                    : place
+                                                                                    .getKey())
+                                                                                    .toString(),
+                                                                            StandardCharsets
+                                                                                    .UTF_8)
+                                                                    .hash()
+                                                                    .asLong()
+                                                                    >>> 11)
+                                                                    + 0.5)
+                                                                    / 0x1p53)))
                                                     .map(Map.Entry::getKey)
                                                     .orElseThrow(() -> MTronException.of(
                                                             "hash answers one of its places, and was given none: %s",
@@ -3875,8 +3877,8 @@ public final class mInsts {
             members = next.isEmpty()
                     ? List.of()
                     : start_(objs(next)).addInsts(code).apply(noobj()).stream()
-                            .filter(m -> !m.isNoObj())
-                            .toList();
+                    .filter(m -> !m.isNoObj())
+                    .toList();
         }
         return objs(left);
     }
@@ -3931,8 +3933,8 @@ public final class mInsts {
      */
     private static Code liftedMean(final fURI carrier) {
         return inst_(MInst.instB(
-                        SPLIT_INST_TID.dom(carrier.maybeSome()),
-                        lst(lst(MInst.instB(MEAN_INST_TID, lst()), count_().tryToInst()))))
+                SPLIT_INST_TID.dom(carrier.maybeSome()),
+                lst(lst(MInst.instB(MEAN_INST_TID, lst()), count_().tryToInst()))))
                 .cc_(id_().rshift_(jnt(1)))
                 .rshift_(jnt(0))
                 .addInst(MInst.instB(MEAN_INST_TID, lst()));
