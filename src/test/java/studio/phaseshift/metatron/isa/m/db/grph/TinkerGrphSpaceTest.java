@@ -24,6 +24,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_COMMUTATIVE_MONOID_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_GROUP_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MUL_MONOID_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PROPERTY_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.RING_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.RSHIFT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
@@ -53,6 +63,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.algebra.Algebra;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -61,12 +73,14 @@ import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
+import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -493,22 +507,16 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     /**
-     * The Gremlin step table is read off the theory's REGISTERED SHAPE — its {@code isa} predicate — and nowhere else.
-     * This guard fails if that accessor regresses: a {@code predicate().asInst()} read wraps the predicate call in a
-     * lambda (whose {@code arg(0)} is {@code noobj}), every lookup then answers nothing, and the fusion silently
-     * stops compiling chains without failing anything.
+     * The Gremlin step table is data the rewrite reads and nothing else: it was {@code gremlin_theory::T} until
+     * 2026-12-09, when the graph's algebra became {@code element::T}'s. A row per server-side instruction, and the
+     * rewrite compiles a chain from those rows.
      */
     @Test
-    public void testGremlinTheoryTable() {
-        final studio.phaseshift.metatron.isa.m.type.Type theory =
-                studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GREMLIN_THEORY_TYPE;
-        assertTrue(theory.hasPredicate(), "the theory must state its table");
-        assertTrue(theory.isIsaPredicate(), "the table is a structural isa claim");
-        final studio.phaseshift.metatron.isa.m.type.Rec rows =
-                theory.isPredicateObj().asRec().at(uri(REWRITE));
-        assertEquals("out(%s)", rows.asRec().at(uri("out")).strValue());
-        assertEquals("values(%s)", rows.asRec().at(uri("rshift")).strValue());
-        assertEquals("count()", rows.asRec().at(uri(COUNT)).strValue());
+    public void testGremlinStepTable() {
+        final Rec rows = grphInstSet.GREMLIN_STEPS;
+        assertEquals("out(%s)", rows.at(uri("out")).strValue());
+        assertEquals("values(%s)", rows.at(uri("rshift")).strValue());
+        assertEquals("count()", rows.at(uri(COUNT)).strValue());
         assertEquals(
                 "g.V(1).out('knows').values('name').count()",
                 script(studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer.parse(
@@ -516,6 +524,33 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                         .asCode()
                         .rewrite()),
                 "the table is what the rewrite compiles from");
+    }
+
+    /**
+     * A GRAPH ELEMENT IS AN ARROW (Marko, 2026-12-09): {@code element::T}'s tid is rel, the parent, and its vid the
+     * refinement, so it declares rel's algebra ({@code mTypes.relAlgebra}) and the property graph beside it, under
+     * graph: plus, mult, rel's zero and one, conv, and >> as its projection. rel itself models no graph.
+     */
+    @Test
+    public void testAnElementIsARelWithAPropertyGraph() {
+        final Type element = grphInstSet.ELEMENT_TYPE;
+        assertEquals(REL_TID.basePath(), element.tid().basePath(), "an element's tid is rel, the parent");
+        assertEquals(grphInstSet.ELEMENT_TID.basePath(), element.vid().basePath(), "its vid is the refinement");
+        final Algebra algebra = TheoryHelper.instances(element);
+        final Algebra rel = TheoryHelper.instances(mTypes.REL_TYPE);
+        for (final fURI form :
+                List.of(RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM)) {
+            assertTrue(algebra.models(form), "an element declares rel's " + form);
+            assertEquals(rel.theory(form).tid(), algebra.theory(form).tid(), "as rel's own " + form);
+        }
+        assertEquals(PROPERTY_GRAPH_THEORY_TID, algebra.theory(GRAPH_FORM).tid(), "and a property graph beside them");
+        assertEquals(MULT_INST_TID, TheoryHelper.inst(element, GRAPH_FORM, MUL).tid().basePath(), "mul is rel's mult");
+        assertEquals(
+                CONV_INST_TID,
+                TheoryHelper.inst(element, GRAPH_FORM, CONVERSE).tid().basePath(),
+                "the converse is rel's conv");
+        assertEquals(RSHIFT_INST_TID, TheoryHelper.inst(element, GRAPH_FORM, PROJ).tid().basePath(), "proj is >>");
+        assertFalse(rel.models(GRAPH_FORM), "rel itself declares no graph");
     }
 
     /**

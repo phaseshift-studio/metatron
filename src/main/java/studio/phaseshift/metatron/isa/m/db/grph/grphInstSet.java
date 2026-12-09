@@ -47,6 +47,8 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.GremlinRewriteUtils;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
+import studio.phaseshift.metatron.algebra.Algebra;
+import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -71,7 +73,7 @@ import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.SERIALIZE
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.rshift_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
@@ -111,6 +113,15 @@ public class grphInstSet extends AbstractInstSet {
     // the path instructions (docs/design/smooth-crumple-relations.md): smooth(T) is ~T~, crumple(T) is ~T~>
     public static final fURI SMOOTH_INST_TID = GRPH_INST_TID.extend("smooth");
     public static final fURI CRUMPLE_INST_TID = GRPH_INST_TID.extend("crumple");
+    // A GRAPH ELEMENT IS THE ARROW IT IS (Marko, 2026-12-09): a vertex the point (v=>v), an edge out=>in typed by its
+    // label. So element::T refines rel::T, its tid the parent and its vid the refinement, and takes rel's algebra
+    public static final fURI ELEMENT_TID = GRPH_ISA_TID.extend("element");
+    public static final Type ELEMENT_TYPE = TypeBuilder.build()
+            .tid(REL_TID)
+            .vid(
+                    ELEMENT_TID,
+                    "a graph element as the arrow it is: a vertex the point \\(v \\Rightarrow v\\), an edge \\(\\mathrm{out} \\Rightarrow \\mathrm{in}\\) typed by its label; a rel, with rel's algebra and a property graph beside it")
+            .create();
     public static final String AUTO_ROUTE_STRING = "!route";
     public static final Uri BOTH = uri(Direction.BOTH.name());
     public static final Uri ID = uri("ID");
@@ -354,53 +365,36 @@ public class grphInstSet extends AbstractInstSet {
         return (lhs, inst) -> vertexTraversal(lhs, inst, direction);
     }
 
-    /// ── THE GREMLIN THEORY: mtron instruction ⇄ Gremlin step ───────────────────────────────────────────────
+    /// ── THE GREMLIN STEPS: mtron instruction ⇄ Gremlin step ────────────────────────────────────────────────
 
     /**
-     * THE TABLE (a theory, beside the algebra's others): every mtron instruction that has a server-side Gremlin
-     * form, bound to that step's spelling. {@code %s} is the instruction's argument list, already quoted
-     * ({@code out(knows)} ⇒ {@code out('knows')}); a step with no arguments ignores it ({@code count()}).
+     * THE TABLE: every mtron instruction that has a server-side Gremlin form, bound to that step's spelling.
+     * {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒ {@code out('knows')}); a
+     * step with no arguments ignores it ({@code count()}). It is data the rewrite reads, no theory: it was
+     * {@code gremlin_theory::T} until 2026-12-09, when the graph's algebra became {@link #ELEMENT_TYPE}'s.
      * <p>
-     * The rewrite reads THIS table and nothing else, so a new server-side instruction is a new row here — it is
-     * published as {@code gremlin_theory::T} and written to the space at {@link #GREMLIN_THEORY_VID}, so
-     * {@code *<the table>} shows the vocabulary the compiler is using.
-     * <p>
-     * The rewrite runs before resolution, so a call still carries its written instruction NAME (this set declares
-     * these names, and no other set does).
+     * The rewrite reads THIS table and nothing else, so a new server-side instruction is a new row here. The rewrite
+     * runs before resolution, so a call still carries its written instruction NAME (this set declares these names,
+     * and no other set does).
      */
-
-    /**
-     * Where the table is published in the space, so {@code *<the table>} prints the compiled vocabulary.
-     */
-
-    public static final fURI GREMLIN_THEORY_TID = GRPH_ISA_TID.extend(THEORY).extend("gremlin_theory");
-    public static final Type GREMLIN_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(GREMLIN_THEORY_TID)
-            .isaPredicate(rec(
-                    uri(MUL_MONOID_FORM), rec(mutableMap(
-                                    uri(OP), auto_from_(OUT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
-                                    uri(Tokens.ID), id_()),
-                            MONOID_THEORY_TID, null),
-                    uri(REWRITE), rec(
-                            uri("out"), str("out(%s)"),
-                            uri("in"), str("in(%s)"),
-                            uri("both"), str("both(%s)"),
-                            uri("outE"), str("outE(%s)"),
-                            uri("inE"), str("inE(%s)"),
-                            uri("bothE"), str("bothE(%s)"),
-                            // an endpoint step filters its edge by label first: outV(L) is the edge's tail if its label is
-                            // in L (Marko, 2026-11-22), and with no label the filter is dropped (gremlinSuffix)
-                            uri("inV"), str("hasLabel(%s).inV()"),
-                            uri("outV"), str("hasLabel(%s).outV()"),
-                            uri("bothV"), str("hasLabel(%s).bothV()"),
-                            // a field read ON AN ELEMENT is a values() step: (person::[name=>'marko']).>>name ⇒ values('name')
-                            uri("rshift"), str("values(%s)"),
-                            uri(COUNT), str("count()"))))
-            .create();
+    public static final Rec GREMLIN_STEPS = rec(
+            uri("out"), str("out(%s)"),
+            uri("in"), str("in(%s)"),
+            uri("both"), str("both(%s)"),
+            uri("outE"), str("outE(%s)"),
+            uri("inE"), str("inE(%s)"),
+            uri("bothE"), str("bothE(%s)"),
+            // an endpoint step filters its edge by label first: outV(L) is the edge's tail if its label is in L
+            // (Marko, 2026-11-22), and with no label the filter is dropped (gremlinSuffix)
+            uri("inV"), str("hasLabel(%s).inV()"),
+            uri("outV"), str("hasLabel(%s).outV()"),
+            uri("bothV"), str("hasLabel(%s).bothV()"),
+            // a field read ON AN ELEMENT is a values() step: (person::[name=>'marko']).>>name ⇒ values('name')
+            uri("rshift"), str("values(%s)"),
+            uri(COUNT), str("count()"));
 
     private static Obj getGremlinRewrite(final String key) {
-        return GREMLIN_THEORY_TYPE.isPredicateObj().orElse(rec0()).at(REWRITE).orElse(rec0()).at(key);
+        return GREMLIN_STEPS.at(key);
     }
 
     /**
@@ -794,6 +788,19 @@ public class grphInstSet extends AbstractInstSet {
 
     @Override
     public void setup() {
+        // element::T takes its parent's algebra, rel's (mTypes.relAlgebra), and models the property graph beside it
+        // (Marko, 2026-12-09): plus the union, mult the composition that keeps a walk's ends, rel's zero and one, conv
+        // the converse, and >> the projection that reads an element's key, a property or its adjacency by label, whose
+        // converse is << (x<<k = conv(x)>>k). proj holds the projection itself, as poset's order does: rshift is
+        // registered for any obj, so a pointer to a rel contract would dereference to noobj and drop out of the rec
+        TypeBuilder.declare(ELEMENT_TYPE, Algebra.of(mTypes.relAlgebra()).with(GRAPH_FORM, rec(mutableMap(
+                        uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                        uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                        uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                        uri(Tokens.ONE), Rel.rel0().one(),
+                        uri(CONVERSE), auto_from_(CONV_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                        uri(PROJ), rshift_().tryToInst()),
+                PROPERTY_GRAPH_THEORY_TID, null)));
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
         // element carries. After two flat writes, */g/kv_scratch/+.count() walks 2 and its label count answered 0
         final BiPredicate<grphSpace, List<Inst>> elementGuard = (space, matches) -> !matches.getFirst().arg(0).isUri()
@@ -809,7 +816,7 @@ public class grphInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single(), MODERN_SCHEMA),
                 uri(TYPE), lst(
-                        GREMLIN_THEORY_TYPE,
+                        ELEMENT_TYPE,
                         docWrap(GRPH_SPACE_TYPE, "a space for graph traversal")
                 ),
                 uri(INST), lst(
@@ -1038,7 +1045,7 @@ public class grphInstSet extends AbstractInstSet {
                                         .map(space::elementRec))
                         ), "pre-rewrite code", "post-rewrite code", Map.of(), "leverages gremlin's has().limit() filtering-barrier for vrtx, edge and label collections"),
                         // ONE SERVER-SIDE TRAVERSAL PER RUN: a maximal chain of instructions that has a Gremlin step
-                        // in GREMLIN_THEORY becomes a single gremlin(...) call (this subsumes the old outE+inV→out /
+                        // in GREMLIN_STEPS becomes a single gremlin(...) call (this subsumes the old outE+inV→out /
                         // inE+outV→in pair rules, and keeps the pair's label AND the run's coefficient).
                         docWrap(InstSet.Helper.rewriter(GRPH_REWRITE_TID.extend("gremlin_pushdown"),
                                         grphInstSet::fuseGremlinRuns),

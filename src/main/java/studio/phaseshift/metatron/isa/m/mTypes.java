@@ -320,30 +320,7 @@ public final class mTypes {
         // closed 2026-12-04 for a zero the expression states: PLUS takes one rel or none (rel{?}), so
         // (a=>b).zero().plus(x) is x. A zero computed at run time (*x.zero().plus(y)) is still noobj: an empty stream,
         // which no instruction is applied to (mInstSetTest's algebra registration of rel)
-        declare(REL_TYPE, rec(mutableMap(
-                uri(RING_FORM), rec(mutableMap(
-                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(Tokens.ONE), rel0().one()),
-                        RING_THEORY_TID, null),
-                uri(ADD_GROUP_FORM), rec(mutableMap(
-                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(INV), auto_from_(NEG_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
-                        GROUP_THEORY_TID, null),
-                uri(ADD_MONOID_FORM), rec(mutableMap(
-                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
-                        MONOID_THEORY_TID, null),
-                uri(ADD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
-                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
-                        COMMUTATIVE_MONOID_THEORY_TID, null),
-                uri(MUL_MONOID_FORM), rec(mutableMap(
-                                uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                                uri(ID), rel0().one()),
-                        MONOID_THEORY_TID, null))));
+        declare(REL_TYPE, relAlgebra());
         // rec: a RING (Marko, 2026-11-24). PLUS is the deep merge, a COMMUTATIVE monoid with the empty rec as its
         // identity (merge is keyed, so the order of the operands does not change the result), and NEG puts the -1
         // coefficient on each value, so the merge is an abelian group. MULT is the walk join, which keeps the middle,
@@ -471,6 +448,39 @@ public final class mTypes {
             if (law.name().equals(name))
                 return law;
         return null;
+    }
+
+    /**
+     * REL'S ALGEBRA, the theory instances {@code rel::T} declares, kept in one place because a refinement of rel
+     * extends it rather than restating it (Marko, 2026-12-09): grph's {@code element::T}, whose tid is rel, declares
+     * these and a property graph beside them ({@link Algebra#with}), so the two cannot drift. A method, as
+     * {@link #declareAlgebras()} is, because the recs name instruction tids {@code mInstSet} initializes.
+     */
+    public static Rec relAlgebra() {
+        return rec(mutableMap(
+                uri(RING_FORM), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ONE), rel0().one()),
+                        RING_THEORY_TID, null),
+                uri(ADD_GROUP_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(INV), auto_from_(NEG_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
+                        GROUP_THEORY_TID, null),
+                uri(ADD_MONOID_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
+                        MONOID_THEORY_TID, null),
+                uri(ADD_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
+                        COMMUTATIVE_MONOID_THEORY_TID, null),
+                uri(MUL_MONOID_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(ID), rel0().one()),
+                        MONOID_THEORY_TID, null)));
     }
 
     /**
