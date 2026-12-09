@@ -3,10 +3,9 @@
     "hindsight": {
       "type": "stdio",
       "command": "node",
-      "args": ["${HINDSIGHT_MCP_SERVER:-.hindsight/coding-agents/dist/mcp-server.js}"],
+      "args": ["${HOME}/.hindsight/coding-agents/dist/mcp-server.js"],
       "env": {
-        "HINDSIGHT_MCP_HARNESS": "${HINDSIGHT_MCP_HARNESS:-claude-code}",
-        "HINDSIGHT_CONFIG": "${HINDSIGHT_CONFIG:-.hindsight/coding-agent.json}"
+        "HINDSIGHT_MCP_HARNESS": "${HINDSIGHT_MCP_HARNESS:-claude-code}"
       }
     },
     "codegraph": {

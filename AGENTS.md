@@ -91,7 +91,9 @@ metatron (the live VM), tikz (article diagrams) and playwright (JS front-end che
 and asks once for approval. Another harness gets the same list from `bin/mcp <harness>`: `codex` prints the
 `[mcp_servers.*]` tables for `.codex/config.toml`, `cursor` writes `.cursor/mcp.json`.
 
-Machine-specific commands and endpoints are `${VAR:-default}` overrides in that file, never edits to it. The last two
+Machine-specific commands and endpoints are `${VAR:-default}` overrides in that file, never edits to it. The hindsight
+entry runs the installer's copy in `~/.hindsight` (`npx @vectorize-io/hindsight-coding-agents install <harness>`),
+which reads `~/.hindsight/coding-agent.json`; a copy in the checkout is missing from every worktree. The last two
 servers are task-specific: tikz for article diagrams, playwright for front-end work.
 
 ## Finding code and project decisions
