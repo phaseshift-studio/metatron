@@ -309,8 +309,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     /**
      * A TYPE'S NAME AS IT IS WRITTEN BEFORE ITS {@code ::T}: a located name is bracketed, as after a location's data a
-     * {@code ::T} reads as data (ruling 6) and after a part's label as a machine's (ruling 11), so a space's schema type
-     * is {@code <::mem/space/x/instset/person>::T}. Any other name is written as it reads.
+     * {@code ::T} reads as data (ruling 6) and after a part's label as a machine's (ruling 11), so a type named at a
+     * machine's location is written {@code <::mem/person>::T}. Any other name is written as it reads.
      */
     public static String typeName(final fURI name) {
         return !name.hasMachine() ? name.toString() : "<" + name + ">";
@@ -980,8 +980,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // would read as the query value's point)
         final fURI unpointed = name.s(cInt.ONE()).p(cInt.ONE());
         // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and
-        // after a part's label as a machine's (ruling 11), so a space's schema type is
-        // <::mem/space/x/instset/person>::T
+        // after a part's label as a machine's (ruling 11), so a type named at a machine's location is <::mem/person>::T
         if (unpointed.hasMachine()) sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), typeName(name.s(cInt.ONE()))));
         else if (name.p().isOne() || requiresQuoting(unpointed))
             sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));

@@ -1291,8 +1291,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             return Collections.emptyIterator();
         final String tableName = dp.collection();
         if (!dp.hasEntry()) {
-            // Collection-level type resolution is now handled by
-            // SchemaSpace.resolveCollectionSchema() in the space's directReader.
+            // A table's own level holds no row: its type is at its ?typeq (SchemaSpace), and Space.Helper reads the
+            // rows below it.
             return Collections.emptyIterator();
         }
         {
