@@ -18,6 +18,10 @@
 
 package studio.phaseshift.metatron.algebra;
 
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.m.mInstSet;
@@ -26,15 +30,20 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECQ;
 import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MOD_INST_TID;
@@ -52,8 +61,43 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * refused with a fail before the store holds it, and the declaration already there stays. Each row rewrites the
  * {@code law} and {@code derivation} facets of int {@code mod}'s real declaration and restores it afterwards; the
  * derivations name instructions no chain contains, so no other test can see them fire.
+ * <p>
+ * Whether a declared law is about its instruction's contract is the soundness {@code validate} leaves to a check over
+ * every registered declaration, since some built-in claims await a shape of their own ({@link #ALLOWLIST}). The class
+ * runs in one thread, so that check never reads the claim a row has written to {@code mod}.
  */
+@Execution(ExecutionMode.SAME_THREAD)
 public class DeclarationValidationTest extends AbstractMetatronTest {
+
+    /**
+     * KNOWN EXCEPTIONS — EACH ONE NAMES AN INSTRUCTION'S ADDRESS AND THE ISSUE THAT JUSTIFIES TOLERATING IT, written as
+     * {@code "<address> — <issue>"}. An entry is a public apology, not a switch: it stays visible in this source file,
+     * so every reader sees why the declared law is exempt, and removing an entry is the day the underlying issue got
+     * fixed. The addresses render rng before dom, the canonical query order ({@code inst?rng<=dom(args)}), so an entry
+     * must begin with that exact text.
+     */
+    private static final Set<String> ALLOWLIST = Set.of(
+            // mean is a REDUCTION, not an endo or a binary operation: it maps a stream of ints to a real, so no
+            // signature in the six names its map, and its commutativity/magmadic claims are about the reduction
+            // (order-independence of the fold) rather than about an operation of the carrier. Removing this entry
+            // needs a shape for a carrier-changing fold, not a looser match.
+            "/m/inst/mean?rng=/m/real{?}&dom=/m/int{*}&args — mean reduces a stream of ints to a real, so neither the "
+                    + "arity-agnostic endo shape (rng != dom) nor the binary shape (zero arguments) is its contract; "
+                    + "the commutative/magmadic claims are about the reduction, and no signature names that yet",
+            // mean over reals is at least an endo, so only its magmadic claim (spelled binary) has no subject
+            "/m/inst/mean?rng=/m/real{?}&dom=/m/real{*}&args — mean is a zero-argument reduction, so the binary magmadic "
+                    + "shape does not name it (its commutative claim matches the arity-agnostic endo shape)");
+
+    /**
+     * The catch-all import mounts every set, so every declaration the law check reads is answerable. {@code /m/math} is
+     * re-imported afterwards for the same reason {@code catInstSetTest} does it: the catch-all re-adds the base
+     * {@code /m} set and re-registers its types against a fresh space.
+     */
+    @BeforeAll
+    public static void importAllInstSets() {
+        InstSet.importInstSet(f("#"));
+        InstSet.importInstSet(f("/m/math"));
+    }
 
     @ParameterizedTest
     @CsvSource(value = {
@@ -173,5 +217,84 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             Machine.write(address, noobj());
             Machine.write(address, original);
         }
+    }
+
+    /**
+     * EVERY DECLARED LAW IS ABOUT ITS INSTRUCTION'S CONTRACT. An instruction's declared process laws (its {@code ?decq}
+     * claim) are claims about the KIND of operation it is, so every one of them must pass the same signature match the
+     * analyzer applies before it renders an equation: {@link AlgebraTool#matches(Law, Inst)} compares
+     * {@link Law#wrt()} with the instruction's {@code dom}/{@code rng} — one poly variable {@code A}, so every
+     * occurrence must land on the same carrier — and its arity, but ONLY when the signature declares an {@code args}
+     * component (no {@code args} is the arity-agnostic spelling and matches any arity).
+     * <p>
+     * THE FAILURE IS THE POINT: a claim that does not match is a CATEGORY ERROR, not a counterexample, so the message
+     * prints every offending pair as {@code law @ inst_address — the law is about <shape>}. That is what makes a law
+     * quietly written on the wrong kind of operation a checked fact instead of a claim nothing ever consults. Known
+     * exceptions live in {@link #ALLOWLIST} with the issue that justifies them, never in a looser match.
+     */
+    @Test
+    void testEveryDeclaredLawMatchesItsInstruction() {
+        final List<Inst> insts = List.copyOf(Machine.current().instset().insts());
+        final List<String> mismatched = new ArrayList<>();
+        final List<String> exempt = new ArrayList<>();
+        int checked = 0;
+        for (final Inst inst : insts) {
+            if (null == inst || null == inst.tid())
+                continue;
+            final String address = inst.tid().toString();
+            for (final Law law : declaredLaws(inst)) {
+                checked++;
+                if (AlgebraTool.matches(law, inst))
+                    continue;
+                final String row = law.name() + " @ " + inst.tid() + " — the law is about " + law.wrt();
+                if (ALLOWLIST.stream().anyMatch(entry -> entry.startsWith(address)))
+                    exempt.add(row);
+                else
+                    mismatched.add(row);
+            }
+        }
+        LOG.warn("declared laws: %d checked, %d exempted by the allowlist: %s", checked, exempt.size(), exempt);
+        assertTrue(0 < checked,
+                "no instruction declares a law: ?decq answered nothing, so the check would be vacuous");
+        assertTrue(mismatched.isEmpty(), () -> """
+                instructions whose declared law is about a different shape than their contract:
+                  %s""".formatted(String.join("\n  ", mismatched)));
+    }
+
+    /**
+     * THE LAWS AN INSTRUCTION DECLARES — its {@code ?decq} rec (where {@code InstBuilder.create} stages the claims
+     * an instruction makes about itself), read raw and as {@link Law.Helper#lawsOf(fURI)} answers it, unioned in
+     * declaration order and deduplicated. Both are reads of a DECLARATION, never of a tentative claim: the two reads
+     * may state the same law, and the check must report each claim once.
+     */
+    private static List<Law> declaredLaws(final Inst inst) {
+        final List<Law> laws = new ArrayList<>();
+        final Obj fromDecq = Machine.read(Inst.Helper.operationTid(inst.tid()).addQ(DECQ));
+        if (fromDecq.isRec())
+            addLaws(laws, fromDecq.asRec().atDirect(uri(LAW)));
+        addLaws(laws, Law.Helper.lawsOf(inst.tid()).atDirect(uri(LAW)));
+        return laws;
+    }
+
+    /**
+     * Add the laws a declared {@code law => [..]} lst names, ignoring names outside the vocabulary. A slot that
+     * names the LAW TYPE's address ({@code uri(LAW_TID)}, the {@code law::T} form) means "any law" and expands to the
+     * whole vocabulary, so a type-valued slot can never silently disable the check.
+     */
+    private static void addLaws(final List<Law> laws, final Obj declared) {
+        if (null == declared || declared.isNoObj())
+            return;
+        if (declared.isUri() && Law.LAW_TID.equals(declared.uriValue())) {
+            for (final Law law : Law.values())
+                if (!laws.contains(law))
+                    laws.add(law);
+            return;
+        }
+        if (!declared.isLst())
+            return;
+        for (final Obj obj : declared.lstValue())
+            for (final Law law : Law.values())
+                if (obj.isUri() && law.name().equals(obj.uriValue().name()) && !laws.contains(law))
+                    laws.add(law);
     }
 }

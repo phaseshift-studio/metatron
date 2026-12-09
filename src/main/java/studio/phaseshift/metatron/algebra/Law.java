@@ -392,8 +392,8 @@ public enum Law {
 
     /**
      * {@link #shapes()} under its historical name — "with respect to" the shape the law is about. It delegates so the
-     * authoring call sites ({@code AlgebraTool.matches}, the census, the declaration docs) keep their contract while
-     * the shape table has exactly one definition.
+     * authoring call sites ({@code AlgebraTool.matches}, the declared-law check, the declaration docs) keep their
+     * contract while the shape table has exactly one definition.
      *
      * @return the fURI signatures the law is about, most specific first
      */
@@ -769,9 +769,10 @@ public enum Law {
          *       value names, so the equation runs both ways: the write-side twin of every name binding
          *       ({@link Code.Helper#bind}).</li>
          * </ul>
-         * Whether a law's shape names the instruction's contract is the census's question (LawCensusTest): a claim no
-         * shape names is a category error it reports, and some built-in claims await a shape of their own (mean's
-         * reduction), so refusing them here would drop declarations the census still allows.
+         * Whether a law's shape names the instruction's contract is asked of every registered declaration instead
+         * (DeclarationValidationTest): a claim no shape names is a category error it reports, and some built-in claims
+         * await a shape of their own (mean's reduction), so refusing them here would drop declarations that check
+         * still allows.
          */
         public static Obj validate(final Rec declaration) {
             final Obj laws = declaration.atDirect(uri(LAW));

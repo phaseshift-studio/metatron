@@ -21,8 +21,10 @@ package studio.phaseshift.metatron.algebra;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -30,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicLong;
@@ -39,6 +42,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
  * THE ALGEBRA TESTER (Marko, 2026-12-02) — what a type's own declaration says about it, tested. An instruction set's
@@ -51,6 +55,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * {@link AlgebraTool#analyzeType(Type, List)}, which tests every claim against every operation the type binds, over the
  * registered elements, and answers in a report. The type is held to what it declares, so a theory added to a type is
  * verified without touching Java.
+ *
+ * <p>EVERY ROLE POINTS AT SOMETHING REAL. A role that points at an operation ({@code auto_from_(OP.dom(X).rng(Y))})
+ * and names no registered contract dereferences to {@code noobj}, the rec drops the role, and the tool binds no
+ * operation for it, so no claim notices: {@link #verify} names every such role (element::T's {@code proj}, 2026-12-09).
  *
  * <p>THE TEMPLATES are human-readable INTERPRETATIONS of the equations the tool generates, kept because a reader can see
  * the laws written out. Each runs with {@code *a} the registered sample wherever the type declares what the row needs.
@@ -217,10 +225,10 @@ public final class AlgebraTester {
     /**
      * VERIFY every registered type, all failures named at once: the claims its declared theories entail, judged by
      * the tool over its two elements, then every template that is about it. A type that declares no theory instance,
-     * an instance whose theory states no law battery, a claim that fails or that no declared role can check, a
-     * declaration of which nothing could be judged, and a template whose two sides differ each fail it. A type whose
-     * templates did not all run warns how many did, how many wait on its gap, and how many are not about it, naming
-     * the needs it lacks (a warning, as the tests log nothing quieter).
+     * a role that points at no instruction, an instance whose theory states no law battery, a claim that fails or that
+     * no declared role can check, a declaration of which nothing could be judged, and a template whose two sides
+     * differ each fail it. A type whose templates did not all run warns how many did, how many wait on its gap, and
+     * how many are not about it, naming the needs it lacks (a warning, as the tests log nothing quieter).
      */
     public void verify() {
         final List<String> failures = new ArrayList<>();
@@ -231,6 +239,7 @@ public final class AlgebraTester {
                 failures.add(type.namedType() + " declares no theory instance in ?decq, so there is nothing to verify");
                 continue;
             }
+            failures.addAll(dangling(type, instances));
             final List<Law> claims = new ArrayList<>();
             final List<fURI> unbattered = new ArrayList<>();
             for (final Obj instance : instances.jvm().values()) {
@@ -294,5 +303,53 @@ public final class AlgebraTester {
             }
         }
         assertTrue(failures.isEmpty(), () -> "types whose declared algebra does not hold:\n  " + String.join("\n  ", failures));
+    }
+
+    /**
+     * THE ROLES THAT POINT AT NOTHING — every role of every theory instance the type declares whose value is a pointer,
+     * and whose address {@link #real} cannot find. A role that binds a literal element ({@code zero => 0}) or a type
+     * address ({@code objects => /m/mach/machine}) points at no instruction and is not asked.
+     */
+    private static List<String> dangling(final Type type, final Algebra instances) {
+        final List<Inst> insts = List.copyOf(Machine.current().instset().insts());
+        final List<String> dangling = new ArrayList<>();
+        for (final Map.Entry<Obj, Obj> instance : instances.jvm().entrySet()) {
+            if (!instance.getKey().isUri() || !instance.getValue().isRec())
+                continue;
+            for (final Map.Entry<Obj, Obj> role : instance.getValue().asRec().jvm().entrySet()) {
+                final fURI address = Obj.Helper.getPointer(role.getValue()).orElse(null);
+                if (null != address && !real(address, insts))
+                    dangling.add(type.namedType() + "." + instance.getKey().uriValue().name() + "."
+                            + (role.getKey().isUri() ? role.getKey().uriValue().name() : role.getKey()) + " => "
+                            + address + " points at nothing: no instruction is registered for that operation over "
+                            + "that carrier, and the lift admits none");
+            }
+        }
+        return dangling;
+    }
+
+    /**
+     * WHETHER A ROLE'S ADDRESS NAMES AN INSTRUCTION — a role names one operation's contract over one carrier, the
+     * address's dom, so the instruction is REGISTERED (its tid is the address), COVERED by a registration of the same
+     * operation over a carrier on the address's path, or ADMITTED by the lift over that carrier. COVERED is the family
+     * read a role pointer takes: code's {@code end} role is answered by {@code end?rng=/m/code{0}&dom=/m/code} and its
+     * {@code branch} role by the generic {@code branch?dom=A}, while a lost {@code zero?bool} is never answered by
+     * {@code zero?int}, as bool's path does not include int. ADMITTED is asked over the address's carrier, never the
+     * type's: nat's {@code add} names int's {@code plus}, and the machine's groupoid a {@code uri} operation the
+     * machine's own path never includes.
+     */
+    private static boolean real(final fURI address, final List<Inst> insts) {
+        if (null == address.basePath())
+            return false;
+        final Type carrier = address.hasDom() ? T(address.dom()) : null;
+        if (insts.stream().anyMatch(inst -> null != inst.tid() && (address.equals(inst.tid())
+                || (null != inst.tid().basePath() && inst.tid().basePath().bimatches(address.basePath().asNode())
+                && (null == carrier || carrier.pathIncludes(inst.dom()))))))
+            return true;
+        try {
+            return null != Typer.Helper.deduceTypeInst(Machine.current().instset(), carrier, address);
+        } catch (final Throwable e) {
+            return false;                                       // an unparseable address answers no instruction
+        }
     }
 }

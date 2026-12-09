@@ -19,15 +19,21 @@
 package studio.phaseshift.metatron.isa.m.mach;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 
 import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.QPROC;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -76,5 +82,26 @@ public class machInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%')
     void testAnUnreachableAuthorityFails(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE MACHINE HOLDS THE ALGEBRA IT DECLARES: registered with two of its elements, the root and a frame pushed for
+     * the test, the tester holds its roles to the instructions they name and runs the templates about it. Its
+     * free_groupoid (mTypes) composes frames by uri's mult, and no operation over the machine's own path binds it, so
+     * the claims its theories entail wait on that gap.
+     */
+    @Test
+    void testTheTypesHoldTheirDeclaredAlgebras() {
+        final Machine frame = Machine.current().push(f("~::groupoid::"));
+        try {
+            new AlgebraTester()
+                    .register(T(MACH_MACHINE_TID), Machine.root(), frame,
+                            "its free_groupoid binds mult over /m/uri, which the machine type's path never includes, so "
+                                    + "the tool binds no operation and every claim comes back unchecked",
+                            "\\?decq")
+                    .verify();
+        } finally {
+            frame.pop();
+        }
     }
 }

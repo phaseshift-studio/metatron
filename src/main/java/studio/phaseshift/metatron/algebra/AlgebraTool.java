@@ -97,8 +97,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>APPLICABILITY IS A SIGNATURE MATCH, NEVER A LADDER — {@link #matches} compares {@link Law#wrt()} with the
  * operation's contract (dom/rng with the poly {@code A} standing for the carrier, and arity only when the
  * signature declares {@code args}). A refused claim is a category error, so it answers {@code uncheckable} with
- * the law's shape named ({@code "the law is about inst?rng=bool&dom=A&args=[A]"}), and the same rule is the
- * census a declared law is held to.
+ * the law's shape named ({@code "the law is about inst?rng=bool&dom=A&args=[A]"}), and a declared law is held to the
+ * same rule ({@code DeclarationValidationTest}).
  */
 public final class AlgebraTool {
 
@@ -344,8 +344,8 @@ public final class AlgebraTool {
 
     /**
      * THE SIGNATURE MATCH — null when the law's signature names this instruction's contract, else the one-line
-     * refusal that names the law's shape. The census reads this through {@link #matches}, so the rule that
-     * refuses a claim at analysis time is the same rule a declaration is held to.
+     * refusal that names the law's shape. The declared-law check reads this through {@link #matches}, so the rule
+     * that refuses a claim at analysis time is the same rule a declaration is held to.
      */
     private static String signatureMismatch(final Law law, final Inst inst) {
         if (null == law || null == inst || null == inst.tid())

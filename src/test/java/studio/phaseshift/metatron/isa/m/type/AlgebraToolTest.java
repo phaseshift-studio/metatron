@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
@@ -30,7 +31,9 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULTI_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MUL_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
@@ -272,6 +275,41 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 refused.getMessage().contains(reversedType.namedType())
                         && refused.getMessage().contains("*a.lt(*b)"),
                 "the tester names the type and the equation it fails, got " + refused.getMessage());
+    }
+
+    /**
+     * A ROLE THAT POINTS AT NOTHING FAILS THE TESTER (2026-12-09) — an int refinement whose add_monoid binds int's plus
+     * and whose mul_monoid binds an operation no instruction registers. The tool binds no operation for that pointer,
+     * so the monoid laws hold on plus alone and the analysis passes: only the tester's role check names the role, as it
+     * named element::T's {@code proj}.
+     */
+    @Test
+    public void aRoleThatPointsAtNothingFailsTheTester() {
+        final fURI stray = f("/m/algebratool/stray");
+        final fURI nonesuch = M_ISA_INST_TID.extend("nonesuch").dom(INT_TID).rng(INT_TID);
+        final Type strayType = TypeBuilder.build()
+                .tid(INT_TID)
+                .vid(stray)
+                .law(rec(
+                        uri(ADD_MONOID_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
+                                uri(ID), jnt(0)), MONOID_THEORY_TID, null),
+                        uri(MUL_MONOID_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(nonesuch).tryToInst(),
+                                uri(ID), jnt(1)), MONOID_THEORY_TID, null)))
+                .create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final AssertionError refused = assertThrows(
+                AssertionError.class,
+                () -> new AlgebraTester()
+                        .register(strayType, jnt(23).tid(stray), jnt(12).tid(stray))
+                        .verify());
+        assertTrue(
+                refused.getMessage().contains(strayType.namedType() + ".mul_monoid.op => " + nonesuch + " points at nothing"),
+                "the tester names the role and where it points, got " + refused.getMessage());
+        assertFalse(
+                refused.getMessage().contains("fails its declared algebra"),
+                "the tool binds no operation for the role, so its claims hold on plus, got " + refused.getMessage());
     }
 
     /**

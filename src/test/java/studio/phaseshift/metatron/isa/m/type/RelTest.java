@@ -66,9 +66,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 // or a neg's negative point, (a=>b).neg().plus((a=>b)) is {-2}(a=>b) under neg's old REL_TID.any() range as under {-1},
 // as testRelRingWithCoefficients' {5}(a=>b).plus((c=>d)) weights a literal argument by 5. (3) A bag on the left of a
 // sum adds the argument once per rel. (2) and (3) close with the bag carrier and the gather-args rule, commented out in
-// mInsts and Processor; the derived contract fails on both (monoidic, right_distributive), as LawCensusTest's ALLOWLIST
-// records for /m/rel, and mInstSetTest's algebra registration of rel names the same gaps for its declared claims and
-// the templates
+// mInsts and Processor; the derived contract fails on both (monoidic, right_distributive), and mInstSetTest's algebra
+// registration of rel names the same gaps for its declared claims and the templates
 @SkipRegexTest({
         @SkipRegexTest.Skip(method = "testRelSumAndComposition", params = {"\\.plus\\(\\(c=>d\\)\\)\\.plus\\(", "^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus\\("}),
         @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)"}),

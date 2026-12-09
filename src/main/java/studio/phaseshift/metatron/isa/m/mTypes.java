@@ -313,7 +313,7 @@ public final class mTypes {
         // the parametric unity id()=>id(), Rel's own one(), as its identity, and CONVERSE the flip. The zero is no
         // arrow, the empty bag (noobj=>noobj reads as noobj, the zero-sink laws in RelTest), which no rec keeps and no
         // slot holds, so it is stated as the operation that answers it, zero(): a parametric identity, as code states
-        // its zero as end(). Declared ahead of two gaps (Marko, 2026-12-01), named in LawCensusTest's ALLOWLIST: PLUS
+        // its zero as end(). Declared ahead of two gaps (Marko, 2026-12-01), named in mInstSetTest's registration: PLUS
         // still takes one rel on the left, so a bag there adds the argument once per rel ((x+y)+z holds z twice), and
         // a pointed rel there weights a computed argument. Both close when PLUS takes the lhs bag whole, which waits on
         // resolution: a stream dom on rel's PLUS stopped rec's and lst's plus from resolving. The zero on the left

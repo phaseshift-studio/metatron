@@ -49,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mTypes.BOOL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mTypes.BYTES_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.CODE_TYPE;
 import static studio.phaseshift.metatron.isa.m.mTypes.INT_TYPE;
 import static studio.phaseshift.metatron.isa.m.mTypes.LST_TYPE;
 import static studio.phaseshift.metatron.isa.m.mTypes.REAL_TYPE;
@@ -59,6 +60,7 @@ import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
@@ -224,10 +226,11 @@ public class mInstSetTest extends AbstractInstSetTest {
      * /m's TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): each is registered with two of its elements, and
      * the tester holds it to its ?decq and runs the templates about it. uri is registered twice, its route form too.
      * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so its declared claims and the templates that meet
-     * a zero or a negation on the left of a sum, or ask the one of a zero or of a product, wait on that gap, as
-     * LawCensusTest's ALLOWLIST records (the rows RelTest skipped when it inherited them). PLUS takes a zero the
-     * expression states (plus?rel<=rel{?}, 2026-12-04), but the templates' zero is computed from a read, *a.zero(): an
-     * empty stream at run time, so no plus is applied to it and the sum is noobj.
+     * a zero or a negation on the left of a sum, or ask the one of a zero or of a product, wait on that gap (the rows
+     * RelTest skipped when it inherited them). PLUS takes a zero the expression states (plus?rel<=rel{?}, 2026-12-04),
+     * but the templates' zero is computed from a read, *a.zero(): an empty stream at run time, so no plus is applied to
+     * it and the sum is noobj. code's claims and templates all wait on its gap, so its registration holds its roles to
+     * the instructions they name, the check that caught code's lost neg, end and id.
      */
     @Test
     public void testTheTypesHoldTheirDeclaredAlgebras() {
@@ -239,6 +242,11 @@ public class mInstSetTest extends AbstractInstSetTest {
                 .register(BYTES_TYPE, bytes(ByteBuffer.wrap(new byte[]{1, 2, 3})), bytes(ByteBuffer.wrap(new byte[]{4, 5, 6})))
                 .register(URI_TYPE, UriTest.idem(f("/a/b")), UriTest.idem(f("/c/d")))
                 .register(URI_TYPE, UriTest.idem(f("//0//1/a/b")), UriTest.idem(f("/c/d")))
+                .register(CODE_TYPE, code(ObjmtronSerializer.<Call>parse("plus(1)")), code(ObjmtronSerializer.<Call>parse("mult(2)")),
+                        "a code is an operation, and the tool probes with values alone (the probe is not a value of the carrier), "
+                                + "so no ring or group claim can be judged; and *a answers the code, but a step after it answers noobj "
+                                + "(*a.id{1}() and *a.*a are noobj), so no template compares two codes",
+                        "\\?decq", "\\*a")
                 .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)))
                 // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
                 // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
