@@ -667,9 +667,11 @@
                 <artifactId>maven-install-plugin</artifactId>
             </plugin>
             <!-- Format and lint gate: bound to verify, so `mvn test` keeps its speed while CI,
-                 bin/verify and bin/metatron-docker build lint run it. ratchetFrom limits both to
-                 the files a branch changed against main: 11k existing lines already exceed 120
-                 columns, so a whole-tree reformat would be one unreviewable diff. -->
+                 bin/verify and bin/metatron-docker build lint run it, over the files a branch
+                 changed against main (ratchetFrom). It keeps imports and whitespace clean and leaves
+                 layout to the author: palantir-java-format's layout step is gone (Marko,
+                 2026-12-08). It reformatted the whole of a file a branch touched, and split each //
+                 comment its re-indentation pushed past 120 columns into one- and two-word lines. -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
@@ -681,9 +683,9 @@
                             <include>src/main/java/**/*.java</include>
                             <include>src/test/java/**/*.java</include>
                         </includes>
-                        <palantirJavaFormat/>
                         <removeUnusedImports/>
-                        <formatAnnotations/>
+                        <trimTrailingWhitespace/>
+                        <endWithNewline/>
                     </java>
                 </configuration>
                 <executions>
