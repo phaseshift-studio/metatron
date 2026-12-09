@@ -342,12 +342,14 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
 
         /** Rotate at the selected relation using its stored ends, so neither navigation nor rotation evaluates an end. */
         public static Obj reassociate(final Rel lhs, final Obj path, final boolean converse) {
-            final fURI address = path.isNoObj() ? f() : path.uriValue();
-            if (!address.isEmpty() && (address.isAbsolute() || address.isBranch() || address.hasScheme()
-                    || address.hasHost() || address.hasPort() || address.hasMachine() || address.hasQ()
-                    || address.hasPoly()))
+            if (path.isNoObj())
+                return reassociate(lhs, List.of(), 0, converse);
+            final fURI address = path.uriValue();
+            final List<String> steps = address.path();
+            if (!path.tid().s().isOne() || !path.tid().p().isOne()
+                    || !address.equals(f(String.join("/", steps))))
                 return noobj();
-            return reassociate(lhs, address.path(), 0, converse);
+            return reassociate(lhs, steps, 0, converse);
         }
 
         private static Obj reassociate(final Rel lhs, final List<String> path, final int depth, final boolean converse) {
@@ -355,12 +357,12 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final Obj rng = lhs.jvm().get1();
             if (depth == path.size()) {
                 final Obj inner = converse ? dom : rng;
-                if (!inner.isRel() || !REL_TID.equals(inner.tid()))
+                if (!inner.isRel() || inner.hasVID() || !REL_TID.equals(inner.tid()))
                     return noobj();
                 final var ends = inner.asRel().jvm();
                 return converse
-                        ? rel(ends.get0(), rel(ends.get1(), rng), lhs.tid(), null)
-                        : rel(rel(dom, ends.get0()), ends.get1(), lhs.tid(), null);
+                        ? reassociated(lhs, ends.get0(), rel(ends.get1(), rng))
+                        : reassociated(lhs, rel(dom, ends.get0()), ends.get1());
             }
             final Obj child = switch (path.get(depth)) {
                 case DOM -> dom;
@@ -372,7 +374,12 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final Obj rotated = reassociate(child.asRel(), path, depth + 1, converse);
             if (rotated.isNoObj())
                 return noobj();
-            return DOM.equals(path.get(depth)) ? rel(rotated, rng, lhs.tid(), null) : rel(dom, rotated, lhs.tid(), null);
+            return DOM.equals(path.get(depth)) ? reassociated(lhs, rotated, rng) : reassociated(lhs, dom, rotated);
+        }
+
+        private static Rel reassociated(final Rel lhs, final Obj dom, final Obj rng) {
+            final fURI tid = REL_TID.s(lhs.tid().s()).p(lhs.tid().p());
+            return rel(dom, rng, tid, null);
         }
 
         /**

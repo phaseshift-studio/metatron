@@ -182,7 +182,13 @@ a=>(b=>(c=>b))             [-- a chain: the tail a, then b, c and b --]
 (a=>(b=>(c=>b))).cycle()   [-- the tail a never comes back --]
 (a=>(b=>(c=>b))).conv()    [-- the converse runs back, every nested rel conversed --]
 (a=>(b=>(c=>b))).conv().cycle()   [-- the converse's tail b comes back once --]
+(a=>b=>c).reassoc()              [-- rotate the outer relation to expose c as the range --]
+(a=>b=>c=>d).reassoc(rng)        [-- rotate inside the range --]
+(a=>b=>c=>d).reassoc(rng).{-1}reassoc(rng)  [-- reverse the rotation at the same path --]
 ```
+
+`reassoc(path)` uses `dom` and `rng` to select the relation to rotate. The default path selects the outer relation.
+Each rebuilt relation is an unaddressed `rel::T`. The three parts it rearranges keep their types, addresses, and counts.
 
 ### objs (`{,}` — unordered, streamed and bulked)
 

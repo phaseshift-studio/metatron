@@ -1692,7 +1692,8 @@ public final class mInsts {
                                 \\(\\alpha\\bigl((a \\Rightarrow b) \\Rightarrow c\\bigr)
                                   = a \\Rightarrow (b \\Rightarrow c)\\).
                                 Each part can itself be a relation. The rotation preserves their order and values.
-                                The inner relation being rotated must be a plain rel with unit span and point.
+                                Each rebuilt relation is an unaddressed rel::T with the original span and point.
+                                The inner relation being rotated must be an unaddressed plain rel with unit span and point.
                                 If the path reaches no relation or the inner relation cannot be rotated, the result is noobj.
                                 """)
                         .example("(a=>b=>c).reassoc()")

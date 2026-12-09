@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import java.util.List;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +28,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.q.QCollection.Docs;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -897,6 +899,13 @@ public class RelTest extends AbstractObjTest {
             "(a=>b=>c).reassoc(dom)                                   % noobj",
             "(a=>b=>c).reassoc(other)                                 % noobj",
             "(a=>b=>c=>d).reassoc(/rng)                               % noobj",
+            "(a=>b=>c=>d).reassoc(<rng{2}>)                            % noobj",
+            "(a=>b=>c).reassoc(<{2}>)                                  % noobj",
+            "(a=>b=>c=>d).reassoc(<rng?hop=0>)                         % noobj",
+            "(rel[int,str,bool]::(1=>('a'=>true))).reassoc()            % ((1=>'a')=>true)",
+            "(rel[int,str,bool]::(1=>('a'=>true))).reassoc().type()     % rel::T",
+            "(rel[int,str,bool,uri]::(1=>('a'=>(true=>d)))).reassoc(rng).type() % rel::T",
+            "{3}(a=>b=>c=>d).reassoc(rng).{-1}reassoc(rng)             % {3}(a=>b=>c=>d)",
             "(a=>({2}(b=>c))).reassoc()                               % noobj",
     }, delimiter = '%')
     void testReassociate(final String code, final String expected) {
@@ -906,8 +915,49 @@ public class RelTest extends AbstractObjTest {
     @Test
     void testReassociateDocumentation() {
         final Docs doc = new Docs(Machine.read(REASSOC_INST_TID.addQ(DOCQ)).asRec());
-        assertEquals(2L, doc.description().lines().filter(line -> line.startsWith("\\(\\alpha")).count(),
-                "docq gives the reassociation and its converse as LaTeX equations");
+        assertEquals(
+                List.of(
+                        "\\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr)",
+                        "= (a \\Rightarrow b) \\Rightarrow c\\).",
+                        "\\(\\alpha\\bigl((a \\Rightarrow b) \\Rightarrow c\\bigr)",
+                        "= a \\Rightarrow (b \\Rightarrow c)\\)."),
+                doc.description().lines().map(String::strip)
+                        .filter(line -> line.startsWith("\\(\\alpha") || line.startsWith("=")).toList());
+        assertEquals(List.of("(a=>b=>c).reassoc()", "((a=>b)=>c).{-1}reassoc()", "(a=>b=>c=>d).reassoc(rng)"),
+                doc.examples());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(1=>('a'=>true))",
+            "rel[int,str,bool]::(1=>('a'=>true))",
+    }, delimiter = '%')
+    void testReassociateReturnsAnUnaddressedBaseRel(final String code) {
+        final Rel lhs = Machine.parse(code).asRel().selfVID(f("/reassoc_vid_test")).asRel();
+        final Obj rotated = Machine.parse("reassoc()").apply(lhs);
+        assertEquals(REL_TID, rotated.tid());
+        assertNull(rotated.vid());
+        assertEquals(f("/reassoc_vid_test"), lhs.vid());
+    }
+
+    @Test
+    void testReassociatePreservesWeightedParts() {
+        final Obj a = uri("a").p(cInt.of(2));
+        final Obj b = uri("b").p(cInt.of(3));
+        final Obj c = rel(uri("c"), uri("d")).p(cInt.of(4));
+        final Rel lhs = rel(a, rel(b, c));
+        final Obj rotated = Machine.parse("reassoc()").apply(lhs);
+        checkEquality(LOG, rel(rel(a, b), c), rotated, true);
+        checkEquality(LOG, lhs, Machine.parse("{-1}reassoc()").apply(rotated), true);
+    }
+
+    @Test
+    void testReassociateRejectsAddressedOrSpannedPivot() {
+        final Obj reassoc = Machine.parse("reassoc()");
+        final Rel addressed = rel(uri("b"), uri("c")).selfVID(f("/reassoc_pivot_test")).asRel();
+        final Rel spanned = rel(uri("b"), uri("c")).selfTID(REL_TID.s(cInt.of(2))).asRel();
+        checkEquality(LOG, noobj(), reassoc.apply(rel(uri("a"), addressed)), true);
+        checkEquality(LOG, noobj(), reassoc.apply(rel(uri("a"), spanned)), true);
     }
 
     /**
