@@ -54,10 +54,12 @@ class MtrxInstSetTest extends AbstractMetatronTest {
 
     private static final String M = "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>2,<1>=>3],<1>=>[<0>=>4,<1>=>5]]";
     private static final String F = "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1,<1>=>2],<1>=>[<0>=>3,<1>=>4]]";
+    private static final String PACKAGE_DIRECTORY = "lib/phaseshift/mtrx";
+    private static final String MODULE_SOURCE = PACKAGE_DIRECTORY + "/mtrx.instset.mtron";
     private static final String LIBRARY_FILES =
-            "fsspace::[pattern=>mtrxfile:#,q=>[mimeq::[=>]],route=>[mtrxfile:=><lib/phaseshift>]]@~::mem/space/mtrxfile";
+            "fsspace::[pattern=>mtrxfile:#,q=>[mimeq::[=>]],route=>[mtrxfile:=><" + PACKAGE_DIRECTORY + ">]]@~::mem/space/mtrxfile";
     private static final String LOAD_LIBRARY = "<mtrxfile:mtrx.instset.mtron>?{0}()";
-    private static final Path MATRIX_PRODUCT_TEST = Path.of("lib/phaseshift/test/mtrx.test.mtron");
+    private static final Path MATRIX_PRODUCT_TEST = Path.of(PACKAGE_DIRECTORY, "test", "mtrx.test.mtron");
 
     @TempDir
     Path directory;
@@ -117,32 +119,32 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     @Test
     void documentsTheModuleFromMarkdown() throws IOException {
         this.mountFixtureFiles();
-        Files.copy(Path.of("lib/phaseshift/mtrx.instset.mtron"), this.directory.resolve("mtrx.instset.mtron"));
-        final String code = "mdoc::[module=><fixture:mtrx.instset.mtron>].run()";
+        this.copyMatrixModule();
+        final String code = "mdoc::[module=><fixture:mtrx/mtrx.instset.mtron>,output=><fixture:mtrx/doc/>].run()";
         final String expected = "[markdown=><fixture:mtrx/doc/mtrx.doc.md>,html=><fixture:mtrx/doc/mtrx.doc.html>]";
         checkCodeParseApply(LOG, code, expected);
         final Path docs = this.directory.resolve("mtrx/doc");
         this.checkDocumentation(docs);
         final String html = Files.readString(docs.resolve("mtrx.doc.html"));
         checkCodeParseApply(
-                LOG, "mdoc::[module=><fixture:mtrx.instset.mtron>,output=><fixture:mtrx/doc?append>].run()", expected);
+                LOG, "mdoc::[module=><fixture:mtrx/mtrx.instset.mtron>,output=><fixture:mtrx/doc?append>].run()", expected);
         assertEquals(html, Files.readString(docs.resolve("mtrx.doc.html")));
         assertEquals(this.frame, Machine.current());
     }
 
     @Test
     void documentsAModuleOnAPeer() throws IOException {
-        Files.copy(Path.of("lib/phaseshift/mtrx.instset.mtron"), this.directory.resolve("mtrx.instset.mtron"));
+        this.copyMatrixModule();
         try (final PeerCluster peers =
                 PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
             peers.script(
                     1,
                     "fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
                             + ">]]@~::mem/space/fixture");
-            final String code = "mdoc::[module=><//0/fixture:mtrx.instset.mtron>";
+            final String code = "mdoc::[module=><//0/fixture:mtrx/mtrx.instset.mtron>";
             checkCodeParseApply(
                     LOG,
-                    code + "].run()",
+                    code + ",output=><//0/fixture:mtrx/doc/>].run()",
                     "[markdown=><//0//fixture:mtrx/doc/mtrx.doc.md>,html=><//0//fixture:mtrx/doc/mtrx.doc.html>]");
             this.checkDocumentation(this.directory.resolve("mtrx/doc"));
             final Obj report = Machine.evaluate(code + ",output=><//0/fixture:reference/>].run()");
@@ -177,7 +179,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     @Test
     void preservesThePreviousMarkdownWhenTheHtmlDestinationCannotBeWritten() throws IOException {
         this.mountFixtureFiles();
-        Files.copy(Path.of("lib/phaseshift/mtrx.instset.mtron"), this.directory.resolve("mtrx.instset.mtron"));
+        this.copyMatrixModule();
         final Path docs = Files.createDirectories(this.directory.resolve("mtrx/doc"));
         final Path markdown = docs.resolve("mtrx.doc.md");
         final Path html = docs.resolve("mtrx.doc.html");
@@ -190,13 +192,21 @@ class MtrxInstSetTest extends AbstractMetatronTest {
         Files.setPosixFilePermissions(html, PosixFilePermissions.fromString("r--r--r--"));
         try {
             assumeFalse(Files.isWritable(html), "the process must honor the file's read-only permissions");
-            checkCodeParseApply(LOG, "mdoc::[module=><fixture:mtrx.instset.mtron>].run()", "<ERROR>");
+            checkCodeParseApply(
+                    LOG,
+                    "mdoc::[module=><fixture:mtrx/mtrx.instset.mtron>,output=><fixture:mtrx/doc/>].run()",
+                    "<ERROR>");
             assertEquals("Previous Markdown", Files.readString(markdown));
             assertEquals("Previous HTML", Files.readString(html));
             assertNotEquals(oldTime, Files.getLastModifiedTime(markdown), "Markdown was written and restored");
         } finally {
             Files.setPosixFilePermissions(html, writable);
         }
+    }
+
+    private void copyMatrixModule() throws IOException {
+        final Path packageDirectory = Files.createDirectories(this.directory.resolve("mtrx"));
+        Files.copy(Path.of(MODULE_SOURCE), packageDirectory.resolve("mtrx.instset.mtron"));
     }
 
     private void checkDocumentation(final Path docs) throws IOException {
@@ -206,7 +216,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                 "# mtrx",
                 "/phaseshift/mtrx",
                 "drstynx",
-                "Sparse integer matrices",
+                "sparse integer matrices",
                 "## Types",
                 "vec",
                 "## Instructions",
@@ -238,7 +248,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                     1,
                     "fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><"
                             + Path.of("").toAbsolutePath() + ">]]@~::mem/space/fs");
-            final String module = "//0/fs:lib/phaseshift/mtrx.instset.mtron";
+            final String module = "//0/fs:" + MODULE_SOURCE;
             assertTrue(
                     this.frame.instset().members().stream()
                             .noneMatch(isa -> f("/phaseshift/mtrx").equals(isa.vid())),
