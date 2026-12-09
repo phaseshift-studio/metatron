@@ -22,11 +22,13 @@ import { readFileSync } from 'node:fs';
 import {cInt, f} from '../sdk/furi.js';
 
 /* the rows Java's fURITest reads (@CsvFileSource): one file, two ports, so a grammar change reaches both.
-   a cell that is empty or "null" is null, as JUnit reads it; a line opening with # is a comment */
+   a cell that is empty or "null" is null and a cell that is "" the empty string, as JUnit reads a file (its quote is
+   ", where @CsvSource's is '); a line opening with # is a comment */
 function sharedRows(name) {
     const text = readFileSync(new URL('../../../../src/test/resources/furi/' + name, import.meta.url), 'utf8');
     return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
-        .map((line) => line.split('%').map((cell) => cell.trim()).map((cell) => (cell === '' || cell === 'null' ? null : cell)));
+        .map((line) => line.split('%').map((cell) => cell.trim())
+            .map((cell) => (cell === '' || cell === 'null' ? null : cell === '""' ? '' : cell)));
 }
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
@@ -154,6 +156,29 @@ test('furi — a machine part on the right joins the location (the rows fURITest
         else if (joined.hashCode() !== want.hashCode()) wrong.push(uri + ' * ' + other + ': equal, but hashed apart');
     }
     assert.deepEqual(wrong, []);
+});
+
+test('furi — an empty authority is an authority (the rows fURITest reads)', () => {
+    const wrong = [];
+    for (const [furi, host, path, printed] of sharedRows('empty-authority.csv')) {
+        const uri = f(furi);
+        const got = [uri.host(), uri.hasHost(), uri.pathString(), uri.toString(), uri.equals(f(printed))];
+        const want = [host, host != null && host !== '', path, printed, true];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(furi + ': ' + JSON.stringify(got) + ' wanted ' + JSON.stringify(want));
+    }
+    assert.deepEqual(wrong, []);
+});
+
+test('furi — an empty authority under the operations (fURITest.anEmptyAuthorityUnderTheOperations)', () => {
+    assert.equal(f('file://').extend('a').toString(), 'file:///a', 'a lost root would print file://a, a named host');
+    assert.equal(f('file:///a').prepend('x').toString(), 'file:///x/a');
+    assert.ok(f('file:///a/b/c').localize().equals(f('/a/b/c')), 'it localizes to its path');
+    assert.ok(f('file:///a').scheme(null).equals(f('/a')), 'it has no spelling without its scheme');
+    assert.ok(f('fs:///etc/hosts').test(f('fs:#')), 'an empty authority matches a pattern with no host');
+    assert.ok(f('file:///a').test(f('file:#')), 'an empty authority matches a pattern with no host');
+    assert.ok(!f('file://box/a').test(f('file:#')), 'a named host does not');
+    assert.equal(f('file:///a/b/c').host('box').toString(), 'file://box/a/b/c');
+    assert.equal(f('').scheme('ws').port(8555).port(), -1, 'a port needs a host');
 });
 
 test('furi — the crossroads folds a location when it is read (the rows fURITest reads)', () => {

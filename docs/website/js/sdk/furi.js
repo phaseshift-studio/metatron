@@ -858,8 +858,10 @@ class fURI {
     constructor(span, scheme, host, port, machine, path, point, poly, query, templates) {
         this._span = span == null ? cInt.ONE_ : span;   // the span {b}… (type slots)
         this._scheme = scheme;                          // string | null
-        this._host = host;                              // string | null
-        this._port = port == null ? -1 : port;          // int, -1 = absent
+        /* an empty host is kept under a scheme: it is the empty authority of file:///a/b/c, which prints its // and
+           names no machine. With no scheme it has no spelling (///a reads as a path), so it is no host */
+        this._host = host === '' && scheme == null ? null : host;   // string | null
+        this._port = this._host == null || port == null ? -1 : port; // int, -1 = absent
         this._path = path == null ? [] : path;          // string[] — the data
         this._machine = machineRule(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
         this._point = point == null ? cInt.ONE_ : point; // the point …{d}
@@ -964,8 +966,9 @@ class fURI {
         return this._scheme != null;
     }
 
+    /* only a named host is a host: an empty authority (file:///a) names no machine */
     hasHost() {
-        return this._host != null;
+        return this._host != null && this._host !== '';
     }
 
     hasPort() {
@@ -1653,7 +1656,8 @@ class fURI {
         if (rhs.scheme() === '#') return true;
         if (this._scheme !== rhs.scheme() && rhs.scheme() !== '+') return false;
         if (rhs.host() === '#') return true;
-        if (this._host !== rhs.host() && rhs.host() !== '+') return false;
+        /* an empty authority names no host, so it matches a pattern with none (fs:///etc/hosts reaches fs:#), and back */
+        if ((this.hasHost() ? this._host : null) !== (rhs.hasHost() ? rhs.host() : null) && rhs.host() !== '+') return false;
         if (rhs.port() !== -1 || rhs.host() !== '+') {
             if (this._port !== -1 && (rhs.port() === -1 || (rhs.port() !== 0 && this._port !== rhs.port())))
                 return false;
@@ -1713,6 +1717,17 @@ class fURI {
             && this.branches().some((term) => term.path().length !== 0 && term.path()[0] === ''))
             throw new Error('a sum of rooted terms times a machine part is multiplied term by term, a product only the'
                 + ' Java port carries: ' + this + ' times ' + other);
+        /* AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's // still without a name is an authority waiting
+           for one, so the product names it with the other's first segment and reads the rest as the path (http://
+           times a.com/b is http://a.com/b); a path with its own root and a bare query stay under the empty authority
+           (http:// times /a/b is http:///a/b) */
+        if (this._host === '' && other.path().length && other.path()[0] !== '') {
+            const name = other.path();
+            const newQ = canonicalQ(this._query);
+            for (const [k, v] of other.qMap()) newQ.set(k, v);
+            return _of(this._span, this._scheme, name[0], -1, this._machine, name.length > 1 ? ['', ...name.slice(1)] : [],
+                this._point.mult(other.d()), this._poly, newQ, other.templates());
+        }
         const newPath = [...this._path];
         let machine = this._machine;
         if (other.machine().length !== 0) {
@@ -1876,33 +1891,27 @@ function _parse(raw) {
         rest = rest.slice(colon + 1);
     }
 
-    // 5. authority `//host[:port]` (IPv6 IP-literal bracketed)
+    // 5. authority `//host[:port]`: an IPv6 IP literal, its colons its own, or a name, and at most a numeric port,
+    //    the authority ending at its path or at a machine part, :: with no slash (//localhost:1112::c::). AN EMPTY
+    //    AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24), file:///a/b/c being the scheme file, an empty host and the
+    //    path /a/b/c (RFC 3986), but only between a scheme's :// and a / or the end; a // that opens no authority is
+    //    the path's, so a schemeless ///a/b/c and ws://:8555 keep their readings (the Java FURI_PATTERN's host)
     let authText = null;
+    let portText = null;
     if (rest.startsWith('//')) {
-        rest = rest.slice(2);
-        /* the authority ends at its path or at a machine part, :: with no slash (//localhost:1112::c::); an IPv6
-           host is bracketed, so its own :: stays in the host */
-        const bracket = rest.startsWith('[') ? rest.indexOf(']') : -1;
-        let end = rest.indexOf('/', bracket + 1);
-        const machineAt = rest.indexOf('::', bracket + 1);
-        if (machineAt !== -1 && (end === -1 || machineAt < end)) end = machineAt;
-        const auth = end === -1 ? rest : rest.slice(0, end);
-        authText = auth;
-        rest = end === -1 ? '' : rest.slice(end);
-        if (auth.startsWith('[')) {
-            const close = auth.indexOf(']');
-            host = auth.slice(0, close + 1);
-            const after = auth.slice(close + 1);
-            if (after.startsWith(':')) port = parseInt(after.slice(1), 10);
-        } else {
-            const c = auth.indexOf(':');
-            if (c === -1) host = auth;
-            else {
-                host = auth.slice(0, c);
-                port = parseInt(auth.slice(c + 1), 10);
+        const after = rest.slice(2);
+        const literal = /^\[(?=[^\]]*:)[0-9A-Fa-f:.]+(?:%[0-9A-Za-z._~%-]+)?\]/.exec(after);
+        const name = literal ? null : /^[^?[&<>:/]+/.exec(after);
+        if (literal || name || (scheme != null && (after.startsWith('/') || (after === '' && queryStr == null)))) {
+            host = literal ? literal[0] : name ? name[0] : '';
+            const numbered = (hasTemplates ? /^:(\d+|\$\{[^}]+\})/ : /^:(\d+)/).exec(after.slice(host.length));
+            if (numbered) {
+                portText = numbered[1];
+                port = portText.startsWith('${') ? -1 : parseInt(portText, 10);
             }
+            authText = host + (numbered ? numbered[0] : '');
+            rest = after.slice(authText.length);
         }
-        if (host === '') host = null;
     }
 
     // 6. path [poly] {coefficient}: the first [ outside braces opens the poly, which closes the uri but for its point.
@@ -1979,7 +1988,7 @@ function _parse(raw) {
     if (pathStr !== '' && pathStr.endsWith('/')) path.push('');
     if (path.length && path.every((x) => x === '')) path = [];
 
-    const templates = hasTemplates ? extractTemplates(scheme, host, pathStr, pathStr, queryStr) : null;
+    const templates = hasTemplates ? extractTemplates(scheme, host, portText, pathStr, queryStr) : null;
     return _of(span, scheme, host, port, machine, path, d, poly, q, templates);
 }
 

@@ -183,44 +183,22 @@ public class fURITest extends AbstractMetatronTest {
      * AN EMPTY AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24): {@code file:///a/b/c} is the scheme file, an empty
      * authority and the path /a/b/c (RFC 3986), not the path ///a/b/c. The authority prints its {@code //}, reads back
      * as itself, and names no host, so the uri is prefixed and addressed to no machine. A root-only path drops its
-     * {@code /} under an authority, empty or named alike. Each row: the uri % its host % its path % how it prints.
+     * {@code /} under an authority, empty or named alike. ONLY A / OR THE END AFTER A SCHEME'S {@code ://} OPENS AN EMPTY
+     * AUTHORITY: every other spelling keeps the reading it had, so a socket origin with no host ({@code ws://:8555}) is
+     * no origin, and a schemeless {@code ///} is a path. Each row: the uri % its host, null where no authority opens %
+     * its path % how it prints. The rows are shared with the JS port (docs/website/js/sdk/furi.js), whose test reads
+     * the same file.
      */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', nullValues = "null", value = {
-            "file:///a/b/c                % ''    % /a/b/c               % file:///a/b/c",
-            "file:///a/b/c/               % ''    % /a/b/c/              % file:///a/b/c/",
-            "unix:///var/run/docker.sock  % ''    % /var/run/docker.sock % unix:///var/run/docker.sock",
-            "file:///a?x=1                % ''    % /a                   % file:///a?x=1",
-            "file:///${p}                 % ''    % /${p}                % file:///${p}",
-            "file://                      % ''    % ''                   % file://",
-            "file:///                     % ''    % ''                   % file://",
-            "http://m.com/                % m.com % ''                   % http://m.com",
-    })
+    @CsvFileSource(resources = "/furi/empty-authority.csv", delimiter = '%', nullValues = "null")
     public void testAnEmptyAuthorityIsAnAuthority(final String furi, final String host, final String path, final String printed) {
         final fURI uri = f(furi);
         assertEquals(host, uri.host());
-        assertEquals(!host.isEmpty(), uri.hasHost(), "only a named host is a host");
-        assertEquals(host.isEmpty(), uri.isPrefixed(), "a scheme and no named host");
+        assertEquals(null != host && !host.isEmpty(), uri.hasHost(), "only a named host is a host");
+        assertEquals(null != uri.scheme() && (null == host || host.isEmpty()), uri.isPrefixed(), "a scheme and no named host");
         assertEquals(path, uri.pathString());
         assertEquals(printed, uri.toString());
         assertEquals(uri, f(printed), "it reads back as itself");
-    }
-
-    /**
-     * ONLY A / OR THE END AFTER A SCHEME'S {@code ://} OPENS AN EMPTY AUTHORITY: every other spelling keeps the reading
-     * it had, so a socket origin with no host ({@code ws://:8555}) is no origin, and a schemeless {@code ///} is a path.
-     */
-    @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "file://?x=1",
-            "file://:80/a",
-            "ws://:8555",
-            "file://[a,b]",
-            "///a/b/c",
-            "////",
-    })
-    public void testOnlyASlashOpensAnEmptyAuthority(final String furi) {
-        assertNull(f(furi).host());
     }
 
     /**
@@ -1637,11 +1615,8 @@ public class fURITest extends AbstractMetatronTest {
             , "z                    | {http://g/x,y}           | {//g/z/x,z/y}"
             , "//0                  | ws://h:1/b               | //0//h:1/b"
             , "a                    | ?x=1                     | a?x=1"
-            // an open authority is a slot the other's first segment names, the rest the path (Marko, 2026-11-29)
-            , "http://              | a.com                    | http://a.com"
-            , "http://              | a.com/b                  | http://a.com/b"
-            , "http://              | a.com?x=1                | http://a.com?x=1"
-            , "http://              | /a/b                     | http:///a/b"
+            // an open authority is a slot the other's first segment names, the rest the path (Marko, 2026-11-29):
+            // testAMachinePartJoinsTheLocation reads those rows, shared with the JS port
             // a hop on the right follows the location this uri stands at, its machine part with it, and the empty
             // uri is the unit (a machine part alone joins the location: testAMachinePartJoinsTheLocation reads
             // those rows, shared with the JS port)

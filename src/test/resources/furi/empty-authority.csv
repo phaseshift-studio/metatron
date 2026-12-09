@@ -1,0 +1,28 @@
+# AN EMPTY AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24), read by both fURI ports: file:///a/b/c is the scheme file, an
+# empty authority and the path /a/b/c (RFC 3986). It prints its //, reads back as itself and names no host.
+#   Java: fURITest.testAnEmptyAuthorityIsAnAuthority (@CsvFileSource, nullValues = "null")
+#   JS:   docs/website/js/test/furi_test.js
+# columns: the uri % its host ("" the empty authority, null where none opens) % its path % how it prints
+file:///a/b/c                % ""    % /a/b/c               % file:///a/b/c
+file:///a/b/c/               % ""    % /a/b/c/              % file:///a/b/c/
+unix:///var/run/docker.sock  % ""    % /var/run/docker.sock % unix:///var/run/docker.sock
+file:///a?x=1                % ""    % /a                   % file:///a?x=1
+file:///${p}                 % ""    % /${p}                % file:///${p}
+fs:///etc/hosts              % ""    % /etc/hosts           % fs:///etc/hosts
+file:////1/x                 % ""    % //1/x                % file:////1/x
+# an authority with no path prints its // alone, and a root-only path drops its / under an authority, empty or named
+http://                      % ""    % ""                   % http://
+file://                      % ""    % ""                   % file://
+file:///                     % ""    % ""                   % file://
+http://m.com/                % m.com % ""                   % http://m.com
+# a host takes at most a numeric port, a template's too, and a colon before anything else is the path's
+ws://h:x                     % h     % :x                   % ws://h:x
+//${h}:${p}/x                % ${h}  % /x                   % //${h}:${p}/x
+# only a / or the end after a scheme's :// opens an empty authority: every other spelling keeps the reading it had, so a
+# socket origin with no host is no origin, and a schemeless /// is a path
+file://?x=1                  % null  % ""                   % file:?x=1
+file://:80/a                 % null  % //:80/a              % file://:80/a
+ws://:8555                   % null  % //:8555              % ws://:8555
+file://[a,b]                 % null  % ""                   % file:[a,b]
+///a/b/c                     % null  % ///a/b/c             % ///a/b/c
+////                         % null  % ""                   % ""

@@ -46,6 +46,14 @@ x                   % ::b:://./x     % ::b:::x/x
 //0//1/..           % ::b::          % //0//1::b::/..
 x                   % ::b::/y/..//1  % ::b:::x/y/..//1
 x                   % <file:////1/x> % x//1/x
+# an open authority is a slot the other's first segment names, the rest the path (Marko, 2026-11-29), while a path with
+# its own root stays under the empty authority
+http://             % a.com          % http://a.com
+http://             % a.com/b        % http://a.com/b
+http://             % a.com?x=1      % http://a.com?x=1
+http://             % /a/b           % http:///a/b
+file:///x           % /a             % file:///x/a
+file://             % x/y            % file://x/y
 # a right with no machine part leaves the location's as it is, and the data is rooted under any location
 ::a::b::            % x              % ::a::b::/x
 //32::net           % peer           % //32::net/peer
