@@ -724,7 +724,16 @@ class Reader {
     key() {
         this.skip();
         const c = this.peek();
-        if (c === "'" || c === '"') return this.string().js;
+        /* a quoted key is a str, its text as written: one the uri grammar cannot read (items[0].name, a poly with
+           more after it) keeps that text as its one segment, rather than failing the whole read */
+        if (c === "'" || c === '"') {
+            const text = this.string().js;
+            try {
+                return f(text);
+            } catch (unreadable) {
+                return f().path([text]);
+            }
+        }
         const start = this.i;
         while (this.i < this.text.length && !(this.text[this.i] === '=' && this.text[this.i + 1] === '>')) this.i += 1;
         const k = this.text.slice(start, this.i).trim();

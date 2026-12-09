@@ -410,3 +410,10 @@ test('reader — a value that starts at a machine anchor is a location, never a 
     assert.deepEqual(card.at('vid').js.machine(), ['']);
     assert.equal(parse('nat::29@::a::b::/age').tid.toString(), 'nat', 'a name before :: still types the value');
 });
+
+test('reader — a quoted key the uri grammar cannot read keeps its text, and the rec still reads', () => {
+    /* a quoted key is a str, and its text goes through f(), where a poly closes the uri but for its point: these keys
+       keep their text whole rather than failing the rec's read (an instset panel's rec holds such keys) */
+    const rec = parse("['user[address][city]'=>'Tokyo','items[0].name'=>1,'report [final].pdf'=>3,name=>4]");
+    assert.deepEqual(plain(rec), {'user[address][city]': 'Tokyo', 'items[0].name': 1, 'report [final].pdf': 3, name: 4});
+});
