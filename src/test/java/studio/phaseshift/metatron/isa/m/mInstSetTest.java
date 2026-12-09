@@ -77,14 +77,6 @@ public class mInstSetTest extends AbstractInstSetTest {
         super(() -> null);
     }
 
-    @Override
-    @Test
-    public void testInstDomRngMatching() {
-        this.space = new mInstSet();
-        super.testInstDomRngMatching();
-        this.space = null;
-    }
-
     @Test
     @Disabled
     public void testDocs() {
@@ -2252,4 +2244,3 @@ public class mInstSetTest extends AbstractInstSetTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 }
-    

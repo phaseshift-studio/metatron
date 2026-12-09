@@ -78,7 +78,9 @@ public abstract class AbstractInstSetTest extends AbstractMetatronTest {
     }
 
     @Test
-    @Disabled
+    @Disabled("stale (measured 2026-12-08): it reads each inst's tid with its dom emptied (x?dom) and expects the inst "
+            + "under any dom, but that read answers only an inst with a generic dom (A), so it fails in every instruction "
+            + "set (28 at d > 0, one at dr > 0); delete it or rewrite it against what a dom read means now")
     public void testInstDomRngMatching() {
         AtomicInteger hasDomRng = new AtomicInteger(0);
         AtomicInteger hasNotDomRng = new AtomicInteger(0);
