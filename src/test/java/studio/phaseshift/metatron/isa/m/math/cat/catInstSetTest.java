@@ -992,7 +992,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 ADD_COMMUTATIVE_MONOID_FORM,
                 MUL_MONOID_FORM,
                 LATTICE_FORM,
-                GRAPH_FORM);
+                TENSOR_FORM);
         // the lattices bind the /m meet and join: bool's its and/or, rec's the lattice of walks
         for (final Type carrier : List.of(BOOL_TYPE, REC_TYPE))
             for (final fURI bound : List.of(MEET_INST_TID, JOIN_INST_TID))
@@ -1638,10 +1638,12 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * THE GRAPH THEORIES REFINE THE RIG (Marko, 2026-12-03), the first theories that refine another: a multigraph is a
-     * rig with a converse, and a binary graph a multigraph with a meet. An instance of a refinement is an instance of
-     * what it refines, and the refinement refuses (at construction) an instance its parent admits. rec declares the multigraph of walks
-     * under graph, its converse the transpose.
+     * THE GRAPH THEORIES REFINE THE RIG (Marko, 2026-12-03), the first theories that refine another: a property graph
+     * is a rig with a converse and a projection (2026-12-09), a multigraph a constrained property graph, and a binary
+     * graph a multigraph with a meet. An instance of a refinement is an instance of what it refines, and the refinement
+     * refuses (at construction) an instance its parent admits. A multigraph's constraint, edges with no label and no
+     * property, is a law no battery states yet, so its roles are the property graph's. rec models no graph since
+     * 2026-12-09: its walks are the tensor's ({@link #testTheTensorTheoryRefinesTheRig}).
      */
     @Test
     void testTheGraphTheoriesRefineTheRig() {
@@ -1656,14 +1658,33 @@ public class catInstSetTest extends AbstractInstSetTest {
                 jnt(1));
         final Rec rig = rec(mutableMap(roles), RIG_THEORY_TID, null);
         roles.put(uri(CONVERSE), instB(CONV_INST_TID, lst()));
+        final Map<Obj, Obj> involutive = mutableMap(roles);
+        roles.put(uri(PROJ), instB(RSHIFT_INST_TID, lst()));
+        final Rec property = rec(mutableMap(roles), PROPERTY_GRAPH_THEORY_TID, null);
         final Rec multi = rec(mutableMap(roles), MULTI_GRAPH_THEORY_TID, null);
         roles.put(uri(MEET), instB(MEET_INST_TID, lst()));
         final Rec binary = rec(mutableMap(roles), BINARY_GRAPH_THEORY_TID, null);
+        checkEquality(LOG, property, T(PROPERTY_GRAPH_THEORY_TID).apply(property), true);
+        checkEquality(LOG, property, T(RIG_THEORY_TID).apply(property), true);
         checkEquality(LOG, multi, T(MULTI_GRAPH_THEORY_TID).apply(multi), true);
+        checkEquality(LOG, multi, T(PROPERTY_GRAPH_THEORY_TID).apply(multi), true);
         checkEquality(LOG, binary, T(BINARY_GRAPH_THEORY_TID).apply(binary), true);
         checkEquality(LOG, binary, T(MULTI_GRAPH_THEORY_TID).apply(binary), true);
+        checkEquality(LOG, binary, T(PROPERTY_GRAPH_THEORY_TID).apply(binary), true);
         checkEquality(LOG, binary, T(RIG_THEORY_TID).apply(binary), true);
         checkEquality(LOG, rig, T(RIG_THEORY_TID).apply(rig), true);
+        assertThrows(
+                MTronException.class,
+                () -> rec(mutableMap(rig.jvm()), PROPERTY_GRAPH_THEORY_TID, null),
+                "a property graph has a converse, a rig need not");
+        assertThrows(
+                MTronException.class,
+                () -> rec(mutableMap(involutive), PROPERTY_GRAPH_THEORY_TID, null),
+                "a property graph projects, an involutive rig need not");
+        assertThrows(
+                MTronException.class,
+                () -> rec(mutableMap(involutive), MULTI_GRAPH_THEORY_TID, null),
+                "a multigraph projects, as the property graph it constrains does");
         assertThrows(
                 MTronException.class,
                 () -> rec(mutableMap(rig.jvm()), MULTI_GRAPH_THEORY_TID, null),
@@ -1672,14 +1693,45 @@ public class catInstSetTest extends AbstractInstSetTest {
                 MTronException.class,
                 () -> rec(mutableMap(multi.jvm()), BINARY_GRAPH_THEORY_TID, null),
                 "a binary graph has a meet, a multigraph need not");
+        assertFalse(
+                TheoryHelper.instances(REC_TYPE).models(GRAPH_FORM),
+                "rec's walks keep their middles: it declares them under tensor, not graph");
+    }
+
+    /**
+     * THE TENSOR THEORY HOLDS WHAT THE MULTIGRAPH FIRST DID (Marko, 2026-12-09): the roles and the laws of an involutive
+     * rig, a rig with a converse, whose product keeps the walks it composes. It refines the rig beside the multigraph,
+     * so a rig with no converse is refused at construction. rec declares its walks under tensor, its converse the
+     * transpose, and the laws the converse states are judged there (AlgebraToolTest).
+     */
+    @Test
+    void testTheTensorTheoryRefinesTheRig() {
+        final Map<Obj, Obj> roles = mutableMap(
+                uri(ADD),
+                instB(PLUS_INST_TID, lst()),
+                uri(MUL),
+                instB(MULT_INST_TID, lst()),
+                uri(ZERO),
+                jnt(0),
+                uri(ONE),
+                jnt(1));
+        final Rec rig = rec(mutableMap(roles), RIG_THEORY_TID, null);
+        roles.put(uri(CONVERSE), instB(CONV_INST_TID, lst()));
+        final Rec tensor = rec(mutableMap(roles), TENSOR_THEORY_TID, null);
+        checkEquality(LOG, tensor, T(TENSOR_THEORY_TID).apply(tensor), true);
+        checkEquality(LOG, tensor, T(RIG_THEORY_TID).apply(tensor), true);
+        assertThrows(
+                MTronException.class,
+                () -> rec(mutableMap(rig.jvm()), TENSOR_THEORY_TID, null),
+                "a tensor has a converse, a rig need not");
         assertEquals(
-                MULTI_GRAPH_THEORY_TID,
-                TheoryHelper.instances(REC_TYPE).theory(GRAPH_FORM).tid(),
-                "rec declares the multigraph of walks under graph");
+                TENSOR_THEORY_TID,
+                TheoryHelper.instances(REC_TYPE).theory(TENSOR_FORM).tid(),
+                "rec declares its walks under tensor");
         assertEquals(
                 CONV_INST_TID,
-                TheoryHelper.inst(REC_TYPE, GRAPH_FORM, CONVERSE).tid().basePath(),
-                "rec's graph binds its converse");
+                TheoryHelper.inst(REC_TYPE, TENSOR_FORM, CONVERSE).tid().basePath(),
+                "rec's tensor binds its converse");
     }
 
     /**

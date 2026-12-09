@@ -381,7 +381,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * product the graph theory declares beside its converse, never on a lattice's meet, and a role is the instruction
      * declared, a pointer or the instruction itself ({@code id_().tryToInst()}).
      * <ul>
-     *   <li>rec's graph of walks holds anti_distributive, its products' walks reversed;</li>
+     *   <li>rec's tensor of walks holds anti_distributive, its products' walks reversed: the converse is read under
+     *       tensor, where rec keeps its walks, as under graph (2026-12-09);</li>
      *   <li>bool is a binary graph on one vertex: {@code and} is its product and its meet, {@code id} its converse,
      *       and it holds both;</li>
      *   <li>a graph whose converse is {@code id} keeps a product's order and fails anti_distributive, and with no meet
@@ -480,7 +481,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     /**
      * A refinement of {@code carrier} declaring a graph under the graph form: {@code plus} its union, {@code product} its
-     * composition, and the given converse, meet (when given), zero and one.
+     * composition, and the given converse, meet (when given), zero and one. Its projection is {@code id}: every graph
+     * theory projects (property_graph_theory, 2026-12-09), and no law of a converse reads it.
      */
     private static Type graph(
             final fURI vid,
@@ -496,7 +498,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 uri(MUL), auto_from_(product.dom(carrier).rng(carrier)).tryToInst(),
                 uri(ZERO), zero,
                 uri(ONE), one,
-                uri(CONVERSE), converse);
+                uri(CONVERSE), converse,
+                uri(PROJ), id_().tryToInst());
         if (null != meet) roles.put(uri(MEET), meet);
         final Type type = TypeBuilder.build()
                 .tid(carrier)

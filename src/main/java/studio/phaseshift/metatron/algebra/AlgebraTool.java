@@ -867,7 +867,8 @@ public final class AlgebraTool {
 
     /**
      * The laws of a converse (Marko, 2026-12-04) are about the MULTIPLICATIVE operation the graph theory declares beside
-     * its converse, read from the type's graph instance (a lattice's meet is no product). A role is the instruction the
+     * its converse, read from the type's graph instance, or its tensor instance when the type keeps its walks (rec,
+     * 2026-12-09), the first that holds one (a lattice's meet is no product). A role is the instruction the
      * instance holds ({@link TheoryHelper#inst}), a pointer ({@code auto_from_(…)}) or the instruction itself
      * ({@code id_()}, the converse of a one-vertex graph). anti-distributive is {@code (a·b)ᵀ = bᵀ·aᵀ}. modular, the Dedekind law
      * {@code (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c}, is asked at {@code c = a·b}, the SEMIJOIN: the composite is the left
@@ -876,8 +877,12 @@ public final class AlgebraTool {
      * declares no converse, or no meet beside it, leaves the claim unchecked: the over-claim.
      */
     private static List<Result> converse(final Type type, final Op op, final Law law) {
+        final fURI form = Stream.of(mInstSet.GRAPH_FORM, mInstSet.TENSOR_FORM)
+                .filter(candidate -> !TheoryHelper.inst(type, candidate, CONVERSE).isNoObj())
+                .findFirst()
+                .orElse(mInstSet.GRAPH_FORM);
         final Function<String, String> named = role -> {
-            final Inst held = TheoryHelper.inst(type, mInstSet.GRAPH_FORM, role);
+            final Inst held = TheoryHelper.inst(type, form, role);
             return held.isNoObj() || null == held.tid() || null == held.tid().basePath() ? null : held.tid().basePath().name();
         };
         final String flip = named.apply(CONVERSE);

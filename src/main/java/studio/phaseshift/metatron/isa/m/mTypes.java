@@ -387,16 +387,17 @@ public final class mTypes {
                                 uri(JOIN), auto_from_(JOIN_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(BOTTOM), rec()),
                         LATTICE_THEORY_TID, null),
-                // the GRAPH OF WALKS (2026-12-03): a rec is a multigraph's adjacency, its masses the parallel edges, so
-                // plus is the union, mult the composition of walks (counted), [_=>_] the diagonal and converse the
-                // transpose. Its walks are counted, not clamped, so it is no binary graph
-                uri(GRAPH_FORM), rec(mutableMap(
+                // the TENSOR OF WALKS (2026-12-09; the graph of walks since 2026-12-03): a rec keeps the walks its
+                // product composes, the join vertex staying in the walk ([a=>b]*[b=>c] = [a=>b=>c]), its masses the
+                // parallel walks, so plus is the union, [_=>_] the diagonal and converse the transpose. A relation's
+                // product keeps only a walk's ends: that head and tail is the multigraph's
+                uri(TENSOR_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(MUL), auto_from_(MULT_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                                 uri(Tokens.ZERO), rec(),
                                 uri(Tokens.ONE), rec(id_().tryToInst(), id_().tryToInst()),
                                 uri(CONVERSE), auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst()),
-                        MULTI_GRAPH_THEORY_TID, null))));
+                        TENSOR_THEORY_TID, null))));
         // code: the function/stream ring — add=branch (parallel split/merge), mul=compose (serial),
         // zero=end (the 0-function, ≡ id{0}::T), one=id (the parametric identity), inv=additive inverse (coeff −1)
         declare(CODE_TYPE, rec(mutableMap(
