@@ -397,8 +397,9 @@ public class fURITest extends AbstractMetatronTest {
 
     /**
      * A MACHINE PART REFUSES WHAT NO LOCATION SPELLS: an empty label but a machine's closing, a label crossing into
-     * another context, a brace that is not a whole label, a variable on a part, and a crossroads that goes back past the
-     * uri's own first host. The rows are shared with the JS port, whose test reads the same file.
+     * another context, a brace that is not a whole label, a variable on a part, a crossroads that goes back past the
+     * uri's own first host, and a later hop's IP literal, which the grammar reads only after the first {@code //}. The
+     * rows are shared with the JS port, whose test reads the same file.
      */
     @ParameterizedTest
     @CsvFileSource(resources = "/furi/machine-refusal.csv", delimiter = '%')

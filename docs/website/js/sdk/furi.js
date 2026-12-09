@@ -1699,8 +1699,8 @@ class fURI {
        of ruling 20 that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule. A hop on the right (//1,
        ::b:://1) switches machines, and against a machine part a sum whose terms carry their own root is multiplied
        term by term ({/0,/1} times ::c::): products only the Java port carries, so they are refused here, though the
-       empty uri is still the unit. This port's parse reads a later hop's bracketed host (//0//[::1]:8555) as a poly,
-       so no product sees that hop */
+       empty uri is still the unit. Neither port's parse reads a later hop's bracketed host (//0//[::1]:8555/x is
+       refused: the Java grammar reads an IP literal only after the first //), so no product here sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
         const hop = (other.host() != null && other.host() !== '')
@@ -1905,15 +1905,20 @@ function _parse(raw) {
         if (host === '') host = null;
     }
 
-    // 6. path [poly] {coefficient}
+    // 6. path [poly] {coefficient}: the first [ outside braces opens the poly, which closes the uri but for its point.
+    //    The Java grammar reads an IP literal only after the first //, so a later hop's bracketed host opens the poly
+    //    too, and a text that goes on past it (//0//[::1]:8555/x) is refused, as the Java parse refuses it
     let poly = [];
     let coeffText = null;
     let pathStr = rest;
     const ps = firstTopLevelBracket(rest);
     if (ps !== -1) {
         const close = rest.indexOf(']', ps);
+        coeffText = close === -1 ? null : rest.slice(close + 1);
+        if (coeffText == null || (coeffText !== '' && !(coeffText.startsWith('{') && coeffText.endsWith('}')
+            && (hasTemplates || COEFFICIENT_BODY_RE.test(coeffText.slice(1, -1))))))
+            throw new Error('unable to parse ' + s + ' to a furi: a poly closes the uri but for its point');
         poly = splitBranchElements(rest.slice(ps + 1, close)).map((x) => x.trim()).filter((x) => x !== '');
-        coeffText = rest.slice(close + 1);
         pathStr = rest.slice(0, ps);
     }
     if (coeffText == null) {

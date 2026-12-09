@@ -22,3 +22,8 @@
 //a::b::proc/c::.~:::v
 # nor does a transport's location go back past its host, as a transport names a host
 ws://h::a::/x//.//..
+# a later hop names no IP literal: the grammar reads one only after the first //, so a later hop's bracketed host opens
+# the poly, and the poly closes the uri but for its point
+::b:://[::1]:8555/y
+//0//[::1]:8555::c::
+//0//[::1]:8555/x
