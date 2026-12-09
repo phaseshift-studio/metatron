@@ -37,10 +37,11 @@ bin/metatron-docker build
 ```
 
 It runs `./bin/lint` (spotless:check and checkstyle:check), the landing scripts' own Python suites, then the test
-classes `./bin/test-select` names for the change. The format check is ratcheted to `origin/main`, so it checks the
-files a branch touched, not the whole tree; `bin/metatron-docker build fmt` applies that format. When no test class
-uses the change it lints and says so: identify the affected suite explicitly
-(e.g. `bin/metatron-docker build test -Dtest=memSpaceTest`). Never supply an empty class or method selector.
+classes `./bin/test-select` names for the change: always `mInstSetTest`, then the area the change touches (Marko,
+2026-12-08). The format check is ratcheted to `origin/main`, so it checks the files a branch touched, not the whole
+tree; `bin/metatron-docker build fmt` applies that format. When no test class uses the change it lints and says so:
+identify the affected suite explicitly (e.g. `bin/metatron-docker build test -Dtest=memSpaceTest`). Never supply an
+empty class or method selector.
 
 Inspect the classes reported by `./bin/test-select` and the Surefire summary. Require a positive `Tests run:` count with
 zero failures and errors.
