@@ -19,16 +19,23 @@
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 
 @Isolated("Imports the network module and starts WebSocket peers")
@@ -54,7 +61,9 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                     "[//32=><ws://localhost:1143/mtron>,//35=><ws://localhost:1146/mtron>,//36=><ws://localhost:1147/mtron>]";
             checkCodeParseApply(LOG, "{32,35,36}.clstr:harvest(<" + boot + ">)", listeners);
             checkCodeParseApply(LOG, "*<~::net/prefix>", listeners);
-            assertEquals(Machine.parse("[<" + frame.vid() + ">=>" + prefixes + "]"), frame.network().topology());
+            final Network network = frame.network();
+            final var localTopology = Machine.parse("[<" + frame.vid() + ">=>" + prefixes + "]");
+            assertEquals(localTopology, Machine.Helper.evalAt(frame.parent(), network::topology));
             checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
@@ -88,5 +97,40 @@ class NetworkInstSetTest extends AbstractMetatronTest {
         } finally {
             frame.pop();
         }
+    }
+
+    @Test
+    void testTopologyWithAnOfflinePeer() throws InterruptedException {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final Machine owner = Machine.current().push(f("~::offline_topology_test::"));
+        final Network network = owner.network();
+        try (final PeerCluster cluster = PeerCluster.build(1).wsServers().prefixes(f("//worker")).create()) {
+            final fURI service = cluster.node(1).authority().origin();
+            final String source = "<" + owner.vid() + ">";
+            assertEquals(Machine.parse("[" + source + "=>//worker]"), network.topology());
+            final String topology = "1./m/mach/inst/topology({//worker},<::>)";
+            checkCodeParseApply(LOG, topology, "[//worker=>[,]]");
+
+            cluster.close(1);
+            awaitOffline(network, service);
+            assertEquals(Machine.parse("[" + source + "=>[,]]"), network.topology());
+            final var result = Machine.evaluate(topology);
+            assertTrue(result.isFail() && result.asFail().message().contains("could not read topology of //worker")
+                    && result.asFail().message().contains("peer is unavailable"),
+                    () -> "Expected a failure naming the unavailable //worker source, got " + result);
+        } finally {
+            owner.pop();
+        }
+    }
+
+    private static void awaitOffline(final Network network, final fURI service) throws InterruptedException {
+        final long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+        while (System.nanoTime() < deadline) {
+            final var indexed = network.peerOf(service);
+            if (indexed.isRec() && !Network.Helper.online(indexed))
+                return;
+            Thread.sleep(50);
+        }
+        fail("Expected the peer at " + service + " to stay indexed while offline");
     }
 }

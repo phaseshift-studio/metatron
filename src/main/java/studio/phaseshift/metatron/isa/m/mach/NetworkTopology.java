@@ -117,10 +117,10 @@ final class NetworkTopology {
             final Obj row = evaluateAt(target, jnt(1), livePrefixes);
             if (!row.isRec())
                 throw MTronException.of("could not read topology of %s at %s: %s", source, target, row);
-            final List<fURI> neighbours = row.asRec().values().map(Obj::uriValue).toList();
+            final List<fURI> neighbors = row.asRec().values().map(Obj::uriValue).toList();
             final Obj destinations = objs(participants.entrySet().stream()
                     .filter(entry -> !Network.Helper.sameService(origin, entry.getValue())
-                            && neighbours.stream().anyMatch(peer -> Network.Helper.sameService(peer, entry.getValue())))
+                            && neighbors.stream().anyMatch(peer -> Network.Helper.sameService(peer, entry.getValue())))
                     .map(Map.Entry::getKey));
             graph.put(source, destinations.orElse(lst()));
         });
