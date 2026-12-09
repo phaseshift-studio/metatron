@@ -219,8 +219,9 @@ public interface Obj
     default Type type() {
         return this.isType()
                 ? T(this.vid())
-                : T(this.tid()); // null == Machine.authority() || this.isInst() ? MType.of(this.tid()) :
-        // Machine.authority().read(this.tid()).orElse(MType.of(this.tid()));
+                // null == Machine.authority() || this.isInst() ? MType.of(this.tid()) :
+                // Machine.authority().read(this.tid()).orElse(MType.of(this.tid()));
+                : T(this.tid());
     }
 
     <O extends Obj> O clone(final Object jvm, final fURI tid, final fURI vid);
@@ -295,8 +296,8 @@ public interface Obj
         if (rhsType.isRootType()) return this.c().within(rhsType.c());
         Type lhsType = this.isType() ? this.asType() : this.type();
         if (lhsType.isGeneric() && rhsType.isGeneric())
-            return lhsType.tid().test(rhsType.tid()); // lhsType.c().within(rhsType.c());//&&
-        // lhsType.tid().basePath().equals(rhsType.tid().basePath());
+            // lhsType.c().within(rhsType.c());//&& lhsType.tid().basePath().equals(rhsType.tid().basePath());
+            return lhsType.tid().test(rhsType.tid());
 
         if (rhsType.hasPredicate()) {
             if (lhsType.isType()) {
@@ -971,8 +972,7 @@ public interface Obj
             if (rhs.isNoObj()) return lhs.c().isZeroable();
             // A SPAN OF ZERO IS id() (Marko, 2026-11-17): {0}P{c} runs its filter zero times, so it holds any obj its
             // point does, {2}'a' being a {0}int{2}::T, as Type.apply and the lst index test read it. Its c(), span
-            // times
-            // point, is 0, which would hold nothing
+            // times point, is 0, which would hold nothing
             if (rhs.isType() && rhs.tid().s().isZero())
                 return lhs.c().within(rhs.tid().p());
             // a fibered rec is also what the object at one of its fibers is; the fiber of a multiplicity of recs is
@@ -1027,14 +1027,11 @@ public interface Obj
                         && Type.Helper.testByIdentity(
                                 lhs.tid(), rhs.vid())) { // identity, not a claim: erasure is explicit here
                     // a name match says nothing of multiplicity: the coefficient is judged as on the nominal path. A
-                    // stream
-                    // is one of the type only when the type holds every obj in it: a type applied filters a stream obj
-                    // by
-                    // obj (Type.apply), so anything left over said only that SOME obj was one, and a stream's tid is
-                    // the
-                    // sum of its objs' ({/m/rec,being}), which a name matches when one summand does. P(a+b) = a+b
-                    // exactly
-                    // when P(a) = a and P(b) = b: {being::[age=>29],[blah=>'stuff']} is no being{+}::T
+                    // stream is one of the type only when the type holds every obj in it: a type applied filters a
+                    // stream obj by obj (Type.apply), so anything left over said only that SOME obj was one, and a
+                    // stream's tid is the sum of its objs' ({/m/rec,being}), which a name matches when one summand
+                    // does. P(a+b) = a+b exactly when P(a) = a and P(b) = b: {being::[age=>29],[blah=>'stuff']} is no
+                    // being{+}::T
                     return lhs.c().within(rhs.c())
                             && (rhs.asType().isRootType()
                                     || !rhs.asType().hasPredicate()
@@ -1152,8 +1149,7 @@ public interface Obj
 
         public static String objToString(final Obj obj) {
             // THE SERIALIZER IS ASKED FOR WHEN WRITING, never held in a static: ObjmtronSerializer builds its instance
-            // from
-            // objs, so when it is the first to load it initializes this Helper mid-build, and a static read of
+            // from objs, so when it is the first to load it initializes this Helper mid-build, and a static read of
             // single() there kept null for the life of the JVM (every later VM boot in that test fork failed)
             return ObjmtronSerializer.single().write(obj);
         }
@@ -1605,17 +1601,13 @@ public interface Obj
                                 try {
                                     final fURI mailbox = inst.arg(0).uriValue();
                                     // ONE REPORT, FIRST DELIVERY WINS. A report stored between the subscribe and the
-                                    // read reaches
-                                    // the barrier twice -- published, and read -- and is still one report.
+                                    // read reaches the barrier twice -- published, and read -- and is still one report.
                                     final CompletableFuture<Obj> report = new CompletableFuture<>();
                                     // SUBSCRIBE FIRST. A subscription only sees writes made AFTER it is registered, so
-                                    // it must be in
-                                    // place before any peer can report -- otherwise a fast shard reports into the void.
-                                    // It must be
-                                    // a sub::T: subq takes any other obj for the code ITSELF, and a rec applied answers
-                                    // itself, so
-                                    // the barrier's code never ran. The code receives the publication, pub::[mailbox,
-                                    // report].
+                                    // it must be in place before any peer can report -- otherwise a fast shard reports
+                                    // into the void. It must be a sub::T: subq takes any other obj for the code ITSELF,
+                                    // and a rec applied answers itself, so the barrier's code never ran. The code
+                                    // receives the publication, pub::[mailbox, report].
                                     Machine.write(
                                             mailbox.addQ(SUBQ_PATTERN.toString()),
                                             rec(
@@ -1632,10 +1624,9 @@ public interface Obj
                                                     SUBQ_SUB_TID,
                                                     null));
                                     // THEN READ, BEFORE WAITING. A peer may have reported before we subscribed, and
-                                    // that write is
-                                    // invisible to the subscription -- so reading first is what keeps the barrier from
-                                    // waiting
-                                    // forever. Waiting before reading inverts the whole point of subscribe-then-read.
+                                    // that write is invisible to the subscription -- so reading first is what keeps the
+                                    // barrier from waiting forever. Waiting before reading inverts the whole point of
+                                    // subscribe-then-read.
                                     final Obj already = Machine.read(mailbox);
                                     if (!already.isNoObj()) report.complete(already);
                                     return lhs.append(report.get());
@@ -1776,12 +1767,10 @@ public interface Obj
                             // f(x) ↦ x, typed as to is (A{?} ⇒ A{*}): the type it takes is the type it hands on, so a
                             // plan reads what follows at the carrier, not at # (#{*}<=#{?} lost it, and law_shard could
                             // not ship a run after print). The {?} dom admits noobj, so print('…') still prints; the
-                            // {*}
-                            // rng keeps a fold after it folding the stream. A one-obj rng would state what the body
-                            // does,
-                            // but a {?} generic dom never binds per object over a stream, so the fold after it would
-                            // run
-                            // per obj ({1,2,3,4}.is(gt(0)).sum() answers {1,2,3,4}), and a one-obj dom skips noobj
+                            // {*} rng keeps a fold after it folding the stream. A one-obj rng would state what the body
+                            // does, but a {?} generic dom never binds per object over a stream, so the fold after it
+                            // would run per obj ({1,2,3,4}.is(gt(0)).sum() answers {1,2,3,4}), and a one-obj dom skips
+                            // noobj
                             .dom(A.maybe(), "the rhs obj")
                             .rng(A.maybeSome(), "the lhs obj")
                             .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
@@ -1810,11 +1799,9 @@ public interface Obj
                                     "a spatial read function: reads the obj at the arg uri, preserving its spatial location (sugar'd @)")
                             .body((lhs, inst) -> {
                                 // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the
-                                // answer
-                                // in place wrote the vid into the store, a ~ read's relative one included. The address
-                                // is
-                                // read with ~ resolved, and a pattern answers each match at its own address, the
-                                // pattern's head extended by the key its branch read answers (Space.Helper.head)
+                                // answer in place wrote the vid into the store, a ~ read's relative one included. The
+                                // address is read with ~ resolved, and a pattern answers each match at its own address,
+                                // the pattern's head extended by the key its branch read answers (Space.Helper.head)
                                 final fURI pattern = Machine.Helper.locate(
                                         Machine.current().vid(), inst.arg(0).uriValue());
                                 if (!pattern.hasPattern()) return Space.Helper.anchor(Machine.read(pattern), pattern);
@@ -1866,10 +1853,10 @@ public interface Obj
                                     .anyMatch(Obj::boolValue)))
                             .create(),
                     // THE KEYED apply(lhs=>x, args=>a) IS RETIRED (Marko, 2026-11-22): its parameters are the call
-                    // frame's
-                    // reserved keys, which every instruction now takes (Selector.Helper#tryRawRecArgs: plus(lhs=>3,
-                    // args=>[10]) is 3.plus(10)), and it never worked: the processor then added its own lhs to a keyed
-                    // call's args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3, plus(1)]
+                    // frame's reserved keys, which every instruction now takes (Selector.Helper#tryRawRecArgs:
+                    // plus(lhs=>3, args=>[10]) is 3.plus(10)), and it never worked: the processor then added its own
+                    // lhs to a keyed call's args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3,
+                    // plus(1)]
                     instC(
                             APPLY_INST_TID.dom(ALL).rng(ALL_STAR),
                             lst(ALL_MAYBE_TYPE),
@@ -2063,11 +2050,9 @@ public interface Obj
                                     "%s",
                                     inst.arg(0).isStr()
                                             // A STRING'S MESSAGE IS ITS TEXT, NOT ITS SPELLING: toString() of a str is
-                                            // its mtron literal
-                                            // ('bad'), and a fail's message is written as a str on the wire — so the
-                                            // quoted spelling would
-                                            // be quoted again (fail::["'bad'"]) and the reader would see quotes that
-                                            // belong to the notation.
+                                            // its mtron literal ('bad'), and a fail's message is written as a str on
+                                            // the wire — so the quoted spelling would be quoted again (fail::["'bad'"])
+                                            // and the reader would see quotes that belong to the notation.
                                             ? inst.arg(0).strValue()
                                             : inst.arg(0).toString())))
                             .create(),

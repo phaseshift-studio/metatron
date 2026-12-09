@@ -304,9 +304,8 @@ public class mInstSet extends AbstractInstSet {
             .tid(URI_TID)
             .vid(LAW_TID)
             // the union IS the predicate, a filter: it keeps a label and drops anything else, and a type refuses what
-            // its
-            // predicate drops. isa(union(…)) would not: isa tests the lhs against the union as a type, and the noobj a
-            // misfit yields passes the union's A{?} range
+            // its predicate drops. isa(union(…)) would not: isa tests the lhs against the union as a type, and the
+            // noobj a misfit yields passes the union's A{?} range
             .predicate(union_(Arrays.stream(Law.values())
                             .map(law -> (Obj) uri(law.name()))
                             .toList())
@@ -538,14 +537,13 @@ public class mInstSet extends AbstractInstSet {
             .create();
 
     // THE GRAPH THEORIES (Marko, 2026-12-03) are the algebra of relations: one-sorted, a graph the carrier, so they
-    // refine
-    // rig_theory rather than stand beside it (the first theories that refine another). A multigraph's adjacency is a
-    // matrix over the naturals: add the union, mul the composition of walks, zero the empty graph, one the diagonal,
-    // and
-    // converse the transpose, an involution that reverses a composition, (r·s)ᵀ = sᵀ·rᵀ. A vertex is a point, the
-    // subidentity [v=>v], so its out-neighbors are [v=>v]·G and its in-neighbors G·[v=>v]: no out or in role. A binary
-    // graph is a matrix over the Booleans, the same roles with a meet beside the union and both idempotent. A carrier
-    // declares the one it models under the graph form; the property graph is grph's, a multigraph per label
+    // refine rig_theory rather than stand beside it (the first theories that refine another). A multigraph's adjacency
+    // is a matrix over the naturals: add the union, mul the composition of walks, zero the empty graph, one the
+    // diagonal, and converse the transpose, an involution that reverses a composition, (r·s)ᵀ = sᵀ·rᵀ. A vertex is a
+    // point, the subidentity [v=>v], so its out-neighbors are [v=>v]·G and its in-neighbors G·[v=>v]: no out or in
+    // role. A binary graph is a matrix over the Booleans, the same roles with a meet beside the union and both
+    // idempotent. A carrier declares the one it models under the graph form; the property graph is grph's, a multigraph
+    // per label
     public static final Type MULTI_GRAPH_THEORY_TYPE = TypeBuilder.build()
             .tid(RIG_THEORY_TID)
             .vid(
@@ -793,11 +791,9 @@ public class mInstSet extends AbstractInstSet {
                             uri(FORMAT), STR_TYPE,
                             // dom/rng/rewrite/f are optional keys: the rec builder drops a noobj field (and cleanMap
                             // drops the whole key with it), and every one of these is legitimately noobj — `dom` for
-                            // any
-                            // expression starting at a literal, `rewrite` when the submitted code is the last stage,
-                            // `f`
-                            // for an inst with no function. a mandatory key made explain() fail its own type_pred
-                            // check.
+                            // any expression starting at a literal, `rewrite` when the submitted code is the last
+                            // stage, `f` for an inst with no function. a mandatory key made explain() fail its own
+                            // type_pred check.
                             uri(DESC),
                                     rec(
                                             uri(DOM).maybe().asUri(), URI_TYPE,
@@ -924,13 +920,10 @@ public class mInstSet extends AbstractInstSet {
                             // NOTE: keyed with the base uri::T for now; a dedicated path-encoded refinement does not
                             // exist yet, so the encoding is a writer convention until the type states it.
                             // THE ENTRIES A REPORT ADDS (machine, and a collated report's place, depth, leaf, level and
-                            // path;
-                            // profileCollate) are typed by this entry alone and documented below. Slots of their own
-                            // failed
-                            // every report, a local profile() included (measured 2026-11-19): a pattern's key is
-                            // required
-                            // unless it is optional (Rec#test), and a lane's report holds none of a collated report's
-                            // entries.
+                            // path; profileCollate) are typed by this entry alone and documented below. Slots of their
+                            // own failed every report, a local profile() included (measured 2026-11-19): a pattern's
+                            // key is required unless it is optional (Rec#test), and a lane's report holds none of a
+                            // collated report's entries.
                             T(PATH_ENCODING_TID.maybe()), T(PROFILING_TID.maybe())),
                     Map.ofEntries(
                             Map.entry(uri(FORMAT), "lazily constructed pretty print format"),
@@ -1342,9 +1335,8 @@ public class mInstSet extends AbstractInstSet {
                                         uri(REWRITE),
                                                 lst(
                                                         // capture the original (pre-collapse) code for profile(): runs
-                                                        // FIRST so the
-                                                        // id/plus/mult collapses below don't strip the code before it
-                                                        // is timed.
+                                                        // FIRST so the id/plus/mult collapses below don't strip the
+                                                        // code before it is timed.
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID
@@ -1356,13 +1348,11 @@ public class mInstSet extends AbstractInstSet {
                                                                                 return code;
                                                                             // TWO MARKERS, ONE CAPTURE: the profile() a
                                                                             // writer types, and the bare
-                                                                            // profile_collate()
-                                                                            // a distribution plan ends a profiled
-                                                                            // master's run with (Shard), its lanes
-                                                                            // answering
-                                                                            // reports. A minted collator carries its
-                                                                            // run as its argument, so it is never a
-                                                                            // marker.
+                                                                            // profile_collate() a distribution plan
+                                                                            // ends a profiled master's run with
+                                                                            // (Shard), its lanes answering reports. A
+                                                                            // minted collator carries its run as its
+                                                                            // argument, so it is never a marker.
                                                                             final Tuple.Pair<Integer, Inst>
                                                                                     profileInst =
                                                                                             IteratorUtil.indexedStream(
@@ -1390,12 +1380,11 @@ public class mInstSet extends AbstractInstSet {
                                                                                     new ArrayList<>(insts.subList(
                                                                                             0, profileInst.get0()));
                                                                             // capture the pre-collapse code by CLOSURE,
-                                                                            // not as an inst arg — an arg
-                                                                            // (even block-wrapped) is
-                                                                            // resolved/collapsed by the outer resolve,
-                                                                            // which
-                                                                            // would strip id()/plus(0)/mult(1) before
-                                                                            // the rewrite can be timed.
+                                                                            // not as an inst arg — an arg (even
+                                                                            // block-wrapped) is resolved/collapsed by
+                                                                            // the outer resolve, which would strip
+                                                                            // id()/plus(0)/mult(1) before the rewrite
+                                                                            // can be timed.
                                                                             final Code precedingCode =
                                                                                     MCode.of(preceding);
                                                                             final List<Inst> bundledCode =
@@ -1432,25 +1421,22 @@ public class mInstSet extends AbstractInstSet {
                                                                 "rewrites a().b().c().profile() to profile_analysis(a().b().c()), and a distribution plan's a().branch(…).profile_collate() to profile_collate(a().branch(…)), the master's run timed around its branch: \\(\\mathrm{profile} \\leadsto \\mathrm{profile\\_analysis}(\\ldots)\\)"),
 
                                                         // THE UNIT LAW (Marko, 2026-11-08): monoid_theory states op(id)
-                                                        // ⇝ ε, every monoid instance a carrier
-                                                        // declares binds it (Law.Helper.rules), and each bound unit
-                                                        // drops from a chain. The theories are /m's,
-                                                        // so the law runs on the base path, the category imported or
-                                                        // not: it is the id_removal and the
+                                                        // ⇝ ε, every monoid instance a carrier declares binds it
+                                                        // (Law.Helper.rules), and each bound unit drops from a chain.
+                                                        // The theories are /m's, so the law runs on the base path, the
+                                                        // category imported or not: it is the id_removal and the
                                                         // plus_zero / mult_one this table once spelled syntactically,
-                                                        // now read off the declared algebras
-                                                        // (code's mul_monoid binds id(), since composition is
-                                                        // adjacency). THE IDENTITY IS A VALUE, SO THE
-                                                        // OPERAND IS COMPARED, one rule at a time: a match only
-                                                        // type-tests, and a computed operand passes by
-                                                        // its range (plus(map(3).neg()) would pass as plus(0), and
-                                                        // derivation_contraction would never see it).
-                                                        // Only composition's identity is one: the additive group's id
-                                                        // is end, composition's zero, and taking
-                                                        // it for the identity turned 5.end() into 5. A lone instruction
-                                                        // is a selector (a payload), not a
-                                                        // morphism to collapse, so the bare identity stays alone; a
-                                                        // sole unit such as [plus(0)] still drops.
+                                                        // now read off the declared algebras (code's mul_monoid binds
+                                                        // id(), since composition is adjacency). THE IDENTITY IS A
+                                                        // VALUE, SO THE OPERAND IS COMPARED, one rule at a time: a
+                                                        // match only type-tests, and a computed operand passes by its
+                                                        // range (plus(map(3).neg()) would pass as plus(0), and
+                                                        // derivation_contraction would never see it). Only
+                                                        // composition's identity is one: the additive group's id is
+                                                        // end, composition's zero, and taking it for the identity
+                                                        // turned 5.end() into 5. A lone instruction is a selector (a
+                                                        // payload), not a morphism to collapse, so the bare identity
+                                                        // stays alone; a sole unit such as [plus(0)] still drops.
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("theory_unit_removal"),
@@ -1489,13 +1475,12 @@ public class mInstSet extends AbstractInstSet {
                                                                 "the monoid's identity rule, stated once on monoid_theory and bound by every monoid instance of the operand's type: an operation applied to its own identity drops out, \\(\\mathrm{op}(\\mathrm{id}) \\leadsto \\varepsilon\\), and code's identity operation drops out of a chain, composition being adjacency. e.g. \\(x + 0 \\leadsto x\\), \\(x \\cdot 1 \\leadsto x\\), \\(x \\cdot \\langle\\rangle \\leadsto x\\), \\(x \\cdot \\mathrm{id} \\leadsto x\\)"),
 
                                                         // ONE REWRITE PER RULE (Marko, 2026-11-10; its rules alone,
-                                                        // 2026-11-13): each carries its rules as its
-                                                        // declared argument (InstSet.Helper.rewriter) and hands them to
-                                                        // Law.Helper.rewrite under its own gate. A
-                                                        // law's rule is stated in the name op, which the law's
-                                                        // claimants bind (Law.Helper.claimed), and its gate
-                                                        // reads the law at the carrier flowing into the run
-                                                        // (Rewriter.Helper.carriers)
+                                                        // 2026-11-13): each carries its rules as its declared argument
+                                                        // (InstSet.Helper.rewriter) and hands them to
+                                                        // Law.Helper.rewrite under its own gate. A law's rule is stated
+                                                        // in the name op, which the law's claimants bind
+                                                        // (Law.Helper.claimed), and its gate reads the law at the
+                                                        // carrier flowing into the run (Rewriter.Helper.carriers)
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("map_nest"),
@@ -1506,9 +1491,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                 (scanned, start, length) -> true)),
                                                                 "the stream lift is idempotent: a mapping of a mapping is the mapping, whatever it maps, \\(\\mathrm{map}(\\mathrm{map}(f)) \\leadsto \\mathrm{map}(f)\\). e.g. \\(\\mathrm{map}(\\mathrm{map}(\\mathrm{sum})) \\leadsto \\mathrm{map}(\\mathrm{sum})\\)"),
                                                         // the hole ranges over the form: a run changes only where the
-                                                        // operation of what the hole captured, an
-                                                        // instruction or the op symbol a chain carries before
-                                                        // resolution (map(neg)), declares the mapper form
+                                                        // operation of what the hole captured, an instruction or the op
+                                                        // symbol a chain carries before resolution (map(neg)), declares
+                                                        // the mapper form
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("form_map_unwrap"),
@@ -1613,9 +1598,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                                 Law.idempotent))),
                                                                 "the idempotent law: an adjacent pair of an operation declared idempotent at the chain's carrier, its operands equal, is one, \\(f \\cdot f \\leadsto f\\). e.g. \\(\\mathrm{ucase} \\cdot \\mathrm{ucase} \\leadsto \\mathrm{ucase}\\)"),
                                                         // a fold: the contract dispatch picks at the carrier gathers
-                                                        // many to one (a reducer or a join), and the
-                                                        // operation is declared monoidic there -- the shape a repeated
-                                                        // fold is idempotent on
+                                                        // many to one (a reducer or a join), and the operation is
+                                                        // declared monoidic there -- the shape a repeated fold is
+                                                        // idempotent on
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("law_monoidic"),
@@ -1650,13 +1635,12 @@ public class mInstSet extends AbstractInstSet {
                                                                                 })),
                                                                 "the monoidic law: a fold of a fold is the fold, \\(f \\cdot f \\leadsto f\\), for a reducer or join declared monoidic at the chain's carrier. e.g. \\(\\mathrm{sum} \\cdot \\mathrm{sum} \\leadsto \\mathrm{sum}\\)"),
                                                         // THE STRICTER BOUND: the gate reads the bounds a and b its run
-                                                        // bound, so each claimed rule runs under
-                                                        // its own pattern. The bound kept, b, is ordered past a by the
-                                                        // comparison itself (b > a under gt, b < a
-                                                        // under lt), or the two are equal. The comparison is evaluated,
-                                                        // so it must be declared pure as well as
-                                                        // poset at the carrier, and both bounds must be values. A pair
-                                                        // the order relates neither way stays
+                                                        // bound, so each claimed rule runs under its own pattern. The
+                                                        // bound kept, b, is ordered past a by the comparison itself (b
+                                                        // > a under gt, b < a under lt), or the two are equal. The
+                                                        // comparison is evaluated, so it must be declared pure as well
+                                                        // as poset at the carrier, and both bounds must be values. A
+                                                        // pair the order relates neither way stays
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("law_poset"),
@@ -1737,25 +1721,23 @@ public class mInstSet extends AbstractInstSet {
                                                                         }),
                                                                 "the poset law: two filters on one comparison are the filter on the stricter bound, the comparison evaluated to tell which, \\(x > a \\wedge x > b \\Leftrightarrow x > \\max(a, b)\\). e.g. \\(\\mathrm{is}(\\mathrm{gt}(1)) \\cdot \\mathrm{is}(\\mathrm{gt}(3)) \\leadsto \\mathrm{is}(\\mathrm{gt}(3))\\)"),
                                                         // THE ABSORBED RUN: the rule's {+}#, which a rewrite takes as
-                                                        // long as it can and shortens where this
-                                                        // refuses it, never holds the seed (the chain's initial form,
-                                                        // read off the contract its typing resolved
-                                                        // it to), and the op must be absorbing at the carrier flowing
-                                                        // into it. Dropping each instruction of the
-                                                        // run must not change what the op answers, read off
-                                                        // declarations alone, so an undeclared op is never
+                                                        // long as it can and shortens where this refuses it, never
+                                                        // holds the seed (the chain's initial form, read off the
+                                                        // contract its typing resolved it to), and the op must be
+                                                        // absorbing at the carrier flowing into it. Dropping each
+                                                        // instruction of the run must not change what the op answers,
+                                                        // read off declarations alone, so an undeclared op is never
                                                         // dropped. PURE: one that is not is effectful (side, print, to)
-                                                        // and stops the run. MULTIPLICITY: a
-                                                        // terminal op (rng {0}) answers noobj whatever reaches it, so
-                                                        // any pure instruction goes; any other answers
-                                                        // a constant per obj, so the instruction must hand it one obj
-                                                        // per obj -- a mapper, or a filter when the op
-                                                        // is non-strict, its {?} dom firing on the noobj the filter
-                                                        // leaves ({1,2,3}.is(gt(1)).zero() is {2}0).
+                                                        // and stops the run. MULTIPLICITY: a terminal op (rng {0})
+                                                        // answers noobj whatever reaches it, so any pure instruction
+                                                        // goes; any other answers a constant per obj, so the
+                                                        // instruction must hand it one obj per obj -- a mapper, or a
+                                                        // filter when the op is non-strict, its {?} dom firing on the
+                                                        // noobj the filter leaves ({1,2,3}.is(gt(1)).zero() is {2}0).
                                                         // CARRIER: the op's law was read for the chain's carrier, so
-                                                        // the instruction maps its own carrier to
-                                                        // itself at both ends, since a declaration is found by EITHER
-                                                        // end (5.as(str::T).zero() is '', not 0)
+                                                        // the instruction maps its own carrier to itself at both ends,
+                                                        // since a declaration is found by EITHER end
+                                                        // (5.as(str::T).zero() is '', not 0)
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("law_absorbing"),
@@ -1887,22 +1869,19 @@ public class mInstSet extends AbstractInstSet {
                                                                 "a window is a skip and a take, its bounds literal ints: \\(\\mathrm{range}(i, n) \\leadsto \\mathrm{skip}(i) \\cdot \\mathrm{take}(n)\\)"),
 
                                                         // THE INVERSE LAW: group_theory states op(a)·op(inv(a)) ⇝ ε and
-                                                        // op(inv(a))·op(a) ⇝ ε, every group
-                                                        // instance a carrier declares binds them (Law.Helper.rules),
-                                                        // and an adjacent pair with equal operands
-                                                        // cancels where the second is the inverse the first declares at
-                                                        // the chain's carrier, in that direction.
-                                                        // The theories are /m's. A declared inverse is one-sided:
-                                                        // inverse(f) = g claims x.f().g() = x (f a
-                                                        // section, g its retraction), never x.g().f() = x -- on int,
-                                                        // x.mult(2).div(2) is x but 5.div(2).mult(2)
-                                                        // is 4. Endpoints are unavailable before resolution, so the
-                                                        // operand type that selected the declaration
-                                                        // is the type guard. An operand that is its type's declared
-                                                        // zero never cancels: the zero annihilates
-                                                        // under mult (mult(0) has no inverse), and under plus it is the
-                                                        // unit law's anyway. An involution's pair
-                                                        // is law_involution's.
+                                                        // op(inv(a))·op(a) ⇝ ε, every group instance a carrier declares
+                                                        // binds them (Law.Helper.rules), and an adjacent pair with
+                                                        // equal operands cancels where the second is the inverse the
+                                                        // first declares at the chain's carrier, in that direction. The
+                                                        // theories are /m's. A declared inverse is one-sided:
+                                                        // inverse(f) = g claims x.f().g() = x (f a section, g its
+                                                        // retraction), never x.g().f() = x -- on int, x.mult(2).div(2)
+                                                        // is x but 5.div(2).mult(2) is 4. Endpoints are unavailable
+                                                        // before resolution, so the operand type that selected the
+                                                        // declaration is the type guard. An operand that is its type's
+                                                        // declared zero never cancels: the zero annihilates under mult
+                                                        // (mult(0) has no inverse), and under plus it is the unit law's
+                                                        // anyway. An involution's pair is law_involution's.
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend(
@@ -1959,23 +1938,21 @@ public class mInstSet extends AbstractInstSet {
                                                                 "the inverse law \\(f \\cdot f^{-1} \\leadsto \\varepsilon\\) on the declared opposing edge: an adjacent inverse pair with equal operands cancels -- \\(x + 3 - 3 \\leadsto x\\), \\(x \\cdot 2 \\div 2 \\leadsto x\\)"),
 
                                                         // DERIVATION CONTRACTION: a derived instruction's primitive
-                                                        // composition folds back to the derived
-                                                        // operation (plus . neg |-> minus, mult . inv |-> div), read
-                                                        // off the derivations instructions declare
-                                                        // beside themselves (Law.Helper.derivations). Each equation
-                                                        // runs backward: every contiguous run that
-                                                        // tests the rhs becomes the lhs, its holes reading what the
-                                                        // rhs's holes matched. The rhs is matched as a
+                                                        // composition folds back to the derived operation (plus . neg
+                                                        // |-> minus, mult . inv |-> div), read off the derivations
+                                                        // instructions declare beside themselves
+                                                        // (Law.Helper.derivations). Each equation runs backward: every
+                                                        // contiguous run that tests the rhs becomes the lhs, its holes
+                                                        // reading what the rhs's holes matched. The rhs is matched as a
                                                         // whole WINDOW (a one-instruction rhs nests its composition in
-                                                        // its args, plus(map(#::T@b).neg())), since
-                                                        // matching only its last instruction would contract every sum
-                                                        // to count. AN EQUATION SPEAKS WHERE ITS
-                                                        // CONTRACT RUNS (Marko, 2026-11-08): only where the carrier
-                                                        // flowing into the run dispatches the derived
-                                                        // op to the contract that declares it (Law.Helper.selects).
-                                                        // Real's div ≡ mult·inv once contracted an
-                                                        // int's 7.mult(2.inv()) to a truncating div, and int's minus ≡
-                                                        // plus·neg a lst's plus into the lst minus.
+                                                        // its args, plus(map(#::T@b).neg())), since matching only its
+                                                        // last instruction would contract every sum to count. AN
+                                                        // EQUATION SPEAKS WHERE ITS CONTRACT RUNS (Marko, 2026-11-08):
+                                                        // only where the carrier flowing into the run dispatches the
+                                                        // derived op to the contract that declares it
+                                                        // (Law.Helper.selects). Real's div ≡ mult·inv once contracted
+                                                        // an int's 7.mult(2.inv()) to a truncating div, and int's minus
+                                                        // ≡ plus·neg a lst's plus into the lst minus.
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend(
@@ -2012,36 +1989,32 @@ public class mInstSet extends AbstractInstSet {
                                                                 "folds a derived instruction's primitive composition back to the derived operation, from the type's declared \\(\\mathrm{derivation}\\): \\(\\mathrm{plus} \\cdot \\mathrm{neg} \\leadsto \\mathrm{minus}\\), \\(\\mathrm{mult} \\cdot \\mathrm{inv} \\leadsto \\mathrm{div}\\)"),
 
                                                         // THE CODE RING'S NORMAL FORMS, read off the additive op its
-                                                        // theory declares (branch): the
-                                                        // left-distributive form (Marko, 2026-11-10: two parallel
-                                                        // expressions run as one, branched where their
-                                                        // instructions differ), a·b + a·c ⇝ a·(b + c); like terms, x +
-                                                        // x ⇝ x{2}; and the one-term sum, S(x) ⇝ x.
-                                                        // The category registered the last two until 2026-11-12: its
-                                                        // rewrites are /m's now. Each reads the op
-                                                        // off the code ring's declared theory at rewrite time, so no
-                                                        // body names branch, and a code ring that
-                                                        // declares no additive op leaves the chain as it is. The op is
-                                                        // matched by its base path: it is
-                                                        // registered generic, so a space read's admitted() would drop
-                                                        // it, and the bare address is unique to the
-                                                        // code ring. Two members are the same term by
-                                                        // Law.Helper.sameMember, the one test both laws read.
+                                                        // theory declares (branch): the left-distributive form (Marko,
+                                                        // 2026-11-10: two parallel expressions run as one, branched
+                                                        // where their instructions differ), a·b + a·c ⇝ a·(b + c); like
+                                                        // terms, x + x ⇝ x{2}; and the one-term sum, S(x) ⇝ x. The
+                                                        // category registered the last two until 2026-11-12: its
+                                                        // rewrites are /m's now. Each reads the op off the code ring's
+                                                        // declared theory at rewrite time, so no body names branch, and
+                                                        // a code ring that declares no additive op leaves the chain as
+                                                        // it is. The op is matched by its base path: it is registered
+                                                        // generic, so a space read's admitted() would drop it, and the
+                                                        // bare address is unique to the code ring. Two members are the
+                                                        // same term by Law.Helper.sameMember, the one test both laws
+                                                        // read.
                                                         //
                                                         // THE LEFT-DISTRIBUTIVE FORM goes as far as the like-term
-                                                        // normal form and no further: one shared
-                                                        // instruction a pass (the fixpoint reaches a longer prefix);
-                                                        // every member alike in its head and point, so
-                                                        // no point moves, and in its span, or sharing the shortest of
-                                                        // exact runs; every member keeping a
-                                                        // remainder, so no unit is introduced; and the
-                                                        // head pure, as it then runs once instead of once per member. A
-                                                        // branch feeds its members one obj at a
-                                                        // time, so the head must take one obj at a time too (a mapper,
-                                                        // filter or flatmapper): a shared reducer
+                                                        // normal form and no further: one shared instruction a pass
+                                                        // (the fixpoint reaches a longer prefix); every member alike in
+                                                        // its head and point, so no point moves, and in its span, or
+                                                        // sharing the shortest of exact runs; every member keeping a
+                                                        // remainder, so no unit is introduced; and the head pure, as it
+                                                        // then runs once instead of once per member. A branch feeds its
+                                                        // members one obj at a time, so the head must take one obj at a
+                                                        // time too (a mapper, filter or flatmapper): a shared reducer
                                                         // would gather the whole stream ahead of the branch, and
-                                                        // {1,2}.branch(count().plus(1),count().plus(2))
-                                                        // would count 2 where each member counts 1
+                                                        // {1,2}.branch(count().plus(1),count().plus(2)) would count 2
+                                                        // where each member counts 1
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("branch_factor"),
@@ -2063,16 +2036,15 @@ public class mInstSet extends AbstractInstSet {
                                                                             // carrier flowing into its branch.
                                                                             // EVERY CHAIN IS PROBED, ONE WITHOUT THE OP
                                                                             // TOO (2026-11-25): the probe memoizes a
-                                                                            // chain that resolves whole by
-                                                                            // its identity
+                                                                            // chain that resolves whole by its identity
                                                                             // (Resolver.Helper.RESOLVE_CACHE), and the
                                                                             // compile runs that walk after a later rule
-                                                                            // rewrites the
-                                                                            // code in place (DBRewriteBuilder's
-                                                                            // selfJVM, split_merge_*, pred_extract).
-                                                                            // Skipping the probe runs those rules'
-                                                                            // outputs instead: whether they may run is
-                                                                            // the question e70959af9 left open, and not
+                                                                            // rewrites the code in place
+                                                                            // (DBRewriteBuilder's selfJVM,
+                                                                            // split_merge_*, pred_extract). Skipping
+                                                                            // the probe runs those rules' outputs
+                                                                            // instead: whether they may run is the
+                                                                            // question e70959af9 left open, and not
                                                                             // every DB plan is checked yet
                                                                             final List<Type> carriers =
                                                                                     Rewriter.Helper.carriers(code);
@@ -2083,9 +2055,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                 final Inst inst = insts.get(i);
                                                                                 // A LAYOUT FACTORS NOTHING: a head run
                                                                                 // ahead of a deal changes what each
-                                                                                // lane is dealt
-                                                                                // (a filter moves the members between
-                                                                                // lanes), and a lane's head is its move
+                                                                                // lane is dealt (a filter moves the
+                                                                                // members between lanes), and a lane's
+                                                                                // head is its move
                                                                                 final List<Obj> members = op.basePath()
                                                                                                         .equals(
                                                                                                                 inst.tid()
@@ -2118,10 +2090,10 @@ public class mInstSet extends AbstractInstSet {
                                                                                 // 2026-11-15: a span stays on its
                                                                                 // instruction), a^m.b + a^n.c = a^m.(b
                                                                                 // + a^(n-m).c): {2}plus(1).mult(3) and
-                                                                                // {3}plus(1).mult(4) share
-                                                                                // {2}plus(1), as their unrolled chains
-                                                                                // shared plus(1).plus(1), the longer
-                                                                                // keeping the rest of its run
+                                                                                // {3}plus(1).mult(4) share {2}plus(1),
+                                                                                // as their unrolled chains shared
+                                                                                // plus(1).plus(1), the longer keeping
+                                                                                // the rest of its run
                                                                                 final boolean exact = null != head
                                                                                         && members.stream()
                                                                                                 .allMatch(
@@ -2260,32 +2232,29 @@ public class mInstSet extends AbstractInstSet {
                                                                         }),
                                                                 "the left-distributive normal form, law-indexed: members of the algebra's additive op that all start with the same pure instruction share it ahead of the op -- \\(\\mathrm{branch}(a \\cdot b, a \\cdot c) \\leadsto a \\cdot \\mathrm{branch}(b, c)\\), \\(ab + ac = a(b + c)\\) -- one instruction a pass, the heads alike to their point and to their span (exact runs sharing the shortest, \\(a^m b + a^n c \\leadsto a^m (b + a^{n-m} c)\\)) and taking one obj at a time (a map, filter or flatmap, as a branch feeds its members), every member keeping a remainder"),
                                                         // THE LIKE-TERM LAW: equal members of an occurrence of the op
-                                                        // collapse to the member that first appeared,
-                                                        // carrying the summed multiplicities, S(x,x,…,x) ⇝ S(x{n}). A
-                                                        // LAYOUT IS A ROUTE TABLE
-                                                        // (BranchInst#isLayout): its members are SCHEDULED (each runs
-                                                        // at its lane's place), not free additive
-                                                        // terms. Equal lanes under ONE key are already summed by the
-                                                        // rec itself (a => x, a => x is a => x{2}),
-                                                        // lanes at different places never collapse, and equal seeded
-                                                        // lanes of a planned deal each hold their
-                                                        // own part, which one lane with their summed point would not. A
-                                                        // MEMBER'S MULTIPLICITY is the coefficient the law sums: an
-                                                        // inst's own point p,
-                                                        // the point of a code's last inst (on the member's output),
-                                                        // else the obj's point (a stream's count).
-                                                        // Never the head's: a point there floats past a reducer, so
+                                                        // collapse to the member that first appeared, carrying the
+                                                        // summed multiplicities, S(x,x,…,x) ⇝ S(x{n}). A LAYOUT IS A
+                                                        // ROUTE TABLE (BranchInst#isLayout): its members are SCHEDULED
+                                                        // (each runs at its lane's place), not free additive terms.
+                                                        // Equal lanes under ONE key are already summed by the rec
+                                                        // itself (a => x, a => x is a => x{2}), lanes at different
+                                                        // places never collapse, and equal seeded lanes of a planned
+                                                        // deal each hold their own part, which one lane with their
+                                                        // summed point would not. A MEMBER'S MULTIPLICITY is the
+                                                        // coefficient the law sums: an inst's own point p, the point of
+                                                        // a code's last inst (on the member's output), else the obj's
+                                                        // point (a stream's count). Never the head's: a point there
+                                                        // floats past a reducer, so
                                                         // 5.branch(plus(1).count(),plus(1).count()) collapsed to
-                                                        // plus{2}(1).count() and answered 2, not {2}1.
-                                                        // Never the whole coefficient b·d: a span is part of the
-                                                        // function (like terms share it), so summing it
-                                                        // as a point read {?}plus(1) + plus(1) as plus{1,2}(1). The
-                                                        // same holds for a type and a value: a type's
-                                                        // span is its filter's power ({0}nat::T is the identity, no
-                                                        // nat::T) and a value's a run the branch
-                                                        // keeps curled (Marko, 2026-11-18), so terms of one span alone
-                                                        // are alike (Law.Helper.sameMember). The
-                                                        // summed point is written back there, its span untouched
+                                                        // plus{2}(1).count() and answered 2, not {2}1. Never the whole
+                                                        // coefficient b·d: a span is part of the function (like terms
+                                                        // share it), so summing it as a point read {?}plus(1) + plus(1)
+                                                        // as plus{1,2}(1). The same holds for a type and a value: a
+                                                        // type's span is its filter's power ({0}nat::T is the identity,
+                                                        // no nat::T) and a value's a run the branch keeps curled
+                                                        // (Marko, 2026-11-18), so terms of one span alone are alike
+                                                        // (Law.Helper.sameMember). The summed point is written back
+                                                        // there, its span untouched
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("branch_collapse"),
@@ -2365,8 +2334,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                     // a representative is kept as
                                                                                     // written only when it already
                                                                                     // carries the sum: the first member
-                                                                                    // may be
-                                                                                    // zero-pointed
+                                                                                    // may be zero-pointed
                                                                                     // (branch(id{0}(),id()) sums to 1
                                                                                     // on id{0}()), so a sum of 1 is no
                                                                                     // proof of an unpointed rep
@@ -2410,28 +2378,25 @@ public class mInstSet extends AbstractInstSet {
                                                                         }),
                                                                 "the additive like-term law, law-indexed: equal members of any occurrence of the algebra's additive op collapse to the single member with the summed coefficients -- on the code ring (S read from \\(\\mathrm{object}[\\mathrm{code}].\\mathrm{law}\\), \\(S = \\mathrm{branch}\\)) \\(\\mathrm{branch}(+2, +4, +2) \\leadsto \\mathrm{branch}(+2\\{2\\}, +4)\\) -- the additive normal form the code ring's distributivity law consumes"),
                                                         // THE ONE-TERM SUM LAW: an occurrence of the op whose members
-                                                        // have come to one is that member, added to
-                                                        // nothing, S(x) ⇝ x. The frame unwraps and its own coefficient
-                                                        // folds into the member, branch{c}(b) ⇝ b{c}:
-                                                        // a code member takes it on its last inst, where its
-                                                        // multiplicity is read, and any other member takes the
-                                                        // multiplication itself. A call member splices in by its insts,
-                                                        // a non-call member lifts to the map that
+                                                        // have come to one is that member, added to nothing, S(x) ⇝ x.
+                                                        // The frame unwraps and its own coefficient folds into the
+                                                        // member, branch{c}(b) ⇝ b{c}: a code member takes it on its
+                                                        // last inst, where its multiplicity is read, and any other
+                                                        // member takes the multiplication itself. A call member splices
+                                                        // in by its insts, a non-call member lifts to the map that
                                                         // emits it, stream-transparent either way. A LONE MEMBER IS ONE
-                                                        // TERM AS THE ONE LANE IT MEANS
-                                                        // (BranchInst#lanes), and only a lane that never changes
-                                                        // machines (BranchInst#moves) inlines: the branch's
-                                                        // merge returns home (Marko, 2026-11-24), where an inlined lane
-                                                        // keyed to another place, or a member that
-                                                        // moves, would run here or leave the caller wherever it moved.
-                                                        // A home key's ?timeout is the cut that
-                                                        // stays, cut?timeout=n(<~>, program), which moves nowhere, so
-                                                        // it inlines as the lane, never dropped. A
-                                                        // SPANNED ONE-TERM SUM IS A RUN of the frame, never a point on
-                                                        // its member (Marko, 2026-11-15): {2}branch(b)
+                                                        // TERM AS THE ONE LANE IT MEANS (BranchInst#lanes), and only a
+                                                        // lane that never changes machines (BranchInst#moves) inlines:
+                                                        // the branch's merge returns home (Marko, 2026-11-24), where an
+                                                        // inlined lane keyed to another place, or a member that moves,
+                                                        // would run here or leave the caller wherever it moved. A home
+                                                        // key's ?timeout is the cut that stays, cut?timeout=n(<~>,
+                                                        // program), which moves nowhere, so it inlines as the lane,
+                                                        // never dropped. A SPANNED ONE-TERM SUM IS A RUN of the frame,
+                                                        // never a point on its member (Marko, 2026-11-15): {2}branch(b)
                                                         // is b.b, so it stays for Inst.Helper.runs to walk, where
-                                                        // folding its c() (span x point) in made
-                                                        // {2}branch(plus{3}(34)) one plus{6}(34)
+                                                        // folding its c() (span x point) in made {2}branch(plus{3}(34))
+                                                        // one plus{6}(34)
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("branch_inline"),
@@ -2450,9 +2415,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                 // (BranchInst#designated), and a branch
                                                                                 // its lanes refuse (a ?split, retired:
                                                                                 // a deal is a partition's) refuses
-                                                                                // there, so neither is
-                                                                                // inlined, where an inlined member
-                                                                                // would skip the refusal
+                                                                                // there, so neither is inlined, where
+                                                                                // an inlined member would skip the
+                                                                                // refusal
                                                                                 final List<BranchInst.Lane> lanes;
                                                                                 try {
                                                                                     lanes = op.basePath()
@@ -2512,15 +2477,13 @@ public class mInstSet extends AbstractInstSet {
                                                                         }),
                                                                 "the one-term sum law, law-indexed: an occurrence of the algebra's additive op with a single member is that member added to nothing -- \\(\\mathrm{a} \\cdot \\mathrm{branch}(b) \\cdot \\mathrm{c} \\leadsto \\mathrm{a} \\cdot b \\cdot \\mathrm{c}\\), the frame's own coefficient folded into the member, \\(\\mathrm{branch}\\{c\\}(b) \\leadsto b\\{c\\}\\) -- a non-call member unwraps as the map that emits it, \\(\\mathrm{branch}(x) \\leadsto \\mathrm{map}(x)\\)"),
                                                         // THE POINT FLOATS OFF A MAP'S ARGUMENT (Marko, 2026-11-17):
-                                                        // map(x{c}) ⇝ map{c}(x), the map emitting c
-                                                        // copies of what x emits once, so its range of one obj holds
-                                                        // and map(int{2}::T) is map{2}(int::T).
-                                                        // branch(int::T,int::T) compiles to it: its like terms sum to
-                                                        // branch(int{2}::T) and its one member
+                                                        // map(x{c}) ⇝ map{c}(x), the map emitting c copies of what x
+                                                        // emits once, so its range of one obj holds and map(int{2}::T)
+                                                        // is map{2}(int::T). branch(int::T,int::T) compiles to it: its
+                                                        // like terms sum to branch(int{2}::T) and its one member
                                                         // inlines as map(int{2}::T). A value or a type floats its point
-                                                        // when the point is exact: a ranged one
-                                                        // is a quantifier, and a call keeps its points where its
-                                                        // reducers count them
+                                                        // when the point is exact: a ranged one is a quantifier, and a
+                                                        // call keeps its points where its reducers count them
                                                         /*docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("map_float"), code -> {
                                                             boolean changed = false;
                                                             final List<Inst> out = new ArrayList<>(code.insts().size());
@@ -2543,11 +2506,10 @@ public class mInstSet extends AbstractInstSet {
                                                         // Compress a bare rshift chain into a single walk: >>.>>.>> =>
                                                         // >> 3.
                                                         // DISABLED: the fold is only referentially sound on a uri
-                                                        // (where
-                                                        // >> N is a depth walk); on a rec >> N is still positional, so
-                                                        // >>.>>.>>.>> (a value broadcast) ≠ >> 4 (an index).  Once rec
-                                                        // >> N
-                                                        // is unified as "descend N", this becomes sound everywhere.
+                                                        // (where >> N is a depth walk); on a rec >> N is still
+                                                        // positional, so >>.>>.>>.>> (a value broadcast) ≠ >> 4 (an
+                                                        // index). Once rec >> N is unified as "descend N", this becomes
+                                                        // sound everywhere.
                                                         // InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("rshift_chain"),
                                                         //         code -> code.selfJVM(
                                                         //                 Rewriter.search(code.insts())
@@ -2872,7 +2834,8 @@ public class mInstSet extends AbstractInstSet {
                                                                                                         // Return:
                                                                                                         // common_prefix
                                                                                                         // +
-                                                                                                        // split(new_branches) + merge
+                                                                                                        // split(new_branches)
+                                                                                                        // + merge
                                                                                                         return Stream
                                                                                                                 .concat(
                                                                                                                         commonPrefix
@@ -3076,7 +3039,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                                                                 .toList();
 
                                                                                                         // Return:
-                                                                                                        // split(new_branches) + merge + common_suffix
+                                                                                                        // split(new_branches)
+                                                                                                        // + merge +
+                                                                                                        // common_suffix
                                                                                                         return Stream
                                                                                                                 .concat(
                                                                                                                         Stream
@@ -3134,9 +3099,8 @@ public class mInstSet extends AbstractInstSet {
                                                                             // CLOSURE, not as an inst arg — an arg
                                                                             // (even block-wrapped) is
                                                                             // resolved/collapsed by the outer resolve,
-                                                                            // which
-                                                                            // would strip id()/plus(0)/mult(1) before
-                                                                            // explain can be computed.
+                                                                            // which would strip id()/plus(0)/mult(1)
+                                                                            // before explain can be computed.
                                                                             //
                                                                             // SUBMITTED is the expression as written.
                                                                             // COMPILED is that same chain through the
@@ -3144,23 +3108,22 @@ public class mInstSet extends AbstractInstSet {
                                                                             // compiler().rewriter()), which is what
                                                                             // actually runs — and therefore what
                                                                             // explain() REPORTS. Capturing only
-                                                                            // SUBMITTED
-                                                                            // (all this once did) made explain() render
-                                                                            // the pre-collapse chain while the
-                                                                            // compiler collapsed it: the table then
-                                                                            // contradicted both the documented "prints
-                                                                            // the compiled code" and profile(), which
-                                                                            // measures that same 8 -> 2 reduction.
+                                                                            // SUBMITTED (all this once did) made
+                                                                            // explain() render the pre-collapse chain
+                                                                            // while the compiler collapsed it: the
+                                                                            // table then contradicted both the
+                                                                            // documented "prints the compiled code" and
+                                                                            // profile(), which measures that same 8 ->
+                                                                            // 2 reduction.
                                                                             //
                                                                             // each stage gets its OWN list: the
                                                                             // fixpoint replaces its input's inst list
-                                                                            // in
-                                                                            // place (selfJVM), so a shared list would
-                                                                            // hand the submitted table the rewritten
-                                                                            // rows. The insts themselves are never
-                                                                            // mutated — a rule that retypes an inst
-                                                                            // builds a new one — so SUBMITTED keeps
-                                                                            // rendering what the user wrote.
+                                                                            // in place (selfJVM), so a shared list
+                                                                            // would hand the submitted table the
+                                                                            // rewritten rows. The insts themselves are
+                                                                            // never mutated — a rule that retypes an
+                                                                            // inst builds a new one — so SUBMITTED
+                                                                            // keeps rendering what the user wrote.
                                                                             final Code submitted = MCode.of(
                                                                                             new ArrayList<>(preceding))
                                                                                     .resolve(noobj());
@@ -3169,9 +3132,9 @@ public class mInstSet extends AbstractInstSet {
                                                                                     .rewrite()
                                                                                     .resolve(noobj());
                                                                             // a chain the laws can empty outright would
-                                                                            // leave no insts to describe — report
-                                                                            // the submitted stage in that case rather
-                                                                            // than tripping over an empty stage list
+                                                                            // leave no insts to describe — report the
+                                                                            // submitted stage in that case rather than
+                                                                            // tripping over an empty stage list
                                                                             final Code reported = compiled.insts()
                                                                                             .isEmpty()
                                                                                     ? submitted
@@ -3179,8 +3142,8 @@ public class mInstSet extends AbstractInstSet {
                                                                             final List<Inst> bundledCode =
                                                                                     new ArrayList<>();
                                                                             // dom is maybe (not maybeSome), mirroring
-                                                                            // profile_analysis: one lhs in, exactly
-                                                                            // one report out. see profile_analysis — a
+                                                                            // profile_analysis: one lhs in, exactly one
+                                                                            // report out. see profile_analysis — a
                                                                             // gather dom double-applied the report,
                                                                             // which here merged into a single
                                                                             // explanation{2} and a double-width
@@ -3209,30 +3172,26 @@ public class mInstSet extends AbstractInstSet {
                                                                         }),
                                                                 "rewrites a().b().c().explain() to explain_analysis(a().b().c()), carrying trailing insts (e.g. >>format) — \\(\\mathrm{explain} \\leadsto \\mathrm{explain\\_analysis}(\\ldots)\\), mirror of profile_analysis"),
                                                         // AN EXPLAIN EXTENSION IS A REWRITE (Marko, 2026-11-20): no
-                                                        // query processor and no plugin API. It
-                                                        // meets x.explain() before explain_analysis takes it (it keeps
-                                                        // the default ?zindex) and puts an
-                                                        // instruction after the marker that holds x by closure, as
-                                                        // explain_analysis does. explain_analysis
+                                                        // query processor and no plugin API. It meets x.explain()
+                                                        // before explain_analysis takes it (it keeps the default
+                                                        // ?zindex) and puts an instruction after the marker that holds
+                                                        // x by closure, as explain_analysis does. explain_analysis
                                                         // carries that instruction as it carries any after the marker,
-                                                        // so at run time the explanation flows
-                                                        // through it: it writes its rec at ext/<name> and appends that
-                                                        // rec's format to the explanation's.
-                                                        // x.explain()>>ext/topology/format is this extension's view,
-                                                        // x.explain()>>format the table with the
-                                                        // view after it. A chain that fans out nowhere has no topology,
-                                                        // and its explanation stays as it was.
+                                                        // so at run time the explanation flows through it: it writes
+                                                        // its rec at ext/<name> and appends that rec's format to the
+                                                        // explanation's. x.explain()>>ext/topology/format is this
+                                                        // extension's view, x.explain()>>format the table with the view
+                                                        // after it. A chain that fans out nowhere has no topology, and
+                                                        // its explanation stays as it was.
                                                         // THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), an explain
-                                                        // extension as explain_topology is: it
-                                                        // meets x.explain() before law_shard rewrites x (it keeps the
-                                                        // default ?zindex, where explain_analysis
-                                                        // runs last), so it holds x as written. At run time it writes
-                                                        // the equation on the explanation that
-                                                        // flows through: equation, x as written = the plan that runs;
-                                                        // desc.rewrite's equation, x as written;
-                                                        // and >>format renders it after the table when the plan lays
-                                                        // out lanes (where the topology draws
-                                                        // them), or is not x as written.
+                                                        // extension as explain_topology is: it meets x.explain() before
+                                                        // law_shard rewrites x (it keeps the default ?zindex, where
+                                                        // explain_analysis runs last), so it holds x as written. At run
+                                                        // time it writes the equation on the explanation that flows
+                                                        // through: equation, x as written = the plan that runs;
+                                                        // desc.rewrite's equation, x as written; and >>format renders
+                                                        // it after the table when the plan lays out lanes (where the
+                                                        // topology draws them), or is not x as written.
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID.extend("explain_equation"),
@@ -3480,61 +3439,52 @@ public class mInstSet extends AbstractInstSet {
                                                                 })
                                                                 .create(),
                                                         // THE DISTRIBUTION RULES ARE /m's (Marko, 2026-11-24), as every
-                                                        // local rule has been since
-                                                        // 2026-11-12: a peer that never imported /m/math/cat had no
-                                                        // law_shard, so a lane it was sent
+                                                        // local rule has been since 2026-11-12: a peer that never
+                                                        // imported /m/math/cat had no law_shard, so a lane it was sent
                                                         // with hop budget left ran flat and the tree never branched.
-                                                        // Dialing a peer is the opt-in
-                                                        // (peers are explicit): a machine that dials nothing and states
-                                                        // no place set pays one look at
+                                                        // Dialing a peer is the opt-in (peers are explicit): a machine
+                                                        // that dials nothing and states no place set pays one look at
                                                         // its peer map for law_shard, and one scan for a whole-frontier
-                                                        // repeat for law_bsp, before
-                                                        // either takes a snapshot of its network. Both run after every
-                                                        // database pushdown (?pre=[/m/db/+/inst/rewrite]: a fold pushed
-                                                        // into its store is no fold to
-                                                        // deal) and, in /m's own rank, after the local laws (0) and
-                                                        // before the capture rules (1000).
+                                                        // repeat for law_bsp, before either takes a snapshot of its
+                                                        // network. Both run after every database pushdown
+                                                        // (?pre=[/m/db/+/inst/rewrite]: a fold pushed into its store is
+                                                        // no fold to deal) and, in /m's own rank, after the local laws
+                                                        // (0) and before the capture rules (1000).
                                                         //
                                                         // the distribution kernel -- Thm 19 of Stream Ring Theory,
-                                                        // registered as a rewrite:
-                                                        // (a+b)·r = (a·r + b·r)·combiner(r) for a reducer whose
-                                                        // partials recombine through a
-                                                        // monoidic, commutative fold -- r itself (sum, prod), the fold
-                                                        // its derivation names
-                                                        // (count -> sum, order(s) -> kmerge(s)), or pointwise for a
-                                                        // keyed group. The seed bulk is
-                                                        // factored over the machine's dialed peers, the elementwise
-                                                        // (floatable) run is replicated
-                                                        // per factor with a local partial reduce, and the combiner is
-                                                        // applied once more at home:
+                                                        // registered as a rewrite: (a+b)·r = (a·r + b·r)·combiner(r)
+                                                        // for a reducer whose partials recombine through a monoidic,
+                                                        // commutative fold -- r itself (sum, prod), the fold its
+                                                        // derivation names (count -> sum, order(s) -> kmerge(s)), or
+                                                        // pointwise for a keyed group. The seed bulk is factored over
+                                                        // the machine's dialed peers, the elementwise (floatable) run
+                                                        // is replicated per factor with a local partial reduce, and the
+                                                        // combiner is applied once more at home:
                                                         //
                                                         //   {1,2,3}.plus(2).sum()
                                                         //     |->  branch(<a> => start({1,3}).plus(2).sum?hop=0(),
                                                         //                 <b> => start({2}).plus(2).sum?hop=0()).sum()
                                                         //
                                                         // branch keys each part by the place it runs (<~> home, a
-                                                        // peer's authority); a remote lane
-                                                        // ships its program uncompiled to its place's eval, every lane
-                                                        // runs on its own virtual
+                                                        // peer's authority); a remote lane ships its program uncompiled
+                                                        // to its place's eval, every lane runs on its own virtual
                                                         // thread, and the branch gathers the partials for the combiner.
-                                                        // A peer with hop budget left
-                                                        // re-plans its part over its own peers (the tree).
+                                                        // A peer with hop budget left re-plans its part over its own
+                                                        // peers (the tree).
                                                         //
                                                         // POLICY: the guard requires dialed peers and a hop budget (the
-                                                        // plan's tree placement, or
-                                                        // ?hop=n on the chain; ?hop=0 opts a fold out), so on a lone
-                                                        // machine the rule is the identity
-                                                        // and the default schedule is unchanged. Whether a NETWORKED
-                                                        // machine should auto-distribute
-                                                        // every eligible chain at compile time, or only via an explicit
-                                                        // >>law_shard edge, is policy.
+                                                        // plan's tree placement, or ?hop=n on the chain; ?hop=0 opts a
+                                                        // fold out), so on a lone machine the rule is the identity and
+                                                        // the default schedule is unchanged. Whether a NETWORKED
+                                                        // machine should auto-distribute every eligible chain at
+                                                        // compile time, or only via an explicit >>law_shard edge, is
+                                                        // policy.
                                                         // THE SUPERSTEP (Marko, 2026-11-22): a whole-frontier repeat
-                                                        // whose code is pure and floatable
-                                                        // deals its frontier over the dialed peers every pass -- the
-                                                        // loop stays home, each pass a
+                                                        // whose code is pure and floatable deals its frontier over the
+                                                        // dialed peers every pass -- the loop stays home, each pass a
                                                         // partition that deals the frontier by hash, the placement
-                                                        // function, and merges the lanes
-                                                        // before the next pass (lock-step BSP):
+                                                        // function, and merges the lanes before the next pass
+                                                        // (lock-step BSP):
                                                         //
                                                         //   x.repeat?<=A{*}(code=>out(),until=>loop()?>4)
                                                         //     |->
@@ -3545,8 +3495,7 @@ public class mInstSet extends AbstractInstSet {
                                                         //                          until=>loop()?>4)
                                                         //
                                                         // its own rule, not a cut in law_shard's plan (Marko): only the
-                                                        // dialed peers take a share,
-                                                        // never the roster
+                                                        // dialed peers take a share, never the roster
                                                         docWrap(
                                                                 InstSet.Helper.rewriter(
                                                                         M_ISA_REWRITE_TID
@@ -3568,11 +3517,10 @@ public class mInstSet extends AbstractInstSet {
                                                                                             .peers(),
                                                                                     code)) return code;
                                                                             // A LANE CARRIES A READ ONLY AS ITS ADDRESS
-                                                                            // (Shard.pureReads, Marko, 2026-11-28):
-                                                                            // the reads a plan may move are bound
-                                                                            // first, and a chain nothing distributes
-                                                                            // keeps its own
-                                                                            // A PLACED ARGUMENT IS JOINED WHERE ITS
+                                                                            // (Shard.pureReads, Marko, 2026-11-28): the
+                                                                            // reads a plan may move are bound first,
+                                                                            // and a chain nothing distributes keeps its
+                                                                            // own A PLACED ARGUMENT IS JOINED WHERE ITS
                                                                             // PARTS LIVE (Parts, Marko, 2026-11-30),
                                                                             // before the plan, which leaves the layout
                                                                             // it lays down as written
@@ -3597,9 +3545,8 @@ public class mInstSet extends AbstractInstSet {
                 "the core instruction set of metatron containing the base types and useful instructions to manipulate them");
         // PUBLISH THE LAW VOCABULARY AS DATA, IN THIS SET'S OWN MOUNT: one uri per law at /m/law/<label>, its prose at
         // ?docq and its shapes at ?decq are staged here and land in the drain super.setup() runs for /m — so the
-        // values,
-        // the law::T type above and the space that owns them are published together. register() is address-keyed, so a
-        // re-mount (or a second call) republishes the same writes rather than duplicating them.
+        // values, the law::T type above and the space that owns them are published together. register() is
+        // address-keyed, so a re-mount (or a second call) republishes the same writes rather than duplicating them.
         Law.register();
         super.setup();
     }
@@ -4167,11 +4114,9 @@ public class mInstSet extends AbstractInstSet {
             // cold-start semi-resolution may throw; the timed loop below will surface a real failure
         }
         // THE TIMED RUNS ARE PROFILED INTO AN ANALYZER OF THEIR OWN: every probe they pass -- the resolver's stages,
-        // each
-        // rewrite rule, the processor's split/apply/next, each instruction's flow, the type graph's hits and misses --
-        // records into it and nowhere else, so a profile measures exactly its own runs (never a concurrent
-        // evaluation's)
-        // and zeroes no one's meters. The warm-up above is not profiled.
+        // each rewrite rule, the processor's split/apply/next, each instruction's flow, the type graph's hits and
+        // misses -- records into it and nowhere else, so a profile measures exactly its own runs (never a concurrent
+        // evaluation's) and zeroes no one's meters. The warm-up above is not profiled.
         final Analyzer profile = new BasicAnalyzer();
         final Analyzer outer = Analyzer.PROFILE.get();
         final int iters = 5;
@@ -4188,11 +4133,9 @@ public class mInstSet extends AbstractInstSet {
                 final long rw1 = System.nanoTime();
                 final Code resolved = Machine.current().compiler().resolver().apply(noobj(), rewritten);
                 // EACH ROW TIMES ITS OWN STAGE (2026-11-25). The typer is the compile's last stage, so it is timed with
-                // the
-                // resolver, and the run is the processor's alone: resolved.apply(noobj()) handed the code to
+                // the resolver, and the run is the processor's alone: resolved.apply(noobj()) handed the code to
                 // Machine.evaluate, which compiled it again, so the apply row held a second rewrite and resolve, and
-                // the
-                // resolve row was timed from the start of the rewrite
+                // the resolve row was timed from the start of the rewrite
                 final Code typed = Machine.current().compiler().typer().apply(resolved);
                 final long r1 = System.nanoTime();
                 final long a0 = System.nanoTime();

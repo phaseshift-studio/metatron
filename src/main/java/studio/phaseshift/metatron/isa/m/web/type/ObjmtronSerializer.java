@@ -190,8 +190,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         } else {
             this.handleTID(sb, obj, !obj.isObjInst()).append(objString);
             // A VALUE IS {point}value{span} (Marko, 2026-11-10): handleTID leads a base-typed value with its point, and
-            // its
-            // span trails it, so {3}5{3} writes as itself and reads back as itself (a named type writes both in its
+            // its span trails it, so {3}5{3} writes as itself and reads back as itself (a named type writes both in its
             // tid)
             if (!obj.tid().s().isOne()
                     && !obj.tid().hasPoly()
@@ -326,8 +325,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (furi.isEmpty()) return true;
         final String uriString = furi.toString();
         // a path segment that holds a :: is bracketed: data that holds one (a file name, Data::Dumper.pm) reads bare as
-        // a
-        // type's ascription, and a later hop's machine part (//0//1::b/x) is bracketed with it, as the check reads text
+        // a type's ascription, and a later hop's machine part (//0//1::b/x) is bracketed with it, as the check reads
+        // text
         boolean colons = false;
         for (int i = 0; !colons && i < furi.path().size(); i++)
             colons = furi.path().get(i).contains("::");
@@ -650,8 +649,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // THE POINT IS THE INSTRUCTION'S TRAILING COEFFICIENT (op{c}), written after the name and before the query, the
         // one place the parser reads it back into the tid's point (op?q{c} is not read as one). basePath() carries no
         // coefficient, so plus{3}(34) printed as plus(34), and every lane law_shard shipped with a point ran unpointed
-        // on
-        // its peer: 1.plus{3}(34).plus{3}(34) answered {3}69, the lane count, for {9}69 (Marko, 2026-11-23)
+        // on its peer: 1.plus{3}(34).plus{3}(34) answered {3}69, the lane count, for {9}69 (Marko, 2026-11-23)
         if (null != tid.p() && !tid.p().isOne())
             sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
@@ -700,9 +698,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
      */
     protected StringBuilder generateInstBody(final StringBuilder sb, final Inst inst, final int depth) {
         // A SUGAR IS ITS INSTRUCTION WITH NO COEFFICIENT: *a, !*a, !@a and !a have no place to write a span or a point,
-        // so
-        // an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head writes
-        // both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko 2026-11-23)
+        // so an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head
+        // writes both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko
+        // 2026-11-23)
         final boolean sugar = null != inst.tid()
                 && inst.tid().s().isOne()
                 && (null == inst.tid().p() || inst.tid().p().isOne());
@@ -764,10 +762,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     @Override
     public String writeCode(final Code code) {
         // AN EMPTY CODE IS THE UNIT, id() (Marko, 2026-11-24): f⁰, the composition of no instruction, its coefficient
-        // the
-        // unit's point, as FixPointRewriter.descend writes a member that cancels to nothing. Joined, it wrote nothing
-        // at
-        // all, and nothing is no obj: an argument read reply(,<0x91cc5da9>), which the peer's parser refused
+        // the unit's point, as FixPointRewriter.descend writes a member that cancels to nothing. Joined, it wrote
+        // nothing at all, and nothing is no obj: an argument read reply(,<0x91cc5da9>), which the peer's parser refused
         if (code.jvm().isEmpty()) return this.write(code.one().c(code.c()));
         if (!this.beginWrite(code)) return this.writeNoObj(noobj());
         try {
@@ -984,8 +980,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // would read as the query value's point)
         final fURI unpointed = name.s(cInt.ONE()).p(cInt.ONE());
         // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and
-        // after a
-        // part's label as a machine's (ruling 11), so a space's schema type is <::mem/space/x/instset/person>::T
+        // after a part's label as a machine's (ruling 11), so a space's schema type is
+        // <::mem/space/x/instset/person>::T
         if (unpointed.hasMachine()) sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), typeName(name.s(cInt.ONE()))));
         else if (name.p().isOne() || requiresQuoting(unpointed))
             sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));

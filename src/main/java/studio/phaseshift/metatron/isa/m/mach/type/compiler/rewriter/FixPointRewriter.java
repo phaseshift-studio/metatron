@@ -159,12 +159,10 @@ public class FixPointRewriter extends AbstractRewriter {
                     continue;
                 }
                 // A MEMBER REWRITTEN TO NOTHING IS THE UNIT, NEVER THE ZERO: neg().neg() and plus(0) do nothing to an
-                // obj,
-                // so the empty code is 1, id() (tryToInst), the path that passes its obj on, where noobj, the 0, kills
-                // it (1.branch(id(),neg(),neg().neg()) answered {1,-1}). As id() it is a like term of an id() beside
-                // it,
-                // so the two collapse and bulk: id{2}() (Marko, 2026-11-10: a rewrite also aligns a member with its
-                // parallel branches)
+                // obj, so the empty code is 1, id() (tryToInst), the path that passes its obj on, where noobj, the 0,
+                // kills it (1.branch(id(),neg(),neg().neg()) answered {1,-1}). As id() it is a like term of an id()
+                // beside it, so the two collapse and bulk: id{2}() (Marko, 2026-11-10: a rewrite also aligns a member
+                // with its parallel branches)
                 final Code rewritten = arg.isCall() && 0 < arg.asCall().insts().size() ? apply(arg) : null;
                 final Obj next = null == rewritten ? arg : rewritten.tryToInst();
                 if (arg != next) argChanged = true;

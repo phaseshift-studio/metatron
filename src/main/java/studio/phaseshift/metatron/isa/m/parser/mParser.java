@@ -139,11 +139,9 @@ public class mParser {
     // Sugars without spaces (e.g., "*") are space-insensitive (use .trim()).
     // This allows: *x → from(x) and x * y → x.mult(y) to coexist.
     // ONE PARSER PER SUGAR, keyed by what the sugar IS (its tokens, position, inst chain and arity). An ISA's sugars
-    // are
-    // registered every time it is constructed (AbstractInstSet) or mounted (InstSet.mount) — every boot re-imports /m,
-    // and a test fixture builds an ISA per row — and a generated parser is a fresh object each time, so a set of
-    // parsers
-    // (identity equality) grew without bound in a long-lived JVM. Re-registering a sugar is a no-op: the first
+    // are registered every time it is constructed (AbstractInstSet) or mounted (InstSet.mount) — every boot re-imports
+    // /m, and a test fixture builds an ISA per row — and a generated parser is a fresh object each time, so a set of
+    // parsers (identity equality) grew without bound in a long-lived JVM. Re-registering a sugar is a no-op: the first
     // registration keeps its place, and with it its precedence.
     private static final Map<SugarKey, Parser> PARSERS = new LinkedHashMap<>();
 
@@ -159,11 +157,10 @@ public class mParser {
     }
 
     // THE SUGARS ARE ONE SETTABLE CHOICE that every addSugar re-sets, so a sugar an ISA registers when it is
-    // constructed
-    // or mounted (grphInstSet's ~T~ and ~T~>) parses at once. It was a choice built once in the static block, and the
-    // grammar captures this parser when it is built, so only mInstSet's and catInstSet's sugars ever parsed. The
-    // packrat
-    // cache is per parse run (PARSE_GENERATION), so a choice re-set between runs is never read stale.
+    // constructed or mounted (grphInstSet's ~T~ and ~T~>) parses at once. It was a choice built once in the static
+    // block, and the grammar captures this parser when it is built, so only mInstSet's and catInstSet's sugars ever
+    // parsed. The packrat cache is per parse run (PARSE_GENERATION), so a choice re-set between runs is never read
+    // stale.
     private static final SettableParser sugar_parser = SettableParser.undefined();
     // m_call_prefix has already consumed the left operand when it reaches a queried infix.
     private static final SettableParser queried_infix_tail = SettableParser.undefined();
@@ -348,8 +345,7 @@ public class mParser {
 
         // A SPAN AFTER A REC IS ITS POWER under the walk join (Marko, 2026-11-24, Rec.Helper.power), realized here as a
         // uri's is in m_uri: [a=>b,b=>c]{2} is [a=>(b=>c)], {-1} the converse, a range or {+} the sum of its powers.
-        // The
-        // prefix's tid and the vid go on the power, so a point before the brackets counts copies of the whole power
+        // The prefix's tid and the vid go on the power, so a point before the brackets counts copies of the whole power
         rec_parser.set(seq(
                         m_type_prefix(Tokens.REC_TID),
                         of('[').trim(),
@@ -434,10 +430,9 @@ public class mParser {
             // A PREFIX SUGAR'S LEADING COEFFICIENT IS ITS SPAN, as a named instruction's is (Marko, 2026-11-10: read
             // left to right, greedy until a syntax error, and 2026-11-19: every sugar but the stream ops): {2}*a is
             // {2}from(a), the run from(a).from(a), and {0,3}>> is {0,3}rshift(), a run of the scatter. '*' is a
-            // bare-uri
-            // char, so without this the uri *a took the coefficient as its point. A coefficient glued to the sugar (no
-            // dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar follows. The
-            // stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it.
+            // bare-uri char, so without this the uri *a took the coefficient as its point. A coefficient glued to the
+            // sugar (no dot) is the span; a dot separates two instructions, so {0,3}.>> writes the branch the sugar
+            // follows. The stream ops -<, >- and -<| read their lhs AS that brace ({1,2}-<[...]), so they keep it.
             final fURI head = sugar.getInstChain().getFirst();
             final boolean leadingSpan = sugar.getPosition() == Sugar.Position.PREFIX
                     && !SPLIT_INST_TID.equals(head)
@@ -912,9 +907,8 @@ public class mParser {
 
     public static Parser m_paren_wrap(final Parser parser, boolean forced) {
         // A GROUP FOLLOWED BY A BODY IS AN INSTRUCTION (Marko, 2026-12-03): (a=>int::T){ +*a } is inst(a=>int::T){ +*a
-        // },
-        // so a group closes only where no body follows. A brace that reads as a coefficient is no body, so (x){2} is no
-        // instruction
+        // }, so a group closes only where no body follows. A brace that reads as a coefficient is no body, so (x){2} is
+        // no instruction
         return forced
                 ? seq(of('(').trim(), parser, of(')').trim()).map(t -> pick(t, 1))
                 : choice(
@@ -958,14 +952,11 @@ public class mParser {
                     final Obj second = mParser.pick(t, 2);
                     if (null == first) return second;
                     // A SPAN STAYS ON ITS INSTRUCTION (Marko, 2026-11-15), at the head of an expression as in a chain
-                    // (m_code):
-                    // {2}*a is one from(a), a run of two that applying it walks (Inst.Helper.runs). A ZERO SPAN IS id()
-                    // (Marko,
-                    // 2026-11-16): {0}*a is f to the zero, the identity, never the noobj that annihilated the chain
-                    // after it. ITS
-                    // POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). On a lst's axis too (Marko,
-                    // 2026-12-03): the
-                    // span of an instruction is laid along code, so [{0}plus(1)] is [id()]
+                    // (m_code): {2}*a is one from(a), a run of two that applying it walks (Inst.Helper.runs). A ZERO
+                    // SPAN IS id() (Marko, 2026-11-16): {0}*a is f to the zero, the identity, never the noobj that
+                    // annihilated the chain after it. ITS POINT STAYS (Marko, 2026-11-17): {0}f{c} is c·f⁰, id{c}(). On
+                    // a lst's axis too (Marko, 2026-12-03): the span of an instruction is laid along code, so
+                    // [{0}plus(1)] is [id()]
                     final Obj lead = zeroSpanIsId(first);
                     if (null == second) return lead;
                     final List<Inst> newCode = new ArrayList<>();
@@ -1481,8 +1472,7 @@ public class mParser {
             final boolean query,
             final boolean allowLeadingBranch) {
         // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
-        // type's
-        // (nat::29), so a bare location is read from its anchor (m_furi_location)
+        // type's (nat::29), so a bare location is read from its anchor (m_furi_location)
         final Parser element = (allowLeadingBranch
                         ? m_furi_machine_branch().or(m_furi_ip_literal())
                         : m_furi_ip_literal())
@@ -1503,8 +1493,7 @@ public class mParser {
                         .or(element)
                 : element;
         // a bare uri (m_furi_bare) keeps a '~' past its first character only before another uri character
-        // (m_furi_rest);
-        // a quoted one has its own closer and keeps every '~'
+        // (m_furi_rest); a quoted one has its own closer and keeps every '~'
         final Parser contentParser = seq(first, (allowLeadingBranch ? element : m_furi_rest(element)).star())
                 .flatten();
         final Parser leadingBraceGuard = allowLeadingBranch ? of("") : of('{').not();
@@ -1529,11 +1518,9 @@ public class mParser {
     public static Parser m_furi(
             final String furiCharacterSet, final boolean polynomial, final boolean coefficient, final boolean query) {
         // {x}y BEFORE {0} (Marko, 2026-11-19): a coefficient leads the uri after it, a zero one too, so {0}3 is 3 with
-        // a
-        // zero coefficient, as {2}2 is 2 with {2}. Only the zero has a form with no y, {0}, the noobj shorthand, so it
-        // is
-        // tried last. Tried first, it took the {0} of a q value and left the rest unread: start?hop={0}3(…) parsed as
-        // start(start?hop={0}).3(…), with an instruction named 3
+        // a zero coefficient, as {2}2 is 2 with {2}. Only the zero has a form with no y, {0}, the noobj shorthand, so
+        // it is tried last. Tried first, it took the {0} of a q value and left the rest unread: start?hop={0}3(…)
+        // parsed as start(start?hop={0}).3(…), with an instruction named 3
         return choice(
                 seq(of("<>").trim()).map(x -> empty()),
                 // the empty uri counting something: <{2}> is <> + <>
@@ -1810,8 +1797,8 @@ public class mParser {
                                 opt(of("&"), ""),
                                 opt(
                                                 choice(
-                                                                m_furi_template(), // Template expressions like
-                                                                // ${[q=>hello]}
+                                                                // Template expressions like ${[q=>hello]}
+                                                                m_furi_template(),
                                                                 seq(
                                                                         m_furi_query_key(),
                                                                         opt(
@@ -2272,9 +2259,8 @@ public class mParser {
                         .map(t -> instB(MAP_INST_TID, lst(mParser.<Obj>pick(t, 2)))),
                 seq(opt(of('.').trim(), null), m_inst()).map(t -> pick(t, 1)),
                 // A SPAN ON A BRANCH IS A RUN OF THE BRANCH (Marko, 2026-11-10), as a span on any instruction is its
-                // run:
-                // 1.{2}{plus(34),plus(34),plus(34)} is 1.{2}branch(plus(34),plus(34),plus(34)), (a + a + a)^2, {9}69.
-                // Tried before the bare brace, which would read {2} as a branch of the one value 2
+                // run: 1.{2}{plus(34),plus(34),plus(34)} is 1.{2}branch(plus(34),plus(34),plus(34)), (a + a + a)^2,
+                // {9}69. Tried before the bare brace, which would read {2} as a branch of the one value 2
                 seq(of('.').trim(), m_furi_coefficient(), branch)
                         .map(t -> mParser.<Inst>pick(t, 2)
                                 .tid(mParser.<Inst>pick(t, 2).tid().s(coefficientOrOne(pick(t, 1))))),
@@ -2291,13 +2277,11 @@ public class mParser {
         // only a typed prefix (code{2}::…) is the code's own: a bare leading coefficient is the first instruction's
         // span (m_inst_furi), so it is not read here as the code's coefficient
         // A TYPE PREFIX THAT LEADS NO CHAIN IS NOT ONE: the code's own type (code{2}::…) is read first, and when no
-        // chain
-        // follows it, the chain is read from the same place without it. A wrap sugar's head reads like a prefix: before
-        // this, ~knows::[weight=>?>0.4]~> and _/knows::[…]\_ took ~knows and _/knows for the code's type and failed
-        // (docs/design/smooth-crumple-relations.md)
+        // chain follows it, the chain is read from the same place without it. A wrap sugar's head reads like a prefix:
+        // before this, ~knows::[weight=>?>0.4]~> and _/knows::[…]\_ took ~knows and _/knows for the code's type and
+        // failed (docs/design/smooth-crumple-relations.md)
         // A CODE IS ITS CHAIN, one element at least and no brackets around it (Marko, 2026-11-24: the |[…]| brackets
-        // are
-        // gone, and an empty code is the unit, spelled id())
+        // are gone, and an empty code is the unit, spelled id())
         final Parser prefixed = seq(
                 seq(m_furi(REDUCED_FURI_CHARS, true, true, true), of("://").not(), of(":").repeat(2, Integer.MAX_VALUE))
                         .pick(0),

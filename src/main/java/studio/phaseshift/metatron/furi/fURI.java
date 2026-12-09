@@ -1259,9 +1259,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default boolean isZero() {
         // ZERO IS NO TERM SURVIVING (Marko, 2026-11-26): a branched uri is zero when its like terms cancel, not when
-        // its
-        // terms' points add to zero, as c() adds them: {a/b,c{-1}} is two terms. A zero count is necessary, so only a
-        // branched uri with a zero count asks its normal form (resolve(), the canonical sum, memoized) which terms
+        // its terms' points add to zero, as c() adds them: {a/b,c{-1}} is two terms. A zero count is necessary, so only
+        // a branched uri with a zero count asks its normal form (resolve(), the canonical sum, memoized) which terms
         // survive
         if (!this.c().isZero() || !this.hasBranches()) return this.c().isZero();
         final fURI sum = this.resolve();
@@ -1570,8 +1569,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         "the part %s keeps no variable: a variable hangs from a machine (%s::)",
                         machineText(machine), machineText(machine));
             // with no host, a hop that follows the bare root dials from this host's root (:://1/x), which //1/x, a
-            // first
-            // host, does not say: the root stays written
+            // first host, does not say: the root stays written
             final boolean hop = null == host
                     && null != path
                     && 1 < path.size()
@@ -1740,10 +1738,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 return terms;
             }
             // A MACHINE BRANCH IS A SUM OF LABELS, as a host branch is of names: ::a::{b,c} is ::a::b + ::a::c, and a
-            // brace
-            // after :: is labels, never a coefficient (::{0,1} is ::0 + ::1), save one whole number last, after a
-            // closing,
-            // with nothing after it: the location's point, which the parse has already taken (::a::{2})
+            // brace after :: is labels, never a coefficient (::{0,1} is ::0 + ::1), save one whole number last, after a
+            // closing, with nothing after it: the location's point, which the parse has already taken (::a::{2})
             final List<String> machine = furi.machine();
             for (int i = 1; i < machine.size(); i++) {
                 if (machine.get(i).isEmpty() || '{' != machine.get(i).charAt(0)) continue;
@@ -1914,13 +1910,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         ? Singleton.NOOBJ
                         : points.keySet().iterator().next().p(cInt.ZERO());
             // A LOCATION WITH NO DATA BRANCHES AT THE ROOT: a path branch would hold the empty path beside the others,
-            // and
-            // a location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no data
-            // matches, and //2 + //2/a would read //2/{,/a}, whose /a is a hop (//2//a). A route whose path is all hops
-            // has no data either (//0//1 + //0//1/x is {//0//1,//0//1/x}), while data under a route is factored as data
-            // under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times {a,b} is). Any other term is
-            // spelled
-            // as before ({,a} is a + <>), and a lone term is itself.
+            // and a location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no
+            // data matches, and //2 + //2/a would read //2/{,/a}, whose /a is a hop (//2//a). A route whose path is all
+            // hops has no data either (//0//1 + //0//1/x is {//0//1,//0//1/x}), while data under a route is factored as
+            // data under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times {a,b} is). Any other term is
+            // spelled as before ({,a} is a + <>), and a lone term is itself.
             if (1 == live.size()
                     || (1
                                     == live.stream()
@@ -2170,8 +2164,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // one itself is left as written)
         private static final String PLACEHOLDER_LABEL = "\uE000";
         // a .. as a label of a brace's body: a term, a term behind its point ({2}..), a label of a term (b::..) or a
-        // term
-        // of a nested brace ({..,c})
+        // term of a nested brace ({..,c})
         private static final Pattern DOTS_LABEL_PATTERN = Pattern.compile("(?:^|[{,}]|::)\\.\\.(?:$|[},]|::)");
         // a route's hop text, where every / is half of a //: a brace past it is still in the route's later hops
         private static final Pattern HOP_RUN_PATTERN = Pattern.compile("[^/]*+(?://[^/]*+)*+");
@@ -2181,18 +2174,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // Only hex digits, colons and dots, and at least one colon, so nothing that spells a poly can match.
         private static final String IP_LITERAL = "\\[(?=[^\\]]*:)[0-9A-Fa-f:.]+(?:%[0-9A-Za-z._~%-]+)?\\]";
         // A LEADING coefficient is the span, {span}path[poly]{point}: it stands before a `/`, or before a lone atom
-        // that
-        // ends the path (`{3}int{2}`, a slot entry). Before an atom the path continues past (`{0}a/b`) it stays that
-        // first segment's coefficient-marked atom, and with nothing after it (`{*}`) the coefficient. A scheme never
-        // leads with a brace, so a root branch of whole uris (`{http://a.com/a,ws://a.com/a}`) is a path, not the
+        // that ends the path (`{3}int{2}`, a slot entry). Before an atom the path continues past (`{0}a/b`) it stays
+        // that first segment's coefficient-marked atom, and with nothing after it (`{*}`) the coefficient. A scheme
+        // never leads with a brace, so a root branch of whole uris (`{http://a.com/a,ws://a.com/a}`) is a path, not the
         // scheme `{http`. The
         // path reads plain text in possessive runs: the engine recurses once per loop iteration, so one character per
         // iteration overflows the stack on a long branch (a stream of overloads sums to one element per signature).
         private static final String SPAN_PREFIX =
                 "(\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|~?::|[^/{}?&\\[\\]:]+(?:$|[\\[{?])))?";
         // AN EMPTY AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24): file:///a/b/c is the scheme file, an empty authority
-        // and
-        // the path /a/b/c (RFC 3986), so the host reads empty, not the path ///a/b/c. It reads empty only between a
+        // and the path /a/b/c (RFC 3986), so the host reads empty, not the path ///a/b/c. It reads empty only between a
         // scheme's :// and a / or the end (the lookaround), so a schemeless //// stays a path, and ws://:8555,
         // file://?x and file://[a,b] keep their readings. An empty host names no machine: hasHost() is false, and the
         // uri still prints its //. A ROUTE'S LATER HOPS OPEN THE PATH (//east//{1,2}/x): a brace that is a whole host
@@ -2291,14 +2282,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String scheme = matcher.group(SCHEME);
             final String host = matcher.group(HOST);
             // THE CROSSROADS (ruling 7): a location and its data that hold a dot read as moves first, and the normal
-            // form
-            // they fold to is what is parsed. RFC 3986 reads a uri wherever it can (Marko, 2026-12-04: "stick to RFC if
-            // possible and natural"), so a scheme's text folds only where it spells a metatron location, a machine part
-            // after its host, its scheme kept on its first host (ws://h::a::/x//.//e is ws://h//e::a::/x);
-            // https://h/docs//./x,
-            // fs:a//.//b and file:///a//./b read as RFC 3986 reads them. A leading //.. stays as written: it goes back
-            // past
-            // this text's own hosts, which only a trail answers (docs/design/furi-location-data.md §15)
+            // form they fold to is what is parsed. RFC 3986 reads a uri wherever it can (Marko, 2026-12-04: "stick to
+            // RFC if possible and natural"), so a scheme's text folds only where it spells a metatron location, a
+            // machine part after its host, its scheme kept on its first host (ws://h::a::/x//.//e is ws://h//e::a::/x);
+            // https://h/docs//./x, fs:a//.//b and file:///a//./b read as RFC 3986 reads them. A leading //.. stays as
+            // written: it goes back past this text's own hosts, which only a trail answers
+            // (docs/design/furi-location-data.md §15)
             final boolean locatable = (null == scheme
                             || (null != host
                                     && !host.isEmpty()
@@ -2363,13 +2352,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
             final cInt written = matcher.group(COEFFICIENT) == null ? cInt.ONE() : cInt.of(matcher.group(COEFFICIENT));
             // A LOCATION'S POINT FOLLOWS ITS CLOSING (::a::{2}), as a path's follows its last segment (/a{2}): a last
-            // label
-            // that is a whole number in braces, with no data after it, is the point of the location before it, never a
-            // part, so a sum's ::a:: + ::a:: reads back as written
+            // label that is a whole number in braces, with no data after it, is the point of the location before it,
+            // never a part, so a sum's ::a:: + ::a:: reads back as written
             final List<String> labels = located.get0();
             // ... save after a host's bare root, which is written as the host itself (ruling 1), where a point would
-            // read as
-            // part of the host's name (//h::{2} stays the label it is)
+            // read as part of the host's name (//h::{2} stays the label it is)
             final boolean pointed = 1 < labels.size()
                     && (null == pathStr || pathStr.isEmpty())
                     && POINT_LABEL_PATTERN.matcher(labels.getLast()).matches()
@@ -2417,8 +2404,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static fURI distributed(final String furiParse, final int from, final int pathStart, final int end) {
             final String location = furiParse.substring(from, end);
             // THE MACHINE PART THE LOCATION LEADS WITH, read as machineOf reads it: a brace in the data is the data's,
-            // where
-            // a :: is any other character (/a/Data::{x,..}), and the data's dots fold in resolve()
+            // where a :: is any other character (/a/Data::{x,..}), and the data's dots fold in resolve()
             final int lead = furiParse.startsWith("::", pathStart)
                     ? pathStart
                     : furiParse.startsWith("~::", pathStart) ? pathStart + 1 : -1;
@@ -2465,8 +2451,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     if (!popped) continue;
                 }
                 // each term in the brace's place, with its point: an empty term is the location without the label,
-                // closed
-                // unless what follows brings its own closing
+                // closed unless what follows brings its own closing
                 final String before = furiParse.substring(0, open);
                 final String after = furiParse.substring(close + 1);
                 return fURI.Helper.sum(splitBranchElements(body).stream().map(term -> {
@@ -2605,17 +2590,17 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         }
                         // A MACHINE CLOSES WITH :: (ruling 11): a closed machine's list ends in "", and a label left
                         // unclosed is a part; the anchor alone and a .. reference below here (~::..) are machines
-                        // without
-                        // one. A label goes on below a closed machine, and an empty one closes the machine it ends
+                        // without one. A label goes on below a closed machine, and an empty one closes the machine it
+                        // ends
                         if ((fresh && !"..".equals(label)) || null == machines.getLast())
                             machines.set(machines.size() - 1, new ArrayList<>(List.of("")));
                         final List<String> machine = machines.getLast();
                         if (1 < machine.size() && machine.getLast().isEmpty() && !label.isEmpty()) machine.removeLast();
                         if ("..".equals(label)) {
                             // up from the machine the text stands on, to a machine: past what the text wrote, a
-                            // reference
-                            // below here stays as written, and up from the root is a step into the anti-machine (Marko,
-                            // 2026-12-05: "it's {-n} for each backwards step past the root"), counted, not refused here
+                            // reference below here stays as written, and up from the root is a step into the
+                            // anti-machine (Marko, 2026-12-05: "it's {-n} for each backwards step past the root"),
+                            // counted, not refused here
                             if (1 < machine.size() && !"..".equals(machine.getLast())) machine.removeLast();
                             else if ("~".equals(machine.getFirst())) machine.add(label);
                             else pastRoot++;
@@ -2629,8 +2614,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     dimension = 1;
                 } else {
                     // the data opens: from a crossroads it is set anew, and a single colon opens a variable, which
-                    // hangs from a
-                    // machine part, as right after a host a colon reads a port (§8)
+                    // hangs from a machine part, as right after a host a colon reads a port (§8)
                     if (':' == text.charAt(i) && null != hosts.getLast() && null == machines.getLast())
                         throw MTronException.of(
                                 "%s puts a variable right after a host, where a colon reads a port", text);
