@@ -44,7 +44,7 @@ One function decides local vs remote; everything else is a transport it can call
 | `Network.read` / `Network.write`               | authority dispatch — a dialed peer's origin answers, else fall through       | `Network.java:526`, `:556` |
 | `Network.peerOf`                               | the member that serves an origin (exact match, then wildcard)                | `Network.java:350`         |
 | `Network.topology()` / `*~::net/topology` | one directed adjacency row for the owning frame, joining effective prefixes to its live outbound connections | `Network.java:162` |
-| `clstr:topology(prefixes, stack)` | collects those rows for the selected frames and expresses the edges in the coordinator's prefix names | `NetworkTopology.java:99` |
+| `/m/mach/inst/topology` | collects those rows for the selected frames and expresses the edges in the coordinator's prefix names | `NetworkTopology.java:99` |
 | `Network.overrideOf`                           | the peer's override for an instruction (`from` / `to` / `eval`)              | `Network.java:373`         |
 | `Network.index`                                | construct = connect: index a client as a peer                                | `Network.java:303`         |
 | `Memory.findSpace`                             | picks the space by pattern — most specific wins                              | `Memory.java`              |

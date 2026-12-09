@@ -56,6 +56,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
 
             Machine.evaluate("fsspace::[pattern=>netfile:#,q=>[mimeq::[=>]],route=>[netfile:=><lib/phaseshift/clstr>]]@~::mem/space/netfile");
             checkCodeParseApply(LOG, "import(<netfile:clstr.instset.mtron>,clstr).count()", "1");
+            checkCodeParseApply(LOG, "*clstr:topology", "noobj");
 
             final String prefixes = "{//32,//35,//36}";
             final String listeners =
@@ -87,10 +88,10 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "0.move(<//35::a::b::>).*<//32::a::b::/abc>", "32");
             checkCodeParseApply(LOG, "*<//+::a::b::/abc>", "{32,35}");
 
-            final String topology = "clstr:topology(" + prefixes + ",<::a::b::>)";
+            final String topology = "1./m/mach/inst/topology(" + prefixes + ",<::a::b::>)";
             checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]");
-            checkCodeParseApply(LOG, "clstr:topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
-            checkCodeParseApply(LOG, "clstr:topology({//32},<::missing::>)", "<ERROR>");
+            checkCodeParseApply(LOG, "1./m/mach/inst/topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
+            checkCodeParseApply(LOG, "1./m/mach/inst/topology({//32},<::missing::>)", "<ERROR>");
 
             checkCodeParseApply(LOG, "*<//35::a::b::net/topology>", "[//35=>{//32,//36}]");
             Machine.evaluate("<//35::a::b::net/peer/ws/localhost/1147/mtron> -> noobj");
@@ -98,7 +99,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>//32,//36=>{//32,//35}]");
 
             frame.network().registerPrefix(f("//alias"), f("ws://127.0.0.1:1143/mtron"));
-            checkCodeParseApply(LOG, "clstr:topology({//alias,//35},<::a::b::>)", "[//alias=>//35,//35=>//alias]");
+            checkCodeParseApply(LOG, "1./m/mach/inst/topology({//alias,//35},<::a::b::>)", "[//alias=>//35,//35=>//alias]");
 
             final String shadow = "[//32=><ws://localhost:1147/mtron>]";
             checkCodeParseApply(LOG, shadow + ".cut(<//35::a::b::>,/m/mach/inst/clique(false))", shadow);
