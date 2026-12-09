@@ -20,18 +20,13 @@ package studio.phaseshift.metatron.isa;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -75,44 +70,5 @@ public abstract class AbstractInstSetTest extends AbstractMetatronTest {
                 Machine.current().memory().removeSpace(this.space.vid());
             this.space = null;
         }
-    }
-
-    @Test
-    @Disabled("stale (measured 2026-12-08): it reads each inst's tid with its dom emptied (x?dom) and expects the inst "
-            + "under any dom, but that read answers only an inst with a generic dom (A), so it fails in every instruction "
-            + "set (28 at d > 0, one at dr > 0); delete it or rewrite it against what a dom read means now")
-    public void testInstDomRngMatching() {
-        AtomicInteger hasDomRng = new AtomicInteger(0);
-        AtomicInteger hasNotDomRng = new AtomicInteger(0);
-        this.space.insts().forEach(inst -> {
-            if (inst.hasDom() && inst.hasRng()) {
-                hasDomRng.getAndIncrement();
-                long d = Machine.read(inst.tid().dom(null)).stream().filter(i -> Objects.equals(i.tid().basePath(), inst.tid().basePath())).count();
-                long dash = Machine.read(inst.tid().dom(ALL)).stream().filter(i -> Objects.equals(i.tid().basePath(), inst.tid().basePath())).count();
-                long r = Machine.read(inst.tid().rng(null)).stream().filter(i -> Objects.equals(i.tid().basePath(), inst.tid().basePath())).count();
-                long rash = Machine.read(inst.tid().rng(ALL)).stream().filter(i -> Objects.equals(i.tid().basePath(), inst.tid().basePath())).count();
-                long dr = Machine.read(inst.tid().rng(null).dom(null)).stream().filter(i -> Objects.equals(i.tid().basePath(), inst.tid().basePath())).count();
-                long drash = Machine.read(inst.tid().rng(ALL).dom(ALL)).stream().filter(i -> Objects.equals(i.tid().basePath(), inst.tid().basePath())).count();
-                LOG.debug("inst [%s] dom [%s] rng [%s] domRng [%s]", inst.tid().basePath(), d, r, dr);
-                assertTrue(d > 0);
-                if (!inst.dom().c().isZeroable())
-                    assertTrue(dash > 0);
-                // assertTrue(r > 0);
-                if (!inst.rng().c().isZeroable())
-                    assertTrue(rash > 0);
-                if (r > 0)
-                    assertTrue(dr > 0);
-                if (!inst.dom().c().isZeroable() && !inst.rng().c().isZeroable())
-                    assertTrue(drash > 0);
-                //assertTrue(d <= dr);
-                assertTrue(r <= dr);
-                //  assertTrue(dash <= drash);
-                // assertTrue(rash <= drash);
-                //assertTrue(r * d <= dr || r + d <= dr);
-            } else {
-                hasNotDomRng.incrementAndGet();
-            }
-        });
-        assertEquals(this.space.insts().size(), hasDomRng.get() + hasNotDomRng.get());
     }
 }

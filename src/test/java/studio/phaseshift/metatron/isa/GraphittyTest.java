@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.isa;
 
 import org.jline.jansi.Ansi;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -27,7 +26,6 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.EmojiTable;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.util.MTronException;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Map;
@@ -237,19 +235,6 @@ public class GraphittyTest extends AbstractMetatronTest {
     void testUnterminatedOrUnknownSyntaxBlockStillRenders(final String code, final String language, final String desc) {
         final String rendered = Graphitty.string("{{syntax:%s}}%s".formatted(language, code));
         assertEquals(code, Graphitty.strip(rendered), "an open block still renders its text: " + desc);
-    }
-
-    /**
-     * The end tag must name the language the open tag named — a long source file
-     * makes the block obvious, so a mismatch is a producer bug, reported the way
-     * every other unmatched rule wrap is.
-     */
-    @Test
-    @Disabled("now lenient so console doesn't get corrupted on widget resizing")
-    void testMismatchedSyntaxEndTagIsRejected() {
-        final MTronException e = assertThrows(MTronException.class,
-                () -> Graphitty.string("{{syntax:java}}int x = 42;{{/syntax:sql}}"));
-        assertTrue(e.getMessage().contains("unmatched syntax wrap"), "the mismatch names both rules: " + e.getMessage());
     }
 
     /**
