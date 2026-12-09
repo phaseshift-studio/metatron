@@ -74,7 +74,8 @@ test('explanation table — a distributed chain keeps its cut args and records n
     assert.equal(model.rows[0].dom, null);       // the key is dropped; the panel renders noobj{0}::T for it
     assert.equal(model.rows[0].rng, null);
     assert.equal(model.rows[0].form, 'standard');
-    assert.ok(model.rows[0].args.includes('cut(ws://localhost:1111?hop=1'), model.rows[0].args);
+    /* a uri carrying a query is written bracketed, as Java has written one since 2026-12-01 */
+    assert.ok(model.rows[0].args.includes('cut(<ws://localhost:1111?hop=1>'), model.rows[0].args);
     assert.equal(model.rows[1].op, 'sum');
     assert.equal(model.rows[1].form, 'reducer');
     assert.equal(model.rows[1].cDom, '{0}');     // the LEAST COUNT, not the drawn {*}

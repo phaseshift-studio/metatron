@@ -132,17 +132,27 @@ function bytes(v) {
  * URI quoting (mirror ObjmtronSerializer.requiresQuoting / wrapUri)
  * ------------------------------------------------------------------------- */
 
+/* whether a uri VALUE is written bracketed: Java's ObjmtronSerializer.requiresQuoting, rule for rule */
 function requiresQuoting(furi) {
     if (furi.isEmpty()) return true;
     const s = furi.toString();
     const start = s[0];
     return furi.hasTemplates() || furi.hasBranches()
-        || !furi.b().isOne()
+        /* a leading span is the obj's coefficient bare, and a point the path carries is a span's place bare */
+        || !furi.b().isOne() || !furi.d().isOne()
         || (start >= '0' && start <= '9')
         || s.includes(' ')
         || start === 'T' || start === '+' || start === '#'
         || s.includes('@')
-        || s.includes('.');
+        || s.includes('.')
+        /* a location reads bare from its anchor (::, ~::, //host::), so one a transport leads (ws://h::a) is bracketed */
+        || (furi.scheme() != null && furi.machine().length > 0)
+        /* data holding a :: (Data::Dumper) reads bare as a type's ascription */
+        || furi.path().some((segment) => segment.includes('::'))
+        /* a bare query reads on into whatever follows it: a vid, a chain's dot */
+        || furi.hasQ()
+        /* the bare word noobj is the stream's zero */
+        || s === 'noobj';
 }
 
 function wrapUri(furi) {
@@ -268,7 +278,8 @@ function writeObjs(obj, form) {
 
 function writeCode(obj, form) {
     form = form || FULL_FORM;
-    if (!form.short && form.query && form.vid) return String(obj.js);
+    /* a parsed code keeps its own text; a built one (sdk/mfluent.js) is its instructions */
+    if (!form.short && form.query && form.vid && typeof obj.js === 'string') return obj.js;
     return obj.insts().map((i) => writeInst(i, form)).join('.');
 }
 
@@ -325,8 +336,16 @@ function writeInst(inst, form) {
 function writeType(type) {
     const name = type.tid;
     let s = '';
+    /* a type is {span}type{point}, as Java writes one: the span is the prefix, a located name is bracketed with its
+       point inside (<::mem/person>::T, ::T after a location reads as its data), and any other name's point trails
+       it bare (int{3}::T) unless the name brackets for itself (<a/{b,c}{3}>::T) */
     if (!name.b().isOne()) s += '{' + name.b().toString() + '}';
-    s += wrapUri(name.b(cInt.ONE())) + '::T';
+    const spanless = name.b(cInt.ONE());
+    const unpointed = spanless.d(cInt.ONE());
+    if (unpointed.machine().length > 0) s += '<' + spanless.toString() + '>';
+    else if (spanless.d().isOne() || requiresQuoting(unpointed)) s += wrapUri(spanless);
+    else s += wrapUri(unpointed) + '{' + spanless.d().toString() + '}';
+    s += '::T';
     if (type.hasPredicate()) {
         if (type.isIsaPredicate()) {
             s += '[?' + renderInstArg(type.isPredicateObj()) + ']';
@@ -423,6 +442,9 @@ class Reader {
                 continue;
             }
             if (depth === 0 && c === ',') return -1;   /* element separator — stop, don't scan the next element */
+            /* a type's name holds no chain step and no sugar: a `::` after a `.`, a `*` or a `!` is code's (the
+               location in move(::a::).*~::net), never a type's ascription */
+            if (depth === 0 && (c === '.' || c === '*' || c === '!')) return -1;
             if (depth === 0 && c === ':' && this.text[i + 1] === ':') return i;
         }
         return -1;
@@ -559,8 +581,9 @@ class Reader {
             if (ch === ']') { if (square === 0) break; square -= 1; j += 1; continue; }
             if (ch === '{') { brace += 1; j += 1; continue; }
             if (ch === '}') { if (brace === 0) break; brace -= 1; j += 1; continue; }
+            /* a bare uri holds no @: it is the vid separator, so a uri that carries one is written <user@mail> */
             if (brace === 0 && square === 0 &&
-                    (WS.test(ch) || ch === '(' || ch === '.' || ch === ',' || ch === ')' ||
+                    (WS.test(ch) || ch === '(' || ch === '.' || ch === ',' || ch === ')' || ch === '@' ||
                     (ch === '=' && this.text[j + 1] === '>'))) break;
             if (ch === '<' && this.text[j + 1] !== '=') { const e = this.text.indexOf('>', j + 1); j = e < 0 ? j + 1 : e + 1; continue; }
             j += 1;

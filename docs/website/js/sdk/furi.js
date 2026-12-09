@@ -1536,8 +1536,11 @@ class fURI {
         return f('.');
     }
 
+    /* a branch in the host (//{ginger,chibi}/a), in a machine label (::a::{b,c}::) or in the path, as Java's reads */
     hasBranches() {
         if (this.hasTemplates()) return false;
+        if (this._host != null && this._host.indexOf('{') >= 0) return true;
+        for (const label of this._machine) if (label.indexOf('{') >= 0) return true;
         for (const seg of this._path) if (seg.indexOf('{') >= 0) return true;
         return false;
     }

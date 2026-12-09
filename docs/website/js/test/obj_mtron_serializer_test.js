@@ -121,7 +121,18 @@ exact('<a.b.c>', 'a dot is wrapped');
 exact('<user@mail>', 'an @ is wrapped');
 exact('<ws://user@host:8555/mtron>', 'user-info authority wrapped');
 exact('a/b/c', 'a plain uri stays bare');
-exact('a/b/c{3}', 'a uri trailing point stays bare');
+exact('<a/b/c{3}>', 'a uri\'s own point is written inside its brackets (Java: a/b/c + a/b/c is <a/b/c{2}>)');
+eq(write(parse('a/b/c{3}')), '<a/b/c{3}>', 'a bare trailing point reads as the uri\'s own point');
+exact('</a?b=1>', 'a uri carrying a query is bracketed: bare, the query reads on into what follows');
+exact('::a::b::', 'a location reads bare from its anchor');
+exact('//0::a::/x', 'a host\'s location reads bare from its anchor');
+exact('<ws://h:8555::a::>', 'a location a transport leads is bracketed');
+exact('</pod/Data::Dumper>', 'data holding a :: is bracketed: bare, it reads as a type\'s ascription');
+exact('<::a::{b,c}::>', 'a branched machine label is bracketed');
+exact('<::a{2}>', 'a location\'s point is bracketed');
+exact('int{4}::T', 'a type\'s point trails its name bare');
+exact('<::a::proc>::T', 'a located type name is bracketed before its ::T');
+exact('/a/b@</t/0x4b845e73?trip=3&hop=0>', 'a bare uri ends at @: what follows is its vid');
 exact('<user@mail>@abc', 'a wrapped value carries its vid outside the brackets');
 
 /* ---- lst / rec / rel / objs ---- */
