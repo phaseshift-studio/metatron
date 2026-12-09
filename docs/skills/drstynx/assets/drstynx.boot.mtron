@@ -141,7 +141,7 @@ mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~/network/web/m
   make spawns ws_client::T peers.
 ==]
 harvest?rec<=int{*}(uri{?}::T){
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
+  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
         [=====================]
         [======= DOCKER ======]

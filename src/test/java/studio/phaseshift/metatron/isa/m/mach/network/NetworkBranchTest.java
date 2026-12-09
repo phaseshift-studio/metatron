@@ -27,11 +27,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -41,6 +45,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
@@ -62,6 +67,33 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     @AfterEach
     public void cleanup() {
         this.resetToRoot();
+    }
+
+    @Test
+    void harvestReadsTheOptionalBootFromItsOwnArgs(@TempDir final Path tempDir) throws IOException {
+        final Path boot = Files.writeString(tempDir.resolve("harvest-test.boot.mtron"), """
+                memspace::[pattern=>/data/#]@~::mem/space/data;
+                /data/harvest_probe -> 42;
+                """);
+        final Machine child = Machine.current().push(f("~::harvest_args::"));
+        try {
+            this.script("[STATE] <0> -> |print('boot banner');");
+            assertInstanceOf(Inst.class, Machine.read(f("0")), "the boot banner is bound at 0");
+            final String profile = Files.readString(Path.of("docs/skills/drstynx/assets/drstynx.boot.mtron"));
+            final int start = profile.indexOf("harvest?rec<=int");
+            final String terminator = "}@harvest;";
+            final int end = profile.indexOf(terminator, start) + terminator.length();
+            this.script("[STATE] " + profile.substring(start, end));
+            checkCodeParseApply(LOG, "{0,1}.harvest().dom()", "{0,1}");
+            checkCodeParseApply(LOG, "{2,3}.harvest(<%s>).dom()".formatted(boot), "{0,1}");
+            final fURI address = RemotePeerNode.address(f("ws://localhost:1113"));
+            try (final WebSocketRecClient client = new WebSocketRecClient(
+                    new WebSocketRec(mutableMap(uri(HOST), uri(address)), WS_CLIENT_TID, null))) {
+                assertEquals(42L, client.from(f("/data/harvest_probe")).intValue());
+            }
+        } finally {
+            child.pop();
+        }
     }
 
     @Test
