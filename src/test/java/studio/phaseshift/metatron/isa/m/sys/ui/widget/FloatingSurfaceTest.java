@@ -1406,7 +1406,7 @@ public class FloatingSurfaceTest extends AbstractMetatronTest {
      * A STOP ON THE RENDER LOOP SHUTS ITS SURFACE DOWN. mtron's stop ends the loop as {@link FloatingSurface#shutdown()}
      * does: the executor lists it as ended, a pass queued after the stop never runs, and a console write lands inline
      * rather than after the submit timeout. The rows are {@code swallowed}: the loop is stopped between passes, or during
-     * a pass that swallows the stop's interrupt, so the thread's state, not the interrupt, has to end the loop.
+     * a pass that swallows the stop's interrupt, so the thread's stop request, not the interrupt, has to end the loop.
      */
     @ParameterizedTest
     @CsvSource(value = {"false", "true"}, delimiter = '%')

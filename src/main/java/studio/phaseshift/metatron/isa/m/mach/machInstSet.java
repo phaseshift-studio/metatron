@@ -388,7 +388,7 @@ public class machInstSet extends AbstractInstSet {
                                                         .tid(MACH_THREAD_TID)
                                                         .vid(
                                                                 MACH_COMPUTER_TID,
-                                                                "the computing instance a processor mints for one evaluation: a thread::T (Marko, 2026-12-09: a computer lines up with a thread, and anything else is its extension) whose one cycle is a run of its code, its cache the state of the run and its rhs what the run halted with. It pauses between monad steps, and it runs once: loop is refused")
+                                                                "the computing instance a processor mints for one evaluation: a thread::T (Marko, 2026-12-09: a computer lines up with a thread, and anything else is its extension) whose one cycle is a run of its code and whose cache is the state of the run; the computer that ran answers with its rhs (the address ~::proc/comp/<n> holds the re-coded copy a run files as it starts). It pauses between monad steps, and it runs once: loop is refused")
                                                         .isaPredicate(
                                                                 rec(
                                                                         uri(CODE),
@@ -1916,7 +1916,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 })
                                                                 .create(),
                                                         InstBuilder.build()
-                                                                .tid(MACH_INST_TID.extend("stop"))
+                                                                .tid(MACH_INST_TID.extend(STOP))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
                                                                         "the thread rec to stop: the lhs is the thread itself, never a value it carries")
@@ -1942,7 +1942,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 })
                                                                 .create(),
                                                         InstBuilder.build()
-                                                                .tid(MACH_INST_TID.extend("pause"))
+                                                                .tid(MACH_INST_TID.extend(PAUSE))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
                                                                         "the thread rec to hold: only a looping thread has a next cycle to hold before")
@@ -1986,7 +1986,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 })
                                                                 .create(),
                                                         InstBuilder.build()
-                                                                .tid(MACH_INST_TID.extend("yield"))
+                                                                .tid(MACH_INST_TID.extend(YIELD))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
                                                                         "the looping thread that gives up its turn: it is asked to pause")
@@ -2006,12 +2006,16 @@ public class machInstSet extends AbstractInstSet {
                                                                 .example(
                                                                         "*<~/thread/a>.yield(*<~/thread/b>)  [-- a pauses, and b runs once a has --]")
                                                                 .body((lhs, inst) -> {
-                                                                    ((AbstractThread) lhs).yield(inst.arg(0).isNoObj() ? null : (AbstractThread) inst.arg(0));
+                                                                    // a partner that does not exist (yet) is no one: the yield is a pause
+                                                                    if (inst.arg(0).isNoObj())
+                                                                        ((AbstractThread) lhs).pause();
+                                                                    else
+                                                                        ((AbstractThread) lhs).yield((AbstractThread) inst.arg(0));
                                                                     return lhs;
                                                                 })
                                                                 .create(),
                                                         InstBuilder.build()
-                                                                .tid(MACH_INST_TID.extend("state"))
+                                                                .tid(MACH_INST_TID.extend(STATE))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
                                                                         "the thread whose state is read")
@@ -2030,7 +2034,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .body((lhs, inst) -> ((AbstractThread) lhs).state())
                                                                 .create(),
                                                         InstBuilder.build()
-                                                                .tid(MACH_INST_TID.extend("runtime"))
+                                                                .tid(MACH_INST_TID.extend(RUNTIME))
                                                                 .dom(
                                                                         MACH_THREAD_TID,
                                                                         "the thread whose running time is read")
@@ -2066,7 +2070,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .example(
                                                                         "*<~/thread/job>.await()           [-- the job's rhs, once it has ended --]")
                                                                 .example(
-                                                                        "*<~/thread/job>.await(second::5)  [-- fails after five seconds, the job running on --]")
+                                                                        "*<~/thread/job>.await(second::5.0) [-- fails after five seconds, the job running on --]")
                                                                 .body((lhs, inst) -> inst.arg(0).isNoObj()
                                                                         ? ((AbstractThread) lhs).await()
                                                                         : ((AbstractThread) lhs).await(inst.arg(0).as(MILLIS_TYPE).realValue().longValue()))

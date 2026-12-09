@@ -345,8 +345,10 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
         // Monadic processing loop
         while (!this.stopping() && this.infiniteFailCounter.get() < MAX_FAILS) {
 
-            // --- Pause check: the computer parks between monad steps, as a thread parks between cycles ---
-            if (this.pausing() && !this.park())
+            // --- Pause check: the computer parks between monad steps, as a thread parks between cycles. Only a stop
+            // ends the run there: an interrupt that wakes the park (an awaiting caller's, a timeout's alarm) runs on, as
+            // the run ran on before, rather than answer the halted objects so far as if the run had finished ---
+            if (this.pausing() && !this.park() && this.stopping())
                 break;
 
             final StatefulMonad m = (StatefulMonad) this.running().take();
@@ -458,7 +460,7 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
      * which the lifecycle writes as the rhs without logging it as a thread's failure; an interrupt still ends the task.
      */
     @Override
-    protected Obj cycle(final Obj lhs) {
+    protected Obj cycle() {
         try {
             return this.runMonadicLoop();
         } catch (final RuntimeException e) {

@@ -142,8 +142,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
      * Keeps the main thread alive in headless mode (no console REPL to block it).
      * Not final: reset per boot — the system thread parks here until {@link #close()} releases it, and the latch is a
      * one-shot. A previous boot's countDown leaves it at zero, so a reboot in the same JVM (the test harness, the
-     * :reset loop) would let its system thread pass await() immediately and complete — writing RESULT/STATE into its
-     * rec — while load() is still writing that rec, racing {@code Rec.Helper.stripNone} over the same LinkedHashMap.
+     * :reset loop) would let its system thread pass await() immediately and complete — writing its rhs into its rec —
+     * while load() is still writing that rec, racing {@code Rec.Helper.stripNone} over the same LinkedHashMap.
      */
     private static CountDownLatch SHUTDOWN_LATCH = new CountDownLatch(1);
 

@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.io.Closeable;
@@ -46,7 +47,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static studio.phaseshift.metatron.Tokens.SUBQ;
@@ -91,11 +91,15 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
     protected final dcmntSpace space;
     protected final QProc subq = QCollection.subQ();
 
-    // Track active change stream watchers: fURI pattern -> (cursor, running flag, future)
+    // Track active change stream watchers: fURI pattern -> (cursor, running flag, watcher thread)
     private final Map<fURI, WatcherHandle> activeWatchers = new ConcurrentHashMap<>();
 
+    /**
+     * A WATCH ENDS BY ITS THREAD'S STOP, never by canceling the thread's future: the watcher's lifecycle completes that
+     * future when the watch returns, and a canceled one refused it as a failure on every unsubscribe
+     */
     private record WatcherHandle(MongoCursor<ChangeStreamDocument<Document>> cursor, AtomicBoolean running,
-                                 Future<?> future) {
+                                 AbstractThread watcher) {
         void stop() {
             running.set(false);
             try {
@@ -103,9 +107,7 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
             } catch (final Exception e) {
                 // Ignore close errors
             }
-            if (future != null) {
-                future.cancel(true);
-            }
+            watcher.stop();
         }
     }
 
@@ -210,7 +212,7 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
                     // THE WATCH IS THE THREAD'S ONE CYCLE, so the thread's lifecycle wraps it: its state is run while it
                     // watches and stop once it has stopped watching
                     @Override
-                    protected Obj cycle(final Obj lhs) {
+                    protected Obj cycle() {
                         LOG.debug("change stream watcher started for: %s", basePath);
                         try {
                             while (running.get() && cursor.hasNext()) {
@@ -234,9 +236,7 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
                     }
                 };
         watcher.applyAsync();
-        final var future = watcher.future();
-
-        activeWatchers.put(basePath, new WatcherHandle(cursor, running, future));
+        activeWatchers.put(basePath, new WatcherHandle(cursor, running, watcher));
     }
 
     /**

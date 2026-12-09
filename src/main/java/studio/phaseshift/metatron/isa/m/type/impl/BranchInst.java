@@ -57,6 +57,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Rec.rec_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -297,25 +298,22 @@ public class BranchInst extends MInst {
     /**
      * A STARTED LANE: its thread, and how long the merge waits for the thread to stop ({@link #lane})
      */
-    record Run(Obj thread, long millis) {
+    record Run(AbstractThread thread, long millis) {
     }
 
     /**
-     * THE MERGE: every lane's answer, each awaited once all were submitted (its rhs, once its thread has stopped), a
-     * lane run nothing ({@code noobj}) answering nothing. A partition merges its lanes the same way
-     * ({@link PartitionInst}).
+     * THE MERGE: every lane's answer, each awaited once all were submitted (its rhs, once its thread has stopped). A
+     * partition merges its lanes the same way ({@link PartitionInst}).
      */
     static Obj await(final List<Run> runs) {
         return objs(runs.stream().map(run -> {
-            if (run.thread().isNoObj())
-                return run.thread();
-            // A LANE WHOSE WAIT FAILED IS STOPPED: the branch answers its failure, so nothing the lane does after counts
-            final AbstractThread lane = (AbstractThread) run.thread();
+            // A LANE WHOSE WAIT FAILED IS STOPPED, AND ITS FAILURE HELD IN ITS PLACE: nothing the lane does after counts,
+            // and the merge goes on to await, and stop if need be, every lane after it
             try {
-                return lane.await(run.millis());
+                return run.thread().await(run.millis());
             } catch (final RuntimeException e) {
-                lane.stop();
-                throw e;
+                run.thread().stop();
+                return transientFail(e);
             }
         }));
     }

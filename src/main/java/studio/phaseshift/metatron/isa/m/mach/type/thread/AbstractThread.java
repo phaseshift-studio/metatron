@@ -281,7 +281,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
                 if (this.jvm().containsKey(uri(LOOP)) && this.at(LOOP).realValue() < 0.0d)
                     this.jvm().remove(uri(LOOP));
                 while (true) {
-                    final Obj rhs = this.cycle(this.lhs);
+                    final Obj rhs = this.cycle();
                     this.jvm().put(uri(RHS), rhs);
                     this.complete(rhs);
                     if (!this.jvm().containsKey(uri(LOOP)))
@@ -349,8 +349,8 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
     /**
      * ONE CYCLE of this thread's work: its code applied to its lhs. A computer's cycle is a run of its code.
      */
-    protected Obj cycle(final Obj lhs) {
-        return this.jvm().getOrDefault(uri(CODE), noobj()).apply(lhs);
+    protected Obj cycle() {
+        return this.jvm().getOrDefault(uri(CODE), noobj()).apply(this.lhs);
     }
 
     /**
@@ -490,8 +490,7 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
 
     /**
      * Asks this thread to pause and hand the turn to {@code partner}: the partner is resumed once this thread has
-     * parked, not before (at once, when it is parked already). A partner that is null (absent) is no one, so the yield
-     * is a pause. Refused as a pause is.
+     * parked, not before (at once, when it is parked already). Refused as a pause is.
      */
     public void yield(final mThread partner) {
         final boolean parked;
@@ -506,10 +505,11 @@ public abstract class AbstractThread extends MRec implements mThread, Closeable,
             }
             this.pausing = true;
             parked = uri(PAUSE).equals(this.state);
-            this.partner = parked ? null : partner;
+            if (!parked)
+                this.partner = partner;
             this.notifyAll();
         }
-        if (parked && null != partner)
+        if (parked)
             partner.resume();
     }
 }

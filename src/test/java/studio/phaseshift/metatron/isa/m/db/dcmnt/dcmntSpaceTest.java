@@ -18,6 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.db.dcmnt;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
@@ -34,6 +37,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.LoggerFactory;
 import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestReport;
@@ -1783,6 +1787,24 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                     "the document's subscriber hears its insert and its delete");
             checkEquality(LOG, str("open_air"), toDocument.get(0).asLst().lstValue().get(1).asRec().at(uri(NAME)), true);
             checkEquality(LOG, noobj(), toDocument.get(1).asLst().lstValue().get(1), true);
+            // AN UNSUBSCRIBE STOPS ITS WATCHER, WHICH ENDS CLEANLY: the handle once canceled the watcher's future, which
+            // the watcher's lifecycle then refused to complete, logging a thread failure on every unsubscribe
+            final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+            logged.start();
+            final Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+            root.addAppender(logged);
+            try {
+                Machine.write(f("feed:arenas/+").addQ(SUBQ), noobj());
+                Machine.write(f("feed:stages/1").addQ(SUBQ), noobj());
+                Thread.sleep(1_000);
+            } finally {
+                root.detachAppender(logged);
+            }
+            assertEquals(0, logged.list.stream()
+                            .map(ILoggingEvent::getFormattedMessage)
+                            .filter(message -> message.contains("thread execution failed"))
+                            .count(),
+                    "an unsubscribed watcher ends without a thread failure: " + logged.list);
         } finally {
             Machine.write(f("feed:arenas/+").addQ(SUBQ), noobj());
             Machine.write(f("feed:stages/1").addQ(SUBQ), noobj());

@@ -321,7 +321,8 @@ loop over three queues stored in its rec:
 
 - `run` — the active monad queue (`ListMonad`).
 - `barrier` — monads parked at a gather/barrier.
-- `halted` — collected results (`RESULT` is an auto-pointer to `halted`).
+- `halted` — collected results, the live view of a run; the run's answer, the halted objects, becomes the
+  computer's `rhs` when the run ends.
 
 A **`StatefulMonad`** is a four-tuple `[obj, inst, state, code]` carried as an `Lst`; `apply()` feeds the inst's
 `monad_in` lens to `Processor.Helper.apply`, then `next()` walks to the successor inst. `Monad` itself is the minimal
@@ -330,9 +331,14 @@ coefficient-summing view), and `ListMonad` the list-backed queue.
 
 ## Threads
 
-`mThread` is the unified lifecycle contract (`stop`/`pause`/`resume`/`state`/`apply`/`applyAsync`/`result`/`future`).
-`AbstractThread` implements it over an `MRec` + `FutureObj` and hands async work to `ThreadExecutor`; `VirtualThread`
-and `CoreThread` are the two concrete platform strategies. A worker publishes where it ended via `landedPerspective()`.
+`mThread` is the unified lifecycle contract (`stop`/`pause`/`resume`/`yield`/`state`/`runtime`/`apply`/`applyAsync`/
+`await`/`future`). `stop`, `pause`, `resume` and `yield` only ask (Marko, 2026-12-09): `AbstractThread` keeps the asks
+and the acknowledged state in Java fields, never in its rec, and the thread changes its state when it does what was
+asked, at a cycle boundary or in the rest between cycles. `await(millis)` waits for the acknowledged stop and answers
+the `rhs`, the rec's one result field (projected as `thread>>rhs`; no Java accessor). `AbstractThread` runs the one
+task loop (`createTask`, final) over an overridable `cycle()` and hands async work to `ThreadExecutor`;
+`VirtualThread` and `CoreThread` are the two concrete platform strategies, and `BasicSwarmComputer`'s cycle is its
+monadic run (computer::T refines thread::T). A worker publishes where it ended via `landedPerspective()`.
 `ThreadExecutor`'s `stop` list is a bounded history (`FIFOLst`, Marko 2026-11-25): the newest 100 ended threads whose
 vid was minted, and every named one (`AbstractThread.named()`: made with its vid). A minted thread dropped from it is
 deleted at its vid, and so is its doc, which holds the thread (`QCollection.docDrop`).

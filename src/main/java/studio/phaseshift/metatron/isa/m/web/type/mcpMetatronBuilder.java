@@ -672,16 +672,24 @@ public final class mcpMetatronBuilder {
                                             // starts, and stopping the copy stops nothing
                                             if (!(exec.running(machine) instanceof Computer job))
                                                 return fail("no running job at %s on this console", machine);
+                                            // A STOP ASKS: the job ends at its next monad step, and only then says
+                                            // stop; the halt waits for that answer (at most the machine's future
+                                            // timeout) and reports the state the job gives
                                             job.stop();
+                                            try {
+                                                job.await();
+                                            } catch (final MTronException e) {
+                                                // still stopping, or stopped before it answered: its state says which
+                                            }
                                             return mimeRender(
-                                                    rec(uri(MACHINE), uri(machine), uri(STATE), uri(STOP)),
+                                                    rec(uri(MACHINE), uri(machine), uri(STATE), job.state()),
                                                     inst.arg(MIME_ARG, 2));
                                         } catch (final Exception e) {
                                             return fail(e);
                                         }
                                     }),
                             "noobj lhs",
-                            "the machine vid, now stopped",
+                            "the machine vid and the state its job answers once asked to stop: stop, or run while it is still stopping",
                             Map.of(
                                     uri(MACHINE),
                                     "the machine vid returned by console_submit",

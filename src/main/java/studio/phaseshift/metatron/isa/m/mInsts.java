@@ -3848,7 +3848,7 @@ public final class mInsts {
         final List<Obj> left = new ArrayList<>();
         List<Obj> members = frontier.stream().filter(m -> !m.isNoObj()).toList();
         for (int pass = 0; !members.isEmpty(); pass++) {
-            // the swarm checks its STATE between steps, and this loop is one step: an interrupt (a stopped threaded
+            // the swarm checks for a stop between steps, and this loop is one step: an interrupt (a stopped threaded
             // computer, a caller's timeout) ends it here, the flag left set for whoever waits on the thread
             if (Thread.currentThread().isInterrupted())
                 throw MTronException.of("repeat?<=A{*} interrupted after %s passes", pass);

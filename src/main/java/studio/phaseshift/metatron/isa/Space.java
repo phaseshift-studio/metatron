@@ -1489,8 +1489,8 @@ public interface Space extends Addressable, Rec, Closeable {
                                 // the rec is responsible for its own internal addressing, and the segments past its vid are a
                                 // key of its own map, set there, Rec.at(<rest>, value, MUTABLE), as the list's cell is below.
                                 // The immutable at(<rest>, value) built the change through clone(jvm, tid, vid), which a
-                                // thread answers with itself, so </sys/thread/b/state> -> <pause> wrote the unchanged thread
-                                // back
+                                // thread answers with itself, so </sys/thread/b/loop> -> millis::60000.0 wrote the unchanged
+                                // thread back
                                 Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(rest), obj, MUTABLE), directWriter, directReader);
                             } else if (base.poly().isLst()) {
                                 // A deep write into a list is a POSITIONAL set, not an append: the address names a cell

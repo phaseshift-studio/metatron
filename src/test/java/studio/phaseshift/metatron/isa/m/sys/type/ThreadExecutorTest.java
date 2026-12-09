@@ -66,8 +66,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
 
 /**
  * Tests for {@link ThreadExecutor} and the thread lifecycle: the registry, source tracking, what a thread is asked
@@ -80,6 +81,9 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     @BeforeAll
     public static void importMach() {
         InstSet.importInstSet(MACH_ISA_TID);
+        // A BARE UNIT NAMES ITS UNIT ONCE /m/math IS IMPORTED (Marko, 2026-12-09): a thread's loop and timeout are
+        // /m/math's time::T, and second::0.2 or millis::5.0 resolves through the names that import registers
+        InstSet.importInstSet(MATH_ISA_TID);
     }
 
     @BeforeEach
@@ -135,7 +139,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
                 MACH_VIRTUAL_THREAD_TID,
                 CommonUtil.mintShortUUID(f("~/sys/thread"), true)) {
             @Override
-            protected Obj cycle(final Obj lhs) {
+            protected Obj cycle() {
                 started.countDown();
                 try {
                     finish.await();
@@ -171,7 +175,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
                 MACH_VIRTUAL_THREAD_TID,
                 vid) {
             @Override
-            protected Obj cycle(final Obj lhs) {
+            protected Obj cycle() {
                 done.countDown();
                 return jnt(99);
             }
@@ -203,7 +207,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
                 MACH_VIRTUAL_THREAD_TID,
                 CommonUtil.mintShortUUID(f("~/sys/thread"), true)) {
             @Override
-            protected Obj cycle(final Obj lhs) {
+            protected Obj cycle() {
                 done.countDown();
                 return jnt(1);
             }
@@ -216,7 +220,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
                 MACH_VIRTUAL_THREAD_TID,
                 CommonUtil.mintShortUUID(f("~/sys/thread"), true)) {
             @Override
-            protected Obj cycle(final Obj lhs) {
+            protected Obj cycle() {
                 done.countDown();
                 return jnt(2);
             }
@@ -298,7 +302,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     }
 
     // =========================================================
-    // VirtualThread loop behavior (real createTask, no override)
+    // VirtualThread loop behavior (the lifecycle's own loop, no cycle override)
     // =========================================================
 
     @ParameterizedTest(name = "[{index}] real task: {0} => {1}")
@@ -312,8 +316,8 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         final Obj parsedCode = ObjmtronSerializer.parse(codeExpr);
         final Obj expected = ObjmtronSerializer.parse(expectedExpr);
 
-        // Use the real createTask() — no override.  With no LOOP key,
-        // the do-while executes once and stops.
+        // The lifecycle's own loop, no cycle override.  With no LOOP key,
+        // the thread makes one pass and stops.
         final VirtualThread thread = VirtualThread.virtual(parsedCode);
         thread.apply(noobj());
 
@@ -439,10 +443,10 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         threadA.jvm().put(uri(LOOP), real(5.0d));
         threadA.apply(noobj());
         try {
-            assertTrue(awaitsState(threadB, PAUSE, 5_000), "B parks after its first cycle");
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadB.state()), 5_000), "B parks after its first cycle");
             threadA.yield(threadB);
-            assertTrue(awaitsState(threadA, PAUSE, 5_000), "A pauses");
-            assertTrue(awaitsState(threadB, RUN, 5_000), "B runs once A has paused");
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadA.state()), 5_000), "A pauses");
+            assertTrue(awaits(() -> uri(RUN).equals(threadB.state()), 5_000), "B runs once A has paused");
         } finally {
             threadA.stop();
             threadB.stop();
@@ -558,13 +562,6 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         Thread.sleep(100);
         assertEquals(uri(RUN), thread.state(), "looping thread should still be RUN after 100ms");
         thread.stop();
-    }
-
-    @Test
-    void testStateDoesntAffectLoopDetection() {
-        final VirtualThread thread = VirtualThread.virtual(jnt(1));
-        assertFalse(thread.jvm().containsKey(uri(LOOP)),
-                "LOOP should not be in jvm just because STATE=RUN was set");
     }
 
     // =========================================================
@@ -798,12 +795,12 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
             thread.pause();
             assertEquals(uri(RUN), thread.state(), "asked to pause, the thread still runs its cycle");
             release.countDown();
-            assertTrue(awaitsState(thread, PAUSE, 5_000), "the thread says pause once it has parked");
+            assertTrue(awaits(() -> uri(PAUSE).equals(thread.state()), 5_000), "the thread says pause once it has parked");
             final int held = cycles.get();
             Thread.sleep(50);
             assertEquals(held, cycles.get(), "a parked thread makes no cycle");
             thread.resume();
-            assertTrue(awaitsState(thread, RUN, 5_000), "and run once the resume has woken it");
+            assertTrue(awaits(() -> uri(RUN).equals(thread.state()), 5_000), "and run once the resume has woken it");
         } finally {
             thread.stop();
         }
@@ -870,7 +867,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         threadB.applyAsync();
         threadA.applyAsync();
         try {
-            assertTrue(awaitsState(threadB, PAUSE, 5_000), "B parks after its first cycle");
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadB.state()), 5_000), "B parks after its first cycle");
             assertTrue(inCycle.await(5, TimeUnit.SECONDS), "A is in its first cycle");
             threadA.yield(threadB);
             final int heldB = cyclesB.get();
@@ -878,8 +875,8 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
             assertEquals(uri(PAUSE), threadB.state(), "B waits while A finishes its cycle");
             assertEquals(heldB, cyclesB.get(), "and makes no cycle");
             release.countDown();
-            assertTrue(awaitsState(threadA, PAUSE, 5_000), "A parks");
-            assertTrue(awaitsState(threadB, RUN, 5_000), "and B runs once A has");
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadA.state()), 5_000), "A parks");
+            assertTrue(awaits(() -> uri(RUN).equals(threadB.state()), 5_000), "and B runs once A has");
         } finally {
             threadA.stop();
             threadB.stop();
@@ -915,7 +912,7 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         final CountDownLatch sleeping = new CountDownLatch(1);
         final VirtualThread thread = new VirtualThread(mutableMap(uri(CODE), noobj()), MACH_VIRTUAL_THREAD_TID, null) {
             @Override
-            protected Obj cycle(final Obj lhs) {
+            protected Obj cycle() {
                 sleeping.countDown();
                 try {
                     Thread.sleep(10_000);
@@ -978,7 +975,9 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         job.apply(noobj());
         checkEquality(LOG, ObjmtronSerializer.parse("3"), mtron(job, "await()"), true);
         checkEquality(LOG, uri(STOP), mtron(job, "state()"), true);
-        assertTrue(mtron(job, "runtime()").as(MILLIS_TYPE).realValue() >= 0.0d, "a stopped thread has a runtime");
+        final Obj ran = mtron(job, "runtime()");
+        Thread.sleep(50);
+        checkEquality(LOG, ran, mtron(job, "runtime()"), true);
         final VirtualThread threadA = VirtualThread.virtual(jnt(1));
         final VirtualThread threadB = VirtualThread.virtual(jnt(2));
         threadA.jvm().put(uri(LOOP), real(5.0d));
@@ -987,10 +986,10 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         threadA.apply(noobj());
         threadB.apply(noobj());
         try {
-            assertTrue(awaitsState(threadB, PAUSE, 5_000), "B parks after its first cycle");
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadB.state()), 5_000), "B parks after its first cycle");
             assertSame(threadA, mtron(threadA, "yield(*<" + threadB.vid() + ">)"), "yield answers the thread it asked");
-            assertTrue(awaitsState(threadA, PAUSE, 5_000), "A pauses");
-            assertTrue(awaitsState(threadB, RUN, 5_000), "B runs once A has");
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadA.state()), 5_000), "A pauses");
+            assertTrue(awaits(() -> uri(RUN).equals(threadB.state()), 5_000), "B runs once A has");
             checkEquality(LOG, uri(PAUSE), mtron(threadA, "state()"), true);
         } finally {
             threadA.stop();
@@ -999,17 +998,118 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
     }
 
     /**
-     * Wait up to {@code millis} for a thread to answer with {@code state}.
+     * THE REST ENDS ON AN ASK: a thread resting a minute between cycles parks as soon as a pause is asked, with no cycle
+     * in between, and a parked thread ends as soon as a stop is asked.
      */
-    private static boolean awaitsState(final AbstractThread thread, final String state, final long millis)
-            throws InterruptedException {
-        final long deadline = System.currentTimeMillis() + millis;
-        while (!uri(state).equals(thread.state())) {
-            if (System.currentTimeMillis() > deadline)
-                return false;
-            Thread.sleep(5);
+    @Test
+    void testARestingThreadAnswersAPauseAtOnce() throws Exception {
+        final AtomicInteger cycles = new AtomicInteger();
+        final VirtualThread thread = VirtualThread.virtual(instLambda(_ -> jnt(cycles.incrementAndGet())));
+        thread.jvm().put(uri(LOOP), real(60_000.0d));
+        thread.applyAsync();
+        try {
+            assertTrue(awaits(() -> 1 == cycles.get(), 5_000), "the thread made its first cycle and rests");
+            thread.pause();
+            assertTrue(awaits(() -> uri(PAUSE).equals(thread.state()), 1_000), "a resting thread parks at once");
+            assertEquals(1, cycles.get(), "with no cycle in between");
+        } finally {
+            thread.stop();
         }
-        return true;
+        assertTrue(awaits(() -> uri(STOP).equals(thread.state()), 1_000), "a parked thread ends at once on a stop");
+    }
+
+    /**
+     * A PARKED THREAD'S YIELD HANDS THE TURN AT ONCE: with A and B both parked, A's yield to B resumes B, and A stays
+     * parked.
+     */
+    @Test
+    void testAYieldFromAParkedThreadHandsTheTurnAtOnce() throws Exception {
+        final VirtualThread threadA = VirtualThread.virtual(jnt(1));
+        final VirtualThread threadB = VirtualThread.virtual(jnt(2));
+        threadA.jvm().put(uri(LOOP), real(5.0d));
+        threadB.jvm().put(uri(LOOP), real(5.0d));
+        threadA.pause();
+        threadB.pause();
+        threadA.apply(noobj());
+        threadB.apply(noobj());
+        try {
+            assertTrue(awaits(() -> uri(PAUSE).equals(threadA.state()) && uri(PAUSE).equals(threadB.state()), 5_000),
+                    "both park after their first cycle");
+            threadA.yield(threadB);
+            assertTrue(awaits(() -> uri(RUN).equals(threadB.state()), 5_000), "the parked yielder hands the turn at once");
+            assertEquals(uri(PAUSE), threadA.state(), "and stays parked");
+        } finally {
+            threadA.stop();
+            threadB.stop();
+        }
+    }
+
+    /**
+     * mtron's YIELD TO NO ONE IS A PAUSE, and its TIMED AWAIT FAILS AND LEAVES THE THREAD RUNNING, having waited the
+     * time it was given.
+     */
+    @Test
+    void testMtronYieldToNoOneAndATimedAwait() throws Exception {
+        final VirtualThread thread = VirtualThread.virtual(jnt(1));
+        thread.jvm().put(uri(LOOP), real(5.0d));
+        thread.apply(noobj());
+        try {
+            final long started = System.currentTimeMillis();
+            assertTrue(mtron(thread, "await(millis::300.0)").isFail(), "a timed await of a running loop fails");
+            assertTrue(System.currentTimeMillis() - started >= 250L,
+                    () -> "after waiting its time: " + (System.currentTimeMillis() - started) + " ms");
+            checkEquality(LOG, uri(RUN), thread.state(), true);
+            assertSame(thread, mtron(thread, "yield(*</sys/thread/none>)"), "a yield to no one answers its thread");
+            assertTrue(awaits(() -> uri(PAUSE).equals(thread.state()), 5_000), "and pauses it");
+        } finally {
+            thread.stop();
+        }
+    }
+
+    /**
+     * AN AWAIT WAITS THE TIME IT IS GIVEN, IN ITS UNIT: a second is a thousand millis.
+     */
+    @Test
+    void testAnAwaitWaitsTheSecondItIsGiven() throws Exception {
+        final VirtualThread thread = VirtualThread.virtual(jnt(1));
+        thread.jvm().put(uri(LOOP), real(5.0d));
+        thread.apply(noobj());
+        try {
+            final long started = System.currentTimeMillis();
+            assertTrue(mtron(thread, "await(second::1.0)").isFail(), "an await given a second fails on a running loop");
+            assertTrue(System.currentTimeMillis() - started >= 900L,
+                    () -> "after waiting the second: " + (System.currentTimeMillis() - started) + " ms");
+        } finally {
+            thread.stop();
+        }
+    }
+
+    /**
+     * A STOP THAT LANDS IN THE REST ENDS THE THREAD QUIETLY: no thread failure is logged, and the rhs stays the last
+     * cycle's (the rest once raised the stop's interrupt as a failure and wrote it over the rhs).
+     */
+    @Test
+    void testAStopDuringTheRestLogsNoFailure() throws Exception {
+        final VirtualThread thread = VirtualThread.virtual(jnt(1));
+        thread.jvm().put(uri(LOOP), real(60_000.0d));
+        final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.start();
+        final Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        root.addAppender(logged);
+        try {
+            thread.applyAsync();
+            assertTrue(awaits(() -> null != thread.javaThread() && Thread.State.TIMED_WAITING == thread.javaThread().getState(),
+                    5_000), "the thread made its first cycle and rests");
+            thread.stop();
+            assertEquals(jnt(1), thread.await(5_000), "the rhs stays the last cycle's");
+        } finally {
+            root.detachAppender(logged);
+        }
+        assertEquals(0, logged.list.stream()
+                        .map(ILoggingEvent::getFormattedMessage)
+                        .filter(message -> message.contains("thread execution failed"))
+                        .count(),
+                "a stop during the rest is no failure: " + logged.list);
     }
 
     /**
