@@ -31,8 +31,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 public class InfixSugarTest extends AbstractMetatronTest {
 
+    @Disabled("& is no infix operator: is(gt(0) & lt(10)) fails to parse at column 10 (measured 2026-12-08)")
     @Test
-    @Disabled
     public void testInfixAndOr() {
         // This is what we want to support
         // Currently this should fail

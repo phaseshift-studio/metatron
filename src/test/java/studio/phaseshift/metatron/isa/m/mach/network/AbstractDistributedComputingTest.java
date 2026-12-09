@@ -18,8 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -646,7 +646,6 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // The master therefore ends with one MORE op than A: the per-key select.
     // ================================================================================================
 
-    @Disabled("layout unverified: the master's per-key select and the rec key order need pinning before the row is green")
     @ParameterizedTest
     @CsvSource(value = {
             "{1,2,3,4,5,6}.group([mod(3)=>sum()])  % branch().sum().select() % [0=>9,1=>5,2=>7]",
@@ -929,11 +928,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     // assertion rather than a row in the same table.
     // ================================================================================================
 
-    @Disabled("the move seam is pinned by MoveSeamsTest/MoveRemoteTest; the faithful row here needs a per-peer //host alias that a forked cluster can name")
     @ParameterizedTest
     @CsvSource(value = {
             "{1,2,3}.plus(5).move(//host::a::).plus(2).sum()   % start().plus().cut() % 27",
     }, delimiter = '%')
+    @Disabled("the move seam is pinned by MoveSeamsTest/MoveRemoteTest; the faithful row here needs a per-peer //host alias that a forked cluster can name")
     void test_T_reference_frame_migration(final String code, final String expectedRewriteForm, final String expectedResult) {
         checkCodeRewrite(LOG, code, expectedRewriteForm, expectedResult, true);
     }
@@ -1831,11 +1830,11 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * M ON A GRAPH PLACED BY VERTEX, A WALK'S NEXT STEP RUNS WHERE ITS VERTEX LIVES: marko's walks through josh.
      */
-    @Disabled("a vertex that traveled is a detached rec (person::[...]@g:V/1), which out() refuses as no graph element")
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
             "*g:V/+.out().out().count()    % 2",
     })
+    @Disabled("a vertex that traveled is a detached rec (person::[...]@g:V/1), which out() refuses as no graph element")
     void test_M_a_graph_placed_by_vertex_walks_where_its_vertices_live(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }

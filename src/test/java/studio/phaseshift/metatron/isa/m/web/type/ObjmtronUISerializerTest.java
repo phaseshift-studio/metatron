@@ -18,8 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.web.type;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -119,8 +119,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         Assertions.assertEquals(written.indexOf("console=>") - secondLine, written.indexOf("help=>") - thirdLine, String.format("the entries line up with each other: %s", written));
     }
 
+    @Disabled("the renderer prints the whole fail message, unclipped (measured 2026-12-08)")
     @Test
-    @Disabled
     public void testLongFailMessageIsClippedKeepingItsFrame() {
         String message = "inst apply failure: machine::[pattern=><#>,q=>[docq::[pattern=>docq,pre_read=>inst,obj=>memspace,inst=>instset]]] unable to convert uri::T (at /m/mach/inst/move@0)";
         String written = ObjmtronUISerializer.blackWhite().write(MFail.fail("inst apply failure: machine::[pattern=><#>,q=>[docq::[pattern=>docq,pre_read=>inst,obj=>memspace,inst=>instset]]] unable to convert uri::T (at /m/mach/inst/move@0)", new Object[0]));
@@ -131,8 +131,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         Assertions.assertTrue(written.contains("uri::T (at /m/mach/inst/move@0)"), String.format("the tail is kept, so the reason and its frame survive: %s", written));
     }
 
+    @Disabled("a fail chain past the budget is printed whole, with no ellipsis (measured 2026-12-08)")
     @Test
-    @Disabled
     public void testFailStackBlockIsBounded() {
         String shortChain = ObjmtronUISerializer.blackWhite().write(MFail.fail(new RuntimeException("outer context", new RuntimeException("inner cause"))));
         this.LOG.debug("short fail chain => %s", new Object[]{shortChain});
@@ -145,8 +145,8 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         Assertions.assertFalse(longChain.contains("juliet"), String.format("a level that did not fit is not printed: %s", longChain));
     }
 
+    @Disabled("a nested fail message is printed whole, unclipped (measured 2026-12-08)")
     @Test
-    @Disabled
     public void testNestedFailIsBoundedLikeATopLevelOne() {
         String message = "inst apply failure: machine::[pattern=><#>,q=>[docq::[pattern=>docq,pre_read=>inst,obj=>memspace,inst=>instset]]] unable to convert uri::T (at /m/mach/inst/move@0)";
         String written = ObjmtronUISerializer.blackWhite().write(MLst.lst(new Obj[]{MFail.fail("inst apply failure: machine::[pattern=><#>,q=>[docq::[pattern=>docq,pre_read=>inst,obj=>memspace,inst=>instset]]] unable to convert uri::T (at /m/mach/inst/move@0)", new Object[0])}));

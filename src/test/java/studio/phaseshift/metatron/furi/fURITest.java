@@ -991,7 +991,8 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/c{*}?a=b&c=d           | /a/b/c",
             "/a/b/c{2,3}?a=b&c=d         | /a/b/"
     }, delimiter = '|')
-    @Disabled
+    @Disabled("all 16 rows fail (measured 2026-12-08): the pretract keeps the prefix, http://fhatos.org/a/a where the "
+            + "row expects http://fhatos.org/a")
     public void testPretractPrefix(final String furi, final String pretraction) {
         final fURI a = idem(furi);
         final fURI pa = a.pretract(pretraction);
@@ -2653,7 +2654,7 @@ public class fURITest extends AbstractMetatronTest {
             Map<String, String> queryMap = parseQuery(query);
             queryMap.forEach((k, v) -> assertEquals(v, furiObj.q(k)));
             //System.out.println(queryMap + "---" + furiObj.qMap());
-            assertEquals(furiObj.qMap().size(), queryMap.size() + 2); // every test case must have a dom<=rng 
+            assertEquals(furiObj.qMap().size(), queryMap.size() + 2); // every test case must have a dom<=rng
             assertTrue(furiObj.hasQ(DOM));
             assertTrue(furiObj.hasQ(RNG));
             assertFalse(furiObj.hasQ("fAkE"));

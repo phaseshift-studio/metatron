@@ -18,8 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -43,7 +43,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.GOT;
 import static studio.phaseshift.metatron.Tokens.LHS;
 import static studio.phaseshift.metatron.Tokens.REASON;
-import static studio.phaseshift.metatron.Tokens.ROLE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
@@ -76,8 +75,8 @@ public class RecTest extends AbstractObjTest {
     }
 
 
+    @Disabled("the dereference reads 1, expected 3 (measured 2026-12-08)")
     @Test
-    @Disabled
     public void testDereference() {
         final Rec r = ObjmtronSerializer.parse("[a=>1@x,b=>2]");
         assertEquals(Long.valueOf(1), r.at("a").jvm());
@@ -1362,7 +1361,6 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
-    @Disabled("rec[#=>#] / rec[int=>int] / rec[#=>int] are keyed polys — a category error since the poly ruling (poly types parameter positions: lst indices, rec fields, rel vertices, object instantiation). Re-express against a fibered declaration whose predicate types each field.")
     @ParameterizedTest
     @Training(instruction = "does {{{record}}} match {{{type}}}?", output = "{{{matches}}}")
     @CsvSource(value = {
@@ -1370,6 +1368,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>1]                                      % rec[int=>int]::T             % false",
             "[a=>1]                                      % rec[#=>int]::T               % true",
     }, delimiter = '%')
+    @Disabled("rec[#=>#] / rec[int=>int] / rec[#=>int] are keyed polys — a category error since the poly ruling (poly types parameter positions: lst indices, rec fields, rel vertices, object instantiation). Re-express against a fibered declaration whose predicate types each field.")
     public void testKeyedPolyTypeMatching(final String record, final String type, final boolean matches) {
         final Type t = ObjmtronSerializer.parse(type);
         LOG.debug("%s", t);

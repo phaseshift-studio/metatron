@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.ai.llm.type.feature;
 
+import studio.phaseshift.metatron.SkipRegexTest;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.Agent;
@@ -38,7 +39,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-@Disabled("need an Agent.Builder for ease of construction of session, chat_id, and depth data")
+// the cost feature's error and full lifecycles, and its on_complete_response and on_error stages, throw a
+// NullPointerException (fURI.isZero() on a null jvm): the agent has no session, chat id or depth data, as no
+// Agent.Builder builds one (measured 2026-12-08); its other 15 tests pass
+@SkipRegexTest(value = {
+        @SkipRegexTest.Skip(method = "errorPathDoesNotThrow"),
+        @SkipRegexTest.Skip(method = "fullLifecycleDoesNotThrow"),
+        @SkipRegexTest.Skip(method = "lifecyclePrefixDoesNotThrow", params = {"^(on_complete_response|on_error)$"})
+})
 public class CostFeatureTest extends AbstractFeatureTest {
 
     @Override
@@ -61,6 +69,8 @@ public class CostFeatureTest extends AbstractFeatureTest {
                 "currency TID from rate/in");
     }
 
+    @Disabled("NullPointerException: the agent has no session, chat id or depth data (no Agent.Builder) (measured "
+            + "2026-12-08)")
     @Test
     public void testPersistCostWritesRow() {
         final CostFeature cf = feature();
@@ -75,12 +85,15 @@ public class CostFeatureTest extends AbstractFeatureTest {
                 1e-10, "total = in + out");*/
     }
 
+    @Disabled("NullPointerException: the agent has no session, chat id or depth data (no Agent.Builder) (measured "
+            + "2026-12-08)")
     @Test
     public void testLifecycleAttachesCostRef() {
         final ChatFrame result = runLifecycle(feature());
         assertFalse(result.at(uri("cost")).isNoObj(), "chat_result should carry a cost ref");
     }
 
+    @Disabled("a missing rate answers noobj, which the cost reads as a Real (ClassCastException) (measured 2026-12-08)")
     @Test
     public void testMissingRateDefaultsGracefully() {
         final CostFeature cf = new CostFeature(new LinkedHashMap<>(), feat("cost_feature"), null) {

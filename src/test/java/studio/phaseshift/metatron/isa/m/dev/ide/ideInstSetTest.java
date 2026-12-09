@@ -18,9 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.dev.ide;
 
+import studio.phaseshift.metatron.SkipRegexTest;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -67,6 +68,10 @@ import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.FS_SPACE_TYPE;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+// {noobj,noobjX} fails to parse at column 13, where the row expects the error at column 6 (the other ten rows pass;
+// measured 2026-12-08)
+@SkipRegexTest(
+        value = {@SkipRegexTest.Skip(method = "testNoobjReservedKeyBoundaries", params = {"^\\{noobj,noobjX\\}$"})})
 public class ideInstSetTest extends AbstractMetatronTest {
 
     // lives under the build dir — /tmp is not writable in every sandbox; target/ is
@@ -218,8 +223,8 @@ public class ideInstSetTest extends AbstractMetatronTest {
                 "ide:command must equal the command inst at /m/dev/ide/inst/command");
     }
 
+    @Disabled("the search yields noobj where it should locate the resource (measured 2026-12-08)")
     @Test
-    @Disabled
     void testProjectFindFile() {
         // ide:find — the project tree searched (repeat >> until has|isa) for a uri fragment;
         // yields the location of the found resource
@@ -288,8 +293,8 @@ public class ideInstSetTest extends AbstractMetatronTest {
         assertEquals(noobj(), back, "skill -> project must not be a registered as-view — %s".formatted(back));
     }
 
+    @Disabled("the pull fails: unable to locate inst-f noobj::T => pp/src/Greeter() (measured 2026-12-08)")
     @Test
-    @Disabled
     public void testPullAfterSpaceRoundTrip() throws Exception {
         // the agent-ide pull, end to end, on the CONTRACT shape — a space-rooted
         // project (*<uri>), since the pull stores code/idx beside the root in the
@@ -391,13 +396,12 @@ public class ideInstSetTest extends AbstractMetatronTest {
             "[xnoobj=>1]                  % [xnoobj=>1]",
             "[noobjSpace=>inst?#{*}<=#{?}(#{*}::T)] % [noobjSpace=>inst?#{*}<=#{?}(#{*}::T)]",
     }, delimiter = '%')
-    @Disabled
     void testNoobjReservedKeyBoundaries(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @Disabled("it reads metatron.ide.mtron from the working directory, which no checkout holds (measured 2026-12-08)")
     @Test
-    @Disabled
     void testProjectArtifactReadsBack() {
         // the 23KB drstynx project artifact carries 521 class slots; slot #100 is
         // noobjSpace, a reserved-word-colliding key.  Reading it back must now

@@ -35,7 +35,6 @@ import studio.phaseshift.metatron.StatefulParametrizedTest;
  * {@code BasicMemory} does not satisfy this yet — it is a rec beside a private index map — so these scripts state
  * the contract and the refactor is measured against them.
  */
-@Disabled
 public class MemoryScriptTest extends AbstractMetatronTest {
 
     /**
@@ -51,6 +50,8 @@ public class MemoryScriptTest extends AbstractMetatronTest {
             "*~::mem/pattern.?uri::T.count()                 % 1                  [-- the space carries its pattern --]",
             "*~::mem/q.?lst::T.count()                       % 1                  [-- the space carries its q list, a lst::T --]"
     })
+    @Disabled("BasicMemory is a rec beside a private index map, not a space: the branch reads back 0, expected 1 "
+            + "(measured 2026-12-08)")
     void testTheMemoryBranchIsTheMemorySpace() {
     }
 
@@ -67,6 +68,8 @@ public class MemoryScriptTest extends AbstractMetatronTest {
             "[STATE] ::mem/q -> noobj",
             "*~::mem/q.>>.?~analq::T.count()                 % 0                  [-- the deletion retracts it --]"
     })
+    @Disabled("BasicMemory is a rec beside a private index map, not a space: the qproc reads back 0, expected 1 "
+            + "(measured 2026-12-08)")
     void testAQProcLandsOnTheLiveMemory() {
     }
 

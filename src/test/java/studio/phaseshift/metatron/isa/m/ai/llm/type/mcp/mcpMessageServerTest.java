@@ -154,9 +154,10 @@ public class mcpMessageServerTest extends AbstractMcpHandlerTest {
     // tools/list
     // ========================================
 
+    @Disabled("the tools are listed under qualified names (m_ai_llm_mcp_mcp_message_add_message), where the rows "
+            + "expect add_message (measured 2026-12-08)")
     @ParameterizedTest(name = "tools/list exposes {0}")
     @ValueSource(strings = {"add_message", "get_messages", "search_messages"})
-    @Disabled
     public void toolsListExposesTheMessageTools(final String tool) {
         final Rec res = mcpRequest(request(11, "tools/list"));
         final Obj tools = res.at(uri(RESULT)).asRec().at(uri("tools"));

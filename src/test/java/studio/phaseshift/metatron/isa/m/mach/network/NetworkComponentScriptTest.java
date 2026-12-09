@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import org.junit.jupiter.api.Disabled;
 import static studio.phaseshift.metatron.Tokens.QPROC;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -25,7 +26,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Disabled;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.StatefulCSVSource;
 import studio.phaseshift.metatron.StatefulParametrizedTest;
@@ -47,7 +47,6 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
  * {@code BasicNetwork} does not satisfy this yet, which is what these scripts are for: each line states an
  * observation and its expected answer, so the refactor is measured against the contract instead of a comment.
  */
-@Disabled
 public class NetworkComponentScriptTest extends AbstractMetatronTest {
 
     /**
@@ -78,6 +77,7 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
         "[STATE] ::net/q -> noobj",
         "*~::net/q.>>.?~analq::T.count()                % 0                  [-- the deletion retracts it --]"
     })
+    @Disabled("the qproc does not land: lhs range does not match inst domain (measured 2026-12-08)")
     void testAQProcLandsOnTheLiveNetwork() {}
 
     /**
@@ -89,6 +89,7 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
         "*~::net/roster.?rec::T.count()                 % 1                  [-- the roster is a rec at its address --]",
         "*~::net/peer.count()                           % 0                  [-- no peer has been dialed --]"
     })
+    @Disabled("the roster and peer addresses count 0, expected 1 (measured 2026-12-08)")
     void testTheRosterAndPeerAreAddresses() {}
 
     /**
@@ -102,6 +103,7 @@ public class NetworkComponentScriptTest extends AbstractMetatronTest {
         "*~::net/peer.count()                           % 1                  [-- the self-loop is in the peer table --]",
         "[STATE] ::net/web/ws -> noobj"
     })
+    @Disabled("a server mounted below the network reads back 0, expected 1 (measured 2026-12-08)")
     void testAServerMountedBelowTheNetworkIsReadBack() {}
 
     /**

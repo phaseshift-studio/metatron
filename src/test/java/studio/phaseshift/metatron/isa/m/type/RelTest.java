@@ -123,7 +123,6 @@ public class RelTest extends AbstractObjTest {
     /// (These are EXPECTED-TO-DIVERGE probes: they pin, type by type, whether noobj IS the zero
     ///  or merely the value a zero renders/carries.)
     @ParameterizedTest
-    @Disabled
     @CsvSource(value = {
             "5.zero()                                                    % 0",
             "5.zero()                                                    % noobj",
@@ -132,6 +131,8 @@ public class RelTest extends AbstractObjTest {
             "[1,2].zero()                                               % noobj",
             "noobj + 5                                                   % 5",
     }, delimiter = '%')
+    @Disabled("probes that pin, type by type, whether noobj is the zero; its rows contradict each other (5.zero() is "
+            + "both 0 and noobj), and 4 of 6 fail (measured 2026-12-08)")
     public void testNoobjIsUniversalZero(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
@@ -714,12 +715,13 @@ public class RelTest extends AbstractObjTest {
     /// ////////////////////////////////////////////////////////////////////////
 
     @ParameterizedTest
-    @Disabled
     @CsvSource(value = {
             "(a=>b).minus((c=>d))                                          % {(a=>b),(d=>c)}",
             "(1=>2).minus((3=>4))                                          % {(1=>2),(4=>3)}",
             "(a=>b).minus((a=>b))                                          % {(a=>b),(b=>a)}",
     }, delimiter = '%')
+    @Disabled("its expectations predate the signed neg (366879d13): it answers {a=>b,{-1}(c=>d)} where the row "
+            + "expects {a=>b,d=>c} (measured 2026-12-08)")
     public void testRelSubtraction(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }

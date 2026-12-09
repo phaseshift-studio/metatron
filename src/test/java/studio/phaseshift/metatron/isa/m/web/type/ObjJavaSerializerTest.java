@@ -295,12 +295,13 @@ public class ObjJavaSerializerTest extends AbstractJavaSerializerTest {
         assertTrue(roundTripped.strValue().contains("class"), "round-trip must produce Java: " + desc);
     }
 
-    @Disabled
     @ParameterizedTest(name = "[{index}] {1}")
     @CsvSource(quoteCharacter = '~', value = {
             "'not java source code'  %  plain text rejected",
             "'class { broken'        %  invalid syntax rejected",
     }, delimiter = '%')
+    @Disabled("invalid source is accepted: 'not java source code'.as(java::T) answers [java::'not java source code'] "
+            + "(measured 2026-12-08)")
     void testInvalidJavaRejected(final String mtronValue, final String desc) {
         assertRejected(mtronValue);
     }

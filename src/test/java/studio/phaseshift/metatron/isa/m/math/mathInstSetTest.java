@@ -32,7 +32,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -572,7 +571,6 @@ public class mathInstSetTest extends AbstractInstSetTest {
         assertEquals(shouldMatch, result.test(expected));
     }
 
-    @Disabled("plus in inst registry causing havoc")
     @ParameterizedTest
     @CsvSource(
             value = {

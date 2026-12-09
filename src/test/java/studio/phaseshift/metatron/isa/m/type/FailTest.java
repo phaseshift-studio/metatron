@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import org.junit.jupiter.api.Disabled;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.CODE_TID;
@@ -44,7 +45,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -95,7 +95,6 @@ public class FailTest extends AbstractObjTest {
     }
 
     @ParameterizedTest
-    @Disabled
     @TestData(
             value = {"1.plus(b)"},
             oneTime = true)
@@ -107,6 +106,7 @@ public class FailTest extends AbstractObjTest {
                 // "*~::proc/comp/+/fail/+.catch(_).count()                                                   % 0",
             },
             delimiter = '%')
+    @Disabled("all 3 rows fail (measured 2026-12-08): b [value] unable to convert uri::T (at /m/inst/plus)")
     public void testFailStackAndCatch(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
