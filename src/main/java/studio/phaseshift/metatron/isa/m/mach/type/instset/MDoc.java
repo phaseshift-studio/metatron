@@ -27,6 +27,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import studio.phaseshift.metatron.docs.DocsUtil;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -143,11 +144,28 @@ public final class MDoc {
                 </body>
                 </html>
                 """.formatted(DocsUtil.esc(name), HTMLMarkdownSerializer.toHTML(markdown));
-        final fURI markdownFile = directory.extend(name + ".doc.md");
-        final fURI htmlFile = directory.extend(name + ".doc.html");
-        write(markdownFile, markdown);
-        write(htmlFile, html);
+        final fURI outputDirectory = directory.removeQ("append");
+        final fURI markdownFile = outputDirectory.extend(name + ".doc.md");
+        final fURI htmlFile = outputDirectory.extend(name + ".doc.html");
+        publish(markdownFile, markdown, htmlFile, html);
         return rec(uri("markdown"), uri(markdownFile), uri("html"), uri(htmlFile));
+    }
+
+    /** Serialize publications within this VM so recovery cannot race another MDoc run. */
+    private static synchronized void publish(
+            final fURI markdownFile, final String markdown, final fURI htmlFile, final String html) {
+        final Obj oldMarkdown = snapshot(markdownFile);
+        final Obj oldHtml = snapshot(htmlFile);
+        boolean htmlAttempted = false;
+        try {
+            write(markdownFile, markdown);
+            htmlAttempted = true;
+            write(htmlFile, html);
+        } catch (final RuntimeException failure) {
+            if (htmlAttempted) restore(htmlFile, oldHtml, failure);
+            restore(markdownFile, oldMarkdown, failure);
+            throw failure;
+        }
     }
 
     private static fURI defaultDirectory(final fURI address) {
@@ -200,20 +218,40 @@ public final class MDoc {
     private static Rec declarationDoc(final Obj value, final boolean signature) {
         final fURI address = value.isInst() ? value.tid() : value.vid();
         if (address == null) return null;
+        final List<Rec> docs = descriptions(address);
+        if (!signature) return docs.isEmpty() ? null : docs.getFirst();
+        if (docs.isEmpty() && !address.equals(address.basePath())) {
+            final List<Rec> operationDocs = descriptions(address.basePath());
+            return operationDocs.size() == 1 ? operationDocs.getFirst() : null;
+        }
+        // Use the exact contract when an overloaded address returns several documents.
+        return docs.stream()
+                .filter(doc -> {
+                    final Obj described = doc.atDirect(uri("obj"));
+                    return described.isInst()
+                            && address.toString().equals(described.tid().toString());
+                })
+                .findFirst()
+                .orElse(docs.size() == 1 ? docs.getFirst() : null);
+    }
+
+    private static List<Rec> descriptions(final fURI address) {
         return Machine.read(address.addQ("docq")).stream()
                 .filter(Rec.class::isInstance)
                 .map(Rec.class::cast)
-                .filter(doc ->
-                        !signature || address.equals(doc.atDirect(uri("obj")).tid()))
-                .findFirst()
-                .orElse(null);
+                .filter(doc -> !description(doc).isEmpty())
+                .toList();
+    }
+
+    private static String description(final Rec doc) {
+        final Obj desc = doc.atDirect(uri("desc"));
+        return desc.isStr() && !"no documentation available".equals(desc.strValue()) ? desc.strValue() : "";
     }
 
     private static void appendDescription(final StringBuilder page, final Rec doc) {
         if (doc == null) return;
-        final Obj desc = doc.atDirect(uri("desc"));
-        if (desc.isStr() && !"no documentation available".equals(desc.strValue()))
-            page.append(DocsUtil.esc(desc.strValue())).append("\n\n");
+        final String desc = description(doc);
+        if (!desc.isEmpty()) page.append(DocsUtil.esc(desc)).append("\n\n");
     }
 
     private static void appendCode(final StringBuilder page, final String code) {
@@ -225,6 +263,24 @@ public final class MDoc {
                 .append('\n')
                 .append(fence)
                 .append("\n\n");
+    }
+
+    private static Obj snapshot(final fURI file) {
+        final Obj document = Machine.read(ModuleSource.asBytes(file));
+        if (!document.isNoObj() && !document.isBytes())
+            throw MTronException.of("unable to read the existing documentation file at %s: %s", file, document);
+        return document;
+    }
+
+    private static void restore(final fURI file, final Obj previous, final RuntimeException failure) {
+        try {
+            if (previous.equals(snapshot(file))) return;
+            final Obj restored = Machine.write(file, previous);
+            if (restored.isFail() || (!previous.isNoObj() && restored.isNoObj()))
+                throw MTronException.of("unable to restore module documentation at %s: %s", file, restored);
+        } catch (final RuntimeException restoreFailure) {
+            failure.addSuppressed(restoreFailure);
+        }
     }
 
     private static void write(final fURI file, final String document) {

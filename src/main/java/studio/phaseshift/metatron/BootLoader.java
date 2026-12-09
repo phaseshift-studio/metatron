@@ -351,24 +351,12 @@ public class BootLoader implements Rec, Feature.SelfClone {
             if (mcp) ARGS.jvm().put(uri(MCP), uri(STDIO));
         }
 
-        // --- Resolve the boot address to a local file (http(s):// is fetched) ---
-        if (ARGS.has(BOOT)) {
-            try {
-                ARGS.jvm().put(uri(BOOT), uri(resolveBootFile(ARGS.at(BOOT).uriValue())));
-            } catch (final IOException e) {
-                LOG.error(e);
-                EXIT_HANDLER.accept(1);
-            }
-        }
-
         String bootSource = null;
-        if (ARGS.has(BOOT)) {
-            try {
-                bootSource = readBootSource(ARGS, true, quiet);
-            } catch (final IOException | MTronException e) {
-                LOG.error(e);
-                EXIT_HANDLER.accept(1);
-            }
+        try {
+            bootSource = prepareBootSource(ARGS, true, quiet);
+        } catch (final IOException | MTronException e) {
+            LOG.error(e);
+            EXIT_HANDLER.accept(1);
         }
 
         // a profile can declare `mcp => stdio` itself (so `-b boot/mcp.boot.mtron` behaves like the flag):
@@ -503,7 +491,8 @@ public class BootLoader implements Rec, Feature.SelfClone {
     }
 
     private static String readBootSource(final Rec args, final boolean legacy, final boolean quiet) throws IOException {
-        final Path bootPath = Path.of(args.at(BOOT).uriValue().toString());
+        final fURI address = args.at(BOOT).uriValue();
+        final Path bootPath = Path.of(address.toString());
         final String source = Files.readString(bootPath);
         final var parsed = mParser.m_source_header().parse(source);
         if (parsed.isFailure())
@@ -543,6 +532,25 @@ public class BootLoader implements Rec, Feature.SelfClone {
         else LOG.warn("boot args block did not parse as a rec — ignoring: %s", parsed);
     }
 
+    private static String prepareBootSource(final Rec args, final boolean legacy, final boolean quiet)
+            throws IOException {
+        final Set<fURI> visited = new HashSet<>();
+        while (args.has(BOOT)) {
+            final fURI requested = args.at(BOOT).uriValue();
+            if (!visited.add(requested)) throw MTronException.of("boot profile selection repeats %s", requested);
+            final fURI file = resolveBootFile(requested);
+            final fURI local = file.isAbsolute() ? file.resolve().asAbsolute() : file;
+            args.at(uri(BOOT), uri(local), MUTABLE);
+            final String source = readBootSource(args, legacy && visited.size() == 1, quiet);
+            final Obj selected = args.at(BOOT);
+            if (selected.isUri() && (local.equals(selected.uriValue()) || requested.equals(selected.uriValue()))) {
+                args.at(uri(BOOT), uri(local), MUTABLE);
+                return source;
+            }
+        }
+        return "";
+    }
+
     public static void load(final Rec args) {
         load(args, null);
     }
@@ -550,29 +558,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void load(final Rec args, final String bootSource) {
         if (BOOTING) {
             final String source;
-            // Re-create executor if a previous test run shut it down
-            if (args.has(BOOT)) {
-                // resolve http(s):// to a cached local file, file:// to a path; a bare path is assumed file
-                final fURI bootPath;
-                try {
-                    bootPath = resolveBootFile(args.at(BOOT).uriValue());
-                } catch (final IOException e) {
-                    throw MTronException.of(e);
-                }
-                if (bootPath.isAbsolute()) {
-                    // absolute path: normalize but don't prepend CWD
-                    args.at(uri(BOOT), uri(bootPath.resolve().asAbsolute()), MUTABLE);
-                } else {
-                    // relative path: resolve against CWD
-                    args.at(uri(BOOT), uri(bootPath), MUTABLE);
-                }
-                try {
-                    source = null == bootSource ? readBootSource(args, false, true) : bootSource;
-                } catch (final IOException e) {
-                    throw MTronException.of(e);
-                }
-            } else {
-                source = "";
+            try {
+                source = bootSource == null ? prepareBootSource(args, false, true) : bootSource;
+            } catch (final IOException e) {
+                throw MTronException.of(e);
             }
             LOG.info("final boot args:\n%s", args);
             final Obj logLevel = args.at(LOGG).orElse(uri(WARN));

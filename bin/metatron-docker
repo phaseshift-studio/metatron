@@ -482,7 +482,8 @@ cmd_build() {
             # and both slow the loop down). The default keeps the full site build.
             html_flag="--html"
             bundle="echo \"==> bundling bin/wsplus into the skill scripts dir(s)\"
-                python3 bin/build-wsplus.py docs/website/skills/mtron/scripts docs/website/skills/metatron/scripts"
+                python3 bin/build-wsplus.py docs/website/skills/mtron/scripts docs/website/skills/metatron/scripts
+                mvn $MVN_OPTS resources:copy-resources@copy-skill-mtron-assets-to-website"
             if [ "${NO_HTML:-0}" = "1" ]; then html_flag=""; bundle=":"; fi
             # cast-only sources render no page and bundle nothing
             if [ -n "$cast_flags" ]; then html_flag=""; bundle=":"; fi

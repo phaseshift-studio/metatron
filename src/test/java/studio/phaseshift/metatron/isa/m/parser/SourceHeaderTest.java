@@ -20,7 +20,6 @@ package studio.phaseshift.metatron.isa.m.parser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +34,7 @@ class SourceHeaderTest extends AbstractMetatronTest {
             value = {
                 "[== | [mode=>local] | ==] 1 % [mode=>local]",
                 "[== title ==] [== | [label=>'| ==]'] | ==] 1 % [label=>'| ==]']",
+                "[== | [label=>'😀'] | ==] 1 % [label=>'😀']",
                 "[== | [=>] | ==] 1 % [=>]",
                 "[== ordinary comment ==] 1 %",
                 "1 [== | [mode=>local] | ==] %",
@@ -63,8 +63,14 @@ class SourceHeaderTest extends AbstractMetatronTest {
         assertEquals(true, result.isFailure(), source);
     }
 
-    @Test
-    void ordinaryParsingSkipsTheHeaderAsAComment() {
-        checkCodeParseApply(LOG, "[== | invalid header | ==] 2+3", "5");
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "[== | invalid header | ==] 2+3",
+                "[== | [label=>'| ==]'] | ==] 2+3",
+                "[== | [label=>\"\"\"| ==]\\\"\"\"] | ==] 2+3"
+            })
+    void ordinaryParsingSkipsTheHeaderAsAComment(final String source) {
+        checkCodeParseApply(LOG, source, "5");
     }
 }

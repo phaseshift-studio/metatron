@@ -262,6 +262,25 @@ public class BootLoaderCLITest extends AbstractMetatronTest {
         assertEquals(1L, stdout().lines().filter("42"::equals).count(), stdout());
     }
 
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '%',
+            value = {"[== | % | ==]", "[== boot args ==] % [===============]"})
+    void executesTheBootProfileSelectedByItsHeader(final String open, final String close, @TempDir final Path directory)
+            throws Exception {
+        final Path profile = directory.resolve("header.boot.mtron");
+        final Path selected = directory.resolve("selected.boot.mtron");
+        Files.writeString(selected, """
+                [== | [selected_value=>42] | ==]
+                *boot/args/selected_value.to(header_result);
+                """);
+        Files.writeString(profile, open + "\n[boot=><" + selected + ">]\n" + close + "\n;\n17.to(header_result);\n");
+        final TestExit exit = assertThrows(
+                TestExit.class, () -> BootLoader.main(new String[] {"-b", profile.toString(), "-e", "*header_result"}));
+        assertEquals(0, exit.code, stderr());
+        assertEquals(1L, stdout().lines().filter("42"::equals).count(), stdout());
+    }
+
     // ---- Helpers --------------------------------------------------------
 
     private String stdout() {

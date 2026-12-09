@@ -703,8 +703,45 @@ public class mParser {
             return -1 != close && close < lineEnd ? close + 3 : lineEnd;
         }
         if (input.startsWith("[==", start)) {
+            final int marker = sourceHeaderMarker(input, start);
+            if (marker >= 0) {
+                final int end = sourceHeaderCommentEnd(input, marker + 1);
+                if (end >= 0) return end;
+            }
             final int close = input.indexOf("==]", start + 3);
             return -1 == close ? -1 : close + 3;
+        }
+        return -1;
+    }
+
+    private static int sourceHeaderMarker(final String input, final int start) {
+        if (!input.startsWith("[==", start)) return -1;
+        int marker = start + 3;
+        while (marker < input.length() && Character.isWhitespace(input.charAt(marker))) marker++;
+        return input.startsWith("|", marker) ? marker : -1;
+    }
+
+    /** Find a structured comment's closing marker without interpreting its contents. */
+    private static int sourceHeaderCommentEnd(final String input, final int start) {
+        char quote = 0;
+        for (int i = start; i < input.length(); i++) {
+            final char c = input.charAt(i);
+            if (quote != 0) {
+                if (c == '\\') i++;
+                else if (c == quote) quote = 0;
+            } else if (input.startsWith("\"\"\"", i)) {
+                final int end = input.indexOf("\"\"\"", i + 3);
+                if (end < 0) return -1;
+                i = end + 2;
+            } else if (c == '\'' || c == '"') {
+                quote = c;
+            } else if (input.startsWith("==]", i)) {
+                return -1;
+            } else if (c == '|') {
+                int end = i + 1;
+                while (end < input.length() && Character.isWhitespace(input.charAt(end))) end++;
+                if (input.startsWith("==]", end)) return end + 3;
+            }
         }
         return -1;
     }
@@ -728,30 +765,26 @@ public class mParser {
                     position++;
                     continue;
                 }
-                if (source.startsWith("[==", position)) {
-                    int marker = position + 3;
-                    while (marker < source.length() && Character.isWhitespace(source.charAt(marker))) marker++;
-                    if (source.startsWith("|", marker)) {
-                        if (start >= 0) return context.failure("a source has one header", position);
-                        final Result parsed = this.block.parseOn(new Context(source, position));
-                        if (parsed.isFailure()) return parsed;
-                        start = position;
-                        end = parsed.getPosition();
-                        metadata = parsed.get();
-                        position = end;
-                        continue;
-                    }
+                if (sourceHeaderMarker(source, position) >= 0) {
+                    if (start >= 0) return context.failure("a source has one header", position);
+                    final Result parsed = this.block.parseOn(new Context(source, position));
+                    if (parsed.isFailure()) return parsed;
+                    start = position;
+                    end = parsed.getPosition();
+                    metadata = parsed.get();
+                    position = end;
+                    continue;
                 }
                 final int comment = commentEnd(source, position);
                 if (comment < 0) break;
                 position = comment;
             }
-            final String body = start < 0
-                    ? source
-                    : source.substring(0, start)
-                            + source.substring(start, end).replaceAll("[^\\r\\n]", " ")
-                            + source.substring(end);
-            return new Context(source, position).success(new SourceHeader(metadata, body, start >= 0));
+            final StringBuilder body = new StringBuilder(source);
+            for (int i = start; i >= 0 && i < end; i++) {
+                final char c = source.charAt(i);
+                if (c != '\r' && c != '\n') body.setCharAt(i, ' ');
+            }
+            return new Context(source, position).success(new SourceHeader(metadata, body.toString(), start >= 0));
         }
 
         @Override
@@ -763,9 +796,21 @@ public class mParser {
     /** Expand a module's source alias during parsing, before declarations leave the loading frame. */
     public static <T> T withSourcePrefix(final String prefix, final fURI root, final Supplier<T> parse) {
         final UnaryOperator<fURI> previous = SOURCE_PREFIX.get();
-        SOURCE_PREFIX.set(address -> address.isPrefixed() && prefix.equals(address.scheme())
-                ? Component.Prefix.Helper.substitute(root, address, address.pathString())
-                : address);
+        SOURCE_PREFIX.set(address -> {
+            if (!address.isPrefixed() || !prefix.equals(address.scheme())) return address;
+            final fURI resolved = Component.Prefix.Helper.substitute(root, address, address.pathString());
+            return fURI.of(
+                    address.s(),
+                    resolved.scheme(),
+                    resolved.host(),
+                    resolved.port(),
+                    resolved.machine(),
+                    resolved.path(),
+                    resolved.p(),
+                    resolved.poly(),
+                    resolved.qMap(),
+                    address.templates());
+        });
         try {
             return parse.get();
         } finally {

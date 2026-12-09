@@ -52,7 +52,15 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         final fURI file = sourceAddress(address);
         final Obj bytes = Machine.read(asBytes(file));
         if (!bytes.isBytes()) throw MTronException.of("unable to read module source at %s: %s", address, bytes);
-        final String source = new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8);
+        return parseSource(file, new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8));
+    }
+
+    /** Read the installer of a module being called directly as an mtron source file. */
+    public static Obj readInstaller(final fURI address, final String source) {
+        return parseSource(address, source).installer();
+    }
+
+    private static ModuleSource parseSource(final fURI address, final String source) {
         final var parsed = mParser.m_source_header().parse(source);
         if (parsed.isFailure())
             throw MTronException.of(
@@ -75,7 +83,7 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
             throw MTronException.of(
                     "module metadata at %s requires a scheme name and an instruction set for prefix: %s",
                     address, prefix);
-        return new ModuleSource(file, header.body(), metadata);
+        return new ModuleSource(address, header.body(), metadata);
     }
 
     public static fURI asBytes(final fURI address) {
@@ -112,17 +120,21 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         }
     }
 
+    private Obj installer() {
+        final Obj prefix = this.metadata.atDirect(uri(PREFIX));
+        return prefix.isNoObj()
+                ? ObjmtronSerializer.single().read(this.source)
+                : mParser.withSourcePrefix(
+                        prefix.uriValue().toString(),
+                        this.metadata.atDirect(uri(INSTSET)).uriValue(),
+                        () -> ObjmtronSerializer.single().read(this.source));
+    }
+
     InstSet mount() {
         final Machine frame = Machine.current();
         final List<InstSet> before = frame.instset().members();
         final Obj result = Machine.Helper.evalAt(frame, () -> {
-            final Obj prefix = this.metadata.atDirect(uri(PREFIX));
-            final Obj installer = prefix.isNoObj()
-                    ? ObjmtronSerializer.single().read(this.source)
-                    : mParser.withSourcePrefix(
-                            prefix.uriValue().toString(),
-                            this.metadata.atDirect(uri(INSTSET)).uriValue(),
-                            () -> ObjmtronSerializer.single().read(this.source));
+            final Obj installer = this.installer();
             return installer.isObjCall()
                     ? installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address))
                     : installer;

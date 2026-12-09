@@ -20,7 +20,10 @@ package studio.phaseshift.metatron.isa.m.mach.instset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -28,6 +31,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,7 +56,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     private static final String F = "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1,<1>=>2],<1>=>[<0>=>3,<1>=>4]]";
     private static final String LIBRARY_FILES =
             "fsspace::[pattern=>mtrxfile:#,q=>[mimeq::[=>]],route=>[mtrxfile:=><lib/phaseshift>]]@~::mem/space/mtrxfile";
-    private static final String LOAD_LIBRARY = "import(<mtrxfile:mtrx.instset.mtron>).count()";
+    private static final String LOAD_LIBRARY = "<mtrxfile:mtrx.instset.mtron>?{0}()";
     private static final Path MATRIX_PRODUCT_TEST = Path.of("lib/phaseshift/test/mtrx.test.mtron");
 
     @TempDir
@@ -63,7 +68,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     void loadMtrx() {
         this.frame = Machine.current().push(f("~::mtrx_test::"));
         Machine.evaluate(LIBRARY_FILES);
-        checkCodeParseApply(LOG, LOAD_LIBRARY, "1");
+        checkCodeParseApply(LOG, LOAD_LIBRARY, "noobj");
     }
 
     @AfterEach
@@ -119,7 +124,8 @@ class MtrxInstSetTest extends AbstractMetatronTest {
         final Path docs = this.directory.resolve("mtrx/doc");
         this.checkDocumentation(docs);
         final String html = Files.readString(docs.resolve("mtrx.doc.html"));
-        checkCodeParseApply(LOG, code, expected);
+        checkCodeParseApply(
+                LOG, "mdoc::[module=><fixture:mtrx.instset.mtron>,output=><fixture:mtrx/doc?append>].run()", expected);
         assertEquals(html, Files.readString(docs.resolve("mtrx.doc.html")));
         assertEquals(this.frame, Machine.current());
     }
@@ -144,6 +150,52 @@ class MtrxInstSetTest extends AbstractMetatronTest {
             assertEquals(
                     "mtrx.doc.md", report.asRec().at(uri("markdown")).uriValue().name());
             this.checkDocumentation(this.directory.resolve("reference"));
+        }
+    }
+
+    @Test
+    void expandsPrefixedTemplatesAndDocumentsAuthoredDescriptions() throws IOException {
+        this.mountFixtureFiles();
+        Files.writeString(this.directory.resolve("sample.instset.mtron"), """
+                [== | [instset=>/mdoc-review,prefix=>sample] | ==]
+                |inst?#{?}<={0}(){
+                  /m/instset::[pattern=>sample:#,
+                    inst=>[sample:inst/lookup?uri<=int(){ <sample:cell/${_}> }]]@sample:;
+                  docs::[desc=>'Returns a cell address.'].to(<sample:inst/lookup?docq>)
+                }
+                """);
+        checkCodeParseApply(LOG, "import(<fixture:sample.instset.mtron>,cells).count()", "1");
+        checkCodeParseApply(LOG, "1.cells:lookup()", "/mdoc-review/cell/1");
+        checkCodeParseApply(
+                LOG,
+                "mdoc::[module=><fixture:sample.instset.mtron>].run()",
+                "[markdown=><fixture:sample/doc/sample.doc.md>,html=><fixture:sample/doc/sample.doc.html>]");
+        final String markdown = Files.readString(this.directory.resolve("sample/doc/sample.doc.md"));
+        assertTrue(markdown.contains("Returns a cell address."), () -> markdown);
+    }
+
+    @Test
+    void preservesThePreviousMarkdownWhenTheHtmlDestinationCannotBeWritten() throws IOException {
+        this.mountFixtureFiles();
+        Files.copy(Path.of("lib/phaseshift/mtrx.instset.mtron"), this.directory.resolve("mtrx.instset.mtron"));
+        final Path docs = Files.createDirectories(this.directory.resolve("mtrx/doc"));
+        final Path markdown = docs.resolve("mtrx.doc.md");
+        final Path html = docs.resolve("mtrx.doc.html");
+        Files.writeString(markdown, "Previous Markdown");
+        final FileTime oldTime = FileTime.fromMillis(1000);
+        Files.setLastModifiedTime(markdown, oldTime);
+        Files.writeString(html, "Previous HTML");
+        assumeTrue(Files.getFileStore(html).supportsFileAttributeView("posix"));
+        final var writable = Files.getPosixFilePermissions(html);
+        Files.setPosixFilePermissions(html, PosixFilePermissions.fromString("r--r--r--"));
+        try {
+            assumeFalse(Files.isWritable(html), "the process must honor the file's read-only permissions");
+            checkCodeParseApply(LOG, "mdoc::[module=><fixture:mtrx.instset.mtron>].run()", "<ERROR>");
+            assertEquals("Previous Markdown", Files.readString(markdown));
+            assertEquals("Previous HTML", Files.readString(html));
+            assertNotEquals(oldTime, Files.getLastModifiedTime(markdown), "Markdown was written and restored");
+        } finally {
+            Files.setPosixFilePermissions(html, writable);
         }
     }
 
@@ -316,7 +368,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                 "fsspace::[pattern=>snapshot:#,route=>[snapshot:=><" + this.directory + ">]]@~::mem/space/snapshot";
         Machine.evaluate(fs);
         Machine.evaluate(LIBRARY_FILES);
-        checkCodeParseApply(LOG, LOAD_LIBRARY, "1");
+        checkCodeParseApply(LOG, LOAD_LIBRARY, "noobj");
         Machine.evaluate("*/phaseshift/mtrx.to(<snapshot:mtrx.instset.mtron>)");
         assertTrue(Files.isRegularFile(this.directory.resolve("mtrx.instset.mtron")), "the instruction set was saved");
         this.frame.pop();

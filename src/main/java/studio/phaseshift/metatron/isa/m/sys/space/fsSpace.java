@@ -18,36 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.sys.space;
 
-import org.zeroturnaround.exec.ProcessExecutor;
-import org.zeroturnaround.exec.stream.LogOutputStream;
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractSpace;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.web.type.MIME;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.IteratorUtil;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.Tuple;
-
-import java.io.*;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.stream.Stream;
-
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -63,6 +33,36 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Stream;
+import org.zeroturnaround.exec.ProcessExecutor;
+import org.zeroturnaround.exec.stream.LogOutputStream;
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractSpace;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.ModuleSource;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
+import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
+
 public class fsSpace extends AbstractSpace<FileSystem> {
 
     private static final Uri NOOBJ_URI = uri(f(""), URI_TID.zero(), null);
@@ -75,8 +75,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         super(sjvm, jvm, FS_SPACE_TID, vid);
         final Map<Uri, Obj> tempRoutes = new LinkedHashMap<>(this.routes());
         this.at(ROUTE).<Map<Obj, Obj>>jvmAs().clear();
-        tempRoutes.entrySet()
-                .stream()
+        tempRoutes.entrySet().stream()
                 .map(kv -> Map.entry(
                         uri(kv.getKey().toString().replace("~", System.getProperty(USER_HOME))),
                         uri(kv.getValue().toString().replace("~", System.getProperty(USER_HOME)))))
@@ -85,7 +84,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
 
     public static File staticObjToFile(final Obj obj) {
         try {
-            final Space space = Machine.current().memory().getSpaceFor(obj.uriValue().basePath());
+            final Space space =
+                    Machine.current().memory().getSpaceFor(obj.uriValue().basePath());
             if (space instanceof fsSpace) {
                 return new File(space.redirect(obj.uriValue().basePath(), true).toString());
             } else {
@@ -98,12 +98,13 @@ public class fsSpace extends AbstractSpace<FileSystem> {
 
     public static Uri makeFile(final Path path) {
         try {
-            if (path.toString().isEmpty())
-                return NOOBJ_URI;
-            return uri(f(path.toString()));//.q("p", PosixFilePermissions.toString(Files.getPosixFilePermissions(path))), path.endsWith("/") ? DIR_TID : FILE_TID, null);
+            if (path.toString().isEmpty()) return NOOBJ_URI;
+            return uri(
+                    f(path.toString())); // .q("p", PosixFilePermissions.toString(Files.getPosixFilePermissions(path))),
+            // path.endsWith("/") ? DIR_TID : FILE_TID, null);
         } /*catch (final NoSuchFileException e) {
-            return NOOBJ_URI;
-        } */ catch (final Exception e) {
+              return NOOBJ_URI;
+          } */ catch (final Exception e) {
             throw MTronException.of(e);
         }
     }
@@ -116,8 +117,9 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                     return readFileAsObj(file, qMap).vid(null);
                 } else if (file.isDirectory()) {
                     // A directory stores nothing (its value is its subtree, which Space.Helper derives); a
-                    // representation query (?mimeq) and a direct caller get its uri, the reference a serializer renders.
-                    return uri(this.redirect(f(file.getPath()), false));//.asBranch());
+                    // representation query (?mimeq) and a direct caller get its uri, the reference a serializer
+                    // renders.
+                    return uri(this.redirect(f(file.getPath()), false)); // .asBranch());
                 }
             }
         } catch (final Exception e) {
@@ -133,7 +135,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
      */
     private static boolean isUtf8(final byte[] bytes) {
         try {
-            StandardCharsets.UTF_8.newDecoder()
+            StandardCharsets.UTF_8
+                    .newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(bytes));
@@ -144,15 +147,16 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     }
 
     private Obj readFileAsObj(final File file, final Map<String, String> qMap) throws IOException {
-        //LOG.info("MIME %s",qMap);
-        final MIME.MIMEType mimeType = qMap.containsKey(MIMEQ_PATTERN.toString()) ?
-                MIME.MIMEType.of(qMap.get(MIMEQ_PATTERN.toString())) :
-                MIME.MIMEType.fromProbe(file, MIME.MIMEType.fromExtension(file.getName(), MIME.MIMEType.TEXT_PLAIN));
+        // LOG.info("MIME %s",qMap);
+        final MIME.MIMEType mimeType = qMap.containsKey(MIMEQ_PATTERN.toString())
+                ? MIME.MIMEType.of(qMap.get(MIMEQ_PATTERN.toString()))
+                : MIME.MIMEType.fromProbe(file, MIME.MIMEType.fromExtension(file.getName(), MIME.MIMEType.TEXT_PLAIN));
         final FileInputStream fs = new FileInputStream(file);
         byte[] fileBytes = fs.readAllBytes();
         fs.close();
-        //final String source = new String(fileBytes, StandardCharsets.UTF_8);
-        //final fURI vid = source.startsWith("[-- @<") ? f(source.substring(6, source.indexOf("> --]\n")).trim()) : null;
+        // final String source = new String(fileBytes, StandardCharsets.UTF_8);
+        // final fURI vid = source.startsWith("[-- @<") ? f(source.substring(6, source.indexOf("> --]\n")).trim()) :
+        // null;
         LOG.debug("reading %s [mime:%s]", file.getPath(), mimeType.value);
         // Use parse (not eval) to avoid executing potential write-side-effect expressions
         // in the file content (e.g. !* or -> sugar that Machine.write).
@@ -177,17 +181,15 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         // type (an image is not text), and the bytes themselves — an unlisted extension falls back to text/plain
         // (pdf, sqlite, woff2), so the declared type would still feed binary through a String. An explicit
         // ?mimeq= is the client stating the format, so it is honoured either way.
-        if (null == mimeType)
-            return bytes(fileBytes);
-        if (!mimeType.isText() || (!fromMimeq && !isUtf8(fileBytes)))
-            return bytes(fileBytes);
+        if (null == mimeType) return bytes(fileBytes);
+        if (!mimeType.isText() || (!fromMimeq && !isUtf8(fileBytes))) return bytes(fileBytes);
         if (mimeType == MIME.MIMEType.APPLICATION_MTRON && fromMimeq)
-            return str(new String(fileBytes));  // case 2: defer to mimeQ
+            return str(new String(fileBytes)); // case 2: defer to mimeQ
+        if (mimeType.isMtron() && ModuleSource.isModule(f(file.getName())))
+            return ModuleSource.readInstaller(f(file.getPath()), new String(fileBytes, StandardCharsets.UTF_8));
         final fURI contentTid = mimeType.toTid();
-        if (null != contentTid)
-            return str(new String(fileBytes), contentTid, /*vid*/ null);  // case 1
-        if (mimeType.hasSerializer())
-            return mimeType.serializer().inputBytes(fileBytes);  // cases 3 & 4
+        if (null != contentTid) return str(new String(fileBytes), contentTid, /*vid*/ null); // case 1
+        if (mimeType.hasSerializer()) return mimeType.serializer().inputBytes(fileBytes); // cases 3 & 4
         return str(new String(fileBytes));
     }
 
@@ -197,9 +199,9 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     }
 
     public Obj objToFile(final fURI vid, final Obj obj) {
-        MIME.MIMEType mimeType = vid.hasQ(MIMEQ_PATTERN) ?
-                MIME.MIMEType.of(vid.q(MIMEQ_PATTERN.toString())) :
-                MIME.MIMEType.fromType(obj, MIME.MIMEType.APPLICATION_MTRON);
+        MIME.MIMEType mimeType = vid.hasQ(MIMEQ_PATTERN)
+                ? MIME.MIMEType.of(vid.q(MIMEQ_PATTERN.toString()))
+                : MIME.MIMEType.fromType(obj, MIME.MIMEType.APPLICATION_MTRON);
         final File file = new File(this.redirect(vid.qLess(), true).toString());
         mimeType = MIME.MIMEType.fromProbe(file, mimeType);
         if (file.isDirectory())
@@ -210,8 +212,10 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                 new File(f(file.getAbsolutePath()).retract(1).toString()).mkdirs();
                 file.createNewFile();
             }
-            try (final FileOutputStream writer = new FileOutputStream(file, vid.hasQ("append"))) { // TODO: writeq=append/replace?
-                // a file holds no vid, at any level (Space.Helper.strip): a vid written into the text would be read back
+            try (final FileOutputStream writer =
+                    new FileOutputStream(file, vid.hasQ("append"))) { // TODO: writeq=append/replace?
+                // a file holds no vid, at any level (Space.Helper.strip): a vid written into the text would be read
+                // back
                 // as a construction, which writes itself to that vid
                 writer.write(mimeType.toBytes(Space.Helper.strip(obj)));
                 writer.flush();
@@ -221,7 +225,6 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             throw MTronException.of(e, vid.toString());
         }
     }
-
 
     /**
      * ONLY WHAT IS STORED (Marko, 2026-11-19), the filesystem's own way: a file stores its obj, and a directory stores
@@ -237,12 +240,12 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             final fURI keyQless = key.qLess();
             if (key.equals(ALL))
                 throw MTronException.of("infinite recursive walks on file system currently prohibited");
-            if (key.hasPattern())
-                return this.walk(key, false).iterator();
+            if (key.hasPattern()) return this.walk(key, false).iterator();
             try {
-                final File file = Path.of(Space.Helper.routeFromSpace(keyQless, this.routes()).toString()).toFile();
-                if (!file.exists())
-                    return IteratorUtil.of();
+                final File file = Path.of(Space.Helper.routeFromSpace(keyQless, this.routes())
+                                .toString())
+                        .toFile();
+                if (!file.exists()) return IteratorUtil.of();
                 // a directory stores nothing -- except to a representation query (?mimeq), which renders the address
                 // itself: the serializer gets the directory's reference (a zip of a directory is its files)
                 if (file.isDirectory())
@@ -250,12 +253,19 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                             ? IteratorUtil.of(IdObj.of(key, this.fileToObj(file, key.qMap())))
                             : IteratorUtil.of();
                 // the file is there by its name, and is read only when its value is taken: a write asks only whether
-                // something is stored here (Space.Helper.resolveWrite), so writing over a file or deleting it reads it not
+                // something is stored here (Space.Helper.resolveWrite), so writing over a file or deleting it reads it
+                // not
                 return IteratorUtil.map(IteratorUtil.of(file), stored -> {
-                    if (stored.isFile() && stored.canExecute() && !(this.hasQ(MIMEQ_PATTERN) && key.hasQ(MIMEQ_PATTERN.toString()))) {
+                    if (stored.isFile()
+                            && stored.canExecute()
+                            && !(this.hasQ(MIMEQ_PATTERN) && key.hasQ(MIMEQ_PATTERN.toString()))) {
                         final String engine = checkScriptEvaluation(stored);
                         if (engine != null) {
-                            final fURI execTID = this.vid().extend("exec").extend(stored.getName()).dom(ALL.maybe()).rng(ALL_STAR);
+                            final fURI execTID = this.vid()
+                                    .extend("exec")
+                                    .extend(stored.getName())
+                                    .dom(ALL.maybe())
+                                    .rng(ALL_STAR);
                             return IdObj.of(key, instC(execTID, lst(T(ALL.maybeSome())), (lhs, inst) -> {
                                 LOG.debug("executing: %s => %s", lhs, inst);
                                 return this.executeFile(stored, engine, inst.args());
@@ -283,20 +293,24 @@ public class fsSpace extends AbstractSpace<FileSystem> {
     private List<IdObj> walk(final fURI key, final boolean unroll) {
         final fURI keyQless = key.qLess();
         final fURI nodePattern = keyQless.asNode();
-        final Path walkRoot = Path.of(Space.Helper.routeFromSpace(keyQless.retractPattern(), this.routes()).toString());
-        if (!Files.exists(walkRoot))
-            return List.of();
+        final Path walkRoot = Path.of(Space.Helper.routeFromSpace(keyQless.retractPattern(), this.routes())
+                .toString());
+        if (!Files.exists(walkRoot)) return List.of();
         // The walk depth is the number of + wildcards in the pattern:
         // +/ means direct children (depth 1), +/+ means grandchildren
         // (depth 2), etc.  # means unbounded.
-        final int walkDepth = keyQless.hasPattern("#") ? Integer.MAX_VALUE
-                : keyQless.hasPattern("+") ? (int) keyQless.asNode().path().stream().filter("+"::equals).count()
-                : keyQless.asNode().path().size();
+        final int walkDepth = keyQless.hasPattern("#")
+                ? Integer.MAX_VALUE
+                : keyQless.hasPattern("+")
+                        ? (int) keyQless.asNode().path().stream()
+                                .filter("+"::equals)
+                                .count()
+                        : keyQless.asNode().path().size();
         try (final Stream<Path> walk = Files.walk(walkRoot, walkDepth)) {
-            return walk
-                    .filter(p -> {
+            return walk.filter(p -> {
                         try {
-                            return !p.equals(walkRoot) && this.redirect(f(p.toString()), false).test(f("#"));
+                            return !p.equals(walkRoot)
+                                    && this.redirect(f(p.toString()), false).test(f("#"));
                         } catch (final Exception e) {
                             LOG.error(e);
                             return false;
@@ -307,16 +321,29 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                         // A scheme root accepts both test:x and test:/x. Return the spelling the walk started with.
                         final fURI at = nodePattern.isAbsolute() ? routed.asAbsolute() : routed;
                         final fURI reference = fURI.Helper.literalTagPath(at, true);
-                        return IdObj.of(at, p.toFile().isDirectory() ? noobj()
-                                : unroll ? this.fileToObj(p.toFile(), key.qMap())
-                                // the reference reads the file as a direct read of it does (a script answers its
-                                // instruction, never its run), in the representation asked for
-                                : auto_from_(key.hasQ(MIMEQ_PATTERN.toString()) ? reference.addQ(MIMEQ_PATTERN.toString(), key.q(MIMEQ_PATTERN.toString())) : reference).tryToInst());
+                        return IdObj.of(
+                                at,
+                                p.toFile().isDirectory()
+                                        ? noobj()
+                                        : unroll
+                                                ? this.fileToObj(p.toFile(), key.qMap())
+                                                // the reference reads the file as a direct read of it does (a script
+                                                // answers its
+                                                // instruction, never its run), in the representation asked for
+                                                : auto_from_(
+                                                                key.hasQ(MIMEQ_PATTERN.toString())
+                                                                        ? reference.addQ(
+                                                                                MIMEQ_PATTERN.toString(),
+                                                                                key.q(MIMEQ_PATTERN.toString()))
+                                                                        : reference)
+                                                        .tryToInst());
                     })
                     .flatMap(id -> Stream.concat(
                             id.furi().test(nodePattern) ? Stream.of(id) : Stream.empty(),
                             unroll && id.obj().isPoly()
-                                    ? Space.Helper.unrollPoly(id.furi(), id.obj().as(), nodePattern.asRelative()).stream()
+                                    ? Space.Helper.unrollPoly(
+                                            id.furi(), id.obj().as(), nodePattern.asRelative())
+                                            .stream()
                                     : Stream.empty()))
                     .toList();
         } catch (final IOException e) {
@@ -347,26 +374,30 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             final boolean isDirectExec = engine.equals(file.getAbsolutePath());
             final List<String> argList = new ArrayList<>();
             argList.add(isDirectExec ? file.getAbsolutePath() : engine);
-            if (!isDirectExec)
-                argList.add(file.getAbsolutePath());
+            if (!isDirectExec) argList.add(file.getAbsolutePath());
             argList.addAll(args.elements().map(Str.Helper::cleanString).toList());
             return objs(new ProcessExecutor()
-                    .readOutput(true)
-                    .command(argList)
-                    .redirectOutput(new LogOutputStream() {
-                        @Override
-                        protected void processLine(final String line) {
-                            // This runs in real-time as the process outputs data
-                            //System.out.println(line);
-                        }
-                    })
-                    .start()
-                    .getFuture().get().getOutput().getLines().stream().map(line -> {
-                        // a line of program output is mtron literal only when it parses; the parser
-                        // reports plain text as a fail::T VALUE, not a throw, so test the result
-                        final Obj parsed = ObjmtronSerializer.parse(line);
-                        return parsed.stream().anyMatch(Obj::isFail) ? str(line) : parsed;
-                    }));
+                            .readOutput(true)
+                            .command(argList)
+                            .redirectOutput(new LogOutputStream() {
+                                @Override
+                                protected void processLine(final String line) {
+                                    // This runs in real-time as the process outputs data
+                                    // System.out.println(line);
+                                }
+                            })
+                            .start()
+                            .getFuture()
+                            .get()
+                            .getOutput()
+                            .getLines()
+                            .stream()
+                            .map(line -> {
+                                // a line of program output is mtron literal only when it parses; the parser
+                                // reports plain text as a fail::T VALUE, not a throw, so test the result
+                                final Obj parsed = ObjmtronSerializer.parse(line);
+                                return parsed.stream().anyMatch(Obj::isFail) ? str(line) : parsed;
+                            }));
         } catch (final Exception e) {
             throw MTronException.of(e);
         }
@@ -384,20 +415,20 @@ public class fsSpace extends AbstractSpace<FileSystem> {
      * @return the engine path, or null if the file is not executable
      */
     private String checkScriptEvaluation(final File file) {
-        if (!file.canExecute())
-            return null;
+        if (!file.canExecute()) return null;
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             String firstLine = reader.readLine();
             if (firstLine != null && firstLine.startsWith("#!")) { // shebang denotes script engine
-                final String engine = this.at(SCRIPT).orElse(rec0())
+                final String engine = this.at(SCRIPT)
+                        .orElse(rec0())
                         .elements()
-                        .filter(pair -> firstLine.contains(pair.first().uriValue().toString()))
+                        .filter(pair ->
+                                firstLine.contains(pair.first().uriValue().toString()))
                         .map(Rel::second)
                         .map(e -> e.uriValue().toString())
                         .findFirst()
                         .orElse(null);
-                if (engine != null)
-                    return engine;
+                if (engine != null) return engine;
             }
         } catch (final IOException e) {
             LOG.warn("error reading script file: %s", file, e);
@@ -405,7 +436,6 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         // Executable without a recognized shebang engine — execute directly
         return file.getAbsolutePath();
     }
-
 
     /**
      * When the exact file for a VID doesn't exist, walk up to find the nearest
@@ -422,18 +452,15 @@ public class fsSpace extends AbstractSpace<FileSystem> {
         while (parent != null && !Files.exists(parent)) {
             parent = parent.getParent();
         }
-        if (parent == null || !Files.exists(parent))
-            return null;
+        if (parent == null || !Files.exists(parent)) return null;
         final File parentFile = parent.toFile();
         // Parse parent file content
         final Obj parentObj = fileToObj(parentFile, vid.qMap());
-        if (parentObj.isNoObj() || !parentObj.isPoly())
-            return null;
+        if (parentObj.isNoObj() || !parentObj.isPoly()) return null;
         // Compute the parent VID and the remaining relative path
         final fURI parentVid = Space.Helper.routeToSpace(f(parent.toString()), this.routes());
         final String relative = vid.toString().substring(parentVid.toString().length());
-        if (relative.isEmpty())
-            return null;
+        if (relative.isEmpty()) return null;
         // Navigate into or mutate the parent rec using raw jvm() map access to
         // avoid Poly.MUTABLE → objCheckAndSave → Machine.write (reentrant).
         // Poly.MUTABLE triggers Machine.write on any value with a vid(),
@@ -445,7 +472,11 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             // Replace the old parent file with the merged content.
             // Strip vids on child objs to prevent Router writes on re-read.
             final Rec merged = MRec.rec(jvm, REC_TID, null);
-            this.objToFile(vid.hasQ(MIMEQ_PATTERN) ? f(parentFile.getPath()).addQ(MIMEQ_PATTERN.toString(), vid.q(MIMEQ_PATTERN.toString())) : f(parentFile.getPath()), merged);
+            this.objToFile(
+                    vid.hasQ(MIMEQ_PATTERN)
+                            ? f(parentFile.getPath()).addQ(MIMEQ_PATTERN.toString(), vid.q(MIMEQ_PATTERN.toString()))
+                            : f(parentFile.getPath()),
+                    merged);
             return obj;
         }
         return null;
@@ -462,41 +493,56 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                         .filter(id -> obj.isNoObj() || !id.obj().isNoObj())
                         .forEach(id -> this.write(id.furi(), obj));
             } else {
-                final Path path = Paths.get(this.redirect(pattern.basePath(), true).toString());
+                final Path path =
+                        Paths.get(this.redirect(pattern.basePath(), true).toString());
                 final File file = path.toFile();
                 try {
                     if (obj.isNoObj()) {
-                        final File delete = new File(this.redirect(pattern, true).toString());
-                        if (delete.isDirectory())
-                            CommonUtil.deleteDirectory(delete.toPath());
+                        final File delete =
+                                new File(this.redirect(pattern, true).toString());
+                        if (delete.isDirectory()) CommonUtil.deleteDirectory(delete.toPath());
                         // a slot inside a stored poly file (m/2/0 of the row file m/2) is no file of its own:
                         // deleting it deletes nothing, where the filesystem would refuse a path through a file
-                        else if (delete.exists())
-                            Files.deleteIfExists(delete.toPath());
+                        else if (delete.exists()) Files.deleteIfExists(delete.toPath());
                         return noobj();
                     } else if (!file.exists()) {
                         // File doesn't exist — try merging into a parent rec file
                         final Obj written = writeToParentOnField(file, pattern, obj);
-                        if (written != null)
-                            return written;
+                        if (written != null) return written;
                         // No parent found — create as a new file
-                        this.objToFile(pattern.hasQ(MIMEQ_PATTERN) ? f(path.toString()).addQ(MIMEQ_PATTERN.toString(), pattern.q(MIMEQ_PATTERN.toString())) : f(path.toString()), obj);
+                        this.objToFile(
+                                pattern.hasQ(MIMEQ_PATTERN)
+                                        ? f(path.toString())
+                                                .addQ(MIMEQ_PATTERN.toString(), pattern.q(MIMEQ_PATTERN.toString()))
+                                        : f(path.toString()),
+                                obj);
                     } else if (file.isDirectory()) {
                         // a container written at a directory is laid out in it, an entry per slot (Marko, 2026-11-19:
                         // containers written to a space are laid out in uri space): a rec reads back as itself, a lst
-                        // as a rec of its indices. A key with a wildcard is a segment of the data, and a path holding it
+                        // as a rec of its indices. A key with a wildcard is a segment of the data, and a path holding
+                        // it
                         // would be written as a pattern -- every file it matches -- so such a container is refused
                         if (obj.isPoly()) {
-                            final List<Tuple.Pair<fURI, Obj>> slots = obj.<Poly<?, ?>>as().indexedStream()
+                            final List<Tuple.Pair<fURI, Obj>> slots = obj.<Poly<?, ?>>as()
+                                    .indexedStream()
                                     .filter(slot -> null != slot.jvm().get1())
-                                    .map(slot -> Tuple.Pair.with(f(slot.jvm().get0().jvm().toString()), (Obj) slot.jvm().get1()))
+                                    .map(slot -> Tuple.Pair.with(
+                                            f(slot.jvm().get0().jvm().toString()),
+                                            (Obj) slot.jvm().get1()))
                                     .toList();
                             if (slots.stream().anyMatch(slot -> slot.get0().hasPattern()))
-                                throw MTronException.of("%s is a directory: a container with a wildcard key cannot be laid out in it: %s", pattern, obj);
+                                throw MTronException.of(
+                                        "%s is a directory: a container with a wildcard key cannot be laid out in it: %s",
+                                        pattern, obj);
                             slots.forEach(slot -> this.write(pattern.extend(slot.get0()), slot.get1()));
                         }
                     } else {
-                        this.objToFile(pattern.hasQ(MIMEQ_PATTERN) ? f(path.toString()).addQ(MIMEQ_PATTERN.toString(), pattern.q(MIMEQ_PATTERN.toString())) : f(path.toString()), obj);
+                        this.objToFile(
+                                pattern.hasQ(MIMEQ_PATTERN)
+                                        ? f(path.toString())
+                                                .addQ(MIMEQ_PATTERN.toString(), pattern.q(MIMEQ_PATTERN.toString()))
+                                        : f(path.toString()),
+                                obj);
                         /*if (pattern.hasQ("p")) {
                             final Set<PosixFilePermission> currentP = PosixFilePermissions.fromString(Files.getPosixFilePermissions(path).toString());
                             final Set<PosixFilePermission> newP = PosixFilePermissions.fromString(pattern.qValue("p", String.class));
@@ -511,5 +557,4 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             return obj;
         };
     }
-
 }

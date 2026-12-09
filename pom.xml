@@ -1172,6 +1172,24 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <id>copy-skill-mtron-assets-to-website</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.basedir}/docs/website/skills</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/docs/skills</directory>
+                                    <includes>
+                                        <include>**/assets/*.mtron</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <!-- copy the docker compose distribution to the website root for Cloudflare
                              distribution (the header's download dropdown curls it, so the served copy
                              must stay in lockstep with dist/docker/compose.yaml) -->
