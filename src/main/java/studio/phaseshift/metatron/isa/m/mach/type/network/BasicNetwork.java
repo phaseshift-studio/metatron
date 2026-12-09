@@ -22,6 +22,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -136,9 +137,9 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         this.addQ(QCollection.subQ());
         this.qs().lstValue().forEach(q -> this.sjvm.addQ(q.as()));
         // THE REC IS THE SPACE'S CONFIGURATION; what the level was constructed with goes into the store, each field at
-        // its own address and through the door every other write takes. The ANALYZER stays in the rec, as every
-        // component's does: the wire taps count into it per frame, and the machine's space answers it
-        final Set<fURI> config = Set.of(f(PATTERN), f(QPROC), f(ANALYZER));
+        // its own address and through the door every other write takes. The analyzer and topology method also
+        // appear in the component rec, and each closes over the state of this level.
+        final Set<fURI> config = Set.of(f(PATTERN), f(QPROC), f(ANALYZER), f(TOPOLOGY));
         this.jvm().entrySet().stream()
                 .filter(field -> field.getKey().isUri()
                         && !config.contains(field.getKey().uriValue()))
@@ -149,6 +150,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                 });
         // the status METHOD is an entry like any other: `*::net/status` evaluates it, closing over this level
         this.write(f(STATUS), this.status());
+        this.write(f(TOPOLOGY), auto_(this::topology).tryToInst());
         this.analyzer(this.analyzer());
     }
 
@@ -309,6 +311,8 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             this.sjvm.at(uri(QPROC), qprocs, MUTABLE);
             return obj;
         }
+        // Keep the method shown in the component and the method addressed through its store in sync.
+        if (f(TOPOLOGY).equals(at)) this.at(uri(TOPOLOGY), Space.Helper.strip(obj), MUTABLE);
         final String field = at.segments().isEmpty() ? "" : at.segments().getFirst();
         final boolean members = PEER.equals(field) || LISTENER.equals(field);
         if (obj.isNoObj()) {

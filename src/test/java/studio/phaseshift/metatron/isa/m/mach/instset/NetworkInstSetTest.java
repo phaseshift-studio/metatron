@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 import java.io.IOException;
@@ -64,6 +65,12 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final Network network = frame.network();
             final var localTopology = Machine.parse("[<" + frame.vid() + ">=>" + prefixes + "]");
             assertEquals(localTopology, Machine.Helper.evalAt(frame.parent(), network::topology));
+            final var method = Machine.evaluate("*<~::net>").asRec().atDirect(uri("topology"));
+            assertTrue(method.isAuto() && method.asInst().arg(0).asInst().isJavaFunction(),
+                    () -> "Expected an auto lambda in network::T, got " + method);
+            assertEquals(localTopology, Machine.evaluate("*<~::net/topology>"));
+            assertEquals(localTopology, Machine.Helper.evalAt(frame.parent(),
+                    () -> Machine.evaluate("*<" + frame.vid() + "net/topology>")));
             checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
@@ -85,7 +92,9 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "clstr:topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
             checkCodeParseApply(LOG, "clstr:topology({//32},<::missing::>)", "<ERROR>");
 
+            checkCodeParseApply(LOG, "*<//35::a::b::net/topology>", "[//35=>{//32,//36}]");
             Machine.evaluate("<//35::a::b::net/peer/ws/localhost/1147/mtron> -> noobj");
+            checkCodeParseApply(LOG, "*<//35::a::b::net/topology>", "[//35=>//32]");
             checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>//32,//36=>{//32,//35}]");
 
             frame.network().registerPrefix(f("//alias"), f("ws://127.0.0.1:1143/mtron"));

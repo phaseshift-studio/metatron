@@ -1563,6 +1563,10 @@ public class machInstSet extends AbstractInstSet {
                                                                                         .maybe()
                                                                                         .asUri(),
                                                                                 INST_TYPE,
+                                                                        uri(TOPOLOGY)
+                                                                                        .maybe()
+                                                                                        .asUri(),
+                                                                                INST_TYPE,
                                                                         // the WIRE'S METERS, kept in the rec rather
                                                                         // than the cache: the taps count into
                                                                         // them per frame, and the machine's space
@@ -1590,7 +1594,10 @@ public class machInstSet extends AbstractInstSet {
                                                                         "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
                                                                         uri(STATUS)
                                                                                 .maybe(),
-                                                                        "the health method — an auto inst closing over this network, one peer::T report per declared peer"))
+                                                                        "the health method — an auto inst closing over this network, one peer::T report per declared peer",
+                                                                        uri(TOPOLOGY)
+                                                                                .maybe(),
+                                                                        "the live outgoing topology of this frame, read at ~::net/topology as one adjacency row"))
                                                         .constructor(arg -> new BasicNetwork(
                                                                 arg.asRec().jvm()))
                                                         .example(

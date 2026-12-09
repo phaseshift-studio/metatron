@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * The members are dialed silently ({@code [DIAL_SILENT]}: a client that declares what a peer is talked to with and is
  * never live, so no socket opens) and the hosts are dot-free, so no address in a script reads as an instruction. A
  * pushed frame's level is used where the whole level is compared, because it holds nothing a script did not put there
- * but its {@code host} and {@code status}.
+ * but its {@code host}, {@code status}, and {@code topology}.
  */
 public class NetworkSpaceScriptTest extends NetworkScriptTest {
 
@@ -74,22 +74,22 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     }
 
     /**
-     * A LEVEL'S URI TREE IS ITS ENTRIES. A fresh frame's level holds its own {@code host} and {@code status}; the
+     * A LEVEL'S URI TREE IS ITS ENTRIES. A fresh frame's level holds its own {@code host}, {@code status}, and {@code topology}. The
      * first dial adds the {@code peer} entry, and the last hang-up takes it away again, because a map with no member
      * is an absent field, not an empty one.
      */
     @StatefulParametrizedTest
     @StatefulCSVSource({
             "[STATE] *~.push(~::network_lab::)",
-            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>}                               [-- nothing dialed --]",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>,<::network_lab::net/topology>}                               [-- nothing dialed --]",
             "*::network_lab::net/peer.count()                    % 0",
             "[DIAL_SILENT ws://lab:8555/mtron]",
-            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/peer>,<::network_lab::net/status>}  [-- the map is an entry of the level --]",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/peer>,<::network_lab::net/status>,<::network_lab::net/topology>}  [-- the map is an entry of the level --]",
             "*<::network_lab::net/peer/>.>>                      % *<::network_lab::net/peer/ws>   % true   [-- x/ reads the arrows below x: ws => what lies below peer/ws --]",
             "*<::network_lab::net/peer/>.>>lab/8555/mtron.>>origin  % <ws://lab:8555>",
             "[STATE] <::network_lab::net/peer/ws/lab/8555/mtron> -> noobj",
             "*::network_lab::net/peer.count()                    % 0                           [-- the last member gone, the map is gone with it --]",
-            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>}",
+            "::network_lab::net.>>                               % {<::network_lab::net/host>,<::network_lab::net/status>,<::network_lab::net/topology>}",
             "[STATE] *~.pop(_)"
     })
     void testALevelsUriTreeIsItsEntries() {
