@@ -201,6 +201,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
 
     private void checkDocumentation(final Path docs) throws IOException {
         final String markdown = Files.readString(docs.resolve("mtrx.doc.md"));
+        assertFalse(markdown.contains("complex multiplication"), "the matrix overload has its own contract");
         for (final String text : List.of(
                 "# mtrx",
                 "/phaseshift/mtrx",

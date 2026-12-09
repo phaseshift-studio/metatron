@@ -221,7 +221,9 @@ public final class MDoc {
         final List<Rec> docs = descriptions(address);
         if (!signature) return docs.isEmpty() ? null : docs.getFirst();
         if (docs.isEmpty() && !address.equals(address.basePath())) {
-            final List<Rec> operationDocs = descriptions(address.basePath());
+            final List<Rec> operationDocs = descriptions(address.basePath()).stream()
+                    .filter(doc -> doc.atDirect(uri("obj")).isNoObj())
+                    .toList();
             return operationDocs.size() == 1 ? operationDocs.getFirst() : null;
         }
         // Use the exact contract when an overloaded address returns several documents.
