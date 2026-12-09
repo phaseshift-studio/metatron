@@ -56,7 +56,8 @@ public interface mThread extends Rec {
     void pause();
 
     /**
-     * Ask a paused thread to run again: its state becomes RUN when it has woken. No-op if no pause holds it.
+     * Ask a paused thread to run again: its state becomes RUN when it has woken. A pause asked and not yet answered is
+     * withdrawn, so the thread does not park. No-op if no pause holds it.
      */
     void resume();
 

@@ -422,6 +422,40 @@ public class ThreadExecutorTest extends AbstractMetatronTest {
         thread.stop();
     }
 
+    /**
+     * A RESUME THAT REACHES A THREAD BEFORE IT PARKS WITHDRAWS THE PAUSE IT WAS ASKED: both are asks and the later one
+     * holds, so the thread never parks and makes its next pass.
+     */
+    @Test
+    void testAResumeBeforeTheParkWithdrawsThePause() throws Exception {
+        final CountDownLatch inPass = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        final AtomicInteger passes = new AtomicInteger();
+        final VirtualThread thread = VirtualThread.virtual(instLambda((lhs, inst) -> {
+            if (1 == passes.incrementAndGet()) {
+                inPass.countDown();
+                try {
+                    release.await();
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return jnt(passes.get());
+        }));
+        thread.jvm().put(uri(LOOP), real(5.0d));
+        thread.apply(noobj());
+        try {
+            assertTrue(inPass.await(5, TimeUnit.SECONDS), "the first pass is running");
+            thread.pause();
+            thread.resume();
+            release.countDown();
+            assertTrue(awaits(() -> passes.get() >= 3, 5_000), "the thread runs on: " + passes.get() + " passes");
+            assertEquals(uri(RUN), thread.state(), "and it never parked");
+        } finally {
+            thread.stop();
+        }
+    }
+
     @Test
     void testResumeStoppedThreadWarns() throws Exception {
         final VirtualThread thread = VirtualThread.virtual(jnt(1));
