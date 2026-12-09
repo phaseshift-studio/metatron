@@ -25,7 +25,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.type.ExecutionStack;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -307,7 +306,6 @@ public interface Processor extends Component {
                         rhs = null == rhs ? noobj() : rhs;
                         if (rhs.isUncaughtFail())
                             return rhs;
-                        Graphitty.log(cinst).trace("%s (lhs) => %s (inst) => %s (rhs) evaluated successfully", clhs, cinst, rhs);
                     } catch (final Exception e) {
                         // AN ARGUMENT MISMATCH IS THE CONTRACT'S TO CLAIM, AND THE BODY'S EXCEPTION IS ALWAYS KEPT. The
                         // computed args are held to the types the contract DECLARES (Inst.Helper.admitsArgs), never to

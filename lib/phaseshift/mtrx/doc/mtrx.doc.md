@@ -23,8 +23,7 @@ iden?mtrx<=(n=>nat::T)
 ```
 
 ```mtron
-hada?mtrx<={0}(a=>mtrx::T,
-               b=>mtrx::T)
+hada?mtrx<={0}(a=>mtrx::T,b=>mtrx::T)
 ```
 
 ```mtron
@@ -34,8 +33,7 @@ mult?mtrx<=mtrx(right=>mtrx::T)
 ## Rewrites
 
 ```mtron
-/phaseshift/mtrx/rewrite/iden_matrix_removal?code<=code(){
-  update([iden(n::T).mult(iden(n::T))=>iden(n::T)]) }
+/phaseshift/mtrx/rewrite/iden_matrix_removal?code<=code(){update([iden(n::T).mult(iden(n::T))=>iden(n::T)])}
 ```
 
 ## Sugars

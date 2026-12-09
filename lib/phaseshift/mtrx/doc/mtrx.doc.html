@@ -63,14 +63,12 @@
 <h2>Instructions</h2>
 <pre><code class="language-mtron">iden?mtrx&lt;=(n=&gt;nat::T)
 </code></pre>
-<pre><code class="language-mtron">hada?mtrx&lt;={0}(a=&gt;mtrx::T,
-               b=&gt;mtrx::T)
+<pre><code class="language-mtron">hada?mtrx&lt;={0}(a=&gt;mtrx::T,b=&gt;mtrx::T)
 </code></pre>
 <pre><code class="language-mtron">mult?mtrx&lt;=mtrx(right=&gt;mtrx::T)
 </code></pre>
 <h2>Rewrites</h2>
-<pre><code class="language-mtron">/phaseshift/mtrx/rewrite/iden_matrix_removal?code&lt;=code(){
-  update([iden(n::T).mult(iden(n::T))=&gt;iden(n::T)]) }
+<pre><code class="language-mtron">/phaseshift/mtrx/rewrite/iden_matrix_removal?code&lt;=code(){update([iden(n::T).mult(iden(n::T))=&gt;iden(n::T)])}
 </code></pre>
 <h2>Sugars</h2>
 <pre><code class="language-mtron">[' o ',/phaseshift/mtrx/inst/hada]
