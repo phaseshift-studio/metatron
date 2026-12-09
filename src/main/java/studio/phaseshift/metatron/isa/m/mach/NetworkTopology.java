@@ -34,17 +34,20 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.MTronException;
 
 /** Configures shared frames and reads their live topology through machine cuts. */
-final class NetworkTopology {
+public final class NetworkTopology {
     private static final fURI PREFIX_TABLE = f("~::net/prefix");
     private static final String DIAL = "-<[host=>_].as(ws_client::T).barrier()>>host";
     private static final String BIND = "/m/mach/inst/clique(false)";
@@ -96,16 +99,54 @@ final class NetworkTopology {
         return bindings;
     }
 
+    /** Read the receiver's row and ask each directly connected, named service for its row. */
+    public static Rec topology(final Network network) {
+        final Machine owner = network.machine();
+        return null == owner ? rec() : Machine.Helper.evalAt(owner, () -> topologyHere(network, owner));
+    }
+
+    private static Rec topologyHere(final Network network, final Machine owner) {
+        final fURI stack = null == owner.vid() ? machInstSet.ROOT_MACHINE_VID : owner.vid();
+        final Rec names = Network.Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(network));
+        final var listeners = Network.Helper.authorities();
+        final Obj local = names.elements()
+                .filter(row -> row.second().isUri() && Network.Helper.reachesSelf(row.second().uriValue(), listeners))
+                .map(Rel::first)
+                .findFirst()
+                .orElse(uri(stack));
+        final Function<fURI, Obj> label = origin -> Network.Helper.reachesSelf(origin, listeners)
+                ? local
+                : names.elements()
+                        .filter(row -> row.second().isUri() && Network.Helper.sameService(origin, row.second().uriValue()))
+                        .map(Rel::first)
+                        .findFirst()
+                        .orElse(uri(origin));
+        final Rec links = Network.Helper.livePrefixes(network);
+        final Map<Obj, Obj> graph = new LinkedHashMap<>();
+        graph.put(local, outgoing(links, local, label));
+        if (links.isEmpty()) return rec(graph);
+
+        final Call livePrefixes = Machine.parse(LIVE_PREFIXES).asCall();
+        for (final fURI origin : participants(links).values()) {
+            if (Network.Helper.reachesSelf(origin, listeners) || !Network.Helper.reachable(owner, origin)) continue;
+            final Obj row = evaluateAt(origin.machine(stack.machine()), jnt(1), livePrefixes);
+            if (row.isRec()) {
+                final Obj source = label.apply(origin);
+                graph.put(source, outgoing(row.asRec(), source, label));
+            }
+        }
+        return rec(graph);
+    }
+
+    private static Obj outgoing(final Rec links, final Obj source, final Function<fURI, Obj> label) {
+        return objs(links.values().map(value -> value.uriValue().origin()).map(label)
+                        .filter(destination -> !source.equals(destination)).distinct())
+                .orElse(lst());
+    }
+
     static Rec topology(final Obj prefixes, final fURI name) {
         final fURI stack = closedStack(name);
-        final Map<Obj, fURI> participants = new LinkedHashMap<>();
-        bindings(prefixes).jvm().forEach((prefix, listener) -> {
-            final fURI origin = listener.uriValue().origin();
-            if (!origin.hasScheme() || !origin.hasHost())
-                throw MTronException.of("topology prefix %s needs a listener origin, got %s", prefix, listener);
-            if (participants.values().stream().noneMatch(existing -> Network.Helper.sameService(existing, origin)))
-                participants.put(prefix, origin);
-        });
+        final Map<Obj, fURI> participants = participants(bindings(prefixes));
 
         final Network coordinator = Machine.current().network();
         final Call livePrefixes = Machine.parse(LIVE_PREFIXES).asCall();
@@ -125,6 +166,18 @@ final class NetworkTopology {
             graph.put(source, destinations.orElse(lst()));
         });
         return rec(graph);
+    }
+
+    private static Map<Obj, fURI> participants(final Rec bindings) {
+        final Map<Obj, fURI> participants = new LinkedHashMap<>();
+        bindings.jvm().forEach((prefix, listener) -> {
+            final fURI origin = listener.uriValue().origin();
+            if (!origin.hasScheme() || !origin.hasHost())
+                throw MTronException.of("topology prefix %s needs a listener origin, got %s", prefix, listener);
+            if (participants.values().stream().noneMatch(existing -> Network.Helper.sameService(existing, origin)))
+                participants.put(prefix, origin);
+        });
+        return participants;
     }
 
     private static Rec bindings(final Obj prefixes) {

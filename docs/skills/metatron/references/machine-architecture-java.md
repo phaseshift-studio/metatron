@@ -171,7 +171,7 @@ dial, the loopback alias spelled first), and the service it reaches is the `orig
 (`Network.Helper.isPeer`, `peerOf`) and `law_shard`'s routes match on that, never on the key. The network is its own
 space, in the `dckrSpace` pattern: `BasicNetwork` extends `AbstractSpace<memSpace>` and keeps everything the level
 knows in its store, an unregistered `memSpace` (its `sjvm`), at addresses RELATIVE to the level (`peer`, `listener`,
-`roster`, `prefix`, `host`, `status`, `supervisor`), so a network holds its state before it has a machine. Each member
+`roster`, `prefix`, `host`, `status`, `topology`, `supervisor`), so a network holds its state before it has a machine. Each member
 map is ONE entry keyed by its members' path encodings (`peer => [<ws/localhost/8555/mtron> => peer::T]`, the shape
 `network::T` declares). `Machine.Helper.bootstrap()` stamps the branch `<location>net/#`, and the machine's `MachineSpace`
 hands it every address below the component, its raw reader included, so the uri tree (`<::net>.>>.>>`) walks the
@@ -187,8 +187,9 @@ refused (a peer is constructed, not written); a noobj write retracts the member 
 a pattern matches (the bare map, or a pattern over the level: all of them), releasing what each held
 (`Network.Helper.release`: a client hung up, a socket's routes withdrawn and the socket closed only by the level that
 opened it), and a map left with no member is an absent field; `prefix` is the name table's door (the effective table in
-its `//name` spelling on read; stripped, refused unmarked and inherited rows dropped on write); everything else is the
-store's write. `Network.drop`, `index` and `registerPrefix` all go through that door, so Java and
+its `//name` spelling on read; stripped, refused unmarked and inherited rows dropped on write). Exact and pattern writes
+preserve the built-in `topology` method. Reading it collects directed adjacency rows for the owning frame and the live
+named peers it can observe on the same stack. Everything else is the store's write. `Network.drop`, `index` and `registerPrefix` all go through that door, so Java and
 mtron retract and declare alike. An address naming a host is the authority dispatch (`Network.read`/`write`). `index`
 keeps **no
 two equivalent connections**: a fresh client at a held key closes the member there and takes its place, while indexing

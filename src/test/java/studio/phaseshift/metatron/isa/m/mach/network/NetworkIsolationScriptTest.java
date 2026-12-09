@@ -165,6 +165,7 @@ public class NetworkIsolationScriptTest extends NetworkScriptTest {
             value = {
                 // shape                                                                        % accepted % why
                 "[=>]                                                                            % true  % the empty rec a deferred slot holds",
+                "[topology=>1]                                                                   % false % topology is an instruction",
                 "[pattern => <::branch_child::net/#>]                                          % true  % the branch alone",
                 "[roster => [b => <ws://192.168.1.42:8555>]]                                     % true  % the roster rec is open: a key beside discover and machine",
                 "[roster => [machine => [lab => [mtron => [ws => <ws://192.168.1.42:8555/mtron>]]]]] % true % a machine row: host, protocol, transport, address",

@@ -53,6 +53,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.NetworkTopology;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
@@ -155,22 +156,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     Rec peers();
 
     /**
-     * The owning frame's outgoing topology as one adjacency row. The source uses its first effective
-     * prefix for an inherited or local listener, or its machine address when it has no such prefix.
-     * An empty list represents a frame with no live named destinations.
+     * The directed topology seen by the owning frame. It includes the frame's outgoing row and the
+     * rows its live named peers report on the same machine stack.
      */
     default Rec topology() {
-        final Machine owner = this.machine();
-        if (null == owner) return rec();
-        final Rec names = Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(this));
-        final Set<fURI> listeners = Helper.authorities(owner);
-        final Obj source = names.elements()
-                .filter(row -> row.second().isUri() && Helper.reachesSelf(row.second().uriValue(), listeners))
-                .map(Rel::first)
-                .findFirst()
-                .orElse(uri(null == owner.vid() ? f("::") : owner.vid()));
-        final Obj destinations = objs(Helper.livePrefixes(this, names).keys());
-        return rec(source, destinations.orElse(lst()));
+        return NetworkTopology.topology(this);
     }
 
     /**

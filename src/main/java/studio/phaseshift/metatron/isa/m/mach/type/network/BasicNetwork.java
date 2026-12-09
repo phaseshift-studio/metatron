@@ -21,9 +21,11 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -104,6 +106,20 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * claims no address (a resolved vid never begins with {@code ~}), and {@link #mount} stamps the resolved branch.
      */
     private static final fURI UNMOUNTED = f("~::net/#");
+    private static final fURI TOPOLOGY_PATH = f(TOPOLOGY);
+
+    private static final class NetworkStore extends memSpace {
+        private NetworkStore() {
+            super(mutableMap(uri(PATTERN), uri(ALL)), MEM_SPACE_TID, null, false);
+        }
+
+        // Preserve the built-in method when the store expands a pattern over its entries.
+        @Override
+        public BiFunction<fURI, Obj, Obj> directWriter() {
+            final var write = super.directWriter();
+            return (address, obj) -> TOPOLOGY_PATH.equals(address) ? noobj() : write.apply(address, obj);
+        }
+    }
 
     public BasicNetwork() {
         this(mutableMap());
@@ -129,7 +145,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // never self-registered: a network is answered through its machine's space (mount), not by being constructed --
         // most are built before their machine exists. Its STORE is a memSpace of its own, unregistered for the same
         // reason: what this level knows, at addresses relative to it
-        super(memSpace.unregistered(ALL, null), addFields(jvm), MACH_NETWORK_TID, null, false);
+        super(new NetworkStore(), addFields(jvm), MACH_NETWORK_TID, null, false);
         // THE Q-PROCS A NETWORK SUPPORTS. subq is the one that matters: a subscription to a peer's namespace is LOCAL
         // bookkeeping -- `ws://peer/x/#?subq -> code` must register here and fire here -- and the layer (QProc.Layer,
         // applied by Machine.write) is what consumes the registration before it can reach the wire. The store speaks
@@ -150,7 +166,10 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                 });
         // the status METHOD is an entry like any other: `*::net/status` evaluates it, closing over this level
         this.write(f(STATUS), this.status());
-        this.write(f(TOPOLOGY), auto_(this::topology).tryToInst());
+        // The component and its address expose the same constructor-installed method.
+        final Obj topology = auto_(instLambda((_, _) -> this.topology())).tryToInst();
+        this.at(uri(TOPOLOGY), topology, MUTABLE);
+        this.sjvm.sjvm().put(TOPOLOGY_PATH, topology);
         this.analyzer(this.analyzer());
     }
 
@@ -301,6 +320,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                     : this.reach(vid, () -> Network.super.write(vid, obj), listener -> listener.write(vid, obj));
         // a q-proc's registration is the store's, which speaks this level's q-procs
         if (at.hasQ()) return this.sjvm.write(at, obj);
+        if (TOPOLOGY_PATH.equals(at)) return noobj();
         // THE q-PROCS ARE THE REC'S: `@~::net/q >>= …` declares the level's processors, and the layer reads them
         // from here. The store mirrors them so a registration below a branch speaks the same set. Like any part's
         // field, the slot keeps no vid (Space.Helper.strip): an anchored write left `@~::net/q >>= …` updating its
@@ -311,8 +331,6 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             this.sjvm.at(uri(QPROC), qprocs, MUTABLE);
             return obj;
         }
-        // Keep the method shown in the component and the method addressed through its store in sync.
-        if (f(TOPOLOGY).equals(at)) this.at(uri(TOPOLOGY), Space.Helper.strip(obj), MUTABLE);
         final String field = at.segments().isEmpty() ? "" : at.segments().getFirst();
         final boolean members = PEER.equals(field) || LISTENER.equals(field);
         if (obj.isNoObj()) {

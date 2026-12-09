@@ -1597,7 +1597,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         "the health method — an auto inst closing over this network, one peer::T report per declared peer",
                                                                         uri(TOPOLOGY)
                                                                                 .maybe(),
-                                                                        "the live outgoing topology of this frame, read at ~::net/topology as one adjacency row"))
+                                                                        "the directed topology visible from this frame, read at ~::net/topology as one row for this frame and each live named peer observed on the same stack"))
                                                         .constructor(arg -> new BasicNetwork(
                                                                 arg.asRec().jvm()))
                                                         .example(

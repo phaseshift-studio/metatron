@@ -95,6 +95,21 @@ public class NetworkSpaceScriptTest extends NetworkScriptTest {
     void testALevelsUriTreeIsItsEntries() {
     }
 
+    @StatefulParametrizedTest
+    @StatefulCSVSource({
+            "[STATE] *~.push(~::topology_lab::)",
+            "<::topology_lab::net/topology> -> 1       % noobj",
+            "<::topology_lab::net/topology> -> noobj   % noobj",
+            "*<::topology_lab::net/topology>           % [<::topology_lab::>=>[,]]",
+            "<::topology_lab::net/+> -> noobj          % noobj",
+            "*<::topology_lab::net/host>.count()       % 0",
+            "*<::topology_lab::net/topology>           % [<::topology_lab::>=>[,]]",
+            "*<::topology_lab::net>.dom().?=topology   % topology",
+            "[STATE] *~.pop(_)"
+    })
+    void testRetractionPreservesTheTopologyMethod() {
+    }
+
     /**
      * A PATTERN REACHES THE MEMBERS AT THEIR KEYS' DEPTH, and a hang-up is a deletion at a member's key — one surface
      * leaves and its sibling under the same service stays.
