@@ -21,10 +21,12 @@ package studio.phaseshift.metatron.isa.m.db.grph;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.furi.q.QCollection;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -43,16 +45,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 @SkipRegexTest({
-        // typed properties (uri::T, str::T, nat::T) do not round-trip over remote JanusGraph: each read is noobj
-        @SkipRegexTest.Skip(method = "testSerializationRoundTrip"),
-        // the rated edge's score is not found over remote JanusGraph (count 0, expected 1)
+        // the rated edge is added (outE(rated).count() is 1), but over remote JanusGraph its score reads nothing:
+        // outE(rated)>>score counts 0, where TinkerGraph reads 5 (measured 2026-12-08)
         @SkipRegexTest.Skip(method = "testAddEdge", params = {"outE\\(rated\\)>>score"}),
-        // person::T over remote JanusGraph: age reads back as an instruction, not an int, so the match fails to parse
-        @SkipRegexTest.Skip(method = "testInstructionCallTraversals", params = {"\\?person::\\[name=>'marko',age=>_\\]"}),
-        // JanusGraph types a property key once for the whole graph (the modern dataset makes age an Integer), so a key
-        // never holds two storage types: a refined int is written as its mtron string (ObjTP3Serializer) and 'old' is a
-        // String, and the store refuses both before the field's type can widen
-        @SkipRegexTest.Skip(method = "testSchemaInference", params = {"hive|apiary|coop"}),
         // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
         // written there are not kept, and each update answers [] with nothing typed to fail
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
@@ -83,6 +78,7 @@ public class JanusGrphSpaceTest extends AbstractGrphSpaceTest {
         // ── per-test space config (pattern /g/#) ──
         perTestConfigRec = rec(
                 uri(PATTERN), uri("/g/#"),
+                uri(QPROC), lst(QCollection.incrQ()),
                 uri(HOST), uri(f(hostPort)),
                 uri(ROUTE), rec(
                         uri("/g/V"), uri("V"),

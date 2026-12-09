@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -18,11 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph;
 
+import org.apache.tinkerpop.gremlin.driver.Cluster;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
+
+import studio.phaseshift.metatron.util.MTronException;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
@@ -58,6 +61,25 @@ public class JanusGraphContainer {
                 .waitingFor(Wait.forLogMessage(".*Channel started at port 8182.*", 1))
                 .withStartupTimeout(Duration.ofMinutes(2));
         container.start();
+        this.declareMixedKeys();
+    }
+
+    /**
+     * JanusGraph's default schema maker types a property key graph-wide by the first value written to it, so the modern
+     * dataset's Integer ages would refuse the schema contract's other values for age: a refined int (written as its mtron
+     * string, larva::3) and 'old'. A key declared Object holds them all.
+     */
+    private void declareMixedKeys() {
+        final Cluster cluster = Cluster.build(this.getHost()).port(this.getPort()).create();
+        try {
+            MTronException.wrap(() -> cluster.connect()
+                    .submit("mgmt = graph.openManagement(); if (null == mgmt.getPropertyKey('age')) "
+                            + "mgmt.makePropertyKey('age').dataType(Object.class).make(); mgmt.commit(); 'declared'")
+                    .all()
+                    .get());
+        } finally {
+            cluster.close();
+        }
     }
 
     /**
