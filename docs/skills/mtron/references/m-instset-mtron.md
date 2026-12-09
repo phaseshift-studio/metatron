@@ -57,8 +57,9 @@ a different thing. When in doubt: a rewrite changes *code*, a redirect changes *
 
 An `.instset.mtron` module can define types, instructions, rewrites, and sugars. The module's mtron code mounts its
 `/m/instset` declaration. An optional `[== | […] | ==]` block gives the instruction set address and selects test files
-with a URI relative to the module. The matrix module in `lib/phaseshift/mtrx.instset.mtron` declares
-`sugar=>[[' o ',/phaseshift/mtrx/inst/hada]]` so `a o b` calls `hada(a,b)`.
+with a URI relative to the module. A header with `instset => /phaseshift/mtrx, prefix => mtrx` lets the body use
+`mtrx:` in declarations and references. That prefix is local to the source file. The alias supplied to `import()` names
+the vocabulary for the caller. The matrix module declares `sugar=>[[' o ',mtrx:inst/hada]]` so `a o b` calls `hada(a,b)`.
 
 Mount the source directory with `mimeq` to make the files available as source. Run the module's tests in an isolated
 machine frame, then import it into the current machine to use its vocabulary.

@@ -93,7 +93,13 @@ public final class MDoc {
                   <title>%s</title>
                   <meta name="viewport" content="width=device-width, initial-scale=1">
                   <style>
-                    :root { color-scheme: dark; }
+                    :root {
+                      color-scheme: dark;
+                      --primary: #970207;
+                      --mred: #7a2518;
+                      scrollbar-width: thin;
+                      scrollbar-color: var(--primary) transparent;
+                    }
                     body {
                       margin: 0;
                       color: #e8e8e8;
@@ -107,14 +113,28 @@ public final class MDoc {
                       font-weight: 500;
                       letter-spacing: .02em;
                     }
-                    h2 { border-bottom: 1px solid #7a2518; }
+                    h2 { border-bottom: 1px solid var(--mred); }
                     a, code { color: #b1abc2; }
                     pre {
                       overflow-x: auto;
                       padding: .75rem 1rem;
                       background: #0a0707;
-                      border-left: 2px solid #7a2518;
+                      border-left: 2px solid var(--mred);
+                      scrollbar-width: thin;
+                      scrollbar-color: transparent transparent;
                     }
+                    pre:is(:hover, :focus-visible) { scrollbar-color: var(--mred) transparent; }
+                    ::-webkit-scrollbar { width: 8px; height: 8px; }
+                    ::-webkit-scrollbar-track { background: transparent; }
+                    ::-webkit-scrollbar-thumb {
+                      background-color: var(--primary);
+                      border: 2px solid transparent;
+                      border-radius: 4px;
+                      background-clip: content-box;
+                    }
+                    pre::-webkit-scrollbar-thumb { background-color: transparent; }
+                    ::-webkit-scrollbar-thumb:hover,
+                    pre:is(:hover, :focus-visible)::-webkit-scrollbar-thumb { background-color: var(--mred); }
                   </style>
                 </head>
                 <body>

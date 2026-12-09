@@ -50,6 +50,7 @@ import static studio.phaseshift.metatron.util.Tuple.Triplet;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -69,6 +70,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
@@ -80,6 +82,8 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 public class mParser {
+
+    private static final ThreadLocal<UnaryOperator<fURI>> SOURCE_PREFIX = new ThreadLocal<>();
 
     private static final SettableParser furi_parser = SettableParser.undefined();
     private static final GraphittyLogger LOG = Graphitty.log(mParser.class);
@@ -755,6 +759,20 @@ public class mParser {
             return this;
         }
     };
+
+    /** Expand a module's source alias during parsing, before declarations leave the loading frame. */
+    public static <T> T withSourcePrefix(final String prefix, final fURI root, final Supplier<T> parse) {
+        final UnaryOperator<fURI> previous = SOURCE_PREFIX.get();
+        SOURCE_PREFIX.set(address -> address.isPrefixed() && prefix.equals(address.scheme())
+                ? Component.Prefix.Helper.substitute(root, address, address.pathString())
+                : address);
+        try {
+            return parse.get();
+        } finally {
+            if (previous == null) SOURCE_PREFIX.remove();
+            else SOURCE_PREFIX.set(previous);
+        }
+    }
 
     /** Read an optional {@code [== | [key=>value] | ==]} header before the first expression. */
     public static Parser m_source_header() {
@@ -1457,7 +1475,9 @@ public class mParser {
                 .map(t -> {
                     final String point = pick(t, 4);
                     final fURI read = f(pick(t, 2)).poly(pick(t, 3)).qString(pick(t, 5));
-                    return null == point ? read : read.p(coefficientOrOne(point));
+                    final fURI address = null == point ? read : read.p(coefficientOrOne(point));
+                    final UnaryOperator<fURI> prefix = SOURCE_PREFIX.get();
+                    return prefix == null ? address : prefix.apply(address);
                 }));
     }
 

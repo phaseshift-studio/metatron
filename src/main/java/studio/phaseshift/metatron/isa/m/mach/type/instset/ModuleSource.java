@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static studio.phaseshift.metatron.Tokens.INSTSET;
+import static studio.phaseshift.metatron.Tokens.PREFIX;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -66,6 +67,14 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
                         || instset.uriValue().hasBranches()))
             throw MTronException.of(
                     "module metadata at %s must name one absolute instruction set: %s", address, instset);
+        final Obj prefix = metadata.atDirect(uri(PREFIX));
+        if (!prefix.isNoObj()
+                && (instset.isNoObj()
+                        || !prefix.isUri()
+                        || !prefix.uriValue().toString().matches("[a-zA-Z][a-zA-Z0-9+.-]*")))
+            throw MTronException.of(
+                    "module metadata at %s requires a scheme name and an instruction set for prefix: %s",
+                    address, prefix);
         return new ModuleSource(file, header.body(), metadata);
     }
 
@@ -107,7 +116,13 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         final Machine frame = Machine.current();
         final List<InstSet> before = frame.instset().members();
         final Obj result = Machine.Helper.evalAt(frame, () -> {
-            final Obj installer = ObjmtronSerializer.single().read(this.source);
+            final Obj prefix = this.metadata.atDirect(uri(PREFIX));
+            final Obj installer = prefix.isNoObj()
+                    ? ObjmtronSerializer.single().read(this.source)
+                    : mParser.withSourcePrefix(
+                            prefix.uriValue().toString(),
+                            this.metadata.atDirect(uri(INSTSET)).uriValue(),
+                            () -> ObjmtronSerializer.single().read(this.source));
             return installer.isObjCall()
                     ? installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address))
                     : installer;

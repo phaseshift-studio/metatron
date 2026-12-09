@@ -1,36 +1,37 @@
 [== phaseshift.studio mtrx instruction set ==]
 [== |
   [instset => /phaseshift/mtrx,
+   prefix  => mtrx,
    author  => drstynx,
    desc    => 'Sparse integer matrices. A row key maps column keys to cells. Missing cells are zero.',
    test    => <test/#>]
 | ==]
 |inst?{?}() {
   /m/instset::[
-    pattern=>/phaseshift/mtrx/#,
+    pattern=>mtrx:#,
     type=>[
-      rec::T[branch(is(eq([=>])),?[uri::T=>rec::T[?[uri::T=>int::T]]])]@/phaseshift/mtrx/mtrx,
-      /phaseshift/mtrx/mtrx::T[?[uri::T=>rec::T[?[<0>=>int::T].is(dom().count().eq(1))]]]@/phaseshift/mtrx/vec
+      rec::T[branch(is(eq([=>])),?[uri::T=>rec::T[?[uri::T=>int::T]]])]@mtrx:mtrx,
+      mtrx:mtrx::T[?[uri::T=>rec::T[?[<0>=>int::T].is(dom().count().eq(1))]]]@mtrx:vec
     ],
     inst=>[
-      /phaseshift/mtrx/inst/iden?/phaseshift/mtrx/mtrx<=#{?}(n=>nat::T){
+      mtrx:inst/iden?mtrx:mtrx<=#{?}(n=>nat::T){
         *n.is(gte(0)).else(throw('identity size must be nonnegative')).(size=>int::T){
           0.repeat(code=>plus(1),until=>loop().gte(*size),emit=>true).is(lt(*size)).
             (i=>int::T){ 1-<[<${*i}>=>-<[<${*i}>=>1]] }.
-            sum?rec<=rec{*}().as(/phaseshift/mtrx/mtrx::T)
+            sum?rec<=rec{*}().as(mtrx:mtrx::T)
         }
       },
-      /phaseshift/mtrx/inst/hada?/phaseshift/mtrx/mtrx<={0}(a=>/phaseshift/mtrx/mtrx::T,b=>/phaseshift/mtrx/mtrx::T){
+      mtrx:inst/hada?mtrx:mtrx<={0}(a=>mtrx:mtrx::T,b=>mtrx:mtrx::T){
         *a.dom().(i=>uri::T){
           *a.rshift(*i).dom().(j=>uri::T){
             *b.rshift(*i).rshift(*j).(cell=>int::T){
               1-<[<${*j}>=> *cell.mult(*a.rshift(*i).rshift(*j))]
             }
           }.sum?rec<=rec{*}().(row=>rec::T){ 1-<[<${*i}>=>*row] }
-        }.sum?rec<=rec{*}().as(/phaseshift/mtrx/mtrx::T)
+        }.sum?rec<=rec{*}().as(mtrx:mtrx::T)
       },
-      /m/inst/mult?/phaseshift/mtrx/mtrx<=/phaseshift/mtrx/mtrx(right=>/phaseshift/mtrx/mtrx::T){
-        _.(left=>/phaseshift/mtrx/mtrx::T){
+      /m/inst/mult?mtrx:mtrx<=mtrx:mtrx(right=>mtrx:mtrx::T){
+        _.(left=>mtrx:mtrx::T){
           *left.dom().(i=>uri::T){
             *left.rshift(*i).dom().(j=>uri::T){
               *right.rshift(*j).dom().(k=>uri::T){
@@ -40,16 +41,16 @@
               *column.dom().(k=>uri::T){ 1-<[<${*k}>=> *column.rshift(*k).sum()] }.
                 sum?rec<=rec{*}()
             }.(product=>rec::T){ 1-<[<${*i}>=>*product] }
-          }.sum?rec<=rec{*}().as(/phaseshift/mtrx/mtrx::T)
+          }.sum?rec<=rec{*}().as(mtrx:mtrx::T)
         }
       }
     ],
     rewrite=>[
-      /phaseshift/mtrx/rewrite/iden_matrix_removal?code<=code(){
-        >>=[/phaseshift/mtrx/inst/iden(int::T@n).mult(/phaseshift/mtrx/inst/iden(int::T@n))=>
-            /phaseshift/mtrx/inst/iden(${*n})]
+      mtrx:rewrite/iden_matrix_removal?code<=code(){
+        >>=[mtrx:inst/iden(int::T@n).mult(mtrx:inst/iden(int::T@n))=>
+            mtrx:inst/iden(${*n})]
       }
     ],
-    sugar=>[[' o ',/phaseshift/mtrx/inst/hada]]
-  ]@/phaseshift/mtrx
+    sugar=>[[' o ',mtrx:inst/hada]]
+  ]@mtrx:
 }

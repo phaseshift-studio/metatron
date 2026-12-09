@@ -51,7 +51,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     private static final String F = "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1,<1>=>2],<1>=>[<0>=>3,<1>=>4]]";
     private static final String LIBRARY_FILES =
             "fsspace::[pattern=>mtrxfile:#,q=>[mimeq::[=>]],route=>[mtrxfile:=><lib/phaseshift>]]@~::mem/space/mtrxfile";
-    private static final String LOAD_LIBRARY = "<mtrxfile:mtrx.instset.mtron>?{0}()";
+    private static final String LOAD_LIBRARY = "import(<mtrxfile:mtrx.instset.mtron>).count()";
     private static final Path MATRIX_PRODUCT_TEST = Path.of("lib/phaseshift/test/mtrx.test.mtron");
 
     @TempDir
@@ -63,7 +63,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     void loadMtrx() {
         this.frame = Machine.current().push(f("~::mtrx_test::"));
         Machine.evaluate(LIBRARY_FILES);
-        checkCodeParseApply(LOG, LOAD_LIBRARY, "noobj");
+        checkCodeParseApply(LOG, LOAD_LIBRARY, "1");
     }
 
     @AfterEach
@@ -170,6 +170,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
         final String html = Files.readString(docs.resolve("mtrx.doc.html"));
         assertTrue(html.startsWith("<!doctype html>"), () -> html);
         assertTrue(html.contains("<style>"), () -> html);
+        assertTrue(html.contains("scrollbar-color: var(--primary) transparent"), () -> html);
         assertTrue(html.contains("<h1>mtrx</h1>"), () -> html);
         assertTrue(html.contains(HTMLMarkdownSerializer.toHTML(markdown)), () -> html);
     }
@@ -177,6 +178,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     @Test
     void importsAndTestsTheModuleFromAPeer() {
         this.frame = this.frame.pop().push(f("~::mtrx_peer_test::"));
+        this.frame.instset().registerPrefix(f("mtrx"), f("/m/math"));
         try (final PeerCluster peers =
                 PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
             peers.script(
@@ -198,6 +200,8 @@ class MtrxInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "psmtrx:iden(1)", "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]");
             checkCodeParseApply(LOG, "psmtrx:mtrx::[<0>=>[<0>=>1]]", "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]");
             checkCodeParseApply(LOG, "psmtrx:mtrx::[<0>=>[<0>=>leaf]]", "<ERROR>");
+            checkCodeParseApply(LOG, "*<~::instset/prefix/mtrx>", "/m/math");
+            assertEquals(f("mtrx:pi"), Machine.parse("<mtrx:pi>").uriValue());
         }
     }
 
@@ -310,7 +314,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                 "fsspace::[pattern=>snapshot:#,route=>[snapshot:=><" + this.directory + ">]]@~::mem/space/snapshot";
         Machine.evaluate(fs);
         Machine.evaluate(LIBRARY_FILES);
-        checkCodeParseApply(LOG, LOAD_LIBRARY, "noobj");
+        checkCodeParseApply(LOG, LOAD_LIBRARY, "1");
         Machine.evaluate("*/phaseshift/mtrx.to(<snapshot:mtrx.instset.mtron>)");
         assertTrue(Files.isRegularFile(this.directory.resolve("mtrx.instset.mtron")), "the instruction set was saved");
         this.frame.pop();
