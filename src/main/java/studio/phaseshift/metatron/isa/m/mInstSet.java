@@ -78,6 +78,9 @@ import studio.phaseshift.metatron.util.Tuple;
 @InstSet.JREService(vid = "/m")
 public class mInstSet extends AbstractInstSet {
 
+    public static final fURI MODULE_TID = M_ISA_TID.extend("module");
+    public static final fURI TEST_TID = M_ISA_TID.extend(TEST);
+
     // the TYPE DECLARATIONS live in mTypes (the sibling of mInsts, mirroring catTypes); re-exported by name
     public static final Type BOOL_TYPE = mTypes.BOOL_TYPE;
 
@@ -1062,6 +1065,7 @@ public class mInstSet extends AbstractInstSet {
         // their roles), and the retained log would otherwise hand a later boot the objects of an earlier machine --
         // the role pointers then name dead spaces and an algebra reads as "no role-bearing operation".
         mTypes.declareAlgebras();
+        final Type testType = mTypes.testType();
         this.selfTID(INSTSET_TID);
         this.jvm()
                 .putAll(
@@ -1072,6 +1076,8 @@ public class mInstSet extends AbstractInstSet {
                                                 lst(
                                                         MDoc.type(),
                                                         MTestRunner.type(),
+                                                        testType,
+                                                        mTypes.moduleType(testType),
                                                         //  docWrap(MONO_TYPE, "an atomic obj"),
                                                         //  docWrap(POLY_TYPE, "a obj composed of other objs"),
                                                         //  docWrap(NOOBJ_TYPE, "a no object"),

@@ -22,7 +22,9 @@ import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
@@ -33,6 +35,8 @@ import java.util.List;
 import java.util.Objects;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
@@ -45,6 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -60,10 +65,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * space exists.
  * <p>
  * The ADDRESSES below are declared against the {@code Tokens} addresses only, so the fields depend on nothing in
- * {@link mInstSet} — no class-initialisation cycle, whatever loads first. The ALGEBRAS are the exception and
- * deliberately a method ({@link #declareAlgebras()}): a rec names
- * instruction and theory addresses that only exist
- * once {@code mInstSet} has initialised, so it can be written here but not <em>initialised</em> here.
+ * {@link mInstSet} — no class-initialisation cycle, whatever loads first. The declarations that use addresses or types
+ * initialized by {@code mInstSet} are methods called when it assembles its vocabulary.
  * {@code mInstSet} re-exports the types by name for the (many) call sites that read {@code mInstSet.INT_TYPE}.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -99,6 +102,38 @@ public final class mTypes {
             .tid(NOOBJ_TID.zero()).vid(NOOBJ_TID.zero())
             .predicate((lhs, inst) -> noobj())
             .create();
+
+    static Type testType() {
+        return TypeBuilder.build()
+                .tid(REC_TID)
+                .vid(TEST_TID)
+                .isaPredicate(rec(URI_TYPE, rec(uri(RUN), T(ALL_STAR), uri("expect"), T(ANY_TID))))
+                .desc("a test suite keyed by case name, each case holding a run and its expected value")
+                .create();
+    }
+
+    static Type moduleType(final Type testType) {
+        // Document type references are available by name while the web instruction set is unmounted.
+        final Type markdown = T(f("/m/web/mime/markdown"));
+        final Type html = T(f("/m/web/mime/html"));
+        final fURI docTypes = markdown.vid().plus(html.vid()).basePath();
+        final Obj docKey = uri(DOC);
+        final Rec shape = rec(uri(INSTSET), InstSet.INSTSET_TYPE, docKey, T(ALL.c(cInt.of(2))), uri(TEST), testType);
+        return TypeBuilder.build()
+                .tid(REC_TID)
+                .vid(MODULE_TID)
+                .predicate((module, _) -> {
+                    if (!module.test(shape)) return noobj();
+                    // The bag's tid sums its members' labels, so check for precisely the two document types.
+                    return module.asRec().atDirect(docKey).tid().basePath().equals(docTypes) ? module : noobj();
+                })
+                .slots(mutableMap(
+                        uri(INSTSET), "the instruction set declaration",
+                        docKey, "one Markdown document and one HTML document as a stream",
+                        uri(TEST), "the named test suite"))
+                .desc("an instruction set packaged with its Markdown and HTML documentation and test suite")
+                .create();
+    }
 
     /**
      * THE MACHINE'S ADDRESS — {@code machInstSet.MACH_MACHINE_TID} is exactly this expression, spelled here rather

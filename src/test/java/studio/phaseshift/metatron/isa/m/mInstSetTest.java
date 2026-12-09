@@ -63,6 +63,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -76,6 +78,32 @@ public class mInstSetTest extends AbstractInstSetTest {
     // so providing null here ensures /m isn't double loaded
     public mInstSetTest() {
         super(() -> null);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/m/test::[sample=>[run=>[start(1)],expect=>1]]>>sample>>expect % 1",
+            "/m/test::[sample=>[run=>[start(1)],expect=>{-1}1]].count() % 1",
+            "/m/test::[sample=>[run=>{-1}1,expect=>1]] % <ERROR>",
+            "/m/test::[1=>[run=>[start(1)],expect=>1]] % <ERROR>"
+    })
+    void checksTestSuiteType(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    void checksModuleType() {
+        final var instset = rec(Map.of(uri("pattern"), uri("/module_type_fixture/#")), f("/m/instset"), null);
+        final Obj test = Machine.parse("/m/test::[sample=>[run=>[start(1)],expect=>1]]");
+        final Obj markdown = str("# Sample", f("/m/web/mime/markdown"), null);
+        final Obj html = str("<html><body><h1>Sample</h1></body></html>", f("/m/web/mime/html"), null);
+        final var type = T(f("/m/module"));
+        final Obj module = rec(uri("instset"), instset, uri("doc"), objs(markdown, html), uri("test"), test);
+        assertTrue(module.test(type), () -> "expected a module: " + module);
+        assertFalse(rec(uri("instset"), instset, uri("doc"), objs(markdown, str("plain text")), uri("test"), test)
+                .test(type), "the documentation must include HTML");
+        assertFalse(rec(uri("instset"), instset, uri("doc"), objs(markdown, markdown), uri("test"), test)
+                .test(type), "two Markdown documents do not supply the two formats");
     }
 
     @Test
