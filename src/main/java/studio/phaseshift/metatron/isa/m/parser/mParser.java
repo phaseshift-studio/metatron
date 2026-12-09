@@ -705,26 +705,67 @@ public class mParser {
         return -1;
     }
 
+    /** A leading source header and the body with its original line positions. */
+    public record SourceHeader(Rec metadata, String body, boolean present) {}
+
+    private static final Parser SOURCE_HEADER = new Parser() {
+        private final Parser block = seq(of("[==").trim(), of('|').trim(), m_rec(), of('|').trim(), of("==]"))
+                .pick(2);
+
+        @Override
+        public Result parseOn(final Context context) {
+            final String source = context.getBuffer();
+            int position = context.getPosition();
+            int start = -1;
+            int end = -1;
+            Rec metadata = MRec.rec0();
+            while (position < source.length()) {
+                if (Character.isWhitespace(source.charAt(position))) {
+                    position++;
+                    continue;
+                }
+                if (source.startsWith("[==", position)) {
+                    int marker = position + 3;
+                    while (marker < source.length() && Character.isWhitespace(source.charAt(marker))) marker++;
+                    if (source.startsWith("|", marker)) {
+                        if (start >= 0) return context.failure("a source has one header", position);
+                        final Result parsed = this.block.parseOn(new Context(source, position));
+                        if (parsed.isFailure()) return parsed;
+                        start = position;
+                        end = parsed.getPosition();
+                        metadata = parsed.get();
+                        position = end;
+                        continue;
+                    }
+                }
+                final int comment = commentEnd(source, position);
+                if (comment < 0) break;
+                position = comment;
+            }
+            final String body = start < 0
+                    ? source
+                    : source.substring(0, start)
+                            + source.substring(start, end).replaceAll("[^\\r\\n]", " ")
+                            + source.substring(end);
+            return new Context(source, position).success(new SourceHeader(metadata, body, start >= 0));
+        }
+
+        @Override
+        public Parser copy() {
+            return this;
+        }
+    };
+
+    /** Read an optional {@code [== | [key=>value] | ==]} header before the first expression. */
+    public static Parser m_source_header() {
+        return SOURCE_HEADER;
+    }
+
     /**
      * {@code input} with its comment regions deleted. Every index after the first comment
      * shifts, so this is a buffer for <em>parsing</em>, never for locating anything in the
      * source — use {@link #prepare(String)} when a position has to be reported.
      */
-    /** Extract the record text in the module's structured block comment. */
-    public static String moduleMetadata(final String source) {
-        String metadata = "";
-        for (final int[] region : commentRegions(source)) {
-            if (!source.startsWith("[==", region[0])) continue;
-            final String body = source.substring(region[0] + 3, region[1] - 3).strip();
-            if (!body.startsWith("|")) continue;
-            if (!body.endsWith("|") || body.length() < 2) throw MTronException.of("module metadata must end with |");
-            if (!metadata.isEmpty()) throw MTronException.of("a module has one metadata block");
-            metadata = body.substring(1, body.length() - 1).strip();
-            if (metadata.isEmpty()) throw MTronException.of("module metadata must contain a rec");
-        }
-        return metadata;
-    }
-
     public static String stripComments(final String input) {
         final List<int[]> regions = commentRegions(input);
         if (regions.isEmpty()) return input;

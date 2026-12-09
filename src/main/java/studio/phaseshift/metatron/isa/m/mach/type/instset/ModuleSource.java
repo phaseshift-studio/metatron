@@ -22,7 +22,6 @@ import static studio.phaseshift.metatron.Tokens.INSTSET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.nio.charset.StandardCharsets;
@@ -53,10 +52,13 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         final Obj bytes = Machine.read(asBytes(file));
         if (!bytes.isBytes()) throw MTronException.of("unable to read module source at %s: %s", address, bytes);
         final String source = new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8);
-        final String header = mParser.moduleMetadata(source);
-        final Obj metadata = header.isEmpty() ? rec0() : Machine.parse(header);
-        if (!metadata.isRec()) throw MTronException.of("module metadata at %s must be a rec: %s", address, metadata);
-        final Obj instset = metadata.asRec().atDirect(uri(INSTSET));
+        final var parsed = mParser.m_source_header().parse(source);
+        if (parsed.isFailure())
+            throw MTronException.of(
+                    "invalid source header at %s (offset %d): %s", address, parsed.getPosition(), parsed.getMessage());
+        final mParser.SourceHeader header = parsed.get();
+        final Rec metadata = header.metadata();
+        final Obj instset = metadata.atDirect(uri(INSTSET));
         if (!instset.isNoObj()
                 && (!instset.isUri()
                         || !instset.uriValue().isAbsolute()
@@ -64,7 +66,7 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
                         || instset.uriValue().hasBranches()))
             throw MTronException.of(
                     "module metadata at %s must name one absolute instruction set: %s", address, instset);
-        return new ModuleSource(file, source, metadata.asRec());
+        return new ModuleSource(file, header.body(), metadata);
     }
 
     public static fURI asBytes(final fURI address) {

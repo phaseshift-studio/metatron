@@ -40,7 +40,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
@@ -362,37 +361,11 @@ public class BootLoader implements Rec, Feature.SelfClone {
             }
         }
 
-        // --- Parse boot-file header for embedded args -----------------------
+        String bootSource = null;
         if (ARGS.has(BOOT)) {
-            final Path bootPath = Path.of(ARGS.at(BOOT).uriValue().toString());
-            // fsSpace.makeFile(bootPath).vid(f("boot/file"));
-            try (final FileInputStream bootReader = new FileInputStream(bootPath.toFile())) {
-                final List<String> bootLines = Arrays.asList(new String(bootReader.readAllBytes()).split("\n"));
-                final int argsStart = IteratorUtil.indexedStream(bootLines.iterator())
-                        .filter(x -> x.get1().startsWith("[== boot args ==]"))
-                        .map(x -> x.get0())
-                        .findFirst()
-                        .orElse(-1);
-                if (argsStart != -1) {
-                    final int argsEnd = IteratorUtil.indexedStream(bootLines.iterator())
-                            .filter(x -> x.get1().startsWith("[===============]"))
-                            .map(x -> x.get0())
-                            .findFirst()
-                            .orElse(-1);
-                    if (argsEnd != -1) {
-                        final List<String> bootArgs = bootLines.subList(argsStart + 1, argsEnd);
-                        if (!quiet) LOG.info("header boot args:\n%s", String.join("\n", bootArgs));
-                        // a header block is a rec of args; anything else (say, a stray semicolon making it a
-                        // lst of statements) is reported and skipped rather than cast-failing the boot
-                        final Obj bootArgsObj = ObjmtronSerializer.parse(String.join("\n", bootArgs));
-                        if (bootArgsObj.isRec())
-                            ARGS.jvm().putAll(bootArgsObj.asRec().jvm());
-                        else LOG.warn("boot args block did not parse as a rec — ignoring: %s", bootArgsObj);
-                    } else {
-                        LOG.warn("boot args section not properly closed in %s", bootPath);
-                    }
-                }
-            } catch (IOException e) {
+            try {
+                bootSource = readBootSource(ARGS, true, quiet);
+            } catch (final IOException | MTronException e) {
                 LOG.error(e);
                 EXIT_HANDLER.accept(1);
             }
@@ -436,7 +409,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
 
         // --- Boot the system ------------------------------------------------
         if (evalExpr != null || filePath != null) ONE_SHOT = true;
-        BootLoader.load(ARGS);
+        BootLoader.load(ARGS, bootSource);
 
         // --- Evaluate expression or file, print result to stdout, exit ------
         if (evalExpr != null || filePath != null) {
@@ -529,11 +502,55 @@ public class BootLoader implements Rec, Feature.SelfClone {
         return f(tmp.toString());
     }
 
+    private static String readBootSource(final Rec args, final boolean legacy, final boolean quiet) throws IOException {
+        final Path bootPath = Path.of(args.at(BOOT).uriValue().toString());
+        final String source = Files.readString(bootPath);
+        final var parsed = mParser.m_source_header().parse(source);
+        if (parsed.isFailure())
+            throw MTronException.of(
+                    "invalid boot header in %s (offset %d): %s", bootPath, parsed.getPosition(), parsed.getMessage());
+        final mParser.SourceHeader header = parsed.get();
+        if (header.present()) {
+            args.jvm().putAll(header.metadata().jvm());
+        } else if (legacy) {
+            mergeLegacyBootArgs(args, bootPath, source, quiet);
+        }
+        return header.body();
+    }
+
+    private static void mergeLegacyBootArgs(
+            final Rec args, final Path bootPath, final String source, final boolean quiet) {
+        final List<String> lines = source.lines().toList();
+        final int start = IteratorUtil.indexedStream(lines.iterator())
+                .filter(line -> line.get1().startsWith("[== boot args ==]"))
+                .map(line -> line.get0())
+                .findFirst()
+                .orElse(-1);
+        if (start < 0) return;
+        final int end = IteratorUtil.indexedStream(lines.iterator())
+                .filter(line -> line.get1().startsWith("[===============]"))
+                .map(line -> line.get0())
+                .findFirst()
+                .orElse(-1);
+        if (end <= start) {
+            LOG.warn("boot args section not properly closed in %s", bootPath);
+            return;
+        }
+        final String header = String.join("\n", lines.subList(start + 1, end));
+        if (!quiet) LOG.info("header boot args:\n%s", header);
+        final Obj parsed = ObjmtronSerializer.parse(header);
+        if (parsed.isRec()) args.jvm().putAll(parsed.asRec().jvm());
+        else LOG.warn("boot args block did not parse as a rec — ignoring: %s", parsed);
+    }
+
     public static void load(final Rec args) {
+        load(args, null);
+    }
+
+    private static void load(final Rec args, final String bootSource) {
         if (BOOTING) {
+            final String source;
             // Re-create executor if a previous test run shut it down
-            /// /// PARSING OF BOOT ARGUMENT REC /// ///
-            LOG.info("final boot args:\n%s", args);
             if (args.has(BOOT)) {
                 // resolve http(s):// to a cached local file, file:// to a path; a bare path is assumed file
                 final fURI bootPath;
@@ -549,7 +566,15 @@ public class BootLoader implements Rec, Feature.SelfClone {
                     // relative path: resolve against CWD
                     args.at(uri(BOOT), uri(bootPath), MUTABLE);
                 }
+                try {
+                    source = null == bootSource ? readBootSource(args, false, true) : bootSource;
+                } catch (final IOException e) {
+                    throw MTronException.of(e);
+                }
+            } else {
+                source = "";
             }
+            LOG.info("final boot args:\n%s", args);
             final Obj logLevel = args.at(LOGG).orElse(uri(WARN));
             LogObj.setSLF4J(logLevel.uriValue().toString());
             LOG.info("%s", Graphitty.sillyPrint("booting metatron", true, true));
@@ -768,25 +793,18 @@ public class BootLoader implements Rec, Feature.SelfClone {
                 LOG.info(
                         "\t {{m}}BEGIN:{{g}} evaluating provided boot loader: {{b}}%s{{X}}\n",
                         args.at(uri(Tokens.BOOT)).uriValue());
-                try {
-                    final Path bootPath =
-                            Path.of(args.at(Tokens.BOOT).uriValue().toString());
-                    fsSpace.makeFile(bootPath).vid(f("boot/file"));
-                    final long count = Machine.Helper.evaluate(bootPath.toFile(), e -> {
-                                LOG.error(
-                                        "{{r}}%s{{X}} starting at line {{y}}%d{{X}}\n%s",
-                                        e.parseException(), e.lineNumber() + 1, e.lineString());
-                                if (Tracer.Helper.javaStack())
-                                    e.parseException().printStackTrace(System.err);
-                            })
-                            .count();
-                    LOG.info(
-                            "processed boot input: {{b}}%s{{/b}} {{g}}[{{y}}out: %d{{/y}}]{{/g}}",
-                            args.at(Tokens.BOOT).uriValue(), count);
-                } catch (final IOException e) {
-                    LOG.error(e);
-                    EXIT_HANDLER.accept(0);
-                }
+                final Path bootPath = Path.of(args.at(Tokens.BOOT).uriValue().toString());
+                fsSpace.makeFile(bootPath).vid(f("boot/file"));
+                final long count = Machine.Helper.evaluate(source, e -> {
+                            LOG.error(
+                                    "{{r}}%s{{X}} starting at line {{y}}%d{{X}}\n%s",
+                                    e.parseException(), e.lineNumber() + 1, e.lineString());
+                            if (Tracer.Helper.javaStack()) e.parseException().printStackTrace(System.err);
+                        })
+                        .count();
+                LOG.info(
+                        "processed boot input: {{b}}%s{{/b}} {{g}}[{{y}}out: %d{{/y}}]{{/g}}",
+                        args.at(Tokens.BOOT).uriValue(), count);
                 LOG.info(
                         "\t {{m}}END:{{g}} evaluating provided boot loader: {{b}}%s{{X}}\n",
                         args.at(uri(Tokens.BOOT)).uriValue());

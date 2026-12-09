@@ -820,11 +820,16 @@ public interface Machine extends Rec, AutoCloseable {
          */
         public static Stream<Obj> evaluate(final File file, final Consumer<FileParseError> exhandler)
                 throws IOException {
-            final List<String> lines = Files.readAllLines(file.toPath());
-            final String source = lines.stream().reduce("", (a, b) -> a + b + "\n");
+            return evaluate(Files.readString(file.toPath()), exhandler);
+        }
+
+        /** Evaluate an already-read source with the same statement order and diagnostics. */
+        public static Stream<Obj> evaluate(final String source, final Consumer<FileParseError> exhandler) {
+            final List<String> lines = source.lines().toList();
+            final String normalized = String.join("\n", lines) + "\n";
             final AtomicInteger lineNumber = new AtomicInteger(0);
             return CommonUtil.splitOnNonQuotedSequence(
-                            studio.phaseshift.metatron.isa.m.parser.mParser.stripComments(source), ';', false)
+                            studio.phaseshift.metatron.isa.m.parser.mParser.stripComments(normalized), ';', false)
                     .stream()
                     .map(piece -> Arrays.stream(piece.split("\n"))
                             .peek(x -> lineNumber.incrementAndGet())
