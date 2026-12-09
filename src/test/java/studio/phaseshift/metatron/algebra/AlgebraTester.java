@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -125,11 +126,10 @@ public final class AlgebraTester {
             "*a.mult(*a).zero()                                       % *a.zero()                                  % plus mult",
             "*a.one().mult(*a.zero())                                 % *a.zero()                                  % plus mult",
             "*a.mult(*a.zero())                                       % *a.zero()                                  % plus mult",
-            // THE CONVERSE (Marko, 2026-12-09): an involution that reverses a product, Gᵀᵀ = G and (a·a)ᵀ = aᵀ·aᵀ, the
-            // anti-distributive law at b = a. The tool judges anti_distributive over the two elements, but a converse
-            // is no group operation, so its involution is judged here or nowhere
+            // THE CONVERSE (Marko, 2026-12-09): an involution, Gᵀᵀ = G. The tool judges anti_distributive over the two
+            // elements, (a·b)ᵀ = bᵀ·aᵀ, but a converse is no group operation, so its involution is judged here or nowhere.
+            // The law at b = a was dropped: an arrow that does not meet itself makes both sides zero, whatever conv does
             "*a.conv().conv()                                         % *a                                         % role:converse",
-            "*a.mult(*a).conv()                                       % *a.conv().mult(*a.conv())                  % mult role:converse",
             // COEFFICIENTS (Marko, 2026-11-10). A POINT, x{p}, is p of x at one address: a scalar on its element, the
             // ring's +. A SPAN, {n}x, is x n times in a row, laid along an index axis: the ring's *. Each is tested on
             // values (*a in a stream), instructions (id(), and a real operation where a law needs one) and types (what
@@ -209,8 +209,7 @@ public final class AlgebraTester {
      * graph or tensor instance beside the product), so {@code binds} never answers it (2026-12-09).
      */
     private static boolean holdsRole(final Algebra instances, final String role) {
-        return instances.jvm().values().stream()
-                .anyMatch(instance -> instance.isRec() && !instance.asRec().at(f(role)).isNoObj());
+        return instances.theories().stream().anyMatch(form -> !instances.theory(form).at(f(role)).isNoObj());
     }
 
     /**
@@ -263,10 +262,12 @@ public final class AlgebraTester {
             failures.addAll(dangling(type, instances));
             final List<Law> claims = new ArrayList<>();
             final List<fURI> unbattered = new ArrayList<>();
-            for (final Obj instance : instances.jvm().values()) {
-                if (!instance.isRec())
+            for (final fURI form : instances.theories()) {
+                // theory() answers rec0() for a form the algebra does not model, and that declares no theory
+                final Rec instance = instances.theory(form);
+                if (instance.isEmpty())
                     continue;
-                final fURI theory = null == instance.asRec().tid() ? null : instance.asRec().tid().basePath();
+                final fURI theory = null == instance.tid() ? null : instance.tid().basePath();
                 final List<Law> battery = mTypes.axiomsOf(theory);
                 if (battery.isEmpty())
                     unbattered.add(theory);

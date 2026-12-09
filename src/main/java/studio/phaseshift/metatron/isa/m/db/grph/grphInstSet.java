@@ -48,6 +48,7 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.GremlinRewriteUtils;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.algebra.Algebra;
+import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -367,15 +368,19 @@ public class grphInstSet extends AbstractInstSet {
 
     /// ── THE GREMLIN STEPS: mtron instruction ⇄ Gremlin step ────────────────────────────────────────────────
 
+    /** THE GREMLIN STEPS' ADDRESS: where mtron reads {@link #GREMLIN_STEPS}. */
+    public static final fURI GREMLIN_STEPS_VID = GRPH_ISA_TID.extend("gremlin_steps");
+
     /**
      * THE TABLE: every mtron instruction that has a server-side Gremlin form, bound to that step's spelling.
      * {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒ {@code out('knows')}); a
      * step with no arguments ignores it ({@code count()}). It is data the rewrite reads, no theory: it was
      * {@code gremlin_theory::T} until 2026-12-09, when the graph's algebra became {@link #ELEMENT_TYPE}'s.
      * <p>
-     * The rewrite reads THIS table and nothing else, so a new server-side instruction is a new row here. The rewrite
-     * runs before resolution, so a call still carries its written instruction NAME (this set declares these names,
-     * and no other set does).
+     * It is published at {@link #GREMLIN_STEPS_VID}, so {@code *</m/db/grph/gremlin_steps>} shows mtron the vocabulary
+     * the compiler uses. The rewrite reads THIS table and nothing else, so a new server-side instruction is a new row
+     * here. The rewrite runs before resolution, so a call still carries its written instruction NAME (this set declares
+     * these names, and no other set does).
      */
     public static final Rec GREMLIN_STEPS = rec(
             uri("out"), str("out(%s)"),
@@ -393,9 +398,6 @@ public class grphInstSet extends AbstractInstSet {
             uri("rshift"), str("values(%s)"),
             uri(COUNT), str("count()"));
 
-    private static Obj getGremlinRewrite(final String key) {
-        return GREMLIN_STEPS.at(key);
-    }
 
     /**
      * The Gremlin steps a fused run may BEGIN with: the lhs must be a graph element, not data.
@@ -434,7 +436,7 @@ public class grphInstSet extends AbstractInstSet {
      */
     private static String gremlinStep(final Inst inst) {
         // THE STEP A TEMPLATE ENDS IN types it: hasLabel(%s).inV() filters an edge and hands on a vertex, so it is inV
-        final String template = getGremlinRewrite(inst.tid().name()).strValue();
+        final String template = GREMLIN_STEPS.<Obj>at(inst.tid().name()).strValue();
         final int dot = template.lastIndexOf(").");
         final String last = dot < 0 ? template : template.substring(dot + 2);
         final int paren = last.indexOf('(');
@@ -476,7 +478,7 @@ public class grphInstSet extends AbstractInstSet {
      * stays for the processor.
      */
     private static boolean isPushable(final Inst inst) {
-        if (getGremlinRewrite(inst.tid().name()).isNoObj())
+        if (GREMLIN_STEPS.<Obj>at(inst.tid().name()).isNoObj())
             return false;
         final cInt span = inst.tid().s();
         if (span.isOne())
@@ -504,7 +506,7 @@ public class grphInstSet extends AbstractInstSet {
         // stays for the processor (isPushable)
         final List<Inst> insts = code.insts().stream()
                 .flatMap(inst -> inst.tid().s().isExact() && null != inst.tid().s().min() && 1L < inst.tid().s().min()
-                        && !getGremlinRewrite(inst.tid().name()).isNoObj()
+                        && !GREMLIN_STEPS.<Obj>at(inst.tid().name()).isNoObj()
                         ? Collections.nCopies(inst.tid().s().min().intValue(), inst.tid(inst.tid().s(null))).stream()
                         : Stream.of(inst))
                 .toList();
@@ -641,7 +643,7 @@ public class grphInstSet extends AbstractInstSet {
     private static String gremlinSuffix(final List<Inst> run) {
         final List<String> steps = new ArrayList<>(run.size());
         for (final Inst inst : run) {
-            final String template = getGremlinRewrite(inst.tid().name()).strValue();
+            final String template = GREMLIN_STEPS.<Obj>at(inst.tid().name()).strValue();
             // an endpoint step with no label filters nothing, and Gremlin's hasLabel() takes at least one label
             final String step = (template.contains("%s") ? template.formatted(quotedArguments(inst)) : template)
                     .replace("hasLabel().", "");
@@ -793,6 +795,7 @@ public class grphInstSet extends AbstractInstSet {
         // the converse, and >> the projection that reads an element's key, a property or its adjacency by label, whose
         // converse is << (x<<k = conv(x)>>k). proj holds the projection itself, as poset's order does: rshift is
         // registered for any obj, so a pointer to a rel contract would dereference to noobj and drop out of the rec
+        PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
         TypeBuilder.declare(ELEMENT_TYPE, Algebra.of(mTypes.relAlgebra()).with(GRAPH_FORM, rec(mutableMap(
                         uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                         uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),

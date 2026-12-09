@@ -510,12 +510,13 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
 
     /**
      * The Gremlin step table is data the rewrite reads and nothing else: it was {@code gremlin_theory::T} until
-     * 2026-12-09, when the graph's algebra became {@code element::T}'s. A row per server-side instruction, and the
-     * rewrite compiles a chain from those rows.
+     * 2026-12-09, when the graph's algebra became {@code element::T}'s. mtron reads it at its vid, a row per server-side
+     * instruction, and the rewrite compiles a chain from those rows.
      */
     @Test
     public void testGremlinStepTable() {
         final Rec rows = grphInstSet.GREMLIN_STEPS;
+        checkEquality(LOG, rows, Machine.read(grphInstSet.GREMLIN_STEPS_VID), true);
         assertEquals("out(%s)", rows.at(uri("out")).strValue());
         assertEquals("values(%s)", rows.at(uri("rshift")).strValue());
         assertEquals("count()", rows.at(uri(COUNT)).strValue());
