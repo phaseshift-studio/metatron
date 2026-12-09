@@ -35,7 +35,7 @@ mult?mtrx<=mtrx(right=>mtrx::T)
 
 ```mtron
 /phaseshift/mtrx/rewrite/iden_matrix_removal?code<=code(){
-  update([iden(n::T).mult(iden(n::T))=>iden(<${*n}>)]) }
+  update([iden(n::T).mult(iden(n::T))=>iden(n::T)]) }
 ```
 
 ## Sugars

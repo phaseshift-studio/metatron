@@ -162,7 +162,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
                 "mult",
                 "## Rewrites",
                 "iden_matrix_removal",
-                "${*n}",
+                "=>iden(n::T)",
                 "## Sugars",
                 "' o '")) {
             assertTrue(markdown.contains(text), () -> "missing " + text + " in " + markdown);
@@ -284,7 +284,9 @@ class MtrxInstSetTest extends AbstractMetatronTest {
         final String left = "/phaseshift/mtrx/inst/iden(2).mult(/phaseshift/mtrx/inst/iden(";
         final Code same = Machine.parse(left + "2))").asCode();
         final Code different = Machine.parse(left + "3))").asCode();
-        assertEquals(1, this.frame.compiler().rewriter().apply(same).insts().size());
+        final Code rewritten = this.frame.compiler().rewriter().apply(same);
+        assertEquals(1, rewritten.insts().size());
+        assertEquals(2L, rewritten.insts().getFirst().arg(0).intValue(), rewritten::toString);
         final Code plan = this.frame.compiler().rewriter().apply(different);
         assertEquals(2, plan.insts().size(), plan::toString);
     }

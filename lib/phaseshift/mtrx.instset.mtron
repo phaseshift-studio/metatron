@@ -48,7 +48,7 @@
     rewrite=>[
       mtrx:rewrite/iden_matrix_removal?code<=code(){
         >>=[mtrx:inst/iden(int::T@n).mult(mtrx:inst/iden(int::T@n))=>
-            mtrx:inst/iden(${*n})]
+            mtrx:inst/iden(int::T@n)]
       }
     ],
     sugar=>[[' o ',mtrx:inst/hada]]
