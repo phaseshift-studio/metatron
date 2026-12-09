@@ -78,6 +78,17 @@ leaves the test's pass or fail result intact. The test report can also use a sou
 `//0` serving the checkout at `fs:`, use `munit::[module=><//0/fs:lib/phaseshift/mtrx.instset.mtron>].run()>>format` or
 `import(<//0/fs:lib/phaseshift/mtrx.instset.mtron>,psmtrx)`.
 
+Use `mdoc.run()` to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
+page rendered from it. The optional `desc` and `author` fields in the source header appear in both files.
+
+```mtron_pre
+mdoc::[module=><mtrxdoc:mtrx.instset.mtron>].run()
+```
+
+For the matrix module this writes `lib/phaseshift/mtrx/doc/mtrx.doc.md` and `mtrx.doc.html`. Set `output` to a writable
+directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.
+
+
 ### the words, one line each
 
 The vocabulary above is small and every term is load-bearing, so the confusions are specific. These are the ones that

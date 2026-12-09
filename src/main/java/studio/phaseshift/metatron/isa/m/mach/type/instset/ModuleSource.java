@@ -73,7 +73,7 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         return address.q(MIMEQ_PATTERN.toString(), MIME.MIMEType.APPLICATION_OCTET_STREAM.value);
     }
 
-    private static fURI sourceAddress(final fURI address) {
+    static fURI sourceAddress(final fURI address) {
         // A scheme on the peer's first path component names one of its spaces. Keep the
         // peer route and hand its localize() the explicit separator before that scheme.
         final List<String> path = address.path();

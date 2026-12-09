@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 
 /** The user-defined vocabulary is written and loaded entirely in mtron. */
 @Isolated("Mounts an instruction set with staged declarations")
@@ -106,6 +107,70 @@ class MtrxInstSetTest extends AbstractMetatronTest {
     @Test
     void runsTheModuleTestsAndReportsWireChecks() {
         this.checkModuleReport("mtrxfile:mtrx.instset.mtron");
+    }
+
+    @Test
+    void documentsTheModuleFromMarkdown() throws IOException {
+        this.mountFixtureFiles();
+        Files.copy(Path.of("lib/phaseshift/mtrx.instset.mtron"), this.directory.resolve("mtrx.instset.mtron"));
+        final String code = "mdoc::[module=><fixture:mtrx.instset.mtron>].run()";
+        final String expected = "[markdown=><fixture:mtrx/doc/mtrx.doc.md>,html=><fixture:mtrx/doc/mtrx.doc.html>]";
+        checkCodeParseApply(LOG, code, expected);
+        final Path docs = this.directory.resolve("mtrx/doc");
+        this.checkDocumentation(docs);
+        final String html = Files.readString(docs.resolve("mtrx.doc.html"));
+        checkCodeParseApply(LOG, code, expected);
+        assertEquals(html, Files.readString(docs.resolve("mtrx.doc.html")));
+        assertEquals(this.frame, Machine.current());
+    }
+
+    @Test
+    void documentsAModuleOnAPeer() throws IOException {
+        Files.copy(Path.of("lib/phaseshift/mtrx.instset.mtron"), this.directory.resolve("mtrx.instset.mtron"));
+        try (final PeerCluster peers =
+                PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
+            peers.script(
+                    1,
+                    "fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
+                            + ">]]@~::mem/space/fixture");
+            final String code = "mdoc::[module=><//0/fixture:mtrx.instset.mtron>";
+            checkCodeParseApply(
+                    LOG,
+                    code + "].run()",
+                    "[markdown=><//0//fixture:mtrx/doc/mtrx.doc.md>,html=><//0//fixture:mtrx/doc/mtrx.doc.html>]");
+            this.checkDocumentation(this.directory.resolve("mtrx/doc"));
+            final Obj report = Machine.evaluate(code + ",output=><//0/fixture:reference/>].run()");
+            assertTrue(report.isRec(), report::toString);
+            assertEquals(
+                    "mtrx.doc.md", report.asRec().at(uri("markdown")).uriValue().name());
+            this.checkDocumentation(this.directory.resolve("reference"));
+        }
+    }
+
+    private void checkDocumentation(final Path docs) throws IOException {
+        final String markdown = Files.readString(docs.resolve("mtrx.doc.md"));
+        for (final String text : List.of(
+                "# mtrx",
+                "/phaseshift/mtrx",
+                "drstynx",
+                "Sparse integer matrices",
+                "## Types",
+                "vec",
+                "## Instructions",
+                "iden",
+                "hada",
+                "mult",
+                "## Rewrites",
+                "iden_matrix_removal",
+                "${*n}",
+                "## Sugars",
+                "' o '")) {
+            assertTrue(markdown.contains(text), () -> "missing " + text + " in " + markdown);
+        }
+        final String html = Files.readString(docs.resolve("mtrx.doc.html"));
+        assertTrue(html.startsWith("<!doctype html>"), () -> html);
+        assertTrue(html.contains("<h1>mtrx</h1>"), () -> html);
+        assertTrue(html.contains(HTMLMarkdownSerializer.toHTML(markdown)), () -> html);
     }
 
     @Test

@@ -61,6 +61,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.MDoc;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MTestRunner;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -1018,6 +1019,7 @@ public class mInstSet extends AbstractInstSet {
                                         uri(PATTERN), uri(M_ISA_TID.extend(ALL)),
                                         uri(TYPE),
                                                 lst(
+                                                        MDoc.type(),
                                                         MTestRunner.type(),
                                                         //  docWrap(MONO_TYPE, "an atomic obj"),
                                                         //  docWrap(POLY_TYPE, "a obj composed of other objs"),
@@ -1277,7 +1279,8 @@ public class mInstSet extends AbstractInstSet {
                                                         /*docWrap(NONE, "a token uri denoting nothing. used for deleting obj in space.")*/ ),
                                         uri(INST),
                                                 lst(Stream.of(
-                                                                Stream.of(MTestRunner.instruction()),
+                                                                Stream.of(
+                                                                        MTestRunner.instruction(), MDoc.instruction()),
                                                                 Bytes.BytesType.insts().stream(),
                                                                 mInsts.int_insts().stream(),
                                                                 mInsts.real_insts().stream(),

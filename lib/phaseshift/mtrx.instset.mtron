@@ -2,9 +2,9 @@
 [== |
   [instset => /phaseshift/mtrx,
    author  => drstynx,
+   desc    => 'Sparse integer matrices. A row key maps column keys to cells. Missing cells are zero.',
    test    => <test/#>]
 | ==]
-[-- sparse integer matrices: a row key maps column keys to cells. missing cells are zero. --]
 |inst?{?}() {
   /m/instset::[
     pattern=>/phaseshift/mtrx/#,

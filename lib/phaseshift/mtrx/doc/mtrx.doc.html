@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>mtrx</title>
+</head>
+<body>
+<main>
+<h1>mtrx</h1>
+<p>Instruction set <code>/phaseshift/mtrx</code></p>
+<p>Author drstynx</p>
+<p>Sparse integer matrices. A row key maps column keys to cells. Missing cells are zero.</p>
+<h2>Types</h2>
+<pre><code class="language-mtron">rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=&gt;])),/m/inst/isa([uri::T=&gt;rec::T[?[uri::T=&gt;int::T]]]))]@/phaseshift/mtrx/mtrx
+</code></pre>
+<pre><code class="language-mtron">mtrx::T[?[uri::T=&gt;rec::T[/m/inst/isa([&lt;0&gt;=&gt;int::T])./m/inst/is(/m/inst/dom()./m/inst/count()./m/inst/eq(1))]]]@/phaseshift/mtrx/vec
+</code></pre>
+<h2>Instructions</h2>
+<pre><code class="language-mtron">iden?mtrx&lt;=(n=&gt;nat::T)
+</code></pre>
+<pre><code class="language-mtron">hada?mtrx&lt;={0}(a=&gt;mtrx::T,
+               b=&gt;mtrx::T)
+</code></pre>
+<pre><code class="language-mtron">mult?mtrx&lt;=mtrx(right=&gt;mtrx::T)
+</code></pre>
+<h2>Rewrites</h2>
+<pre><code class="language-mtron">/phaseshift/mtrx/rewrite/iden_matrix_removal?code&lt;=code(){
+  update([iden(n::T).mult(iden(n::T))=&gt;iden(&lt;${*n}&gt;)]) }
+</code></pre>
+<h2>Sugars</h2>
+<pre><code class="language-mtron">[' o ',/phaseshift/mtrx/inst/hada]
+</code></pre>
+</main>
+</body>
+</html>

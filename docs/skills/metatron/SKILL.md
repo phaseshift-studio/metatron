@@ -26,6 +26,8 @@ feature=>[
 
 * **MCP Client and Servers (mtron)**: `references/mcp-mtron.md` — Using existing MCP server tools, dynamically creating
   MCP servers, HTTP/STDIO/WebSocket transports.
+* **Instruction Set Documentation (Java)**: `references/m-instset-metatron.md` — Module documentation generation,
+  declaration lookup, and Markdown-to-HTML rendering.
 * **Type System (mtron)**: `../mtron/references/type-system-mtron.md` — vid/tid concepts, base types, coefficients, isa
   vs non-isa predicates, nominal vs structural types, type definition syntax, pattern/generic types, LCD.
 * **Type System (Java)**: `references/type-system-java.md` — Type interface, MType/T () factory, Fluent/StartLess API,
