@@ -1474,11 +1474,12 @@ public interface Space extends Addressable, Rec, Closeable {
                                         : m.isPoly() && m.<Poly<?, ?>>as().has(step)).toList();
                                 if (below && !named.isEmpty() && named.stream().allMatch(m -> m.isRel() && !m.asRel().secondDirect().isPoly()))
                                     return directWriter.apply(vid, obj);
+                                final var operation = replace ? Poly.REPLACE_VALUE : Poly.IMMUTABLE;
                                 final Stream<Obj> written = members.stream().flatMap(m -> !named.contains(m) ? Stream.of(m)
-                                        : !m.isRel() ? Stream.of((Obj) m.<Poly<?, ?>>as().at(uri(rest), obj))
+                                        : !m.isRel() ? Stream.of((Obj) m.<Poly<?, ?>>as().at(uri(rest), obj, operation))
                                         : !below ? Stream.empty()
                                         : !m.asRel().secondDirect().isPoly() ? Stream.of(m)
-                                        : Stream.of((Obj) m.asRel().second(m.asRel().secondDirect().<Poly<?, ?>>as().at(uri(rest.pretract(1)), obj))));
+                                        : Stream.of((Obj) m.asRel().second(m.asRel().secondDirect().<Poly<?, ?>>as().at(uri(rest.pretract(1)), obj, operation))));
                                 final Stream<Obj> added = obj.isNoObj() || !(named.isEmpty() || (!below && named.stream().anyMatch(Obj::isRel)))
                                         ? Stream.empty()
                                         : Stream.of(rel(named.stream().filter(Obj::isRel).findFirst().map(m -> m.asRel().first()).orElse(step),
@@ -1506,7 +1507,7 @@ public interface Space extends Addressable, Rec, Closeable {
                                 // append put the value inside the list)
                                 if (!addressed)
                                     return directWriter.apply(vid, obj);
-                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asLst().at(rest, obj, MUTABLE),
+                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asLst().at(rest, obj, replace ? Poly.REPLACE_VALUE : MUTABLE),
                                         directWriter, directReader, replace);
                             } else {
                                 writeComplete(obj, base.poly());
@@ -1516,7 +1517,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             writeComplete(obj, base.poly());
                             return directWriter.apply(vid, obj);
                         } else if (base.poly().isLst()) {
-                            Lst newLst = base.poly().asLst().at(uri(vid.removePrefix(base.furi()).pretract(1)), obj, Lst.IMMUTABLE);
+                            Lst newLst = base.poly().asLst().at(uri(vid.removePrefix(base.furi()).pretract(1)), obj, replace ? Poly.REPLACE_VALUE : Lst.IMMUTABLE);
                             Helper.resolveWrite(LOG, space, vid, newLst, directWriter, directReader, replace);
                         }
                         return obj;

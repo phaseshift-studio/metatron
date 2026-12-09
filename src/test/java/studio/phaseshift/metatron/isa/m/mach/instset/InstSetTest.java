@@ -33,8 +33,10 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MODULE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
@@ -276,15 +278,20 @@ class InstSetTest extends AbstractMetatronTest {
                     .findFirst().orElseThrow();
             assertTrue(html.strValue().contains("<h1>mtrx</h1>"), html::toString);
 
-            // Rebuild a module whose previous docs are a bag inside one stored record.
-            final var packed = f("/packages/packed");
-            Machine.write(packed, rec(
+            // Rebuild a module whose previous docs are a bag inside a stored record, list or bag.
+            final var packed = rec(
                     uri("instset"), isa,
                     uri("test"), suite,
-                    uri("doc"), objs(str("# Old", MARKDOWN_TID, null), str("<html><body>Old</body></html>", HTML_TID, null))));
-            final Obj rebuilt = Machine.evaluate("mpckg::[module=>/packages/packed].run()");
-            assertInstanceOf(InstSet.class, rebuilt, rebuilt::toString);
-            checkEquality(LOG, docs, Machine.read(packed.extend("doc")), true);
+                    uri("doc"), objs(str("# Old", MARKDOWN_TID, null), str("<html><body>Old</body></html>", HTML_TID, null)));
+            Machine.write(f("/packages/packed"), packed);
+            Machine.write(f("/packages/indexed"), lst(packed));
+            Machine.write(f("/packages/keyed"), objs(rel(uri("first"), packed), rel(uri("second"), str("keep"))));
+            for (final String path : List.of("/packages/packed", "/packages/indexed/0", "/packages/keyed/first")) {
+                final Obj rebuilt = Machine.evaluate("mpckg::[module=>" + path + "].run()");
+                assertInstanceOf(InstSet.class, rebuilt, rebuilt::toString);
+                checkEquality(LOG, docs, Machine.read(f(path).extend("doc")), true);
+            }
+            checkCodeParseApply(LOG, "*/packages/keyed/second", "'keep'");
 
             final Inst cast = Machine.read(AS_INST_TID.dom(MARKDOWN_TID).rng(HTML_TID)).stream()
                     .filter(Obj::isObjInst)
