@@ -81,12 +81,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
      */
     private static final ObjmtronSerializer INSTANCE = new ObjmtronSerializer();
 
-    private static final ObjmtronSerializer DECLARATIONS = new ObjmtronSerializer() {
-        @Override
-        protected fURI renderAddress(final fURI address) {
-            return address;
-        }
-    };
+    private static final ScopedValue<ObjmtronSerializer> DECLARATION_WRITER = ScopedValue.newInstance();
 
     /**
      * The canonical instance.
@@ -160,7 +155,11 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     /** The declaration's source with its absolute addresses. */
     public static String declaration(final Obj obj) {
-        return DECLARATIONS.write(obj);
+        return ScopedValue.where(DECLARATION_WRITER, INSTANCE).call(() -> INSTANCE.write(obj));
+    }
+
+    private boolean writesDeclaration() {
+        return DECLARATION_WRITER.isBound() && DECLARATION_WRITER.get() == this;
     }
 
     public static ByteBuffer declarationBytes(final Obj obj) {
@@ -542,14 +541,15 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String writeRec(final Rec rec) {
-        // A declaration needs its absolute addresses even inside a record, list, or program sent to a peer.
-        if (this != DECLARATIONS && rec instanceof InstSet) return declaration(rec);
+        // Keep the enclosing write chain while rendering a nested instruction set as a declaration.
+        if (rec instanceof InstSet && !this.writesDeclaration())
+            return ScopedValue.where(DECLARATION_WRITER, this).call(() -> this.writeRec(rec));
         final StringBuilder sb = new StringBuilder();
         this.handleTID(sb, rec, true);
         // A BUILT OBJ TRAVELS AS ITS DATA: reading it re-runs its type's constructor wherever it lands, so the Java
         // bodies that constructor derived (a client's status and send, its rec of overrides) are left out here and
         // derived again there, against that machine. Every other rec is written whole.
-        final Map<Obj, Obj> fields = this == DECLARATIONS && rec instanceof InstSet
+        final Map<Obj, Obj> fields = rec instanceof InstSet
                 ? rec.jvm().entrySet().stream()
                         .filter(field -> !field.getKey().equals(uri(QPROC)))
                         .collect(
@@ -856,7 +856,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected fURI renderAddress(final fURI address) {
-        return Machine.loaded() ? Machine.current().memory().redirect(address, false) : address;
+        return !this.writesDeclaration() && Machine.loaded()
+                ? Machine.current().memory().redirect(address, false)
+                : address;
     }
 
     protected StringBuilder handleVID(final StringBuilder sb, final Obj obj) {
@@ -1013,7 +1015,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                         }
                     } else {
                         sb.append("[");
-                        if (this == DECLARATIONS) this.renderInstArg(sb, depth, type.predicate());
+                        if (this.writesDeclaration()) this.renderInstArg(sb, depth, type.predicate());
                         else sb.append(type.predicate());
                         sb.append("]");
                     }

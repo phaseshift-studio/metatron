@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.isa.AbstractInstSet;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -39,6 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.Tokens.INSTSET_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -294,6 +297,19 @@ public class ObjmtronSerializerRecursionTest extends AbstractMetatronTest {
         for (final ObjmtronSerializer serializer : exactWriters())
             assertEquals("[,]", serializer.write(selfHoldingLst()),
                     serializer.getClass().getSimpleName() + " must write the lst with no writable member");
+    }
+
+    @Test
+    @Training.SkipTraining(reason = "a Java-built cycle through an instruction set declaration")
+    void testSkipRecursionKeepsTheEnclosingChainInADeclaration() {
+        final Rec outer = rec("a", jnt(1));
+        final var declaration = new AbstractInstSet(
+                Map.of(uri("const"), lst(outer, jnt(2))), INSTSET_TID, f("/wire-cycle")) {};
+        outer.jvm().put(uri("module"), declaration);
+        final ObjmtronSerializer serializer = ObjmtronSerializer.single();
+        assertThrows(MTronException.class, () -> serializer.write(outer));
+        ObjmtronSerializer.SKIP_RECURSION = true;
+        assertEquals("[a=>1,module=>/m/instset::[const=>[2]]@/wire-cycle]", serializer.write(outer));
     }
 
     @Test
