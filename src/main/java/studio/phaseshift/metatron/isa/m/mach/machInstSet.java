@@ -2454,7 +2454,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 .rng(REC_TID, "the selected prefix bindings")
                                                                 .argLst(
                                                                         T(URI_TID.some()), "the network prefixes to form the cluster from",
-                                                                        URI_TYPE, "the common machine label or closed machine stack")
+                                                                        URI_TYPE, "the common closed machine stack, such as ::a::b::")
                                                                 .desc("Push missing frames on each peer and connect the networks of those frames.")
                                                                 .body((_, inst) -> NetworkTopology.cluster(inst.arg(0), inst.arg(1).uriValue()))
                                                                 .create(),

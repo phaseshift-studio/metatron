@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 import java.io.IOException;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
 
 @Isolated("Imports the network module and starts WebSocket peers")
 class NetworkInstSetTest extends AbstractMetatronTest {
@@ -38,6 +40,12 @@ class NetworkInstSetTest extends AbstractMetatronTest {
         Files.writeString(boot, "memspace::[pattern=>/abc]@::mem/space/cluster_test;\n");
         final Machine frame = Machine.current().push(f("~::network_test::"));
         try {
+            InstSet.importInstSet(f("/m/math"));
+            final int futureTimeout = frame.processor().tracer().futureTimeoutMillis();
+            Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::" + futureTimeout + ".0]]");
+            final var update = Machine.evaluate("@<~::proc/tracer/timeout/future> + second::10.0");
+            assertEquals(futureTimeout + 10_000, frame.processor().tracer().futureTimeoutMillis(), update::toString);
+
             Machine.evaluate("fsspace::[pattern=>netfile:#,q=>[mimeq::[=>]],route=>[netfile:=><lib/phaseshift>]]@~::mem/space/netfile");
             checkCodeParseApply(LOG, "import(<netfile:network.instset.mtron>,netx).count()", "1");
 
@@ -47,6 +55,8 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
 
+            checkCodeParseApply(LOG, "netx:cluster({//32,//35},<::a::blue>)", "<ERROR>");
+            checkCodeParseApply(LOG, "netx:cluster({//32,//35},<blue>)", "<ERROR>");
             checkCodeParseApply(LOG, "netx:cluster({//32,//35},<::a::b::>)", listeners);
             checkCodeParseApply(LOG, "32.to(<//32::a::b::/abc>)", "32");
             checkCodeParseApply(LOG, "35.to(<//35::a::b::/abc>)", "35");

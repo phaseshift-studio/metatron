@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach;
 
+import static studio.phaseshift.metatron.Tokens.NET;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -26,12 +27,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -78,7 +78,7 @@ final class NetworkTopology {
         for (final fURI frame : frames) {
             for (final fURI endpoint : endpoints) {
                 final fURI origin = endpoint.origin();
-                final Obj present = Machine.read(f(origin + frame.toString()));
+                final Obj present = Machine.read(origin.machine(frame.machine()));
                 if (present.isFail())
                     throw MTronException.of("could not read %s%s: %s", origin, frame, present);
                 if (present.isNoObj()) runAt(origin, uri(frame), push);
@@ -88,11 +88,12 @@ final class NetworkTopology {
         final Call bind = Machine.parse(BIND).asCall();
         for (final fURI endpoint : endpoints) {
             final fURI origin = endpoint.origin();
-            final fURI place = f(origin + stack.toString());
+            final fURI place = origin.machine(stack.machine());
+            final fURI peers = Machine.Helper.part(place, NET).extend("peer");
             runAt(place, bindings, bind);
             for (final fURI other : endpoints) {
                 if (!origin.equals(other.origin())
-                        && Machine.read(f(place + "net/peer/" + other.pathEncoding())).isNoObj())
+                        && Machine.read(peers.extend(other.pathEncoding())).isNoObj())
                     runAt(place, uri(other), dial);
             }
         }
@@ -100,14 +101,17 @@ final class NetworkTopology {
     }
 
     private static List<fURI> frames(final fURI name) {
-        final String spelling = name.toString();
-        if (!spelling.matches("(?:::)?[A-Za-z0-9_-]+(?:::[A-Za-z0-9_-]+)*(?:::)?"))
-            throw MTronException.of("cluster needs a machine label or closed machine stack: %s", name);
-        final var labels = Arrays.stream(spelling.split("::"))
-                .filter(label -> !label.isEmpty()).toList();
-        return IntStream.rangeClosed(1, labels.size())
-                .mapToObj(depth -> f("::" + String.join("::", labels.subList(0, depth)) + "::"))
-                .toList();
+        final fURI stack = Machine.Helper.machineAddress(Machine.current(), name);
+        final List<String> labels = stack.machine();
+        if (!stack.equals(name) || stack.hasScheme() || stack.hasHost() || stack.hasQ() || stack.hasPattern()
+                || stack.hasBranches() || stack.hasTemplates() || labels.size() < 3
+                || !labels.getFirst().isEmpty() || labels.contains("."))
+            throw MTronException.of("cluster needs a closed machine stack such as <::a::b::>, got %s", name);
+
+        final List<fURI> frames = new ArrayList<>();
+        for (fURI frame = stack; !frame.equals(machInstSet.ROOT_MACHINE_VID); frame = Machine.Helper.up(frame))
+            frames.addFirst(frame);
+        return frames;
     }
 
     private static LinkedHashSet<fURI> endpoints(final Rec bindings) {
