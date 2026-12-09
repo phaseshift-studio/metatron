@@ -830,7 +830,7 @@ function distributed(prefix, location, pathStart, suffix) {
         }
         const live = sum.filter((entry) => !entry.point.isZero());
         if (live.length === 0) return sum[0].uri.d(cInt.ZERO_);
-        if (live.length === 1 && !live[0].uri.hasBranches()) return live[0].uri.d(live[0].point);
+        if (live.length === 1) return live[0].uri.d(live[0].point);
         throw new Error(prefix + location + suffix + ' distributes into a sum of uris, which only the Java port builds');
     }
     return null;
@@ -1741,10 +1741,16 @@ class fURI {
             /* read before the path below changes: a uri keeps the array it is given */
             const rooted = located(_of(this._span, this._scheme, this._host, this._port, machine, newPath, this._point,
                 this._poly, this._query, this._templates));
-            if (newPath.length && newPath[newPath.length - 1] === '') newPath.pop();
             /* the other's root is read only where this uri has a path for it to extend, as Java's extend reads it, so
-               the empty uri is the unit (<> times /x is /x, x times /y is x/y) */
-            newPath.push(...(newPath.length && other.path()[0] === '' ? other.path().slice(1) : other.path()));
+               the empty uri is the unit (<> times /x is /x, x times /y is x/y); the root alone extends nothing, so a
+               path keeps its own end (a times / is a, a/ times / is a/) and only the empty path takes it */
+            const root = other.path().length === 2 && other.path()[0] === '' && other.path()[1] === '';
+            if (root) {
+                if (newPath.length === 0) newPath.push('', '');
+            } else {
+                if (newPath.length && newPath[newPath.length - 1] === '') newPath.pop();
+                newPath.push(...(newPath.length && other.path()[0] === '' ? other.path().slice(1) : other.path()));
+            }
             if (rooted && newPath[0] !== '') newPath.unshift('');
         }
         const newQ = canonicalQ(this._query);
@@ -1934,10 +1940,11 @@ function _parse(raw) {
     }
     if (coeffText == null) {
         /* the point closes the text, but a brace right after :: is a machine label (::{0,1}::, ::a::{2}), whose
-           whole number step 8 reads as the location's point */
+           whole number step 8 reads as the location's point; a template's text holds no machine part, so there the
+           brace is the point (//${h}::a::{2}), as the Java FURI_TEMPLATE_PATTERN reads it */
         const brace = lastTopLevelBrace(pathStr);
         if (brace && brace[1] === pathStr.length - 1 && COEFFICIENT_BODY_RE.test(pathStr.slice(brace[0] + 1, brace[1]))
-            && !(brace[0] >= 2 && pathStr.slice(brace[0] - 2, brace[0]) === '::')) {
+            && (hasTemplates || !(brace[0] >= 2 && pathStr.slice(brace[0] - 2, brace[0]) === '::'))) {
             coeffText = pathStr.slice(brace[0], brace[1] + 1);
             pathStr = pathStr.slice(0, brace[0]);
         }

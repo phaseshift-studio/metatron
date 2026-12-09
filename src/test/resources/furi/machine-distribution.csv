@@ -12,6 +12,11 @@
 # an empty term is the location closed without the label, and a brace that is not a whole label distributes nothing
 ::a::{,b::..}           % ::a::{2}
 ::a::{b,c}x::..         % ::a::
+# terms whose points cancel leave the location at point 0, and terms that land on one uri add their points whatever
+# data that uri holds
+::a::{{-1}b,b}::..      % ::a::{0}
+::a::{b,c}::../{x,y}    % ::a::/{x,y}{2}
+::a::{b,c}::..:{x,y}    % ::a:::{x,y}{2}
 # a dot that meets no branch leaves it a branch
 ::a::{b,c}::d::..       % ::a::{b,c}::
 ::a::{b,c}::/x          % ::a::{b,c}::/x

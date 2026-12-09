@@ -71,3 +71,10 @@
 # 2026-12-04: "stick to RFC if possible and natural")
 <ws://h//./x>                   % ws://h//./x
 <https://h/docs//./x>           % https://h/docs//./x
+# the fold keeps what the location does not spell: the span before it, and the poly, point and query after it
+<{2}::a::/x//.//e>              % {2}//e::a::/x
+<::a::/x//.//e?q=1>             % //e::a::/x?q=1
+<::a::/x//.//e[int]>            % //e::a::/x[int]
+<::a::/x//.//e{2}>              % //e::a::/x{2}
+# a template's text is read as written, its dots with it
+<//${h}//.//e>                  % //${h}//.//e

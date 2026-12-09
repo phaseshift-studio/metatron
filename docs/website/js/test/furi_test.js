@@ -181,6 +181,18 @@ test('furi — an empty authority under the operations (fURITest.anEmptyAuthorit
     assert.equal(f('').scheme('ws').port(8555).port(), -1, 'a port needs a host');
 });
 
+test('furi — an IPv6 host keeps its zone (fURITest.testAuthority)', () => {
+    /* a zone's % cannot ride in a shared row, which sharedRows splits on % */
+    const uri = f('ws://[fe80::1%25eth0]:8555/x');
+    assert.deepEqual([uri.host(), uri.port(), uri.pathString()], ['[fe80::1%25eth0]', 8555, '/x']);
+});
+
+test('furi — a template\'s brace after :: is its point, as the Java FURI_TEMPLATE_PATTERN reads it', () => {
+    /* Java's answer from a test VM: the path ::a:: at point 2 (its printed form drops the point, so no row reads back) */
+    const uri = f('//${h}::a::{2}');
+    assert.deepEqual([uri.host(), uri.pathString(), uri.d().toString()], ['${h}', '::a::', '2']);
+});
+
 test('furi — the crossroads folds a location when it is read (the rows fURITest reads)', () => {
     const wrong = [];
     for (const [uri, normal] of [...sharedRows('crossroads.csv'), ...sharedRows('machine-distribution.csv')]) {
@@ -192,9 +204,13 @@ test('furi — the crossroads folds a location when it is read (the rows fURITes
 });
 
 test('furi — what no location spells is refused (the rows fURITest reads)', () => {
+    /* each refusal names its rule, so an error the parse never meant to raise (a TypeError) is no refusal */
+    const rules = /an empty machine label|is no machine label|keeps no variable|goes back past|moves a machine below here|puts a variable right after a host|gives a later hop a variable|a poly closes the uri/;
     const read = [];
     for (const [uri] of sharedRows('machine-refusal.csv')) {
-        try { read.push(uri + ' reads as ' + f(uri)); } catch (refused) { /* refused, as the Java port refuses it */ }
+        try { read.push(uri + ' reads as ' + f(uri)); } catch (refused) {
+            if (refused.constructor !== Error || !rules.test(refused.message)) read.push(uri + ' fails as ' + refused);
+        }
     }
     assert.deepEqual(read, []);
 });
