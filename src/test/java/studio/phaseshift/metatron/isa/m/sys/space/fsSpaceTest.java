@@ -58,9 +58,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 @SkipRegexTest(value = {
-        @SkipRegexTest.Skip(method = "testMultiFieldUpdates"),
-        @SkipRegexTest.Skip(method = "testUpdateWrite", params = {"M28", "M29", "M30", "M31", "M39"}),
-        @SkipRegexTest.Skip(method = "testRshiftUriGraphSpine", params = {"a/\\.>>\\.>>\\.\\*_", "x.*"}),
+        // fsSpace files persist between rows: 116 of testMonoReadWrite's 244 rows fail, each reading what an earlier
+        // row left (measured 2026-12-08; an empty override dropped it before, so it ran nowhere and said nothing)
+        @SkipRegexTest.Skip(method = "testMonoReadWrite"),
+        // the spine's lookup answers the references it stored, {e=>!*test:a/b/c/e,d=>!*test:a/b/c/d}, not their values
+        // (the x rows pass; measured 2026-12-08)
+        @SkipRegexTest.Skip(method = "testRshiftUriGraphSpine", params = {"a/\\.>>\\.>>\\.\\*_"}),
         // a file cannot also be a directory: once v/n/m/r holds 1, nothing is written below it, so the monos of
         // uri.adoc's n/m/r cannot be laid out on a filesystem
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^V1/entry$"})
@@ -166,11 +169,6 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
     @Override
     protected String cleanupExpr() {
         return "$$/__noop__";
-    }
-
-    @Override
-    public void testMonoReadWrite(final String writeExpression, final String readExpression, final String expectedExpression) {
-        // fsSpace files persist between test rows — needs recursive # delete
     }
 
     /**
@@ -597,7 +595,6 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
         }
     }
 
-    @Disabled("resolveRead strips ?mimeq= via qLessExceptDomRng() before directReader sees it — needs API rethink")
     @ParameterizedTest
     @CsvSource(value = {
             // Read raw content via mimeq=text/plain (executable files return inst wrappers by default)
@@ -605,6 +602,8 @@ public class fsSpaceTest extends AbstractSpaceTest implements LineQTest, SweepTe
             "*<test:file/test-sh.sh?mimeq=text/plain>        % #! /usr/bin/env sh",
             "*<test:file/test-bash.bash?mimeq=text/plain>    % #! /usr/bin/env bash",
     }, delimiter = '%')
+    @Disabled("its three ?mimeq= rows still fail (measured 2026-12-08: each check answers false), though the "
+            + "qLessExceptDomRng strip its reason named is gone from resolveRead; the cause is not found yet")
     public void testFileTypes(final String code, final String expected) {
         final Obj shell = ObjmtronSerializer.parse(code).apply();
         LOG.warn("loaded shell: %s", shell);

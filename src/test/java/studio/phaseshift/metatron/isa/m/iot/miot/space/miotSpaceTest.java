@@ -21,7 +21,6 @@ package studio.phaseshift.metatron.isa.m.iot.miot.space;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.q.SubQTest;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
@@ -44,17 +43,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-@SkipRegexTest(tags = {
-        "write",       // Skip write tests
-        "read",        // Skip read tests
-        "update",      // Skip update tests
-        "drop",        // Skip delete tests
-        "boundary",    // Skip all boundary value tests
-        "type",        // Skip all type preservation tests
-        "nested",      // Skip all nested structure tests
-        "list",        // Skip all list handling tests
-        "special"      // Skip all special value tests
-})
 public class miotSpaceTest extends AbstractSpaceTest implements SubQTest, SweepTest {
 
     private static final int PORT = generatePort();

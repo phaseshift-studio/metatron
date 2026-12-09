@@ -43,8 +43,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -86,13 +86,9 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 @Execution(ExecutionMode.SAME_THREAD)
 @SkipRegexTest({
     // alice is added with addV, so her id is a Long, and the address lookup reads a small number as an Integer (the
-    // modern graph's ids): */g/V/<alice> finds nothing on TinkerGraph. JanusGraph normalizes ids and counts 1
+    // modern graph's ids): */g/V/<alice> finds nothing on TinkerGraph (still so, measured 2026-12-08). JanusGraph
+    // normalizes ids and counts 1
     @SkipRegexTest.Skip(method = "testEdgePropertyIsa"),
-    // the list of vertices this row stores keeps vadas' vid (@/g/V/2), which the expected */g/V/2 reads without, as
-    // testAddVertex finds
-    @SkipRegexTest.Skip(
-            method = "testVertexUpdate",
-            params = {"likes=>\\[!"}),
     // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
     // written there are not kept, and each update answers [] with nothing typed to fail
     @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")
@@ -1149,14 +1145,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         }
     }
 
-    @Disabled(
-            "addE works; but */g/V/2 reads person::[name=>'vadas',age=>27] with no vid, where out(likes) answers it @/g/V/2 (checked 2026-11-16)")
     @ParameterizedTest
     @CsvSource(
             value = {
                 "*/g/V/1.addE(likes,*/g/V/2)                                       % */g/V/1.out(likes)                     % */g/V/2",
             },
             delimiter = '%')
+    @Disabled("addE works; but */g/V/2 reads person::[name=>'vadas',age=>27] with no vid, where out(likes) answers it "
+            + "@/g/V/2 (measured 2026-12-08)")
     public void testAddVertex(final String update, final String select, final String expected) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, update, select, expected);
     }

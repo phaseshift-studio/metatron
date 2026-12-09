@@ -87,25 +87,23 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-@Isolated
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @SkipRegexTest(value = {
-        // Remaining testUpdateWrite skips are schema-fixed incompatibilities, NOT the
-        // objs serialization bug (tble already round-trips objs losslessly as mtron
-        // strings in TEXT columns — see M48, which passes).  M12b/M43/M44/M44b: a "+"
-        // merge produces an Objs that cannot be stored in the seeded INTEGER column.
-        // M46: a mono cannot overwrite a schema-fixed table row.  M32: >>= through a
-        // !* cross-ref does not deref the target (core semantics, shared with dcmnt).
-        // M44c/M45/M48 were stale skips and now pass.
-        @SkipRegexTest.Skip(method = "testUpdateWrite", params = {"M12b", "M43", "M44:", "M44b", "M46", "M32"}),
+        // Remaining testUpdateWrite skips are schema-fixed incompatibilities, NOT the objs serialization bug (tble
+        // already round-trips objs losslessly as mtron strings in TEXT columns). M12b/M43/M44/M44b: a "+" merge
+        // produces an Objs that cannot be stored in the seeded INTEGER column. M46: a mono cannot overwrite a
+        // schema-fixed table row. Each still fails on every store (measured 2026-12-08); M32 now passes but on SQLite
+        // (its own skip).
+        @SkipRegexTest.Skip(method = "testUpdateWrite", params = {"M12b", "M43", "M44:", "M44b", "M46"}),
         // the factorization contract: a + listing below a poly gets the store's own entries for the poly as children
         // beside the poly's own children at those addresses, so a value is listed twice where the term holds it once:
         // a path key beside a nested key over one prefix ([a=>[b=>[x=>1]],a/b=>[y=>2]] listed at a), and a bulked poly
         // or lst stored at an address ({2}[b=>1,d=>[x=>1]] and {2}[1,2] listed, + or #, there) (open, as the
-        // space-level sum of a store's terms and views)
+        // space-level sum of a store's terms and views; still failing on every store, measured 2026-12-08)
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization",
                 params = {"^(B3/beside|C[34]/entry|Q[12]/entry)$"})
 })
+@Isolated
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, IncrQTest,
         SchemaSpaceTestContract {
 
@@ -230,13 +228,6 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }, delimiter = '%')
     public void testDataPathSegmentTypes(final String code, final String segmentType, final String answer) {
         super.testDataPathSegmentTypes(code.replace("$$", SPACE_VID.toString()), segmentType, answer);
-    }
-
-    @Override
-    @Disabled("Rootless container aggregation only works in memSpace's trie — " +
-            "database spaces store discrete rows/documents with no implicit parent container")
-    public void testMonoRootlessReadWrites() {
-        super.testMonoRootlessReadWrites();
     }
 
     // =========================================================================

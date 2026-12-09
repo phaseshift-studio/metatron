@@ -36,8 +36,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestReport;
+import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
@@ -97,34 +97,26 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 @SkipRegexTest(value = {
-        // the factorization contract (AbstractSpaceTest#testReadsAreInvariantUnderFactorization): dcmntSpace's reader
-        // answers a field path inside a document itself -- its slow path fetches the document, unrolls it and matches with
-        // Rec.at -- so beside the literal path key http/quarry/8777 the wildcard key http/# answers first, and Space.Helper's
-        // literal-first descent never sees the document. Dropping that unrolling from the reader clears this line
-        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^P1/pathkeys$"}),
-        // and for the same reason a path key beside a nested key over one prefix inside one document (the beside layouts
-        // of the crossing, value-and-below and bag structures) answers the first of them, the nested field, alone
+        // the factorization contract (AbstractSpaceTest#testReadsAreInvariantUnderFactorization): a path key beside a
+        // nested key over one prefix inside one document (the beside layouts of the crossing, value-and-below and bag
+        // structures) answers the first of them, the nested field, alone. P1/pathkeys, skipped for the reader's own
+        // unrolling, passes now (measured 2026-12-08)
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^(L4|V2|V3|B1|B3|B4)/beside$"}),
         // a counted value is written as its copies and reads back counted (testARelAndABagKeepTheirShapeInBSON), but a +
         // listing below one inside a document counts one copy more than it holds: {3}1 for {2}1, and an uncounted [x=>1]
         // beside [x=>{2}1]. Only the listing counts wrong, and its cause is not found yet
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^(C3/(nested|entry)|Q1/entry)$"}),
         // a reference is stored as a MongoDB DBRef (ObjBSONSerializer.writeInst), which names a collection (the first
-        // segment) and a document id (the last), and the contract's addresses are field paths inside one document:
-        // !*<$$/r/x> is written as a reference to the document x, and the relative !*<../../y> as one to a document y of
-        // a collection named .., so the reference and climbing-reference structures lose the referent's term
-        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization", params = {"^(R|U)[0-9]+/"}),
-        // The mono-at-root flat tests (string/int/real/bool/list/CRUD/type/special)
-        // now route through the reserved mongo:kv_store/ flat namespace and are enabled.
-        @SkipRegexTest.Skip(method = "testMultiFieldUpdates"),
-        @SkipRegexTest.Skip(method = "testMonoRootlessReadWrites"),
-        @SkipRegexTest.Skip(method = "testMonoUpdate"),
-        // Remaining value-semantics bugs: + merge producing an Objs with an unevaluated
-        // Inst element (M17/M44/M48 — writeInst throws for non-ref insts) and >>= through
-        // a !* cross-ref not dereferencing the target (M32). M12b/M43/M44b/M44c now pass.
-        @SkipRegexTest.Skip(method = "testUpdateWrite", params = {"M17", "M44:", "M48", "M32"}),
-        // and for the same reason the lst[int{*}] tid is not written (writeLst writes a bare array), so the stored ints
-        // read back an untyped lst, and concatenating [a,b,c] onto it has no type to fail
+        // segment) and a document id (the last), and the contract's addresses are field paths inside one document, so
+        // the reference and climbing-reference structures lose the referent's term (U1/entry passes; measured
+        // 2026-12-08)
+        @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization",
+                params = {"^(R[12]/(entry|nested|pathkeys)|U1/(nested|pathkeys))$"}),
+        // + merge producing an Objs with an unevaluated Inst element (M17/M44/M48: writeInst throws for non-ref insts);
+        // M32, >>= through a !* cross-ref, passes now (measured 2026-12-08)
+        @SkipRegexTest.Skip(method = "testUpdateWrite", params = {"M17", "M44:", "M48"}),
+        // the lst[int{*}] tid is not written (writeLst writes a bare array), so the stored ints read back an untyped
+        // lst, and concatenating [a,b,c] onto it has no type to fail
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail", params = {"\\* \\[a,b,c\\]"})
 })
 @TestReport
@@ -661,9 +653,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
     }
 
-    @Test
     @Disabled("a structural merge of a shorter lst drops the tail: @mongo:users/user4 >>= [stats=>[[events=>[[score=>101]]]]] "
             + "updates stats/0, but stats/1/events/0/score then reads noobj, not 88 (checked 2026-11-16)")
+    @Test
     public void testUpdateExistingNestedDocument() {
         LOG.info("Testing update existing nested document");
 

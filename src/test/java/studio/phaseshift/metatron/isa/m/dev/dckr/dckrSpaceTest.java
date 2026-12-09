@@ -89,9 +89,6 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
         return f("dtest:");
     }
 
-    @Override
-    public void testRshiftUriGraphSpine(final String a, final String b) {}
-
     @BeforeAll
     public static void setupInstSet() throws Exception {
         InstSet.importInstSet(MATH_ISA_TID);
@@ -161,22 +158,6 @@ public class dckrSpaceTest extends AbstractSpaceTest implements SweepTest {
     // ===================================================================
     // Type matching — docker type hierarchy
     // ===================================================================
-
-    @Override
-    public void testMonoReadWrite(
-            final String writeExpression, final String readExpression, final String expectedExpression) {}
-
-    @Override
-    public void testMonoRootlessReadWrites() {}
-
-    @Override
-    public void testMonoUpdate() {}
-
-    @Override
-    public void testMonoDepth(final String writeExpression, final String readExpression) {}
-
-    @Override
-    public void testUpdateWrite(final UpdateTestCase tc) {}
 
     @ParameterizedTest()
     @CsvSource(

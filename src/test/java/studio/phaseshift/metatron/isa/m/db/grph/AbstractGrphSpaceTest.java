@@ -84,11 +84,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 @SkipRegexTest({
         // a graph is not an arbitrary key/value store (Marko, 2026-11-16): this spine's nested rec reads [<>=>[=>]]
         @SkipRegexTest.Skip(method = "testRshiftUriGraphSpine", params = {"/a/\\.>>\\.>>\\.\\*_"}),
-        // an edge or person entry reads back as its schema type (rec::T[?[weight=>real::T]]@…/weighted_edge), not as
-        // an instance of it, on TinkerGraph and JanusGraph alike
-        @SkipRegexTest.Skip(method = "testDataPathSegmentTypes", params = {"\\+/\\+>"}),
-        // the */g/+/+ listing of every label type also answers weighted_edge, the declared supertype of knows and
-        // created, which is no label (long-standing; TinkerGraph and JanusGraph alike)
+        // an extension index on a list-valued vertex property: the wildcard field with index 0 answers {2}10 where the
+        // row expects the first element, 10 (TinkerGraph and JanusGraph; measured 2026-12-08)
+        @SkipRegexTest.Skip(method = "testDataPathExtensionOnLstColumn"),
+        // stale against Marko's 2026-12-06 ruling (a collection read answers data; its type is at its ?typeq): the
+        // */g/+/+ listing answers the vertices and edges, where the row expects the label types. Marko, 2026-12-08:
+        // "*g:V?typeq" lists the vertex types and "*g:E?typeq" the edge types. Read in this test space, */g/V?typeq
+        // answers them, but .count() over them throws (cInt.max() is null for their {*}) and their vids render as
+        // {*}<schema path><schema path> (measured 2026-12-08). The V:person and E:knows rows pass in the class's run
+        // but not alone: the bare person::T resolves only once earlier tests have run
         @SkipRegexTest.Skip(method = "testSchemaTraversal", params = {"\\*/g/\\+/\\+"})
 })
 public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract {
@@ -578,7 +582,6 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * and verify cumulative counts.  Uses the for-loop pattern because
      * each step depends on state from the previous step.
      */
-    @Disabled("the chained addE is not found: the count reads 0 (TinkerGraph expects 6, JanusGraph 1; checked 2026-11-16)")
     @Test
     public void testAddEdgeChain() {
         final String[] steps = {
@@ -610,7 +613,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * Distributed edges: vertex lives in grphSpace, edges live in separate memSpaces.
      * Uses the for-loop + String[] pattern to avoid CSV quoting and lifecycle issues.
      */
-    @Disabled("distributed edges (external te:hot/cold traversal) are not found: 0, expected 2 (TinkerGraph and JanusGraph; checked 2026-11-16)")
+    @Disabled("distributed edges (external te:hot/cold traversal) are not found: 0, expected 2 (TinkerGraph and "
+            + "JanusGraph; measured 2026-12-08)")
     @Test
     public void testDistributedEdges() {
         final memSpace hot = memSpace.of(f("/te/hot/#"), f("/sys/space/dist/hot_" + System.nanoTime()));
@@ -745,9 +749,9 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
      * the test's own graph. The times are logged, to compare by hand. (It asserted nothing, and its Gremlin half read
      * {@code </sys/space/test>}, an address no per-test space has.)
      */
+    @Disabled("the walk fails: */g/V/+.out().>|.out().>|.out().>|.out().count() answers 'infinite fail-loop "
+            + "detected' where Gremlin counts 0, on TinkerGraph and JanusGraph (measured 2026-12-08)")
     @Test
-    @Disabled("the walk fails: */g/V/+.out().>|.out().>|.out().>|.out().count() answers 'infinite fail-loop detected' "
-            + "where Gremlin counts 0, on TinkerGraph and JanusGraph (checked 2026-11-16)")
     public void testProfiling() {
         final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final Tuple.Pair<Obj, Long> walk = CommonUtil.clock(() -> ObjmtronSerializer.parse("*/g/V/+.out().>|.out().>|.out().>|.out().count()").apply());
@@ -813,11 +817,6 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @Override
     @Disabled("a graph is not an arbitrary key/value store: the contract's layouts are key/value data, not vertices and edges")
     public void testReadsAreInvariantUnderFactorization(final String id, final String[] layout, final String read, final String expected) {
-    }
-
-    @Override
-    @Disabled("an extension index on a list-valued vertex property resolves noobj")
-    public void testDataPathExtensionOnLstColumn() {
     }
 
     // ========================================================================
