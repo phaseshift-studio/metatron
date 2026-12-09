@@ -390,7 +390,7 @@ class RecordedIncidentsTest(unittest.TestCase):
         # the classes the rule can misjudge: test-named, with no JUnit test annotation in their own code, read as the
         # rule reads it (comments out). Each one judged a test selects itself (its file names it), so a name missing
         # from the list is one the rule rejects
-        self.premise('MachineIsolationScriptTest', 'tbleInstSetTest')
+        self.premise('MachineIsolationScriptTest', 'MariaDBTbleSpaceTest')
         sources = REPO / 'src' / 'test' / 'java'
         named = {p.stem: p for p in sources.rglob('*.java')
                  if re.fullmatch(r'Test\w*|\w*(Test|Tests|TestCase)', p.stem)}
@@ -399,7 +399,7 @@ class RecordedIncidentsTest(unittest.TestCase):
             '\n'.join(line.text for line in lex(p.read_text())))}
         self.assertGreater(len(named), 300)  # the population was read, not an empty tree
         self.assertIn('MachineIsolationScriptTest', at_risk)  # a composed annotation's users are among them
-        self.assertIn('tbleInstSetTest', at_risk)  # its @ParameterizedTest is commented out; its tests are inherited
+        self.assertIn('MariaDBTbleSpaceTest', at_risk)  # its tests are inherited from AbstractTbleSpaceTest
         rejected = set(at_risk) - self.select(*sorted(at_risk))
         cannot_run = {name for name in rejected if re.search(
             r'\b(abstract\s+class|interface|@interface)\s+' + name + r'\b', at_risk[name].read_text())}
