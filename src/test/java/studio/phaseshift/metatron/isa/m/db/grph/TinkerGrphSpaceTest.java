@@ -41,6 +41,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.math.BigInteger;
@@ -64,6 +65,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.algebra.Algebra;
+import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -551,6 +553,30 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                 "the converse is rel's conv");
         assertEquals(RSHIFT_INST_TID, TheoryHelper.inst(element, GRAPH_FORM, PROJ).tid().basePath(), "proj is >>");
         assertFalse(rel.models(GRAPH_FORM), "rel itself declares no graph");
+    }
+
+    /**
+     * THE ELEMENT HOLDS THE ALGEBRA IT DECLARES (Marko, 2026-12-09): registered with two of its own elements, arrows
+     * whose ends meet, so their product is a walk (marko=>josh then josh=>marko). Its sum is rel's, so the claims and
+     * templates rel's sum breaks wait on rel's gap (mInstSetTest); the property graph's converse is judged,
+     * anti_distributive by the tool and its involution by the converse templates.
+     */
+    @Test
+    public void testTheElementHoldsItsDeclaredAlgebra() {
+        new AlgebraTester()
+                .register(
+                        grphInstSet.ELEMENT_TYPE,
+                        rel(uri("marko"), uri("josh")).tid(grphInstSet.ELEMENT_TID),
+                        rel(uri("josh"), uri("marko")).tid(grphInstSet.ELEMENT_TID),
+                        "its sum is rel's, declared ahead of what plus can do: a zero computed at run time is an empty "
+                                + "stream no plus is applied to, and PLUS takes one rel on the left, its point weighting a "
+                                + "computed argument",
+                        "\\?decq (monoidic|right_distributive)",
+                        "\\*a\\.zero\\(\\)\\.one\\(\\)",
+                        "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                        "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
+                        "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
+                .verify();
     }
 
     /**

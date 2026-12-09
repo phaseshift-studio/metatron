@@ -225,12 +225,13 @@ public class mInstSetTest extends AbstractInstSetTest {
     /**
      * /m's TYPES HOLD THE ALGEBRAS THEY DECLARE (Marko, 2026-12-02): each is registered with two of its elements, and
      * the tester holds it to its ?decq and runs the templates about it. uri is registered twice, its route form too.
-     * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so its declared claims and the templates that meet
-     * a zero or a negation on the left of a sum, or ask the one of a zero or of a product, wait on that gap (the rows
-     * RelTest skipped when it inherited them). PLUS takes a zero the expression states (plus?rel<=rel{?}, 2026-12-04),
-     * but the templates' zero is computed from a read, *a.zero(): an empty stream at run time, so no plus is applied to
-     * it and the sum is noobj. code's claims and templates all wait on its gap, so its registration holds its roles to
-     * the instructions they name, the check that caught code's lost neg, end and id.
+     * rel's ring is declared ahead of its sum (mTypes, 2026-12-01), so the claims its sum breaks (monoidic and
+     * right_distributive) and the templates that meet a zero or a negation on the left of a sum, or ask the one of a
+     * zero or of a product, wait on that gap (the rows RelTest skipped when it inherited them); its other claims are
+     * judged (2026-12-09). PLUS takes a zero the expression states (plus?rel<=rel{?}, 2026-12-04), but the templates'
+     * zero is computed from a read, *a.zero(): an empty stream at run time, so no plus is applied to it and the sum is
+     * noobj. code's claims and templates all wait on its gap, so its registration holds its roles to the instructions
+     * they name, the check that caught code's lost neg, end and id.
      */
     @Test
     public void testTheTypesHoldTheirDeclaredAlgebras() {
@@ -254,7 +255,7 @@ public class mInstSetTest extends AbstractInstSetTest {
                 .register(REL_TYPE, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
                         "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
                                 + "and PLUS takes one rel on the left, its point weighting a computed argument",
-                        "\\?decq", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                        "\\?decq (monoidic|right_distributive)", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
                         "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();
     }

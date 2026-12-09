@@ -75,8 +75,8 @@ public final class AlgebraTester {
 
     /**
      * THE TEMPLATES, WRITTEN OUT — each row {@code lhs % rhs % needs}: what the type must declare for the row to be
-     * about it, the operations it binds ({@code plus}, {@code neg}) or the theory instances it models ({@code poset}),
-     * {@code -} for nothing.
+     * about it, the operations it binds ({@code plus}, {@code neg}), the theory instances it models ({@code poset}) or
+     * a role one of its instances holds, spelled {@code role:converse}; {@code -} for nothing.
      */
     private static final List<String> TEMPLATES = List.of(
             // THE ADDITIVE GROUP: a + (-a) = 0, …
@@ -125,6 +125,11 @@ public final class AlgebraTester {
             "*a.mult(*a).zero()                                       % *a.zero()                                  % plus mult",
             "*a.one().mult(*a.zero())                                 % *a.zero()                                  % plus mult",
             "*a.mult(*a.zero())                                       % *a.zero()                                  % plus mult",
+            // THE CONVERSE (Marko, 2026-12-09): an involution that reverses a product, Gᵀᵀ = G and (a·a)ᵀ = aᵀ·aᵀ, the
+            // anti-distributive law at b = a. The tool judges anti_distributive over the two elements, but a converse
+            // is no group operation, so its involution is judged here or nowhere
+            "*a.conv().conv()                                         % *a                                         % role:converse",
+            "*a.mult(*a).conv()                                       % *a.conv().mult(*a.conv())                  % mult role:converse",
             // COEFFICIENTS (Marko, 2026-11-10). A POINT, x{p}, is p of x at one address: a scalar on its element, the
             // ring's +. A SPAN, {n}x, is x n times in a row, laid along an index axis: the ring's *. Each is tested on
             // values (*a in a stream), instructions (id(), and a real operation where a law needs one) and types (what
@@ -194,6 +199,21 @@ public final class AlgebraTester {
             "*a.{2}branch(plus(*a),id())                              % *a.branch(plus(*a).plus(*a),plus(*a),plus(*a),id())   % plus");
 
     /**
+     * How a template's need names a ROLE rather than an operation or an instance: {@code role:converse}.
+     */
+    private static final String ROLE_NEED = "role:";
+
+    /**
+     * Whether one of the type's declared instances holds this ROLE — the need of a row about a role the analyzer reads
+     * apart from its operations: a converse is in no {@code AlgebraTool} operation list (its laws are read from the
+     * graph or tensor instance beside the product), so {@code binds} never answers it (2026-12-09).
+     */
+    private static boolean holdsRole(final Algebra instances, final String role) {
+        return instances.jvm().values().stream()
+                .anyMatch(instance -> instance.isRec() && !instance.asRec().at(f(role)).isNoObj());
+    }
+
+    /**
      * A type under test with the two of its elements its equations are written over, and the checks that wait on a
      * named gap.
      */
@@ -213,9 +233,10 @@ public final class AlgebraTester {
 
     /**
      * REGISTER A TYPE WHOSE DECLARATION RUNS AHEAD of what it can do: the GAP names what it waits on, and the checks
-     * that wait with it are the {@code waiting} regexes, found in a template's lhs, or in {@code ?decq} for the claims
-     * its declared theories entail. {@link #verify()} names every waiting check with its gap and holds the type to the
-     * rest, so a gap is never a silent skip.
+     * that wait with it are the {@code waiting} regexes, found in a template's lhs, or in {@code ?decq <law>} for each
+     * claim its declared theories entail ({@code \?decq} alone holds every claim back, {@code \?decq monoidic} that one
+     * claim). {@link #verify()} names every waiting check with its gap and holds the type to the rest, so a gap is
+     * never a silent skip.
      */
     public AlgebraTester register(final Type type, final Obj sample, final Obj partner, final String gap, final String... waiting) {
         this.registrations.add(new Registration(type, sample, partner, gap, Arrays.stream(waiting).map(Pattern::compile).toList()));
@@ -259,22 +280,32 @@ public final class AlgebraTester {
             final Predicate<String> waits = check -> registration.waiting().stream().anyMatch(regex -> regex.matcher(check).find());
             final Machine machine = Machine.current().push(f("~::algebra_" + MACHINES.incrementAndGet() + "::"));
             try {
-                if (waits.test("?decq"))
-                    LOG.warn("%s: the claims its theories entail, %s, wait on %s", type.namedType(), claims, registration.gap());
-                else {
-                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, claims);
+                // A CLAIM WAITS ON ITS OWN (Marko, 2026-12-09): a waiting regex is found in "?decq <law>", so \?decq
+                // alone holds every claim back, while \?decq (monoidic|right_distributive) holds back only the claims a
+                // gap breaks, and the type is held to the rest
+                final List<Law> waiting = claims.stream().filter(law -> waits.test("?decq " + law.name())).toList();
+                final List<Law> judged = claims.stream().filter(law -> !waiting.contains(law)).toList();
+                if (!waiting.isEmpty())
+                    LOG.warn("%s: the claims %s wait on %s", type.namedType(), waiting, registration.gap());
+                if (!judged.isEmpty()) {
+                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, judged);
                     if (!report.ok())
-                        failures.add(type.namedType() + " fails its declared algebra " + claims + ": " + report.toRec());
+                        failures.add(type.namedType() + " fails its declared algebra " + judged + ": " + report.toRec());
                     else if (report.holds().lstValue().isEmpty())
-                        failures.add(type.namedType() + " declares " + claims + ", but nothing was judged (are its elements values of it?): " + report.toRec());
+                        failures.add(type.namedType() + " declares " + judged + ", but nothing was judged (are its elements values of it?): " + report.toRec());
                 }
                 final List<String> waited = new ArrayList<>();
                 final List<String> unrelated = new ArrayList<>();
                 final Set<String> lacks = new TreeSet<>();
                 for (final String template : TEMPLATES) {
                     final String[] row = template.split("%");
+                    // a need is an operation the type binds or an instance it models, or, spelled role:<name>, a role an
+                    // instance holds: spelled out, because a name can be both (inv is the multiplicative inverse
+                    // instruction and the role every additive group binds to neg)
                     final List<String> lacking = Arrays.stream(row[2].trim().split(" +")).filter(need -> !"-".equals(need)
-                            && !instances.models(f(need)) && !AlgebraTool.binds(type, M_ISA_INST_TID.extend(need))).toList();
+                            && (need.startsWith(ROLE_NEED)
+                                    ? !holdsRole(instances, need.substring(ROLE_NEED.length()))
+                                    : !instances.models(f(need)) && !AlgebraTool.binds(type, M_ISA_INST_TID.extend(need)))).toList();
                     if (!lacking.isEmpty()) {
                         unrelated.add(row[0].trim());
                         lacks.addAll(lacking);
