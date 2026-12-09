@@ -37,8 +37,8 @@
 #
 #   bin/metatron-docker build                         # isolated: mvn package -DskipTests
 #   bin/metatron-docker build test -Dtest=HotkeysTest # isolated: mvn test
-#   bin/metatron-docker build lint                    # isolated: spotless:check + checkstyle:check
-#   bin/metatron-docker build fmt                     # isolated: spotless:apply (touched files only)
+#   bin/metatron-docker build lint                    # local: spotless:check + checkstyle:check
+#   bin/metatron-docker build fmt                     # local: spotless:apply (touched files only)
 #   bin/metatron-docker build docs [dir|file.md]      # isolated: MarkdownRunner --html (jar rebuilt when stale)
 #   NO_HTML=1 bin/metatron-docker build docs f.md     # markdown pass only: iterate on one doc fast
 #   bin/metatron-docker build console [args]          # isolated: pty console harness
@@ -297,6 +297,18 @@ build_run() {
         "$@"
 }
 
+# The spotless ratchet (lint, fmt) resolves a linked worktree through the absolute path git
+# recorded for it, and finds it only when Maven's basedir is that path: print `-f <it>/pom.xml`
+# (build_run mounts the worktree there too), unless the caller passed its own -f.
+recorded_pom() {
+    case " $* " in *" -f "*) return 0 ;; esac
+    [ -f "$REPO/.git" ] || return 0
+    _gd="$(sed -n 's/^gitdir: //p' "$REPO/.git")"
+    [ -r "$_gd/gitdir" ] || return 0
+    _wt="$(dirname "$(cat "$_gd/gitdir")")"
+    if [ -f "$_wt/pom.xml" ]; then printf -- '-f %s/pom.xml' "$_wt"; fi
+}
+
 # the build image auto-builds on first use (maven + JDK 25 + patchelf + python3)
 ensure_build_image() {
     # Rebuild when the Dockerfile CHANGED, not only when the image is missing. A stale
@@ -437,12 +449,12 @@ cmd_build() {
         lint)
             ensure_build_image
             # shellcheck disable=SC2086
-            build_run sh -c "mvn $MVN_OPTS -q spotless:check checkstyle:check $* || exit 1"
+            build_run sh -c "mvn $MVN_OPTS -q spotless:check checkstyle:check $(recorded_pom "$@") $* || exit 1"
             ;;
         fmt)
             ensure_build_image
             # shellcheck disable=SC2086
-            build_run sh -c "mvn $MVN_OPTS -q spotless:apply $* || exit 1"
+            build_run sh -c "mvn $MVN_OPTS -q spotless:apply $(recorded_pom "$@") $* || exit 1"
             ;;
         docs)
             target="${1:-docs/skills/mtron}"
@@ -576,6 +588,8 @@ export METATRON_HARNESS="$HARNESS" METATRON_TASK_DESC="$DESC"
 # artifacts that live in THIS tree, and metatron-remote only syncs back .docker-target and
 # target/ -- a delegated docs build would render into the remote checkout and hand back
 # nothing. console drives an interactive pty, which belongs on the machine you are typing at.
+# `build lint` and `build fmt` stay local because the spotless ratchet reads the git history,
+# which the rsync a remote builder receives leaves out ("Cannot find git repository").
 # optional local configuration (gitignored), shared with bin/metatron-remote.
 # An EXPLICIT environment value WINS over the file, so
 #   METATRON_BUILD_REMOTE=0 bin/metatron-docker build ...
@@ -597,7 +611,7 @@ done
 # too, so clearing the flag alone does not break the cycle.
 if [ "${METATRON_REMOTE_ACTIVE:-0}" != 1 ] && [ "${METATRON_BUILD_REMOTE:-0}" = 1 ] \
    && [ "${1-}" = build ] && [ -x "$(dirname "$0")/metatron-remote" ] \
-   && [ "${2-}" != docs ] && [ "${2-}" != console ]; then
+   && [ "${2-}" != docs ] && [ "${2-}" != console ] && [ "${2-}" != lint ] && [ "${2-}" != fmt ]; then
     if [ -z "$HARNESS" ] || [ -z "$DESC" ]; then
         echo 'metatron-docker: a delegated build needs --harness dsh|claude|codex and --desc "short description of the agent task"' >&2
         exit 2
@@ -612,9 +626,9 @@ case "${1-}" in
     build)
         shift
         # A build is a job submission: say who is asking and what the agent is doing. The
-        # values label the container and land in `metatron-remote status`. docs and console
-        # stay exempt: they never leave this machine and are not fleet jobs.
-        if [ "${1-}" != docs ] && [ "${1-}" != console ]; then
+        # values label the container and land in `metatron-remote status`. docs, console, lint
+        # and fmt stay exempt: they never leave this machine and are not fleet jobs.
+        if [ "${1-}" != docs ] && [ "${1-}" != console ] && [ "${1-}" != lint ] && [ "${1-}" != fmt ]; then
             case "$HARNESS" in
                 dsh|claude|codex) ;;
                 "")  echo 'metatron-docker: a build submission needs --harness dsh|claude|codex and --desc "short description of the agent task"' >&2; exit 2 ;;
