@@ -7,7 +7,7 @@
      the boot-args marker block below holds the app defaults: the BootLoader
      parses it into boot/args (a CLI arg of the same name is overridden by
      the file, so tune the file or the launcher to repoint the app). ==]
-[== boot args ==]
+[== |
 [
  user     => <marko>,
  project  => [ dir      => <src/test/resources/scratch>,
@@ -17,7 +17,7 @@
                ws   => <ws://0.0.0.0:8555> ],
  log_file => <sqlite:/tmp/log_metatron_agentide.sqlite>
 ]
-[== ========= ==]
+| ==]
 print("{{r}}------------
 {{g}}*{{y}}boot/args{{X}}: ",
       *boot/args,

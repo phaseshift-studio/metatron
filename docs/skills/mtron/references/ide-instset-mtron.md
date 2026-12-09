@@ -356,15 +356,16 @@ Learned the hard way, in this order of cost:
   '<' — missing '>'?`. Dot-at-EOL everywhere (drstynx style) parses clean.
 - **`.else()` is an instruction** — call it at a use site. As a rec field value (tblespace host, `side(temp -> ...)`
   argument) it stays a code obj and dies with `[code::T] unable to convert uri::T`. The house pattern is the
-  `[== boot args ==]` marker block (BootLoader parses it and overrides the CLI for same-named keys) — no `.else()`
-  needed.
+  `[== | [key=>value] | ==]` header. BootLoader reads it before compiling the body. Header values take precedence
+  over CLI values for the same key.
 - **`<uri>` literals take no splices** — `<fs:${...}>` fails to parse. Use literal paths, or the string-with-splice
   form:
   `side(temp -> "${*boot/args/build/file}")`.
 - **`#` is not a comment** — only `[-- .. --]` and `[== .. ==]` are.
 - **quote chars inside `[==..==]` bodies matter** — unbalanced quotes in a comment body silently kill the web binding
   (door never opens, zero error lines). Same for the `"""` banner.
-- **don't nest `[== boot args ==]` text inside another comment** — it terminates that comment.
+- **place the boot header alongside the leading comments**. A header inside another comment shares its closing
+  delimiter.
 - **boot-args values**: a bare word (`user => marko`) is stored differently than a quoted str or a `<...>` uri; the home
   module's `_`
   binding was unreliable, so the boot builds the home space as an explicit

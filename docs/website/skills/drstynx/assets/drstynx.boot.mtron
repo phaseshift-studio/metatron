@@ -1,4 +1,4 @@
-[== boot args ==]
+[== |
 [
  internal        =>
   [ sys          => /sys,
@@ -30,7 +30,7 @@
   `------'        `-------'          
  """
 ]
-[===============]
+| ==]
 print(*boot/args/header)
 print("{{r}}----{{y}}----{{r}}----\n{{g}}*{{y}}boot/args{{X}}: ",
       *boot/args, 
