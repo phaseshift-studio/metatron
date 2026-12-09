@@ -215,8 +215,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
             try (final FileOutputStream writer =
                     new FileOutputStream(file, vid.hasQ("append"))) { // TODO: writeq=append/replace?
                 // a file holds no vid, at any level (Space.Helper.strip): a vid written into the text would be read
-                // back
-                // as a construction, which writes itself to that vid
+                // back as a construction, which writes itself to that vid
                 writer.write(mimeType.toBytes(Space.Helper.strip(obj)));
                 writer.flush();
             }
@@ -328,8 +327,8 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                                         : unroll
                                                 ? this.fileToObj(p.toFile(), key.qMap())
                                                 // the reference reads the file as a direct read of it does (a script
-                                                // answers its
-                                                // instruction, never its run), in the representation asked for
+                                                // answers its instruction, never its run), in the representation asked
+                                                // for
                                                 : auto_from_(
                                                                 key.hasQ(MIMEQ_PATTERN.toString())
                                                                         ? reference.addQ(
@@ -520,8 +519,7 @@ public class fsSpace extends AbstractSpace<FileSystem> {
                         // a container written at a directory is laid out in it, an entry per slot (Marko, 2026-11-19:
                         // containers written to a space are laid out in uri space): a rec reads back as itself, a lst
                         // as a rec of its indices. A key with a wildcard is a segment of the data, and a path holding
-                        // it
-                        // would be written as a pattern -- every file it matches -- so such a container is refused
+                        // it would be written as a pattern -- every file it matches -- so such a container is refused
                         if (obj.isPoly()) {
                             final List<Tuple.Pair<fURI, Obj>> slots = obj.<Poly<?, ?>>as()
                                     .indexedStream()

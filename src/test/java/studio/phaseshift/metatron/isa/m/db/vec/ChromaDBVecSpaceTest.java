@@ -109,10 +109,8 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
                 // the server keeps four files open for every collection it has indexed (an HNSW index's header, data,
                 // length and link lists), and a deleted collection keeps its four: clearDatabase drops the collection a
                 // case wrote, so every case that writes costs the server four descriptors. Docker's default soft limit
-                // of
-                // 1024 runs out at about 250 such cases, and then the server's SQLite answers "(code: 14) unable to
-                // open
-                // database file"
+                // of 1024 runs out at about 250 such cases, and then the server's SQLite answers "(code: 14) unable to
+                // open database file"
                 .withCreateContainerCmdModifier(
                         cmd -> cmd.getHostConfig().withUlimits(List.of(new Ulimit("nofile", 65536L, 65536L))))
                 .waitingFor(Wait.forHttp("/api/v2/heartbeat").forPort(CHROMADB_PORT))
@@ -268,9 +266,8 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
         final fURI location = f(address.group(1));
         try {
             // the boot's own statement, with the boot's spec at boot/args/ollama and its host moved: to a closed port,
-            // where
-            // the build fails and writes nothing, then to the stand-in, where it builds the model where the embedq
-            // points
+            // where the build fails and writes nothing, then to the stand-in, where it builds the model where the
+            // embedq points
             final String build = address.group(0).replaceAll(";$", "");
             Machine.write(f("boot/args/ollama"), spec);
             Machine.write(
@@ -350,8 +347,7 @@ public class ChromaDBVecSpaceTest extends AbstractVecSpaceTest {
                     embedded.getLast().contains("${'b'}"),
                     "the template's text is what is embedded: " + embedded.getLast());
             // a model written to the address takes the place of the last, with no remount: reading the embedq's model
-            // gives
-            // it, a new write embeds with it, and what the last model embedded stays as it was
+            // gives it, a new write embeds with it, and what the last model embedded stays as it was
             final fURI otherStand =
                     f().scheme(HTTP).host(stand.host()).port(other.getAddress().getPort());
             Machine.write(f("boot/args/ollama").extend(HOST), uri(otherStand));
