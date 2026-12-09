@@ -23,7 +23,9 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -41,11 +43,12 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
-/** Configures shared machine frames using the same cuts as mtron move operations. */
+/** Configures shared frames and reads their live topology through machine cuts. */
 final class NetworkTopology {
     private static final fURI PREFIX_TABLE = f("~::net/prefix");
     private static final String DIAL = "-<[host=>_].as(ws_client::T).barrier()>>host";
     private static final String BIND = "/m/mach/inst/clique(false)";
+    private static final String LIVE_PREFIXES = "/m/mach/inst/topology_peers()";
 
     private NetworkTopology() {}
 
@@ -64,14 +67,7 @@ final class NetworkTopology {
     static Rec cluster(final Obj prefixes, final fURI name) {
         final var frames = frames(name);
         final fURI stack = frames.getLast();
-        final Map<Obj, Obj> known = Machine.read(PREFIX_TABLE).asRec().jvm();
-        final Map<Obj, Obj> selected = new LinkedHashMap<>();
-        prefixes.stream().forEach(prefix -> {
-            final Obj listener = known.get(prefix);
-            if (null == listener) throw MTronException.of("cluster prefix has no listener: %s", prefix);
-            selected.put(prefix, listener);
-        });
-        final Rec bindings = rec(selected);
+        final Rec bindings = bindings(prefixes);
         final var endpoints = endpoints(bindings);
         endpoints.forEach(NetworkTopology::dial);
         final Code push = code("push(_).map(1)");
@@ -100,14 +96,63 @@ final class NetworkTopology {
         return bindings;
     }
 
-    private static List<fURI> frames(final fURI name) {
+    static Rec topology(final Obj prefixes, final fURI name) {
+        final fURI stack = closedStack(name);
+        final Map<Obj, fURI> participants = new LinkedHashMap<>();
+        bindings(prefixes).jvm().forEach((prefix, listener) -> {
+            final fURI origin = listener.uriValue().origin();
+            if (!origin.hasScheme() || !origin.hasHost())
+                throw MTronException.of("topology prefix %s needs a listener origin, got %s", prefix, listener);
+            if (participants.values().stream().noneMatch(existing -> Network.Helper.sameService(existing, origin)))
+                participants.put(prefix, origin);
+        });
+
+        final Network coordinator = Machine.current().network();
+        final Call livePrefixes = Machine.parse(LIVE_PREFIXES).asCall();
+        final Map<Obj, Obj> graph = new LinkedHashMap<>();
+        participants.forEach((source, origin) -> {
+            final fURI target = origin.machine(stack.machine());
+            if (!Network.Helper.reachesSelf(origin) && !Network.Helper.online(coordinator.peerOf(origin)))
+                throw MTronException.of("could not read topology of %s at %s: peer is unavailable", source, target);
+            final Obj row = evaluateAt(target, jnt(1), livePrefixes);
+            if (!row.isRec())
+                throw MTronException.of("could not read topology of %s at %s: %s", source, target, row);
+            final List<fURI> neighbours = row.asRec().values().map(Obj::uriValue).toList();
+            final Obj destinations = objs(participants.entrySet().stream()
+                    .filter(entry -> !Network.Helper.sameService(origin, entry.getValue())
+                            && neighbours.stream().anyMatch(peer -> Network.Helper.sameService(peer, entry.getValue())))
+                    .map(Map.Entry::getKey));
+            graph.put(source, destinations.orElse(lst()));
+        });
+        return rec(graph);
+    }
+
+    private static Rec bindings(final Obj prefixes) {
+        final Map<Obj, Obj> known = Machine.read(PREFIX_TABLE).asRec().jvm();
+        final Map<Obj, Obj> selected = new LinkedHashMap<>();
+        prefixes.stream().forEach(prefix -> {
+            final Obj listener = known.get(prefix);
+            if (null == listener) throw MTronException.of("network prefix has no listener: %s", prefix);
+            selected.put(prefix, listener);
+        });
+        return rec(selected);
+    }
+
+    private static fURI closedStack(final fURI name) {
         final fURI stack = Machine.Helper.machineAddress(Machine.current(), name);
         final List<String> labels = stack.machine();
         if (!stack.equals(name) || stack.hasScheme() || stack.hasHost() || stack.hasQ() || stack.hasPattern()
-                || stack.hasBranches() || stack.hasTemplates() || labels.size() < 3
-                || !labels.getFirst().isEmpty() || labels.contains("."))
-            throw MTronException.of("cluster needs a closed machine stack such as <::a::b::>, got %s", name);
+                || stack.hasBranches() || stack.hasTemplates() || labels.isEmpty()
+                || !labels.getFirst().isEmpty() || labels.contains(".")
+                || (labels.size() < 3 && !stack.equals(machInstSet.ROOT_MACHINE_VID)))
+            throw MTronException.of("expected a closed machine stack such as <::a::b::>, got %s", name);
+        return stack;
+    }
 
+    private static List<fURI> frames(final fURI name) {
+        final fURI stack = closedStack(name);
+        if (stack.equals(machInstSet.ROOT_MACHINE_VID))
+            throw MTronException.of("cluster needs a child stack such as <::a::b::>, got %s", name);
         final List<fURI> frames = new ArrayList<>();
         for (fURI frame = stack; !frame.equals(machInstSet.ROOT_MACHINE_VID); frame = Machine.Helper.up(frame))
             frames.addFirst(frame);
@@ -134,10 +179,12 @@ final class NetworkTopology {
     }
 
     private static void runAt(final fURI target, final Obj input, final Call program) {
+        requireAnswer(target, evaluateAt(target, input, program));
+    }
+
+    private static Obj evaluateAt(final fURI target, final Obj input, final Call program) {
         final var cut = instB(CUT_INST_TID, lst(uri(target), program.tryToInst()));
-        final Obj answer = Machine.Helper.evalAt(
-                Machine.current(), () -> Machine.evaluate(input, code(List.of(cut))));
-        requireAnswer(target, answer);
+        return Machine.Helper.evalAt(Machine.current(), () -> Machine.evaluate(input, code(List.of(cut))));
     }
 
     private static void requireAnswer(final fURI target, final Obj answer) {

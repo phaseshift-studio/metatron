@@ -155,6 +155,25 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     Rec peers();
 
     /**
+     * The owning frame's outgoing topology as one adjacency row. The source uses its first effective
+     * prefix for an inherited or local listener, or its machine address when it has no such prefix.
+     * An empty list represents a frame with no live named destinations.
+     */
+    default Rec topology() {
+        final Machine owner = this.machine();
+        if (null == owner) return rec();
+        final Rec names = Helper.markedTable(Component.Prefix.Helper.effectivePrefixes(this));
+        final Set<fURI> listeners = Helper.authorities(owner);
+        final Obj source = names.elements()
+                .filter(row -> row.second().isUri() && Helper.reachesSelf(row.second().uriValue(), listeners))
+                .map(Rel::first)
+                .findFirst()
+                .orElse(uri(null == owner.vid() ? f("::") : owner.vid()));
+        final Obj destinations = objs(Helper.livePrefixes(this, names).keys());
+        return rec(source, destinations.orElse(lst()));
+    }
+
+    /**
      * The member at a peer KEY, or noobj.
      */
     default Obj peer(final fURI key) {
@@ -892,10 +911,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * {@code ?user=…&password=…} on it) — so no space's host is part of who this machine is.
          */
         public static Set<fURI> authorities() {
+            return authorities(Machine.current());
+        }
+
+        private static Set<fURI> authorities(final Machine owner) {
             final Set<fURI> mine = new LinkedHashSet<>();
             // PRESENCE IS INHERITED: a machine answers on the sockets it opened and on every ancestor's, up to the
             // root -- a port binds once per physical machine, so a child serves through the sockets above it
-            for (Machine machine = Machine.current(); null != machine; machine = machine.parent())
+            for (Machine machine = owner; null != machine; machine = machine.parent())
                 machine.network()
                         .listeners()
                         .values()
@@ -944,6 +967,24 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static boolean online(final Obj peer) {
             return peer.isRec() && Helper.status(peer.asRec().at(uri(CLIENT)));
+        }
+
+        /**
+         * The owning frame's effective names joined to its live dials by listener origin. The answer
+         * contains only prefix and endpoint URIs, so it can travel without the clients that own the connections.
+         */
+        public static Rec livePrefixes(final Network network) {
+            return livePrefixes(network, markedTable(Component.Prefix.Helper.effectivePrefixes(network)));
+        }
+
+        private static Rec livePrefixes(final Network network, final Rec names) {
+            final List<fURI> connected = network.peers().values()
+                    .filter(Helper::online)
+                    .map(Helper::originOf)
+                    .filter(Objects::nonNull)
+                    .toList();
+            return rec(names.elements().filter(row -> row.second().isUri()
+                    && connected.stream().anyMatch(origin -> sameService(origin, row.second().uriValue()))));
         }
 
         /**

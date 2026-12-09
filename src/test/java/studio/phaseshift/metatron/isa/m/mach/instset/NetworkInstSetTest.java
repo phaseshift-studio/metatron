@@ -46,26 +46,45 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final var update = Machine.evaluate("@<~::proc/tracer/timeout/future> + second::10.0");
             assertEquals(futureTimeout + 10_000, frame.processor().tracer().futureTimeoutMillis(), update::toString);
 
-            Machine.evaluate("fsspace::[pattern=>netfile:#,q=>[mimeq::[=>]],route=>[netfile:=><lib/phaseshift>]]@~::mem/space/netfile");
-            checkCodeParseApply(LOG, "import(<netfile:network.instset.mtron>,netx).count()", "1");
+            Machine.evaluate("fsspace::[pattern=>netfile:#,q=>[mimeq::[=>]],route=>[netfile:=><lib/phaseshift/clstr>]]@~::mem/space/netfile");
+            checkCodeParseApply(LOG, "import(<netfile:clstr.instset.mtron>,clstr).count()", "1");
 
-            final String listeners = "[//32=><ws://localhost:1143/mtron>,//35=><ws://localhost:1146/mtron>]";
-            checkCodeParseApply(LOG, "{32,35}.netx:harvest(<" + boot + ">)", listeners);
-            checkCodeParseApply(LOG, listeners + ".netx:clique()", listeners);
+            final String prefixes = "{//32,//35,//36}";
+            final String listeners =
+                    "[//32=><ws://localhost:1143/mtron>,//35=><ws://localhost:1146/mtron>,//36=><ws://localhost:1147/mtron>]";
+            checkCodeParseApply(LOG, "{32,35,36}.clstr:harvest(<" + boot + ">)", listeners);
+            checkCodeParseApply(LOG, "*<~::net/prefix>", listeners);
+            assertEquals(Machine.parse("[<" + frame.vid() + ">=>" + prefixes + "]"), frame.network().topology());
+            checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
 
-            checkCodeParseApply(LOG, "netx:cluster({//32,//35},<::a::blue>)", "<ERROR>");
-            checkCodeParseApply(LOG, "netx:cluster({//32,//35},<blue>)", "<ERROR>");
-            checkCodeParseApply(LOG, "netx:cluster({//32,//35},<::a::b::>)", listeners);
+            checkCodeParseApply(LOG, "clstr:cluster({//32,//35},<::a::blue>)", "<ERROR>");
+            checkCodeParseApply(LOG, "clstr:cluster({//32,//35},<blue>)", "<ERROR>");
+            checkCodeParseApply(LOG, "clstr:cluster(" + prefixes + ",<::a::b::>)", listeners);
             checkCodeParseApply(LOG, "32.to(<//32::a::b::/abc>)", "32");
             checkCodeParseApply(LOG, "35.to(<//35::a::b::/abc>)", "35");
-            checkCodeParseApply(LOG, "netx:cluster({//32,//35},<::a::b::>)", listeners);
+            checkCodeParseApply(LOG, "clstr:cluster(" + prefixes + ",<::a::b::>)", listeners);
             checkCodeParseApply(LOG, "*<//32::a::b::/abc>", "32");
             checkCodeParseApply(LOG, "*<//35::a::b::/abc>", "35");
             checkCodeParseApply(LOG, "0.move(<//32::a::b::>).*<//35::a::b::/abc>", "35");
             checkCodeParseApply(LOG, "0.move(<//35::a::b::>).*<//32::a::b::/abc>", "32");
             checkCodeParseApply(LOG, "*<//+::a::b::/abc>", "{32,35}");
+
+            final String topology = "clstr:topology(" + prefixes + ",<::a::b::>)";
+            checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]");
+            checkCodeParseApply(LOG, "clstr:topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
+            checkCodeParseApply(LOG, "clstr:topology({//32},<::missing::>)", "<ERROR>");
+
+            Machine.evaluate("<//35::a::b::net/peer/ws/localhost/1147/mtron> -> noobj");
+            checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>//32,//36=>{//32,//35}]");
+
+            frame.network().registerPrefix(f("//alias"), f("ws://127.0.0.1:1143/mtron"));
+            checkCodeParseApply(LOG, "clstr:topology({//alias,//35},<::a::b::>)", "[//alias=>//35,//35=>//alias]");
+
+            final String shadow = "[//32=><ws://localhost:1147/mtron>]";
+            checkCodeParseApply(LOG, shadow + ".cut(<//35::a::b::>,/m/mach/inst/clique(false))", shadow);
+            checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>[,],//36=>{//32,//35}]");
         } finally {
             frame.pop();
         }

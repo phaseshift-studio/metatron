@@ -127,6 +127,8 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI SPAWN_INST_TID = MACH_INST_TID.extend("spawn");
     private static final fURI CLIQUE_INST_TID = MACH_INST_TID.extend("clique");
     private static final fURI CLUSTER_INST_TID = MACH_INST_TID.extend("cluster");
+    private static final fURI TOPOLOGY_INST_TID = MACH_INST_TID.extend(TOPOLOGY);
+    private static final fURI TOPOLOGY_PEERS_INST_TID = MACH_INST_TID.extend("topology_peers");
 
     /**
      * The round-trip reply — {@code reply(<payload>, <tag>)}: evaluate a shipped payload and address its
@@ -2457,6 +2459,24 @@ public class machInstSet extends AbstractInstSet {
                                                                         URI_TYPE, "the common closed machine stack, such as ::a::b::")
                                                                 .desc("Push missing frames on each peer and connect the networks of those frames.")
                                                                 .body((_, inst) -> NetworkTopology.cluster(inst.arg(0), inst.arg(1).uriValue()))
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(TOPOLOGY_INST_TID)
+                                                                .dom(INT_TID, "the input that starts the topology read")
+                                                                .rng(REC_TID, "source prefix to its live outgoing peers on the selected stack")
+                                                                .argLst(
+                                                                        T(URI_TID.some()), "the network prefixes to inspect",
+                                                                        URI_TYPE, "the common closed machine stack, such as ::a::b::")
+                                                                .desc("Read a directed topology for the selected peers and machine stack. An empty list is a source with no live outgoing edges.")
+                                                                .body((_, inst) -> NetworkTopology.topology(inst.arg(0), inst.arg(1).uriValue()))
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(TOPOLOGY_PEERS_INST_TID)
+                                                                .dom(INT_TID)
+                                                                .rng(REC_TID, "effective network prefixes for live connections owned by this frame")
+                                                                .argLst()
+                                                                .desc("Project a frame's live outgoing connections onto its effective network prefixes.")
+                                                                .body((_, _) -> Network.Helper.livePrefixes(Machine.current().network()))
                                                                 .create(),
                                                         // THE ROUND-TRIP REPLY. A wire client appends nothing to the
                                                         // program it ships: it WRAPS it,

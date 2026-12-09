@@ -2,7 +2,7 @@
 [== |
   [instset => /phaseshift/clstr,
    prefix  => clstr,
-   desc    => "harvest local peers, share their network prefixes, and connect their shared machine stacks."]
+   desc    => "harvest local peers, share their network prefixes, and connect their shared machine stacks, and inspect live peer connections."]
 | ==]
 |inst?{?}() {
   /m/instset::[
@@ -20,6 +20,9 @@
       clstr:inst/clique?rec<=rec(){ /m/mach/inst/clique(true) },
       clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
         1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
+      },
+      clstr:inst/topology?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
+        1./m/mach/inst/topology?rec<=int(*prefixes,*shared_machine_name)
       }
     ]
   ]@clstr:
