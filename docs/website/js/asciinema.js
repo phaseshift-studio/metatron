@@ -18,7 +18,7 @@
 
 // ── asciinema casts ──────────────────────────────────────────────────────────
 // Mount every `.asciinema-cast` container on the page.  The player itself is
-// vendored (pinned, Apache-2.0, no CDN) under lib/asciinema-player/ and is
+// vendored (pinned, Apache-2.0, no CDN) under js/vendor/asciinema-player/ and is
 // fetched only when the page actually carries a cast — the same lazy pattern
 // the shared header uses for MathJax.
 //
@@ -48,10 +48,10 @@
     "use strict";
 
     // the player's location, derived from THIS script's URL (…/js/asciinema.js
-    // → …/lib/asciinema-player/), so the page's depth never has to be known here
+    // → …/js/vendor/asciinema-player/), so the page's depth never has to be known here
     var script = document.currentScript;
-    var base = script ? new URL("../lib/asciinema-player/", script.src).href
-                      : "lib/asciinema-player/";
+    var base = script ? new URL("vendor/asciinema-player/", script.src).href
+                      : "js/vendor/asciinema-player/";
     var loading = null;
 
     // ── the palette comes from the PAGE, not from a table ───────────────────

@@ -843,6 +843,16 @@ em {
     color: var(--white);
 }
 
+/* Module page: the module's own reference framed under the site header
+   (ModulePageGenerator). js/module-doc.js sizes the frame to its document; the
+   min-height holds where the frame cannot be measured (a page opened from file://). */
+iframe.module-doc {
+    display: block;
+    width: 100%;
+    min-height: 75vh;
+    border: 0;
+}
+
 .breadcrumb-item + .breadcrumb-item::before {
     color: var(--light);
 }

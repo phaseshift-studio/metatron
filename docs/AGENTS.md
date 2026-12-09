@@ -13,12 +13,13 @@ source instead:
 | `index.html`, `start.html`, `tractatus.html`           | `docs/website/adoc/` (AsciiDocRunner)                |
 | `highlight/languages/mtron.min.js`                     | `conf/nanorc/mtron.nanorc` (NanorcToHljs)            |
 | `install.sh`, `compose.yaml`                           | `dist/curl/install.sh`, `dist/docker/compose.yaml`   |
+| `lib/`                                                 | `lib/`, plus a page per module (ModulePageGenerator) |
 | the `*-MENU:START/END` regions of `includes/header.html` | HeaderGenerator                                    |
 
-The rest of `docs/website/` is not build output and is edited in place: `adoc/`, `css/`, `js/`, `lib/`, `images/`,
-`includes/` outside those two regions, and everything in `articles/` but the rendered pages (a figure's `fig-NN.tex`
-sidecar is its source; `bin/render-tikz.py` renders the svg). In Claude Code, the git guard named under Absolute Rules
-also blocks edits to the build output.
+The rest of `docs/website/` is not build output and is edited in place: `adoc/`, `css/`, `js/` (vendored libraries, such
+as the asciinema player, in `js/vendor/`), `images/`, `includes/` outside those two regions, and everything in
+`articles/` but the rendered pages (a figure's `fig-NN.tex` sidecar is its source; `bin/render-tikz.py` renders the
+svg). In Claude Code, the git guard named under Absolute Rules also blocks edits to the build output.
 
 * `adoc/` (the Tractatus among it) is Marko's perspective on metatron's concepts, in his voice. Edits and fixes are
   welcome: an error, a type or address that was renamed, a convention that changed, an example a new feature now

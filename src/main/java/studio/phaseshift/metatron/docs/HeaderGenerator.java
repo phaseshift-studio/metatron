@@ -45,6 +45,11 @@ import java.util.Set;
  * {@code png}/{@code svg} images, {@code .sqlite} dumps, and a folder's
  * {@code README.md}.</p>
  *
+ * <p>The instruction-sets dropdown also lists the mtron modules of the repository's
+ * {@code lib/} ({@code lib/<org>/<module>/}, found by {@link ModulePageGenerator#scan}) in a
+ * "modules" block after the {@code /m} tree. Their links point into the website's copy of
+ * that tree, {@code docs/website/lib}.</p>
+ *
  * <p>Both dropdowns are delimited by HTML comment markers in
  * {@code docs/website/includes/header.html}: {@code <!-- INSTSET-MENU:START/END -->}
  * and {@code <!-- SKILLS-MENU:START/END -->}.</p>
@@ -56,6 +61,7 @@ import java.util.Set;
  * <pre>
  * java studio.phaseshift.metatron.docs.HeaderGenerator
  *      [-i &lt;instset-dir&gt;] [-c &lt;icons-dir&gt;] [-s &lt;skills-dir&gt;] [-h &lt;header-file&gt;]
+ *      [-l &lt;lib-dir&gt;]
  * </pre>
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -86,29 +92,34 @@ public class HeaderGenerator {
         Path iconsDir = Path.of("docs/website/images/icons/space");
         Path skillsDir = Path.of("docs/website/skills");
         Path headerFile = Path.of("docs/website/includes/header.html");
+        Path libDir = Path.of("lib");
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "-i", "--instsets" -> instsetDir = Path.of(args[++i]);
                 case "-c", "--icons" -> iconsDir = Path.of(args[++i]);
                 case "-s", "--skills" -> skillsDir = Path.of(args[++i]);
                 case "-h", "--header" -> headerFile = Path.of(args[++i]);
+                case "-l", "--lib" -> libDir = Path.of(args[++i]);
                 default -> LOG.error("[header] ignoring unknown arg: %s", args[i]);
             }
         }
 
         final Path referencesDir = skillsDir.resolve("mtron/references");
         final List<InstSet> instsets = scanInstSets(instsetDir, iconsDir, referencesDir);
+        final List<ModulePageGenerator.Module> modules = ModulePageGenerator.scan(libDir);
         final List<Skill> skills = scanSkills(skillsDir);
 
         final String header = Files.readString(headerFile);
-        String updated = replaceRegion(header, INSTSET_START, INSTSET_END, renderInstSetMenu(instsets));
+        String updated = replaceRegion(header, INSTSET_START, INSTSET_END, renderInstSetMenu(instsets, modules));
         updated = replaceRegion(updated, SKILLS_START, SKILLS_END, renderSkillsMenu(skills));
 
         if (updated.equals(header)) {
-            LOG.info("[header] unchanged (%d instruction sets, %d skills)", instsets.size(), skills.size());
+            LOG.info("[header] unchanged (%d instruction sets, %d modules, %d skills)",
+                    instsets.size(), modules.size(), skills.size());
         } else {
             Files.writeString(headerFile, updated);
-            LOG.info("[header] wrote %d instruction sets and %d skills into %s", instsets.size(), skills.size(), headerFile);
+            LOG.info("[header] wrote %d instruction sets, %d modules and %d skills into %s",
+                    instsets.size(), modules.size(), skills.size(), headerFile);
         }
     }
 
@@ -261,9 +272,10 @@ public class HeaderGenerator {
      * instruction set links to its generated page; a node that is only an intermediate
      * namespace (e.g. {@code /m/db}) is a non-linking folder header, and every level is
      * indented one step under its parent. The root {@code /m} sits at the top of the
-     * tree, and its immediate children are the top-level namespaces.
+     * tree, and its immediate children are the top-level namespaces. The {@code lib/}
+     * modules follow the tree (see {@link #renderModules}).
      */
-    static String renderInstSetMenu(final List<InstSet> instsets) {
+    static String renderInstSetMenu(final List<InstSet> instsets, final List<ModulePageGenerator.Module> modules) {
         final StringBuilder sb = new StringBuilder();
         sb.append("            <li class=\"nav-item dropdown\">\n");
         sb.append("                <a id=\"isa_dropdown\" class=\"nav-link dropdown-toggle\" href=\"#\" role=\"button\" data-bs-toggle=\"dropdown\"\n");
@@ -278,9 +290,60 @@ public class HeaderGenerator {
         if (root != null) {
             renderNode(sb, root, 0);
         }
+        renderModules(sb, modules);
         sb.append("                </ul>\n");
         sb.append("            </li>");
         return sb.toString();
+    }
+
+    /**
+     * Emit the "modules" block that follows the {@code /m} tree: a divider, the block's header,
+     * one folder per org, and one row per module. A module's name opens its page, the reference
+     * framed under the site header ({@link ModulePageGenerator}), or its source when it has no html
+     * reference yet. Its pills open the module's files as they are, one pill per file it has:
+     * {@code mtron} (its source), {@code md} and {@code html} (its reference). Nothing is emitted
+     * when {@code lib/} holds no module.
+     */
+    private static void renderModules(final StringBuilder sb, final List<ModulePageGenerator.Module> modules) {
+        if (modules.isEmpty()) return;
+        sb.append("                    <li><hr class=\"dropdown-divider\"></li>\n");
+        sb.append("                    <li class=\"isa-folder d-flex align-items-center isa-depth-0\">")
+                .append("<i class=\"bi bi-boxes me-2\"></i>modules</li>\n");
+        String org = null;
+        for (final ModulePageGenerator.Module module : modules) {
+            if (!module.org().equals(org)) {
+                org = module.org();
+                sb.append("                    <li class=\"isa-folder d-flex align-items-center isa-depth-1\">")
+                        .append("<i class=\"bi bi-folder2-open me-2\"></i>").append(DocsUtil.esc(org)).append("</li>\n");
+            }
+            sb.append("                    <li class=\"article-row\">\n");
+            sb.append("                        <a class=\"code dropdown-item article-link d-flex align-items-center isa-depth-2\" href=\"")
+                    .append(libLink(module.html() ? module.page() : module.source()))
+                    .append("\"><i class=\"bi bi-box icon-color me-2 isa-row\"></i>").append(DocsUtil.esc(module.name()))
+                    .append("</a>\n");
+            sb.append("                        <span class=\"article-formats\">");
+            appendPill(sb, "mtron", module.source());
+            if (module.markdown()) appendPill(sb, "md", module.markdownDoc());
+            if (module.html()) appendPill(sb, "html", module.htmlDoc());
+            sb.append("</span>\n");
+            sb.append("                    </li>\n");
+        }
+    }
+
+    /**
+     * Append one file pill: {@code label} linking to {@code path}, a path relative to {@code lib/}.
+     */
+    private static void appendPill(final StringBuilder sb, final String label, final String path) {
+        sb.append("<a class=\"article-format\" href=\"").append(libLink(path)).append("\">").append(label).append("</a>");
+    }
+
+    /**
+     * The header link to {@code path}, a path relative to {@code lib/}: the website's copy of the
+     * repository's {@code lib/}. {@link SiteChrome} rewrites the {@code ./lib/} prefix for a page's
+     * depth.
+     */
+    private static String libLink(final String path) {
+        return DocsUtil.esc("./lib/" + path);
     }
 
     /**

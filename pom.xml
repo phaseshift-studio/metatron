@@ -1071,6 +1071,31 @@
                                 <argument>${project.basedir}/docs/website/skills</argument>
                                 <argument>-h</argument>
                                 <argument>${project.basedir}/docs/website/includes/header.html</argument>
+                                <argument>-l</argument>
+                                <argument>${project.basedir}/lib</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- one page per lib/ module: the site header and footer around an iframe of
+                             the module's doc/<module>.doc.html. It runs after run-header-generator, so
+                             each page embeds the header that run just wrote, and it is skipped with it. -->
+                        <id>run-module-page-generator</id>
+                        <phase>pre-site</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipHeaderMenu}</skip>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>-classpath</argument>
+                                <classpath/>
+                                <argument>studio.phaseshift.metatron.docs.ModulePageGenerator</argument>
+                                <argument>-l</argument>
+                                <argument>${project.basedir}/lib</argument>
+                                <argument>-w</argument>
+                                <argument>${project.basedir}/docs/website</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -1132,6 +1157,23 @@
                 <artifactId>maven-resources-plugin</artifactId>
                 <version>3.5.0</version>
                 <executions>
+                    <execution>
+                        <!-- copy-lib-to-website (below) for `mvn site`, whose lifecycle never runs
+                             generate-resources: the same twin compile-for-site is for the compiler -->
+                        <id>copy-lib-for-site</id>
+                        <phase>pre-site</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.basedir}/docs/website/lib</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/lib</directory>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>copy-resources-pre-site</id>
                         <phase>pre-site</phase>
@@ -1208,6 +1250,23 @@
                                     <includes>
                                         <include>compose.yaml</include>
                                     </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- copy the mtron modules (lib/<org>/<module>/) to the website, served as-is:
+                             the header's "modules" block and ModulePageGenerator's pages link into it -->
+                        <id>copy-lib-to-website</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.basedir}/docs/website/lib</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/lib</directory>
                                 </resource>
                             </resources>
                         </configuration>

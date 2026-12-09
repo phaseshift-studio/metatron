@@ -26,12 +26,13 @@
 !/articles/images/
 !/articles/images/**
 # ...and the terminal screencasts: the authored cast sources and their preview
-# page (asciinema/), the vendored asciinema player (lib/), and the page loader
-# (js/).  All three are source, committed and served by the deploy — the rest of
-# this tree is regenerated, so a directory shipped as source has to be
-# re-included explicitly.
+# page (asciinema/), and the page loader with the vendored asciinema player
+# (js/, the player under js/vendor/).  Both are source, committed and served by
+# the deploy — the rest of this tree is regenerated, so a directory shipped as
+# source has to be re-included explicitly.  lib/ is not re-included: it is the
+# mtron module tree the build copies from the repository's lib/, plus the page
+# ModulePageGenerator writes for each module.
 !/asciinema
-!/lib
 !/js
 # ...and the stylesheets, for the same reason: css/ is hand-authored source (the portal's
 # stylesheet lives there with the site's own), not a rendered page

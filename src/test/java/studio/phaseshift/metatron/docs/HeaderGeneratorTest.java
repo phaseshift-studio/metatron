@@ -81,8 +81,10 @@ public class HeaderGeneratorTest {
                 new HeaderGenerator.InstSet("/m/sys/ui", "m_sys_ui.html", "ui", "./skills/mtron/references/ui-instset-mtron.html"),
                 new HeaderGenerator.InstSet("/m/web/rdf", "m_web_rdf.html", "rdf", null));
 
-        final String menu = HeaderGenerator.renderInstSetMenu(instsets);
+        final String menu = HeaderGenerator.renderInstSetMenu(instsets, List.of());
 
+        // with no lib/ module there is no modules block
+        assertFalse(menu.contains("modules</li>"), "no modules block without a module: " + menu);
         // leaves that name an instruction set are links to their generated page
         assertTrue(menu.contains("./instset/m_db_tble.html"), "tble leaf links: " + menu);
         assertTrue(menu.contains("./instset/m_ai_llm.html"), "llm leaf links");
@@ -110,6 +112,41 @@ public class HeaderGeneratorTest {
                 "tble carries a doc pill: " + menu);
         assertTrue(menu.contains("class=\"article-row\""), "doc-bearing sets render as article rows");
         assertTrue(menu.contains("class=\"article-format\""), "the doc pill reuses the article-format box");
+    }
+
+    @Test
+    public void testInstSetMenuListsTheLibModules() {
+        final List<HeaderGenerator.InstSet> instsets = List.of(new HeaderGenerator.InstSet("/m", "m.html", "mtron", null));
+        final List<ModulePageGenerator.Module> modules = List.of(
+                new ModulePageGenerator.Module("phaseshift", "clstr", false, false),
+                new ModulePageGenerator.Module("phaseshift", "mtrx", true, true),
+                new ModulePageGenerator.Module("zeta", "ring", true, false));
+
+        final String menu = HeaderGenerator.renderInstSetMenu(instsets, modules);
+
+        // the block follows the /m tree under its own header, with one folder per org
+        final int tree = menu.indexOf("./instset/m.html");
+        final int block = menu.indexOf("modules</li>");
+        assertTrue(tree >= 0 && tree < block, "the modules block follows the /m tree: " + menu);
+        assertTrue(menu.indexOf("phaseshift</li>") == menu.lastIndexOf("phaseshift</li>"), "an org's folder appears once");
+        final int phaseshift = menu.indexOf("phaseshift</li>");
+        final int mtrx = menu.indexOf("./lib/phaseshift/mtrx/");
+        final int zeta = menu.indexOf("zeta</li>");
+        assertTrue(block < phaseshift && phaseshift < mtrx && mtrx < zeta, "each org's modules render under its folder: " + menu);
+        // an html reference: the name opens the framed page, and all three pills open the files as they are
+        assertTrue(menu.contains("href=\"./lib/phaseshift/mtrx/index.html\"><i class=\"bi bi-box"), "mtrx opens its page: " + menu);
+        assertTrue(menu.contains("<a class=\"article-format\" href=\"./lib/phaseshift/mtrx/mtrx.instset.mtron\">mtron</a>"
+                + "<a class=\"article-format\" href=\"./lib/phaseshift/mtrx/doc/mtrx.doc.md\">md</a>"
+                + "<a class=\"article-format\" href=\"./lib/phaseshift/mtrx/doc/mtrx.doc.html\">html</a>"),
+                "mtrx carries the mtron, md and html pills, in that order: " + menu);
+        // no reference: the name opens the source, and only the source has a pill
+        assertTrue(menu.contains("href=\"./lib/phaseshift/clstr/clstr.instset.mtron\"><i class=\"bi bi-box"), "clstr opens its source");
+        assertFalse(menu.contains("./lib/phaseshift/clstr/index.html"), "no page link without an html reference");
+        assertFalse(menu.contains("clstr.doc."), "no reference pills without a reference");
+        // Markdown alone: an md pill, and the name still opens the source, since only html is framed
+        assertTrue(menu.contains("href=\"./lib/zeta/ring/doc/ring.doc.md\">md</a>"), "ring carries an md pill");
+        assertTrue(menu.contains("href=\"./lib/zeta/ring/ring.instset.mtron\"><i class=\"bi bi-box"), "ring opens its source");
+        assertFalse(menu.contains("ring.doc.html") || menu.contains("./lib/zeta/ring/index.html"), "ring has no html reference");
     }
 
     @Test

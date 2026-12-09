@@ -301,7 +301,7 @@ The widget reads those and shows them two ways:
 
 1. **Load** the obj's x-mtron text (the structural form, not the ui form, which clips).
 2. **Edit** in a code editor. Start with no dependency: a `<textarea>` with the highlight.js layer the console
-   already uses. Move to CodeMirror 6 (an ES module build kept under `docs/website/lib/`, no outside request) when
+   already uses. Move to CodeMirror 6 (an ES module build kept under `docs/website/js/vendor/`, no outside request) when
    editing wants more: folding, the instset's signatures as completion, error marks.
 3. **Check** before writing: the serializer parses the text in the browser, and a parse error is shown at its
    position, so a malformed obj never reaches the machine.
