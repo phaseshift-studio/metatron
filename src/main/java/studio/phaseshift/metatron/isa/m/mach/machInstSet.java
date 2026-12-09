@@ -125,6 +125,8 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI BACK_INST_TID = MACH_INST_TID.extend("back");
     public static final fURI CUT_INST_TID = MACH_INST_TID.extend("cut");
     public static final fURI SPAWN_INST_TID = MACH_INST_TID.extend("spawn");
+    private static final fURI CLIQUE_INST_TID = MACH_INST_TID.extend("clique");
+    private static final fURI CLUSTER_INST_TID = MACH_INST_TID.extend("cluster");
 
     /**
      * The round-trip reply — {@code reply(<payload>, <tag>)}: evaluate a shipped payload and address its
@@ -2437,6 +2439,24 @@ public class machInstSet extends AbstractInstSet {
                                                                                         spawn.origin());
                                                                     return uri(spawn);
                                                                 })
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(CLIQUE_INST_TID)
+                                                                .dom(REC_TID, "network prefixes mapped to WebSocket mtron listener addresses")
+                                                                .rng(REC_TID, "the published prefix bindings")
+                                                                .argLst(BOOL_TYPE, "publish on every peer when true, or bind at the current frame when false")
+                                                                .desc("Add bindings to the network prefix table. Sharing them dials each listener and publishes them there too.")
+                                                                .body((lhs, inst) -> NetworkTopology.clique(lhs.asRec(), inst.arg(0).boolValue()))
+                                                                .create(),
+                                                        InstBuilder.build()
+                                                                .tid(CLUSTER_INST_TID)
+                                                                .dom(INT_TID, "the input that starts cluster setup")
+                                                                .rng(REC_TID, "the selected prefix bindings")
+                                                                .argLst(
+                                                                        T(URI_TID.some()), "the network prefixes to form the cluster from",
+                                                                        URI_TYPE, "the common machine label or closed machine stack")
+                                                                .desc("Push missing frames on each peer and connect the networks of those frames.")
+                                                                .body((_, inst) -> NetworkTopology.cluster(inst.arg(0), inst.arg(1).uriValue()))
                                                                 .create(),
                                                         // THE ROUND-TRIP REPLY. A wire client appends nothing to the
                                                         // program it ships: it WRAPS it,
