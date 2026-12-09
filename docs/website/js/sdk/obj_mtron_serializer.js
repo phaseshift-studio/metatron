@@ -36,7 +36,7 @@
  *
  * ES module. The objs come from ./mtron-obj.js and the addresses from ./furi.js.
  */
-import { fURI, cInt, f } from './furi.js';
+import { fURI, cInt, f, topLevelQuestion } from './furi.js';
 import {
     PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
     Fail, Type, Inst, Code, Objs, noobj, BASE_TID
@@ -82,7 +82,8 @@ const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
    (rng=…&dom=…) before f() reads it. The arrow is the query's lead only: one inside a later value
    (?pre=[…a<=b]) or a generic's brackets (/m/lst[/m/real]<=…) is not it. */
 function instTyping(head) {
-    const at = head.indexOf('?');
+    /* the query opens at the fURI's own top-level ?, never one in a coefficient (x{?}?int<=) */
+    const at = topLevelQuestion(head);
     if (at < 0) return head;
     const query = head.slice(at + 1);
     /* the end of a top-level run: the first & (or, with stopAtKey, = or <=) outside brackets */
@@ -292,31 +293,35 @@ function writeLst(obj, form) {
     return s + handleVID(obj);
 }
 
-/* A REC KEY THAT IS NO URI keeps the spelling it was read with. A js rec keys its entries by fURI, so a str key
-   ('a'), an instruction key or a type pattern is held as an fURI (its text as one segment, where the uri grammar
-   cannot read it), and written as a uri it brackets, which reads back as another key */
-const KEY_SPELLINGS = new WeakMap();
-
-function spelled(key, spelling) {
-    KEY_SPELLINGS.set(key, spelling);
-    return key;
-}
-
-/* a rec key as Java writes it. A js rec keys its entries by fURI, so a key's own coefficient ({?}host, an optional
-   field) is its fURI's span, which Java writes bare before the name; <{?}host> reads to the same key, and Java's
-   writers emit the bare one */
+/* A BUILT REC KEY, one no text was read for. A js rec keys its entries by fURI, so it cannot tell an optional field
+   (Java's {?}host, the key's own coefficient) from a uri carrying that span (Java's <{?}host>): a built key's span is
+   written bare, the optional field a js caller means; a read key keeps the spelling it was read with (writeKey) */
 function wrapKey(key) {
-    if (KEY_SPELLINGS.has(key)) return KEY_SPELLINGS.get(key);
     if (key.isEmpty() || key.b().isOne()) return wrapUri(key);
     const spanless = key.b(cInt.ONE());
     return requiresQuoting(spanless) ? wrapUri(key) : '{' + key.b().toString() + '}' + spanless.toString();
+}
+
+/* A REC KEY AS IT WAS READ: its fURI could not say which key it was (a str key 'a', an instruction, a type pattern,
+   a uri carrying its own span <{2}/a/b>, text the uri grammar cannot read), so the rec that read it keeps its
+   spelling (Reader.record). Written in a shorter form, that spelling is read and written in the form, as a value
+   is; a key with no spelling was built */
+function writeKey(key, spellings, form) {
+    const spelling = spellings ? spellings.get(key) : undefined;
+    if (spelling === undefined) return wrapKey(key);
+    if (!form || (!form.short && form.query && form.vid)) return spelling;
+    try {
+        return writeCodeForm(spelling, form);
+    } catch (unreadable) {
+        return spelling;
+    }
 }
 
 function writeRec(obj, form) {
     let s = handleTID(obj, true);
     const entries = [...obj.js.entries()];
     if (entries.length === 0) s += '[=>]';
-    else s += '[' + entries.map(([k, v]) => wrapKey(k) + '=>' + write(v, form)).join(',') + ']';
+    else s += '[' + entries.map(([k, v]) => writeKey(k, obj.keySpellings, form) + '=>' + write(v, form)).join(',') + ']';
     return s + handleVID(obj);
 }
 
@@ -351,7 +356,7 @@ function writeCode(obj, form) {
     return obj.insts().map((i) => writeInst(i, form)).join('.');
 }
 
-/* the instruction head: {span}name?rng<=dom&params */
+/* the instruction head: {span}name{point}?rng<=dom&params */
 function defaultRng(tid) { return !tid.hasRng() || tid.rng().equals(fURI.ALL.maybeSome()); }
 function defaultDom(tid) { return !tid.hasDom() || tid.dom().equals(fURI.ALL.maybe()); }
 
@@ -361,6 +366,9 @@ function generateInstHead(inst, form) {
     const tid = inst.tid;
     if (!tid.b().isOne()) s += '{' + tid.b().toString() + '}';
     s += form.short ? tid.name() : tid.basePath().toString();
+    /* the point trails the name, before the query, the one place the parser reads it back (Java's generateInstHead:
+       plus{3}(34) printed as plus(34) ran unpointed) */
+    if (!tid.d().isOne()) s += '{' + tid.d().toString() + '}';
     if (!form.query) return s;
     let params = '';
     const rng = defaultRng(tid) ? '' : (tid.rng().isZero() ? '{0}' : (form.short ? tid.rng().name() : tid.rng().toString()));
@@ -393,9 +401,10 @@ function writeInst(inst, form) {
 
     let body = '(';
     const a = inst.args();
-    if (a != null && a.isLst()) body += a.js.map((v) => write(v, form)).join(',');
+    /* a positional rel is wrapped, as Java's generateInstBody wraps it: bare, start(a=>b) reads back as a named arg */
+    if (a != null && a.isLst()) body += a.js.map((v) => v.isRel() ? '(' + write(v, form) + ')' : write(v, form)).join(',');
     else if (a != null && a.isRec())
-        body += [...a.js.entries()].map(([k, v]) => wrapKey(k) + '=>' + write(v, form)).join(',');
+        body += [...a.js.entries()].map(([k, v]) => writeKey(k, a.keySpellings, form) + '=>' + write(v, form)).join(',');
     body += ')';
     if (inst.f() != null) body += '{' + write(inst.f(), form) + '}';
     return generateInstHead(inst, form) + body + handleVID(inst, form);
@@ -801,21 +810,32 @@ class Reader {
         return false;
     }
 
-    /* a rec's entries up to its closer: the ] of [k=>v], or the ) of an inst's named args */
+    /* a rec's entries up to its closer: the ] of [k=>v], or the ) of an inst's named args. The rec keeps the spelling
+       each key was read with (writeKey), and keeps it itself: f() interns a key ('' and <> are one fURI), so a
+       spelling held by the fURI would follow it into every rec it keys */
     record(close = ']') {
         const out = new Map();
+        const spellings = new Map();
+        const closed = () => {
+            this.i += 1;
+            const rec = new Rec(out, f('rec'), null);
+            if (spellings.size) rec.keySpellings = spellings;
+            return rec;
+        };
         while (true) {
             this.skip();
-            if (this.peek() === close) { this.i += 1; return new Rec(out, f('rec'), null); }
+            if (this.peek() === close) return closed();
             if (this.peek() === ',') this.error('empty rec entry');
+            const start = this.i;
             const key = this.key();
+            spellings.set(key, this.text.slice(start, this.i).trim());
             this.skip();
             if (!this.startsWith('=>')) this.error('=> expected');
             this.i += 2;
-            out.set(f(key), this.value());
+            out.set(key, this.value());
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
-            if (this.peek() === close) { this.i += 1; return new Rec(out, f('rec'), null); }
+            if (this.peek() === close) return closed();
             this.error(close + ' expected');
         }
     }
@@ -823,22 +843,19 @@ class Reader {
     key() {
         this.skip();
         const c = this.peek();
-        const start = this.i;
         /* a quoted key is a str, its text as written: one the uri grammar cannot read (items[0].name, a poly with
-           more after it) keeps that text as its one segment, rather than failing the whole read; keyed by its fURI,
-           it writes back quoted, as Java writes a str key */
+           more after it) keeps that text as its one segment, rather than failing the whole read */
         if (c === "'" || c === '"') {
             const text = this.string().js;
-            let key;
             try {
-                key = f(text);
+                return f(text);
             } catch (unreadable) {
-                key = f().path([text]);
+                return f().path([text]);
             }
-            return spelled(key, this.text.slice(start, this.i));
         }
         /* the key ends at the => at its own depth: a key holds brackets of its own, and an instruction key's args
            hold recs ([isa(rec::T[?[{?}provider=>uri::T]])=>id()], choose's branches) */
+        const start = this.i;
         let depth = 0;
         while (this.i < this.text.length) {
             const ch = this.text[this.i];
@@ -853,16 +870,12 @@ class Reader {
         if (!k) this.error('key expected');
         /* an unquoted key the uri grammar cannot read (a type pattern, a theory's uri::T[…]@theory_form, an
            instruction) keeps its text as its one segment, as a quoted one does, rather than failing the whole read:
-           the machine's instset answers its inst table with such keys, and the panel drew none of it. And Java
-           brackets every uri key that needs it, so a bare key a uri would bracket is no uri (an instruction, an
-           optional field's {?}name): each writes back as it was read */
-        let key;
+           the machine's instset answers its inst table with such keys, and the panel drew none of it */
         try {
-            key = f(k);
+            return f(k);
         } catch (unreadable) {
-            return spelled(f().path([k]), k);
+            return f().path([k]);
         }
-        return requiresQuoting(key) && !k.startsWith('<') ? spelled(key, k) : key;
     }
 
     list() {

@@ -2016,5 +2016,5 @@ fURI.NOOBJ = new fURI(null, null, null, -1, [], ['noobj'], cInt.ZERO_, [], new M
 fURI.ALL = f('#');
 fURI.WILD_ONE = f('+');
 
-export {fURI, cInt, f};
+export {fURI, cInt, f, topLevelQuestion};
 export default fURI;

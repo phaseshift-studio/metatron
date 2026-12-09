@@ -135,6 +135,23 @@ exact('<::a::proc>::T', 'a located type name is bracketed before its ::T');
 exact('/a/b@</t/0x4b845e73?trip=3&hop=0>', 'a bare uri ends at @: what follows is its vid');
 
 /* ---- an instruction head's rng<=dom, every form Java's parser reads (mParser.m_furi_inst_dom_rng) ---- */
+{
+    /* the typing a head reads, [rng, dom]: null where a side is left out, so it keeps its default */
+    const typing = (text) => {
+        const tid = parse(text).tid;
+        return [tid.hasRng() ? tid.rng().toString() : null, tid.hasDom() ? tid.dom().toString() : null];
+    };
+    assert.deepEqual(typing('ping?/m/math/time<=(uri::T)'), ['/m/math/time', null], 'rng<=: the dom left out is no dom');
+    assert.deepEqual(typing('x?<=int(int)'), [null, 'int'], '<=dom: the rng left out is no rng');
+    assert.deepEqual(typing('x?int<=str()'), ['int', 'str'], 'rng<=dom');
+    assert.deepEqual(typing('x?{2}<={3}()'), ['#{2}', '#{3}'], 'a coefficient alone is the unstated type # in that amount');
+    assert.deepEqual(typing('x?{3}()'), [null, '#{3}'], 'a coefficient alone with no arrow is the dom');
+    assert.deepEqual(typing('x{?}?int<=(1)'), ['int', null], 'the query opens at the top-level ?, never one in the point');
+    eq(parse('x?{0}<=str()').tid.rng().isZero(), true, 'a {0} side is the zero type');
+    eq(parse('a().{?}x?int<=(1)').insts()[1].tid.toString(), '{?}x?rng=int', 'and in a chain, past a leading span');
+}
+exact('[x{?}?int<=(1)]', 'the point is written before the query');
+exact('[plus{3}(34)]', 'an instruction\'s point trails its name (Java\'s generateInstHead)');
 exact('[/m/web/inst/ping?/m/math/time<=(uri::T)]', 'rng<=: the dom left out keeps its default and gains no =');
 exact('[/m/web/inst/format?/m/str<=/m/web/mime/markdown()]', 'rng<=dom');
 exact('[x?<=int(int)]', '<=dom: the rng left out');
@@ -158,14 +175,35 @@ exact('[/m/inst/choose([/m/inst/isa(rec::T[?[{?}model=>uri::T]]@model)=>/m/inst/
 exact('[{?}theory=>[uri::T[/m/inst/union(ring,field)]@theory_form=>rec::T[?[{?}law=>lst[{+}law]::T]]@theory]]',
     'a key the uri grammar cannot read writes back as it was read');
 exact("['items[0].name'=>1]", 'a quoted key the uri grammar cannot read stays quoted');
+exact('[x((a=>b))]', 'a positional rel is wrapped, as Java writes it: bare, x(a=>b) reads back as a named arg');
+/* a key keeps its spelling in the rec that read it: f() interns '' and <> into one fURI, {0} and <{0}> into another */
 {
-    const repeat = parse('repeat({?}esc=>A{*}::T,code=>A{*}::T)');
-    t(repeat.isInst() && repeat.args().isRec() && [...repeat.args().js.keys()].map(String).join() === '{?}esc,code',
-        'named args read as the inst\'s rec of args');
+    const first = parse("[''=>1]");
+    exact('[<>=>2]', 'a spelling read in one rec never follows an interned key into another');
+    eq(write(first), "[''=>1]", 'nor does another rec\'s reading of that key respell the first');
+}
+exact('[<{0}>=>1]', 'a <{0}> key keeps its spelling');
+exact('[{0}=>1]', 'and a {0} key its own');
+exact('[<{0}>=>1]', 'whichever was read first');
+exact('[<{2}/a/b>=>1]', 'a key read bracketed keeps its brackets: bare, {2}/a/b is two /a/b');
+exact('[x(<{2}/a/b>=>1)]', 'and so does a named arg\'s');
+exact("[x(')')=>1]", 'a key\'s quoted text is skipped whole: the bracket in it closes nothing');
+exact('[<a(b>=>1]', 'a key\'s <…> is skipped whole: the bracket in it opens nothing');
+eq(writeCodeForm('[/m/inst/choose([/m/inst/isa?/m/bool<=(int::T)=>/m/inst/id?A<=A()])]', FORMS[3]),
+    '[choose([isa(int::T)=>id()])]', 'a key read as an instruction is written in the form its value is');
+{
+    const kind = (o) => (o == null ? null : o.constructor.name);
+    const args = (text) => {
+        const a = parse(text).args();
+        return [kind(a), ...(a.isRec() ? [...a.js.keys()].map(String) : a.js.map(kind))];
+    };
+    assert.deepEqual(args('repeat({?}esc=>A{*}::T,code=>A{*}::T)'), ['Rec', '{?}esc', 'code'], 'named args read as the inst\'s rec of args');
+    assert.deepEqual(args('x((a=>b))'), ['Lst', 'Rel'], 'a wrapped rel is a positional arg, never a named one');
     const auto = parse('!<#{?}>::T');
-    t(auto.isInst() && auto.arg(0).isType(), 'the auto sugar\'s arg is the type, not a uri the ::T trails');
+    assert.deepEqual([kind(auto), kind(auto.arg(0))], ['Inst', 'Type'], 'the auto sugar\'s arg is the type, not a uri the ::T trails');
     const rel = parse('*a=>b::T');
-    t(rel instanceof Rel && rel.js[0].isInst() && rel.js[1].isType(), 'a :: after a rel\'s => is its rhs\'s, never the sugar arg\'s');
+    assert.deepEqual([kind(rel), kind(rel.js && rel.js[0]), kind(rel.js && rel.js[1])], ['Rel', 'Inst', 'Type'],
+        'a :: after a rel\'s => is its rhs\'s, never the sugar arg\'s');
     /* a key built in js, never read, wears its span as Java writes an optional field */
     eq(write(new Rec(new Map([[f('{?}host'), new Int(1, f('int'), null)]]), f('rec'), null)), '[{?}host=>1]',
         'a built key\'s span is written bare before its name');

@@ -945,3 +945,52 @@ test('instset panel — an instruction opens at its signature\'s address: the (a
         globalThis.document = savedDocument;
     }
 });
+
+test('instset panel — a type opens at its name, a const at its vid, one with no vid as itself; a ? in a coefficient opens no query', async () => {
+    withFakeDocument();
+    try {
+        const sent = [];
+        const opened = [];
+        const tables = {
+            '/usr/marko/type': '[str{?}::T,lst[real,real]::T[?[real::T,real::T]]@cmplx]',
+            /* a const is a value an instset declares at its vid (mathInstSet: e and pi at /m/math) */
+            '/usr/marko/const': '[2.718281828459045@/m/math/e,1.5]',
+            '/usr/marko/inst': '[{?}/usr/marko/inst/maybe(1)]'
+        };
+        const rows = async (table) => {
+            const panel = await resolve('/m/instset')({tid: '/m/instset', vid: '/usr/marko'}, {
+                pretty: () => Promise.resolve('/m/instset::[pattern=>/usr/marko/#]'),
+                mtron: (expr) => {
+                    sent.push(expr);
+                    return Promise.resolve(tables[expr.slice(1)] || '');
+                },
+                open: (card) => opened.push(card)
+            });
+            elementsIn(panel).find((el) => el.className === 'instset-table-head' && el.textContent === table).click();
+            await pause(10);
+            return elementsIn(panel).filter((el) => el.className === 'instset-drop-row');
+        };
+        const cellOf = (row) => row.children.find((el) => el.className === 'instset-drop-cell');
+        const docsOf = (row) => row.children.filter((el) => el.tag === 'button' && el.className !== 'instset-drop-cell');
+        /* a type is its name: its vid, else its tid; one with a {?} point has no query, so its doc read opens one */
+        const types = await rows('type');
+        assert.deepEqual(types.map((row) => cellOf(row).textContent), ['str{?}', 'cmplx']);
+        types.forEach((row) => cellOf(row).click());
+        assert.deepEqual(opened.slice(-2).map((card) => [card.vid, card.isType]), [['str{?}', true], ['cmplx', true]]);
+        docsOf(types[0])[0].click();
+        assert.equal(sent.at(-1), '*<str{?}?docq>');
+        /* a const opens at its vid; one with no vid has no address, so it opens as the value it is, with no doc */
+        const consts = await rows('const');
+        assert.deepEqual(consts.map((row) => cellOf(row).textContent), ['2.718281828459045@/m/math/e', '1.5']);
+        consts.forEach((row) => cellOf(row).click());
+        assert.deepEqual(opened.slice(-2).map((card) => [card.vid, card.raw, card.shortTid]),
+            [['/m/math/e', '', 'e'], [undefined, '1.5', 'const']]);
+        assert.deepEqual(consts.map((row) => docsOf(row).length), [2, 0]);
+        /* an instruction led by a {?} span: its address's first query param opens with ? */
+        const span = await rows('inst');
+        cellOf(span[0]).click();
+        assert.equal(opened.at(-1).vid, '{?}/usr/marko/inst/maybe?args=[1]');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});

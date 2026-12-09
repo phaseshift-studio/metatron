@@ -14,7 +14,7 @@
  * this file for tests.
  */
 import { parse, write, quote, deref, plain, writeCodeForm, angleQuoted, FORMS, FULL_FORM, nextForm, generateInstHead } from '../sdk/obj_mtron_serializer.js';
-import { f } from '../sdk/furi.js';
+import { f, topLevelQuestion } from '../sdk/furi.js';
 import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
 import { typesetMath } from './mathjax.js';
@@ -101,75 +101,35 @@ const { from_, move_ } = StartLess;
         return args.replace(/[(){}[\]?@<>#&=-]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
     }
 
-    /* A ROW'S ADDRESS from its text, for the rows that are no instruction (a type's name, a const,
-       the instruction a sugar declares): its name, its query, and any (args) as args=[…], the (…)
-       of a signature being no part of a uri. */
-    function signatureAddress(entry) {
-        let depth = 0;
-        let quote = null;
-        let qAt = -1;
-        let openAt = -1;
-        let closeAt = entry.length;
-        for (let i = 0; i < entry.length; i++) {
-            const ch = entry[i];
-            if (quote) {
-                if (ch === "\\") i++;
-                else if (ch === quote) quote = null;
-                continue;
-            }
-            if (ch === "'" || ch === '"') { quote = ch; continue; }
-            const next = entry[i + 1];
-            if (depth === 0 && qAt < 0 && ch === "?") qAt = i;
-            if (depth === 0 && openAt < 0 && ch === "(") openAt = i;
-            /* < > are brackets only when they are not the <= >= => -> arrows */
-            if (ch === "(" || ch === "[" || ch === "{" || (ch === "<" && next !== "=" && next !== ">")) depth++;
-            else if (ch === ")" || ch === "]" || ch === "}" || (ch === ">" && next !== "=" && next !== "-")) {
-                depth = Math.max(0, depth - 1);
-                if (depth === 0 && openAt >= 0 && closeAt === entry.length) closeAt = i;
-            }
-        }
-        /* the name ends at its query or its args, whichever opens first (name?query(args)) */
-        const headEnd = Math.min(...[qAt, openAt, entry.length].filter((at) => at > 0));
-        const namePath = entry.slice(0, headEnd);
-        const query = qAt > 0 ? entry.slice(qAt, openAt > 0 ? openAt : entry.length) : "";
-        const args = openAt > 0 ? escapeArgs(entry.slice(openAt + 1, closeAt)) : null;
-        /* the first query param opens with `?`, the rest join with `&`; the full namePath (its
-           address, not its last segment) is what to read */
-        return namePath + query + (args ? (query ? "&" : "?") + "args=[" + args + "]" : "");
-    }
-
     /* AN INSTRUCTION'S ADDRESS, built from the instruction, never read back from its text: its head
-       as Java writes one (rng<=, <=dom, rng<=dom, #{n}<=#{m}: a side left out keeps the instruction's
-       own default, so nothing is filled in) and its args as args=[…], for *<ping?time<=(uri::T)> is
-       a parse error where *<ping?time<=&args=[uri::T]> reads the instruction. Named args
-       (repeat({?}esc=>A{*}::T,code=>A{*}::T)) are their values in order, as Java's MInst.signature
-       writes them, and a sugar (!<#{?}>::T, *uri::T) is the instruction it stands for. */
+       as Java's generateInstHead writes one ({span}name{point}?rng<=dom: a side left out keeps the
+       instruction's own default, so nothing is filled in) and its args as args=[…], for
+       *<ping?time<=(uri::T)> is a parse error where *<ping?time<=&args=[uri::T]> reads the
+       instruction. Named args (repeat({?}esc=>A{*}::T,code=>A{*}::T)) give their values, in the order
+       Java's MInst.signature encodes them; each slot is written as the table spells it, where
+       signature writes its type id. A sugar (!<#{?}>::T, *uri::T) is the instruction it stands for. */
     function instAddress(inst) {
         const head = generateInstHead(inst);
         const args = inst.args();
         const slots = args.isRec() ? [...args.js.values()] : (args.isLst() ? args.js : []);
         if (!slots.length) return head;
-        return head + (head.includes("?") ? "&" : "?") + "args=[" + escapeArgs(slots.map((slot) => write(slot)).join(",")) + "]";
+        return head + (topLevelQuestion(head) < 0 ? "?" : "&") + "args=[" + escapeArgs(slots.map((slot) => write(slot)).join(",")) + "]";
     }
 
-    /* the doc/decq read at an address: *<plus?int<=int&args=[int]&decq> — an address with no
-       rng/dom (a base type) still needs ?decq */
-    function signatureRead(address, q) {
-        return deref(address + (address.includes("?") ? "&" : "?") + q);
-    }
+    /* a row named by its address: a type, a rewrite rule, the instruction a sugar declares */
+    const named = (name) => ({text: name, address: name});
 
-    const textRow = (text) => ({text, address: signatureAddress(text)});
-
-    /* an x-mtron table entry as a row, its text and the address it opens at: a type's vid (its
-       name), else its tid for a base type where tid == vid; an instruction is its head and args,
-       since its body is no part of what it is called by; a const writes back verbatim */
+    /* an x-mtron table entry as a row, the text it shows and the address it opens at: a type is
+       its vid (its name), else its tid for a base type where tid == vid; an instruction is its head
+       and args, since its body is no part of what it is called by; a const is a value at its vid
+       (/m/math/pi), and one with no vid has no address, so it opens as itself */
     function signatureOf(obj) {
         if (obj.isType()) {
             const name = obj.vid ? obj.vid : obj.tid;
-            return name ? textRow(name.toString()) : null;
+            return name ? named(name.toString()) : null;
         }
         if (obj.isInst()) return {text: write(new Inst(obj.js, obj.tid, obj.vid, null)), address: instAddress(obj)};
-        return textRow(write(obj));
+        return {text: write(obj), address: obj.vid ? obj.vid.toString() : null};
     }
 
     function signaturesOf(parsed) {
@@ -181,7 +141,7 @@ const { from_, move_ } = StartLess;
            the signature; only non-inst values fall back to their written form. */
         if (parsed.isRec()) {
             for (const [key, value] of parsed.js) {
-                if (value && value.isInst && value.isInst()) out.push(textRow(key.toString()));
+                if (value && value.isInst && value.isInst()) out.push(named(key.toString()));
                 else {
                     const sig = signatureOf(value);
                     if (sig) out.push(sig);
@@ -208,7 +168,7 @@ const { from_, move_ } = StartLess;
         return [...value.stream()]
             .flatMap((table) => table.isLst() ? table.js : [])
             .filter((declaration) => declaration.isLst() && declaration.js.length === 2 && declaration.js[1].isUri())
-            .map((declaration) => ({token: String(declaration.js[0].js).trim(), ...textRow(declaration.js[1].js.toString())}));
+            .map((declaration) => ({token: String(declaration.js[0].js).trim(), ...named(declaration.js[1].js.toString())}));
     }
 
     /* /m/instset — the pattern, the q table, the instsets it refers to, and the
@@ -293,7 +253,9 @@ const { from_, move_ } = StartLess;
            standard object card (a docs::/decs:: rec is a read result with its
            own address) */
         function showRead(address, label) {
-            const readExpr = signatureRead(address, label + "q");
+            /* *<plus?int<=int&args=[int]&decq>; an address with no query (a base type, /m/str{?})
+               opens one, ?decq */
+            const readExpr = deref(address + (topLevelQuestion(address) < 0 ? "?" : "&") + label + "q");
             const wear = (text) => {
                 const clean = String(text == null ? "" : text).replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, "");
                 const opened = Object.assign({raw: clean, expr: readExpr}, envelope(clean) || {shortTid: label});
@@ -345,18 +307,23 @@ const { from_, move_ } = StartLess;
                         cell.setAttribute("aria-label", "open " + text);
                         paintSig(cell, text);
                         cell.addEventListener("click", () => {
-                            if (api && api.open) {
-                                /* the card stands on the row's address and is titled by its name */
-                                let name = text;
-                                try {
-                                    name = f(address).name() || text;
-                                } catch (ignored) { /* a const's text is no uri: it titles itself */ }
-                                api.open({isType: key === "type", vid: address, raw: "", shortTid: name});
+                            if (!api || !api.open) return;
+                            /* the card stands on the row's address and is titled by its name; a row with
+                               no address (a const with no vid) opens as the value it is */
+                            if (!address) {
+                                api.open({isType: false, raw: text, shortTid: key});
+                                return;
                             }
+                            let name = address;
+                            try {
+                                name = f(address).name() || address;
+                            } catch (ignored) { /* an address the fURI cannot read titles itself */ }
+                            api.open({isType: key === "type", vid: address, raw: "", shortTid: name});
                         });
                         row.appendChild(cell);
-                        /* auxiliary actions wear the page-wide marks: book = ?docq, a*b = ?decq */
-                        ["docq", "decq"].forEach((kind) => {
+                        /* auxiliary actions wear the page-wide marks: book = ?docq, a*b = ?decq; a row
+                           with no address has no doc to read */
+                        if (address) ["docq", "decq"].forEach((kind) => {
                             const button = iconButton(kind, () => showRead(address, kind.slice(0, -1)));
                             if (button) row.appendChild(button);
                         });
