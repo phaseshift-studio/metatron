@@ -45,7 +45,7 @@ import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * ONE SCHEMA-INFERENCE SEMANTICS FOR EVERY DATABASE SPACE (Marko, 2026-11-16), proved on each backend that implements
- * this contract: SQLite, Mongo, TinkerGraph, JanusGraph and Chroma.
+ * this contract: SQLite, MySQL, MariaDB, PostgreSQL, Mongo, TinkerGraph, JanusGraph and Chroma.
  * <ul>
  *   <li>a field is required when every record of the collection has it, counted over every record (a sql NULL is an
  *   absent field), and optional ({@code {?}}) otherwise;</li>

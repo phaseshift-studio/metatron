@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.isa.SchemaSpace;
+import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -52,7 +53,11 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -101,7 +106,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         @SkipRegexTest.Skip(method = "testReadsAreInvariantUnderFactorization",
                 params = {"^(B3/beside|C[34]/entry|Q[12]/entry)$"})
 })
-public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, IncrQTest {
+public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, IncrQTest,
+        SchemaSpaceTestContract {
 
     /**
      * tbleIncQ is the native incrQ qproc implemented as AUTO INCREMENT
@@ -141,6 +147,39 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 LOG.warn("[ignored] %s", ex);
             }
         }
+    }
+
+    @Override
+    public fURI schemaCollection(final String name) {
+        return f("db:" + name);
+    }
+
+    /**
+     * A table with a column per field: a column whose values share one mono type is declared with its SQL type, and a
+     * mixed one TEXT, which tble reads back as each value's own type (ObjSQLSerializer.readMaybeJSON reads a number held
+     * as text as the number).
+     */
+    @Override
+    public void seedCollection(final String name, final List<Rec> records) {
+        if (records.isEmpty())
+            return;
+        final Map<String, Set<String>> columns = new LinkedHashMap<>();
+        records.forEach(record -> record.recValue().forEach((key, value) ->
+                columns.computeIfAbsent(key.uriValue().name(), column -> new LinkedHashSet<>())
+                        .add(value.isInt() ? "INTEGER" : value.isReal() ? "DOUBLE PRECISION" : "TEXT")));
+        final StringBuilder sql = new StringBuilder("CREATE TABLE " + name + " (id INTEGER PRIMARY KEY");
+        columns.forEach((column, types) ->
+                sql.append(", ").append(column).append(" ").append(types.size() == 1 ? types.iterator().next() : "TEXT"));
+        sql.append(");");
+        for (int i = 0; i < records.size(); i++) {
+            sql.append("INSERT INTO ").append(name).append(" (id");
+            records.get(i).recValue().keySet().forEach(key -> sql.append(", ").append(key.uriValue().name()));
+            sql.append(") VALUES (").append(i + 1);
+            records.get(i).recValue().values().forEach(value -> sql.append(", ")
+                    .append(value.isStr() ? "'" + value.strValue().replace("'", "''") + "'" : value.toString()));
+            sql.append(");");
+        }
+        MTronException.wrap(() -> ((tbleSpace) this.space).sql(sql.toString()));
     }
 
     protected static final fURI SPACE_VID = f("::mem/space/tabledb/test");
@@ -527,7 +566,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * CSV columns: {@code table, rowId, field, newValue, expectedValue}
      */
     @ParameterizedTest(name = "[{index}] Write {2} to {0}/{1}")
-    @CsvSource(delimiter = '|', quoteCharacter = '\'', textBlock = """     
+    @CsvSource(delimiter = '|', quoteCharacter = '\'', textBlock = """
             users    | 1   | name         | "Alice Updated"        | "Alice Updated"
             products | 101 | product_name | str::"Gaming Laptop"   | str::"Gaming Laptop"
             users    | 1   | age          | 31                     | int::31
@@ -1701,13 +1740,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             final Obj result = space.sql("""
                     -- Create a temp table for this test
                     CREATE TABLE %s (id INTEGER PRIMARY KEY, label TEXT);
-                    
+
                     -- Insert some rows
                     INSERT INTO %s VALUES (1, 'alpha');
                     INSERT INTO %s VALUES (2, 'beta');
-                    
+
                     -- Blank line above this comment should be ignored
-                    
+
                     -- Final query: should be the result returned
                     SELECT * FROM %s ORDER BY id;
                     """.formatted(tableName, tableName, tableName, tableName));
