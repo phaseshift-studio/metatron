@@ -83,22 +83,34 @@ public final class MPckg {
         final fURI root = config.atDirect(uri("module")).uriValue();
         if (ModuleSource.isModule(root)) {
             final ModuleSource module = ModuleSource.read(root);
-            requirePassing(MTest.run(module));
-            final InstSet isa = module.load();
-            final Obj result = MDoc.runFile(config, module);
-            return result.isFail() ? result : isa;
+            final Machine parent = Machine.current();
+            return ModuleSource.inFrame(() -> {
+                final InstSet isa = module.mount();
+                requirePassing(MTest.run(module, isa, parent));
+                final String markdown = MDoc.markdown(module, isa);
+                return Machine.Helper.evalAt(parent, () -> {
+                    final Obj result = MDoc.publishFile(config, module, markdown);
+                    return result.isFail() ? result : isa;
+                });
+            });
         }
-        final InstSet isa = ModuleSource.readInstSet(root);
+        final Rec declaration = ModuleSource.readInstSet(root);
         final Rec suite = MTest.readSuite(root);
-        requirePassing(MTest.run(root, isa, suite));
-        final Obj documents = MDoc.render(isa);
-        if (documents.isFail()) return documents;
-        final Obj type = Machine.read(MODULE_TID);
-        if (!(type instanceof Type moduleType)
-                || !rec(uri(INSTSET), isa, uri(TEST), suite, uri(DOC), documents).test(moduleType))
-            throw MTronException.of("invalid assembled module at %s", root);
-        final Obj result = MDoc.publish(root.extend(DOC), documents);
-        return result.isFail() ? result : isa;
+        final Machine parent = Machine.current();
+        return ModuleSource.inFrame(() -> {
+            final InstSet isa = InstSet.declare(declaration);
+            requirePassing(MTest.run(root, isa, suite, parent));
+            final Obj documents = MDoc.render(isa);
+            if (documents.isFail()) return documents;
+            return Machine.Helper.evalAt(parent, () -> {
+                final Obj type = Machine.read(MODULE_TID);
+                if (!(type instanceof Type moduleType)
+                        || !rec(uri(INSTSET), isa, uri(TEST), suite, uri(DOC), documents).test(moduleType))
+                    throw MTronException.of("invalid assembled module at %s", root);
+                final Obj result = MDoc.publish(root.extend(DOC), documents);
+                return result.isFail() ? result : isa;
+            });
+        });
     }
 
     private static void requirePassing(final Rec report) {

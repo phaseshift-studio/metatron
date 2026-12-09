@@ -37,6 +37,7 @@ import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -122,7 +123,8 @@ public final class InstSetTool {
                         uri(ROUTE), rec(uri(FILES), uri(f(copy.toString())))),
                         f("~::mem/space/instsetfiles"));
                 final fURI source = f(FILES + filename);
-                MDoc.run(rec(uri("module"), uri(source), uri("output"), uri(FILES + "doc/")));
+                final Obj generated = MDoc.run(rec(uri("module"), uri(source), uri("output"), uri(FILES + "doc/")));
+                if (generated.isFail()) throw generated.asFail().asException();
                 return runTests ? MTest.run(source) : rec();
             });
             final String markdown = Files.readString(copy.resolve("doc").resolve(name + ".doc.md"));

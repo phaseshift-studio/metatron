@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static studio.phaseshift.metatron.Tokens.INSTSET;
+import static studio.phaseshift.metatron.Tokens.INSTSET_TID;
 import static studio.phaseshift.metatron.Tokens.PREFIX;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
@@ -55,14 +56,15 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         return parseSource(file, new String(bytes.asBytes().jvm().array(), StandardCharsets.UTF_8));
     }
 
-    static InstSet readInstSet(final fURI root) {
+    static Rec readInstSet(final fURI root) {
         if (root.hasPattern() || root.hasBranches())
             throw MTronException.of("expected one module address: %s", root);
         final fURI address = root.extend(INSTSET);
         final Obj value = Machine.read(address);
-        if (!(value instanceof InstSet isa) || null == isa.vid())
+        // A wire reply carries the declaration as a typed record with its original vid.
+        if (!value.isRec() || !INSTSET_TID.equals(value.tid().basePath()) || null == value.vid())
             throw MTronException.of("expected an addressed instruction set at %s: %s", address, value);
-        return isa;
+        return value.asRec();
     }
 
     /** Read the installer of a module being called directly as an mtron source file. */

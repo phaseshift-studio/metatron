@@ -82,10 +82,10 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "/m/test::[sample=>[run=>[start(1)],expect=>1]]>>sample>>expect % 1",
-            "/m/test::[sample=>[run=>[start(1)],expect=>{-1}1]].count() % 1",
-            "/m/test::[sample=>[run=>{-1}1,expect=>1]] % <ERROR>",
-            "/m/test::[1=>[run=>[start(1)],expect=>1]] % <ERROR>"
+            "mtest_test::[sample=>[run=>[start(1)],expect=>1]]>>sample>>expect % 1",
+            "mtest_test::[sample=>[run=>[start(1)],expect=>{-1}1]].count() % 1",
+            "mtest_test::[sample=>[run=>{-1}1,expect=>1]] % <ERROR>",
+            "mtest_test::[1=>[run=>[start(1)],expect=>1]] % <ERROR>"
     })
     void checksTestSuiteType(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -94,7 +94,7 @@ public class mInstSetTest extends AbstractInstSetTest {
     @Test
     void checksModuleType() {
         final var instset = rec(Map.of(uri("pattern"), uri("/module_type_fixture/#")), f("/m/instset"), null);
-        final Obj test = Machine.parse("/m/test::[sample=>[run=>[start(1)],expect=>1]]");
+        final Obj test = Machine.parse("mtest_test::[sample=>[run=>[start(1)],expect=>1]]");
         final Obj markdown = str("# Sample", f("/m/web/mime/markdown"), null);
         final Obj html = str("<html><body><h1>Sample</h1></body></html>", f("/m/web/mime/html"), null);
         final var type = T(f("/m/module"));

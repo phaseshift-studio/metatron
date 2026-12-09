@@ -94,11 +94,11 @@ For the matrix module this writes `lib/phaseshift/mtrx/doc/mtrx.doc.md` and `mtr
 directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.
 
 
-A module rooted in space has an instruction set at `instset` and its named `test::T` suite at `test`.
+A module rooted in space has an instruction set at `instset` and its named `mtest_test::T` suite at `test`.
 For a module at `/packages/mtrx`, `mpckg::[module=>/packages/mtrx].test()>>format` runs the suite independently.
 `mpckg::[module=>/packages/mtrx].doc()` publishes the Markdown and HTML values at `/packages/mtrx/doc`.
 `mpckg::[module=>/packages/mtrx].run()` runs the suite, validates the assembled module, publishes its docs,
-and returns the instruction set for `import()`. A failed build preserves the previous docs.
+and returns the instruction set for `import()`. A failed suite or HTML conversion preserves the previous docs.
 
 
 ### the words, one line each

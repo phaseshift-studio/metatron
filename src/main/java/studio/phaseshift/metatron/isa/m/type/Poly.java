@@ -53,6 +53,9 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
 
     BiFunction<Poly<?, ?>, Object, Poly<?, ?>> IMMUTABLE = (poly, jvm) -> poly.clone(jvm, poly.tid(), poly.vid());
 
+    /** Copy a poly while replacing an existing addressed value, including a record's bag. */
+    BiFunction<Poly<?, ?>, Object, Poly<?, ?>> REPLACE_VALUE = (poly, jvm) -> IMMUTABLE.apply(poly, jvm);
+
     long count();
 
     /**

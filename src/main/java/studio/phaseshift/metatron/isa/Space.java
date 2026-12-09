@@ -1406,7 +1406,7 @@ public interface Space extends Addressable, Rec, Closeable {
 
         }
 
-        public static Obj resolveWrite(final GraphittyLogger LOG, final Space space, final fURI vid, Obj obj, final BiFunction<fURI, Obj, Obj> directWriter, final Function<fURI, Iterator<IdObj>> directReader) {
+        public static Obj resolveWrite(final GraphittyLogger LOG, final Space space, final fURI vid, Obj obj, final BiFunction<fURI, Obj, Obj> directWriter, final Function<fURI, Iterator<IdObj>> directReader, final boolean replace) {
             // if (Obj.Helper.isAuto(obj)) {
             //   LOG.info("evaluating auto %s and yielding result to: %s", obj, vid);
             //     obj = obj.apply();
@@ -1431,7 +1431,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             && value.stream().allMatch(term -> (term.isRec() ? Tokens.REC_TID : Tokens.REL_TID).basePath().equals(term.tid().basePath()))
                             && (value.isRec() ? value.asRec().elements().map(Obj.class::cast) : value.stream())
                             .noneMatch(arrow -> keyPath(arrow.asRel().first()).hasPattern());
-                    Helper.resolveWrite(LOG, space, plain ? at.asBranch() : at, value, directWriter, directReader);
+                    Helper.resolveWrite(LOG, space, plain ? at.asBranch() : at, value, directWriter, directReader, replace);
                 });
                 return obj;
             }
@@ -1449,7 +1449,7 @@ public interface Space extends Addressable, Rec, Closeable {
                         return directWriter.apply(vid.resolve(), obj);
                     } else if (obj.isLst()) {
                         for (int i = 0; i < obj.lstValue().size(); i++) { // branch
-                            Helper.resolveWrite(LOG, space, vid.extend(String.valueOf(i)), obj.lstValue().get(i), directWriter, directReader);
+                            Helper.resolveWrite(LOG, space, vid.extend(String.valueOf(i)), obj.lstValue().get(i), directWriter, directReader, replace);
                         }
                     }
                 } else {
@@ -1491,7 +1491,7 @@ public interface Space extends Addressable, Rec, Closeable {
                                 // The immutable at(<rest>, value) built the change through clone(jvm, tid, vid), which a
                                 // thread answers with itself, so </sys/thread/b/loop> -> millis::60000.0 wrote the unchanged
                                 // thread back
-                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(rest), obj, MUTABLE), directWriter, directReader);
+                                Helper.resolveWrite(LOG, space, base.furi(), base.poly().asRec().at(uri(rest), obj, replace ? Poly.REPLACE_VALUE : MUTABLE), directWriter, directReader, replace);
                             } else if (base.poly().isLst()) {
                                 // A deep write into a list is a POSITIONAL set, not an append: the address names a cell
                                 // inside the list (…/grid/0/1), and appending put the value BESIDE the list at the parent
@@ -1507,7 +1507,7 @@ public interface Space extends Addressable, Rec, Closeable {
                                 if (!addressed)
                                     return directWriter.apply(vid, obj);
                                 Helper.resolveWrite(LOG, space, base.furi(), base.poly().asLst().at(rest, obj, MUTABLE),
-                                        directWriter, directReader);
+                                        directWriter, directReader, replace);
                             } else {
                                 writeComplete(obj, base.poly());
                                 return directWriter.apply(vid, obj);
@@ -1517,7 +1517,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             return directWriter.apply(vid, obj);
                         } else if (base.poly().isLst()) {
                             Lst newLst = base.poly().asLst().at(uri(vid.removePrefix(base.furi()).pretract(1)), obj, Lst.IMMUTABLE);
-                            Helper.resolveWrite(LOG, space, vid, newLst, directWriter, directReader);
+                            Helper.resolveWrite(LOG, space, vid, newLst, directWriter, directReader, replace);
                         }
                         return obj;
                     }).findFirst().orElse(obj);

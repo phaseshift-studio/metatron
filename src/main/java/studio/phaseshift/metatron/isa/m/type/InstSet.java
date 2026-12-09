@@ -86,18 +86,7 @@ public interface InstSet extends Space, Component.Prefix {
                     // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
                     // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
                     uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE)))
-            .constructor(arg -> {
-                Sugar.declared(arg.asRec().atDirect(uri(SUGAR)));
-                final InstSet isa = new AbstractInstSet(arg.asRec().jvm(), arg.tid(), arg.vid()) {
-                    @Override
-                    public void setup() {
-                        this.setup(true);
-                    }
-                };
-                InstSet.mount(isa);
-                isa.setup();
-                return isa;
-            })
+            .constructor(arg -> declare(arg.asRec()))
             .refinement(
                     "an extension of space with structural requirements regarding obj construction",
                     "creates the instset and registers it with the global router")
@@ -330,6 +319,20 @@ public interface InstSet extends Space, Component.Prefix {
                 })
                 .filter(p -> p.type().isAnnotationPresent(JREService.class))
                 .filter(p -> f(p.type().getAnnotation(JREService.class).vid()).test(pattern));
+    }
+
+    /** Build and mount a fresh instruction set from its declaration in the current machine. */
+    static InstSet declare(final Rec declaration) {
+        Sugar.declared(declaration.atDirect(uri(SUGAR)));
+        final InstSet isa = new AbstractInstSet(declaration.jvm(), declaration.tid(), declaration.vid()) {
+            @Override
+            public void setup() {
+                this.setup(true);
+            }
+        };
+        mount(isa);
+        isa.setup();
+        return isa;
     }
 
     /**

@@ -470,6 +470,7 @@ public final class Tokens {
     public static final String FLAGS = "flags";
     public static final String SHAPE = "shape";
     public static final String HOP = "hop";
+    public static final String REPLACE = "replace";
     public static final String PLACE = "place";
     public static final String POSITION = "position";
     public static final String CONTESTED = "contested";

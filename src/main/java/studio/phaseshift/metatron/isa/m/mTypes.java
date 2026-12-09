@@ -106,7 +106,7 @@ public final class mTypes {
     static Type testType() {
         return TypeBuilder.build()
                 .tid(REC_TID)
-                .vid(TEST_TID)
+                .vid(MTEST_TEST_TID)
                 .isaPredicate(rec(URI_TYPE, rec(uri(RUN), T(ALL_STAR), uri("expect"), T(ANY_TID))))
                 .desc("a test suite keyed by case name, each case holding a run and its expected value")
                 .create();

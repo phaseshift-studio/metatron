@@ -114,7 +114,9 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
                     .toList();
             return failed.isEmpty() ? obj : objs(failed);
         }
-        final fURI address = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
+        final boolean replace = vid.hasQ(REPLACE);
+        final fURI unplaced = vid.hasQ(HOP) ? vid.removeQ(HOP) : vid;
+        final fURI address = replace ? unplaced.removeQ(REPLACE) : unplaced;
         // Root type enforcement: if this space declares a root type constraint and the write
         // targets a document root (1 or 2 non-branch path segments), reject non-conforming values.
         //   1-segment: e.g. mongo:ddd -> [...] (auto-generated document ID)
@@ -136,7 +138,7 @@ public abstract class AbstractSpace<SJVM> extends MRec implements Space {
         // handing it back would change what `x -> y` evaluates to. The store keeps the obj STRIPPED (Space.Helper.strip:
         // a stored obj has no vid), and the caller's obj keeps its own, so an anchor goes on writing back
         return QProc.Layer.write(this, address, obj, () -> {
-            Space.Helper.resolveWrite(this.LOG, this, fURI.Helper.literalTagPath(address, false), Space.Helper.strip(obj), this.directWriter(), this.directReader());
+            Space.Helper.resolveWrite(this.LOG, this, fURI.Helper.literalTagPath(address, false), Space.Helper.strip(obj), this.directWriter(), this.directReader(), replace);
             return obj;
         });
     }

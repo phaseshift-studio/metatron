@@ -80,7 +80,7 @@ import studio.phaseshift.metatron.util.Tuple;
 public class mInstSet extends AbstractInstSet {
 
     public static final fURI MODULE_TID = M_ISA_TID.extend("module");
-    public static final fURI TEST_TID = M_ISA_TID.extend(TEST);
+    public static final fURI MTEST_TEST_TID = M_ISA_TID.extend("mtest_test");
 
     // the TYPE DECLARATIONS live in mTypes (the sibling of mInsts, mirroring catTypes); re-exported by name
     public static final Type BOOL_TYPE = mTypes.BOOL_TYPE;
@@ -4553,8 +4553,6 @@ public class mInstSet extends AbstractInstSet {
     @Override
     public Set<Sugar> sugars() {
         return new LinkedHashSet<>(List.of(
-                // Preserve the short test type name while directing the zero-argument call to its instruction.
-                Sugar.prefix("test()", List.of(M_ISA_INST_TID.extend(TEST)), 0),
                 Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
                 Sugar.prefix("==", List.of(SELECT_INST_TID), 1),
                 Sugar.prefix("??", List.of(SORTA_INST_TID), 1),

@@ -28,8 +28,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MODULE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 
 import java.io.IOException;
 import java.nio.file.FileVisitResult;
@@ -56,6 +65,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.InstSetTool;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
@@ -235,14 +245,17 @@ class InstSetTest extends AbstractMetatronTest {
 
         @Test
         void buildsTheMatrixModuleFromSpace() throws IOException {
-            Machine.evaluate("memspace::[pattern=>/packages/#]@~::mem/space/packages");
             final var root = f("/packages/mtrx");
             final Obj isa = Machine.read(f("/phaseshift/mtrx"));
             final Obj suite = Machine.parse(Files.readString(MATRIX_PRODUCT_TEST));
+            this.frame = this.frame.pop().push(f("~::build_mtrx_from_space::"));
+            Machine.evaluate("memspace::[pattern=>/packages/#]@~::mem/space/packages");
             Machine.write(root.extend("instset"), isa);
             Machine.write(root.extend("test"), suite);
             final String config = "mpckg::[module=>/packages/mtrx]";
             final var members = this.frame.instset().members();
+            assertFalse(members.stream().anyMatch(member -> f("/phaseshift/mtrx").equals(member.vid())),
+                    "the caller starts without the matrix vocabulary");
 
             checkCodeParseApply(LOG, "mtest::[module=>/packages/mtrx].run()>>failed", "0");
             checkCodeParseApply(LOG, config + ".test()>>passed", "7");
@@ -263,6 +276,43 @@ class InstSetTest extends AbstractMetatronTest {
                     .findFirst().orElseThrow();
             assertTrue(html.strValue().contains("<h1>mtrx</h1>"), html::toString);
 
+            // Rebuild a module whose previous docs are a bag inside one stored record.
+            final var packed = f("/packages/packed");
+            Machine.write(packed, rec(
+                    uri("instset"), isa,
+                    uri("test"), suite,
+                    uri("doc"), objs(str("# Old", MARKDOWN_TID, null), str("<html><body>Old</body></html>", HTML_TID, null))));
+            final Obj rebuilt = Machine.evaluate("mpckg::[module=>/packages/packed].run()");
+            assertInstanceOf(InstSet.class, rebuilt, rebuilt::toString);
+            checkEquality(LOG, docs, Machine.read(packed.extend("doc")), true);
+
+            final Inst cast = Machine.read(AS_INST_TID.dom(MARKDOWN_TID).rng(HTML_TID)).stream()
+                    .filter(Obj::isObjInst)
+                    .map(Obj::asInst)
+                    .findFirst()
+                    .orElseThrow();
+            final Machine brokenHtml = this.frame.push(f("~::broken_html::"));
+            try {
+                Machine.evaluate("memspace::[pattern=>/m/inst/as]@~::mem/space/cast_override");
+                Machine.write(AS_INST_TID, cast.f(Inst.f.of((lhs, inst) -> fail("HTML conversion failed"))));
+                final Obj failed = Machine.evaluate(config + ".run()");
+                assertTrue(failed.isFail() && failed.toString().contains("HTML conversion failed"), failed::toString);
+                checkEquality(LOG, docs, Machine.read(root.extend("doc")), true);
+            } finally {
+                brokenHtml.pop();
+            }
+
+            final var moduleType = Machine.read(MODULE_TID).asType();
+            final Machine brokenModule = this.frame.push(f("~::broken_module::"));
+            try {
+                Machine.evaluate("memspace::[pattern=>/m/module]@~::mem/space/module_override");
+                Machine.write(MODULE_TID, moduleType.predicate(instLambda((lhs, inst) -> noobj())));
+                checkCodeParseApply(LOG, config + ".run()", "<ERROR>");
+                checkEquality(LOG, docs, Machine.read(root.extend("doc")), true);
+            } finally {
+                brokenModule.pop();
+            }
+
             Machine.write(root.extend("test"), Machine.parse("[bad=>[run=>[start(1)],expect=>2]]"));
             checkCodeParseApply(LOG, config + ".test()>>failed", "1");
             checkCodeParseApply(LOG, config + ".run()", "<ERROR>");
@@ -273,11 +323,64 @@ class InstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, config + ".doc().count()", "2");
             checkEquality(LOG, docs, Machine.read(root.extend("doc")), true);
             checkCodeParseApply(LOG, "mdoc::[module=>/packages/mtrx].run().count()", "2");
+            checkCodeParseApply(
+                    LOG, "mdoc::[module=>/packages/mtrx,output=>unrouted-doc:/reference].run()", "<ERROR>");
+            checkEquality(LOG, docs, Machine.read(root.extend("doc")), true);
 
             this.frame = this.frame.pop().push(f("~::mount_mtrx_build::"));
             Machine.write(f("/built-mtrx"), installable);
             checkCodeParseApply(LOG, "import(*/built-mtrx,matrix).count()", "1");
             checkCodeParseApply(LOG, "matrix:iden(1)", "/phaseshift/mtrx/mtrx::[<0>=>[<0>=>1]]");
+        }
+
+        @Test
+        void buildsFromOneFileInstallerEvaluation() throws IOException {
+            this.mountFixtureFiles();
+            Machine.evaluate("memspace::[pattern=>/package-build/#]@~::mem/space/package-build");
+            Machine.evaluate("/package-build/installer_runs -> 0");
+            Files.writeString(this.directory.resolve("sample.instset.mtron"), """
+                    [== | [instset=>/package-build-fixture,desc=>'sample',test=><test/#>] | ==]
+                    |inst?{?}(){
+                      */package-build/installer_runs.plus(1).to(/package-build/installer_runs);
+                      /m/instset::[pattern=>/package-build-fixture/#]@/package-build-fixture
+                    }
+                    """);
+            final Path tests = Files.createDirectory(this.directory.resolve("test"));
+            Files.writeString(tests.resolve("sample.test.mtron"), "[sample=>[run=>[start(3)],expect=>3]]");
+
+            final Obj built = Machine.evaluate("mpckg::[module=><fixture:sample.instset.mtron>].run()");
+            assertInstanceOf(InstSet.class, built, built::toString);
+            checkCodeParseApply(LOG, "*/package-build/installer_runs", "1");
+            assertTrue(Files.readString(this.directory.resolve("sample/doc/sample.doc.html")).contains("<h1>sample</h1>"));
+        }
+
+        @Test
+        void buildsFromAPeerSpace() {
+            try (final PeerCluster peers = PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
+                final Machine parser = this.frame.push(f("~::parse_peer_setup::"));
+                final Obj setup;
+                try {
+                    setup = Machine.parse("""
+                            memspace::[pattern=>/packages/#]@~::mem/space/packages;
+                            /packages/example/instset -> /m/instset::[pattern=>/peer-build-example/#]@/peer-build-example;
+                            /packages/example/test -> mtest_test::[sample=>[run=>[start(3)],expect=>3]]
+                            """);
+                } finally {
+                    parser.pop();
+                }
+                final Obj loaded = peers.node(1).eval(setup);
+                assertFalse(loaded.isFail(), loaded::toString);
+                final String config = "mpckg::[module=><//0/packages/example>]";
+                final var members = this.frame.instset().members();
+                assertFalse(members.stream().anyMatch(isa -> f("/peer-build-example").equals(isa.vid())),
+                        "the peer fixture leaves the caller's vocabulary intact");
+                checkCodeParseApply(LOG, config + ".test()>>passed", "1");
+                assertEquals(members, this.frame.instset().members(), "testing leaves the caller's vocabulary intact");
+                final Obj built = Machine.evaluate(config + ".run()");
+                assertEquals(f("/peer-build-example"), assertInstanceOf(InstSet.class, built, built::toString).vid());
+                checkCodeParseApply(LOG, "*//0/packages/example/doc.count()", "2");
+                assertEquals(members, this.frame.instset().members(), "building leaves the caller's vocabulary intact");
+            }
         }
 
         @Test

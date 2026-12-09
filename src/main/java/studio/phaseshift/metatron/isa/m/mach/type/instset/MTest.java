@@ -20,7 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.instset;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.TEST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MTEST_TEST_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -86,37 +86,35 @@ public final class MTest {
     }
 
     public static Rec run(final fURI address) {
-        if (!ModuleSource.isModule(address)) return run(address, ModuleSource.readInstSet(address), readSuite(address));
-        return run(ModuleSource.read(address));
+        final Machine parent = Machine.current();
+        if (!ModuleSource.isModule(address)) {
+            final Rec declaration = ModuleSource.readInstSet(address);
+            final Rec suite = readSuite(address);
+            return ModuleSource.inFrame(() -> run(address, InstSet.declare(declaration), suite, parent));
+        }
+        final ModuleSource module = ModuleSource.read(address);
+        return ModuleSource.inFrame(() -> run(module, module.mount(), parent));
     }
 
-    static Rec run(final ModuleSource module) {
-        final Machine parent = Machine.current();
-        return ModuleSource.inFrame(() -> {
-            final InstSet isa = module.mount();
-            return report(module.address(), isa, testCases(module, parent), parent);
-        });
+    static Rec run(final ModuleSource module, final InstSet isa, final Machine parent) {
+        return report(module.address(), isa, testCases(module, parent), parent);
     }
 
     static Rec readSuite(final fURI address) {
         final fURI source = address.extend(TEST);
         final Obj suite = Machine.read(source);
-        final Obj type = Machine.read(TEST_TID);
+        final Obj type = Machine.read(MTEST_TEST_TID);
         if (!(type instanceof Type testType) || !suite.test(testType))
             throw MTronException.of("expected a test suite at %s: %s", source, suite);
         return suite.asRec();
     }
 
-    static Rec run(final fURI address, final InstSet isa, final Rec suite) {
+    static Rec run(final fURI address, final InstSet isa, final Rec suite, final Machine parent) {
         final fURI source = address.extend(TEST);
-        final Machine parent = Machine.current();
-        return ModuleSource.inFrame(() -> {
-            InstSet.mount(isa);
-            final List<Rec> cases = suite.jvm().entrySet().stream()
-                    .map(entry -> runCase(entry.getKey(), source, entry.getValue()))
-                    .toList();
-            return report(address, isa, cases, parent);
-        });
+        final List<Rec> cases = suite.jvm().entrySet().stream()
+                .map(entry -> runCase(entry.getKey(), source, entry.getValue()))
+                .toList();
+        return report(address, isa, cases, parent);
     }
 
     private static Rec report(

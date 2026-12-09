@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import studio.phaseshift.metatron.docs.DocsUtil;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
@@ -79,17 +80,19 @@ public final class MDoc {
 
     public static Obj run(final Rec config) {
         final fURI root = config.atDirect(uri(MODULE)).uriValue();
-        if (ModuleSource.isModule(root)) return runFile(config, ModuleSource.read(root));
-        final Obj documents = render(ModuleSource.readInstSet(root));
+        if (ModuleSource.isModule(root)) {
+            final ModuleSource module = ModuleSource.read(root);
+            final String markdown = ModuleSource.inFrame(() -> markdown(module, module.mount()));
+            return publishFile(config, module, markdown);
+        }
+        final Rec declaration = ModuleSource.readInstSet(root);
+        final Obj documents = ModuleSource.inFrame(() -> render(InstSet.declare(declaration)));
         final Obj output = config.atDirect(uri(OUTPUT));
         return documents.isFail() ? documents : publish(output.isNoObj() ? root.extend(DOC) : output.uriValue(), documents);
     }
 
     static Obj render(final InstSet isa) {
-        final Obj markdown = ModuleSource.inFrame(() -> {
-            InstSet.mount(isa);
-            return str(markdown(isa.vid().name(), rec(), isa), MARKDOWN_TID, null);
-        });
+        final Obj markdown = str(markdown(isa.vid().name(), rec(), isa), MARKDOWN_TID, null);
         final Obj html = toHtml(markdown);
         return html.isFail() ? html : objs(markdown, html);
     }
@@ -106,23 +109,31 @@ public final class MDoc {
     static Obj publish(final fURI address, final Obj documents) {
         if (address.hasPattern() || address.hasBranches())
             throw MTronException.of("expected one documentation address: %s", address);
-        final Obj result = Machine.write(address, documents);
-        if (result.isNoObj()) throw MTronException.of("unable to publish module documentation at %s", address);
-        return result.isFail() ? result : documents;
+        final Obj result = Machine.write(address.addQ(REPLACE), documents);
+        if (result.isFail()) return result;
+        // An unrouted Machine.write can answer with its input without storing it.
+        final Obj stored = Machine.read(address);
+        if (stored.isFail()) return stored;
+        if (!documents.equals(Space.Helper.detach(stored)))
+            throw MTronException.of("unable to publish module documentation at %s", address);
+        return documents;
     }
 
-    static Obj runFile(final Rec config, final ModuleSource module) {
-        final fURI address = module.address();
-        final fURI owner = address.splitByAuthority().getLast();
+    private static String moduleName(final ModuleSource module) {
+        final fURI owner = module.address().splitByAuthority().getLast();
         final String filename = (owner.hasHost() ? owner.localize() : owner).name();
-        final String name = filename.substring(0, filename.length() - MODULE_SUFFIX.length());
+        return filename.substring(0, filename.length() - MODULE_SUFFIX.length());
+    }
+
+    static Obj publishFile(final Rec config, final ModuleSource module, final String markdown) {
+        final fURI address = module.address();
+        final String name = moduleName(module);
         final Obj output = config.atDirect(uri(OUTPUT));
         final fURI directory =
                 output.isNoObj() ? defaultDirectory(address) : ModuleSource.sourceAddress(output.uriValue());
         if (directory.hasPattern() || directory.hasBranches())
             throw MTronException.of("expected one documentation directory: %s", directory);
 
-        final String markdown = ModuleSource.inFrame(() -> markdown(name, module.metadata(), module.mount()));
         final Obj rendered = toHtml(str(markdown, MARKDOWN_TID, null));
         if (rendered.isFail()) return rendered;
         final String body = rendered.strValue();
@@ -221,6 +232,10 @@ public final class MDoc {
         path.set(path.size() - 1, filename.substring(0, filename.length() - MODULE_SUFFIX.length()));
         path.add("doc");
         return address.qLess().path(path);
+    }
+
+    static String markdown(final ModuleSource module, final InstSet isa) {
+        return markdown(moduleName(module), module.metadata(), isa);
     }
 
     private static String markdown(final String name, final Rec metadata, final InstSet isa) {
