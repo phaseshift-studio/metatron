@@ -91,6 +91,31 @@ public final class MDoc {
                 <head>
                   <meta charset="utf-8">
                   <title>%s</title>
+                  <meta name="viewport" content="width=device-width, initial-scale=1">
+                  <style>
+                    :root { color-scheme: dark; }
+                    body {
+                      margin: 0;
+                      color: #e8e8e8;
+                      background: #000 radial-gradient(ellipse 56rem 22rem at top, #97020750, transparent) no-repeat;
+                      font: 1rem/1.6 "IBM Plex Sans", system-ui, sans-serif;
+                    }
+                    main { max-width: 52rem; margin: auto; padding: 2rem 1rem; }
+                    h1, h2, h3, h4, h5, h6 {
+                      color: #f5f5f5;
+                      font-family: Oswald, "IBM Plex Sans", system-ui, sans-serif;
+                      font-weight: 500;
+                      letter-spacing: .02em;
+                    }
+                    h2 { border-bottom: 1px solid #7a2518; }
+                    a, code { color: #b1abc2; }
+                    pre {
+                      overflow-x: auto;
+                      padding: .75rem 1rem;
+                      background: #0a0707;
+                      border-left: 2px solid #7a2518;
+                    }
+                  </style>
                 </head>
                 <body>
                 <main>

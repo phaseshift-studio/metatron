@@ -169,6 +169,7 @@ class MtrxInstSetTest extends AbstractMetatronTest {
         }
         final String html = Files.readString(docs.resolve("mtrx.doc.html"));
         assertTrue(html.startsWith("<!doctype html>"), () -> html);
+        assertTrue(html.contains("<style>"), () -> html);
         assertTrue(html.contains("<h1>mtrx</h1>"), () -> html);
         assertTrue(html.contains(HTMLMarkdownSerializer.toHTML(markdown)), () -> html);
     }
