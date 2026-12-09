@@ -44,6 +44,25 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 class NetworkInstSetTest extends AbstractMetatronTest {
 
     @Test
+    void importsAnInstructionSetObjectOnAPeer() {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final Machine frame = Machine.current().push(f("~::wire_import_test::"));
+        try {
+            Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::20000.0]]");
+            Machine.evaluate("fsspace::[pattern=>netfile:#,q=>[mimeq::[=>]],route=>[netfile:=><lib/phaseshift/clstr>]]@~::mem/space/netfile");
+            checkCodeParseApply(LOG, "import(<netfile:clstr.instset.mtron>,clstr).count()", "1");
+            try (final PeerCluster peers = PeerCluster.build(1).wsServers().prefixes(f("//1")).create()) {
+                checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), Machine.parse("noobj"), true);
+                checkCodeParseApply(LOG, "*clstr:.move(//1).import(_,clstr)", "noobj");
+                checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), uri("/phaseshift/clstr"), true);
+                checkEquality(LOG, peers.script(1, "*clstr:harvest"), Machine.parse("[=>]"), true);
+            }
+        } finally {
+            frame.pop();
+        }
+    }
+
+    @Test
     void testSharedMachineStack(@TempDir final Path directory) throws IOException {
         final Path boot = directory.resolve("network.boot.mtron");
         Files.writeString(boot, "memspace::[pattern=>/abc]@::mem/space/cluster_test;\n");

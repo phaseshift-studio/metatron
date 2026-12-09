@@ -542,6 +542,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String writeRec(final Rec rec) {
+        // A declaration needs its absolute addresses even inside a record, list, or program sent to a peer.
+        if (this != DECLARATIONS && rec instanceof InstSet) return declaration(rec);
         final StringBuilder sb = new StringBuilder();
         this.handleTID(sb, rec, true);
         // A BUILT OBJ TRAVELS AS ITS DATA: reading it re-runs its type's constructor wherever it lands, so the Java

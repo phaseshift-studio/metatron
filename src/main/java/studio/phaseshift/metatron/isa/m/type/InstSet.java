@@ -351,6 +351,23 @@ public interface InstSet extends Space, Component.Prefix {
         return importInstSetStream(vid, null);
     }
 
+    static Stream<InstSet> importInstSetStream(final Obj source, final fURI prefix) {
+        if (source instanceof InstSet isa) return install(isa, prefix);
+        if (source.isUri()) return importInstSetStream(source.uriValue(), prefix);
+        throw MTronException.of("expected an instruction set or its address, got %s", source);
+    }
+
+    private static Stream<InstSet> install(final InstSet isa, final fURI prefix) {
+        final fURI vid = isa.vid();
+        if (null == vid) throw MTronException.of("an imported instruction set requires a vid");
+        final InstSet current = Machine.current().instset();
+        if (null != prefix) current.registerPrefix(prefix, vid);
+        if (current.members().stream().anyMatch(member -> vid.equals(member.vid()))) return Stream.empty();
+        InstSet.mount(isa);
+        isa.setup();
+        return Stream.of(isa);
+    }
+
     static Stream<InstSet> importInstSetStream(final fURI vid, final fURI prefix) {
         if (ModuleSource.isModule(vid)) {
             final ModuleSource module = ModuleSource.read(vid);
@@ -361,11 +378,7 @@ public interface InstSet extends Space, Component.Prefix {
                 if (null != prefix) Machine.current().instset().registerPrefix(prefix, declared.uriValue());
                 return Stream.empty();
             }
-            final InstSet isa = module.load();
-            if (null != prefix) Machine.current().instset().registerPrefix(prefix, isa.vid());
-            InstSet.mount(isa);
-            isa.setup();
-            return Stream.of(isa);
+            return install(module.load(), prefix);
         }
 
         // IMPORT IS "ENSURE MOUNTED" -- AN OPTIMIZATION, NEVER A PROTECTION. a provider whose
@@ -397,9 +410,8 @@ public interface InstSet extends Space, Component.Prefix {
     }
 
     static void importInstSet(final fURI vid, final fURI prefix) {
-        importInstSetStream(vid, prefix).forEach(isa -> {
-            Graphitty.log(isa).info("loading instruction set: %s", isa.vidOrTid());
-        });
+        importInstSetStream(vid, prefix)
+                .forEach(isa -> Graphitty.log(isa).info("loading instruction set: %s", isa.vidOrTid()));
     }
 
     public static void importInstSet(final fURI vid) {

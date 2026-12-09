@@ -1572,15 +1572,15 @@ public interface Obj
                             .dom(ALL.maybe(), "any obj")
                             .rng(SPACE_TID.maybeSome(), "the imported instset space")
                             .argLst(
-                                    URI_TYPE,
-                                    "an instruction set address or a .instset.mtron module source address",
+                                    ALL_TYPE,
+                                    "an instruction set object, an instruction set address, or a .instset.mtron source address",
                                     T(URI_TID.maybe()),
                                     "an optional namespace prefix to prevent short name collisions")
                             .desc(
-                                    "mounts an instruction set in the current machine, loading .instset.mtron module source at a local or peer address")
-                            .body((lhs, inst) -> MTronException.wrap(() -> objs((Stream) InstSet.importInstSetStream(
-                                    inst.arg(0).uriValue(),
-                                    inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue()))))
+                                    "mounts an instruction set object or loads one from an address in the current machine")
+                            .body((lhs, inst) -> MTronException.wrap(() -> objs(InstSet.importInstSetStream(
+                                            inst.arg(0), inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue())
+                                    .<Obj>map(isa -> isa))))
                             .create(),
                     InstBuilder.build()
                             .tid(BARRIER_INST_TID)
