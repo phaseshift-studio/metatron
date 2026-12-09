@@ -430,6 +430,32 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
     }
 
     /**
+     * A TYPED ARROW'S LEADING COEFFICIENT IS ITS TYPE'S SPAN (Marko, 2026-12-09): {span}type{point}, as a type obj and an
+     * instruction read theirs, so {@code {-1}created::(lop=>marko)} is an arrow of created's converse and
+     * {@code created{-1}::(lop=>marko)} the arrow's point, its additive inverse. The writer prints a typed value's tid
+     * that way, and a reader that took the leading coefficient for the point read the converse back as the negation.
+     * A round trip of the literal alone could not show it, as that misreading is a fixpoint too: the reading is
+     * asserted, then the round trip.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "{-1}created::(lop=>marko)       % -1 % 1",
+            "created{-1}::(lop=>marko)       % 1  % -1",
+            "{-1}created{3}::(lop=>marko)    % -1 % 3",
+            "{2}knows::(a=>c)                % 2  % 1",
+            "{-1}created::(a=>(b=>c))        % -1 % 1",
+            "{-1}(lop=>marko)                % 1  % -1",
+            "(lop=>marko)                    % 1  % 1",
+    })
+    void testATypedArrowsLeadingCoefficientIsItsTypesSpan(final String literal, final long span, final long point) {
+        final Obj arrow = ObjmtronSerializer.single().read(literal);
+        assertTrue(arrow.isRel(), () -> "the row read as " + arrow + ", no arrow: " + literal);
+        assertEquals(cInt.of(span), arrow.tid().s(), () -> "the span " + literal + " reads as");
+        assertEquals(cInt.of(point), arrow.tid().p(), () -> "the point " + literal + " reads as");
+        idem(arrow);
+    }
+
+    /**
      * A URI'S OWN POINT IS WRITTEN INSIDE ITS BRACKETS (Marko, 2026-11-24: "< > is important here so you can delineate
      * the locus of the coefficient"). In the notation a value is {point}value{span}, so a bare trailing {n} is the place
      * of a span (Marko reads {@code a/b/c{2}} as {@code a/b/c/a/b/c}), and the writer never puts a point there. The

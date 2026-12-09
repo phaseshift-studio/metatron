@@ -242,8 +242,13 @@ public class mParser {
                         .poly(pick(t, 1))
                         .p(coefficientOrOne(pick(t, 2)))
                         .qString(pick(t, 3))));
+        // A TYPED ARROW NAMES ITS TYPE AS A TYPE DOES, {span}type{point} (Marko, 2026-12-09): {-1}created::(lop=>marko)
+        // is an arrow of created's converse, the span its label's power, as the writer prints the tid, and
+        // created{-1}::(lop=>marko) is the arrow's point, its additive inverse. A coefficient with no type after it is
+        // the point, {-1}(a=>b). A scalar's span is a count (m_value_span), so only an arrow's type takes a power
         rel_parser.set(seq(
-                        m_type_prefix(Tokens.REL_TID), m_paren_wrap(seq(obj_rel_back_parser, of("=>").trim(), m_obj())))
+                        choice(m_type_prefix(null), m_type_prefix(Tokens.REL_TID)),
+                        m_paren_wrap(seq(obj_rel_back_parser, of("=>").trim(), m_obj())))
                 .map(t -> rel(Tuple.Pair.with(pick(pick(t, 1), 0), pick(pick(t, 1), 2)), pick(t, 0), null)));
         obj_no_call_parser.set(choice(
                 m_comment(),
