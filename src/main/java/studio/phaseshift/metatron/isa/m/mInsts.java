@@ -1467,6 +1467,11 @@ public final class mInsts {
      * floats and distributes.
      */
     public static Set<Inst> rels_insts() {
+        final fURI converseTid = REASSOC_INST_TID.extend(CONVERSE);
+        final fURI optionalPath = URI_TID.maybe();
+        final fURI result = REL_TID.maybe();
+        final String pathDoc = "a relative path of dom and rng steps to the relation to rotate. The default is the outer relation";
+
         // an end of a rel under the converse: a rel conversed through, any other end kept as it is. rel's recursion is
         // its
         // own (the free monoid): another type's converse is never pushed onto an end, so a lst or a rec end stays put
@@ -1671,6 +1676,39 @@ public final class mInsts {
                         .desc(
                                 "an involution \\(r \\mapsto r^{\\top}\\): \\((x \\Rightarrow y)^{\\top} = y^{\\top} \\Rightarrow x^{\\top}\\), an end that is no rel its own converse, so \\((a \\Rightarrow b)^{\\top} = b \\Rightarrow a\\) and \\((a \\Rightarrow b)\\,(b \\Rightarrow a) = a \\Rightarrow a\\)")
                         .law(Law.involution, Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(REASSOC_INST_TID)
+                        .dom(REL_TID, "a nested relation")
+                        .rng(result, "the reassociated relation, or noobj if the rotation is undefined")
+                        .argLst(T(optionalPath), pathDoc)
+                        .converse(converseTid.dom(REL_TID).rng(result).args(optionalPath))
+                        .body((lhs, inst) -> Rel.Helper.reassociate(lhs.asRel(), inst.arg(0), false))
+                        .desc("""
+                                Rotate one nested relation to group its first two parts.
+                                \\(\\alpha^{-1}\\bigl(a \\Rightarrow (b \\Rightarrow c)\\bigr)
+                                  = (a \\Rightarrow b) \\Rightarrow c\\).
+                                A negative span runs the converse \\(\\alpha\\) at the same path:
+                                \\(\\alpha\\bigl((a \\Rightarrow b) \\Rightarrow c\\bigr)
+                                  = a \\Rightarrow (b \\Rightarrow c)\\).
+                                Each part can itself be a relation. The rotation preserves their order and values.
+                                The inner relation being rotated must be a plain rel with unit span and point.
+                                If the path reaches no relation or the inner relation cannot be rotated, the result is noobj.
+                                """)
+                        .example("(a=>b=>c).reassoc()")
+                        .example("((a=>b)=>c).{-1}reassoc()")
+                        .example("(a=>b=>c=>d).reassoc(rng)")
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(converseTid)
+                        .dom(REL_TID)
+                        .rng(result)
+                        .argLst(T(optionalPath), pathDoc)
+                        .converse(REASSOC_INST_TID.dom(REL_TID).rng(result).args(optionalPath))
+                        .body((lhs, inst) -> Rel.Helper.reassociate(lhs.asRel(), inst.arg(0), true))
+                        .desc("Rotate \\((a \\Rightarrow b) \\Rightarrow c\\) to \\(a \\Rightarrow (b \\Rightarrow c)\\) at the selected relation.")
+                        .law(Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(

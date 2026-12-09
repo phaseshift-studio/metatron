@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.furi.q.QCollection.Docs;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -35,7 +36,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.REASSOC_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
@@ -874,6 +877,37 @@ public class RelTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testRelNestedComposition(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(a=>b=>c).reassoc()                                      % ((a=>b)=>c)",
+            "((a=>b)=>c).{-1}reassoc()                                % (a=>b=>c)",
+            "(a=>b=>c).reassoc(<>)                                    % ((a=>b)=>c)",
+            "(a=>b=>c=>d).reassoc()                                   % ((a=>b)=>(c=>d))",
+            "(a=>b=>c=>d).reassoc(rng)                                % (a=>((b=>c)=>d))",
+            "(a=>b=>c=>d=>e).reassoc(rng/rng)                         % (a=>(b=>((c=>d)=>e)))",
+            "(a=>b=>c=>d).reassoc(rng).{-1}reassoc(rng)                % (a=>b=>c=>d)",
+            "((a=>b=>c)=>d).reassoc(dom).{-1}reassoc(dom)              % ((a=>b=>c)=>d)",
+            "(a=>b=>c=>d=>e).{3}reassoc().{-3}reassoc()                % (a=>b=>c=>d=>e)",
+            "(a=>b=>c=>d).{2}reassoc().eq((a=>b=>c=>d).reassoc(rng).reassoc().reassoc(dom)) % true",
+            "{3}(a=>b=>c).reassoc()                                    % {3}((a=>b)=>c)",
+            "(a=>b=>c).reassoc() * (c=>d=>a)                          % ((a=>b)=>(d=>a))",
+            "(a=>b).reassoc()                                         % noobj",
+            "(a=>b=>c).reassoc(dom)                                   % noobj",
+            "(a=>b=>c).reassoc(other)                                 % noobj",
+            "(a=>b=>c=>d).reassoc(/rng)                               % noobj",
+            "(a=>({2}(b=>c))).reassoc()                               % noobj",
+    }, delimiter = '%')
+    void testReassociate(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    void testReassociateDocumentation() {
+        final Docs doc = new Docs(Machine.read(REASSOC_INST_TID.addQ(DOCQ)).asRec());
+        assertEquals(2L, doc.description().lines().filter(line -> line.startsWith("\\(\\alpha")).count(),
+                "docq gives the reassociation and its converse as LaTeX equations");
     }
 
     /**

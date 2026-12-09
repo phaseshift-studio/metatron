@@ -36,7 +36,9 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static studio.phaseshift.metatron.Tokens.DOM;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
+import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.A;
@@ -336,6 +338,41 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
     public static final class Helper {
         private Helper() {
             // do nothing
+        }
+
+        /** Rotate at the selected relation using its stored ends, so neither navigation nor rotation evaluates an end. */
+        public static Obj reassociate(final Rel lhs, final Obj path, final boolean converse) {
+            final fURI address = path.isNoObj() ? f() : path.uriValue();
+            if (!address.isEmpty() && (address.isAbsolute() || address.isBranch() || address.hasScheme()
+                    || address.hasHost() || address.hasPort() || address.hasMachine() || address.hasQ()
+                    || address.hasPoly()))
+                return noobj();
+            return reassociate(lhs, address.path(), 0, converse);
+        }
+
+        private static Obj reassociate(final Rel lhs, final List<String> path, final int depth, final boolean converse) {
+            final Obj dom = lhs.jvm().get0();
+            final Obj rng = lhs.jvm().get1();
+            if (depth == path.size()) {
+                final Obj inner = converse ? dom : rng;
+                if (!inner.isRel() || !REL_TID.equals(inner.tid()))
+                    return noobj();
+                final var ends = inner.asRel().jvm();
+                return converse
+                        ? rel(ends.get0(), rel(ends.get1(), rng), lhs.tid(), null)
+                        : rel(rel(dom, ends.get0()), ends.get1(), lhs.tid(), null);
+            }
+            final Obj child = switch (path.get(depth)) {
+                case DOM -> dom;
+                case RNG -> rng;
+                default -> noobj();
+            };
+            if (!child.isRel())
+                return noobj();
+            final Obj rotated = reassociate(child.asRel(), path, depth + 1, converse);
+            if (rotated.isNoObj())
+                return noobj();
+            return DOM.equals(path.get(depth)) ? rel(rotated, rng, lhs.tid(), null) : rel(dom, rotated, lhs.tid(), null);
         }
 
         /**
