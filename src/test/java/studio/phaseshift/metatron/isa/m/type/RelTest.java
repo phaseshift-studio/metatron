@@ -903,6 +903,10 @@ public class RelTest extends AbstractObjTest {
             "(created::(marko=>lop)).conv().count()                    % 1",
             "[{-1}created::(lop=>marko),{-1}created::(lop=>josh)]>-.count()    % 2",
             "(created{2}::(marko=>lop)).conv().conv()                  % created{2}::(marko=>lop)",
+            // a lst slot weighs an arrow by its point too, so a lst of converse arrows is a lst of rels
+            "[{-1}created::(lop=>marko)].?lst[rel]::T                  % [{-1}created::(lop=>marko)]",
+            // and its ends, split apart, carry its point, never its span
+            "(created{2}::(marko=>lop)).conv()>-                       % {{2}lop,{2}marko}",
             // rel is every pair, its own converse, so an untyped arrow keeps its tid
             "(marko=>lop).conv()                                       % (lop=>marko)",
             "{2}(marko=>lop).conv()                                    % {2}(lop=>marko)",
@@ -1035,6 +1039,19 @@ public class RelTest extends AbstractObjTest {
         checkEquality(LOG, pointed.secondDirect().asRel().conv(), pointed.conv().firstDirect(), true);
         checkEquality(LOG, uri("c"), pointed.conv().secondDirect(), true);
         checkEquality(LOG, pointed, pointed.conv().conv(), true);
+    }
+
+    /**
+     * AN END CARRIES ITS ARROW'S POINT, NEVER ITS SPAN (Marko, 2026-12-09): an arrow's span is its type's power, never a
+     * count, so the converse of {@code created{2}::(marko=>lop)}, {@code {-1}created{2}::(lop=>marko)}, has the ends
+     * {@code {2}lop} and {@code {2}marko}, read one at a time or together, where its span times its point made each -2.
+     */
+    @Test
+    public void testAnEndCarriesItsArrowsPointNeverItsSpan() {
+        final Rel back = Machine.parse("(created{2}::(marko=>lop)).conv()").apply(noobj()).asRel();
+        checkEquality(LOG, uri("lop").p(cInt.of(2)), back.firstDirect(), true);
+        checkEquality(LOG, uri("marko").p(cInt.of(2)), back.secondDirect(), true);
+        assertEquals(List.of(uri("lop").p(cInt.of(2)), uri("marko").p(cInt.of(2))), back.<Obj>elements().toList());
     }
 
     /**

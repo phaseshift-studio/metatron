@@ -1029,7 +1029,7 @@ public interface Obj
             //    return false;
             // ── same-VID fast-path (coefficient + predicate guard) ──
             if (null != lhs.vid() && Objects.equals(lhs.vid(), rhs.vid()))
-                return countsWithin(lhs, rhs)
+                return lhs.c().within(rhs.c())
                         && (!rhs.isType()
                                 || !rhs.asType().hasPredicate()
                                 || (lhs.isType()

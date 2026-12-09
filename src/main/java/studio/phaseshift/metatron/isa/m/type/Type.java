@@ -517,11 +517,10 @@ public interface Type extends Obj {
 
         /**
          * The mass at one index: a type's or an instruction's point (its span is a run of it, P·P = P for a type),
-         * an arrow's point (its span is its type's power, the relation's, Marko 2026-12-09), a value's or a stream's
-         * count.
+         * a value's or a stream's count.
          */
         public static cInt mass(final Obj obj) {
-            return obj.isType() || obj.isCall() || obj.isRel() ? obj.tid().p() : obj.c();
+            return obj.isType() || obj.isCall() ? obj.tid().p() : obj.c();
         }
 
         static boolean basePathEquals(final fURI a, final fURI b) {

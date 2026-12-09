@@ -535,9 +535,9 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             final Map<List<Obj>, Set<fURI>> tids = new HashMap<>();
             members.stream().filter(kept.negate()).map(Obj::asRel).forEach(rel -> rel.jvm().get0().stream().forEach(head -> {
                 final List<Obj> key = List.of(head.c(cInt.ONE()), uri(generic.apply(rel)));
-                tids.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(rel.p(cInt.ONE()).tid());
+                tids.computeIfAbsent(key, _ -> new LinkedHashSet<>()).add(rel.c(cInt.ONE()).tid());
                 rel.jvm().get1().stream().forEach(tail -> tails.computeIfAbsent(key, _ -> new ArrayList<>())
-                        .add(tail.c(tail.c().mult(head.c()).mult(Obj.Helper.copies(rel)))));
+                        .add(tail.c(tail.c().mult(head.c()).mult(rel.c()))));
             }));
             final List<Obj> coupled = new ArrayList<>(members.stream().filter(kept).toList());
             tails.forEach((head, counted) -> {
@@ -590,8 +590,8 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         private static Stream<Rel> layout(final List<Rel> arrows, final boolean oneDom, final boolean oneRng) {
             return arrows.stream().collect(Collectors.groupingBy(arrow -> List.of(oneDom ? arrow.jvm().get0() : noobj(), oneRng ? arrow.jvm().get1() : noobj()), LinkedHashMap::new, Collectors.toList()))
                     .values().stream().map(group -> rel(
-                            oneDom ? group.getFirst().jvm().get0() : objs(group.stream().map(arrow -> arrow.jvm().get0().c(Obj.Helper.copies(arrow)))),
-                            oneRng && !oneDom ? group.getFirst().jvm().get1() : objs(group.stream().map(arrow -> arrow.jvm().get1().c(Obj.Helper.copies(arrow))))));
+                            oneDom ? group.getFirst().jvm().get0() : objs(group.stream().map(arrow -> arrow.jvm().get0().c(arrow.c()))),
+                            oneRng && !oneDom ? group.getFirst().jvm().get1() : objs(group.stream().map(arrow -> arrow.jvm().get1().c(arrow.c())))));
         }
     }
 
