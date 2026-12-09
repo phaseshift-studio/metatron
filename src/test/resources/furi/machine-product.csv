@@ -59,3 +59,10 @@ file://             % x/y            % file://x/y
 //32::net           % peer           % //32::net/peer
 //32                % peer           % //32/peer
 a                   % b              % a/b
+# the right's root is read only where this uri has a path for it to extend, as Java's extend reads it, so the empty
+# uri is the unit
+<>                  % /x             % /x
+<>                  % /x/            % /x/
+<>                  % x              % x
+?q=1                % /x             % /x?q=1
+/                   % a              % /a

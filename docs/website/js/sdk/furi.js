@@ -1742,7 +1742,9 @@ class fURI {
             const rooted = located(_of(this._span, this._scheme, this._host, this._port, machine, newPath, this._point,
                 this._poly, this._query, this._templates));
             if (newPath.length && newPath[newPath.length - 1] === '') newPath.pop();
-            newPath.push(...(other.path()[0] === '' ? other.path().slice(1) : other.path()));
+            /* the other's root is read only where this uri has a path for it to extend, as Java's extend reads it, so
+               the empty uri is the unit (<> times /x is /x, x times /y is x/y) */
+            newPath.push(...(newPath.length && other.path()[0] === '' ? other.path().slice(1) : other.path()));
             if (rooted && newPath[0] !== '') newPath.unshift('');
         }
         const newQ = canonicalQ(this._query);
