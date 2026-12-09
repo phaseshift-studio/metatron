@@ -2901,6 +2901,53 @@ button.machine-tile:focus-visible {
     border-bottom: 0;
 }
 
+/* a sugar row leads with the token the parser rewrites into the row's instruction */
+.instset-drop-row.sugar {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+.instset-sugar-token {
+    min-width: 1.6rem;
+    text-align: center;
+    color: var(--fg);
+    font-size: 11px;
+    border: 1px solid var(--line-hi);
+    border-radius: 4px;
+    padding: .05rem .3rem;
+    white-space: pre;
+}
+
+/* the instsets an aggregating instset refers to, in import order: each opens its own card */
+.instset-refs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .3rem;
+    margin: .3rem 0 .45rem;
+}
+
+.instset-ref {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--dim);
+    font: inherit;
+    font-size: 10.5px;
+    line-height: 1;
+    padding: .25rem .45rem;
+    cursor: pointer;
+}
+
+.instset-ref:hover {
+    color: var(--fg);
+    border-color: var(--dim);
+}
+
+/* the prefix that imports it (math => /m/math) */
+.instset-ref-name {
+    color: var(--faint);
+    margin-left: .35rem;
+}
+
 .instset-drop-row:hover,
 .instset-drop-row:focus-within {
     background: rgba(151, 2, 7, .14);

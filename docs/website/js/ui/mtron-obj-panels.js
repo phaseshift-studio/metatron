@@ -20,6 +20,9 @@ import { toElement, iconButton, ICONS } from './mtron-dom.js';
 import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
 import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './net-topology.js';
+import { StartLess } from '../sdk/mfluent.js';
+
+const { from_, move_ } = StartLess;
 
     const panels = new Map();
 
@@ -87,11 +90,11 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
         return wrap;
     }
 
-    /* ── instset signature tables (type · inst · rewrite · const) ───────────
-       the four tables an instset can be asked, shared by the instset panel's
-       dropdowns. one read per table, over the x-mtron codec (entries come back
-       as complete, unclipped signature strings). */
-    const SIG_TABLES = ["type", "inst", "rewrite", "const"];
+    /* ── instset tables (type · inst · rewrite · const · sugar) ───────────
+       the five tables an instset aggregates (InstSet's slots), shared by the instset panel's
+       dropdowns. one read per table, over the x-mtron codec (entries come back as complete,
+       unclipped signature strings; a sugar as its [token, instruction] declaration). */
+    const SIG_TABLES = ["type", "inst", "rewrite", "const", "sugar"];
 
     function escapeArgs(args) {
         return args.replace(/[(){}[\]?@<>#&=-]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
@@ -148,10 +151,8 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
         return write(obj);
     }
 
-    function signaturesOf(text) {
-        const source = String(text == null ? "" : text).trim();
-        if (!source || source === "noobj") return [];
-        const parsed = parse(source);
+    function signaturesOf(parsed) {
+        if (!parsed || parsed.isNoObj()) return [];
         const out = [];
         /* A TABLE ANSWERS A REC: the rewrite table is { name => inst }, and each rule's
            body is code. writing the rec put every rule's code in ONE cell, and the
@@ -179,8 +180,18 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
         return out;
     }
 
-    /* /m/instset — the pattern, the q table, and the type/inst/rewrite/const
-       tables the machine can be asked. */
+    /* THE SUGAR TABLE is [[token, instruction], …] (Sugar.declared: an infix token the parser rewrites
+       into its instruction), one table per instset a union gathers. A row is the instruction, which
+       opens and is documented as any inst is, with the token that stands for it. */
+    function sugarsOf(value) {
+        return [...value.stream()]
+            .flatMap((table) => table.isLst() ? table.js : [])
+            .filter((declaration) => declaration.isLst() && declaration.js.length === 2 && declaration.js[1].isUri())
+            .map((declaration) => ({token: String(declaration.js[0].js).trim(), text: declaration.js[1].js.toString()}));
+    }
+
+    /* /m/instset — the pattern, the q table, the instsets it refers to, and the
+       type/inst/rewrite/const/sugar tables the machine can be asked. */
     register("/m/instset", async function (env, api) {
         const box = node("div", "mpanel instset-panel");
         /* THE INSTSET IS THE MACHINE'S OWN DATA (x-mtron), not JSON: JSON drops tids and
@@ -215,7 +226,30 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
             box.appendChild(row);
         });
 
-        /* the four signature tables: side-by-side heads, one shared drop-down */
+        /* AN INSTSET THAT AGGREGATES REFERS TO OTHERS (reference => {/m, /m/sys, …}, import order its
+           precedence): each opens its own instset card, named by the prefix that imports it (math => /m/math) */
+        const references = [...rec.at("reference").stream()].filter((reference) => reference.isUri());
+        if (references.length) {
+            const prefixes = rec.at("prefix");
+            const named = new Map(prefixes.isRec() ? [...prefixes.js].map(([name, target]) => [String(target.js), String(name)]) : []);
+            box.appendChild(node("div", "mpanel-count", references.length + (references.length === 1 ? " reference" : " references")));
+            const list = node("div", "instset-refs");
+            references.forEach((reference) => {
+                const address = reference.js.toString();
+                const chip = node("button", "instset-ref", address);
+                chip.type = "button";
+                chip.title = "open the " + address + " instset";
+                if (named.has(address)) chip.appendChild(node("span", "instset-ref-name", named.get(address)));
+                chip.addEventListener("click", () => {
+                    if (api && typeof api.open === "function")
+                        api.open({tid: "/m/instset", vid: address, raw: "", shortTid: "instset"});
+                });
+                list.appendChild(chip);
+            });
+            box.appendChild(list);
+        }
+
+        /* the five tables: side-by-side heads, one shared drop-down */
         const tables = node("div", "instset-tables");
         const heads = node("div", "instset-table-heads");
         const drop = node("div", "instset-drop");
@@ -226,9 +260,11 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
         let activeKey = null;
         const vid = String((env && env.vid) || "~::instset").replace(/\/+$/, "");
 
+        /* a table's rows, each the text it opens as and, for a sugar, the token that stands for it */
         function sigRead(key) {
             if (!sigCache.has(key))
-                sigCache.set(key, api.mtron("*" + vid + "/" + key).then(signaturesOf));
+                sigCache.set(key, from_(f(vid).extend(key)).apply(api).then((value) => key === "sugar"
+                    ? sugarsOf(value) : signaturesOf(value).map((text) => ({text}))));
             return sigCache.get(key);
         }
 
@@ -275,8 +311,13 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
                         drop.appendChild(node("div", "instset-drop-empty", "the instset names no " + key));
                         return;
                     }
-                    list.forEach((text) => {
-                        const row = node("div", "instset-drop-row");
+                    list.forEach(({text, token}) => {
+                        const row = node("div", "instset-drop-row" + (token != null ? " sugar" : ""));
+                        if (token != null) {
+                            const glyph = node("span", "instset-sugar-token", token);
+                            glyph.title = token + " is written for " + text;
+                            row.appendChild(glyph);
+                        }
                         const cell = node("button", "instset-drop-cell");
                         cell.type = "button";
                         cell.title = text + " · click to open";
@@ -1171,10 +1212,12 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
     function networkTopologyPanel(env, api) {
         const box = node("div", "mpanel ntopo-panel");
         const network = f(String((env && env.vid) || "~::net"));
-        const address = network.extend("topology").toString();
+        const address = network.extend("topology");
+        /* a network read from here (~::net) is read where the console stands */
+        const here = network.machine()[0] === "~";
         const head = node("div", "mpanel-head");
         head.appendChild(node("span", "mpanel-k", "topology"));
-        head.appendChild(node("span", "mpanel-pattern", address));
+        head.appendChild(node("span", "mpanel-pattern", address.toString()));
         const summary = node("span", "network-summary", "");
         head.appendChild(summary);
         box.appendChild(head);
@@ -1197,44 +1240,41 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
             api.open({tid: "/m/mach/component/network", vid: at.mult(f("::net")).toString(),
                 raw: "", shortTid: "network", view: "topology"});
         } : null;
-        /* a read where the console stands: a ~ address moves to the console's frame, as the panel's reads do */
-        const read = async (at) => {
+        /* a read where the console stands: from here, it moves to the console's frame, as the panel's reads do */
+        const read = (at) => {
             const frame = (api && api.currentFrame) ? api.currentFrame() : null;
-            return String((await api.mtron((at.charAt(0) === "~" && frame) ? "move(<" + frame + ">)." + deref(at) : deref(at))) || "").trim();
+            return (here && frame ? move_(f(frame)).from_(at) : from_(at)).apply(api);
         };
         let drawn = null;
         let token = 0;
 
         async function load() {
             const my = ++token;
-            let text;
+            let value;
             try {
-                text = await read(address);
+                value = await read(address);
             } catch (problem) {
                 if (my === token) summary.textContent = "not read: " + (problem && problem.message ? problem.message : problem);
                 return;
             }
             if (my !== token) return;
-            let graph = null;
-            try {
-                if (text && text !== "noobj" && !/^fail::/.test(text)) graph = topologyGraph(parse(text));
-            } catch (ignored) { /* an answer that is no rec shows as its text */ }
+            const graph = topologyGraph(value);
             const machines = graph ? graph.nodes.length : 0;
             const dials = graph ? graph.links.reduce((sum, link) => sum + link.ab + link.ba, 0) : 0;
             summary.textContent = machines ? machines + (machines === 1 ? " machine · " : " machines · ")
                 + dials + (dials === 1 ? " connection" : " connections") : "—";
-            const signature = machines ? JSON.stringify(graph) : text;
+            const signature = machines ? JSON.stringify(graph) : write(value);
             if (signature === drawn) return;
             if (!machines) {
                 drawn = signature;
                 stage.textContent = "";
-                stage.appendChild(node("div", "mpanel-empty", !text || text === "noobj" || graph
-                    ? "no topology at " + address : text));
+                /* a failure says what failed; anything else that is no topology says where it was asked */
+                stage.appendChild(node("div", "mpanel-empty", value.isFail() ? write(value) : "no topology at " + address));
                 return;
             }
             let table = null;
             try {
-                table = parse((await read(network.extend("prefix").toString())) || "noobj");
+                table = await read(network.extend("prefix"));
             } catch (ignored) { /* no table: the arrows keep the plain color, another machine's names open nothing */ }
             if (my !== token) return;
             prefixes = table;
@@ -1243,7 +1283,7 @@ import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './ne
             stage.appendChild(topologyElement(topologyLayout(graph), open, prefixes));
         }
 
-        if (address.charAt(0) === "~") {
+        if (here) {
             document.addEventListener("metatron:frame", () => {
                 if (box.isConnected) load();
             }, {signal: api.signal});

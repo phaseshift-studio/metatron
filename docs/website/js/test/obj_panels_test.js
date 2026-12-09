@@ -121,6 +121,26 @@ class FakeElement {
         this.title = "";
         this.attrs = {};
         this.listeners = {};
+        /* what a panel that toggles its heads and drop-downs asks of an element */
+        this.dataset = {};
+        this.hidden = false;
+        const classes = new Set();
+        this.classList = {
+            add: (name) => classes.add(name),
+            remove: (name) => classes.delete(name),
+            contains: (name) => classes.has(name),
+            toggle: (name, on) => {
+                const wanted = on === undefined ? !classes.has(name) : Boolean(on);
+                if (wanted) classes.add(name);
+                else classes.delete(name);
+                return wanted;
+            }
+        };
+    }
+
+    /* the descendants with this tag name: all a panel asks of a selector */
+    querySelectorAll(tag) {
+        return elementsIn(this).slice(1).filter((el) => el.tag === tag);
     }
 
     appendChild(child) {
@@ -753,6 +773,92 @@ test('network topology view — an arrow wears the transport its machine is dial
             .map((el) => el.children.at(-1).textContent), ['ws', 'http', 'mcp', 'mqtt', 'other']);
     } finally {
         life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('instset panel — five tables, sugar among them: a sugar row is its token and the instruction it stands for', async () => {
+    withFakeDocument();
+    try {
+        const sent = [];
+        const opened = [];
+        const tables = {sugar: "[[' o ',mtrx:inst/hada]]", type: '', inst: '', rewrite: '', const: ''};
+        const panel = await resolve('/m/instset')({tid: '/m/instset', vid: '/phaseshift/mtrx'}, {
+            pretty: () => Promise.resolve("/m/instset::[pattern=>/phaseshift/mtrx/#,sugar=>[[' o ',mtrx:inst/hada]]]"),
+            mtron: (expr) => {
+                sent.push(expr);
+                return Promise.resolve(tables[expr.split('/').pop()]);
+            },
+            open: (card) => opened.push(card)
+        });
+        const head = (name) => elementsIn(panel).find((el) => el.className === 'instset-table-head' && el.textContent === name);
+        assert.deepEqual(elementsIn(panel).filter((el) => el.className === 'instset-table-head').map((el) => el.textContent),
+            ['type', 'inst', 'rewrite', 'const', 'sugar']);
+        head('sugar').click();
+        await pause(10);
+        /* the read is built, not spliced: mFluent's from_ written by the serializer */
+        assert.equal(sent.at(-1), '*/phaseshift/mtrx/sugar');
+        const rows = elementsIn(panel).filter((el) => el.className === 'instset-drop-row sugar');
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].children.find((el) => el.className === 'instset-sugar-token').textContent, 'o');
+        const cell = rows[0].children.find((el) => el.className === 'instset-drop-cell');
+        assert.equal(cell.textContent, 'mtrx:inst/hada');
+        cell.click();
+        assert.deepEqual([opened.at(-1).vid, opened.at(-1).isType], ['mtrx:inst/hada', false]);
+        /* a table that answers nothing says so, as every table does */
+        head('sugar').click();
+        head('type').click();
+        await pause(10);
+        assert.ok(elementsIn(panel).some((el) => el.textContent === 'the instset names no type'));
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('instset panel — an aggregator\'s references open their own instset cards, named by the prefix that imports them', async () => {
+    withFakeDocument();
+    try {
+        const opened = [];
+        const sent = [];
+        const card = async (rec) => resolve('/m/instset')({tid: '/m/instset', vid: '::instset'}, {
+            pretty: () => Promise.resolve(rec),
+            mtron: (expr) => {
+                sent.push(expr);
+                return Promise.resolve('');
+            },
+            open: (env) => opened.push(env)
+        });
+        const panel = await card('/m/instset::[reference=>{/m,/m/math,/phaseshift/clstr},pattern=>/#,'
+            + 'prefix=>[math=>/m/math,clstr=>/phaseshift/clstr]]');
+        const chips = elementsIn(panel).filter((el) => el.className === 'instset-ref');
+        assert.deepEqual(chips.map((el) => el.textContent), ['/m', '/m/math', '/phaseshift/clstr']);
+        assert.deepEqual(chips.map((el) => (el.children.find((child) => child.className === 'instset-ref-name') || {}).textContent),
+            [undefined, 'math', 'clstr']);
+        assert.ok(elementsIn(panel).some((el) => el.textContent === '3 references'));
+        chips[2].click();
+        assert.deepEqual(opened.at(-1), {tid: '/m/instset', vid: '/phaseshift/clstr', raw: '', shortTid: 'instset'});
+        /* the machine's own tables are read at its card's address */
+        elementsIn(panel).find((el) => el.className === 'instset-table-head' && el.textContent === 'inst').click();
+        await pause(10);
+        assert.equal(sent.at(-1), '*::instset/inst');
+        /* a machine a transport leads is read bracketed: spliced bare, ws://h::instset reads the local ::instset */
+        const remote = await resolve('/m/instset')({tid: '/m/instset', vid: 'ws://localhost:1112::instset'}, {
+            pretty: () => Promise.resolve('/m/instset::[pattern=>/#]'),
+            mtron: (expr) => {
+                sent.push(expr);
+                return Promise.resolve('');
+            }
+        });
+        elementsIn(remote).find((el) => el.className === 'instset-table-head' && el.textContent === 'type').click();
+        await pause(10);
+        assert.equal(sent.at(-1), '*<ws://localhost:1112::instset/type>');
+        /* one reference is the uri alone, and an instset that refers to none shows no list */
+        const one = await card('/m/instset::[reference=>/m,pattern=>/#]');
+        assert.deepEqual(elementsIn(one).filter((el) => el.className === 'instset-ref').map((el) => el.textContent), ['/m']);
+        assert.ok(elementsIn(one).some((el) => el.textContent === '1 reference'));
+        const none = await card('/m/instset::[pattern=>/phaseshift/clstr/#]');
+        assert.equal(elementsIn(none).filter((el) => el.className === 'instset-ref').length, 0);
+    } finally {
         globalThis.document = savedDocument;
     }
 });
