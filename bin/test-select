@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """bin/test-select — the test classes that use what a change touched, as a -Dtest= list.
 
-A change's blast radius is its users, not the package it sits in: a shared test boot, the bare-uri parser and a
-space's read semantics each broke test classes nobody ran. This finds the users by search instead of by judgement.
+THE GATE FOR A CHANGE (Marko, 2026-12-08): "the must for every commit would be: mInstSetTest; after that, it depends on
+the area of the code base the commit is touching". Run with no inputs, it gates the branch: mInstSetTest, then each
+changed name's users, found by search (a shared test boot, the bare-uri parser and a space's read semantics each broke
+test classes nobody ran). A name with more than AREA_LIMIT users is wide, and its area replaces them: the test classes of
+its file's package (or of the package above it, when it has none) and its own test class. A changed test class always
+brings its own test subclasses, and a file whose code did not change (comments, whitespace or imports alone) brings
+nothing. Given inputs, it answers what uses them: every user, no gate and no area.
 
 Usage:
-  bin/test-select                          # what the branch changed against main: commits, working tree, new files
+  bin/test-select                          # the gate for what the branch changed against main: commits, working
+                                           # tree, new files
   bin/test-select PeerNode                 # a class
   bin/test-select mParser.m_furi           # a member: its bare name is searched (m_furi)
   bin/test-select src/main/java/.../fsSpace.java boot/peer.mtron     # files
@@ -51,8 +57,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib.java_lexer import lex  # noqa: E402
+from lib.java_lexer import IMPORT_LINE, lex  # noqa: E402
 from lib.test_runs import MOST_CLASSES  # noqa: E402
+
+GATE = 'mInstSetTest'  # the class every change runs (Marko, 2026-12-08)
+AREA_LIMIT = 10  # the users a name may bring before its area replaces them
 
 TEST_NAME = re.compile(r'Test\w*|\w*(Test|Tests|TestCase)')
 TEST_ANNOTATIONS = {'Test', 'ParameterizedTest', 'RepeatedTest', 'TestFactory', 'TestTemplate'}  # JUnit's
@@ -104,6 +113,19 @@ def changed_files(base: str) -> list[str]:
     merge_base = git('merge-base', base, 'HEAD').strip()
     tracked = git('diff', '--name-only', '--no-renames', merge_base).split('\n')
     return sorted({f for f in tracked + git('ls-files', '--others', '--exclude-standard').split('\n') if f})
+
+
+def code_of(text: str) -> str:
+    """A Java source's code: no comment, no whitespace outside a literal, no import."""
+    return ''.join(line.code for line in lex(text) if not IMPORT_LINE.match(line.text))
+
+
+def layout_only(path: str, base: str, root: Path) -> bool:
+    """Whether a changed .java file differs from its version at base in comments, whitespace or imports alone."""
+    if not path.endswith('.java') or not (root / path).is_file():
+        return False
+    shown = subprocess.run(['git', 'show', f'{base}:{path}'], capture_output=True, text=True)
+    return shown.returncode == 0 and code_of(shown.stdout) == code_of((root / path).read_text(encoding='utf-8'))
 
 
 def dispatcher_bodies(root: Path) -> dict[str, str]:
@@ -161,14 +183,20 @@ def main(argv: list[str]) -> int:
         print(__doc__.replace('MOST_CLASSES', str(MOST_CLASSES)))
         return 0
     root = Path(git('rev-parse', '--show-toplevel').strip())
+    gating = not args.inputs  # the gate for the branch's change, not a search for what uses the inputs
     inputs = args.inputs or changed_files(args.base)
-    queue: list[tuple[str, str]] = []  # (name, where it came from)
+    layout = []  # changed files whose code did not change
+    if gating:
+        merge_base = git('merge-base', args.base, 'HEAD').strip()
+        layout = [arg for arg in inputs if layout_only(arg, merge_base, root)]
+        inputs = [arg for arg in inputs if arg not in layout]
+    queue: list[tuple[str, str, str]] = []  # (name, where it came from, the input that started it)
     ignored = []
     for arg in inputs:
         names = names_of(arg, root)
         if not names:
             ignored.append(arg)
-        queue += [(name, arg) for name in names]
+        queue += [(name, arg, arg) for name in names]
     files: dict[Path, tuple[str, str]] = {}  # each searched file: its text, and a Java file's without comments
     for p in sorted((root / 'src' / 'test').rglob('*')) + sorted((root / 'boot').rglob('*.mtron')):
         if p.is_relative_to(root / 'src/test/java/.probe'):
@@ -211,13 +239,15 @@ def main(argv: list[str]) -> int:
         return found
 
     selected: dict[str, str] = {}  # class -> why
+    reached: dict[str, set[str]] = {}  # an input -> the classes its names reached
+    own: set[str] = set()  # a changed test class and its test subclasses: the tests the change is in
     searched: set[str] = set()
     trail: list[str] = []
     boot_users: set[str] = set()
     unused: list[str] = []  # followed names that nothing uses
-    primary = {name for name, _ in queue}  # the names the inputs give; any other was followed to
+    primary = {name for name, *_ in queue}  # the names the inputs give; any other was followed to
     while queue:
-        name, source = queue.pop(0)
+        name, source, origin = queue.pop(0)
         if name in searched:
             continue
         searched.add(name)
@@ -233,8 +263,11 @@ def main(argv: list[str]) -> int:
                 picked = ({c.name} if c.test else set()) | test_descendants(c.name, {c.name})
                 for cls in sorted(picked):
                     selected.setdefault(cls, ' <- '.join(dict.fromkeys([cls, c.name, name, source])))
+                reached.setdefault(origin, set()).update(picked)
+                if rel == origin:
+                    own.update(picked)
                 if not c.test and not c.abstract:
-                    queue.append((c.name, via))
+                    queue.append((c.name, via, origin))
                 if c.name != name or c.test:  # a class's own file is its definition, not a user
                     subclasses = plural(len(picked), 'test subclass')
                     said.append(c.name + ('' if c.test else f' (abstract: {subclasses})' if c.abstract
@@ -242,11 +275,11 @@ def main(argv: list[str]) -> int:
             elif p.name != name:  # a file that names itself is not its own user
                 if rel.startswith('boot/'):
                     boot_users.add(rel)
-                queue.append((p.name, via))
+                queue.append((p.name, via, origin))
                 said.append(f'{rel} (followed)')
         for cls, body in dispatchers.items():  # its users reach the name through it, never naming the name
             if cls != name and token.search(body):
-                queue.append((cls, via))
+                queue.append((cls, via, origin))
                 said.insert(0, f'{cls} (dispatcher, followed)')
         if said:
             trail.append(f'  {name}: ' + ', '.join(said[:12]) + (f' and {len(said) - 12} more' if len(said) > 12
@@ -255,10 +288,40 @@ def main(argv: list[str]) -> int:
             trail.append(f'  {name}: no users')
         else:
             unused.append(name)
+    if gating:
+        def area(origin: str) -> set[str]:
+            """The test classes of origin's package under src/test/java, or of the package above it when it has none,
+            and origin's own test class."""
+            path = Path(origin)
+            found = {cls for cls in (path.stem + 'Test', path.stem + 'Tests') if cls in classes and classes[cls].test}
+            package = path.parts[3:-1] if path.parts[:1] == ('src',) else ()
+            for depth in (len(package), len(package) - 1):
+                tests = {c.name for q, c in by_path.items() if c.test and depth > 0
+                         and q.parent == sources.joinpath(*package[:depth])}
+                if tests:
+                    return found | tests
+            return found
+
+        gated: dict[str, str] = {cls: why for cls, why in selected.items() if cls in own}
+        for origin, classes_reached in sorted(reached.items()):
+            users = classes_reached - own
+            if len(users) <= AREA_LIMIT:
+                gated.update((cls, selected[cls]) for cls in users)
+                continue
+            instead = area(origin)
+            gated.update((cls, gated.get(cls, f'{cls} <- the area of {origin}')) for cls in instead)
+            trail.append(f'  {origin}: {plural(len(users), "test class")}, a wide radius (over {AREA_LIMIT}); its '
+                         f'area instead: {", ".join(sorted(instead)) or "none"}')
+        if GATE in classes and classes[GATE].test:
+            gated.setdefault(GATE, f'{GATE} <- the gate for every change')
+        selected = gated
     searched_inputs = plural(len(inputs) - len(ignored), 'input')
     print(f'test-select: searched src/test and boot/**/*.mtron for the names of {searched_inputs}'
           + (f' ({len(ignored)} outside src/ and boot/ ignored: {", ".join(ignored[:5])}'
              + (', ...)' if len(ignored) > 5 else ')') if ignored else ''), file=sys.stderr)
+    if layout:
+        print(f'test-select: {plural(len(layout), "file")} changed in comments, whitespace or imports alone, which '
+              f'bring no class: {", ".join(layout[:5])}' + (', ...' if len(layout) > 5 else ''), file=sys.stderr)
     print('\n'.join(trail + ([f'  followed, with no users: {", ".join(unused)}'] if unused else [])), file=sys.stderr)
     if boot_users:
         print('boot files that use them: ' + ', '.join(sorted(boot_users)), file=sys.stderr)

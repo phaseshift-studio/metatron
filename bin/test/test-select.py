@@ -67,6 +67,19 @@ HARBOR = {
     TEST_JAVA + 'TestLamp.java': 'class TestLamp { Beacon b; @Test void t() {} }',  # surefire's other test names
     TEST_JAVA + 'MastTests.java': 'class MastTests { Beacon b; @RepeatedTest(2) void t() {} }',
     TEST_JAVA + 'RiggingTestCase.java': 'class RiggingTestCase { Beacon b; @TestFactory Object t() { return null; } }',
+    # the gate, and a dock: Crane has more users than test-select's AREA_LIMIT, and the dock's own tests name none of it
+    TEST_JAVA + 'mInstSetTest.java': 'class mInstSetTest { @Test void t() {} }',
+    'src/main/java/org/harbor/dock/Crane.java': 'package org.harbor.dock;\npublic class Crane { int lift() { return 1; } }\n',
+    'src/test/java/org/harbor/dock/DockTest.java': 'package org.harbor.dock;\nclass DockTest { @Test void t() {} }\n',
+    'src/test/java/org/harbor/dock/QuayTest.java': 'package org.harbor.dock;\nclass QuayTest { @Test void t() {} }\n',
+    **{TEST_JAVA + f'Hoist{k:02d}Test.java': f'class Hoist{k:02d}Test {{ Crane crane; @Test void t() {{}} }}'
+       for k in range(11)},
+    TEST_JAVA + 'CraneTest.java': 'class CraneTest { Crane crane; @Test void t() {} }',  # its own test, outside the dock
+    # a package with no test of its own, below the dock: its wide class's area is the dock's
+    'src/main/java/org/harbor/dock/rigging/Winch.java':
+        'package org.harbor.dock.rigging;\npublic class Winch { int haul() { return 1; } }\n',
+    **{TEST_JAVA + f'Haul{k:02d}Test.java': f'class Haul{k:02d}Test {{ Winch winch; @Test void t() {{}} }}'
+       for k in range(11)},
     TEST_JAVA + 'KeelTest.java': 'public class KeelTest { Beacon b; @Test void t() {} }',
     TEST_JAVA + 'Squall.java': '@TestTemplate\npublic @interface Squall { }',  # a composed test annotation
     TEST_JAVA + 'Gust.java': '@Squall\npublic @interface Gust { }',  # composed from a composed one
@@ -240,20 +253,56 @@ class SyntheticHarborTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn('no dispatcher MIME.serializer under src/main', r.stderr)
 
-    def test_the_default_is_the_branch_against_main_with_the_working_tree(self):
+    def test_the_default_gates_the_branch_change_by_the_gate_its_users_and_its_area(self):
         self.git('checkout', '-qb', 'feature')
         beacon = self.repo / 'src/main/java/org/harbor/Beacon.java'
-        beacon.write_text(beacon.read_text().replace('return n;', 'return n + 1;'))
+        beacon.write_text(beacon.read_text().replace('public class', '// the light\npublic class'))  # a comment alone
+        crane = self.repo / 'src/main/java/org/harbor/dock/Crane.java'
+        crane.write_text(crane.read_text().replace('return 1;', 'return 2;'))
         (self.repo / 'docs/beacon.md').write_text('# the beacon, brighter\n')
-        self.git('commit', '-qam', 'feat(harbor): a brighter beacon')
+        self.git('commit', '-qam', 'feat(harbor): a stronger crane')
         harbor = self.repo / 'src/main/mtron/harbor/harbor.mtron'
         harbor.write_text(harbor.read_text() + '\n')  # uncommitted
         (self.repo / 'src/main/java/org/harbor/Kelp.java').write_text('class Kelp { }\n')  # untracked
         r = self.select()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(selected(r.stdout), SELECTED_FOR_BEACON | {'SoundTest', 'ChimeTest', 'HarborMtronTest',
-                                                                    'KnotsTest', 'FathomTest', 'KelpTest'})
+        self.assertEqual(selected(r.stdout), {'mInstSetTest', 'DockTest', 'QuayTest', 'CraneTest', 'SoundTest',
+                                              'ChimeTest', 'HarborMtronTest', 'KnotsTest', 'FathomTest', 'KelpTest'})
         self.assertIn('names of 3 inputs (1 outside src/ and boot/ ignored: docs/beacon.md)', r.stderr)
+        self.assertIn('1 file changed in comments, whitespace or imports alone, which bring no class: '
+                      'src/main/java/org/harbor/Beacon.java', r.stderr)
+        self.assertIn('  src/main/java/org/harbor/dock/Crane.java: 12 test classes, a wide radius (over 10); its area '
+                      'instead: CraneTest, DockTest, QuayTest\n', r.stderr)
+
+    def test_a_package_without_tests_takes_the_area_above_it(self):
+        self.git('checkout', '-qb', 'feature')
+        winch = self.repo / 'src/main/java/org/harbor/dock/rigging/Winch.java'
+        winch.write_text(winch.read_text().replace('return 1;', 'return 2;'))
+        r = self.select()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(selected(r.stdout), {'mInstSetTest', 'DockTest', 'QuayTest'})
+
+    def test_a_changed_test_base_brings_its_own_subclasses_however_many(self):
+        self.git('checkout', '-qb', 'feature')
+        base = self.repo / TEST_JAVA / 'AbstractDockTest.java'
+        base.write_text('abstract class AbstractDockTest { @Test void t() {} }')
+        for k in range(12):
+            (self.repo / TEST_JAVA / f'Berth{k:02d}Test.java').write_text(
+                f'class Berth{k:02d}Test extends AbstractDockTest {{ }}')
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'test(harbor): berths')
+        self.git('checkout', '-q', 'main')
+        self.git('merge', '-q', 'feature')
+        self.git('checkout', '-qb', 'second')
+        base.write_text('abstract class AbstractDockTest { @Test void t() { } @Test void u() {} }')
+        r = self.select()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(selected(r.stdout), {'mInstSetTest'} | {f'Berth{k:02d}Test' for k in range(12)})
+
+    def test_given_inputs_it_answers_every_user_without_the_gate_or_an_area(self):
+        r = self.select('src/main/java/org/harbor/dock/Crane.java')
+        self.assertEqual(selected(r.stdout), {f'Hoist{k:02d}Test' for k in range(11)} | {'CraneTest'})
+        self.assertNotIn('wide radius (over', r.stderr)
 
     def test_help_prints_the_usage(self):
         r = self.select('--help')
