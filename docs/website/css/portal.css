@@ -3369,6 +3369,28 @@ button.machine-tile:focus-visible {
 .network-peer.instance:hover { background: rgba(255, 255, 255, .035); }
 .network-peer.instance .network-target { color: var(--fg); }
 
+/* the network's [topology] tab: a flow chart of who holds a live connection to whom. It is laid
+   out once per answer (net-topology.js), so nothing here moves a box; hover only fades. */
+.ntopo-stage { overflow: auto; padding: .45rem 0 .15rem; }
+.ntopo { display: block; max-width: 100%; height: auto; font: 11px var(--mono); }
+.ntopo-link { fill: none; stroke: var(--faint); stroke-width: 1.3; }
+.ntopo-arrow { fill: var(--dim); }
+.ntopo-node rect { fill: var(--panel-hi); stroke: var(--line-hi); }
+.ntopo-node text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+/* the machine the answer is about */
+.ntopo-node.root rect { stroke: var(--mred); stroke-width: 1.6; }
+/* a machine only named as a peer: the answer does not hold its own connections */
+.ntopo-node.heard rect { stroke-dasharray: 3 3; }
+.ntopo-node.heard text { fill: var(--dim); }
+.ntopo-node.door { cursor: pointer; }
+.ntopo-node.door:hover rect { stroke: var(--link); }
+.ntopo-link, .ntopo-arrow, .ntopo-node { transition: opacity .12s; }
+.ntopo.focus .ntopo-link, .ntopo.focus .ntopo-arrow, .ntopo.focus .ntopo-node { opacity: .28; }
+.ntopo.focus .on { opacity: 1; }
+.ntopo.focus .ntopo-link.on { stroke: var(--fg); }
+.ntopo.focus .ntopo-arrow.on { fill: var(--fg); }
+.ntopo-legend { color: var(--faint); font-size: 10.5px; padding-top: .35rem; }
+
 /* a pinned card: the same object view, without the dialog's chrome */
 .obj-card {
     position: relative;

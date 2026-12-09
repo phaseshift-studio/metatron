@@ -19,6 +19,7 @@ import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
 import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
+import { topologyGraph, topologyLayout, topologyElement } from './net-topology.js';
 
     const panels = new Map();
 
@@ -1160,6 +1161,100 @@ import { explanationModel, explainExtension, explainBadge } from './explain-flow
     }
 
     register("/m/mach/component/network", networkPanel, "network");
+
+    /* THE NETWORK'S [topology] VIEW: who holds a live connection to whom, as the network's own
+       door answers it (~::net/topology is [source => {peers}] in prefix names), drawn as a flow
+       chart (net-topology.js). It reads where the console stands, as the panel does. The same
+       answer draws the same picture, so a poll that brings it again changes nothing on screen,
+       and a read that fails keeps the last picture and says so. */
+    function networkTopologyPanel(env, api) {
+        const box = node("div", "mpanel ntopo-panel");
+        const network = f(String((env && env.vid) || "~::net"));
+        const address = network.extend("topology").toString();
+        const head = node("div", "mpanel-head");
+        head.appendChild(node("span", "mpanel-k", "topology"));
+        head.appendChild(node("span", "mpanel-pattern", address));
+        const summary = node("span", "network-summary", "");
+        head.appendChild(summary);
+        box.appendChild(head);
+        const stage = node("div", "ntopo-stage");
+        box.appendChild(stage);
+        /* A CLICK OPENS THE MACHINE'S NETWORK, its location's net part (//32 is //32::net, ::a::b:: is
+           ::a::b::net). A NAME IS ITS ANSWERER'S: another machine's network (//0::net) names its peers in
+           its own prefix table, so there a name opens by the endpoint that table gives it
+           (ws://localhost:8555::net); an origin names itself anywhere. A name the table does not hold
+           opens nothing, never a machine this one happens to call by that name. */
+        const open = (api && typeof api.open === "function") ? async (name) => {
+            let at = f(name);
+            if (network.host() && !at.scheme()) {
+                let endpoint;
+                try {
+                    endpoint = parse(String((await api.mtron(deref(network.extend("prefix")))) || "noobj").trim()).at(name);
+                } catch (ignored) {
+                    return;
+                }
+                if (!endpoint.isUri()) return;
+                at = f(endpoint.js.toString()).origin();
+            }
+            const labels = at.machine();
+            const stand = labels.length > 1 && labels[labels.length - 1] === ""
+                ? labels.slice(0, -1) : (labels.length ? labels : [""]);
+            api.open({tid: "/m/mach/component/network", vid: at.machine([...stand, "net"]).toString(),
+                raw: "", shortTid: "network"});
+        } : null;
+        let drawn = null;
+        let token = 0;
+
+        async function load() {
+            const my = ++token;
+            const frame = (api && api.currentFrame) ? api.currentFrame() : null;
+            const expr = (address.charAt(0) === "~" && frame) ? "move(<" + frame + ">)." + deref(address) : deref(address);
+            let text;
+            try {
+                text = String((await api.mtron(expr)) || "").trim();
+            } catch (problem) {
+                if (my === token) summary.textContent = "not read: " + (problem && problem.message ? problem.message : problem);
+                return;
+            }
+            if (my !== token) return;
+            let graph = null;
+            try {
+                if (text && text !== "noobj" && !/^fail::/.test(text)) graph = topologyGraph(parse(text));
+            } catch (ignored) { /* an answer that is no rec shows as its text */ }
+            const machines = graph ? graph.nodes.length : 0;
+            const dials = graph ? graph.links.reduce((sum, link) => sum + link.ab + link.ba, 0) : 0;
+            summary.textContent = machines ? machines + (machines === 1 ? " machine · " : " machines · ")
+                + dials + (dials === 1 ? " connection" : " connections") : "—";
+            const signature = machines ? JSON.stringify(graph) : text;
+            if (signature === drawn) return;
+            drawn = signature;
+            stage.textContent = "";
+            if (!machines) {
+                stage.appendChild(node("div", "mpanel-empty", !text || text === "noobj" || graph
+                    ? "no topology at " + address : text));
+                return;
+            }
+            stage.appendChild(topologyElement(topologyLayout(graph), open));
+            stage.appendChild(node("div", "ntopo-legend", dials
+                ? "an arrow points at the machine dialed · dashed: its own connections are not in this answer"
+                : "no live connections"));
+        }
+
+        if (address.charAt(0) === "~") {
+            document.addEventListener("metatron:frame", () => {
+                if (box.isConnected) load();
+            }, {signal: api.signal});
+        }
+        document.addEventListener("metatron:network-changed", () => {
+            if (box.isConnected) load();
+        }, {signal: api.signal});
+        load();
+        pollPanel(box, () => load(), 12000, api.signal);
+        return box;
+    }
+
+    /* the network card's [topology] tab: the portal mounts it on first click, with the panel's api */
+    networkPanel.views = {topology: networkTopologyPanel};
 
     /* wire — THE MESSAGES THEMSELVES. The network's meters answer "how much"
        (~::net/analyzer/analysis/wire); this answers "what": every round trip and every

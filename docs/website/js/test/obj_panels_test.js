@@ -32,6 +32,11 @@ test('panels — a type answers to its tid and its alias with one panel', () => 
     assert.equal(resolve('network'), resolve('/m/mach/component/network'));
 });
 
+test('panels — the network card grows a [topology] tab: its panel declares the view', () => {
+    assert.deepEqual(Object.keys(resolve('network').views), ['topology']);
+    assert.equal(typeof resolve('/m/mach/component/network').views.topology, 'function');
+});
+
 test('panels — mcp_client has one panel, whichever way its tid is spelled', () => {
     assert.ok(resolve('/m/web/mcp/mcp_client'));
     assert.equal(resolve('mcp_client'), resolve('/m/web/mcp/mcp_client'));
