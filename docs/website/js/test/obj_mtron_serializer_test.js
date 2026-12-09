@@ -133,7 +133,43 @@ exact('<::a{2}>', 'a location\'s point is bracketed');
 exact('int{4}::T', 'a type\'s point trails its name bare');
 exact('<::a::proc>::T', 'a located type name is bracketed before its ::T');
 exact('/a/b@</t/0x4b845e73?trip=3&hop=0>', 'a bare uri ends at @: what follows is its vid');
+
+/* ---- an instruction head's rng<=dom, every form Java's parser reads (mParser.m_furi_inst_dom_rng) ---- */
+exact('[/m/web/inst/ping?/m/math/time<=(uri::T)]', 'rng<=: the dom left out keeps its default and gains no =');
+exact('[/m/web/inst/format?/m/str<=/m/web/mime/markdown()]', 'rng<=dom');
+exact('[x?<=int(int)]', '<=dom: the rng left out');
+exact('[x?{0}<=str()]', 'a {0} side is the zero type');
+exact('[count?int<=#{*}()]', 'a coefficient side as Java writes it');
+eq(write(parse('[x?{2}<={3}()]')), '[x?#{2}<=#{3}()]', 'a coefficient alone is the unstated type # in that amount');
+eq(write(parse('[x?{3}()]')), '[x?<=#{3}()]', 'a coefficient alone with no arrow is the dom');
+eq(write(parse('[x?<=()]')), '[x()]', 'both sides left out is the default typing');
+eq(write(parse('[x?int<=int&k=v(1)]')), '[x?int<=int&k=v(1)]', 'the arrow leads; the other keys follow it');
+eq(write(parse('[x?/m/lst[/m/real]<=(1)]')), '[x?/m/lst[/m/real]<=(1)]', 'a generic rng keeps its brackets');
 exact('<user@mail>@abc', 'a wrapped value carries its vid outside the brackets');
+
+/* ---- what the machine's own inst table spells (*<::instset/inst>, 2026-12-09), each row as Java wrote it ---- */
+exact('[/m/inst/branch?B{*}<=A{?}({*}uri::T=>B{+}::T)]', 'named args are a rec, its entries bare in the parens (m_inst_b)');
+exact('[/m/inst/repeat?A{*}<=A&monad_out=+&monad_in=+({?}esc=>A{*}::T,code=>A{*}::T,{?}until=>bool::T,{?}emit=>bool::T)]',
+    'an optional named arg keeps its {?} bare before its name');
+exact('[!<#{?}>::T,!*<#{?}>::T,!@<#{?}>::T,*uri::T]', 'a sugar\'s arg is an obj: a type keeps its ::T');
+exact('rec::T[?[{?}provider=>uri::T,host=>uri::T]]', 'an optional field keeps its {?} bare before its name');
+exact('[/m/inst/choose([/m/inst/isa(rec::T[?[{?}model=>uri::T]]@model)=>/m/inst/id(),/m/inst/isa(<#>::T)=>/m/inst/count()])]',
+    'a key ends at the => at its own depth, never at one inside it');
+exact('[{?}theory=>[uri::T[/m/inst/union(ring,field)]@theory_form=>rec::T[?[{?}law=>lst[{+}law]::T]]@theory]]',
+    'a key the uri grammar cannot read writes back as it was read');
+exact("['items[0].name'=>1]", 'a quoted key the uri grammar cannot read stays quoted');
+{
+    const repeat = parse('repeat({?}esc=>A{*}::T,code=>A{*}::T)');
+    t(repeat.isInst() && repeat.args().isRec() && [...repeat.args().js.keys()].map(String).join() === '{?}esc,code',
+        'named args read as the inst\'s rec of args');
+    const auto = parse('!<#{?}>::T');
+    t(auto.isInst() && auto.arg(0).isType(), 'the auto sugar\'s arg is the type, not a uri the ::T trails');
+    const rel = parse('*a=>b::T');
+    t(rel instanceof Rel && rel.js[0].isInst() && rel.js[1].isType(), 'a :: after a rel\'s => is its rhs\'s, never the sugar arg\'s');
+    /* a key built in js, never read, wears its span as Java writes an optional field */
+    eq(write(new Rec(new Map([[f('{?}host'), new Int(1, f('int'), null)]]), f('rec'), null)), '[{?}host=>1]',
+        'a built key\'s span is written bare before its name');
+}
 
 /* ---- lst / rec / rel / objs ---- */
 exact('[1,2,3]', 'lst');

@@ -862,3 +862,86 @@ test('instset panel — an aggregator\'s references open their own instset cards
         globalThis.document = savedDocument;
     }
 });
+
+test('instset panel — an instruction opens at its signature\'s address: the (args) are no part of a uri', async () => {
+    withFakeDocument();
+    try {
+        const sent = [];
+        const opened = [];
+        /* the inst tables as the machine answers them (2026-12-09): /m/web's, and /phaseshift/clstr's with a body */
+        const tables = {
+            '/m/web/inst': '[/m/web/inst/ping?/m/math/time<=(uri::T),/m/web/inst/format?/m/str<=/m/web/mime/markdown()]',
+            '/phaseshift/clstr/inst': '[/phaseshift/clstr/inst/clique?/m/rec<=/m/rec(){/m/mach/inst/clique(true)}]',
+            '/usr/marko/inst': '[/usr/marko/inst/total?<=int(int),/usr/marko/inst/pair?{2}<={3}(),/usr/marko/inst/each?{3}()]',
+            /* the machine's own table spells named args bare in the parens and the from/auto instructions as their
+               sugar (*<::instset/inst>, 2026-12-09) */
+            '/m/inst': '[/m/inst/branch?B{*}<=A{?}({*}uri::T=>B{+}::T),' +
+                '/m/inst/repeat?A{*}<=A&monad_out=+&monad_in=+({?}esc=>A{*}::T,code=>A{*}::T,{?}until=>bool::T,{?}emit=>bool::T),' +
+                '!<#{?}>::T,*uri::T]',
+            /* the rewrite table is a rec, name => rule: a row is the rule's name */
+            '/m/rewrite': '[/m/inst/rewrite/law_bsp=>/m/inst/rewrite/law_bsp?/m/code<=/m/code(){/m/inst/id()}]'
+        };
+        const rows = async (vid, table = 'inst') => {
+            const panel = await resolve('/m/instset')({tid: '/m/instset', vid}, {
+                pretty: () => Promise.resolve('/m/instset::[pattern=>' + vid + '/#]'),
+                mtron: (expr) => {
+                    sent.push(expr);
+                    return Promise.resolve(tables[expr.slice(1)] || '');
+                },
+                open: (card) => opened.push(card)
+            });
+            elementsIn(panel).find((el) => el.className === 'instset-table-head' && el.textContent === table).click();
+            await pause(10);
+            return elementsIn(panel).filter((el) => el.className === 'instset-drop-row');
+        };
+        const web = await rows('/m/web');
+        const cells = web.map((row) => row.children.find((el) => el.className === 'instset-drop-cell'));
+        /* a row shows the signature as the machine spells it */
+        assert.deepEqual(cells.map((cell) => cell.textContent),
+            ['/m/web/inst/ping?/m/math/time<=(uri::T)', '/m/web/inst/format?/m/str<=/m/web/mime/markdown()']);
+        cells.forEach((cell) => cell.click());
+        assert.deepEqual(opened.map((card) => [card.vid, card.shortTid, card.raw]), [
+            ['/m/web/inst/ping?/m/math/time<=&args=[uri::T]', 'ping', ''],
+            /* no args, no args=[] */
+            ['/m/web/inst/format?/m/str<=/m/web/mime/markdown', 'format', '']]);
+        /* the doc read is the same address and its docq */
+        web[0].children.filter((el) => el.tag === 'button' && el.className !== 'instset-drop-cell')[0].click();
+        assert.equal(sent.at(-1), '*</m/web/inst/ping?/m/math/time<=&args=[uri::T]&docq>');
+        /* a body is no part of the signature: the row is the head and the args */
+        const clstr = await rows('/phaseshift/clstr');
+        const clique = clstr[0].children.find((el) => el.className === 'instset-drop-cell');
+        assert.equal(clique.textContent, '/phaseshift/clstr/inst/clique?/m/rec<=/m/rec()');
+        clique.click();
+        assert.equal(opened.at(-1).vid, '/phaseshift/clstr/inst/clique?/m/rec<=/m/rec');
+        /* every form of rng<=dom reads as Java's parser reads it: a side left out is the instruction's own default,
+           and a coefficient alone is the unstated type in that amount, written #{n} as Java's writer writes it */
+        const forms = await rows('/usr/marko');
+        forms.forEach((row) => row.children.find((el) => el.className === 'instset-drop-cell').click());
+        assert.deepEqual(opened.slice(-3).map((card) => card.vid),
+            ['/usr/marko/inst/total?<=int&args=[int]', '/usr/marko/inst/pair?#{2}<=#{3}', '/usr/marko/inst/each?<=#{3}']);
+        /* named args show as Java writes them and are addressed by their values in order (MInst.signature); a sugar
+           shows as its sugar and opens the instruction it stands for */
+        const machine = await rows('/m');
+        const machineCells = machine.map((row) => row.children.find((el) => el.className === 'instset-drop-cell'));
+        assert.deepEqual(machineCells.map((cell) => cell.textContent), [
+            '/m/inst/branch?B{*}<=A{?}({*}uri::T=>B{+}::T)',
+            '/m/inst/repeat?A{*}<=A&monad_out=+&monad_in=+({?}esc=>A{*}::T,code=>A{*}::T,{?}until=>bool::T,{?}emit=>bool::T)',
+            '!<#{?}>::T', '*uri::T']);
+        machineCells.forEach((cell) => cell.click());
+        assert.deepEqual(opened.slice(-4).map((card) => [card.vid, card.shortTid]), [
+            ['/m/inst/branch?B{*}<=A{?}&args=[B%7B+%7D::T]', 'branch'],
+            ['/m/inst/repeat?A{*}<=A&monad_out=+&monad_in=+&args=[A%7B*%7D::T,A%7B*%7D::T,bool::T,bool::T]', 'repeat'],
+            ['/m/inst/auto?args=[%3C%23%7B%3F%7D%3E::T]', 'auto'],
+            ['/m/inst/from?args=[uri::T]', 'from']]);
+        /* and its doc is read at that address */
+        machine[2].children.filter((el) => el.tag === 'button' && el.className !== 'instset-drop-cell')[0].click();
+        assert.equal(sent.at(-1), '*</m/inst/auto?args=[%3C%23%7B%3F%7D%3E::T]&docq>');
+        /* a rewrite rule opens at its name */
+        const rewrite = (await rows('/m', 'rewrite')).map((row) => row.children.find((el) => el.className === 'instset-drop-cell'));
+        assert.deepEqual(rewrite.map((cell) => cell.textContent), ['/m/inst/rewrite/law_bsp']);
+        rewrite[0].click();
+        assert.deepEqual([opened.at(-1).vid, opened.at(-1).shortTid], ['/m/inst/rewrite/law_bsp', 'law_bsp']);
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});

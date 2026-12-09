@@ -74,6 +74,54 @@ const WORD = /[A-Za-z0-9_]/;
 const COEFFICIENT_BODY = String.raw`-?\d+,-?\d+|,-?\d+|-?\d+,|,|-?\d+|\*\*|-\*|-\?|\?\?|\*|\+|\?|-`;
 const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
 
+/* AN INSTRUCTION HEAD'S TYPING, as Java's parser reads it (mParser.m_furi_inst_dom_rng). The query leads with
+   rng<=dom and either side may stand empty (rng<=, <=dom), an empty side keeping the default typing, so nothing
+   is set for it. A side may be a coefficient alone, the unstated type # in that amount ({2}<={3} is #{2}<=#{3},
+   {0} the zero type), and a coefficient alone with no arrow, before an & or the args, is the dom (?{*}, ?{5}).
+   The fURI pattern reads only the two-sided arrow, Java's as well, so a head is respelled canonical
+   (rng=…&dom=…) before f() reads it. The arrow is the query's lead only: one inside a later value
+   (?pre=[…a<=b]) or a generic's brackets (/m/lst[/m/real]<=…) is not it. */
+function instTyping(head) {
+    const at = head.indexOf('?');
+    if (at < 0) return head;
+    const query = head.slice(at + 1);
+    /* the end of a top-level run: the first & (or, with stopAtKey, = or <=) outside brackets */
+    const scan = (from, stopAtKey) => {
+        let depth = 0;
+        for (let i = from; i < query.length; i++) {
+            const c = query[i];
+            if (c === '[' || c === '{' || c === '(') depth += 1;
+            else if (c === ']' || c === '}' || c === ')') depth -= 1;
+            else if (depth === 0 && c === '&') return {end: i, arrow: false};
+            else if (depth === 0 && stopAtKey && c === '<' && query[i + 1] === '=') return {end: i, arrow: true};
+            else if (depth === 0 && stopAtKey && c === '=') return {end: i, arrow: false};
+        }
+        return {end: query.length, arrow: false};
+    };
+    const side = (text) => {
+        const coefficient = /^\{([^{}]*)\}$/.exec(text);
+        if (!coefficient || !COEFFICIENT_BODY_RE.test(coefficient[1])) return text;
+        return cInt.of(coefficient[1]).isZero() ? '{0}' : '#' + text;
+    };
+    const lead = scan(0, true);
+    let typing;
+    let rest;
+    if (lead.arrow) {
+        const rng = query.slice(0, lead.end);
+        const domEnd = scan(lead.end + 2, false).end;
+        const dom = query.slice(lead.end + 2, domEnd);
+        typing = [rng && 'rng=' + side(rng), dom && 'dom=' + side(dom)];
+        rest = query.slice(domEnd);
+    } else {
+        const alone = /^\{([^{}]*)\}(?=&|$)/.exec(query);
+        if (!alone || !COEFFICIENT_BODY_RE.test(alone[1])) return head;
+        typing = ['dom=' + side(alone[0])];
+        rest = query.slice(alone[0].length);
+    }
+    const params = [...typing, rest.replace(/^&/, '')].filter(Boolean);
+    return head.slice(0, at) + (params.length ? '?' + params.join('&') : '');
+}
+
 /* ---------------------------------------------------------------------------
  * Small scalar spellers (kept from the original obj_mtron_serializer.js)
  * ------------------------------------------------------------------------- */
@@ -244,11 +292,31 @@ function writeLst(obj, form) {
     return s + handleVID(obj);
 }
 
+/* A REC KEY THAT IS NO URI keeps the spelling it was read with. A js rec keys its entries by fURI, so a str key
+   ('a'), an instruction key or a type pattern is held as an fURI (its text as one segment, where the uri grammar
+   cannot read it), and written as a uri it brackets, which reads back as another key */
+const KEY_SPELLINGS = new WeakMap();
+
+function spelled(key, spelling) {
+    KEY_SPELLINGS.set(key, spelling);
+    return key;
+}
+
+/* a rec key as Java writes it. A js rec keys its entries by fURI, so a key's own coefficient ({?}host, an optional
+   field) is its fURI's span, which Java writes bare before the name; <{?}host> reads to the same key, and Java's
+   writers emit the bare one */
+function wrapKey(key) {
+    if (KEY_SPELLINGS.has(key)) return KEY_SPELLINGS.get(key);
+    if (key.isEmpty() || key.b().isOne()) return wrapUri(key);
+    const spanless = key.b(cInt.ONE());
+    return requiresQuoting(spanless) ? wrapUri(key) : '{' + key.b().toString() + '}' + spanless.toString();
+}
+
 function writeRec(obj, form) {
     let s = handleTID(obj, true);
     const entries = [...obj.js.entries()];
     if (entries.length === 0) s += '[=>]';
-    else s += '[' + entries.map(([k, v]) => wrapUri(k) + '=>' + write(v, form)).join(',') + ']';
+    else s += '[' + entries.map(([k, v]) => wrapKey(k) + '=>' + write(v, form)).join(',') + ']';
     return s + handleVID(obj);
 }
 
@@ -327,7 +395,7 @@ function writeInst(inst, form) {
     const a = inst.args();
     if (a != null && a.isLst()) body += a.js.map((v) => write(v, form)).join(',');
     else if (a != null && a.isRec())
-        body += [...a.js.entries()].map(([k, v]) => wrapUri(k) + '=>' + write(v, form)).join(',');
+        body += [...a.js.entries()].map(([k, v]) => wrapKey(k) + '=>' + write(v, form)).join(',');
     body += ')';
     if (inst.f() != null) body += '{' + write(inst.f(), form) + '}';
     return generateInstHead(inst, form) + body + handleVID(inst, form);
@@ -445,6 +513,8 @@ class Reader {
             /* a type's name holds no chain step and no sugar: a `::` after a `.`, a `*` or a `!` is code's (the
                location in move(::a::).*~::net), never a type's ascription */
             if (depth === 0 && (c === '.' || c === '*' || c === '!')) return -1;
+            /* nor a rel's arrow: the `::` after a => is its rhs's (*a=>b::T) */
+            if (depth === 0 && c === '=' && this.text[i + 1] === '>') return -1;
             if (depth === 0 && c === ':' && this.text[i + 1] === ':') return i;
         }
         return -1;
@@ -465,32 +535,37 @@ class Reader {
         return i;
     }
 
+    /* a value its tid ascribes (tid::core [@vid]), or a type (tid::T); null when no :: leads the token */
+    ascribed() {
+        const cc = this.findColonColon();
+        if (cc < 0) return null;
+        const tidText = this.text.slice(this.i, cc).trim();
+        /* A VALUE THAT STARTS AT A MACHINE ANCHOR IS A LOCATION, never a type ascription, which always puts a name
+           before its :: (docs/design/furi-location-data.md §12): ::, ~:: and a host's //h:: lead one, and the
+           machine writes them bare (vid=>::, vid=>~::net); the bare token reads it whole */
+        if (tidText === '' || tidText === '~' || tidText.startsWith('//')) return null;
+        this.i = cc + 2;
+        this.skip();
+        const tid = f(tidText);
+        if (this.peek() === 'T' && !WORD.test(this.peekAt(1) || '')) {
+            return this.type(tid);
+        }
+        if (tid.name() === 'fail') {
+            return this.fail(tid);
+        }
+        let obj = this.core();
+        obj.tid = tid;
+        this.skip();
+        if (this.peek() === '@') { this.i += 1; obj.vid = f(this.vid()); }
+        return obj;
+    }
+
     /* a full value: [tid ::] core [@vid], with base-typed point/span, or a type,
        or a rel chain */
     value() {
         this.skip();
-        const cc = this.findColonColon();
-        const tidText = cc >= 0 ? this.text.slice(this.i, cc).trim() : null;
-        /* A VALUE THAT STARTS AT A MACHINE ANCHOR IS A LOCATION, never a type ascription, which always puts a name
-           before its :: (docs/design/furi-location-data.md §12): ::, ~:: and a host's //h:: lead one, and the
-           machine writes them bare (vid=>::, vid=>~::net); the bare token below reads it whole */
-        const located = cc >= 0 && (tidText === '' || tidText === '~' || tidText.startsWith('//'));
-        if (cc >= 0 && !located) {
-            this.i = cc + 2;
-            this.skip();
-            const tid = f(tidText);
-            if (this.peek() === 'T' && !WORD.test(this.peekAt(1) || '')) {
-                return this.type(tid);
-            }
-            if (tid.name() === 'fail') {
-                return this.fail(tid);
-            }
-            let obj = this.core();
-            obj.tid = tid;
-            this.skip();
-            if (this.peek() === '@') { this.i += 1; obj.vid = f(this.vid()); }
-            return obj;
-        }
+        const ascribed = this.ascribed();
+        if (ascribed) return ascribed;
 
         /* a leading {point} before a base-typed value (not an objs) */
         let point = null;
@@ -726,11 +801,12 @@ class Reader {
         return false;
     }
 
-    record() {
+    /* a rec's entries up to its closer: the ] of [k=>v], or the ) of an inst's named args */
+    record(close = ']') {
         const out = new Map();
         while (true) {
             this.skip();
-            if (this.peek() === ']') { this.i += 1; return new Rec(out, f('rec'), null); }
+            if (this.peek() === close) { this.i += 1; return new Rec(out, f('rec'), null); }
             if (this.peek() === ',') this.error('empty rec entry');
             const key = this.key();
             this.skip();
@@ -739,29 +815,54 @@ class Reader {
             out.set(f(key), this.value());
             this.skip();
             if (this.peek() === ',') { this.i += 1; continue; }
-            if (this.peek() === ']') { this.i += 1; return new Rec(out, f('rec'), null); }
-            this.error('] expected');
+            if (this.peek() === close) { this.i += 1; return new Rec(out, f('rec'), null); }
+            this.error(close + ' expected');
         }
     }
 
     key() {
         this.skip();
         const c = this.peek();
+        const start = this.i;
         /* a quoted key is a str, its text as written: one the uri grammar cannot read (items[0].name, a poly with
-           more after it) keeps that text as its one segment, rather than failing the whole read */
+           more after it) keeps that text as its one segment, rather than failing the whole read; keyed by its fURI,
+           it writes back quoted, as Java writes a str key */
         if (c === "'" || c === '"') {
             const text = this.string().js;
+            let key;
             try {
-                return f(text);
+                key = f(text);
             } catch (unreadable) {
-                return f().path([text]);
+                key = f().path([text]);
             }
+            return spelled(key, this.text.slice(start, this.i));
         }
-        const start = this.i;
-        while (this.i < this.text.length && !(this.text[this.i] === '=' && this.text[this.i + 1] === '>')) this.i += 1;
+        /* the key ends at the => at its own depth: a key holds brackets of its own, and an instruction key's args
+           hold recs ([isa(rec::T[?[{?}provider=>uri::T]])=>id()], choose's branches) */
+        let depth = 0;
+        while (this.i < this.text.length) {
+            const ch = this.text[this.i];
+            if (ch === "'" || ch === '"') { this.i = this.skipString(this.i); continue; }
+            if (ch === '<' && this.text[this.i + 1] !== '=') { const e = this.text.indexOf('>', this.i + 1); this.i = e < 0 ? this.i + 1 : e + 1; continue; }
+            if (ch === '[' || ch === '(' || ch === '{') depth += 1;
+            else if (ch === ']' || ch === ')' || ch === '}') depth -= 1;
+            else if (depth === 0 && ch === '=' && this.text[this.i + 1] === '>') break;
+            this.i += 1;
+        }
         const k = this.text.slice(start, this.i).trim();
         if (!k) this.error('key expected');
-        return k;
+        /* an unquoted key the uri grammar cannot read (a type pattern, a theory's uri::T[…]@theory_form, an
+           instruction) keeps its text as its one segment, as a quoted one does, rather than failing the whole read:
+           the machine's instset answers its inst table with such keys, and the panel drew none of it. And Java
+           brackets every uri key that needs it, so a bare key a uri would bracket is no uri (an instruction, an
+           optional field's {?}name): each writes back as it was read */
+        let key;
+        try {
+            key = f(k);
+        } catch (unreadable) {
+            return spelled(f().path([k]), k);
+        }
+        return requiresQuoting(key) && !k.startsWith('<') ? spelled(key, k) : key;
     }
 
     list() {
@@ -971,7 +1072,8 @@ class Reader {
 
     sugarInst(tid) {
         this.skip();
-        const arg = this.core();
+        /* the sugar's arg is an obj, as Java's sugar_args reads it: a type keeps its ::T (!<#{?}>::T, *uri::T) */
+        const arg = this.ascribed() || this.core();
         return new Inst(new Lst([arg], f('lst'), null), f(tid), null, null);
     }
 
@@ -1001,7 +1103,7 @@ class Reader {
             if (c === '<' && this.text[this.i + 1] !== '=') { const e = this.text.indexOf('>', this.i + 1); this.i = e < 0 ? this.i + 1 : e + 1; continue; }
             this.i += 1;
         }
-        return f(this.text.slice(start, this.i).trim());
+        return f(instTyping(this.text.slice(start, this.i).trim()));
     }
 
     args() {
@@ -1009,6 +1111,10 @@ class Reader {
         this.skip();
         const out = [];
         if (this.peek() === ')') { this.i += 1; return new Lst(out, f('lst'), null); }
+        /* NAMED ARGS ARE A REC, its entries bare in the parens (repeat({?}esc=>A{*}::T,code=>A{*}::T)): Java's
+           m_inst_b tries rec_internal before lst_internal, and its writer wraps a positional rel ((a=>b)) so that
+           only a named arg has its => at the top */
+        if (this.pairAhead()) return this.record(')');
         while (true) {
             out.push(this.value());
             this.skip();
@@ -1099,5 +1205,5 @@ function writeCodeForm(text, form) {
     return write(parse(String(text == null ? '' : text).trim()), form);
 }
 
-export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm };
+export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm, generateInstHead };
 export default { parse, write, real, int, bytes };

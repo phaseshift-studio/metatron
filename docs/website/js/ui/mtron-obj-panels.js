@@ -13,7 +13,7 @@
  * ES module: a panel touches the DOM only when its factory runs, so node imports
  * this file for tests.
  */
-import { parse, write, quote, deref, plain, writeCodeForm, angleQuoted, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
+import { parse, write, quote, deref, plain, writeCodeForm, angleQuoted, FORMS, FULL_FORM, nextForm, generateInstHead } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
 import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
@@ -21,6 +21,7 @@ import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
 import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './net-topology.js';
 import { StartLess } from '../sdk/mfluent.js';
+import { Inst } from '../sdk/mtron-obj.js';
 
 const { from_, move_ } = StartLess;
 
@@ -100,10 +101,10 @@ const { from_, move_ } = StartLess;
         return args.replace(/[(){}[\]?@<>#&=-]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
     }
 
-    /* the doc/decq read of a signature, quoted the way the machine wants:
-       *<plus?int<=int&args=[int]&decq> — the furi supplies the name; the query
-       and args stay as the machine spelled them */
-    function signatureRead(entry, q) {
+    /* A ROW'S ADDRESS from its text, for the rows that are no instruction (a type's name, a const,
+       the instruction a sugar declares): its name, its query, and any (args) as args=[…], the (…)
+       of a signature being no part of a uri. */
+    function signatureAddress(entry) {
         let depth = 0;
         let quote = null;
         let qAt = -1;
@@ -127,28 +128,48 @@ const { from_, move_ } = StartLess;
                 if (depth === 0 && openAt >= 0 && closeAt === entry.length) closeAt = i;
             }
         }
-        const headEnd = openAt > 0 ? openAt : (qAt > 0 ? qAt : entry.length);
+        /* the name ends at its query or its args, whichever opens first (name?query(args)) */
+        const headEnd = Math.min(...[qAt, openAt, entry.length].filter((at) => at > 0));
         const namePath = entry.slice(0, headEnd);
         const query = qAt > 0 ? entry.slice(qAt, openAt > 0 ? openAt : entry.length) : "";
         const args = openAt > 0 ? escapeArgs(entry.slice(openAt + 1, closeAt)) : null;
-        /* the first query param opens with `?`, the rest join with `&` — a
-           signature with no rng/dom (a base type) still needs `?decq`; the full
-           namePath (its address, not its last segment) is what to read */
-        let params = query;
-        if (args) params += (params ? "&" : "?") + "args=[" + args + "]";
-        params += (params ? "&" : "?") + q;
-        return deref(namePath + params);
+        /* the first query param opens with `?`, the rest join with `&`; the full namePath (its
+           address, not its last segment) is what to read */
+        return namePath + query + (args ? (query ? "&" : "?") + "args=[" + args + "]" : "");
     }
 
-    /* split an x-mtron table list into signature strings: a type's vid (its
-       name), else its tid for a base type where tid == vid; an inst/const
-       writes back verbatim */
+    /* AN INSTRUCTION'S ADDRESS, built from the instruction, never read back from its text: its head
+       as Java writes one (rng<=, <=dom, rng<=dom, #{n}<=#{m}: a side left out keeps the instruction's
+       own default, so nothing is filled in) and its args as args=[…], for *<ping?time<=(uri::T)> is
+       a parse error where *<ping?time<=&args=[uri::T]> reads the instruction. Named args
+       (repeat({?}esc=>A{*}::T,code=>A{*}::T)) are their values in order, as Java's MInst.signature
+       writes them, and a sugar (!<#{?}>::T, *uri::T) is the instruction it stands for. */
+    function instAddress(inst) {
+        const head = generateInstHead(inst);
+        const args = inst.args();
+        const slots = args.isRec() ? [...args.js.values()] : (args.isLst() ? args.js : []);
+        if (!slots.length) return head;
+        return head + (head.includes("?") ? "&" : "?") + "args=[" + escapeArgs(slots.map((slot) => write(slot)).join(",")) + "]";
+    }
+
+    /* the doc/decq read at an address: *<plus?int<=int&args=[int]&decq> — an address with no
+       rng/dom (a base type) still needs ?decq */
+    function signatureRead(address, q) {
+        return deref(address + (address.includes("?") ? "&" : "?") + q);
+    }
+
+    const textRow = (text) => ({text, address: signatureAddress(text)});
+
+    /* an x-mtron table entry as a row, its text and the address it opens at: a type's vid (its
+       name), else its tid for a base type where tid == vid; an instruction is its head and args,
+       since its body is no part of what it is called by; a const writes back verbatim */
     function signatureOf(obj) {
         if (obj.isType()) {
             const name = obj.vid ? obj.vid : obj.tid;
-            return name ? name.toString() : null;
+            return name ? textRow(name.toString()) : null;
         }
-        return write(obj);
+        if (obj.isInst()) return {text: write(new Inst(obj.js, obj.tid, obj.vid, null)), address: instAddress(obj)};
+        return textRow(write(obj));
     }
 
     function signaturesOf(parsed) {
@@ -160,7 +181,7 @@ const { from_, move_ } = StartLess;
            the signature; only non-inst values fall back to their written form. */
         if (parsed.isRec()) {
             for (const [key, value] of parsed.js) {
-                if (value && value.isInst && value.isInst()) out.push(key.toString());
+                if (value && value.isInst && value.isInst()) out.push(textRow(key.toString()));
                 else {
                     const sig = signatureOf(value);
                     if (sig) out.push(sig);
@@ -187,7 +208,7 @@ const { from_, move_ } = StartLess;
         return [...value.stream()]
             .flatMap((table) => table.isLst() ? table.js : [])
             .filter((declaration) => declaration.isLst() && declaration.js.length === 2 && declaration.js[1].isUri())
-            .map((declaration) => ({token: String(declaration.js[0].js).trim(), text: declaration.js[1].js.toString()}));
+            .map((declaration) => ({token: String(declaration.js[0].js).trim(), ...textRow(declaration.js[1].js.toString())}));
     }
 
     /* /m/instset — the pattern, the q table, the instsets it refers to, and the
@@ -264,15 +285,15 @@ const { from_, move_ } = StartLess;
         function sigRead(key) {
             if (!sigCache.has(key))
                 sigCache.set(key, from_(f(vid).extend(key)).apply(api).then((value) => key === "sugar"
-                    ? sugarsOf(value) : signaturesOf(value).map((text) => ({text}))));
+                    ? sugarsOf(value) : signaturesOf(value)));
             return sigCache.get(key);
         }
 
         /* one row's doc/dec: evaluate the read and wear the answer as the
            standard object card (a docs::/decs:: rec is a read result with its
            own address) */
-        function showRead(entry, label) {
-            const readExpr = signatureRead(entry, label + "q");
+        function showRead(address, label) {
+            const readExpr = signatureRead(address, label + "q");
             const wear = (text) => {
                 const clean = String(text == null ? "" : text).replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, "");
                 const opened = Object.assign({raw: clean, expr: readExpr}, envelope(clean) || {shortTid: label});
@@ -311,7 +332,7 @@ const { from_, move_ } = StartLess;
                         drop.appendChild(node("div", "instset-drop-empty", "the instset names no " + key));
                         return;
                     }
-                    list.forEach(({text, token}) => {
+                    list.forEach(({text, token, address}) => {
                         const row = node("div", "instset-drop-row" + (token != null ? " sugar" : ""));
                         if (token != null) {
                             const glyph = node("span", "instset-sugar-token", token);
@@ -324,13 +345,19 @@ const { from_, move_ } = StartLess;
                         cell.setAttribute("aria-label", "open " + text);
                         paintSig(cell, text);
                         cell.addEventListener("click", () => {
-                            if (api && api.open)
-                                api.open({isType: key === "type", vid: text, raw: text, shortTid: text.split("/").pop() || text});
+                            if (api && api.open) {
+                                /* the card stands on the row's address and is titled by its name */
+                                let name = text;
+                                try {
+                                    name = f(address).name() || text;
+                                } catch (ignored) { /* a const's text is no uri: it titles itself */ }
+                                api.open({isType: key === "type", vid: address, raw: "", shortTid: name});
+                            }
                         });
                         row.appendChild(cell);
                         /* auxiliary actions wear the page-wide marks: book = ?docq, a*b = ?decq */
                         ["docq", "decq"].forEach((kind) => {
-                            const button = iconButton(kind, () => showRead(text, kind.slice(0, -1)));
+                            const button = iconButton(kind, () => showRead(address, kind.slice(0, -1)));
                             if (button) row.appendChild(button);
                         });
                         drop.appendChild(row);
