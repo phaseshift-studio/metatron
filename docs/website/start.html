@@ -582,7 +582,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     //1=&gt;ws://localhost:1112/mtron,
     //2=&gt;ws://localhost:1113/mtron,
     //3=&gt;ws://localhost:1114/mtron]
-mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format  [-- one computation, planned across them --]
+mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format       [-- one computation, planned across them --]
 ==&gt;"""
         ┌─►//0─{1}─{54}─{1}─┐
         ├─►//1─{1}─{27}─{1}─┤
@@ -682,7 +682,8 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format  [--
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">[marko=&gt;josh=&gt;{lop,ripple}]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">marko=&gt;lop
+marko=&gt;ripple</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">perform matrix multiplication on a sparse adjacency matrix representation of a graph&#8230;&#8203;</p></td>
@@ -995,6 +996,7 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 </div>
 <h3 id="sec-references" class="discrete">References</h3>
 <div class="ulist bibliography">
+<div class="title">theoretical articles</div>
 <ul class="bibliography">
 <li>
 <p><a id="ref-furi"></a>[1] <a href="articles/functional-uri.html">The Functional URI</a></p>
@@ -1014,6 +1016,7 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 </ul>
 </div>
 <div class="ulist">
+<div class="title">practical guides</div>
 <ul>
 <li>
 <p><a href="skills/mtron/SKILL">mtron skill</a> — a more in-depth look at mtron.</p>

@@ -45,7 +45,7 @@
 ----
 [HIDDEN] import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 {0,1,2,3}.harvest()  [-- four machines join --]
-0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format  [-- one computation, planned across them --]
+0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format       [-- one computation, planned across them --]
 ----
 
 With these two technologies, it is possible to:
@@ -71,7 +71,7 @@ move(//0).*/x.plus(10)                                  [-- move^link:articles/r
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
   route => [g: => <>]]@<~::mem/space/grph/g>
 [HIDDEN] {marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
-[HIDDEN] [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]@g
+[HIDDEN] {(marko=>lop),(marko=>josh),(marko=>vadas),(josh=>lop),(josh=>ripple),(peter=>lop)}.to?rel{*}<=rel{*}(g)
 *g * *g                                     [-- matrix^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
 *g:V/1.out(knows)>>name                     [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
 (marko=>marko) * *knowsR                    [-- traversal product^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | ...the same step, as a product with the knows relation... --]
@@ -227,6 +227,7 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 [discrete]
 === References
 
+.theoretical articles
 [bibliography]
 * [[[ref-furi,1]]] link:articles/functional-uri.html[The Functional URI]
 * [[[ref-computing,2]]] link:articles/ring-theoretic-distributed-computing.html[Ring Theoretic Distributed Computing]
@@ -234,8 +235,7 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 * [[[ref-structures,4]]] link:articles/ring-theoretic-distributed-structures.html[Ring Theoretic Distributed Structures]
 * [[[ref-graph,5]]] link:articles/graph-traversal-rings.html[Graph Traversal Rings]
 
-//-
-
+.practical guides
 * link:skills/mtron/SKILL[mtron skill] — a more in-depth look at mtron.
 * link:tractatus/index.html[the tractatus] — chapters on the language and the machine.
 ** link:tractatus/uri.html[furi] — the functional uri (furi).
