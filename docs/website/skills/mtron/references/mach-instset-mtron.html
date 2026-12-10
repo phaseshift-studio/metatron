@@ -700,12 +700,20 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
      {?}parser=&gt;parser::T,
      {?}rewriter=&gt;rewriter::T,
      {?}resolver=&gt;resolver::T,
-     {?}typer=&gt;typer::T]][ctor?compiler&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/compiler,
+     {?}typer=&gt;typer::T,
+     {?}structure=&gt;component::T[?[
+      {?}partitioner=&gt;component::T[?[
+       {?}apply=&gt;inst::T,
+       {?}projection=&gt;inst::T]][ctor?partitioner&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/partitioner,
+      {?}assigner=&gt;component::T[?[{?}apply=&gt;inst::T,{?}router=&gt;inst::T]][ctor?assigner&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/assigner,
+      {?}referencer=&gt;component::T[?[{?}apply=&gt;inst::T,{?}rewrite=&gt;inst::T]][ctor?referencer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/referencer,
+      {?}validator=&gt;component::T[?[{?}apply=&gt;inst::T]][ctor?validator&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/validator]][ctor?structure&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure]][ctor?compiler&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/compiler,
           args=&gt;[
-           {?}resolver=&gt;'the third stage — the walk that th...',
-           {?}rewriter=&gt;'the second stage — the code::T to ...',
+           {?}typer=&gt;'the fourth stage — the per-machine...',
            {?}parser=&gt;'the first stage — source text to o...',
-           {?}typer=&gt;'the fourth stage — the per-machine...'],
+           {?}rewriter=&gt;'the second stage — the code::T to ...',
+           {?}structure=&gt;'the structure branch, whose stages...',
+           {?}resolver=&gt;'the third stage — the walk that th...'],
           desc=&gt;'the compiler contract of machine::...',
           example=&gt;[
            'compiler::[rewriter=&gt;fixpoint_rewr...',
@@ -869,8 +877,8 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
      {?}tracer=&gt;tracer::T,
      {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor,
           args=&gt;[
-           {?}tracer=&gt;&quot;the processor's diagnostics (trace...&quot;,
            {?}analyzer=&gt;&quot;the processor's statistics (analyz...&quot;,
+           {?}tracer=&gt;&quot;the processor's diagnostics (trace...&quot;,
            comp=&gt;'the computers this processor minte...',
            fail=&gt;&quot;the machine's fail stack: an uncau...&quot;],
           desc=&gt;'the processor contract of machine:...']
@@ -964,9 +972,9 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
      {?}rhs=&gt;&lt;#{*}&gt;::T]]@/m/mach/thread,
           args=&gt;[
            code=&gt;&quot;the thread's executing code&quot;,
-           {?}rhs=&gt;'the right-hand side: the last resu...',
+           {?}time=&gt;'the datetime::T when the thread wa...',
            {?}loop=&gt;'delay to repeat code evaluation (d...',
-           {?}time=&gt;'the datetime::T when the thread wa...'],
+           {?}rhs=&gt;'the right-hand side: the last resu...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1029,13 +1037,13 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
      {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
      ...(3 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
           args=&gt;[
-           {?}pattern=&gt;'the branch this network answers as...',
-           {?}status=&gt;'the health method — an auto inst c...',
-           {?}roster=&gt;'what the system knows, connectionl...',
-           {?}topology=&gt;'the directed topology visible from...',
            {?}peer=&gt;&quot;machine's own connections, one per...&quot;,
-           {?}listener=&gt;'the sockets this machine serves th...',
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;],
+           {?}topology=&gt;'the directed topology visible from...',
+           {?}roster=&gt;'what the system knows, connectionl...',
+           {?}status=&gt;'the health method — an auto inst c...',
+           {?}pattern=&gt;'the branch this network answers as...',
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;,
+           {?}listener=&gt;'the sockets this machine serves th...'],
           desc=&gt;&quot;a machine's network: the endpoints...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;...',
@@ -1154,17 +1162,17 @@ that level's rows.</p>
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
-               host=&gt;ws://localhost:8555/mtron,
-               send=&gt;λ(){&lt;j&gt;},
-               send_recv=&gt;λ(){&lt;j&gt;},
-               inst=&gt;[
-                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-                /m/inst/from=&gt;*uri::T,
-                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-               close=&gt;λ(){&lt;j&gt;},
-               ...(1 more)]
+==&gt;[pattern=&gt;ws://localhost:8555/mtron,
+    host=&gt;ws://localhost:8555/mtron,
+    send=&gt;λ(){&lt;j&gt;},
+    send_recv=&gt;λ(){&lt;j&gt;},
+    inst=&gt;[
+     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+     /m/inst/from=&gt;*uri::T,
+     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+    close=&gt;λ(){&lt;j&gt;},
+    ...(1 more)]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an

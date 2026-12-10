@@ -909,18 +909,7 @@ type of what arrives, and the <code>{*}</code> on the dom is a barrier that gath
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;fail::[unable to determine inst function:
-   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
+==&gt;{3}1
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -1003,7 +992,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==&gt;[/farm/grams::57.25,/farm/grams::61.5]
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1023,7 +1012,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
+==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1060,12 +1049,14 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
+==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
+    /farm/hen::[name=&gt;'punky',age=&gt;3],
+    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1075,7 +1066,7 @@ unblocked. A blocked <code>|&gt;&gt;age</code> would hand the comparator the cod
 <p>Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
 types on its own. Cast the values into one type with <code>as()</code>, then compare:</p>
 <pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]@::proc/fail/32
+==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
 mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
 ==&gt;true
 </code></pre>

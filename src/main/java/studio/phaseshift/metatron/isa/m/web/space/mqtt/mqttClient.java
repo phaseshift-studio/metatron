@@ -60,8 +60,8 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer.MQTT_CLIENT_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.MQTT_TID;
 
 /**
  * THE MQTT CLIENT — the client side of the mqtt protocol, harvested from {@code mqttSpace} (which goes away
@@ -87,7 +87,9 @@ public class mqttClient extends MRec implements Client, AutoCloseable {
     public static final fURI EVAL = f("$eval");
     public static final fURI FROM = f("$from");
 
-    public static final Type MQTT_CLIENT_TYPE = TypeBuilder.build().tid(REC_TID).vid(MQTT_CLIENT_TID)
+    public static final Type MQTT_CLIENT_TYPE = TypeBuilder.build()
+            .tid(MQTT_TID)
+            .vid(MQTT_CLIENT_TID)
             .constructor(config -> {
                 final mqttClient client = new mqttClient(new LinkedHashMap<>(config.asRec().jvm()), MQTT_CLIENT_TID, config.vid());
                 Network.Helper.index(client);

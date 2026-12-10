@@ -911,9 +911,10 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/3
 mtron> *//1/data/g2
+==>[marko=>josh=>{lop,ripple}]
 mtron> */data/g2
+==>[marko=>josh=>{lop,ripple}]
 mtron> *modern * *modern
 ==>[marko=>josh=>{lop,ripple}]
 ```
@@ -927,7 +928,9 @@ runs, so the step stays local:
 ```mtron
 mtron> */data/g2.mult(*/data/a.conv()).to(/data/g3);
 mtron> *//1/data/g3
+==>[marko=>josh=>{lop=>{marko,josh,peter},ripple=>josh}]
 mtron> */data/g3
+==>[marko=>josh=>{lop=>{marko,josh,peter},ripple=>josh}]
 mtron> *modern.mult(*modern).mult(*modern.conv())
 ==>[marko=>josh=>{lop=>{marko,josh,peter},ripple=>josh}]
 ```
@@ -1089,16 +1092,15 @@ mtron> */data/c.conv() * */i/w1.explain()>>format
 mtron> */data/c.conv() * */i/w1.to(</i/w2/>);
 mtron> *//0/i/w2
 ==>[ripple=>[josh=>marko],
-    lop=>[josh=>marko],
-    marko=>[ripple=>josh]]
-mtron> *//1/i/w2
-==>[vadas=>[marko=>ripple],
+    vadas=>[marko=>ripple],
     josh=>[marko=>ripple],
-    lop=>[marko=>ripple]]
+    lop=>[josh=>marko,marko=>ripple]]
+mtron> *//1/i/w2
+==>[marko=>[ripple=>josh]]
 mtron> */i/w2.conv()
 ==>[marko=>josh=>{ripple,lop},
-    josh=>ripple=>marko,
-    ripple=>marko=>{vadas,josh,lop}]
+    ripple=>marko=>{vadas,josh,lop},
+    josh=>ripple=>marko]
 mtron> *looped * *looped
 ==>[marko=>josh=>{lop,ripple},
     josh=>ripple=>marko,

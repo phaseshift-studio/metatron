@@ -688,32 +688,24 @@ then \(q\). Prefixing by \(p\) and stripping it recovers every original term. \(
 <p><img src="images/ring-theoretic-distributed-structures/fig-03.svg" alt="Four weather stations under /data/weather, each with a name, temperature, wind speed, rain flag and stream of readings." /></p>
 <p>The remainder of this article will demonstrate the ideas presented using the diagrammed data structure.
 The structure is distributed across two peers (nodes) by a master, coordinating node.</p>
-<pre><code class="language-mtron">import(/m/web);
-|inst?rec&lt;=int{*}(uri{?}::T){
-  spawn?uri&lt;=int(&lt;//localhost:${_ + 1111}/${_}&gt;,&lt;//${_}&gt;,*0).
-    -&lt;[host=&gt;_].as(ws_client::T).barrier()&gt;&gt;host.&gt;-[,].as(rec::T)
-}@harvest;
-</code></pre>
-<pre><code class="language-mtron">mtron&gt; {0,1}.harvest()
-==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; rec{*}::T[?[{?}in=&gt;/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}out=&gt;/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T,{?}on_open=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T]]@web_socket [/m/inst/barrier?&lt;=/m/web/ws/web_socket{*}()@&lt;4&gt;]]
+<p>A convenient <code>instset::T</code> for creating and managing a machine cluster within a metatron server pool is
+<code>phaseshift/clstr</code>.
+The <code>clstr:harvest?rec&lt;=int{*}()</code> instruction gathers peers and wires up the <code>::net/prefix</code> table of the evaluating
+machine (the coordinator).</p>
+<pre><code class="language-mtron">mtron&gt; import(*&lt;lib:phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
+mtron&gt; {0,1}.clstr:harvest()
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron]
 </code></pre>
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112]
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron]
 mtron&gt; *//0::net/prefix
-==&gt;[//home=&gt;ws://localhost:8555/mtron,
-    //0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112,
-    //2=&gt;ws://localhost:1113,
-    //3=&gt;ws://localhost:1114]
+==&gt;[=&gt;]
 mtron&gt; *//1::net/prefix
-==&gt;[//home=&gt;ws://localhost:8555/mtron,
-    //0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112,
-    //4=&gt;ws://localhost:1115,
-    //5=&gt;ws://localhost:1116]
+==&gt;[=&gt;]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -815,16 +807,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[783,//0/data/weather]
-==&gt;[9397,//1/data/weather]
-==&gt;[8243,//1/data/weather]
-==&gt;[5077,//0/data/weather]
-==&gt;[3933,//0/data/weather]
-==&gt;[2670,//0/data/weather]
-==&gt;[400,//0/data/weather]
-==&gt;[2937,//1/data/weather]
-==&gt;[1478,//0/data/weather]
-==&gt;[2652,//1/data/weather]
+==&gt;[6328,//0/data/weather]
+==&gt;[1815,//0/data/weather]
+==&gt;[9742,//1/data/weather]
+==&gt;[3948,//1/data/weather]
+==&gt;[2156,//0/data/weather]
+==&gt;[9341,//0/data/weather]
+==&gt;[4805,//0/data/weather]
+==&gt;[6635,//1/data/weather]
+==&gt;[1594,//0/data/weather]
+==&gt;[3558,//0/data/weather]
 </code></pre>
 </aside>
 <h3>Path bindings</h3>
@@ -1169,13 +1161,13 @@ resolved location of a value so an update through the anchor can write back to \
 <p>Read each peer’s temperature column and sum it. Then use <code>//{0,1}</code> to ask for both partitions in
 one read. Compare that total with the ordinary routed read at the coordinator.</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/weather/+/temp.sum()
-==&gt;18
+==&gt;0
 mtron&gt; *//1/data/weather/+/temp.sum()
-==&gt;73
+==&gt;0
 mtron&gt; *//{0,1}/data/weather/+/temp.sum()
-==&gt;91
+==&gt;0
 mtron&gt; */data/weather/+/temp.sum()
-==&gt;91
+==&gt;0
 </code></pre>
 <p>The peer sums are <code>18</code> and <code>73</code>. Both ways of reading the whole column give <code>91</code>. Run the same
 reads at <code>/data/new</code> after the split.</p>

@@ -1364,9 +1364,10 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/3
 mtron&gt; *//1/data/g2
+==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 mtron&gt; */data/g2
+==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 mtron&gt; *modern * *modern
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 </code></pre>
@@ -1378,7 +1379,9 @@ transpose is the converse of the copy of \(\mathbf{A}\) each place holds, taken 
 runs, so the step stays local:</p>
 <pre><code class="language-mtron">mtron&gt; */data/g2.mult(*/data/a.conv()).to(/data/g3);
 mtron&gt; *//1/data/g3
+==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 mtron&gt; */data/g3
+==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 mtron&gt; *modern.mult(*modern).mult(*modern.conv())
 ==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 </code></pre>
@@ -1516,16 +1519,15 @@ mtron&gt; */data/c.conv() * */i/w1.explain()&gt;&gt;format
 mtron&gt; */data/c.conv() * */i/w1.to(&lt;/i/w2/&gt;);
 mtron&gt; *//0/i/w2
 ==&gt;[ripple=&gt;[josh=&gt;marko],
-    lop=&gt;[josh=&gt;marko],
-    marko=&gt;[ripple=&gt;josh]]
-mtron&gt; *//1/i/w2
-==&gt;[vadas=&gt;[marko=&gt;ripple],
+    vadas=&gt;[marko=&gt;ripple],
     josh=&gt;[marko=&gt;ripple],
-    lop=&gt;[marko=&gt;ripple]]
+    lop=&gt;[josh=&gt;marko,marko=&gt;ripple]]
+mtron&gt; *//1/i/w2
+==&gt;[marko=&gt;[ripple=&gt;josh]]
 mtron&gt; */i/w2.conv()
 ==&gt;[marko=&gt;josh=&gt;{ripple,lop},
-    josh=&gt;ripple=&gt;marko,
-    ripple=&gt;marko=&gt;{vadas,josh,lop}]
+    ripple=&gt;marko=&gt;{vadas,josh,lop},
+    josh=&gt;ripple=&gt;marko]
 mtron&gt; *looped * *looped
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple},
     josh=&gt;ripple=&gt;marko,

@@ -40,7 +40,6 @@ import java.net.InetSocketAddress;
 import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -121,16 +120,6 @@ public class webInstSet extends AbstractInstSet {
 
     public static final fURI PORTAL_PAGE_TID = WEB_ISA_TID.extend("portal_page");
     public static final fURI OBJ_CARD_TID = PORTAL_PAGE_TID.extend("obj_card");
-
-    public static Type MIME_OBJ_TYPE = TypeBuilder.build()
-            .tid(URI_TID)
-            .vid(MIME_TYPE_TID)
-            .predicate(union_(Stream.of(MIME.MIMEType.values())
-                    .map(m -> uri(m.value))
-                    .toArray(Obj[]::new))
-                    .tryToInst())
-            .create();
-
     public static final Type XML_TYPE = TypeBuilder.build()
             .tid(STR_TID)
             .vid(XML_TID)
@@ -203,7 +192,6 @@ public class webInstSet extends AbstractInstSet {
                 }
             })
             .create();
-
     public static final Type CSV_TYPE = TypeBuilder.build()
             .tid(XSV_TID)
             .vid(CSV_TID)
@@ -216,7 +204,6 @@ public class webInstSet extends AbstractInstSet {
                 }
             })
             .create();
-
     public static final Type CSS_TYPE =
             TypeBuilder.build().tid(STR_TID).vid(CSS_TID).create();
     public static final Type MARKDOWN_TYPE = TypeBuilder.build()
@@ -231,21 +218,8 @@ public class webInstSet extends AbstractInstSet {
                 }
             })
             .create();
-
-    // ── Serializer type definitions ──────────────────────────────────
-    public static Type OBJ_SERIALIZER_TYPE;
-    public static Type OBJ_MTRON_SERIALIZER_TYPE;
-    public static Type OBJ_SIMPLE_JSON_SERIALIZER_TYPE;
-    public static Type OBJ_BSON_SERIALIZER_TYPE;
-    public static Type OBJ_YAML_SERIALIZER_TYPE;
-    public static Type OBJ_BYTE_BUFFER_SERIALIZER_TYPE;
-    public static Type OBJ_XSV_SERIALIZER_TYPE;
-    public static Type OBJ_ZIP_SERIALIZER_TYPE;
     public static final fURI MCP_SERVER_TID = WEB_ISA_TID.extend("mcp").extend("mcp_server");
     public static final fURI MCP_CLIENT_TID = WEB_ISA_TID.extend("mcp").extend("mcp_client");
-    public static Type MCP_CLIENT_TYPE;
-    public static Type MCP_SERVER_TYPE;
-
     // ── protocol surfaces ────────────────────────────────────────────────────
     // The lattice: protocol::T is the umbrella; http::T / ws::T are the verb vocabularies
     // ("these methods exist"), rest::T refines http::T with their meaning, and mcp / mtron /
@@ -257,16 +231,37 @@ public class webInstSet extends AbstractInstSet {
     public static final fURI MCP_TID = WEB_ISA_TID.extend("mcp");
     public static final fURI REST_TID = WEB_ISA_TID.extend("http").extend("rest");
     public static final fURI MTRON_TID = WEB_ISA_TID.extend("mtron");
+    public static final fURI MQTT_TID = WEB_ISA_TID.extend("mqtt");
     public static final fURI STREAM_TID = WEB_ISA_TID.extend("stream");
     public static final fURI SSE_TID = WEB_ISA_TID.extend("sse");
     public static final fURI DISCOVERY_TID = WEB_ISA_TID.extend("discovery");
     public static final fURI MDNS_TID = WEB_ISA_TID.extend("mdns");
     public static final fURI ROUTE_TID = WEB_ISA_TID.extend("route");
+    public static Type MIME_OBJ_TYPE = TypeBuilder.build()
+            .tid(URI_TID)
+            .vid(MIME_TYPE_TID)
+            .predicate(union_(Stream.of(MIME.MIMEType.values())
+                    .map(m -> uri(m.value))
+                    .toArray(Obj[]::new))
+                    .tryToInst())
+            .create();
+    // ── Serializer type definitions ──────────────────────────────────
+    public static Type OBJ_SERIALIZER_TYPE;
+    public static Type OBJ_MTRON_SERIALIZER_TYPE;
+    public static Type OBJ_SIMPLE_JSON_SERIALIZER_TYPE;
+    public static Type OBJ_BSON_SERIALIZER_TYPE;
+    public static Type OBJ_YAML_SERIALIZER_TYPE;
+    public static Type OBJ_BYTE_BUFFER_SERIALIZER_TYPE;
+    public static Type OBJ_XSV_SERIALIZER_TYPE;
+    public static Type OBJ_ZIP_SERIALIZER_TYPE;
+    public static Type MCP_CLIENT_TYPE;
+    public static Type MCP_SERVER_TYPE;
     public static Type PROTOCOL_TYPE;
     public static Type HTTP_TYPE;
     public static Type WS_TYPE;
     public static Type MCP_TYPE;
     public static Type REST_TYPE;
+    public static Type MQTT_TYPE;
     public static Type MTRON_TYPE;
     public static Type STREAM_TYPE;
     public static Type SSE_TYPE;
@@ -545,9 +540,7 @@ public class webInstSet extends AbstractInstSet {
                                         .create(),
                                 OBJ_ZIP_SERIALIZER_TYPE = TypeBuilder.build()
                                         .tid(OBJ_SERIALIZER_TID)
-                                        .vid(
-                                                OBJ_ZIP_SERIALIZER_TID,
-                                                "a serializer for moving an obj, or the files and directories it names, as a zip archive")
+                                        .vid(OBJ_ZIP_SERIALIZER_TID, "a serializer for moving an obj, or the files and directories it names, as a zip archive")
                                         .create(),
                                 TypeBuilder.build()
                                         .tid(REC_TID)
@@ -565,25 +558,13 @@ public class webInstSet extends AbstractInstSet {
                                         // the page renders no cards. both shapes are accepted; a card carries
                                         // one of them.
                                         .isaPredicate(rec(
-                                                uri(TID).maybe().asUri(),
-                                                URI_TYPE,
-                                                uri(CARD).maybe(),
-                                                T(LST_TID.poly(OBJ_CARD_TID.maybeSome())),
-                                                uri(VID).maybe(),
-                                                URI_TYPE,
-                                                uri(LABEL).maybe(),
-                                                STR_TYPE,
-                                                uri(VIEW).maybe(),
-                                                union_(uri(MTRON), uri(JSON), uri(PANEL)),
-                                                uri(SPAN).maybe(),
-                                                rec(
-                                                        uri(COL).maybe().asUri(),
-                                                        is_(gte_(jnt(1)))
-                                                                .is_(lte_(jnt(4)))
-                                                                .tryToInst(),
-                                                        uri(ROW).maybe(),
-                                                        is_(gte_(jnt(1)))
-                                                                .tryToInst())))
+                                                uri(TID).maybe().asUri(), URI_TYPE,
+                                                uri(CARD).maybe(), T(LST_TID.poly(OBJ_CARD_TID.maybeSome())),
+                                                uri(VID).maybe(), URI_TYPE, uri(LABEL).maybe(), STR_TYPE,
+                                                uri(VIEW).maybe(), union_(uri(MTRON), uri(JSON), uri(PANEL)),
+                                                uri(SPAN).maybe(), rec(
+                                                        uri(COL).maybe().asUri(), is_(gte_(jnt(1))).is_(lte_(jnt(4))).tryToInst(),
+                                                        uri(ROW).maybe(), is_(gte_(jnt(1))).tryToInst())))
                                         .create(),
                                 TypeBuilder.build()
                                         .tid(REC_TID)
@@ -594,8 +575,7 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(LAYOUT),
                                                 T(LST_TID.poly(OBJ_CARD_TID.maybeSome()))))
                                         .create(),
-                                docWrap(
-                                        HTTP_SERVER_TYPE,
+                                docWrap(HTTP_SERVER_TYPE,
                                         """
                                                 an http server as this machine's presence: it serves this machine's routes through an http(s)://host:port socket.
                                                 a socket a machine above already holds is joined (this machine adds its own routes); otherwise it is bound here, and this machine's pop releases it.
@@ -606,46 +586,23 @@ public class webInstSet extends AbstractInstSet {
                                         "http_server::[host=><http://0.0.0.0:8777>,route=>[/=><metatronfs:docs/website>,/mcp=>mcp_mtron]]           [-- serve the site and mcp on 8777 --]",
                                         "http_server::[host=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[/=><metatronfs:docs/website>]] [-- the site over tls --]"),
                                 /////////////////////////////////////////////////////////////////////////////////////////////////////
-                                        /*docWrap(CLIENT_TYPE = TypeBuilder.build().tid(REC_TID).vid(CLIENT_TID).create(),
-                                                "a generic web client which can be refined with useful behaviors"),
-                                        docWrap(SERVER_TYPE = TypeBuilder.build().tid(REC_TID).vid(SERVER_TID).create(),
-                                                "a generic web server which can be refined with useful behaviors"),*/
-                                docWrap(
-                                        WS_WEBSOCKET_TYPE,
-                                        "a generic websocket obj which can be refined with useful behaviors"),
-                                docWrap(
-                                        WS_HANDLER_TYPE,
-                                        "a websocket server which should be refined to implement protocol specs"),
-                                docWrap(
-                                        WS_CLIENT_TYPE,
-                                        "an websocket client which should be refined to implement protocol specs"),
-                                docWrap(
-                                        WS_SERVER_TYPE,
+                                docWrap(WS_WEBSOCKET_TYPE, "a generic websocket obj which can be refined with useful behaviors"),
+                                docWrap(WS_HANDLER_TYPE, "a websocket server which should be refined to implement protocol specs"),
+                                docWrap(WS_CLIENT_TYPE, "an websocket client which should be refined to implement protocol specs"),
+                                docWrap(WS_SERVER_TYPE,
                                         """
                                                 a websocket server as this machine's presence: it serves this machine's routes through a ws://host:port socket.
                                                 a socket a machine above already holds is joined (this machine adds its own routes); otherwise it is bound here, and this machine's pop releases it.
                                                 a connection takes the most specific route of every machine sharing the socket: that machine evaluates the session and holds its peer.
                                                 """,
                                         "ws_server::[host=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]] [-- serve mtron and mcp on 8555 --]"),
-                                docWrap(
-                                        WS_MCP_HANDLER_TYPE,
-                                        "an abstract mcp websocket handler providing necessary json-rpc infrastructure for mcp servers to leverage"),
-                                docWrap(
-                                        WS_MCP_EMULTATOR_TYPE,
-                                        "a websocket mcp emulator server that provides an agent a stateful environment of mcp server access"),
-                                docWrap(
-                                        WS_MTRON_HANDLER_TYPE,
-                                        "a simple websocket handler accepting mtron expressions and return mtron results",
-                                        "mtron_ws::[=>]"),
+                                docWrap(WS_MCP_HANDLER_TYPE, "an abstract mcp websocket handler providing necessary json-rpc infrastructure for mcp servers to leverage"),
+                                docWrap(WS_MCP_EMULTATOR_TYPE, "a websocket mcp emulator server that provides an agent a stateful environment of mcp server access"),
+                                docWrap(WS_MTRON_HANDLER_TYPE, "a simple websocket handler accepting mtron expressions and return mtron results", "mtron_ws::[=>]"),
                                 /// //////////////////////////////
-                                docWrap(
-                                        HTTP_SOCKET_TYPE,
-                                        "a generic http obj which can be refined with useful behaviors"),
-                                docWrap(
-                                        HTTP_HANDLER_TYPE,
-                                        "a http server which should be refined to implement protocol specs"),
-                                docWrap(
-                                        HTTP_CLIENT_TYPE,
+                                docWrap(HTTP_SOCKET_TYPE, "a generic http obj which can be refined with useful behaviors"),
+                                docWrap(HTTP_HANDLER_TYPE, "a http server which should be refined to implement protocol specs"),
+                                docWrap(HTTP_CLIENT_TYPE,
                                         """
                                                 an http client: a peer the network reads through with an http GET (from) and writes through with an http POST (to); it serves no eval.
                                                 a read never dials: an http(s) address answers only through a client someone constructed, and a wildcard host is the web gateway.
@@ -655,38 +612,28 @@ public class webInstSet extends AbstractInstSet {
                                         "http_client::[host=><https://#>]                        [-- the whole web over tls                    --]",
                                         "*<http://phaseshift.studio>                             [-- a html::T < str::T, read through the gateway --]",
                                         "*<http://phaseshift.studio>.as(rec::T)>>html/head/title [-- parse the document, then walk it to the title --]"),
-                                docWrap(
-                                        HTTP_MCP_EMULTATOR_TYPE,
+                                docWrap(HTTP_MCP_EMULTATOR_TYPE,
                                         "an http mcp emulator server that provides an agent a stateful environment of mcp server access"),
-                                docWrap(
-                                        HTTP_MTRON_HANDLER_TYPE,
+                                docWrap(HTTP_MTRON_HANDLER_TYPE,
                                         "a simple http handler accepting mtron expressions and return mtron results",
                                         "mtron_http::[=>]"),
-                                docWrap(
-                                        HTTP_MCP_HANDLER_TYPE,
+                                docWrap(HTTP_MCP_HANDLER_TYPE,
                                         "an abstract mcp http handler providing necessary json-rpc infrastructure for mcp servers to leverage"),
-                                docWrap(
-                                        STDIO_MCP_HANDLER_TYPE,
+                                docWrap(STDIO_MCP_HANDLER_TYPE,
                                         """
                                                 an mcp stdio carrier — the transport-agnostic mcp server served over the process's own stdin/stdout.
                                                 fd 1 is the wire, so the VM's ordinary output (logs, banners, renders) is moved to stderr.
                                                 the session ends at EOF on stdin, which is how a client shuts the server down.
                                                 """,
                                         "mcp_stdio::[server => !*<~::mem/space/mcp/basic_server>]@/sys/io/mcp/stdio"),
-                                docWrap(
-                                        WEB_HTTP_HANDLER_TYPE,
-                                        "a http handler serving web content from a router-backed space"),
+                                docWrap(WEB_HTTP_HANDLER_TYPE, "a http handler serving web content from a router-backed space"),
                                 /// //////////////////////////////
-                                docWrap(
-                                        MCP_MTRON_SERVER_TYPE,
-                                        "a transport-agnostic mcp server exposing metatron-native tools (eval_mtron, list_space, machine_info, find_inst)"),
+                                docWrap(MCP_MTRON_SERVER_TYPE, "a transport-agnostic mcp server exposing metatron-native tools (eval_mtron, list_space, machine_info, find_inst)"),
                                 MCP_SERVER_TYPE = TypeBuilder.build()
                                         .tid(MCP_TID)
                                         .vid(MCP_SERVER_TID)
                                         .isaPredicate(rec(
-                                                uri(TOOL).maybe().asUri(),
-                                                rec(URI_TYPE, INST_TYPE)
-                                                        .maybe(),
+                                                uri(TOOL).maybe().asUri(), rec(URI_TYPE, INST_TYPE).maybe(),
                                                 uri(RESOURCE).maybe().asUri(), T(ALL),
                                                 // `status` is installed by the constructor (a json-rpc ping of
                                                 // its own
@@ -697,74 +644,43 @@ public class webInstSet extends AbstractInstSet {
                                                 // here un-matches every one of them, which unwires the route
                                                 // lanes
                                                 uri(PROMPT).maybe().asUri(), T(ALL)))
-                                        .constructor(instC(
-                                                INST_CTOR_TID
-                                                        .dom(ALL.maybe())
-                                                        .rng(MCP_SERVER_TID),
-                                                lst(T(REC_TID)),
-                                                (lhs, inst) -> new mcpServer(
-                                                        new LinkedHashMap<>(inst.arg(0)
-                                                                .asRec()
-                                                                .jvm()),
-                                                        MCP_SERVER_TID,
-                                                        inst.arg(0).vid())))
-                                        .refinement(
-                                                "an mcp server specification",
-                                                "a transport-agnostic mcp server",
+                                        .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(MCP_SERVER_TID), lst(T(REC_TID)),
+                                                (lhs, inst) -> new mcpServer(mutableMap(inst.arg(0).asRec().jvm()), MCP_SERVER_TID, inst.arg(0).vid())))
+                                        .refinement("an mcp server specification", "a transport-agnostic mcp server",
                                                 Map.of(
-                                                        uri(TOOL).maybe(),
-                                                        "a collection of inst::T, tool::T, or skill::T objs",
-                                                        uri(RESOURCE).maybe(),
-                                                        "a collection of obj references (various obj types handled accordingly)",
-                                                        uri(PROMPT).maybe(),
-                                                        "a collection of prompts (various obj types handled accordingly"))
+                                                        uri(TOOL).maybe(), "a collection of inst::T, tool::T, or skill::T objs",
+                                                        uri(RESOURCE).maybe(), "a collection of obj references (various obj types handled accordingly)",
+                                                        uri(PROMPT).maybe(), "a collection of prompts (various obj types handled accordingly"))
                                         .desc("transport-agnostic mcp json-rpc protocol handler")
                                         .create(),
                                 ROUTE_TYPE = TypeBuilder.build()
                                         .tid(REC_TID)
-                                        .vid(
-                                                ROUTE_TID,
-                                                "a mount table — mount pattern to route value (a uri, a type reference, or an inst?protocol<=uri instruction)")
-                                        .example(
-                                                "[/dr/+ => *dr.as(mcp::T), /docs/# => <fs:docs/website/#>]@/m/web/route",
-                                                "webHelper.routeProblems(rec) reports entries that cannot be mounted")
+                                        .vid(ROUTE_TID, "a mount table — mount pattern to route value (a uri, a type reference, or an inst?protocol<=uri instruction)")
+                                        .example("[/dr/+ => *dr.as(mcp::T), /docs/# => <fs:docs/website/#>]@/m/web/route")
                                         .create(),
                                 HTTP_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(
-                                                HTTP_TID,
-                                                "the http verb vocabulary — it says only that these methods exist")
-                                        .example("an http surface handles its own on_get / on_put / ...")
+                                        .vid(HTTP_TID, "the http verb vocabulary — it says only that these methods exist")
                                         .create(),
                                 WS_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(
-                                                WS_TID,
-                                                "the websocket frame vocabulary — on_open / on_message / on_close exist")
+                                        .vid(WS_TID, "the websocket frame vocabulary — on_open / on_message / on_close exist")
                                         .create(),
                                 MCP_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(
-                                                MCP_TID,
-                                                "the mcp surface — a json-rpc protocol over tool / resource / prompt")
-                                        .example(
-                                                "mcp_server::T, mcp_client::T, mcp_http::T, mcp_ws::T are all mcp::T by path")
+                                        .vid(MCP_TID, "the mcp surface — a json-rpc protocol over tool / resource / prompt. mcp_server::T, mcp_client::T, mcp_http::T, mcp_ws::T are all mcp::T by path")
                                         .create(),
                                 REST_TYPE = TypeBuilder.build()
                                         .tid(HTTP_TID)
-                                        .vid(
-                                                REST_TID,
-                                                "the rest semantics — what the http methods mean over an addressable resource")
-                                        .example(
-                                                "get reads, put replaces, patch updates, delete unlinks, post creates",
-                                                "web_http::T is a rest::T surface")
+                                        .vid(REST_TID, "the rest semantics — what the http methods mean over an addressable resource")
+                                        .create(),
+                                MQTT_TYPE = TypeBuilder.build()
+                                        .tid(PROTOCOL_TID)
+                                        .vid(MQTT_TID, "the mqtt surface — pub/sub to topics and evaluation through $eval topic")
                                         .create(),
                                 MTRON_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(
-                                                MTRON_TID,
-                                                "the mtron surface — one message is one expression, evaluated")
-                                        .example("mtron_ws::T and mtron_http::T are mtron::T")
+                                        .vid(MTRON_TID, "the mtron surface — one message is one expression, evaluated")
                                         .create(),
                                 STREAM_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
@@ -772,33 +688,19 @@ public class webInstSet extends AbstractInstSet {
                                         .create(),
                                 SSE_TYPE = TypeBuilder.build()
                                         .tid(STREAM_TID)
-                                        .vid(
-                                                SSE_TID,
-                                                "the server-sent-events surface — a chunked text/event-stream response over an http handler")
-                                        .example(
-                                                "sse::T refines stream::T; an mcp http GET opens an sse stream to push server notifications")
+                                        .vid(SSE_TID, "the server-sent-events surface — a chunked text/event-stream response over an http handler. sse::T refines stream::T; an mcp http GET opens an sse stream to push server notifications")
                                         .create(),
                                 DISCOVERY_TYPE = TypeBuilder.build()
                                         .tid(PROTOCOL_TID)
-                                        .vid(
-                                                DISCOVERY_TID,
-                                                "the discovery surface — a protocol whose product is a peer list rather than an answer to one address")
-                                        .example(
-                                                "where the message surfaces answer \"what is at this address\", a discovery surface answers \"who is out there\"")
+                                        .vid(DISCOVERY_TID, "the discovery surface — a protocol whose product is a peer list rather than an answer to one address. where the message surfaces answer \"what is at this address\", a discovery surface answers \"who is out there\"")
                                         .create(),
                                 MDNS_TYPE = TypeBuilder.build()
                                         .tid(DISCOVERY_TID)
-                                        .vid(
-                                                MDNS_TID,
-                                                "the multicast-dns discovery surface — service registration and browsing on 224.0.0.251:5353, interoperable with Bonjour and avahi")
-                                        .example(
-                                                "mdns::T refines discovery::T; its peers are found by a DNS-SD browse and advertised as _metatron._tcp.local")
+                                        .vid(MDNS_TID, "the multicast-dns discovery surface — service registration and browsing on 224.0.0.251:5353, interoperable with Bonjour and avahi. mdns::T refines discovery::T; its peers are found by a DNS-SD browse and advertised as _metatron._tcp.local")
                                         .create(),
                                 MDNS_DISCOVERY_TYPE = TypeBuilder.build()
                                         .tid(MDNS_TID)
-                                        .vid(
-                                                MDNS_DISCOVERY_TID,
-                                                "the mdns discovery handler — announces the mtron endpoints this machine answers on (a listener's origin extended by each route whose handler speaks mtron: an mtron::T carried by the socket's scheme, or mcp_mtron carried by mcp) and writes every machine it knows, this one included, into the one roster/machine table as <host> => [<protocol> => [<transport> => uri{+}]]. a source is live once it exists: construction starts the responders and close() stops them, so there is no start or scan to drive. a passive background object that publishes only its liveness — many discovery protocols run at once and collaborate on the one index")
+                                        .vid(MDNS_DISCOVERY_TID, "the mdns discovery handler — announces the mtron endpoints this machine answers on (a listener's origin extended by each route whose handler speaks mtron: an mtron::T carried by the socket's scheme, or mcp_mtron carried by mcp) and writes every machine it knows, this one included, into the one roster/machine table as <host> => [<protocol> => [<transport> => uri{+}]]. a source is live once it exists: construction starts the responders and close() stops them, so there is no start or scan to drive. a passive background object that publishes only its liveness — many discovery protocols run at once and collaborate on the one index")
                                         // STATUS IS OPTIONAL HERE AND REQUIRED BY discovery::T, deliberately:
                                         // the
                                         // constructor installs it, so a predicate that demanded it would reject
@@ -807,26 +709,17 @@ public class webInstSet extends AbstractInstSet {
                                         // CONSTRUCTED value, never the input to construction — which is also
                                         // why this
                                         // type is nominal: its content is its constructor, not its shape.
-                                        .isaPredicate(
-                                                rec(uri(STATUS).maybe().asUri(), BOOL_TYPE),
-                                                Map.of(
-                                                        uri(STATUS),
-                                                        "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
-                                        .constructor(mdns -> new mdnsDiscovery(
-                                                new LinkedHashMap<>(
-                                                        mdns.asRec().jvm()),
-                                                mdns.asRec().vid()))
-                                        .example(
-                                                "mdns_discovery::[=>]",
+                                        .isaPredicate(rec(uri(STATUS).maybe().asUri(), BOOL_TYPE),
+                                                Map.of(uri(STATUS), "true while this handler is live and finding machines — the one field discovery::T requires. OPTIONAL here and required there, deliberately: the constructor installs it, so demanding it of the rec a user writes would reject every one of them. derived on read, never stored, so an interface that went away reads false rather than stale true"))
+                                        .constructor(mdns -> new mdnsDiscovery(mutableMap(mdns.asRec().jvm()), mdns.asRec().vid()))
+                                        .example("mdns_discovery::[=>]",
                                                 "~::net/roster/discover/+.?[status=>false] [-- the discovery protocols that are down --]")
                                         .create(),
                                 // declared *after* its members so their Type objects exist when the union is
                                 // built
                                 PROTOCOL_TYPE = TypeBuilder.build()
                                         .tid(REC_TID)
-                                        .vid(
-                                                PROTOCOL_TID,
-                                                "the protocol-surface umbrella — the union of the protocol types, so it *classifies* rather than labels")
+                                        .vid(PROTOCOL_TID, "the protocol-surface umbrella — the union of the protocol types, so it *classifies* rather than labels")
                                         .isaPredicate(union_(
                                                 HTTP_TYPE,
                                                 WS_TYPE,
@@ -841,7 +734,7 @@ public class webInstSet extends AbstractInstSet {
                                                 "without the union, protocol::T would be purely nominal and could not decide an arbitrary rec")
                                         .create(),
                                 MCP_CLIENT_TYPE = TypeBuilder.build()
-                                        .tid(REC_TID)
+                                        .tid(MCP_TID)
                                         .vid(MCP_CLIENT_TID)
                                         .isaPredicate(rec(
                                                 uri(HOST).maybe().asUri(), URI_TYPE,
@@ -1160,7 +1053,7 @@ public class webInstSet extends AbstractInstSet {
                                                 lst(WEB_JSON_TYPE),
                                                 (lhs, inst) -> {
                                                     final mcpClient client = (mcpClient) lhs;
-                                                    final Map<Obj, Obj> configMap = new LinkedHashMap<>();
+                                                    final Map<Obj, Obj> configMap = mutableMap();
                                                     // type
                                                     if (client.jvm().containsKey(uri(TYPE)))
                                                         configMap.put(
@@ -1277,7 +1170,7 @@ public class webInstSet extends AbstractInstSet {
                                                         .dom(LLM_SKILL_TID)
                                                         .rng(MCP_SERVER_TID),
                                                 lst(MCP_SERVER_TYPE),
-                                                (lhs, inst) -> mcpServer.of(lhs.<mSkill>as())),
+                                                (lhs, inst) -> mcpServer.of(lhs.as())),
                                         "a skill",
                                         "an mcp server",
                                         mutableMap(jnt(0), "the server type"),

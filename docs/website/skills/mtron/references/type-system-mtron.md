@@ -393,18 +393,7 @@ initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a b
 
 ```mtron
 mtron> {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==>fail::[unable to determine inst function:
-   	1           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
-==>fail::[unable to determine inst function:
-   	2           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
-==>fail::[unable to determine inst function:
-   	3           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
+==>{3}1
 mtron> {1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==>3
 mtron> {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -496,7 +485,7 @@ root, unchanged, so the declaration's `obj` names the type that made it. Grams a
 mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==>true
 mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==>fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==>[/farm/grams::57.25,/farm/grams::61.5]
 mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==>/farm/grams::118.75
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -515,7 +504,7 @@ An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave i
 
 ```mtron
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==>fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
+==>[/farm/age::7,/farm/age::29]
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
@@ -560,12 +549,14 @@ age:
 
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
+==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>rec::T[?[name=>str::T,age=>int::T]]@/farm/hen,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
-==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==>[/farm/hen::[name=>'fuzzy feet',age=>2],
+    /farm/hen::[name=>'punky',age=>3],
+    /farm/hen::[name=>'snowbutt',age=>7]]
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
@@ -579,7 +570,7 @@ types on its own. Cast the values into one type with `as()`, then compare:
 
 ```mtron
 mtron> {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]@::proc/fail/32
+==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]
 mtron> hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
 ==>true
 ```

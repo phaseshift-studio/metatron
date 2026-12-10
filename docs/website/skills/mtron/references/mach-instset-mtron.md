@@ -151,12 +151,20 @@ mtron> */m/mach/component/compiler?docq
      {?}parser=>parser::T,
      {?}rewriter=>rewriter::T,
      {?}resolver=>resolver::T,
-     {?}typer=>typer::T]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
+     {?}typer=>typer::T,
+     {?}structure=>component::T[?[
+      {?}partitioner=>component::T[?[
+       {?}apply=>inst::T,
+       {?}projection=>inst::T]][ctor?partitioner<=(#{*}::T){<j>}]@/m/mach/component/structure/partitioner,
+      {?}assigner=>component::T[?[{?}apply=>inst::T,{?}router=>inst::T]][ctor?assigner<=(#{*}::T){<j>}]@/m/mach/component/structure/assigner,
+      {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
+      {?}validator=>component::T[?[{?}apply=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
-           {?}resolver=>'the third stage — the walk that th...',
-           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}typer=>'the fourth stage — the per-machine...',
            {?}parser=>'the first stage — source text to o...',
-           {?}typer=>'the fourth stage — the per-machine...'],
+           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}structure=>'the structure branch, whose stages...',
+           {?}resolver=>'the third stage — the walk that th...'],
           desc=>'the compiler contract of machine::...',
           example=>[
            'compiler::[rewriter=>fixpoint_rewr...',
@@ -335,8 +343,8 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}tracer=>"the processor's diagnostics (trace...",
            {?}analyzer=>"the processor's statistics (analyz...",
+           {?}tracer=>"the processor's diagnostics (trace...",
            comp=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -443,9 +451,9 @@ mtron> */m/mach/thread?docq
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
            code=>"the thread's executing code",
-           {?}rhs=>'the right-hand side: the last resu...',
+           {?}time=>'the datetime::T when the thread wa...',
            {?}loop=>'delay to repeat code evaluation (d...',
-           {?}time=>'the datetime::T when the thread wa...'],
+           {?}rhs=>'the right-hand side: the last resu...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -513,13 +521,13 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}pattern=>'the branch this network answers as...',
-           {?}status=>'the health method — an auto inst c...',
-           {?}roster=>'what the system knows, connectionl...',
-           {?}topology=>'the directed topology visible from...',
            {?}peer=>"machine's own connections, one per...",
-           {?}listener=>'the sockets this machine serves th...',
-           {?}analyzer=>"the network's statistics (analyzer..."],
+           {?}topology=>'the directed topology visible from...',
+           {?}roster=>'what the system knows, connectionl...',
+           {?}status=>'the health method — an auto inst c...',
+           {?}pattern=>'the branch this network answers as...',
+           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}listener=>'the sockets this machine serves th...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',
@@ -631,17 +639,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>ws_client::[pattern=>ws://localhost:8555/mtron,
-               host=>ws://localhost:8555/mtron,
-               send=>λ(){<j>},
-               send_recv=>λ(){<j>},
-               inst=>[
-                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-                /m/inst/from=>*uri::T,
-                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-               status=>!λstatus?bool<=(){<j>},
-               close=>λ(){<j>},
-               ...(1 more)]
+==>[pattern=>ws://localhost:8555/mtron,
+    host=>ws://localhost:8555/mtron,
+    send=>λ(){<j>},
+    send_recv=>λ(){<j>},
+    inst=>[
+     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+     /m/inst/from=>*uri::T,
+     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+    status=>!λstatus?bool<=(){<j>},
+    close=>λ(){<j>},
+    ...(1 more)]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an

@@ -54,6 +54,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -175,7 +176,7 @@ public final class wsServer extends Listener {
     }
 
     public static final Type WS_SERVER_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
+            .tid(LISTENER_TID)
             .vid(WS_SERVER_TID)
             .isaPredicate(rec(
                     // the socket to serve, scheme://host:port

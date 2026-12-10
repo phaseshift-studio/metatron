@@ -479,11 +479,7 @@ public final class mInsts {
                         .seed(real(0.0))
                         .body((lhs, inst) -> inst.seed()
                                 .jvm(lhs.stream()
-                                        .reduce(
-                                                inst.seed(),
-                                                (a, b) -> real(a.realValue()
-                                                        + (b.realValue()
-                                                        * b.c().max().doubleValue())))
+                                        .reduce(inst.seed(), (a, b) -> real(a.realValue() + (b.realValue() * b.c().max().doubleValue())))
                                         .realValue()))
                         .law(Law.monoidic, Law.commutative, Law.semi_right_distributive, Law.pure)
                         .create(),

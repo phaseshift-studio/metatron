@@ -159,16 +159,14 @@ Linearity lets each reference be read and the results summed via a commutative m
 The remainder of this article will demonstrate the ideas presented using the diagrammed data structure.
 The structure is distributed across two peers (nodes) by a master, coordinating node.
 
-```mtron_pre
-[NO_PROMPT] [MAXOUTPUT 0] import(/m/web);
-[NO_PROMPT] [MAXOUTPUT 0] |inst?rec<=int{*}(uri{?}::T){ /
-  spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0). /
-    -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T) /
-}@harvest;
-```
+A convenient `instset::T` for creating and managing a machine cluster within a metatron server pool is
+`phaseshift/clstr`.
+The `clstr:harvest?rec<=int{*}()` instruction gathers peers and wires up the `::net/prefix` table of the evaluating
+machine (the coordinator).
 
 ```mtron_pre
-{0,1}.harvest()
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
+{0,1}.clstr:harvest()
 ```
 
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.

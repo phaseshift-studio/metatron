@@ -21,11 +21,11 @@ package studio.phaseshift.metatron.isa.m.web.space.http;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
 
 import java.io.IOException;
 import java.net.http.HttpRequest;
@@ -33,12 +33,13 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Optional;
 
-import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTTP_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
@@ -71,7 +72,7 @@ public final class httpClient {
     private static final Duration STATUS_TIMEOUT = Duration.ofSeconds(2);
 
     public static final Type HTTP_CLIENT_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
+            .tid(HTTP_TID)
             .vid(HTTP_CLIENT_TID)
             .constructor(socket -> {
                 final HttpClient client = new HttpClient(socket.asRec().at(uri(HOST)));

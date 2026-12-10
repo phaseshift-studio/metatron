@@ -147,7 +147,8 @@ is rewritten by `law_shard`, and `explain()` prints the code the machine runs:
 ```
 
 The `branch` is keyed by the two places. Each lane starts from its share of the seed, `{1,2}` or `{3,4}` (each member
-is dealt to the place its hash names), and runs the floatable run and the fold where it lands; `?hop=0` tells the peer not to plan the lane
+is dealt to the place its hash names), and runs the floatable run and the fold where it lands; `?hop=0` tells the peer
+not to plan the lane
 again. The `sum` after the `branch` is $C(r)$. A fold defined by a derivation recombines through the fold that defines
 it: each place counts its share, and home sums the counts.
 
@@ -257,6 +258,7 @@ peer harvests two peers of its own, with the `harvest` its boot file defines. A 
 a lane's default wait of five seconds, so the branch states its own `?timeout`, in seconds:
 
 ```mtron_pre
+[HIDDEN] @::proc/tracer/timeout/future + second::60.0
 branch?timeout=60(<//0> => start({2,3}).harvest(<boot/space/grph/peer.boot.mtron>), /
                   <//1> => start({4,5}).harvest(<boot/space/grph/peer.boot.mtron>))
 ```
