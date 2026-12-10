@@ -692,13 +692,13 @@ marko=&gt;ripple</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">traversal<sup><a href="articles/graph-traversal-rings.html">5</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*g:V/1.out(knows)&gt;&gt;name</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*g:V/1.out().out()&gt;&gt;name</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">'vadas'
-'josh'</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">'ripple'
+'lop'</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or traverse it with a depth-first pointer chasing execution model&#8230;&#8203;</p></td>

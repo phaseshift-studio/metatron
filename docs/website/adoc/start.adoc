@@ -73,7 +73,7 @@ move(//0).*/x.plus(10)                                  [-- move^link:articles/r
 [HIDDEN] {marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
 [HIDDEN] {(marko=>lop),(marko=>josh),(marko=>vadas),(josh=>lop),(josh=>ripple),(peter=>lop)}.to?rel{*}<=rel{*}(g)
 *g * *g                                     [-- matrix^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
-*g:V/1.out(knows)>>name                     [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
+*g:V/1.out().out()>>name                    [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
 (marko=>marko) * *knowsR                    [-- traversal product^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | ...the same step, as a product with the knows relation... --]
 *<//{0,1}/x>.sum()                          [-- partitions^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...all regardless of where your data partitions lay within the cluster --]
 ----
