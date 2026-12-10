@@ -24,7 +24,14 @@ import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerialize
 import studio.phaseshift.metatron.isa.m.web.parser.ObjHTMLSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -37,6 +44,26 @@ class MIMETest extends AbstractMetatronTest {
         assertEquals(MIME.MIMEType.TEXT_HTML, MIME.MIMEType.of("text/html; charset=UTF-8"));
         assertNull(MIME.MIMEType.of(null));
         assertNull(MIME.MIMEType.of("unknown/type"));
+    }
+
+    /**
+     * THE CONSOLE OFFERS ONLY CODECS THE SERVER NEGOTIATES: the portal console's in and out selects
+     * (boot/space/web/index.html) name each codec by its full mime, which the server reads back as a MIMEType.
+     */
+    @Test
+    void testTheConsoleOffersOnlyNegotiatedCodecs() throws IOException {
+        final String page = Files.readString(Path.of("boot/space/web/index.html"));
+        final Matcher selects = Pattern.compile("<select id=\"(in|out)-mime\"[^>]*>(.*?)</select>", Pattern.DOTALL).matcher(page);
+        final List<String> found = new ArrayList<>();
+        final List<String> offered = new ArrayList<>();
+        while (selects.find()) {
+            found.add(selects.group(1));
+            final Matcher options = Pattern.compile("<option value=\"([^\"]+)\"").matcher(selects.group(2));
+            while (options.find()) offered.add(options.group(1));
+        }
+        assertEquals(List.of("in", "out"), found);
+        assertEquals(2L, offered.stream().filter(MIME.MIMEType.APPLICATION_MTRON_JSON.value::equals).count());
+        assertEquals(List.of(), offered.stream().filter(mime -> null == MIME.MIMEType.of(mime)).toList());
     }
 
     @Test
