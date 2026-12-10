@@ -56,7 +56,7 @@ With these two technologies, it is possible to:
 [TABLE]
 [HIDDEN] <//0/x> -> 1
 [HIDDEN] <//1/x> -> 2
-*<//0/x>.plus(10)                                       [-- remote read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^ | dereference a remote uri so `plus()` can process its referent locally... --]
+*<//0/x>.plus(10)                                       [-- remote{nbsp}read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^ | dereference a remote uri so `plus()` can process its referent locally... --]
 move(//0).*/x.plus(10)                                  [-- move^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
 *//0/x.move(//0)+1.back().move(//1).plus(*/x).to(/y)    [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or lose all sense of local and remote moving between machines --]
 *<//{0,1}/x>.sum()                          [-- partitions^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...all regardless of where your data partitions lay within the cluster --]
@@ -75,15 +75,15 @@ move(//0).*/x.plus(10)                                  [-- move^link:articles/r
 [HIDDEN] {(marko=>lop),(marko=>josh),(marko=>vadas),(josh=>lop),(josh=>ripple),(peter=>lop)}.to?rel{*}<=rel{*}(g)
 *g * *g                                     [-- matrix^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
 *g:V/1.out().out()>>name                    [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
-(marko=>marko) * *knowsR                    [-- traversal product^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5],link:articles/parametric-identities-in-ring-theory.html[6]^ | ...the same step, as a product with the knows relation... --]
-*g:V?typeq.take{*}(1)                       [-- types^link:articles/ring-theoretic-distributed-structures.html[4]^ | ...while a structural type system protects the data's integrity --]
+(marko=>marko) * *knowsR                    [-- traversal{nbsp}product^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5],link:articles/parametric-identities-in-ring-theory.html[6]^ | ...the same step, as a product with the knows relation... --]
+g.-<[*g:person]                             [-- types^link:articles/ring-theoretic-distributed-structures.html[4]^ | ...while a structural type system protects the data's integrity --]
 ----
 
 .3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
 [mtron]
 ----
 [TABLE]
-</a/{b,c}/d> * </e/{f,g}> -<                [-- uri waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
+</a/{b,c}/d> * </e/{f,g}> -<                [-- uri{nbsp}waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
 *<//+/x>.inst?{*}(){ count() }              [-- barrier^link:articles/ring-theoretic-distributed-computing.html[2]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
 *<//+/x>.plus(10)                           [-- everywhere^link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
 {{-7}abc,{5}abc,{4}abc}                     [-- interference^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where data has a point-density and can constructively and destructively interfere with itself in space and time --]
@@ -215,6 +215,7 @@ For an interactive compilation table, type the expression into the `console::T` 
 1+2
 [{2}45,{-2}45]>-
 [{2}3{4}]
+[{2}3{4}]>-
 1-<[_,+2,*5]>-.sum()
 [a=>1,b=>[c=>[5,6,7]]]>>b/c/1
 [a=>[b=>2,c=>2]]>>=?rec{*}<=[a=>[_=>+4]]==[_=>>-]>-.-<?<=lst[#{4}][>>.>-]>-.?int{+}::T

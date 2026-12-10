@@ -613,7 +613,7 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">remote read<sup><a href="articles/functional-uri.html">1</a>,<a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">remote&#160;read<sup><a href="articles/functional-uri.html">1</a>,<a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//0/x&gt;.plus(10)</code></pre>
@@ -718,7 +718,7 @@ marko=&gt;ripple</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or traverse it with a depth-first pointer chasing execution model&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">traversal product<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a>,<a href="articles/graph-traversal-rings.html">5</a>,<a href="articles/parametric-identities-in-ring-theory.html">6</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">traversal&#160;product<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a>,<a href="articles/graph-traversal-rings.html">5</a>,<a href="articles/parametric-identities-in-ring-theory.html">6</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">(marko=&gt;marko) * *knowsR</code></pre>
@@ -736,17 +736,14 @@ marko=&gt;josh</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">types<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*g:V?typeq.take{*}(1)</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">g.-&lt;[*g:person]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">rec{*}::T[?[name=&gt;str::T,
-            age=&gt;int::T,
-            uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;g:person?typeq&gt;
-rec{*}::T[?[lang=&gt;str::T,
-            name=&gt;str::T,
-            uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;g:software?typeq&gt;</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">[rec::T[?[name=&gt;str::T,
+          age=&gt;int::T,
+          uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;g:person?typeq&gt;]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;while a structural type system protects the data&#8217;s integrity</p></td>
@@ -771,7 +768,7 @@ rec{*}::T[?[lang=&gt;str::T,
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">uri waves<sup><a href="articles/functional-uri.html">1</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">uri&#160;waves<sup><a href="articles/functional-uri.html">1</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">&lt;/a/{b,c}/d&gt; * &lt;/e/{f,g}&gt; -&lt;</code></pre>
@@ -993,6 +990,7 @@ For an interactive compilation table, type the expression into the <code>console
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">1+2
 [{2}45,{-2}45]&gt;-
 [{2}3{4}]
+[{2}3{4}]&gt;-
 1-&lt;[_,+2,*5]&gt;-.sum()
 [a=&gt;1,b=&gt;[c=&gt;[5,6,7]]]&gt;&gt;b/c/1
 [a=&gt;[b=&gt;2,c=&gt;2]]&gt;&gt;=?rec{*}&lt;=[a=&gt;[_=&gt;+4]]==[_=&gt;&gt;-]&gt;-.-&lt;?&lt;=lst[#{4}][&gt;&gt;.&gt;-]&gt;-.?int{+}::T
