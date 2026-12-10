@@ -2730,8 +2730,13 @@ const { from_, move_ } = StartLess;
             from.appendChild(section);
             section.hidden = wasHidden;
         };
+        /* the modal's close hands the terminal back only when the modal hosts it: this view
+           renders in the page's card too, and there closing the modal over ANY object sent
+           the card's terminal home hidden, so the console went blank until a reload */
         const dialog = document.querySelector("#popup");
-        if (dialog) dialog.addEventListener("close", giveBack, {once: true});
+        if (dialog) dialog.addEventListener("close", () => {
+            if (dialog.contains(box)) giveBack();
+        }, {once: true});
         const out = document.querySelector("#popup-out");
         if (out && typeof MutationObserver !== "undefined") {
             const watcher = new MutationObserver(() => {

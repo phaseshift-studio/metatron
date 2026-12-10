@@ -994,3 +994,75 @@ test('instset panel — a type opens at its name, a const at its vid, one with n
         globalThis.document = savedDocument;
     }
 });
+
+test('console panel — closing the modal hands the terminal back only when the modal hosts it', async () => {
+    /* a DOM where an element lives in one place: appending moves it, and a node is in the
+       page when its root is */
+    class Place {
+        constructor(tag) {
+            this.tag = tag;
+            this.children = [];
+            this.parentNode = null;
+            this.hidden = false;
+            this.className = "";
+            this.textContent = "";
+            this.listeners = {};
+            this.root = false;
+        }
+        appendChild(child) {
+            if (child.parentNode) child.parentNode.children = child.parentNode.children.filter((c) => c !== child);
+            child.parentNode = this;
+            this.children.push(child);
+            return child;
+        }
+        get isConnected() {
+            let at = this;
+            while (at.parentNode) at = at.parentNode;
+            return at.root;
+        }
+        contains(other) {
+            for (let at = other; at; at = at.parentNode) if (at === this) return true;
+            return false;
+        }
+        addEventListener(type, fn, options) {
+            (this.listeners[type] = this.listeners[type] || []).push({fn, once: Boolean(options && options.once)});
+        }
+        dispatch(type) {
+            const now = this.listeners[type] || [];
+            this.listeners[type] = now.filter((listener) => !listener.once);
+            now.forEach((listener) => listener.fn({}));
+        }
+    }
+    const page = new Place("body");
+    page.root = true;
+    const shell = page.appendChild(new Place("main"));
+    const terminal = shell.appendChild(new Place("section"));
+    terminal.hidden = true;
+    const card = page.appendChild(new Place("article"));
+    const popup = page.appendChild(new Place("dialog"));
+    const popupOut = popup.appendChild(new Place("div"));
+    const found = {"#console-card": terminal, "#popup": popup, "#popup-out": popupOut};
+    globalThis.document = {
+        hidden: false,
+        createElement: (tag) => new Place(tag),
+        addEventListener: () => { },
+        querySelector: (selector) => found[selector] || null
+    };
+    try {
+        const factory = resolve("/m/sys/ui/console");
+        const env = {tid: "/m/sys/ui/console", vid: "/usr/marko/console"};
+        const api = {json: () => Promise.reject(new Error("no header")), mtron: () => Promise.resolve("")};
+        const inCard = card.appendChild(await factory(env, api));
+        assert.deepEqual([terminal.parentNode === inCard, terminal.hidden], [true, false], "the card hosts the terminal");
+        popup.dispatch("close");
+        assert.deepEqual([terminal.parentNode === inCard, terminal.hidden], [true, false],
+            "closing the modal over another object leaves the card its terminal");
+        const inModal = popupOut.appendChild(await factory(env, api));
+        assert.equal(terminal.parentNode, inModal, "the modal hosts the terminal");
+        popup.dispatch("close");
+        assert.deepEqual([terminal.parentNode === inCard, terminal.hidden], [true, false],
+            "closing the modal that hosts it hands the terminal back to the card");
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
