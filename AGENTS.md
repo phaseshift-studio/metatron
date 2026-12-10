@@ -33,15 +33,17 @@ bin/metatron-docker build
 **Verify code changes** from the root of your own worktree with one command:
 
 ```bash
-./bin/verify
+./bin/verify --harness <claude|codex|dsh> --desc "<what the change does>"
 ```
 
 It runs `./bin/lint` (spotless:check and checkstyle:check), the landing scripts' own Python suites, then the test
 classes `./bin/test-select` names for the change: always `mInstSetTest`, then the area the change touches (Marko,
-2026-12-08). The format check is ratcheted to `origin/main`, so it checks the files a branch touched, not the whole
-tree; `bin/metatron-docker build fmt` applies that format. When no test class uses the change it lints and says so:
-identify the affected suite explicitly (e.g. `bin/metatron-docker build test -Dtest=memSpaceTest`). Never supply an
-empty class or method selector.
+2026-12-08). Builds are job submissions: `bin/verify`, `bin/hunk-revert-check` and `bin/metatron-docker` (before its
+verb) take `--harness` and `--desc`, or read `METATRON_HARNESS` and `METATRON_TASK_DESC`; `bin/verify` refuses
+before lint without them. The format check is ratcheted to `origin/main`, so it checks the files a branch touched,
+not the whole tree; `bin/metatron-docker build fmt` applies that format. When no test class uses the change it lints
+and says so: identify the affected suite explicitly (e.g. `bin/metatron-docker build test -Dtest=memSpaceTest`).
+Never supply an empty class or method selector.
 
 Inspect the classes reported by `./bin/test-select` and the Surefire summary. Require a positive `Tests run:` count with
 zero failures and errors.

@@ -2,30 +2,68 @@
 # bin/verify — the landing check: lint, the landing scripts' own suites, then the test classes
 # the change can break.
 #
+# Usage:
+#   ./bin/verify --harness claude --desc "verify: the tide fix"
+#   METATRON_HARNESS=claude METATRON_TASK_DESC="verify: the tide fix" ./bin/verify
+#
 # Run from the root of your own worktree (AGENTS.md, "Verification gate"). Lint and the tests
 # run in the isolated build image, never on the host: ./bin/lint is spotless:check plus
 # checkstyle:check, and the test half is bin/test-select piped into `bin/metatron-docker
 # build test`. The landing scripts' suites need only git and python3, so they run on the
 # host, as bin/test-select itself does.
+#
+# The test build is a job submission, which bin/metatron-docker takes only with --harness
+# (dsh, claude or codex) and --desc (what the agent is doing). verify takes both, or reads
+# METATRON_HARNESS and METATRON_TASK_DESC as bin/metatron-docker does, and refuses before lint
+# when one is missing: the build that needs them comes last.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
+self="$(readlink -f "$0")"
+cd "$(dirname "$self")/.."
+
+harness="${METATRON_HARNESS:-}"
+desc="${METATRON_TASK_DESC:-}"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --harness | --desc)
+            [ $# -ge 2 ] || { echo "bin/verify: $1 needs a value" >&2; exit 2; }
+            if [ "$1" = --harness ]; then harness="$2"; else desc="$2"; fi
+            shift 2 ;;
+        --harness=*) harness="${1#--harness=}"; shift ;;
+        --desc=*)    desc="${1#--desc=}"; shift ;;
+        -h | --help) awk 'NR > 1 && /^set -euo/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "$self"; exit 0 ;;
+        *) echo "bin/verify: unknown argument '$1': it takes --harness and --desc" >&2; exit 2 ;;
+    esac
+done
+missing=""
+[ -n "$harness" ] || missing="--harness"
+[ -n "$desc" ] || missing="${missing:+$missing, }--desc"
+if [ -n "$missing" ]; then
+    echo "bin/verify: the test build is a submission, which bin/metatron-docker takes only with --harness" \
+         "dsh|claude|codex and --desc \"short description of the agent task\": pass both, or set" \
+         "METATRON_HARNESS and METATRON_TASK_DESC (missing $missing)" >&2
+    exit 2
+fi
 
 ./bin/lint
 
 # Each suite runs whenever a change can break it. bin/test-select's rows pin class names on
 # this tree, so a rename anywhere can (PeerNode's left one red for eight days): it runs every
 # time, before the selection it vouches for. bin/hunk-revert-check's suite is synthetic, so
-# only that script and bin/lib can break it.
+# only that script and bin/lib can break it; this script's own suite runs stand-ins for
+# everything it calls, so only this script can.
 python3 bin/test/test-select.py -q
 changed="$(git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard)"
 if grep -qE '^bin/(hunk-revert-check|test/hunk-revert-check\.py|lib/.+)$' <<<"$changed"; then
     python3 bin/test/hunk-revert-check.py -q
 fi
+if grep -qE '^bin/(verify|test/verify\.py)$' <<<"$changed"; then
+    python3 bin/test/verify.py -q
+fi
 
 # bin/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test
 # class uses the change. An empty selector would run the whole suite, so say so instead.
 if selection="$(./bin/test-select)"; then
-    bin/metatron-docker build test "$selection"
+    bin/metatron-docker --harness "$harness" --desc "$desc" build test "$selection"
 else
     echo "bin/verify: no test class uses this change; name the affected suite explicitly (AGENTS.md)" >&2
 fi
