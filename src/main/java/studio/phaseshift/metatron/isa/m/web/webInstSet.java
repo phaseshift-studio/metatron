@@ -299,7 +299,7 @@ public class webInstSet extends AbstractInstSet {
                                         "the html serializer — parses an html document into a rec and writes a rec back as html: \\(\\mathrm{html} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{html}\\)"),
                                 docWrap(
                                         ObjJSONSerializer.single(),
-                                        "the json serializer — parses a json document into a rec and writes a rec back as json: \\(\\mathrm{json} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{json}\\)"),
+                                        "the lossless json serializer (application/x-mtron+json) — writes an obj as data, its every tid, coefficient and vid kept, and reads that data back as the obj; a plain json document reads as a rec: \\(\\mathrm{obj} \\leadsto \\mathrm{json} \\leadsto \\mathrm{obj}\\)"),
                                 docWrap(
                                         ObjMarkdownSerializer.single(),
                                         "the markdown serializer — parses a markdown document into a rec and writes a rec back as markdown: \\(\\mathrm{markdown} \\leadsto \\mathrm{rec} \\leadsto \\mathrm{markdown}\\)"),

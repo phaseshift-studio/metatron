@@ -21,15 +21,21 @@ package studio.phaseshift.metatron.isa.m.web.parser;
 import com.google.gson.*;
 import com.google.gson.stream.JsonReader;
 import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
+import studio.phaseshift.metatron.isa.m.type.impl.MObjFactory;
 import studio.phaseshift.metatron.isa.m.web.type.AbstractObjSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple;
 
 import java.io.StringReader;
 import java.nio.ByteBuffer;
@@ -44,6 +50,7 @@ import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -60,6 +67,18 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     public static final String VID_KEY = "_vid";
     public static final String BID_KEY = "_bid";
     public static final String VALUE_KEY = "_value";
+
+    /* the lossless form's keys (OPAQUE) Tokens has no name for: a fURI's span and point (its uri and coefficient, an
+       instruction's args and body, a type's pred and ctor are Tokens.URI, COEFF, ARGS, BODY, PRED and CTOR), and an
+       instruction's lambda, whose value is its language: a Java body is Inst.f's lambda, which x-mtron-ui draws {<j>} */
+    private static final String SPAN_PART = "s";
+    private static final String POINT_PART = "p";
+    private static final String LAMBDA_PART = "lambda";
+    private static final String JAVA_LAMBDA = "java";
+    /* the objs this thread is writing in the lossless form, outermost first: the cycle guard's chain */
+    private static final ThreadLocal<List<Obj>> WRITING = ThreadLocal.withInitial(ArrayList::new);
+    /* the largest integer a JSON number carries exactly to a JavaScript reader, 2^53 - 1 */
+    private static final long JSON_EXACT_INTEGER = (1L << 53) - 1;
 
     public static final fURI OBJ_JSON_SERIALIZER_TID = studio.phaseshift.metatron.isa.m.web.webInstSet.OBJ_JSON_SERIALIZER_TID;
     public static final fURI OBJ_JSON_SERIALIZER_VID = OBJ_JSON_SERIALIZER_TID;
@@ -194,11 +213,13 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
 
     @Override
     public Obj read(final JsonElement json) {
-        return this.read(json, null);
+        return lossless(json) ? this.decode(json) : this.read(json, null);
     }
 
     private Obj read(final JsonElement json, final fURI expectedTid) {
         if (json.isJsonNull()) return noobj();
+        // a lossless node inside a plain document (a tool argument carrying one) reads as the form it is
+        if (lossless(json)) return this.decode(json);
 
         fURI tid = null, vid = null, bid = null;
         fURI rawTid = null;
@@ -325,6 +346,9 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
     @Override
     public JsonElement write(final Obj obj) {
         if (null == obj || obj.isNoObj()) return JsonNull.INSTANCE;
+        // THE LOSSLESS FORM NAMES ITS ROOT: an envelope even where bare JSON would do, so a reader tells the form from a
+        // plain JSON document (lossless)
+        if (this.getDensity() == Density.OPAQUE) return this.envelope(obj);
 
         JsonElement element;
         // a CAUGHT fail is a fail too (isFail() answers false for it), and it is the form a transport sends: json carries
@@ -360,22 +384,290 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             obj.recValue().forEach((k, v) -> jo.add(k.toCleanString(), write(v)));
             element = jo;
         } else throw MTronException.of("unsupported type: %s", obj.tid());
-
-        if (getDensity() == Density.OPAQUE && (obj.isObjs() || !obj.type().isBaseType() || obj.vid() != null)) {
-            JsonObject envelope = new JsonObject();            // Use base type path without aggressive redirection to preserve shortcuts like '#'
-            String bidStr = obj.baseTypeID().basePath().toString();
-            if (bidStr.isEmpty() || bidStr.equals("#"))
-                envelope.add(BID_KEY, new JsonPrimitive(bidStr));
-            else if (obj.isLst())
-                envelope.add(BID_KEY, new JsonPrimitive(Tokens.LST_TID.toString()));
-            else if (obj.isObjs())
-                envelope.add(BID_KEY, new JsonPrimitive(Tokens.OBJS_TID.toString()));
-            envelope.add(TID_KEY, new JsonPrimitive(obj.tid().big().toString()));
-            envelope.add(VALUE_KEY, element);
-            if (obj.vid() != null) envelope.add(VID_KEY, new JsonPrimitive(obj.vid().toString()));
-            return envelope;
-        }
         return element;
+    }
+
+    // ── THE LOSSLESS FORM (OPAQUE) ────────────────────────────────────────────────────────────────────────────────
+    // AN OBJ TRAVELS AS DATA, NEVER AS MTRON TEXT (Marko, 2026-12-09): one that bare JSON would lose anything of is an
+    // envelope, its _bid the base type that says how its _value reads, its _tid and _vid fURIs as their parts. Bare
+    // JSON is a plain int, real, bool or str that JSON carries exactly, and noobj is null. A JSON number reaches a
+    // JavaScript reader as a double, so a bare int is one within 2^53 and a bare real one with a fraction (5.0 reads as
+    // 5): an integral real travels in its envelope, and a number JSON cannot carry (NaN, an infinity, an int past
+    // 2^53) travels there as its text. A client that only shows an obj reads its text as application/x-mtron-ui.
+
+    /* THE LOSSLESS FORM NAMES ITS ROOT (write): an envelope whose tid is a fURI's parts, which a plain JSON document's
+       never is */
+    private static boolean lossless(final JsonElement json) {
+        if (!json.isJsonObject()) return false;
+        final JsonObject envelope = json.getAsJsonObject();
+        return envelope.has(BID_KEY) && envelope.has(TID_KEY) && envelope.get(TID_KEY).isJsonObject();
+    }
+
+    /* an obj in the lossless form: bare where JSON keeps it whole, else its envelope */
+    private JsonElement node(final Obj obj) {
+        if (null == obj || obj.isNoObj()) return JsonNull.INSTANCE;
+        if (null == obj.vid() && null != obj.tid() && obj.tid().equals(base(obj))) {
+            if (obj.isBool()) return new JsonPrimitive(obj.boolValue());
+            if (obj.isStr()) return new JsonPrimitive(obj.strValue());
+            if (obj.isInt() && exact(obj.intValue())) return new JsonPrimitive(obj.intValue());
+            if (obj.isReal() && Double.isFinite(obj.realValue()) && obj.realValue() != Math.rint(obj.realValue()))
+                return new JsonPrimitive(obj.realValue());
+        }
+        return this.envelope(obj);
+    }
+
+    private static boolean exact(final long integer) {
+        return integer >= -JSON_EXACT_INTEGER && integer <= JSON_EXACT_INTEGER;
+    }
+
+    /* A VALUE THAT HOLDS ITSELF HAS NO LOSSLESS JSON, as it has no mtron text: the cycle is reported, never followed
+       until the stack runs out (ObjmtronSerializer.beginWrite) */
+    private JsonElement envelope(final Obj obj) {
+        final List<Obj> writing = WRITING.get();
+        for (final Obj above : writing)
+            if (above == obj) throw MTronException.of("prevented infinite recursion on %s", obj.tid());
+        writing.add(obj);
+        try {
+            final JsonObject envelope = new JsonObject();
+            envelope.addProperty(BID_KEY, base(obj).toString());
+            envelope.add(TID_KEY, furi(obj.tid()));
+            if (null != obj.vid()) envelope.add(VID_KEY, furi(obj.vid()));
+            envelope.add(VALUE_KEY, this.value(obj));
+            return envelope;
+        } finally {
+            writing.remove(writing.size() - 1);
+        }
+    }
+
+    /* the base type an obj is: how its envelope's _value reads */
+    private static fURI base(final Obj obj) {
+        if (obj.isFail() || obj.isCaughtFail()) return Tokens.FAIL_TID;
+        if (obj.isObjInst()) return Tokens.INST_TID;
+        if (obj.isCode()) return Tokens.CODE_TID;
+        if (obj.isType()) return Tokens.TYPE_TID;
+        if (obj.isRel()) return Tokens.REL_TID;
+        if (obj.isObjs()) return Tokens.OBJS_TID;
+        if (obj.isLst()) return Tokens.LST_TID;
+        if (obj.isRec()) return Tokens.REC_TID;
+        if (obj.isUri()) return Tokens.URI_TID;
+        if (obj.isStr()) return Tokens.STR_TID;
+        if (obj.isInt()) return Tokens.INT_TID;
+        if (obj.isReal()) return Tokens.REAL_TID;
+        if (obj.isBool()) return Tokens.BOOL_TID;
+        if (obj.isBytes()) return Tokens.BYTES_TID;
+        throw MTronException.of("unsupported type: %s", obj.tid());
+    }
+
+    private JsonElement value(final Obj obj) {
+        if (obj.isFail() || obj.isCaughtFail()) {
+            // a caught fail writes as its fail: caught-ness has no part here, as it has no x-mtron spelling (m_fail)
+            final JsonArray levels = new JsonArray();
+            ObjSerializer.Helper.failLevels((Fail) obj).forEach(levels::add);
+            return levels;
+        }
+        if (obj.isObjInst()) {
+            final Inst inst = obj.asInst();
+            final JsonObject parts = new JsonObject();
+            parts.add(Tokens.ARGS, this.node(inst.args()));
+            // A BODY IS MTRON CODE OR A LAMBDA (Inst.f.isLambda, Marko 2026-12-09): code travels as its node, a lambda
+            // as its language alone, for it cannot travel; the machine that reads the instruction binds its own body
+            if (null != inst.f()) {
+                if (inst.f().isLambda()) parts.addProperty(LAMBDA_PART, JAVA_LAMBDA);
+                else parts.add(Tokens.BODY, this.node((Obj) inst.f().func()));
+            }
+            return parts;
+        }
+        if (obj.isCode()) {
+            // A CODE STAYS THE CODE IT IS, even of one instruction: x-mtron writes a code by its instructions, so one of
+            // one reads back as that instruction (Call.tryToInst), but data keeps the node (an arg {/m/code[else(...)]})
+            final JsonArray insts = new JsonArray();
+            obj.asCode().insts().forEach(inst -> insts.add(this.node(inst)));
+            return insts;
+        }
+        if (obj.isType()) {
+            // a type without a predicate or a constructor leaves that part out, which reads back as none
+            final JsonObject parts = new JsonObject();
+            final Call predicate = obj.<Type>as().predicate();
+            final Call constructor = obj.<Type>as().constructor();
+            if (null != predicate && !predicate.isNoObj()) parts.add(Tokens.PRED, this.node(predicate));
+            if (null != constructor && !constructor.isNoObj()) parts.add(Tokens.CTOR, this.node(constructor));
+            return parts;
+        }
+        if (obj.isRel()) {
+            final JsonArray pair = new JsonArray();
+            pair.add(this.node(obj.<Rel>as().first()));
+            pair.add(this.node(obj.<Rel>as().second()));
+            return pair;
+        }
+        if (obj.isObjs() || obj.isLst()) {
+            final JsonArray items = new JsonArray();
+            obj.<Iterable<Obj>>jvm().forEach(item -> items.add(this.node(item)));
+            return items;
+        }
+        if (obj.isRec()) {
+            // A REC IS ITS ENTRIES AS PAIRS, so a key stays the obj it is ({?}host, an instruction, a str): a JSON
+            // object's keys are text
+            final JsonArray entries = new JsonArray();
+            ObjSerializer.Helper.dataFields(obj.asRec()).forEach((key, val) -> {
+                final JsonArray entry = new JsonArray();
+                entry.add(this.node(key));
+                entry.add(this.node(val));
+                entries.add(entry);
+            });
+            return entries;
+        }
+        if (obj.isUri()) return new JsonPrimitive(obj.uriValue().toString());
+        if (obj.isStr()) return new JsonPrimitive(obj.strValue());
+        if (obj.isInt()) return exact(obj.intValue()) ? new JsonPrimitive(obj.intValue()) : new JsonPrimitive(Long.toString(obj.intValue()));
+        if (obj.isReal())
+            return Double.isFinite(obj.realValue()) ? new JsonPrimitive(obj.realValue()) : new JsonPrimitive(Double.toString(obj.realValue()));
+        if (obj.isBool()) return new JsonPrimitive(obj.boolValue());
+        return new JsonPrimitive(obj.<Bytes>as().toHexString());
+    }
+
+    /* A FURI AS ITS PARTS: the coefficients it carries in place, each [min, max] and left out at one, and the rest as
+       its text (Marko, 2026-12-09: {3}5's tid is {uri:/m/int, p:[3,3], c:[3,3]}) */
+    private static JsonObject furi(final fURI furi) {
+        final JsonObject parts = new JsonObject();
+        parts.addProperty(Tokens.URI, furi.s((cInt) null).p((cInt) null).toString());
+        if (!furi.s().isOne()) parts.add(SPAN_PART, coefficient(furi.s()));
+        if (!furi.p().isOne()) parts.add(POINT_PART, coefficient(furi.p()));
+        if (!furi.c().isOne()) parts.add(Tokens.COEFF, coefficient(furi.c()));
+        return parts;
+    }
+
+    private static fURI furi(final JsonElement parts) {
+        final JsonObject furi = parts.getAsJsonObject();
+        final fURI path = f(furi.get(Tokens.URI).getAsString());
+        final fURI spanned = furi.has(SPAN_PART) ? path.s(coefficient(furi.get(SPAN_PART))) : path;
+        return furi.has(POINT_PART) ? spanned.p(coefficient(furi.get(POINT_PART))) : spanned;
+    }
+
+    /* A COEFFICIENT IS [min, max] (Marko, 2026-12-09): a bound is a number, null where it is unbounded ({*} is [0,null],
+       {?} is [0,1], {+} is [1,null]), or the name it carries */
+    private static JsonArray coefficient(final cInt coefficient) {
+        final JsonArray bounds = new JsonArray();
+        bounds.add(bound(coefficient.min(), coefficient.minName()));
+        bounds.add(bound(coefficient.max(), coefficient.maxName()));
+        return bounds;
+    }
+
+    private static JsonElement bound(final Long value, final String name) {
+        if (null != name) return new JsonPrimitive(name);
+        return null == value ? JsonNull.INSTANCE : new JsonPrimitive(value);
+    }
+
+    private static cInt coefficient(final JsonElement bounds) {
+        final JsonElement min = bounds.getAsJsonArray().get(0);
+        final JsonElement max = bounds.getAsJsonArray().get(1);
+        // a named bound reads through the coefficient's own spelling (min,max), the one way cInt carries a name
+        if (named(min) || named(max)) return cInt.of(boundText(min) + "," + boundText(max));
+        return cInt.of(min.isJsonNull() ? null : min.getAsLong(), max.isJsonNull() ? null : max.getAsLong());
+    }
+
+    private static boolean named(final JsonElement bound) {
+        return bound.isJsonPrimitive() && bound.getAsJsonPrimitive().isString();
+    }
+
+    private static String boundText(final JsonElement bound) {
+        return bound.isJsonNull() ? "" : bound.getAsString();
+    }
+
+    private Obj decode(final JsonElement json) {
+        if (null == json || json.isJsonNull()) return noobj();
+        if (json.isJsonPrimitive()) {
+            final JsonPrimitive bare = json.getAsJsonPrimitive();
+            if (bare.isBoolean()) return bool(bare.getAsBoolean());
+            if (bare.isNumber()) {
+                final String number = bare.getAsString();
+                return number.contains(".") || number.contains("e") || number.contains("E")
+                        ? real(bare.getAsDouble())
+                        : jnt(bare.getAsLong());
+            }
+            return str(bare.getAsString());
+        }
+        if (!json.isJsonObject())
+            throw MTronException.of("a lossless node is an envelope or a bare int, real, bool or str, never %s", json);
+        final JsonObject envelope = json.getAsJsonObject();
+        final fURI bid = f(envelope.get(BID_KEY).getAsString());
+        final fURI tid = furi(envelope.get(TID_KEY));
+        final fURI vid = envelope.has(VID_KEY) ? furi(envelope.get(VID_KEY)) : null;
+        final JsonElement value = envelope.get(VALUE_KEY);
+        if (Tokens.FAIL_TID.equals(bid)) {
+            final List<String> levels = new ArrayList<>();
+            value.getAsJsonArray().forEach(level -> levels.add(level.getAsString()));
+            // the cause chain built inside-out, as the mtron parser builds it (mParser.m_fail); a caught fail reads back
+            // uncaught, as x-mtron reads one
+            final MTronException chain = levels.reversed().stream().skip(1).reduce(MTronException.of(levels.getLast()),
+                    (cause, level) -> MTronException.of(cause, level), (inner, outer) -> outer);
+            // MINTED, NOT FILED (MFail.transientFail): fail() writes a frame on this machine's fail stack, and reporting,
+            // not reading, gives a fail an address there. One written at a vid takes it by a clone (MFail's constructor
+            // is protected), the one write a read makes
+            final Fail fail = transientFail(chain);
+            return null == vid ? fail : fail.vid(vid);
+        }
+        // EVERY OTHER OBJ IS BUILT AT ITS VID. A vid is a write to the obj's space (objCheckAndSave), made by data
+        // coming into the system and by nothing mid-processing (Marko, 2026-12-09): a read builds the obj at its vid,
+        // as the mtron parser does (mParser: rec(map, tid, vid)), so it is written once, with no clone. A client's
+        // reply writes nothing: a transport reads one with SELF_VID bound
+        if (Tokens.INST_TID.equals(bid)) {
+            final JsonObject parts = value.getAsJsonObject();
+            final Poly args = (Poly) this.decode(parts.get(Tokens.ARGS));
+            // THE TID IS THE ONE IT WAS WRITTEN WITH: instB and instC key it again (MInst.keyed), which writes a bare
+            // args into the tid of an instruction that declared none (ctor?dom=#{?} read back as ctor?dom=#{?}&args).
+            // An mtron body is its obj, as the parser binds one (mParser: Inst.f.of)
+            final Inst.f body = parts.has(Tokens.BODY) ? Inst.f.of(this.decode(parts.get(Tokens.BODY))) : null;
+            return new MInst(Tuple.Triplet.with(args, body, noobj()), tid, vid);
+        } else if (Tokens.CODE_TID.equals(bid)) {
+            final List<Inst> insts = new ArrayList<>();
+            value.getAsJsonArray().forEach(inst -> insts.add(this.decode(inst).asInst()));
+            return new MCode(insts, tid, vid);
+        } else if (Tokens.TYPE_TID.equals(bid)) {
+            final JsonObject parts = value.getAsJsonObject();
+            final Obj predicate = this.decode(parts.get(Tokens.PRED));
+            final Obj constructor = this.decode(parts.get(Tokens.CTOR));
+            // A TYPE IS WHAT ITS DATA SAYS. Written with neither a predicate nor a constructor it is a name, built with
+            // the tid and vid it was written with: a count in its tid and not its vid (bool{?}::T@/m/bool), in both
+            // (str{?}::T@/m/str{?}), or a name an instruction holds from before the name was defined (as/geo/line's
+            // arg). Resolving it would read the definition the name has here, its tid that definition's base
+            // (/m/math/geo/geometry), which the name never said.
+            if (predicate.isNoObj() && constructor.isNoObj() && null != vid)
+                return MObjFactory.of().toObj(Tuple.Pair.with((Call) null, (Call) null), tid, vid, Type.class);
+            // written with either it is a definition, resolved as the parser resolves one, its tid and vid then the
+            // ones it was written with
+            final Type type = T(tid.s((cInt) null).p((cInt) null), vid,
+                    predicate.isNoObj() ? null : (Call) predicate,
+                    constructor.isNoObj() ? null : (Call) constructor);
+            // A CLONE, NEVER self() NOR selfTID/selfVID, which write to the obj they are asked of: T answers the type
+            // graph's memoized type, which they would rewrite for every reader of that name (has's #, #{?}, #{?} read
+            // back as three #{?})
+            return type.clone(type.jvm(), tid, null == vid ? type.vid() : vid);
+        } else if (Tokens.REL_TID.equals(bid)) {
+            final JsonArray pair = value.getAsJsonArray();
+            return rel(this.decode(pair.get(0)), this.decode(pair.get(1)), tid, vid);
+        } else if (Tokens.OBJS_TID.equals(bid)) return objs(this.decodeAll(value.getAsJsonArray()), tid, vid);
+        else if (Tokens.LST_TID.equals(bid)) return lst(this.decodeAll(value.getAsJsonArray()), tid, vid);
+        else if (Tokens.REC_TID.equals(bid)) {
+            final Map<Obj, Obj> entries = new LinkedHashMap<>();
+            value.getAsJsonArray().forEach(entry -> entries.put(
+                    this.decode(entry.getAsJsonArray().get(0)), this.decode(entry.getAsJsonArray().get(1))));
+            return rec(entries, tid, vid);
+        } else if (Tokens.URI_TID.equals(bid)) return uri(f(value.getAsString()), tid, vid);
+        else if (Tokens.STR_TID.equals(bid)) return str(value.getAsString(), tid, vid);
+        else if (Tokens.INT_TID.equals(bid))
+            return jnt(value.getAsJsonPrimitive().isString() ? Long.parseLong(value.getAsString()) : value.getAsLong(), tid, vid);
+        else if (Tokens.REAL_TID.equals(bid))
+            return real(value.getAsJsonPrimitive().isString() ? Double.parseDouble(value.getAsString()) : value.getAsDouble(), tid, vid);
+        else if (Tokens.BOOL_TID.equals(bid)) return bool(value.getAsBoolean(), tid, vid);
+        else if (Tokens.BYTES_TID.equals(bid))
+            return bytes(ByteBuffer.wrap(HexFormat.of().parseHex(value.getAsString().substring(2))), tid, vid);
+        throw MTronException.of("unsupported base type: %s", bid);
+    }
+
+    private List<Obj> decodeAll(final JsonArray items) {
+        final List<Obj> objs = new ArrayList<>();
+        items.forEach(item -> objs.add(this.decode(item)));
+        return objs;
     }
 
     public static Obj parse(final String json) {
@@ -401,7 +693,9 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
      */
     @Override
     public ByteBuffer outputBytes(final Obj obj) throws MTronException {
-        final String json = obj.isStr() && WEB_JSON_TID.equals(Obj.Helper.specificTypeId(obj).basePath())
+        // the lossless form writes a json document as the str it is: sent raw, it read back as a rec, its tid lost
+        final String json = this.getDensity() != Density.OPAQUE
+                && obj.isStr() && WEB_JSON_TID.equals(Obj.Helper.specificTypeId(obj).basePath())
                 ? obj.strValue()
                 : this.write(obj).toString();
         return ByteBuffer.wrap(json.getBytes(StandardCharsets.UTF_8));

@@ -21,10 +21,10 @@ package studio.phaseshift.metatron.isa.m.web.type;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.ObjJavaSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjHTMLSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,6 +33,7 @@ class MIMETest extends AbstractMetatronTest {
     void testOf() {
         assertEquals(MIME.MIMEType.APPLICATION_JSON, MIME.MIMEType.of("application/json"));
         assertEquals(MIME.MIMEType.APPLICATION_ZIP, MIME.MIMEType.of("application/zip"));
+        assertEquals(MIME.MIMEType.APPLICATION_MTRON_JSON, MIME.MIMEType.of("application/x-mtron+json"));
         assertEquals(MIME.MIMEType.TEXT_HTML, MIME.MIMEType.of("text/html; charset=UTF-8"));
         assertNull(MIME.MIMEType.of(null));
         assertNull(MIME.MIMEType.of("unknown/type"));
@@ -122,6 +123,13 @@ class MIMETest extends AbstractMetatronTest {
         assertInstanceOf(ObjBSONSerializer.class, MIME.MIMEType.APPLICATION_BSON.serializer());
         assertInstanceOf(ObjJavaSerializer.class, MIME.MIMEType.TEXT_JAVA.serializer());
         assertInstanceOf(ObjZipSerializer.class, MIME.MIMEType.APPLICATION_ZIP.serializer());
+        // THE LOSSLESS JSON IS ITS OWN MIME (Marko, 2026-12-09): application/x-mtron+json writes an obj as data, its
+        // point kept, while application/json stays the plain document
+        assertEquals("{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\",\"p\":[3,3],\"c\":[3,3]},\"_value\":5}",
+                new String(MIME.MIMEType.APPLICATION_MTRON_JSON.serializer().outputBytes(ObjmtronSerializer.parse("{3}5")).array(),
+                        StandardCharsets.UTF_8));
+        assertEquals("5", MIME.MIMEType.APPLICATION_JSON.serializer().write(ObjmtronSerializer.parse("{3}5")).toString());
+        assertTrue(MIME.MIMEType.APPLICATION_MTRON_JSON.isText());
         // assertTrue(Content.ContentType.TEXT_PLAIN.serializer() instanceof ObjSimpleJSONSerializer);
     }
 }

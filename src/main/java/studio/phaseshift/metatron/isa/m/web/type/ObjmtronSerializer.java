@@ -26,12 +26,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import studio.phaseshift.metatron.Tokens;
@@ -237,22 +235,15 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // — e.g. the root's "inst apply failure: <detail>" — is not
         // re-emitted as a second bracket; genuinely distinct levels (even
         // two identical "args do not match" levels) each keep their bracket.
-        Fail current = fail;
-        String above = null;
-        while (current != null) {
-            final String msg = current.message() != null ? current.message() : "";
-            if (null == above || !(!msg.isEmpty() && above.length() > msg.length() && above.contains(msg)))
-                // THE MESSAGE IS WRITTEN AS A STR, NOT AS RAW TEXT. A bracket is an OBJ slot in the grammar
-                // (m_fail parses [<obj>]...), so a diagnostic — "inst apply failure: a [value] unable to convert
-                // uri::T" — written raw was not mtron at all and the frame could not be read back: the fail left the
-                // far side addressed and arrived as a parse error, so a round trip whose answer was a fail could never
-                // be matched to its trip. As a str it is escaped and quoted, which the grammar already reads, and its
-                // value is the message (see m_fail). The UI serializer renders fails itself, so the console's
-                // diagnostics are unchanged.
-                sb.append("[").append(this.writeStr(str(msg))).append("]");
-            above = msg;
-            current = current.cause().orElse(null);
-        }
+        for (final String msg : ObjSerializer.Helper.failLevels(fail))
+            // THE MESSAGE IS WRITTEN AS A STR, NOT AS RAW TEXT. A bracket is an OBJ slot in the grammar
+            // (m_fail parses [<obj>]...), so a diagnostic — "inst apply failure: a [value] unable to convert
+            // uri::T" — written raw was not mtron at all and the frame could not be read back: the fail left the
+            // far side addressed and arrived as a parse error, so a round trip whose answer was a fail could never
+            // be matched to its trip. As a str it is escaped and quoted, which the grammar already reads, and its
+            // value is the message (see m_fail). The UI serializer renders fails itself, so the console's
+            // diagnostics are unchanged.
+            sb.append("[").append(this.writeStr(str(msg))).append("]");
         return handleIds(fail, sb.toString());
     }
 
@@ -546,24 +537,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             return ScopedValue.where(DECLARATION_WRITER, this).call(() -> this.writeRec(rec));
         final StringBuilder sb = new StringBuilder();
         this.handleTID(sb, rec, true);
-        // A BUILT OBJ TRAVELS AS ITS DATA: reading it re-runs its type's constructor wherever it lands, so the Java
-        // bodies that constructor derived (a client's status and send, its rec of overrides) are left out here and
-        // derived again there, against that machine. Every other rec is written whole.
-        final Map<Obj, Obj> fields = rec instanceof InstSet
-                ? rec.jvm().entrySet().stream()
-                        .filter(field -> !field.getKey().equals(uri(QPROC)))
-                        .collect(
-                                LinkedHashMap::new,
-                                (map, field) -> map.put(field.getKey(), field.getValue()),
-                                Map::putAll)
-                : built(rec)
-                        ? rec.jvm().entrySet().stream()
-                                .filter(field -> !isJava(field.getValue()))
-                                .collect(
-                                        LinkedHashMap<Obj, Obj>::new,
-                                        (map, field) -> map.put(field.getKey(), field.getValue()),
-                                        Map::putAll)
-                        : rec.jvm();
+        // A BUILT OBJ TRAVELS AS ITS DATA (ObjSerializer.Helper.dataFields): its constructor's Java bodies are left out
+        // and derived again where it lands; every other rec is written whole
+        final Map<Obj, Obj> fields = ObjSerializer.Helper.dataFields(rec);
         if (fields.isEmpty()) {
             sb.append("[=>]");
         } else {
@@ -589,33 +565,6 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             }
         }
         return this.handleVID(sb, rec).toString();
-    }
-
-    /**
-     * Whether {@code rec} is BUILT and holds what its constructor derived: a Java body ({@link #isJava}) in a rec whose
-     * type has a constructor, which {@link Obj.Helper#construct} re-runs wherever the rec is read. A rec of a base
-     * type, or one that holds no Java body, is never looked up.
-     */
-    private static boolean built(final Rec rec) {
-        if (null == rec.tid()
-                || BASE_TYPES.contains(rec.tid().big().basePath())
-                || !Machine.loaded()
-                || rec.jvm().values().stream().noneMatch(ObjmtronSerializer::isJava)) return false;
-        final Obj type = Machine.read(rec.tid().big());
-        return type.isType() && type.asType().hasConstructor();
-    }
-
-    /**
-     * Whether {@code obj} is a Java body — an instruction that contains a Java lambda rather than mtron code
-     * ({@link Inst#containsJavaFunction}), or a rec holding nothing else (a client's rec of overrides). Text can name
-     * it, but it cannot carry it.
-     */
-    private static boolean isJava(final Obj obj) {
-        return obj.isObjInst()
-                ? obj.asInst().containsJavaFunction()
-                : obj.isRec()
-                        && !obj.asRec().isEmpty()
-                        && obj.asRec().jvm().values().stream().allMatch(ObjmtronSerializer::isJava);
     }
 
     @Override

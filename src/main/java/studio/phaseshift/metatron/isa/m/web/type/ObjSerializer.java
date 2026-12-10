@@ -26,8 +26,16 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 
+import static studio.phaseshift.metatron.Tokens.BASE_TYPES;
+import static studio.phaseshift.metatron.Tokens.QPROC;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
 
@@ -213,5 +221,88 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
 
     default Code readCode(final T t) {
         return castOrName(this.read(t), "code");
+    }
+
+    /**
+     * WHAT THE MTRON AND LOSSLESS JSON WRITERS DECIDE THE SAME WAY, so the x-mtron text and the lossless JSON of one
+     * obj carry the same thing (ObjByteBufferSerializer and ObjBSONSerializer write every rec field).
+     */
+    final class Helper {
+
+        private Helper() {
+        }
+
+        /**
+         * THE FIELDS OF A REC THAT TRAVEL. A BUILT OBJ TRAVELS AS ITS DATA: reading it re-runs its type's constructor
+         * wherever it lands, so the Java bodies that constructor derived (a client's status and send, its rec of
+         * overrides) are left out and derived again there, against that machine. An instset leaves its q table out.
+         * Every other rec travels whole.
+         *
+         * @param rec the rec to write
+         * @return its fields that travel, in order
+         */
+        public static Map<Obj, Obj> dataFields(final Rec rec) {
+            if (rec instanceof InstSet) return without(rec, field -> field.getKey().equals(uri(QPROC)));
+            return built(rec) ? without(rec, field -> isJava(field.getValue())) : rec.jvm();
+        }
+
+        /**
+         * THE LEVELS OF A FAIL, outermost first, each level's own message (reading right gets to the root). A level
+         * whose text is already embedded in the level above's message (the root's "inst apply failure: detail") is not
+         * repeated; genuinely distinct levels, even two identical "args do not match" levels, each keep theirs. The
+         * mtron parser builds the cause chain back from them ({@code mParser.m_fail}).
+         *
+         * @param fail the fail to write
+         * @return its levels' messages, outermost first
+         */
+        public static List<String> failLevels(final Fail fail) {
+            final List<String> levels = new ArrayList<>();
+            Fail current = fail;
+            String above = null;
+            while (current != null) {
+                final String msg = current.message() != null ? current.message() : "";
+                if (null == above || !(!msg.isEmpty() && above.length() > msg.length() && above.contains(msg)))
+                    levels.add(msg);
+                above = msg;
+                current = current.cause().orElse(null);
+            }
+            return levels;
+        }
+
+        private static Map<Obj, Obj> without(final Rec rec, final Predicate<Map.Entry<Obj, Obj>> dropped) {
+            return rec.jvm().entrySet().stream()
+                    .filter(dropped.negate())
+                    .collect(
+                            LinkedHashMap::new,
+                            (map, field) -> map.put(field.getKey(), field.getValue()),
+                            Map::putAll);
+        }
+
+        /**
+         * Whether {@code rec} is BUILT and holds what its constructor derived: a Java body ({@link #isJava}) in a rec
+         * whose type has a constructor, which {@link Obj.Helper#construct} re-runs wherever the rec is read. A rec of a
+         * base type, or one that holds no Java body, is never looked up.
+         */
+        private static boolean built(final Rec rec) {
+            if (null == rec.tid()
+                    || BASE_TYPES.contains(rec.tid().big().basePath())
+                    || !Machine.loaded()
+                    || rec.jvm().values().stream().noneMatch(Helper::isJava)) return false;
+            final Obj type = Machine.read(rec.tid().big());
+            return type.isType() && type.asType().hasConstructor();
+        }
+
+        /**
+         * Whether {@code obj} is a Java body — an instruction that contains a Java lambda rather than mtron code
+         * ({@link Inst#containsJavaFunction}), or a rec holding nothing else (a client's rec of overrides). Text can
+         * name it, but it cannot carry it.
+         */
+        private static boolean isJava(final Obj obj) {
+            return obj.isObjInst()
+                    ? obj.asInst().containsJavaFunction()
+                    : obj.isRec()
+                            && !obj.asRec().isEmpty()
+                            && obj.asRec().jvm().values().stream().allMatch(Helper::isJava);
+        }
     }
 }

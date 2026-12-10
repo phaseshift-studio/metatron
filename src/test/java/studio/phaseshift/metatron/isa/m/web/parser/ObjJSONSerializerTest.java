@@ -18,32 +18,57 @@
 
 package studio.phaseshift.metatron.isa.m.web.parser;
 
+import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractSerializerTest;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.m.type.Call;
+import studio.phaseshift.metatron.isa.m.type.Fail;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
+import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INT_TYPE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gt_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_JSON_TID;
@@ -98,8 +123,300 @@ public class ObjJSONSerializerTest extends AbstractSerializerTest<JsonElement> {
         assertEquals(m_obj.isObjCall() ? ((Call) m_obj).tryToInst() : m_obj, j_obj);
     }
 
-    public boolean ignoreFail(final String toSerialize) {
-        return (toSerialize.equals("< >") || toSerialize.contains("{24}") || toSerialize.startsWith("[a,[b,12,'abc']"));
+    /**
+     * THE LOSSLESS FORM KEEPS EVERY NODE (Marko, 2026-12-09): the default serializer is OPAQUE, so each corpus row comes
+     * back node for node, its whole tid, span, point and vid, depth first.
+     */
+    @Override
+    protected void idem(final Obj obj) {
+        assertEquals(nodes(obj), nodes(this.serializer.read(this.serializer.write(obj))));
+    }
+
+    // ===================================================================
+    //  The lossless form (OPAQUE): an obj travels as data, never as mtron text
+    // ===================================================================
+
+    /* an obj's lossless JSON as text, which must parse under JSON's strict grammar: a NaN or an infinity written as a
+       bare number is no JSON a JavaScript reader parses */
+    private static String strictJson(final Obj obj) throws IOException {
+        final String text = new ObjJSONSerializer().write(obj).toString();
+        final JsonReader strict = new JsonReader(new StringReader(text));
+        strict.setStrictness(Strictness.STRICT);
+        new Gson().getAdapter(JsonElement.class).read(strict);
+        return text;
+    }
+
+    /* an obj written as lossless JSON text and read back from that text */
+    private static Obj roundTrip(final Obj obj) throws IOException {
+        return new ObjJSONSerializer().readString(strictJson(obj));
+    }
+
+    @Training.SkipTraining(reason = "the expected column is the lossless JSON an obj is written as, not a value the mtron evaluates to")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', textBlock = """
+            5                  % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_value":5}
+            {3}5               % {"_bid":"/m/int","_tid":{"uri":"/m/int","p":[3,3],"c":[3,3]},"_value":5}
+            5{2}               % {"_bid":"/m/int","_tid":{"uri":"/m/int","s":[2,2],"c":[2,2]},"_value":5}
+            int{?}::5          % {"_bid":"/m/int","_tid":{"uri":"/m/int","p":[0,1],"c":[0,1]},"_value":5}
+            int{*}::5          % {"_bid":"/m/int","_tid":{"uri":"/m/int","p":[0,null],"c":[0,null]},"_value":5}
+            int{+}::5          % {"_bid":"/m/int","_tid":{"uri":"/m/int","p":[1,null],"c":[1,null]},"_value":5}
+            int{2,5}::5        % {"_bid":"/m/int","_tid":{"uri":"/m/int","p":[2,5],"c":[2,5]},"_value":5}
+            5.0                % {"_bid":"/m/real","_tid":{"uri":"/m/real"},"_value":5.0}
+            [1.5,5.0]          % {"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1.5,{"_bid":"/m/real","_tid":{"uri":"/m/real"},"_value":5.0}]}
+            /usr/josh          % {"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/usr/josh"}
+            '1.5'              % {"_bid":"/m/str","_tid":{"uri":"/m/str"},"_value":"1.5"}
+            [1,'two',/three]   % {"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1,"two",{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/three"}]}
+            [a=>1]             % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},1]]}
+            int::29@/usr/age   % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_vid":{"uri":"/usr/age"},"_value":29}
+            /m/inst/plus(1)    % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/plus?args=[/m/int]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1]}}}
+            int::T             % {"_bid":"/m/type","_tid":{"uri":"/m/int"},"_vid":{"uri":"/m/int"},"_value":{}}
+            """)
+    public void testLosslessEncoding(final String mtron, final String json) {
+        assertEquals(json, new ObjJSONSerializer().write(ObjmtronSerializer.parse(mtron)).toString());
+    }
+
+    @Training.SkipTraining(reason = "each row is written to lossless JSON text and read back: the assertion is the round trip, so there is no value to evaluate")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', textBlock = """
+            {3}5
+            5{2}
+            int{2,5}::5
+            int{**}::5
+            5.0
+            '1.5'
+            '0xab'
+            0xaf34
+            <{2}/a/b>
+            int::29@/usr/age
+            [int::29@/usr/age]
+            [{?}host=>uri::T,host=>uri::T]
+            ['a'=>1,a=>2]
+            [/m/inst/isa(int::T)=>/m/inst/id()]
+            rec::T[?[{?}provider=>uri::T,host=>uri::T]]
+            /m/inst/repeat({?}esc=>int::T,code=>int::T)
+            x?/m/rec<=/m/rec(){/m/inst/id()}
+            /m/inst/plus(1)./m/inst/mult(2)
+            fail::['outer']['root']
+            a=>b
+            {1,2,3}
+            [1.5,'x',true,{3}5,5.0]
+            """)
+    public void testLosslessRoundTrip(final String mtron) throws IOException {
+        final Obj obj = ObjmtronSerializer.parse(mtron);
+        final Obj read = roundTrip(obj);
+        assertEquals(nodes(obj), nodes(read));
+        assertEquals(ObjmtronSerializer.single().write(obj), ObjmtronSerializer.single().write(read));
+    }
+
+    /**
+     * A NUMBER JSON CANNOT CARRY EXACTLY TRAVELS AS ITS TEXT, in its envelope: NaN and an infinity are no JSON number,
+     * and a JavaScript reader rounds an int past 2^53. An integral real travels in its envelope too, as a number,
+     * since a JavaScript reader takes a bare 5.0 for 5; a real with a fraction and a small int stay bare.
+     */
+    @Test
+    public void testLosslessNumbersJsonCannotCarry() throws IOException {
+        final Obj numbers = lst(real(Double.NaN), real(Double.POSITIVE_INFINITY), real(Double.NEGATIVE_INFINITY),
+                jnt(9_007_199_254_740_993L), jnt(-9_007_199_254_740_993L), real(5.0), real(1.5), jnt(42));
+        assertEquals("{\"_bid\":\"/m/lst\",\"_tid\":{\"uri\":\"/m/lst\"},\"_value\":["
+                        + "{\"_bid\":\"/m/real\",\"_tid\":{\"uri\":\"/m/real\"},\"_value\":\"NaN\"},"
+                        + "{\"_bid\":\"/m/real\",\"_tid\":{\"uri\":\"/m/real\"},\"_value\":\"Infinity\"},"
+                        + "{\"_bid\":\"/m/real\",\"_tid\":{\"uri\":\"/m/real\"},\"_value\":\"-Infinity\"},"
+                        + "{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\"},\"_value\":\"9007199254740993\"},"
+                        + "{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\"},\"_value\":\"-9007199254740993\"},"
+                        + "{\"_bid\":\"/m/real\",\"_tid\":{\"uri\":\"/m/real\"},\"_value\":5.0},1.5,42]}",
+                strictJson(numbers));
+        final Obj read = roundTrip(numbers);
+        assertEquals(nodes(numbers), nodes(read));
+        assertEquals(ObjmtronSerializer.single().write(numbers), ObjmtronSerializer.single().write(read));
+    }
+
+    /**
+     * A FAIL IS ITS LEVELS AS X-MTRON WRITES THEM (ObjSerializer.Helper.failLevels): a level the one above already quotes
+     * is not repeated, while two distinct levels with one message each keep theirs, and an empty message quotes
+     * nothing. A row is the fail's cause chain, outermost first, and the levels its lossless JSON carries, each split
+     * at {@code |}.
+     */
+    @Training.SkipTraining(reason = "each row is a fail's cause chain and the levels its JSON carries, not an mtron expression and its value")
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', textBlock = """
+            inst apply failure: the dial timed out | the dial timed out   % inst apply failure: the dial timed out
+            args do not match | args do not match                         % args do not match | args do not match
+            no peer answered | the dial timed out                         % no peer answered | the dial timed out
+            no peer answered |                                            % no peer answered |
+            """)
+    public void testLosslessFailLevels(final String chain, final String levels) {
+        final List<String> messages = Arrays.stream(chain.split("\\|", -1)).map(String::strip).toList();
+        final MTronException cause = messages.reversed().stream().skip(1).reduce(MTronException.of(messages.getLast()),
+                (inner, message) -> MTronException.of(inner, message), (inner, outer) -> outer);
+        final List<String> written = new ArrayList<>();
+        new ObjJSONSerializer().write(fail(cause)).getAsJsonObject().get("_value").getAsJsonArray()
+                .forEach(level -> written.add(level.getAsString()));
+        assertEquals(Arrays.stream(levels.split("\\|", -1)).map(String::strip).toList(), written);
+    }
+
+    /**
+     * A CAUGHT FAIL READS BACK UNCAUGHT, as x-mtron reads one: neither form has a part for being caught (m_fail has no
+     * caught spelling), so the levels travel and the catch does not.
+     */
+    @Test
+    public void testLosslessCaughtFailReadsBackUncaught() throws IOException {
+        final Fail caught = fail(MTronException.of("the dial timed out")).caughtTransient();
+        final Obj read = roundTrip(caught);
+        assertEquals(List.of(true, false), List.of(caught.isCaughtFail(), read.isCaughtFail()));
+        assertEquals(ObjSerializer.Helper.failLevels(caught), ObjSerializer.Helper.failLevels((Fail) read));
+    }
+
+    /**
+     * A FAIL READ FILES NOTHING: it is minted (MFail.transientFail), since reporting, not reading, gives a fail a frame
+     * on the machine's fail stack. Read as a client's reply it keeps the vid it was written at and writes nothing there.
+     */
+    @Test
+    public void testLosslessFailReadFilesNothing() {
+        final Fail far = transientFail(MTronException.of("the far side failed"));
+        final JsonElement unaddressed = new ObjJSONSerializer().write(far);
+        // the vid a far machine filed it at, stamped with no write here
+        final JsonElement addressed = new ObjJSONSerializer().write(far.selfVID(f("/usr/lossless/far_fail")));
+        final long depth = failStackDepth();
+        final Obj read = new ObjJSONSerializer().read(unaddressed);
+        final Obj reply = ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> new ObjJSONSerializer().read(addressed));
+        assertEquals(List.of(depth, true, true),
+                List.of(failStackDepth(), null == read.vid(), Machine.read(f("/usr/lossless/far_fail")).isNoObj()));
+        assertEquals(List.of(f("/usr/lossless/far_fail"), List.of("the far side failed")),
+                List.of(reply.vid(), ObjSerializer.Helper.failLevels((Fail) read)));
+    }
+
+    /**
+     * every fail filed in this machine: its own stack, and each evaluation's under the computer that ran it (FailTest)
+     */
+    private static long failStackDepth() {
+        return Machine.read(f("~::proc/fail/+")).stream().count()
+                + Machine.read(f("~::proc/comp/+/fail/+")).stream().count();
+    }
+
+    /**
+     * A NAMED BOUND IS ITS NAME: a coefficient's [min, max] carries a bound's name as a string, either bound alone or
+     * both, and reads back named.
+     */
+    @Test
+    public void testLosslessNamedCoefficient() {
+        for (final String coefficient : List.of("n", "1,b")) {
+            final Obj named = jnt(5).p(cInt.of(coefficient));
+            final JsonElement json = new ObjJSONSerializer().write(named);
+            assertEquals("n".equals(coefficient) ? "[\"n\",\"n\"]" : "[1,\"b\"]",
+                    json.getAsJsonObject().get("_tid").getAsJsonObject().get("p").toString());
+            assertEquals(nodes(named), nodes(new ObjJSONSerializer().read(json)));
+        }
+    }
+
+    /**
+     * A LAMBDA TRAVELS AS ITS LANGUAGE (Marko, 2026-12-09): a Java body cannot travel, so the instruction says it has one
+     * and the machine that reads it binds its own; an mtron body travels as its node.
+     */
+    @Test
+    public void testLosslessLambdaIsItsLanguage() {
+        final Inst inst = instC(f("/m/inst/x"), lst(), (final Obj lhs) -> lhs);
+        final JsonObject parts = new ObjJSONSerializer().write(inst).getAsJsonObject().get("_value").getAsJsonObject();
+        assertEquals(Set.of("args", "lambda"), parts.keySet());
+        assertEquals("java", parts.get("lambda").getAsString());
+        assertEquals(null, new ObjJSONSerializer().read(new ObjJSONSerializer().write(inst)).asInst().f());
+    }
+
+    /**
+     * EVERY INSTRUCTION THE MACHINE REGISTERS TRAVELS WHOLE: its tid, its args and its body come back from the text node
+     * for node, and the read writes the x-mtron the instruction writes (a Java body travels as its language, which
+     * x-mtron leaves out too). A type it names comes back as written, never as the definition that name has now: an
+     * instruction registered before a type it names was defined holds the bare name (as/geo/line's arg).
+     */
+    @Test
+    public void testLosslessMachineInstTable() throws IOException {
+        final List<Obj> insts = new ArrayList<>();
+        ObjmtronSerializer.parse("*<::instset/inst>").apply().<Iterable<Obj>>jvm().forEach(insts::add);
+        assertNotEquals(0, insts.size());
+        for (final Obj inst : insts) {
+            final Obj read = roundTrip(inst);
+            assertEquals(nodes(inst), nodes(read));
+            assertEquals(ObjmtronSerializer.single().write(inst), ObjmtronSerializer.single().write(read));
+        }
+    }
+
+    /**
+     * WHAT TRAVELS IS WHAT X-MTRON WRITES (ObjSerializer.Helper.dataFields): an instset leaves its q table out.
+     */
+    @Test
+    public void testLosslessInstSetLeavesItsQOut() {
+        final Obj instset = ObjmtronSerializer.parse("*<::instset>").apply();
+        final List<String> keys = new ArrayList<>();
+        new ObjJSONSerializer().write(instset).getAsJsonObject().get("_value").getAsJsonArray()
+                .forEach(entry -> keys.add(entry.getAsJsonArray().get(0).getAsJsonObject().get("_value").getAsString()));
+        assertEquals(ObjSerializer.Helper.dataFields(instset.asRec()).keySet().stream().map(key -> key.uriValue().toString()).toList(), keys);
+        assertEquals(List.of(), keys.stream().filter(QPROC::equals).toList());
+    }
+
+    /**
+     * A BUILT OBJ TRAVELS AS ITS DATA, as in x-mtron: ws_handler's constructor derives Java bodies the JSON leaves out,
+     * and reading the JSON back re-runs the constructor, which derives them again.
+     */
+    @Test
+    public void testLosslessBuiltObjTravelsAsItsData() throws IOException {
+        final Rec built = ObjmtronSerializer.parse("ws_handler::[host=><ws://localhost:8555/mtron>]");
+        final List<String> keys = new ArrayList<>();
+        new ObjJSONSerializer().write(built).getAsJsonObject().get("_value").getAsJsonArray()
+                .forEach(entry -> keys.add(entry.getAsJsonArray().get(0).getAsJsonObject().get("_value").getAsString()));
+        assertEquals(List.of(), keys.stream().filter(List.of(SEND, SEND_RECV, INST, STATUS, CLOSE)::contains).toList());
+        final Rec rebuilt = roundTrip(built).asRec();
+        assertEquals(built.tid(), rebuilt.tid());
+        assertEquals((Obj) built.atDirect(uri(HOST)), rebuilt.atDirect(uri(HOST)));
+        assertEquals(List.of(true, true), List.of(rebuilt.atDirect(uri(STATUS)).isObjInst(), rebuilt.atDirect(uri(SEND)).isObjInst()));
+    }
+
+    /**
+     * A READ STORES WHAT IT READS AT ITS VID: a vid is a write to the space, which data coming into the system makes
+     * (Marko, 2026-12-09), as the mtron parser makes it (objCheckAndSave). A client's reply is the exception: a
+     * transport reads one with SELF_VID bound, and then nothing is stored.
+     */
+    @Test
+    public void testLosslessReadStoresAtItsVid() {
+        final String at = "{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\"},\"_vid\":{\"uri\":\"%s\"},\"_value\":29}";
+        ScopedValue.where(Obj.Helper.SELF_VID, true)
+                .run(() -> new ObjJSONSerializer().readString(at.formatted("/usr/lossless/reply")));
+        new ObjJSONSerializer().readString(at.formatted("/usr/lossless/stored"));
+        assertEquals(List.of(true, 29L),
+                List.of(Machine.read(f("/usr/lossless/reply")).isNoObj(), Machine.read(f("/usr/lossless/stored")).intValue()));
+    }
+
+    /**
+     * A VALUE THAT HOLDS ITSELF IS REPORTED, as x-mtron reports one, never followed until the stack runs out.
+     */
+    @Test
+    @Training.SkipTraining(reason = "a java-built value that holds itself: an mtron expression cannot write a cycle")
+    public void testLosslessValueThatHoldsItselfIsReported() {
+        final Inst inst = instB(START_INST_TID, lst(jnt(1)));
+        ((Lst) inst.args()).jvm().add(inst);
+        final MTronException thrown = assertThrows(MTronException.class, () -> new ObjJSONSerializer().write(inst));
+        assertTrue(thrown.getMessage().contains("prevented infinite recursion"), thrown.getMessage());
+    }
+
+    /**
+     * A LOSSLESS NODE INSIDE A PLAIN DOCUMENT (a tool argument carrying one) reads as the form it is.
+     */
+    @Test
+    public void testLosslessNodeInsidePlainJsonReadsAsItsForm() {
+        final Obj read = new ObjJSONSerializer()
+                .readString("{\"arg\":{\"_bid\":\"/m/int\",\"_tid\":{\"uri\":\"/m/int\",\"p\":[3,3]},\"_value\":5}}");
+        assertEquals("[arg=>{3}5]", ObjmtronSerializer.single().write(read));
+    }
+
+    /**
+     * THE BYTES KEEP A JSON DOCUMENT A STR: the lossless form writes json::T text as the str it is, where the plain
+     * form sends the document raw and it read back as a rec.
+     */
+    @Test
+    public void testLosslessBytesKeepAJsonDocumentAStr() {
+        final Obj document = eval("'{\"a\":1}'.as(json::T)");
+        final ObjJSONSerializer lossless = new ObjJSONSerializer();
+        final Obj read = lossless.inputBytes(lossless.outputBytes(document));
+        assertEquals(nodes(document), nodes(read));
+        assertEquals(ObjmtronSerializer.single().write(document), ObjmtronSerializer.single().write(read));
     }
 
     // ===================================================================

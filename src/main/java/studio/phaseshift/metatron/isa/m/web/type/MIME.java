@@ -53,6 +53,7 @@ public class MIME {
         APPLICATION_XML("application/xml"),
         APPLICATION_MTRON("application/x-mtron"),
         APPLICATION_MTRON_UI("application/x-mtron-ui"),
+        APPLICATION_MTRON_JSON("application/x-mtron+json"),
         APPLICATION_YAML("application/yaml"),
         APPLICATION_JAVASCRIPT("application/javascript"),
         TEXT_HTML("text/html"),
@@ -81,7 +82,7 @@ public class MIME {
          * rather than a binary frame (i.e. it is human-readable UTF-8 text).
          */
         private static final Set<MIMEType> TEXT_MIMES =
-                Set.of(APPLICATION_JSON, APPLICATION_LD_JSON, APPLICATION_MTRON,
+                Set.of(APPLICATION_JSON, APPLICATION_LD_JSON, APPLICATION_MTRON, APPLICATION_MTRON_JSON,
                         APPLICATION_YAML, APPLICATION_JAVASCRIPT, APPLICATION_XML, APPLICATION_XHTML_XML, APPLICATION_ATOM_XML);
 
         public boolean isText() {
@@ -174,6 +175,11 @@ public class MIME {
             return this.equals(APPLICATION_MTRON_UI);
         }
 
+        /** the lossless JSON of an obj (ObjJSONSerializer's OPAQUE form): data a client reads, never mtron text */
+        public boolean isMtronJson() {
+            return this.equals(APPLICATION_MTRON_JSON);
+        }
+
         /**
          * Returns the type TID for this MIME type (e.g. TEXT_HTML → HTML_TID).
          * Returns null for MIME types that don't have a corresponding metatron type.
@@ -235,6 +241,7 @@ public class MIME {
         public ObjSerializer<?> serializer() {
             if (this.isMtron()) return ObjmtronSerializer.single();
             if (this.isMtronUI()) return ObjmtronUISerializer.prettyPrint();
+            if (this.isMtronJson()) return ObjJSONSerializer.single();
             if (this.isJson()) return ObjJSONSerializer.web();
             if (this.isYaml()) return ObjYAMLSerializer.single();
             if (this.isHtml()) return ObjHTMLSerializer.single();
