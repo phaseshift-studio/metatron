@@ -20,6 +20,10 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_REFERENCER_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -29,6 +33,7 @@ import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Stru
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.List;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
@@ -47,6 +52,11 @@ public final class AddressReferencer extends Component.Base implements Reference
     public AddressReferencer(final Rec overrides, final fURI vid) {
         super(configured(mutableMap(
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec()),
+                uri(REWRITE), instLambda((lhs, inst) -> {
+                    final Rec part = lhs.asRec();
+                    return code(List.of(instB(START_INST_TID, lst(part.<Obj>atDirect(OBJ))),
+                            instB(TO_INST_TID, lst(part.<Obj>atDirect(TARGET)))));
+                }),
                 uri(FROM), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerRead(inst.arg(0).uriValue()))),
                 uri(TO), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerWrite(inst.arg(0).uriValue())))), overrides),
                 MACH_ADDRESS_REFERENCER_TID, vid);

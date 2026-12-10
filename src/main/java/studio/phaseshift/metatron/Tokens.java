@@ -525,6 +525,9 @@ public final class Tokens {
     public static final String REFERENCER = "referencer";
     public static final String VALIDATOR = "validator";
     public static final String PARTS = "parts";
+    public static final String PROJECTION = "projection";
+    public static final String ROUTER = "router";
+    public static final String LOWER = "lower";
     public static final String PROCESSOR = "processor";
     public static final String PROC = "proc";
     public static final String COMPONENT = "component";

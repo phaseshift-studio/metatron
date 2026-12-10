@@ -24,6 +24,9 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_T
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -39,12 +42,14 @@ import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -81,6 +86,35 @@ public final class StructureCompiler extends Component.Base {
         return arrangement;
     }
 
+    /** Lower one value to write code. An optional destination supplies the root to which its key is appended. */
+    public Code lower(final Obj value, final Obj destination) {
+        final Rec partitioner = this.atDirect(PARTITIONER).asRec();
+        final Obj projected = partitioner.atDirect(PROJECTION).asInst().apply(value);
+        final fURI key = projected.isInt() ? fURI.Singleton.f(Long.toString(projected.intValue()))
+                : projected.isUri() ? projected.uriValue() : fURI.Singleton.empty();
+        if (!key.isRelative() || key.hasScheme() || key.hasMachine() || key.hasBranches() || key.hasPattern()
+                || key.hasTemplates() || !key.qMap().isEmpty() || key.segmentLength() != 1 || ".".equals(key.name()) || "..".equals(key.name()))
+            throw MTronException.of("projection must yield a single key: %s", projected);
+        if (destination.isNoObj() && !value.hasVID())
+            throw MTronException.of("lower requires a destination root for a value without a vid");
+        final fURI logical = destination.isNoObj()
+                ? value.vid().retract(1).extend(key)
+                : destination.uriValue().extend(key);
+        final Obj logicalKey = uri(key).selfVID(logical);
+        final Obj routed = this.assigner().atDirect(ROUTER).asInst().apply(logicalKey);
+        if (!routed.isUri() || routed.isNoObj())
+            throw MTronException.of("router must yield a target uri: %s", routed);
+        final fURI target = routed.uriValue();
+        final fURI address = target.segmentLength() == 0 && (target.hasHost() || target.hasMachine())
+                ? Space.Helper.atPlace(target, logical) : target;
+        final Rec part = rec(KEY, uri(key), SOURCE, value.hasVID() ? uri(value.vid()) : noobj(),
+                TARGET, uri(address), OBJ, value.vid(null));
+        final Obj rewritten = this.referencer().atDirect(REWRITE).asInst().apply(part);
+        if (!rewritten.isObjCall())
+            throw MTronException.of("rewrite must yield write code: %s", rewritten);
+        return code(rewritten.asCall());
+    }
+
     /** Group the owner-local read URIs by their place, including home and undialed owners. */
     public Rec owners(final Obj address) {
         return Helper.owners(this, address, owner -> Network.Helper.reachesSelf(owner)
@@ -91,12 +125,30 @@ public final class StructureCompiler extends Component.Base {
 
         private Helper() {}
 
+        /** Mint independent stage records for one structure compilation. */
+        public static StructureCompiler create(final Rec hooks) {
+            return new StructureCompiler(rec(
+                    PARTITIONER, new AddressPartitioner(hook(hooks, PROJECTION), null),
+                    ASSIGNER, new RouteAssigner(hook(hooks, ROUTER), null),
+                    REFERENCER, new AddressReferencer(hook(hooks, REWRITE), null)), null);
+        }
+
+        private static Rec hook(final Rec hooks, final String name) {
+            final Obj value = hooks.atDirect(name);
+            if (value.isNoObj())
+                return rec();
+            if (!value.isObjInst())
+                throw MTronException.of("%s must be an instruction: %s", name, value);
+            return rec(name, value);
+        }
+
         private static Map<Obj, Obj> defaultStages() {
             return mutableMap(
                     uri(PARTITIONER), new AddressPartitioner(null),
                     uri(ASSIGNER), new RouteAssigner(null),
                     uri(REFERENCER), new AddressReferencer(null),
-                    uri(VALIDATOR), new AddressValidator(null));
+                    uri(VALIDATOR), new AddressValidator(null),
+                    uri("create"), instLambda(lst(T(REC_TID.maybe())), (_, inst) -> create(inst.arg(0).asRec())));
         }
 
         /** Merge a component's supplied slots over its defaults before the component is installed. */

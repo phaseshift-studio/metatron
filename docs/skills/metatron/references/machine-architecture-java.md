@@ -273,6 +273,13 @@ pass ordered parts inside records. The partitioner produces logical read address
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose
 in mtron. The `/m/mach/struct` types describe the ordered parts and the lanes built from them.
 
+`~::compiler/structure/create` takes a record with optional `projection`, `router`, and `rewrite` instructions
+and creates fresh stage records for a run. The default projection reads the last segment of the value's vid.
+The router receives the key anchored at the logical write address so it can use the space's matching route.
+The rewrite receives the placed part and returns write code. `lower` applies these hooks to one value and
+returns the program in a `code` field so callers can inspect it before execution. Supply a projection and a
+destination root for a value with no vid. The processor executes the program through ordinary space writes.
+
 `Parser` is where a **language is hosted**. Its contract is `Code apply(Obj source)`: read source text, emit
 `code::T`. Because the three stages after it, the processor and the distributed runtime all take code, a parser that
 emits mtron code *is* another language on metatron — no new instruction set, no new evaluator, no new type system;

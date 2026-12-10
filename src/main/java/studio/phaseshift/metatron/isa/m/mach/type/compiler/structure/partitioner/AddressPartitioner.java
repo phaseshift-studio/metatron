@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitione
 
 import static studio.phaseshift.metatron.Tokens.APPLY;
 import static studio.phaseshift.metatron.Tokens.PARTS;
+import static studio.phaseshift.metatron.Tokens.PROJECTION;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_PARTITIONER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PARTITION_TID;
@@ -39,6 +40,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Partitioner;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.util.MTronException;
 
 /** Partition a literal read into its aligned URI terms. */
 public final class AddressPartitioner extends Component.Base implements Partitioner {
@@ -48,8 +50,13 @@ public final class AddressPartitioner extends Component.Base implements Partitio
     }
 
     public AddressPartitioner(final Rec overrides, final fURI vid) {
-        super(configured(mutableMap(uri(APPLY), instLambda(lst(T(URI_TID)), (_, inst) -> partition(inst.arg(0)))), overrides),
-                MACH_ADDRESS_PARTITIONER_TID, vid);
+        super(configured(mutableMap(
+                uri(APPLY), instLambda(lst(T(URI_TID)), (_, inst) -> partition(inst.arg(0))),
+                uri(PROJECTION), instLambda((lhs, inst) -> {
+                    if (!lhs.hasVID() || lhs.vid().name().isEmpty())
+                        throw MTronException.of("projection requires a value with a vid");
+                    return uri(lhs.vid().name());
+                })), overrides), MACH_ADDRESS_PARTITIONER_TID, vid);
     }
 
     @Override

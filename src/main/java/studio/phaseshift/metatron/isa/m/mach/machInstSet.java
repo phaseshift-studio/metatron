@@ -281,6 +281,7 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI MACH_STRUCT_PLACEMENT_TID = MACH_STRUCT_TID.extend(PLACEMENT);
     public static final fURI MACH_STRUCT_OWNER_TID = MACH_STRUCT_TID.extend(OWNER);
     public static final fURI MACH_STRUCT_LANE_TID = MACH_STRUCT_TID.extend("lane");
+    public static final fURI MACH_STRUCTURE_LOWER_INST_TID = MACH_INST_TID.extend(LOWER);
     public static final fURI MACH_STRUCTURE_OWNERS_INST_TID = MACH_INST_TID.extend(OWNERS);
     public static final fURI MACH_PARTITIONER_TID = MACH_STRUCTURE_TID.extend(PARTITIONER);
     public static final fURI MACH_ADDRESS_PARTITIONER_TID = MACH_PARTITIONER_TID.extend("address_partitioner");
@@ -661,7 +662,8 @@ public class machInstSet extends AbstractInstSet {
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_PARTITIONER_TID, "the compiler stage that decomposes a source into logical parts in read order")
                                                         .isaPredicate(
-                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction that produces the record of logical parts"))
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction that produces the record of logical parts"),
+                                                                TypeBuilder.DocArg.of(uri(PROJECTION).maybe().asUri(), INST_TYPE, "maps an object to the key of its part, defaulting to the last segment of its vid"))
                                                         .constructor(arg -> new AddressPartitioner(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ADDRESS_PARTITIONER_TYPE = TypeBuilder.build()
@@ -673,7 +675,8 @@ public class machInstSet extends AbstractInstSet {
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_ASSIGNER_TID, "the compiler stage that assigns logical parts to places")
                                                         .isaPredicate(
-                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from logical parts to place and address pairs"))
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from logical parts to place and address pairs"),
+                                                                TypeBuilder.DocArg.of(uri(ROUTER).maybe().asUri(), INST_TYPE, "maps a key anchored at its logical write address to a target prefix or address, defaulting to the space route"))
                                                         .constructor(arg -> new RouteAssigner(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ROUTE_ASSIGNER_TYPE = TypeBuilder.build()
@@ -689,7 +692,8 @@ public class machInstSet extends AbstractInstSet {
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_REFERENCER_TID, "the compiler stage that rewrites the references of a read arrangement")
                                                         .isaPredicate(
-                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from one arrangement to another"))
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from one arrangement to another"),
+                                                                TypeBuilder.DocArg.of(uri(REWRITE).maybe().asUri(), INST_TYPE, "lowers a placed part to write code, defaulting to a write of its payload at the target"))
                                                         .constructor(arg -> new AddressReferencer(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ADDRESS_REFERENCER_TYPE = TypeBuilder.build()
@@ -714,7 +718,7 @@ public class machInstSet extends AbstractInstSet {
                                                         .create(),
                                                 MACH_STRUCTURE_TYPE = TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_STRUCTURE_TID, "the structure branch of compiler::T, configured as four read arrangement stages")
+                                                        .vid(MACH_STRUCTURE_TID, "the structure branch of compiler::T, with stages for read arrangement and write lowering")
                                                         .isaPredicate(
                                                                 TypeBuilder.DocArg.of(uri(PARTITIONER).maybe().asUri(), T(MACH_PARTITIONER_TID), "decomposes the logical read, defaults to address_partitioner::T"),
                                                                 TypeBuilder.DocArg.of(uri(ASSIGNER).maybe().asUri(), T(MACH_ASSIGNER_TID), "places the parts, defaults to route_assigner::T"),
@@ -722,12 +726,18 @@ public class machInstSet extends AbstractInstSet {
                                                                 TypeBuilder.DocArg.of(uri(VALIDATOR).maybe().asUri(), T(MACH_VALIDATOR_TID), "checks the arrangement, defaults to address_validator::T"))
                                                         .constructor(arg -> new StructureCompiler(arg.asRec(), arg.vid()))
                                                         .inst(
+                                                                MACH_STRUCTURE_LOWER_INST_TID.dom(MACH_STRUCTURE_TID).rng(REC_TID),
+                                                                lst(ALL_TYPE, T(URI_TID.maybe())),
+                                                                (lhs, inst) -> rec(CODE, lhs.<StructureCompiler>as().lower(inst.arg(0), inst.arg(1))),
+                                                                "return one value's write program in a code field, optionally appending its key to a supplied destination root")
+                                                        .inst(
                                                                 MACH_STRUCTURE_OWNERS_INST_TID.dom(MACH_STRUCTURE_TID).rng(REC_TID),
                                                                 lst(URI_TYPE),
                                                                 (lhs, inst) -> lhs.<StructureCompiler>as().owners(inst.arg(0)),
                                                                 "group owner-local read addresses by their owner, combining each owner's URI terms")
                                                         .example(
                                                                 "structure::[=>]",
+                                                                "~::compiler/structure/create([=>]) [-- fresh stages with default write hooks --]",
                                                                 "structure::[assigner=>route_assigner::[=>]]")
                                                         .create(),
                                                 // the compiler family — structural apply(source)->code contract holding

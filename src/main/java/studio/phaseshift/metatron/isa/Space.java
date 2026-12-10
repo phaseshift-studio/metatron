@@ -535,6 +535,11 @@ public interface Space extends Addressable, Rec, Closeable {
             return (tail.isEmpty() ? mapped : mapped.extend(tail)).q(vid.qMap());
         }
 
+        /** Address a logical value at a bare place, keeping a data scheme such as {@code g:}. */
+        public static fURI atPlace(final fURI place, final fURI logical) {
+            return mapped(fURI.Singleton.empty(), place, logical);
+        }
+
         /**
          * THE SHARE A PLACE HOLDS (Marko, 2026-12-01), the converse of {@link #places(Map, fURI, boolean)}: a placed read of a
          * call route's prefix, or of a pattern below it, keeps the entries the call places at this machine, those whose
@@ -632,12 +637,17 @@ public interface Space extends Addressable, Rec, Closeable {
          * covers it. A branch or a template is no one address: split it, or resolve it, first.
          */
         public static List<fURI> places(final fURI address) {
+            return places(address, false);
+        }
+
+        /** The physical targets of a routed read or write at this logical address. */
+        public static List<fURI> places(final fURI address, final boolean write) {
             // Each leg of a projection is routed when read. Hashing the label as data pins the whole walk to one peer.
             if (null != address.firstTag())
                 return List.of();
             // a space with no route places nothing, and is asked nothing more (AbstractSpace.read's guard)
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
-                    && routed.jvm().containsKey(AbstractSpace.ROUTE_KEY) ? places(routed.routes(), address, false) : List.of();
+                    && routed.jvm().containsKey(AbstractSpace.ROUTE_KEY) ? places(routed.routes(), address, write) : List.of();
         }
 
         /**

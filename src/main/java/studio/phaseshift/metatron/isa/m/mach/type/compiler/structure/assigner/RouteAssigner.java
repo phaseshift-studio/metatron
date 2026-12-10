@@ -44,6 +44,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.util.MTronException;
 
 /** Place the terms of a read using the routes of the spaces that serve them. */
 public final class RouteAssigner extends Component.Base implements Assigner {
@@ -55,6 +56,11 @@ public final class RouteAssigner extends Component.Base implements Assigner {
     public RouteAssigner(final Rec overrides, final fURI vid) {
         super(configured(mutableMap(
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> assign(inst.arg(0))),
+                uri(ROUTER), instLambda((lhs, inst) -> {
+                    if (!lhs.isUri() || !lhs.hasVID())
+                        throw MTronException.of("router requires a key anchored at its logical write address");
+                    return uri(writeTarget(lhs.vid()));
+                }),
                 uri(PLACER), instLambda(lst(T(URI_TID)), (_, inst) ->
                         lst(placed(Machine.current(), inst.arg(0).uriValue()).toList(), MACH_STRUCT_PLACEMENT_TID, null)),
                 uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
@@ -99,6 +105,15 @@ public final class RouteAssigner extends Component.Base implements Assigner {
                 return rec();
         }
         return rec(weights);
+    }
+
+    private static fURI writeTarget(final fURI logical) {
+        final Obj route = Space.Helper.placement(logical);
+        // A known hash yields its placed target. An opaque route is evaluated by the write.
+        if (!route.isUri() && Assigner.Helper.hashPlaces(route).isNoObj())
+            return logical;
+        final List<fURI> targets = Space.Helper.places(logical, true);
+        return targets.isEmpty() ? logical : fURI.Helper.sum(targets.stream());
     }
 
     private static Rec assign(final Obj source) {
