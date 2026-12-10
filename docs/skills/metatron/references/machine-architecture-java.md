@@ -264,9 +264,14 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
   per-candidate selection, so there is no separate binder).
 - **type** — `Typer` (default `BasicTyper`, runtime type assertions).
 
-Stages are rec entries, not Java fields: `BasicCompiler.defaultStages()` supplies all four and `BasicCompiler.stages`
-merges a caller's over them, so `compiler::[=>]` mints the default compiler *with* its stages and
-`compiler::[rewriter=>fixpoint_rewriter::[max=>3]]` overrides one.
+`BasicCompiler.defaultStages()` supplies the four process stages and the `structure` entry. `BasicCompiler.stages`
+merges a caller's entries over the defaults, so `compiler::[=>]` mints the default compiler and
+`compiler::[rewriter=>fixpoint_rewriter::[max=>3]]` overrides one process stage.
+
+`StructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
+pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,
+and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose
+in mtron. The `/m/mach/struct` types describe the ordered parts and the lanes built from them.
 
 `Parser` is where a **language is hosted**. Its contract is `Code apply(Obj source)`: read source text, emit
 `code::T`. Because the three stages after it, the processor and the distributed runtime all take code, a parser that

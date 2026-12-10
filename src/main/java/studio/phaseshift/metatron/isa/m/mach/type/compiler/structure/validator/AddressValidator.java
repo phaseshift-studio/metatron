@@ -25,8 +25,11 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VAL
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import studio.phaseshift.metatron.furi.fURI;
@@ -35,18 +38,23 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Validator;
 import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 
 /** Validate the place and address of each read part without reading the data. */
 public final class AddressValidator extends Component.Base implements Validator {
 
     public AddressValidator(final fURI vid) {
-        super(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0)))),
+        this(rec(), vid);
+    }
+
+    public AddressValidator(final Rec overrides, final fURI vid) {
+        super(configured(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0)))), overrides),
                 MACH_ADDRESS_VALIDATOR_TID, vid);
     }
 
     @Override
     public Bool apply(final Obj source) {
-        return validate(source);
+        return invoke(this, APPLY, source).asBool();
     }
 
     private static Bool validate(final Obj source) {

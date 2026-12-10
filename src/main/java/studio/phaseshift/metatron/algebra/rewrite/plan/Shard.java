@@ -146,14 +146,14 @@ public final class Shard {
 
     private static Inst pureInst(final Inst inst) {
         if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
-                && inst.arg(0).isUri()) {
+                && inst.arg(0).isUri() && !written(inst.arg(0).uriValue()).hasTemplates()) {
             final StructureCompiler structure = Machine.current().compiler().structure();
             final List<fURI> terms = structure.apply(inst.arg(0)).atDirect(PARTS).lstValue().stream()
                     .map(part -> part.asRel().secondDirect().uriValue())
                     .toList();
             // ... and a copy at every place reads the same wherever it is read, as its route states:
             // bound by its path, each lane reads its own place's copy
-            if (terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
+            if (!terms.isEmpty() && terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
                     || !term.hasHost() && structure.assigner().route(term).isUri()))
                 return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream()))));
         }

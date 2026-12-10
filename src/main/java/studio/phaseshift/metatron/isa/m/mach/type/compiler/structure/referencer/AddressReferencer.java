@@ -22,13 +22,17 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_REFERENCER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -37,30 +41,36 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 public final class AddressReferencer extends Component.Base implements Referencer {
 
     public AddressReferencer(final fURI vid) {
-        super(mutableMap(
+        this(rec(), vid);
+    }
+
+    public AddressReferencer(final Rec overrides, final fURI vid) {
+        super(configured(mutableMap(
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec()),
                 uri(FROM), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerRead(inst.arg(0).uriValue()))),
-                uri(TO), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerWrite(inst.arg(0).uriValue())))),
+                uri(TO), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerWrite(inst.arg(0).uriValue())))), overrides),
                 MACH_ADDRESS_REFERENCER_TID, vid);
     }
 
     @Override
     public Rec apply(final Obj source) {
-        return source.asRec();
+        return invoke(this, APPLY, source).asRec();
     }
 
     @Override
     public fURI read(final fURI address) {
-        return ownerRead(address);
+        return invoke(this, FROM, uri(address)).uriValue();
     }
 
     @Override
     public fURI write(final fURI address) {
-        return ownerWrite(address);
+        return invoke(this, TO, uri(address)).uriValue();
     }
 
     private static fURI ownerRead(final fURI address) {
-        return Space.Helper.placed(address).localize();
+        final fURI local = address.hasHost() ? address.localize() : address;
+        return null != address.q(HOP) || Assigner.Helper.routedParts(local, Space.Helper.placement(local)).isEmpty()
+                ? local : local.q(HOP, 0);
     }
 
     private static fURI ownerWrite(final fURI address) {

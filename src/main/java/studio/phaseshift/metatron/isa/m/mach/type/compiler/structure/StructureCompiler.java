@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_OWNER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -59,7 +60,7 @@ public final class StructureCompiler extends Component.Base {
     }
 
     public StructureCompiler(final Rec overrides, final fURI vid) {
-        super(Helper.stages(overrides), MACH_STRUCTURE_TID, vid);
+        super(Helper.configured(Helper.defaultStages(), overrides), MACH_STRUCTURE_TID, vid);
     }
 
     public Assigner assigner() {
@@ -90,14 +91,23 @@ public final class StructureCompiler extends Component.Base {
 
         private Helper() {}
 
-        private static Map<Obj, Obj> stages(final Rec overrides) {
-            final Map<Obj, Obj> stages = mutableMap(
+        private static Map<Obj, Obj> defaultStages() {
+            return mutableMap(
                     uri(PARTITIONER), new AddressPartitioner(null),
                     uri(ASSIGNER), new RouteAssigner(null),
                     uri(REFERENCER), new AddressReferencer(null),
                     uri(VALIDATOR), new AddressValidator(null));
-            stages.putAll(overrides.jvm());
-            return stages;
+        }
+
+        /** Merge a component's supplied slots over its defaults before the component is installed. */
+        public static Map<Obj, Obj> configured(final Map<Obj, Obj> defaults, final Rec overrides) {
+            defaults.putAll(overrides.jvm());
+            return defaults;
+        }
+
+        /** Invoke the instruction the component exposes at this slot, with the same explicit argument as mtron. */
+        public static Obj invoke(final Rec stage, final String slot, final Obj arg) {
+            return stage.atDirect(slot).asInst().args(lst(arg)).apply(noobj());
         }
 
         /**

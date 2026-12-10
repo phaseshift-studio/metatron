@@ -662,19 +662,19 @@ public class machInstSet extends AbstractInstSet {
                                                         .vid(MACH_PARTITIONER_TID, "the compiler stage that decomposes a source into logical parts in read order")
                                                         .isaPredicate(
                                                                 TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction that produces the record of logical parts"))
-                                                        .constructor(arg -> new AddressPartitioner(arg.vid()))
+                                                        .constructor(arg -> new AddressPartitioner(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ADDRESS_PARTITIONER_TYPE = TypeBuilder.build()
                                                         .tid(MACH_PARTITIONER_TID)
                                                         .vid(MACH_ADDRESS_PARTITIONER_TID, "the default partitioner, which splits a literal uri into aligned terms and keeps tagged projections together")
-                                                        .constructor(arg -> new AddressPartitioner(arg.vid()))
+                                                        .constructor(arg -> new AddressPartitioner(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ASSIGNER_TYPE = TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_ASSIGNER_TID, "the compiler stage that assigns logical parts to places")
                                                         .isaPredicate(
                                                                 TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from logical parts to place and address pairs"))
-                                                        .constructor(arg -> new RouteAssigner(arg.vid()))
+                                                        .constructor(arg -> new RouteAssigner(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ROUTE_ASSIGNER_TYPE = TypeBuilder.build()
                                                         .tid(MACH_ASSIGNER_TID)
@@ -683,14 +683,14 @@ public class machInstSet extends AbstractInstSet {
                                                                 TypeBuilder.DocArg.of(uri(PLACER).maybe().asUri(), INST_TYPE, "places one literal part"),
                                                                 TypeBuilder.DocArg.of(uri(PLACEMENT).maybe().asUri(), INST_TYPE, "returns the route, the ordered target addresses, and any known hash weights"),
                                                                 TypeBuilder.DocArg.of(uri(SAME_PLACEMENT).maybe().asUri(), INST_TYPE, "compares two known hash placements by destination and weight"))
-                                                        .constructor(arg -> new RouteAssigner(arg.vid()))
+                                                        .constructor(arg -> new RouteAssigner(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_REFERENCER_TYPE = TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_REFERENCER_TID, "the compiler stage that rewrites the references of a read arrangement")
                                                         .isaPredicate(
                                                                 TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from one arrangement to another"))
-                                                        .constructor(arg -> new AddressReferencer(arg.vid()))
+                                                        .constructor(arg -> new AddressReferencer(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ADDRESS_REFERENCER_TYPE = TypeBuilder.build()
                                                         .tid(MACH_REFERENCER_TID)
@@ -698,19 +698,19 @@ public class machInstSet extends AbstractInstSet {
                                                         .isaPredicate(
                                                                 TypeBuilder.DocArg.of(uri(FROM).maybe().asUri(), INST_TYPE, "localizes the address of an owner read and preserves its routing budget"),
                                                                 TypeBuilder.DocArg.of(uri(TO).maybe().asUri(), INST_TYPE, "marks a write whose placement has already been established"))
-                                                        .constructor(arg -> new AddressReferencer(arg.vid()))
+                                                        .constructor(arg -> new AddressReferencer(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_VALIDATOR_TYPE = TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_VALIDATOR_TID, "the compiler stage that checks a read arrangement")
                                                         .isaPredicate(
                                                                 TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from an arrangement to its validity as a bool"))
-                                                        .constructor(arg -> new AddressValidator(arg.vid()))
+                                                        .constructor(arg -> new AddressValidator(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ADDRESS_VALIDATOR_TYPE = TypeBuilder.build()
                                                         .tid(MACH_VALIDATOR_TID)
                                                         .vid(MACH_ADDRESS_VALIDATOR_TID, "the default validator, which checks that each read part has a place and an address")
-                                                        .constructor(arg -> new AddressValidator(arg.vid()))
+                                                        .constructor(arg -> new AddressValidator(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_STRUCTURE_TYPE = TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)

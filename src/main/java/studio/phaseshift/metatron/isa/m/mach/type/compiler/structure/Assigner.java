@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_LANE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -41,6 +42,7 @@ import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -220,6 +222,30 @@ public interface Assigner extends Component, Rec {
             if (null == asked)
                 return Integer.MAX_VALUE == cap ? 1 : cap;
             return (int) Math.min(asked, cap);
+        }
+
+        /** Literal destinations of a bare hash. A composed route can transform the key before hashing. */
+        public static Obj hashPlaces(final Obj route) {
+            final Inst call = route.isInst() ? route.asInst()
+                    : route.isCode() && route.asCode().insts().size() == 1 ? route.asCode().insts().getFirst() : null;
+            if (null == call || !HASH_INST_TID.equals(call.tid().basePath()))
+                return noobj();
+            final Obj places = call.arg(0);
+            return places.isUri() && !places.uriValue().hasTemplates()
+                    || places.isLst() && places.lstValue().stream().allMatch(place -> place.isUri() && !place.uriValue().hasTemplates())
+                    ? places : noobj();
+        }
+
+        /** Inspect only literal copies and hash routes whose key-to-place calculation is known. */
+        public static List<fURI> routedParts(final fURI address, final Obj route) {
+            if (route.isUri())
+                return Space.Helper.places(address);
+            final Obj places = hashPlaces(route);
+            if (places.isNoObj())
+                return List.of();
+            final List<Map.Entry<fURI, Long>> weighted = Space.Helper.weighted(places);
+            return weighted.isEmpty() || weighted.stream().anyMatch(place -> place.getValue() < 1L)
+                    ? List.of() : Space.Helper.places(address);
         }
 
         /** Full addresses of the parts of a routed read, in route order. */

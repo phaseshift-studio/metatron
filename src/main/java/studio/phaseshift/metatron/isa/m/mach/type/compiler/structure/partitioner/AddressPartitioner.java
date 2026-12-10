@@ -28,6 +28,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.List;
@@ -42,13 +44,17 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 public final class AddressPartitioner extends Component.Base implements Partitioner {
 
     public AddressPartitioner(final fURI vid) {
-        super(mutableMap(uri(APPLY), instLambda(lst(T(URI_TID)), (_, inst) -> partition(inst.arg(0)))),
+        this(rec(), vid);
+    }
+
+    public AddressPartitioner(final Rec overrides, final fURI vid) {
+        super(configured(mutableMap(uri(APPLY), instLambda(lst(T(URI_TID)), (_, inst) -> partition(inst.arg(0)))), overrides),
                 MACH_ADDRESS_PARTITIONER_TID, vid);
     }
 
     @Override
     public Rec apply(final Obj source) {
-        return partition(source);
+        return invoke(this, APPLY, source).asRec();
     }
 
     private static Rec partition(final Obj source) {

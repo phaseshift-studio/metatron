@@ -324,7 +324,7 @@ first reply wins) is not written yet.
 `N` done 2026-11-22 — `law_bsp`, its own rule beside `law_shard` (Marko): a whole-frontier `repeat?<=A{*}` whose code
 is pure and floatable has its code dealt over the dialed peers on every pass, the loop and its predicates home; see *N*
 below.
-`B` and `C` done 2026-11-26 — an ADDRESSED SEED (`StructureCompiler.Helper.owners`): a `from` whose literal address names machines is
+`B` and `C` done 2026-11-26 — an ADDRESSED SEED (`StructureCompiler.Helper.executableOwners`): a `from` whose literal address names machines is
 read where each part lives. The address is a sum of names (`//{a,b}/p`, the host brace always names, numeric ones
 included), every name in the prefix table (`//+/p`), a root branch of terms (`<{/p,//a/p}>`, a term with no host
 being a home lane), or one origin (C). Each term's owner is the dialed peer that answers its origin and serves the

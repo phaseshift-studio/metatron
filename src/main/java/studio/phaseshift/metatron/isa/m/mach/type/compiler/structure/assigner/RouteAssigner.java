@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ROUTE_ASSIGNER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PLACEMENT_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -30,6 +29,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.LinkedHashMap;
@@ -41,7 +42,6 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
-import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
@@ -49,19 +49,23 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 public final class RouteAssigner extends Component.Base implements Assigner {
 
     public RouteAssigner(final fURI vid) {
-        super(mutableMap(
+        this(rec(), vid);
+    }
+
+    public RouteAssigner(final Rec overrides, final fURI vid) {
+        super(configured(mutableMap(
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> assign(inst.arg(0))),
                 uri(PLACER), instLambda(lst(T(URI_TID)), (_, inst) ->
                         lst(placed(Machine.current(), inst.arg(0).uriValue()).toList(), MACH_STRUCT_PLACEMENT_TID, null)),
                 uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
                 uri(SAME_PLACEMENT), instLambda(lst(T(URI_TID), T(URI_TID)), (_, inst) ->
-                        bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))),
+                        bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))), overrides),
                 MACH_ROUTE_ASSIGNER_TID, vid);
     }
 
     @Override
     public Rec apply(final Obj source) {
-        return assign(source);
+        return invoke(this, APPLY, source).asRec();
     }
 
     @Override
@@ -71,31 +75,30 @@ public final class RouteAssigner extends Component.Base implements Assigner {
 
     @Override
     public Rec placement(final fURI address) {
-        return describe(address);
+        return invoke(this, PLACEMENT, uri(address)).asRec();
     }
 
     private static Rec describe(final fURI address) {
         final Obj route = Space.Helper.placement(address);
         final List<fURI> parts = address.hasHost() || address.hasTemplates()
-                ? List.of() : Space.Helper.places(address);
+                ? List.of() : Assigner.Helper.routedParts(address, route);
         return rec(ROUTE, route, PARTS, lst(parts.stream().map(part -> (Obj) uri(part)).toList()),
                 WEIGHTS, weights(route));
     }
 
     private static Rec weights(final Obj route) {
-        final Inst call = route.isInst() ? route.asInst()
-                : route.isCode() && !route.asCode().insts().isEmpty() ? route.asCode().insts().getLast() : null;
-        if (null == call || !HASH_INST_TID.equals(call.tid().basePath()))
+        final Obj places = Assigner.Helper.hashPlaces(route);
+        if (places.isNoObj())
             return rec();
-        final Obj places = call.arg(0);
-        if (!places.isUri() && (!places.isLst() || !places.lstValue().stream().allMatch(Obj::isUri)))
-            return rec();
-        final Map<fURI, Long> weights = new LinkedHashMap<>();
-        Space.Helper.weighted(places).forEach(place -> weights.merge(
-                place.getKey().hasHost() ? place.getKey().origin() : place.getKey(), place.getValue(), Long::sum));
-        final Map<Obj, Obj> record = new LinkedHashMap<>();
-        weights.forEach((place, weight) -> record.put(uri(place), jnt(weight)));
-        return rec(record);
+        final Map<Obj, Obj> weights = new LinkedHashMap<>();
+        for (final Map.Entry<fURI, Long> place : Space.Helper.weighted(places)) {
+            final fURI target = place.getKey();
+            final Long weight = place.getValue();
+            // Distinct targets at one owner can map to different paths and need a finer comparison.
+            if (weight < 1L || weights.putIfAbsent(uri(target.hasHost() ? target.origin() : target), jnt(weight)) != null)
+                return rec();
+        }
+        return rec(weights);
     }
 
     private static Rec assign(final Obj source) {
@@ -117,9 +120,10 @@ public final class RouteAssigner extends Component.Base implements Assigner {
                 || term.hasBranches() && term.branches().anyMatch(branch -> null != branch.firstTag()))
             return Stream.of(term);
         // Every lane may read its own copy of a replicated value through the logical name.
-        if (Space.Helper.placement(term).isUri())
+        final Obj route = Space.Helper.placement(term);
+        if (route.isUri())
             return Stream.of(term);
-        final List<fURI> parts = Space.Helper.places(term);
+        final List<fURI> parts = Assigner.Helper.routedParts(term, route);
         return parts.isEmpty()
                 ? Stream.of(term)
                 : parts.stream().flatMap(part -> Machine.Helper.align(machine, part).branches());
