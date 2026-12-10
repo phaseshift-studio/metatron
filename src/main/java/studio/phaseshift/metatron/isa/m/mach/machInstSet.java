@@ -67,7 +67,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewr
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.IdentityReferencer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
@@ -679,8 +679,8 @@ public class machInstSet extends AbstractInstSet {
                                                         .create(),
                                                 TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_REFERENCER_TID, "preserves the existing references of a read arrangement")
-                                                        .constructor(arg -> new IdentityReferencer(arg.vid()))
+                                                        .vid(MACH_REFERENCER_TID, "derives the owner-local addresses of a read arrangement and its placed writes")
+                                                        .constructor(arg -> new AddressReferencer(arg.vid()))
                                                         .create(),
                                                 TypeBuilder.build()
                                                         .tid(MACH_MACHINE_COMPONENT_TID)

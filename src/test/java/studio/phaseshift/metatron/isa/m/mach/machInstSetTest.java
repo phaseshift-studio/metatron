@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
@@ -73,6 +74,30 @@ public class machInstSetTest extends AbstractInstSetTest {
             "~::compiler/structure/validator/apply([parts=>[/g/b]]) % false",
     }, delimiter = '%')
     void testStructureCompilerStages(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    @TestData("""
+            memspace::[pattern=>/placement/#,route=>[
+                /placement/left=>hash(<//{0,1}/placement/left>),
+                /placement/right=>hash(<//{0,1}/placement/right>),
+                /placement/weighted=>hash([{2}<//0/placement/weighted>,<//1/placement/weighted>]),
+                /placement/copy=><//{0,1}/placement/copy>
+            ]]@::mem/space/placement
+            """)
+    @ParameterizedTest
+    @CsvSource(value = {
+            "~::compiler/structure/assigner/placement(</placement/left>)>>parts.merge().count() % 2",
+            "~::compiler/structure/assigner/placement(</placement/weighted>)>>weights % [//0=>2,//1=>1]",
+            "~::compiler/structure/assigner/same_placement(</placement/left>,</placement/right>) % true",
+            "~::compiler/structure/assigner/same_placement(</placement/left>,</placement/weighted>) % false",
+            "~::compiler/structure/assigner/same_placement(</placement/copy>,</placement/copy>) % false",
+            "~::compiler/structure/referencer/from(<//0/placement/left>) % </placement/left?hop=0>",
+            "~::compiler/structure/referencer/from(<//0/placement/left?hop=2>) % </placement/left?hop=2>",
+            "~::compiler/structure/referencer/from(<//0/elsewhere>) % </elsewhere>",
+            "~::compiler/structure/referencer/to(</placement/right?mimeq=text/plain>) % </placement/right?mimeq=text/plain&hop=0>",
+    }, delimiter = '%')
+    void testStructureCompilerRoutesAndReferences(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
 

@@ -20,20 +20,24 @@
 package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.Tokens.HOP;
+import static studio.phaseshift.metatron.Tokens.PARTS;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
@@ -77,37 +81,33 @@ public final class Parts {
         if (insts.stream().noneMatch(inst -> MULT_INST_TID.equals(inst.tid().basePath())))
             return code;
         final List<Inst> contracts = 2 > insts.size() ? List.of() : contracts(code);
+        final StructureCompiler structure = Machine.current().compiler().structure();
+        final Assigner assigner = structure.assigner();
+        final Referencer referencer = structure.referencer();
         for (int i = 1; i < insts.size() && i - 1 < contracts.size(); i++) {
             final Inst join = insts.get(i);
             final Inst flowing = contracts.get(i - 1);
             if (!MULT_INST_TID.equals(join.tid().basePath()) || 1 != join.args().count() || null == flowing || !flowing.tid().hasRng()
-                    || (1 == i && null != placed(insts.getFirst())))
+                    || (1 == i && !placement(insts.getFirst(), assigner).isEmpty()))
                 continue;
-            final fURI written = placed(join.arg(0));
+            final Rec right = placement(join.arg(0), assigner);
             final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
             // A CONVERSE OF ROWS PLACED AS THE ARGUMENT IS JOINED WHERE THE ROWS ARE: the converse turns a place's rows
             // around, so each arrow ends at a vertex the place owns, and the product joins that end with the argument's
             // entry keyed by the vertex. When one hash deals both, over the same places at the same weights (a term
-            // read at its place, Space.Helper.weighted), that entry is at the same place, so the product is
+            // read at its place, Assigner.Helper.samePlacement), that entry is at the same place, so the product is
             // (Δ_p A)ᵀ(Δ_p W) at each place: each lane takes the converse of its own rows and joins its own part of the
             // argument, and nothing is read home. The shuffle between places is this, its walks written below their
             // new ends' inboxes
-            final fURI rows = 2 == i && CONV_INST_TID.equals(insts.get(1).tid().basePath()) ? placed(insts.getFirst()) : null;
-            final Function<fURI, Map<fURI, Long>> dealt = address -> {
-                final Obj route = Space.Helper.placement(address);
-                final Inst call = route.isInst() ? route.<Inst>as() : route.isCode() ? route.asCode().insts().getLast() : null;
-                return null == call || !HASH_INST_TID.equals(call.tid().basePath()) ? Map.of() : Space.Helper.weighted(call.arg(0)).stream()
-                        .collect(Collectors.toMap(place -> place.getKey().hasHost() ? place.getKey().origin() : place.getKey(), Map.Entry::getValue, Long::sum));
-            };
-            final Map<fURI, Long> deal = null == rows || null == written ? Map.of() : dealt.apply(rows);
-            if (!deal.isEmpty() && deal.equals(dealt.apply(written))) {
-                final List<fURI> parts = Space.Helper.places(written);
+            final Rec left = 2 == i && CONV_INST_TID.equals(insts.get(1).tid().basePath())
+                    ? placement(insts.getFirst(), assigner) : rec();
+            if (Assigner.Helper.samePlacement(left, right)) {
                 final List<Obj> lanes = new ArrayList<>();
-                for (final fURI own : Space.Helper.places(rows)) {
-                    final fURI part = parts.stream().filter(at -> at.origin().equals(own.origin())).findFirst().orElseThrow();
-                    final List<Inst> lane = new ArrayList<>(from_(own.localize())
+                for (final Map.Entry<fURI, fURI> pair : Assigner.Helper.colocatedParts(left, right)) {
+                    final fURI own = pair.getKey();
+                    final List<Inst> lane = new ArrayList<>(from_(referencer.read(own))
                             .addInst(Shard.stated(insts.get(1), contracts.get(1)))
-                            .mult_(from_(part.localize()))
+                            .mult_(from_(referencer.read(pair.getValue())))
                             .insts());
                     if (capped)
                         for (int k = i + 1; k < insts.size(); k++)
@@ -123,18 +123,18 @@ public final class Parts {
                 return code(parted);
             }
             final fURI carrier = flowing.rng().typeId();
-            if (null == written || !REC_TID.basePath().equals(carrier.basePath()))
+            if (right.isEmpty() || !REC_TID.basePath().equals(carrier.basePath()))
                 continue;
             final boolean one = carrier.c().isOne();
             // ONE REC TIMES A PLACED SET IS ONE REC (Marko, 2026-12-02: "*g * *g shouldn't require sum()"): the places' walks
             // join at home, as the product joins them when the set is kept whole, unless a sum after it joins them already
             final boolean joins = one && !capped && (i + 1 == insts.size() || !SUM_INST_TID.equals(insts.get(i + 1).tid().basePath()));
-            final Obj call = Space.Helper.placement(written);
+            final Obj call = right.atDirect(ROUTE);
             if (!one && !call.isCall())
                 continue;
             final List<Obj> lanes = new ArrayList<>();
-            for (final fURI part : Space.Helper.places(written)) {
-                final List<Inst> lane = new ArrayList<>(List.of(instB(MULT_INST_TID, lst(instB(FROM_INST_TID, lst(uri(part.localize())))))));
+            for (final fURI part : Assigner.Helper.parts(right)) {
+                final List<Inst> lane = new ArrayList<>(List.of(instB(MULT_INST_TID, lst(instB(FROM_INST_TID, lst(uri(referencer.read(part))))))));
                 // a capped join's chain runs in the lane, each step stating the types this machine typed it with, as a
                 // law_shard lane's do (Shard.stated)
                 if (capped)
@@ -160,14 +160,17 @@ public final class Parts {
     }
 
     /**
-     * The address a read names when it reads a placed data set, its parts at two places or more; null for any other.
+     * Inspect a literal read to see whether its parts live at two or more places.
      */
-    private static fURI placed(final Obj read) {
+    private static Rec placement(final Obj read, final Assigner assigner) {
         final Inst from = read.isInst() ? read.asInst()
                 : read.isCode() && 1 == read.asCode().insts().size() ? read.asCode().insts().getFirst() : null;
         if (null == from || !FROM_INST_TID.equals(from.tid().basePath()) || 1 != from.args().count() || !from.arg(0).isUri())
-            return null;
-        final fURI written = written(from.arg(0).uriValue());
-        return written.hasHost() || written.hasTemplates() || 2 > Space.Helper.places(written).size() ? null : written;
+            return rec();
+        final fURI address = written(from.arg(0).uriValue());
+        if (address.hasHost() || address.hasTemplates())
+            return rec();
+        final Rec placement = assigner.placement(address);
+        return 2 > placement.atDirect(PARTS).lstValue().size() ? rec() : placement;
     }
 }

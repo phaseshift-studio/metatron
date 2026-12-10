@@ -18,8 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer;
 
-import static studio.phaseshift.metatron.Tokens.APPLY;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_REFERENCER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -28,21 +27,43 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
-/** Keep the original references in a read arrangement. */
-public final class IdentityReferencer extends Component.Base implements Referencer {
+/** Derive the addresses used when a read or write runs at its owner. */
+public final class AddressReferencer extends Component.Base implements Referencer {
 
-    public IdentityReferencer(final fURI vid) {
-        super(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec())),
+    public AddressReferencer(final fURI vid) {
+        super(mutableMap(
+                uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec()),
+                uri(FROM), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerRead(inst.arg(0).uriValue()))),
+                uri(TO), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerWrite(inst.arg(0).uriValue())))),
                 MACH_REFERENCER_TID, vid);
     }
 
     @Override
     public Rec apply(final Obj source) {
         return source.asRec();
+    }
+
+    @Override
+    public fURI read(final fURI address) {
+        return ownerRead(address);
+    }
+
+    @Override
+    public fURI write(final fURI address) {
+        return ownerWrite(address);
+    }
+
+    private static fURI ownerRead(final fURI address) {
+        return Space.Helper.placed(address).localize();
+    }
+
+    private static fURI ownerWrite(final fURI address) {
+        return address.q(HOP, 0);
     }
 }

@@ -140,12 +140,24 @@ Pinning the only copy of Taos's name to `//0` and its temperature to `//1` makes
 local read of the pair infeasible. Keep the matched route, required shares, possible owners, and
 owner-local addresses available for this deduction. Observe reachability separately.
 
+The routed-join rewrite consumes the same placement facts through
+`~::compiler/structure/assigner/placement(address)`. Its result carries the route, ordered
+target URIs, and a record of hash destinations and weights. `same_placement(left,right)`
+compares the hash policy at those addresses. For a join on the same key, the rewrite pairs the
+left and right read at each owner. This is a comparison of the partitioning policies.
+The rewrite still establishes which key each side of the join uses.
+
 ## Referencer and struct::T
 
 The referencer takes and returns a `struct::T`. It can change the parts, their keys and
 locations, and the references that put them back together. It can call the partitioner or
 assigner again as part of a rewrite. A stage can pass through the existing arrangement, rewrite
 it once, or search for a fixpoint using a stopping rule and a cost criterion.
+
+The read-only implementation exposes `~::compiler/structure/referencer/from(address)` to
+localize a part and preserve the routing budget. Its `to(address)` marks a write as placed once
+the caller has established that the rows stay with their owners. That mark prevents a lane from
+routing its write through the whole dataset again.
 
 A structure record carries the placed payloads and the logical view. A caller supplies the read
 family to preserve. These are illustrative field names and values for one station in a larger
@@ -274,7 +286,7 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
    so each lane can read the copy where it runs.
    [Partitioner.Helper.written](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/Partitioner.java#L41),
    [AddressPartitioner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/partitioner/AddressPartitioner.java#L52),
-   [RouteAssigner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/assigner/RouteAssigner.java#L73).
+   [RouteAssigner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/assigner/RouteAssigner.java#L113).
 3. `Shard.owners` resolves the eligible dialed peers via `PlaceResolver`, groups each owner's
    localized addresses with `fURI.plus`, and declines when it cannot ship the read or all reads are
    home. Keep those gates and that projection in the process compiler. The structure compiler should
@@ -282,18 +294,18 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
    origin authorities for a rewrite. It does not freeze space routes, peer liveness, or capabilities.
    For reproducible structural planning, pass the relevant route data explicitly and validate it
    again before publishing the plan.
-   [Shard.owners](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Shard.java#L636),
+   [Shard.owners](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Shard.java#L635),
    [PlaceResolver](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/PlaceResolver.java),
    [Env](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Env.java).
-4. `Parts` already tests whether two hash placements agree by comparing the places and their
-   weights. In its supported converse-and-join shape it can then join two owner-local reads.
-   That is a second consumer of the shared placement answer, with the join shape and emission
-   still in `Parts`. `Shard` similarly emits owner-local `from()` and remote `cut()` lanes for
+4. `Parts` uses the assigner's weighted placement comparison to identify compatible layouts.
+   The assigner pairs parts by owner for the converse-and-join case. The referencer supplies
+   the owner-local addresses, and `Parts` emits the join lanes. `Shard` similarly emits
+   owner-local `from()` and remote `cut()` lanes for
    addressed data, and uses `partition()` when a flowing stream is dealt. These instructions
    distribute execution. The structure branch uses the same processor to execute generated
    writes and publish references that future reads can follow.
    [Parts](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Parts.java),
-   [Shard lane emission](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Shard.java#L497).
+   [Shard lane emission](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Shard.java#L496).
 
 Share the placement answer before changing the emitter. A logical read with one local owner is a valid
 structural result even though it produces no distributed code. A declared remote owner that lacks

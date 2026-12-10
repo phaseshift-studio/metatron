@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -27,4 +28,10 @@ public interface Referencer extends Component, Rec {
 
     @Override
     Rec apply(Obj source);
+
+    /** Read this part at its owner without gathering the full routed value again. */
+    fURI read(fURI address);
+
+    /** Mark a write whose placement has already been established by the caller. */
+    fURI write(fURI address);
 }

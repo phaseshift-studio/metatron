@@ -518,6 +518,9 @@ public final class Tokens {
     public static final String PARTITIONER = "partitioner";
     public static final String ASSIGNER = "assigner";
     public static final String PLACER = "placer";
+    public static final String PLACEMENT = "placement";
+    public static final String WEIGHTS = "weights";
+    public static final String SAME_PLACEMENT = "same_placement";
     public static final String REFERENCER = "referencer";
     public static final String VALIDATOR = "validator";
     public static final String PARTS = "parts";

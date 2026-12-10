@@ -25,10 +25,10 @@ import studio.phaseshift.metatron.algebra.rewrite.*;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -147,20 +147,17 @@ public final class Shard {
     private static Inst pureInst(final Inst inst) {
         if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
                 && inst.arg(0).isUri()) {
-            final List<fURI> terms = placedParts(inst.arg(0)).stream()
+            final StructureCompiler structure = Machine.current().compiler().structure();
+            final List<fURI> terms = structure.apply(inst.arg(0)).atDirect(PARTS).lstValue().stream()
                     .map(part -> part.asRel().secondDirect().uriValue())
                     .toList();
-            // ... and a copy at every place reads the same wherever it is read, as its route states (Space.Helper.places):
+            // ... and a copy at every place reads the same wherever it is read, as its route states:
             // bound by its path, each lane reads its own place's copy
             if (terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
-                    || !term.hasHost() && Space.Helper.placement(term).isUri()))
+                    || !term.hasHost() && structure.assigner().route(term).isUri()))
                 return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream()))));
         }
         return argsRead(inst);
-    }
-
-    private static List<Obj> placedParts(final Obj address) {
-        return Machine.current().compiler().structure().apply(address).atDirect(PARTS).lstValue();
     }
 
     /**
@@ -377,9 +374,11 @@ public final class Shard {
         // on the right, (Σₚ Δₚ A)·B = Σₚ (Δₚ A)·B, a converse, (Σₚ Δₚ A)ᵀ = Σₚ (Δₚ A)ᵀ, a fold that recombines through
         // the join (sum), and a capped write of each place's part. Any other step (count, a filter on the whole) reads
         // the set at home, folded, where it answers what a set kept whole answers
+        final StructureCompiler structure = Machine.current().compiler().structure();
         final fURI set = addressed ? written(head.arg(0).uriValue()) : null;
         final boolean folded = null != set && !set.hasHost() && !set.hasBranches() && !set.hasPattern()
-                && Space.Helper.placement(set).isCall() && 1 < Space.Helper.places(set).size();
+                && structure.assigner().route(set).isCall()
+                && 1 < structure.assigner().placement(set).atDirect(PARTS).lstValue().size();
         if (folded && insts.subList(runIndex, 0 > cut ? end : cut + 1).stream()
                 .anyMatch(step -> !List.of(MULT_INST_TID, CONV_INST_TID, SUM_INST_TID, TO_INST_TID, END_INST_TID).contains(step.tid().basePath())))
             return null;
@@ -503,9 +502,9 @@ public final class Shard {
                 // clears the parts the other lanes write
                 final Obj placement = addressed && TO_INST_TID.equals(written.tid().basePath()) && written.arg(0).isUri()
                         && insts.subList(runIndex, i).stream().allMatch(step -> MULT_INST_TID.equals(step.tid().basePath()))
-                        ? Space.Helper.placement(written.arg(0).uriValue()) : noobj();
-                final Inst inst = !placement.isNoObj() && placement.equals(Space.Helper.placement(written(head.arg(0).uriValue())))
-                        ? written.args(lst(uri(written.arg(0).uriValue().q(HOP, 0)))) : written;
+                        ? structure.assigner().route(written.arg(0).uriValue()) : noobj();
+                final Inst inst = !placement.isNoObj() && placement.equals(structure.assigner().route(written(head.arg(0).uriValue())))
+                        ? written.args(lst(uri(structure.referencer().write(written.arg(0).uriValue())))) : written;
                 // a NARROWED span or point is a fresh instruction, never a clone: Inst.tid(fURI) clones (and the clone
                 // reads the vid, which recomputes a coefficient being rewritten out of it) — instB writes the tid.
                 final long[] share = runAxis ? exponents.get(r) : null;
@@ -641,7 +640,8 @@ public final class Shard {
         final Map<fURI, fURI> owners = new LinkedHashMap<>();
         // a seed that reads a placed data set (*/data/g under route=>[/data/g=>hash(<//{0,1}/data/g>)]) is owned by the places
         // the route names, each reading its part
-        for (final Obj part : placedParts(head.arg(0))) {
+        final StructureCompiler structure = Machine.current().compiler().structure();
+        for (final Obj part : structure.apply(head.arg(0)).atDirect(PARTS).lstValue()) {
             final Rel placed = part.asRel();
             final fURI term = placed.secondDirect().uriValue();
             final fURI owner = placed.first().uriValue();
@@ -651,9 +651,9 @@ public final class Shard {
             if (null == place)
                 return null;
             // AN OWNER READS ITS OWN PART: the read is marked placed when a function route here places it
-            // (Space.Helper.placed), so an owner that mounts the same route serves its part from its own store rather
+            // by the referencer, so an owner that mounts the same route serves its part from its own store rather
             // than gathering every part again, which would count each walk once per owner
-            owners.merge(place, Space.Helper.placed(term).localize(), fURI::plus);
+            owners.merge(place, structure.referencer().read(term), fURI::plus);
         }
         return owners.keySet().stream().allMatch(BranchInst::home) ? null : owners;
     }

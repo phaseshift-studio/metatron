@@ -18,13 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 
-import static studio.phaseshift.metatron.Tokens.APPLY;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.PLACER;
-import static studio.phaseshift.metatron.Tokens.URI_TID;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ASSIGNER_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -32,13 +31,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
@@ -49,12 +51,50 @@ public final class RouteAssigner extends Component.Base implements Assigner {
         super(mutableMap(
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> assign(inst.arg(0))),
                 uri(PLACER), instLambda(lst(T(URI_TID)), (_, inst) ->
-                        lst(placed(Machine.current(), inst.arg(0).uriValue()).toList()))), MACH_ASSIGNER_TID, vid);
+                        lst(placed(Machine.current(), inst.arg(0).uriValue()).toList())),
+                uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
+                uri(SAME_PLACEMENT), instLambda(lst(T(URI_TID), T(URI_TID)), (_, inst) ->
+                        bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))),
+                MACH_ASSIGNER_TID, vid);
     }
 
     @Override
     public Rec apply(final Obj source) {
         return assign(source);
+    }
+
+    @Override
+    public Obj route(final fURI address) {
+        return Space.Helper.placement(address);
+    }
+
+    @Override
+    public Rec placement(final fURI address) {
+        return describe(address);
+    }
+
+    private static Rec describe(final fURI address) {
+        final Obj route = Space.Helper.placement(address);
+        final List<fURI> parts = address.hasHost() || address.hasTemplates()
+                ? List.of() : Space.Helper.places(address);
+        return rec(ROUTE, route, PARTS, lst(parts.stream().map(part -> (Obj) uri(part)).toList()),
+                WEIGHTS, weights(route));
+    }
+
+    private static Rec weights(final Obj route) {
+        final Inst call = route.isInst() ? route.asInst()
+                : route.isCode() && !route.asCode().insts().isEmpty() ? route.asCode().insts().getLast() : null;
+        if (null == call || !HASH_INST_TID.equals(call.tid().basePath()))
+            return rec();
+        final Obj places = call.arg(0);
+        if (!places.isUri() && (!places.isLst() || !places.lstValue().stream().allMatch(Obj::isUri)))
+            return rec();
+        final Map<fURI, Long> weights = new LinkedHashMap<>();
+        Space.Helper.weighted(places).forEach(place -> weights.merge(
+                place.getKey().hasHost() ? place.getKey().origin() : place.getKey(), place.getValue(), Long::sum));
+        final Map<Obj, Obj> record = new LinkedHashMap<>();
+        weights.forEach((place, weight) -> record.put(uri(place), jnt(weight)));
+        return rec(record);
     }
 
     private static Rec assign(final Obj source) {

@@ -18,6 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import static studio.phaseshift.metatron.Tokens.PARTS;
+import static studio.phaseshift.metatron.Tokens.WEIGHTS;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+
+import java.util.List;
+import java.util.Map;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -27,4 +35,35 @@ public interface Assigner extends Component, Rec {
 
     @Override
     Rec apply(Obj source);
+
+    /** The route governing this address, or noobj when no placement route applies. */
+    Obj route(fURI address);
+
+    /** Describe a routed read's addresses and the hash weights where known. */
+    Rec placement(fURI address);
+
+    final class Helper {
+
+        private Helper() {}
+
+        /** Full addresses of the parts of a routed read, in route order. */
+        public static List<fURI> parts(final Rec placement) {
+            return placement.atDirect(PARTS).orElse(lst()).lstValue().stream()
+                    .map(Obj::uriValue).toList();
+        }
+
+        /** The same comparison used for the converse-and-join rewrite. */
+        public static boolean samePlacement(final Rec left, final Rec right) {
+            final Rec weights = left.atDirect(WEIGHTS).orElse(rec());
+            return !weights.isEmpty() && weights.jvm().equals(right.atDirect(WEIGHTS).orElse(rec()).jvm());
+        }
+
+        /** Pair a left read with its right read at each owner, preserving the left route order. */
+        public static List<Map.Entry<fURI, fURI>> colocatedParts(final Rec left, final Rec right) {
+            final List<fURI> rightParts = parts(right);
+            return parts(left).stream().map(own -> Map.entry(own, rightParts.stream()
+                    .filter(part -> part.origin().equals(own.origin()))
+                    .findFirst().orElseThrow())).toList();
+        }
+    }
 }
