@@ -583,7 +583,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     //1=&gt;ws://localhost:1112/mtron,
     //2=&gt;ws://localhost:1113/mtron,
     //3=&gt;ws://localhost:1114/mtron]
-mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format       [-- one computation, planned across them --]
+[== one computation, planned across them ==]
+mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format
 ==&gt;"""
         ┌─►//0─{1}─{54}─{1}─┐
         ├─►//1─{1}─{27}─{1}─┤

@@ -46,7 +46,8 @@
 ----
 [HIDDEN] import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 {0,1,2,3}.harvest()  [-- four machines join --]
-0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format       [-- one computation, planned across them --]
+[NO_PROMPT][== one computation, planned across them ==]
+0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format
 ----
 
 With these two technologies, it is possible to:
