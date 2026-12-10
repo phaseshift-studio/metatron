@@ -35,6 +35,9 @@ import studio.phaseshift.metatron.isa.m.db.vec.vecInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -110,6 +113,18 @@ public final class DocsUtil {
         final Path rel = websiteRoot.relativize(htmlFile);
         final int segments = rel.getParent() == null ? 0 : rel.getParent().getNameCount();
         return String.join("/", Collections.nCopies(segments, ".."));
+    }
+
+    /**
+     * Write {@code content} to {@code file}, creating its directory, unless the file already
+     * holds exactly that content, so a docs build that changes nothing leaves no diff.
+     * {@code true} when the file was written.
+     */
+    public static boolean writeIfChanged(final Path file, final String content) throws IOException {
+        if (Files.exists(file) && content.equals(Files.readString(file, StandardCharsets.UTF_8))) return false;
+        Files.createDirectories(file.toAbsolutePath().getParent());
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+        return true;
     }
 
     /**

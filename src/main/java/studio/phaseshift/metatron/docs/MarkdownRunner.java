@@ -410,11 +410,7 @@ public class MarkdownRunner {
         }
         page.append(footer);
 
-        final String html = page.toString();
-        if (Files.exists(htmlFile) && html.equals(Files.readString(htmlFile, StandardCharsets.UTF_8))) {
-            return false;
-        }
-        Files.writeString(htmlFile, html, StandardCharsets.UTF_8);
+        if (!DocsUtil.writeIfChanged(htmlFile, page.toString())) return false;
         LOG.info("[site-html] wrote %s", htmlFile);
         return true;
     }
@@ -535,11 +531,7 @@ public class MarkdownRunner {
         page.append("\n    </div>\n");
         page.append(footer);
 
-        final String html = page.toString();
-        if (Files.exists(htmlFile) && html.equals(Files.readString(htmlFile, StandardCharsets.UTF_8))) {
-            return false;
-        }
-        Files.writeString(htmlFile, html, StandardCharsets.UTF_8);
+        if (!DocsUtil.writeIfChanged(htmlFile, page.toString())) return false;
         LOG.info("[article-html] wrote %s", htmlFile);
         return true;
     }

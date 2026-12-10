@@ -31,7 +31,7 @@
 # the deploy — the rest of this tree is regenerated, so a directory shipped as
 # source has to be re-included explicitly.  lib/ is not re-included: it is the
 # mtron module tree the build copies from the repository's lib/, plus the page
-# ModulePageGenerator writes for each module.
+# ModulePageGenerator writes for each module with an html reference.
 !/asciinema
 !/js
 # ...and the stylesheets, for the same reason: css/ is hand-authored source (the portal's

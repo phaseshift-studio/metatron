@@ -134,6 +134,10 @@ with tempfile.TemporaryDirectory() as tmp:
         (2, edit(f"{web}/highlight/languages/mtron.min.js")),
         (0, edit(f"{web}/highlight/languages/java.min.js")),
         (2, edit(f"{web}/instset/m.html")),
+        (2, edit(f"{web}/lib/phaseshift/mtrx/mtrx.instset.mtron")),  # the build's copy of lib/
+        (2, edit(f"{web}/lib/phaseshift/mtrx/index.html", tool="Write")),  # ModulePageGenerator's page
+        (0, edit(f"{wt}/lib/phaseshift/mtrx/mtrx.instset.mtron")),  # the module itself
+        (0, edit(f"{web}/js/vendor/asciinema-player/asciinema-player.css")),  # vendored, kept by hand
         (2, edit(f"{web}/asciinema/dist-move.cast", tool="Write")),
         (0, edit(f"{wt}/src/main/java/studio/phaseshift/metatron/BootLoader.java")),
         # a skill file is build output only when the build writes it

@@ -20,12 +20,19 @@ package studio.phaseshift.metatron.docs;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -115,7 +122,7 @@ public class HeaderGeneratorTest {
     }
 
     @Test
-    public void testInstSetMenuListsTheLibModules() {
+    public void testModulesFollowTheInstSetTreeGroupedByOrg() {
         final List<HeaderGenerator.InstSet> instsets = List.of(new HeaderGenerator.InstSet("/m", "m.html", "mtron", null));
         final List<ModulePageGenerator.Module> modules = List.of(
                 new ModulePageGenerator.Module("phaseshift", "clstr", false, false),
@@ -124,29 +131,72 @@ public class HeaderGeneratorTest {
 
         final String menu = HeaderGenerator.renderInstSetMenu(instsets, modules);
 
-        // the block follows the /m tree under its own header, with one folder per org
-        final int tree = menu.indexOf("./instset/m.html");
-        final int block = menu.indexOf("modules</li>");
-        assertTrue(tree >= 0 && tree < block, "the modules block follows the /m tree: " + menu);
-        assertTrue(menu.indexOf("phaseshift</li>") == menu.lastIndexOf("phaseshift</li>"), "an org's folder appears once");
-        final int phaseshift = menu.indexOf("phaseshift</li>");
-        final int mtrx = menu.indexOf("./lib/phaseshift/mtrx/");
-        final int zeta = menu.indexOf("zeta</li>");
-        assertTrue(block < phaseshift && phaseshift < mtrx && mtrx < zeta, "each org's modules render under its folder: " + menu);
-        // an html reference: the name opens the framed page, and all three pills open the files as they are
-        assertTrue(menu.contains("href=\"./lib/phaseshift/mtrx/index.html\"><i class=\"bi bi-box"), "mtrx opens its page: " + menu);
-        assertTrue(menu.contains("<a class=\"article-format\" href=\"./lib/phaseshift/mtrx/mtrx.instset.mtron\">mtron</a>"
-                + "<a class=\"article-format\" href=\"./lib/phaseshift/mtrx/doc/mtrx.doc.md\">md</a>"
-                + "<a class=\"article-format\" href=\"./lib/phaseshift/mtrx/doc/mtrx.doc.html\">html</a>"),
-                "mtrx carries the mtron, md and html pills, in that order: " + menu);
-        // no reference: the name opens the source, and only the source has a pill
-        assertTrue(menu.contains("href=\"./lib/phaseshift/clstr/clstr.instset.mtron\"><i class=\"bi bi-box"), "clstr opens its source");
-        assertFalse(menu.contains("./lib/phaseshift/clstr/index.html"), "no page link without an html reference");
-        assertFalse(menu.contains("clstr.doc."), "no reference pills without a reference");
-        // Markdown alone: an md pill, and the name still opens the source, since only html is framed
-        assertTrue(menu.contains("href=\"./lib/zeta/ring/doc/ring.doc.md\">md</a>"), "ring carries an md pill");
-        assertTrue(menu.contains("href=\"./lib/zeta/ring/ring.instset.mtron\"><i class=\"bi bi-box"), "ring opens its source");
-        assertFalse(menu.contains("ring.doc.html") || menu.contains("./lib/zeta/ring/index.html"), "ring has no html reference");
+        // the block follows the /m tree under its own header, and each org's folder heads its modules
+        final List<String> order = Pattern.compile("\\./instset/m\\.html|>modules</li>|>phaseshift</li>|>zeta</li>"
+                        + "|\\./lib/phaseshift/clstr/clstr\\.instset\\.mtron\"><i|\\./lib/phaseshift/mtrx/index\\.html\"><i"
+                        + "|\\./lib/zeta/ring/ring\\.instset\\.mtron\"><i").matcher(menu).results().map(MatchResult::group).toList();
+        assertEquals(List.of("./instset/m.html", ">modules</li>", ">phaseshift</li>",
+                "./lib/phaseshift/clstr/clstr.instset.mtron\"><i", "./lib/phaseshift/mtrx/index.html\"><i",
+                ">zeta</li>", "./lib/zeta/ring/ring.instset.mtron\"><i"), order, menu);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            // markdown % html  % the name opens                         % its pills
+            "false     % false % ./lib/acme/widget/widget.instset.mtron % mtron",
+            "true      % false % ./lib/acme/widget/widget.instset.mtron % mtron md",
+            "false     % true  % ./lib/acme/widget/index.html            % mtron html",
+            "true      % true  % ./lib/acme/widget/index.html            % mtron md html"})
+    public void testModuleRowOpensItsPageOrItsSourceWithAPillPerFile(final boolean markdown, final boolean html,
+                                                                    final String opens, final String pills) {
+        final String menu = HeaderGenerator.renderInstSetMenu(List.of(),
+                List.of(new ModulePageGenerator.Module("acme", "widget", markdown, html)));
+
+        // the name links the framed page when there is an html reference to frame, else the source
+        assertEquals(List.of(opens), Pattern.compile("href=\"([^\"]*)\"><i class=\"bi bi-box ").matcher(menu).results()
+                .map(m -> m.group(1)).toList(), menu);
+        // one pill per file the module has, each opening that file as it is, in the order mtron, md, html
+        final Map<String, String> files = Map.of("mtron", "./lib/acme/widget/widget.instset.mtron",
+                "md", "./lib/acme/widget/doc/widget.doc.md", "html", "./lib/acme/widget/doc/widget.doc.html");
+        assertEquals(Arrays.stream(pills.split(" ")).map(label -> files.get(label) + " " + label).toList(),
+                Pattern.compile("class=\"article-format\" href=\"([^\"]*)\">(\\w+)</a>").matcher(menu).results()
+                        .map(m -> m.group(1) + " " + m.group(2)).toList(), menu);
+    }
+
+    @Test
+    public void testModuleNamesAreEscaped() {
+        final String menu = HeaderGenerator.renderInstSetMenu(List.of(),
+                List.of(new ModulePageGenerator.Module("r&d", "x'y", true, true)));
+
+        assertTrue(menu.contains("></i>r&amp;d</li>"), "the org is escaped: " + menu);
+        assertTrue(menu.contains("></i>x&#39;y</a>"), "the module's name is escaped: " + menu);
+        assertTrue(menu.contains("href=\"./lib/r&amp;d/x&#39;y/index.html\""), "the page link is escaped: " + menu);
+        assertTrue(menu.contains("href=\"./lib/r&amp;d/x&#39;y/doc/x&#39;y.doc.md\">md</a>"), "a pill link is escaped: " + menu);
+        assertFalse(menu.contains("r&d") || menu.contains("x'y"), "no name is left raw: " + menu);
+    }
+
+    @Test
+    public void testMainWritesTheLibModulesIntoTheHeader(@TempDir final Path tmp) throws IOException {
+        final Path instsets = Files.createDirectories(tmp.resolve("instset"));
+        final Path icons = Files.createDirectories(tmp.resolve("icons"));
+        Files.writeString(instsets.resolve("m.html"), "<html></html>\n");
+        Files.writeString(icons.resolve("mtron-icon.svg"), "<svg/>\n");
+        // a module the repository's own lib/ does not hold, so a -l that fell back to ./lib would miss it
+        final Path lib = tmp.resolve("lib");
+        Files.createDirectories(lib.resolve("acme/widget"));
+        Files.writeString(lib.resolve("acme/widget/widget.instset.mtron"), "[== widget ==]\n");
+        final Path header = tmp.resolve("header.html");
+        Files.writeString(header, "<nav>\n            <!-- INSTSET-MENU:START -->\n            <!-- INSTSET-MENU:END -->\n"
+                + "            <!-- SKILLS-MENU:START -->\n            <!-- SKILLS-MENU:END -->\n</nav>\n");
+
+        HeaderGenerator.main(new String[]{"-i", instsets.toString(), "-c", icons.toString(),
+                "-s", tmp.resolve("skills").toString(), "-h", header.toString(), "-l", lib.toString()});
+
+        final String written = Files.readString(header);
+        final String menu = written.substring(written.indexOf("<!-- INSTSET-MENU:START -->"), written.indexOf("<!-- INSTSET-MENU:END -->"));
+        assertTrue(menu.contains("./instset/m.html"), "the /m tree is in the instruction-sets menu: " + written);
+        assertTrue(menu.contains("href=\"./lib/acme/widget/widget.instset.mtron\""),
+                "and so is the module the -l tree holds: " + written);
     }
 
     @Test

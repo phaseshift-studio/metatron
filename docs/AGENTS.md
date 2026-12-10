@@ -13,7 +13,7 @@ source instead:
 | `index.html`, `start.html`, `tractatus.html`           | `docs/website/adoc/` (AsciiDocRunner)                |
 | `highlight/languages/mtron.min.js`                     | `conf/nanorc/mtron.nanorc` (NanorcToHljs)            |
 | `install.sh`, `compose.yaml`                           | `dist/curl/install.sh`, `dist/docker/compose.yaml`   |
-| `lib/`                                                 | `lib/`, plus a page per module (ModulePageGenerator) |
+| `lib/`                                                 | `lib/`, plus the module pages (ModulePageGenerator)  |
 | the `*-MENU:START/END` regions of `includes/header.html` | HeaderGenerator                                    |
 
 The rest of `docs/website/` is not build output and is edited in place: `adoc/`, `css/`, `js/` (vendored libraries, such

@@ -205,6 +205,7 @@ def check_edit(path):
         sys.exit(0)
     sources = {"skills/": "docs/skills/", "asciinema/": "docs/asciinema/",
                "instset/": "the instruction sets in src/ (InstSetDocGenerator)",
+               "lib/": "the repository's lib/ (the pom's copy, plus ModulePageGenerator's pages)",
                "highlight/languages/mtron.min.js": "conf/nanorc/mtron.nanorc (NanorcToHljs)",
                "install.sh": "dist/curl/install.sh", "compose.yaml": "dist/docker/compose.yaml"}
     for generated, source in sources.items():

@@ -49,10 +49,13 @@
         (doc.head || doc.documentElement).appendChild(style);
     }
 
+    // The height of the reference's own box, not its scrollHeight: the root's scrollHeight is
+    // never less than the frame's viewport, so a frame sized by it could grow but never shrink
+    // (narrow the window, widen it again, and the old height stays as blank space).
     function fit(frame) {
         var doc = frame.contentDocument;
         if (!doc || !doc.documentElement) return;
-        frame.style.height = doc.documentElement.scrollHeight + "px";
+        frame.style.height = Math.ceil(doc.documentElement.getBoundingClientRect().height) + "px";
     }
 
     function show(frame) {
@@ -62,7 +65,7 @@
             fit(frame);
             // fonts and late layout grow the document after load
             if (doc.body && window.ResizeObserver) {
-                new ResizeObserver(function () { fit(frame); }).observe(doc.body);
+                new window.ResizeObserver(function () { fit(frame); }).observe(doc.body);
             }
         }
         frame.style.visibility = "";

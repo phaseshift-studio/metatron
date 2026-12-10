@@ -737,6 +737,31 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- declared before exec-maven-plugin: within pre-site, the site's lib/ copy is
+                     cleared before run-module-page-generator writes the module pages and
+                     copy-lib-for-site copies the modules again, so a module removed from lib/
+                     leaves nothing behind. Skipped with the header stage it belongs to. -->
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>clean-lib-for-site</id>
+                        <phase>pre-site</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipHeaderMenu}</skip>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.basedir}/docs/website/lib</directory>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.7.0</version>

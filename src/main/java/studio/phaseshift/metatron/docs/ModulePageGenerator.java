@@ -22,7 +22,6 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -40,9 +39,10 @@ import java.util.List;
  * {@code docs/website/lib/<org>/<module>/index.html} for each module whose reference has an html
  * edition. That reference is a standalone page with its own stylesheet, so it is framed rather
  * than re-rendered: the site's stylesheets never reach it, and the file the menu's {@code [html]}
- * pill opens stays exactly what the module ships. {@code js/module-doc.js} sizes the frame to the
- * document it holds. {@link HeaderGenerator} lists the same modules in the instruction-sets
- * dropdown.</p>
+ * pill opens stays exactly what the module ships. {@code js/module-doc.js} blends the reference
+ * into the page and sizes the frame to it. {@link HeaderGenerator} lists the same modules in the
+ * instruction-sets dropdown. The site build clears {@code docs/website/lib} before this runs (the
+ * pom's {@code clean-lib-for-site}), so a module removed from {@code lib/} leaves no page behind.</p>
  *
  * <p>Only the file layout is read: no module is loaded or evaluated.</p>
  *
@@ -116,25 +116,23 @@ public final class ModulePageGenerator {
      */
     static boolean write(final Path websiteDir, final Module module) throws IOException {
         final Path file = websiteDir.resolve("lib").resolve(module.page());
-        final String html = page(module, DocsUtil.depth(websiteDir, file));
-        if (Files.exists(file) && html.equals(Files.readString(file, StandardCharsets.UTF_8))) return false;
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, html, StandardCharsets.UTF_8);
+        if (!DocsUtil.writeIfChanged(file, render(module))) return false;
         LOG.info("[modules] wrote %s", file);
         return true;
     }
 
     /**
-     * {@code module}'s page, {@code depth} below the website root: the site header, the frame
-     * around the module's html reference (a sibling path, {@code doc/<module>.doc.html}), the
-     * script that sizes the frame, and the site footer.
+     * {@code module}'s page: the site header, the frame around the module's html reference (a
+     * sibling path, {@code doc/<module>.doc.html}), the script that blends and sizes the frame, and
+     * the site footer. Every page sits at {@code lib/<org>/<module>/index.html}, so its links climb
+     * back to the website root from that depth.
      */
-    static String page(final Module module, final String depth) {
-        final String pre = depth.isEmpty() ? "" : depth + "/";
+    static String render(final Module module) {
+        final String depth = DocsUtil.depth(Path.of(""), Path.of("lib").resolve(module.page()));
         final String name = DocsUtil.esc(module.name());
         return SiteChrome.header(depth, name + " · PhaseShift Studio", "")
                 + "    <iframe class=\"module-doc\" src=\"doc/" + name + ".doc.html\" title=\"" + name + "\"></iframe>\n"
-                + "    <script src=\"" + pre + "js/module-doc.js\" defer></script>\n"
+                + "    <script src=\"" + depth + "/js/module-doc.js\" defer></script>\n"
                 + SiteChrome.footer(depth);
     }
 

@@ -63,7 +63,7 @@ stages (build only what you name; the rest is skipped):
   markdown   the skill references + theory articles   (MarkdownRunner)
   instset    the instruction-set API reference        (InstSetDocGenerator)
   asciidoc   the adoc pages                           (AsciiDocRunner)
-  header     the navigation dropdowns                 (HeaderGenerator)
+  header     the navigation dropdowns, module pages   (HeaderGenerator, ModulePageGenerator)
   asciinema  the terminal recordings in docs/asciinema (MarkdownRunner --cast-out)
   all        == markdown instset asciidoc header asciinema
 
