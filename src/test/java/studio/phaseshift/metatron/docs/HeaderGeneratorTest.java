@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -44,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * resources that ARE documents (a .py script, a .jsonl dataset, an extensionless
  * binary like `scripts/wsplus`).
  */
-public class HeaderGeneratorTest {
+public class HeaderGeneratorTest extends AbstractMetatronTest {
 
     @Test
     public void testSkillsMenuDropsPayloadButKeepsResources(@TempDir final Path tmp) throws IOException {

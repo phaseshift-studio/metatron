@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -46,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class MarkdownRunnerTest {
+public class MarkdownRunnerTest extends AbstractMetatronTest {
 
     // single-codepoint look-alikes that ligature fonts draw for the ASCII runs
     private static final String LOOKALIKES = "\u21D2\u21D0\u2265\u2264\u27F9\u27F8\u27FE\u2919\u291A"; // ⇒ ⇐ ≥ ≤ ⟹ ⟸ ⟾ ⤙ ⤚

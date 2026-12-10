@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,14 +35,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /*
  * The script→recording compiler, and the fence attributes that make a doc
- * block a demo. No VM is booted here: these pin the SHAPE of the emitted
+ * block a demo. Nothing is evaluated here: these pin the SHAPE of the emitted
  * asciicast (v3 header, RELATIVE intervals, generated keystrokes) and the
  * parse failures a typo must produce — the evaluated-content side lives in
  * MtronPreprocessorTest.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class AsciinemaRunnerTest {
+public class AsciinemaRunnerTest extends AbstractMetatronTest {
 
     /**
      * One authored line becomes many events, the header is fixed, and the two

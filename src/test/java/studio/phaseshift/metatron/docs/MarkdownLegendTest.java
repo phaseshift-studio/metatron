@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.docs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,7 +37,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class MarkdownLegendTest {
+public class MarkdownLegendTest extends AbstractMetatronTest {
 
     private static final fURI NO_PARAMS = f("legend");
 

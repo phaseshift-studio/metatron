@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.docs;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.docs.ModulePageGenerator.Module;
 
 import java.io.IOException;
@@ -38,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The scan decides what the header's modules block lists, and a module with an html
  * reference gets a page that frames that file, unchanged, under the site header.
  */
-public class ModulePageGeneratorTest {
+public class ModulePageGeneratorTest extends AbstractMetatronTest {
 
     /**
      * A lib/ tree across two orgs with each combination of a reference's editions: mtrx has both,
