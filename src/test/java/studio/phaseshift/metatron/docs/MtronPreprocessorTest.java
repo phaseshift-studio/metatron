@@ -215,13 +215,13 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
     @Test
     public void testTableDirective() {
         assertEquals("""
-                [cols="2,3a,3a,4",options="header",separator=¦]
+                [cols="~,~a,~a,~",options="header",separator=¦]
                 |===
                 ¦motif ¦code ¦output ¦description
 
                 ¦read^link:articles/x.html[1]^
                 ¦
-                [source,mtron]
+                [source,mtron,role="nowrap"]
                 ----
                 *x + 1
                 ----
@@ -234,7 +234,7 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
 
                 ¦a bar
                 ¦
-                [source,mtron]
+                [source,mtron,role="nowrap"]
                 ----
                 'a|b'
                 ----
@@ -259,9 +259,9 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
                 <table>
                 <thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>
                 <tbody>
-                <tr><td>ring<sup>1</sup></td><td><pre><code class="language-mtron">1.+2.{+3,+4}.+5</code></pre></td>\
+                <tr><td>ring<sup>1</sup></td><td><pre class="nowrap"><code class="language-mtron">1.+2.{+3,+4}.+5</code></pre></td>\
                 <td><pre><code class="language-mtron">11&#10;12</code></pre></td><td>two results</td></tr>
-                <tr><td>less</td><td><pre><code class="language-mtron">&#39;a&lt;b&#39;</code></pre></td>\
+                <tr><td>less</td><td><pre class="nowrap"><code class="language-mtron">&#39;a&lt;b&#39;</code></pre></td>\
                 <td><pre><code class="language-mtron">&#39;a&lt;b&#39;</code></pre></td><td></td></tr>
                 </tbody>
                 </table>""", new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).process("""
@@ -278,13 +278,13 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
     @Test
     public void testTableDirectiveMultiLineStatement() {
         assertEquals("""
-                [cols="2,3a,3a,4",options="header",separator=¦]
+                [cols="~,~a,~a,~",options="header",separator=¦]
                 |===
                 ¦motif ¦code ¦output ¦description
 
                 ¦a list
                 ¦
-                [source,mtron]
+                [source,mtron,role="nowrap"]
                 ----
                 [1,
                   2]

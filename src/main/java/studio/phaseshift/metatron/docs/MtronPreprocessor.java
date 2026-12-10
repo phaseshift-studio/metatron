@@ -334,10 +334,12 @@ public final class MtronPreprocessor {
 
     /**
      * adoc output wrapper for a {@code [TABLE]} block: an adoc table whose code and output cells are listings, under a
-     * separator mtron never writes. The motif and description are adoc inline markup, as written.
+     * separator mtron never writes. Each column is as wide as its content ({@code ~}), so a short motif leaves no gap and
+     * the description takes the room the others do not need. The code never wraps (role {@code nowrap}, the site's
+     * opt-out); the results wrap as any listing does. The motif and description are adoc inline markup, as written.
      */
     private static String wrapAdocTable(final String role, final List<Row> rows) {
-        final StringBuilder table = new StringBuilder("[cols=\"2,3a,3a,4\",options=\"header\",separator=").append(CELL);
+        final StringBuilder table = new StringBuilder("[cols=\"~,~a,~a,~\",options=\"header\",separator=").append(CELL);
         if (role != null)
             table.append(",role=\"").append(role).append("\"");
         table.append("]\n|===\n")
@@ -346,7 +348,7 @@ public final class MtronPreprocessor {
         for (final Row row : rows)
             table.append('\n')
                     .append(CELL).append(row.motif()).append('\n')
-                    .append(CELL).append('\n').append(wrapAdoc(null, List.of(row.code()))).append('\n')
+                    .append(CELL).append('\n').append(wrapAdoc("nowrap", List.of(row.code()))).append('\n')
                     .append(CELL).append(row.results().isEmpty() ? "" : "\n" + wrapAdoc(null, row.results())).append('\n')
                     .append(CELL).append(row.description()).append('\n');
         return table.append("|===").toString();
@@ -355,7 +357,8 @@ public final class MtronPreprocessor {
     /**
      * markdown output wrapper for a {@code [TABLE]} block: an html table, as a markdown table cannot hold a multi-line
      * listing. Each row is one physical line (a listing's line breaks are {@code &#10;}), so no blank line ends the
-     * html block early. The motif and description are html, as written.
+     * html block early. The code never wraps ({@code pre.nowrap}); the results wrap. The motif and description are
+     * html, as written.
      */
     private static String wrapMarkdownTable(final List<Row> rows) {
         final StringBuilder table = new StringBuilder("<table>\n")
@@ -363,15 +366,15 @@ public final class MtronPreprocessor {
                 .append("<tbody>\n");
         for (final Row row : rows)
             table.append("<tr><td>").append(row.motif())
-                    .append("</td><td>").append(htmlListing(List.of(row.code())))
-                    .append("</td><td>").append(row.results().isEmpty() ? "" : htmlListing(row.results()))
+                    .append("</td><td>").append(htmlListing(List.of(row.code()), true))
+                    .append("</td><td>").append(row.results().isEmpty() ? "" : htmlListing(row.results(), false))
                     .append("</td><td>").append(row.description()).append("</td></tr>\n");
         return table.append("</tbody>\n</table>").toString();
     }
 
-    /** An escaped {@code <pre><code class="language-mtron">} listing on one physical line. */
-    private static String htmlListing(final List<String> lines) {
-        return "<pre><code class=\"language-mtron\">"
+    /** An escaped {@code <pre><code class="language-mtron">} listing on one physical line, unwrapped if asked. */
+    private static String htmlListing(final List<String> lines, final boolean nowrap) {
+        return (nowrap ? "<pre class=\"nowrap\">" : "<pre>") + "<code class=\"language-mtron\">"
                 + DocsUtil.esc(Graphitty.strip(String.join("\n", lines))).replace("\n", "&#10;")
                 + "</code></pre>";
     }
