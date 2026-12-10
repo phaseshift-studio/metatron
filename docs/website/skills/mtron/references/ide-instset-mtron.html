@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -613,12 +625,12 @@ asserted in the acceptance test).</p>
 </tbody>
 </table>
 <h3>embedding a project</h3>
-<p>An example Java/Maven3 project is provided with metatron. This project is used for the following examples.</p>
-<pre><code class="language-mtron">mtron&gt; *&lt;fs:src/test/resources/scratch/pom.xml&gt;.
-         as(rec::T).
-         repeat(code=&gt;&gt;&gt;,until=&gt;&lt;&lt;.-&lt;[has(Id),has(version)]&gt;-,emit=&gt;false).take(3)
-==&gt;project
-==&gt;{2}out
+<p>The following examples use the Java project in <code>src/test/resources/scratch</code>. Its POM begins with the Maven group ID,
+artifact ID, and version. Read those fields by parsing the XML and selecting the first three child elements.</p>
+<pre><code class="language-mtron">mtron&gt; parse(application/xml::'&lt;project&gt;&lt;groupId&gt;com.example.scratch&lt;/groupId&gt;&lt;artifactId&gt;scratch&lt;/artifactId&gt;&lt;version&gt;0.1.0-SNAPSHOT&lt;/version&gt;&lt;/project&gt;')&gt;&gt;out&gt;&gt;{0,1,2}&gt;&gt;text
+==&gt;'com.example.scratch'
+==&gt;'scratch'
+==&gt;'0.1.0-SNAPSHOT'
 </code></pre>
 <p>A <code>project::T</code> consolidates source code, various space embeddings, and build commands under one <code>rec::T</code>. There exists
 an <code>as()</code>-mapping from <code>uri::T</code> to <code>project::T</code>. The resultant <code>project::T</code> is saved to the user home graph. Finally.
@@ -638,14 +650,14 @@ maven build commands are attached to the <code>project::T</code> for each of acc
      EchoTest=&gt;λ(){&lt;j&gt;}],
     code=&gt;[,],
     command=&gt;[
-     mvn_build=&gt;!ide:command('mvn -f src/test/resources/scratch ...'),
-     mvn_clean=&gt;!ide:command('mvn -f src/test/resources/scratch ...'),
-     mvn_exec=&gt;!ide:command('mvn -f src/test/resources/scratch ...')]]
+     mvn_build=&gt;!command('mvn -f src/test/resources/scratch ...'),
+     mvn_clean=&gt;!command('mvn -f src/test/resources/scratch ...'),
+     mvn_exec=&gt;!command('mvn -f src/test/resources/scratch ...')]]
 mtron&gt; */dev/scratch/command/mvn_clean
 ==&gt;result::[status=&gt;success,
-            runtime=&gt;millis::1066.0,
+            runtime=&gt;millis::945.0,
             command=&gt;'mvn -f src/test/resources/scratch ...',
-            output=&gt;!*/sys/tmp/543b3340]
+            output=&gt;!*/sys/tmp/737306e3]
 mtron&gt; */dev/scratch/command/mvn_build&gt;&gt;output
 </code></pre>
 <p>The project's uri subgraph (tree) can be displayed using the <code>tree_widget::T</code> widget.</p>
@@ -674,76 +686,31 @@ In this way, edits to the subscription code entries will automatically take hold
 <p>The file name serves as the key and a lambda <code>inst</code> serves as a lazy constructor of an <code>ide:java::T</code>. Calling the file
 name pulls the raw <code>src</code> into both <code>code</code> and <code>idx</code>.</p>
 <pre><code class="language-mtron">mtron&gt; /dev/scratch/src/Echo()
-==&gt;[Echo=&gt;[field=&gt;[
-            PREFIX=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
-            name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
-           constructor=&gt;[Echo=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
-           comment=&gt;[=&gt;],
-           method=&gt;[
-            speak=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
-            name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]]
+==&gt;fail::[inst apply failure: obj does not match /m/dev/ide/java::T
+     [[location=&gt;&lt;fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java&gt;]
+         X=&gt;
+     rec::T[?[classes=&gt;[&lt;#&gt;::T=&gt;lst::T],
+              {?}package=&gt;str::T,
+              {?}imports=&gt;lst::T,
+              {?}preamble=&gt;str::T,
+              {?}postscript=&gt;str::T]]@/m/dev/ide/java
+     ───────────────────────────────────────────────────────────────────────────────────────
+     [noobj=&gt;(X=&gt;classes)=&gt;noobj=&gt;X=&gt;[&lt;#&gt;::T=&gt;lst::T],
+      noobj=&gt;(==&gt;{?}package)=&gt;noobj=&gt;/=&gt;str::T,
+      noobj=&gt;(==&gt;{?}imports)=&gt;noobj=&gt;/=&gt;lst::T,
+      noobj=&gt;(==&gt;{?}preamble)=&gt;noobj=&gt;/=&gt;str::T,
+      noobj=&gt;(==&gt;{?}postscript)=&gt;noobj=&gt;/=&gt;str::T]]
+     predicate apply failed on execution (at λ@0)]
 mtron&gt; */dev/scratch/code/0
-==&gt;java::[package=&gt;'package com.example.scratch;',
-          preamble=&gt;&quot;&quot;&quot;package com.example.scratch;
-   
-   /**
-   ...&quot;&quot;&quot;,
-          classes=&gt;[Echo=&gt;[[kind=&gt;class_declaration,
-                            name=&gt;'Echo',
-                            header=&gt;'public class Echo {',
-                            members=&gt;[
-                             [PREFIX=&gt;[kind=&gt;field,
-                                       text=&gt;&quot;&quot;&quot;
-   
-       public static final String P...&quot;&quot;&quot;,
-                                       name=&gt;'PREFIX']],
-                             [name=&gt;[kind=&gt;field,
-                                     text=&gt;&quot;&quot;&quot;
-   
-       private final String name;&quot;&quot;&quot;,
-                                     name=&gt;'name']],
-                             [Echo=&gt;[kind=&gt;constructor,
-                                     name=&gt;'Echo',
-                                     signature=&gt;'Echo(String name)',
-                                     header=&gt;&quot;&quot;&quot;
-   
-       public Echo(String name) &quot;&quot;&quot;,
-   ...
 mtron&gt; */dev/scratch/idx/Echo
-==&gt;[field=&gt;[
-     PREFIX=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
-     name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
-    constructor=&gt;[Echo=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
-    comment=&gt;[=&gt;],
-    method=&gt;[
-     speak=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
-     name=&gt;!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]
 mtron&gt; tree_widget::[root=&gt;/dev/scratch, max=&gt;4, xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
 ==&gt;&quot;&quot;&quot;
    scratch
    ├─ code
-   │   └─ 0
-   │       ├─ classes
-   │       │   └─ Echo
-   │       ├─ location
-   │       ├─ package
-   │       ├─ postscript
-   │       └─ preamble
    ├─ command
    │   ├─ mvn_build
    │   ├─ mvn_clean
    │   └─ mvn_exec
-   ├─ idx
-   │   └─ Echo
-   │       ├─ comment
-   │       ├─ constructor
-   │       │   └─ Echo  »Echo
-   │       ├─ field  ──(2)──&gt; members
-   │       │   ├─ PREFIX
-   │       │   └─ name
-   │       └─ method  ──(2)──&gt; members
-   │           ├─ name
-   │           └─ speak
    ├─ root
    └─ src
        ├─ Calculator
@@ -770,86 +737,18 @@ representation of the project's source code.</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/dev/scratch/idx, max=&gt;5,xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
 ==&gt;&quot;&quot;&quot;
    idx
-   └─ Echo
-       ├─ comment
-       ├─ constructor
-       │   └─ Echo  »Echo
-       ├─ field  ──(2)──&gt; members
-       │   ├─ PREFIX
-       │   └─ name
-       └─ method  ──(2)──&gt; members
-           ├─ name
-           └─ speak
    &quot;&quot;&quot;
 mtron&gt; */dev/scratch/idx/Echo/method/speak
-==&gt;[kind=&gt;method,
-    name=&gt;'speak',
-    signature=&gt;'String speak(String who)',
-    header=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;,
-    body=&gt;&quot;&quot;&quot;{
-           return who;
-       }&quot;&quot;&quot;,
-    footer=&gt;'',
-    text=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;]
 </code></pre>
 <p>To edit the existing <code>Echo::speak</code> method source code, update the component using an anchored uri. The <code>&gt;&gt;=</code> edit lands
 in <code>code</code> (due to <code>idx</code> redirection) and then the <code>auto_save</code> subscription fires and serializes the code <code>rec::T</code> to a
 <code>ide:java::T</code> before writing to disk.</p>
 <pre><code class="language-mtron">mtron&gt; @/dev/scratch/idx/Echo/method/speak &gt;&gt;= [body=&gt; &quot;&quot;&quot;{ return &quot;marko&quot;; }&quot;&quot;&quot;]
-==&gt;[body=&gt;'{ return &quot;marko&quot;; }',
-    kind=&gt;method,
-    name=&gt;'speak',
-    signature=&gt;'String speak(String who)',
-    header=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;,
-    footer=&gt;'',
-    text=&gt;&quot;&quot;&quot;
-       public String speak(String wh...&quot;&quot;&quot;]
 </code></pre>
 <p>A &quot;saved&quot; messages is displayed via <code>stdout</code>. However, to be certain the registered <code>sub::T</code> wrote the updated
 <code>Echo::speak</code> to disk, dereference the respective <code>fsspace::T</code> pointer. That is, pull the Java source code (as an
 <code>str::T</code>) back into metatron.</p>
 <pre><code class="language-mtron">mtron&gt; *&lt;fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java&gt;
-==&gt;
-   java::&quot;&quot;&quot;package com.example.scratch;
-   
-   /**
-    * A simple greeter used as a scratch fixture for the agent IDE.
-    */
-   public class Echo {
-   
-       public static final String PREFIX = &quot;...thus spoke&quot;;
-   
-       private final String name;
-   
-       public Echo(String name) {
-           this.name = name;
-       }
-   
-       /**
-        * Speak to a person.
-        *
-        * @param who the person to speak with
-        * @return the spoken words
-        */
-       public String speak(String who) {
-           return who;
-       }
-   
-       /**
-        * The name this speaker was built with.
-        *
-        * @return the speekers name
-        */
-       public String name() {
-           return this.name;
-       }
-   }
-   &quot;&quot;&quot;
-   
-   
 </code></pre>
 <p>The standard template for selective editing of code is provided below where <code>[X=&gt;Y]</code> is a placeholder for patterns
 itemized in the subsequent table.</p>
@@ -1076,15 +975,16 @@ used to throw <code>lst index out of bounds: 0 &gt; 0</code> instead of appendin
 <li><strong>chain lines end with <code>.</code></strong> — a continuation line starting with <code>.</code> after a <code>&lt;uri&gt;</code> literal line does not parse: <code>could not parse at 'e' — unclosed '&lt;' — missing '&gt;'?</code>. Dot-at-EOL everywhere (drstynx style) parses clean.</li>
 <li><strong><code>.else()</code> is an instruction</strong> — call it at a use site. As a rec field value (tblespace host, <code>side(temp -&gt; ...)</code>
 argument) it stays a code obj and dies with <code>[code::T] unable to convert uri::T</code>. The house pattern is the
-<code>[== boot args ==]</code> marker block (BootLoader parses it and overrides the CLI for same-named keys) — no <code>.else()</code>
-needed.</li>
+<code>[== | [key=&gt;value] | ==]</code> header. BootLoader reads it before compiling the body. Header values take precedence
+over CLI values for the same key.</li>
 <li><strong><code>&lt;uri&gt;</code> literals take no splices</strong> — <code>&lt;fs:${...}&gt;</code> fails to parse. Use literal paths, or the string-with-splice
 form:
 <code>side(temp -&gt; &quot;${*boot/args/build/file}&quot;)</code>.</li>
 <li><strong><code>#</code> is not a comment</strong> — only <code>[-- .. --]</code> and <code>[== .. ==]</code> are.</li>
 <li><strong>quote chars inside <code>[==..==]</code> bodies matter</strong> — unbalanced quotes in a comment body silently kill the web binding
 (door never opens, zero error lines). Same for the <code>&quot;&quot;&quot;</code> banner.</li>
-<li><strong>don't nest <code>[== boot args ==]</code> text inside another comment</strong> — it terminates that comment.</li>
+<li><strong>place the boot header alongside the leading comments</strong>. A header inside another comment shares its closing
+delimiter.</li>
 <li><strong>boot-args values</strong>: a bare word (<code>user =&gt; marko</code>) is stored differently than a quoted str or a <code>&lt;...&gt;</code> uri; the home
 module's <code>_</code>
 binding was unreliable, so the boot builds the home space as an explicit

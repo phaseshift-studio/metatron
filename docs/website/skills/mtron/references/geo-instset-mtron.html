@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -595,21 +607,20 @@ has no order, a line does) and JSON has no way to say it; that difference is the
 <code>line</code> needs at least one point and a <code>polygon</code> at least one line, and construction is checked against exactly those
 declarations:</p>
 <pre><code class="language-mtron">mtron&gt; geo:point::[-123.13,44.47]                          [-- a point: a coordinate pair --]
-==&gt;geo:point::[-123.13,44.47]
+==&gt;point::[-123.13,44.47]
 mtron&gt; geo:point::[-123.13,44.47,1240.0]                   [-- and with an altitude (Powell Butte, ~1240 m) --]
-==&gt;geo:point::[-123.13,44.47,1240.0]
+==&gt;point::[-123.13,44.47,1240.0]
 mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]]         [-- a line: Portland to The Dalles --]
-==&gt;geo:line::[[-123.13,44.47],
-              [-121.18,45.61]]
+==&gt;line::[[-123.13,44.47],[-121.18,45.61]]
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]
-==&gt;geo:polygon::[[[-123.2,44.4],
-                  [-122.9,44.4],
-                  [-122.9,44.6],
-                  [-123.2,44.6],
-                  [-123.2,44.4]]]
+==&gt;polygon::[[[-123.2,44.4],
+              [-122.9,44.4],
+              [-122.9,44.6],
+              [-123.2,44.6],
+              [-123.2,44.4]]]
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; geo:point::[-123.13]                        [-- fail: not enough coordinates --]
-==&gt;fail::[parse error at line 1, col 1: obj does not match geo:point::T
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[-123.13]
          X=&gt;
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/geo/point
@@ -618,7 +629,7 @@ mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6]
      predicate apply failed on execution
    	while parsing: geo:point::[-123.13]]
 mtron&gt; geo:point::[1,2]                            [-- fail: mtron's int is not a real --]
-==&gt;fail::[parse error at line 1, col 1: obj does not match geo:point::T
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[1,2]
          X=&gt;
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/geo/point
@@ -627,7 +638,7 @@ mtron&gt; geo:point::[1,2]                            [-- fail: mtron's int is n
      predicate apply failed on execution
    	while parsing: geo:point::[1,2]]
 mtron&gt; geo:line::[-123.13,44.47]                   [-- fail: a line is a list of POINTS --]
-==&gt;fail::[parse error at line 1, col 1: obj does not match geo:line::T
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/math/geo/line::T
      [[-123.13,44.47]
          X=&gt;
      geometry::T[?[geometry{+}::T[?[real::T,real::T,real{?}::T]][ctor?point&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/geo/point]][ctor?line&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/geo/line
@@ -679,12 +690,11 @@ fiber exposes, so the point inside the person receives it.</p>
 ...
 mtron&gt; person::[name=&gt;'marko',geo:location=&gt;geo:point::[-123.0,44.5]]@marko
 ==&gt;person::[name=&gt;'marko',
-            geo:location=&gt;geo:point::[-123.0,44.5]]@marko
+            geo:location=&gt;point::[-123.0,44.5]]@marko
 mtron&gt; *marko.type()                                         [-- the point type: the geometry at the fiber answers --]
 mtron&gt; *marko.inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])  [-- the point itself, since the filter answers the contained --]
-==&gt;geo:point::[-123.0,44.5]
 mtron&gt; *marko&gt;&gt;geo:location                                   [-- the point itself --]
-==&gt;geo:point::[-123.0,44.5]
+==&gt;point::[-123.0,44.5]
 </code></pre>
 <p>On the way out that rec is a GeoJSON <code>Feature</code> — <code>geometry</code> is the fiber's value, <code>properties</code> is <code>{name: &quot;marko&quot;}</code> —
 and on the way back in the properties are flattened into the rec again. No feature type exists at either end.</p>
@@ -722,13 +732,13 @@ mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].geo:area()   [-- about 5.3e8 m² --]
 ==&gt;5.2931E8
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].has(geo:point::[-123.05,44.5])   [-- the polygon itself --]
-==&gt;geo:polygon::[[[-123.2,44.4],
-                  [-122.9,44.4],
-                  [-122.9,44.6],
-                  [-123.2,44.6],
-                  [-123.2,44.4]]]
+==&gt;polygon::[[[-123.2,44.4],
+              [-122.9,44.4],
+              [-122.9,44.6],
+              [-123.2,44.6],
+              [-123.2,44.4]]]
 mtron&gt; geo:point::[-123.05,44.5].geo:inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])   [-- the point itself --]
-==&gt;geo:point::[-123.05,44.5]
+==&gt;point::[-123.05,44.5]
 mtron&gt; geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].as(point::T)   [-- the centroid --]
 ==&gt;point::[-123.0499,
            44.4999]

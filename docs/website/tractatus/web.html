@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_web.html"><img
                             src="../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -439,6 +451,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                         <span class="article-formats">
                             <a class="article-format" href="../articles/ring-theoretic-distributed-structures.html">html</a>
                             <a class="article-format" href="../articles/ring-theoretic-distributed-structures.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/functional-uri.html"><i
+                                class="bi bi-link-45deg icon-color me-2 isa-row"></i>The Functional URI</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/functional-uri.html">html</a>
+                            <a class="article-format" href="../articles/functional-uri.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
@@ -627,37 +648,69 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;     ​2​
 
 
 mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)     ​3​
-==&gt;[html=&gt;[head=&gt;[
-            title=&gt;'PhaseShift Studio',
-            out=&gt;[
-             [
-              tag=&gt;link,
-              href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
-              rel=&gt;'stylesheet'],
-             [
-              tag=&gt;link,
-              href=&gt;&lt;css/metatron.css&gt;,
-              rel=&gt;'stylesheet']]],
-           body=&gt;[
-            out=&gt;[
-             [tag=&gt;p],
-             [
-              tag=&gt;h1,
-              style=&gt;'padding-left:125px;color:var(--pri...',
-              text=&gt;'PhaseShift Studio'],
-             [
-              tag=&gt;img,
-              style=&gt;'padding-left:100px',
-              src=&gt;&lt;http://metatron.phaseshift.studio/images/metatron-character.png&gt;,
-              width=&gt;'500px'],
-             [
-              tag=&gt;script,
-              type=&gt;'module',
-              src=&gt;&lt;https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092&gt;,
-              integrity=&gt;'sha512-UKNk8GbxkABxKcXYuLkO16EleLG...',
-              data-cf-beacon=&gt;'{"version":"2024.11.0","token":"2e...',
-              crossorigin=&gt;'anonymous']],
-            style=&gt;'background-color: black;']]]
+==&gt;[html=&gt;[
+     head=&gt;[
+      title=&gt;'PhaseShift Studio',
+      out=&gt;[
+       [
+        tag=&gt;link,
+        href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
+        rel=&gt;'stylesheet'],
+       [
+        tag=&gt;link,
+        href=&gt;&lt;css/metatron.css&gt;,
+        rel=&gt;'stylesheet']],
+      order=&gt;[
+       """
+   		""",
+       out,
+       """
+   		""",
+       out,
+       """
+   		""",
+       title,
+       """
+   	"""]],
+     body=&gt;[
+      style=&gt;'background-color: black;',
+      out=&gt;[
+       [tag=&gt;p,text=&gt;' '],
+       [
+        tag=&gt;h1,
+        style=&gt;'padding-left:125px;color:var(--pri...',
+        text=&gt;'PhaseShift Studio'],
+       [
+        tag=&gt;img,
+        style=&gt;'padding-left:100px',
+        src=&gt;&lt;http://metatron.phaseshift.studio/images/metatron-character.png&gt;,
+        width=&gt;'500px'],
+       [
+        tag=&gt;script,
+        type=&gt;'module',
+        src=&gt;&lt;https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092&gt;,
+        integrity=&gt;'sha512-UKNk8GbxkABxKcXYuLkO16EleLG...',
+        data-cf-beacon=&gt;'{"version":"2024.11.0","token":"2e...',
+        crossorigin=&gt;'anonymous']],
+      order=&gt;[
+       """
+
+   		""",
+       out,
+       '		',
+       out,
+       """
+   """,
+       out,
+       """
+   	""",
+       ...(2 more)]],
+     order=&gt;["""
+   	""",head,"""
+   	""",body,"""
+   """]],
+    epilog=&gt;["""
+   """]]
 mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)&gt;&gt;html/head/title     ​4​
 ==&gt;'PhaseShift Studio'
 mtron&gt; *&lt;http://phaseshift.studio/splash.html?mimeq=application/x-mtron&gt;     ​5​
@@ -679,37 +732,69 @@ mtron&gt; *&lt;http://phaseshift.studio/splash.html?mimeq=application/x-mtron&gt
 
 
 mtron&gt; *&lt;http://phaseshift.studio/splash.html&gt;.as(rec::T)     ​6​
-==&gt;[html=&gt;[head=&gt;[
-            title=&gt;'PhaseShift Studio',
-            out=&gt;[
-             [
-              tag=&gt;link,
-              href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
-              rel=&gt;'stylesheet'],
-             [
-              tag=&gt;link,
-              href=&gt;&lt;css/metatron.css&gt;,
-              rel=&gt;'stylesheet']]],
-           body=&gt;[
-            out=&gt;[
-             [tag=&gt;p],
-             [
-              tag=&gt;h1,
-              style=&gt;'padding-left:125px;color:var(--pri...',
-              text=&gt;'PhaseShift Studio'],
-             [
-              tag=&gt;img,
-              style=&gt;'padding-left:100px',
-              src=&gt;&lt;http://metatron.phaseshift.studio/images/metatron-character.png&gt;,
-              width=&gt;'500px'],
-             [
-              tag=&gt;script,
-              type=&gt;'module',
-              src=&gt;&lt;https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092&gt;,
-              integrity=&gt;'sha512-UKNk8GbxkABxKcXYuLkO16EleLG...',
-              data-cf-beacon=&gt;'{"version":"2024.11.0","token":"2e...',
-              crossorigin=&gt;'anonymous']],
-            style=&gt;'background-color: black;']]]</code></pre>
+==&gt;[html=&gt;[
+     head=&gt;[
+      title=&gt;'PhaseShift Studio',
+      out=&gt;[
+       [
+        tag=&gt;link,
+        href=&gt;&lt;https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css&gt;,
+        rel=&gt;'stylesheet'],
+       [
+        tag=&gt;link,
+        href=&gt;&lt;css/metatron.css&gt;,
+        rel=&gt;'stylesheet']],
+      order=&gt;[
+       """
+   		""",
+       out,
+       """
+   		""",
+       out,
+       """
+   		""",
+       title,
+       """
+   	"""]],
+     body=&gt;[
+      style=&gt;'background-color: black;',
+      out=&gt;[
+       [tag=&gt;p,text=&gt;' '],
+       [
+        tag=&gt;h1,
+        style=&gt;'padding-left:125px;color:var(--pri...',
+        text=&gt;'PhaseShift Studio'],
+       [
+        tag=&gt;img,
+        style=&gt;'padding-left:100px',
+        src=&gt;&lt;http://metatron.phaseshift.studio/images/metatron-character.png&gt;,
+        width=&gt;'500px'],
+       [
+        tag=&gt;script,
+        type=&gt;'module',
+        src=&gt;&lt;https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092&gt;,
+        integrity=&gt;'sha512-UKNk8GbxkABxKcXYuLkO16EleLG...',
+        data-cf-beacon=&gt;'{"version":"2024.11.0","token":"2e...',
+        crossorigin=&gt;'anonymous']],
+      order=&gt;[
+       """
+
+   		""",
+       out,
+       '		',
+       out,
+       """
+   """,
+       out,
+       """
+   	""",
+       ...(2 more)]],
+     order=&gt;["""
+   	""",head,"""
+   	""",body,"""
+   """]],
+    epilog=&gt;["""
+   """]]</code></pre>
 </div>
 </div>
 <div class="colist arabic">

@@ -65,6 +65,68 @@ And a **rewrite** is none of these: it is the compiler's code-transform rule (`i
 for
 a different thing. When in doubt: a rewrite changes *code*, a redirect changes *what a name means*.
 
+### instruction set modules
+
+An `.instset.mtron` module can define types, instructions, rewrites, and sugars. The module's mtron code mounts its
+`/m/instset` declaration. An optional `[== | […] | ==]` block gives the instruction set address and selects test files
+with a URI relative to the module. A header with `instset => /phaseshift/mtrx, prefix => mtrx` lets the body use
+`mtrx:` in declarations and references. That prefix is local to the source file. The alias supplied to `import()` names
+the vocabulary for the caller. The matrix module declares `sugar=>[[' o ',mtrx:inst/hada]]` so `a o b` calls `hada(a,b)`.
+
+Mount the source directory with `mimeq` to make the files available as source. Run the module's tests in an isolated
+machine frame, then import it into the current machine to use its vocabulary.
+
+```mtron
+mtron> fsspace::[pattern=>mtrxdoc:#,q=>[mimeq::[=>]],route=>[mtrxdoc:=><lib/phaseshift/mtrx>]]@~::mem/space/mtrxdoc
+mtron> mtest::[module=><mtrxdoc:mtrx.instset.mtron>].run()>>format
+==>"""/phaseshift/mtrx
+     PASS  matrix_product
+     PASS  empty_identity
+     PASS  identity
+     PASS  hadamard
+     PASS  hadamard_left
+     PASS  hadamard_right
+     PASS  hadamard_identity
+   7 passed, 0 failed
+   mtron wire round trip: OK"""
+mtron> import(<mtrxdoc:mtrx.instset.mtron>,psmtrx).count()
+==>1
+mtron> psmtrx:iden(2)
+==>mtrx::[<0>=>[<0>=>1],<1>=>[<1>=>1]]
+mtron> psmtrx:mtrx::[<0>=>[<0>=>1]]
+==>mtrx::[<0>=>[<0>=>1]]
+mtron> psmtrx:mtrx::[<0>=>[<0>=>2]] o (psmtrx:mtrx::[<0>=>[<0>=>3]] o psmtrx:mtrx::[<0>=>[<0>=>4]])
+==>mtrx::[<0>=>[<0>=>24]]
+```
+Each `.test.mtron` file contains named records with a quoted `run` expression and an `expect` value. `mtest.run()`
+reports each case with its source file, along with the module's declaration round trips under `wire`. A wire issue
+leaves the test's pass or fail result intact. The test report can also use a source on a connected peer. With peer
+`//0` serving the checkout at `fs:`, use `mtest::[module=><//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>].run()>>format` or
+`import(<//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron>,psmtrx)`.
+
+When the coordinator already has the instruction set, it can send the object itself. For example,
+`*clstr:.move(//1).import(_,clstr)` reads the coordinator's `clstr` instruction set, sends it to `//1`, and registers
+the `clstr` alias in the receiving machine's instruction set. The peer can then resolve `clstr:inst/harvest`.
+
+Use `mdoc.run()` to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
+page rendered from it. The optional `desc` and `author` fields in the source header appear in both files.
+
+```mtron
+mtron> mdoc::[module=><mtrxdoc:mtrx.instset.mtron>,output=><mtrxdoc:doc/>].run()
+==>[markdown=><mtrxdoc:doc/mtrx.doc.md>,
+    html=><mtrxdoc:doc/mtrx.doc.html>]
+```
+For the matrix module this writes `lib/phaseshift/mtrx/doc/mtrx.doc.md` and `mtrx.doc.html`. Set `output` to a writable
+directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.
+
+
+A module rooted in space has an instruction set at `instset` and its named `mtest_test::T` suite at `test`.
+For a module at `/packages/mtrx`, `mpckg::[module=>/packages/mtrx].test()>>format` runs the suite independently.
+`mpckg::[module=>/packages/mtrx].doc()` publishes the Markdown and HTML values at `/packages/mtrx/doc`.
+`mpckg::[module=>/packages/mtrx].run()` runs the suite, validates the assembled module, publishes its docs,
+and returns the instruction set for `import()`. A failed suite or HTML conversion preserves the previous docs.
+
+
 ### the words, one line each
 
 The vocabulary above is small and every term is load-bearing, so the confusions are specific. These are the ones that
@@ -182,7 +244,16 @@ mtron> (a=>(b=>(c=>b))).conv()    [-- the converse runs back, every nested rel c
 ==>((b=>c)=>b)=>a
 mtron> (a=>(b=>(c=>b))).conv().cycle()   [-- the converse's tail b comes back once --]
 ==>1
+mtron> (a=>b=>c).reassoc()              [-- rotate the outer relation to expose c as the range --]
+==>(a=>b)=>c
+mtron> (a=>b=>c=>d).reassoc(rng)        [-- rotate inside the range --]
+==>a=>((b=>c)=>d)
+mtron> (a=>b=>c=>d).reassoc(rng).{-1}reassoc(rng)  [-- reverse the rotation at the same path --]
+==>a=>(b=>(c=>d))
 ```
+`reassoc(path)` uses `dom` and `rng` to select the relation to rotate. The default path selects the outer relation.
+Each rebuilt relation is an unaddressed `rel::T`. The three parts it rearranges keep their types, addresses, and counts.
+
 ### objs (`{,}` — unordered, streamed and bulked)
 
 ```mtron
@@ -326,7 +397,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/3
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -644,13 +715,10 @@ mtron> {1,2}-<|[?>1 => +100, _=> +2]>>    [-- 1=>3, 2=>102  (each member takes i
 
 ## 11. right-shift / left-shift (`>>`, `<<`)
 
-`>>` descends into an obj and `<<` ascends out of it. On a poly, `>>` selects children: by index on a `lst`, by key on
-a `rec`, the second of a `rel`. An obj reached by `>>` keeps a link to the poly it came from, and `<<` follows that link
-back. A `rec`'s keys and a `rel`'s first are its `dom()`, not its parent, so a literal has no parent. On an anchored
-read (`@`) each step by key or index is anchored at its own address, so `@x>>a` is `@x/a` and a mutation through the
-step writes back (see uri dereferencing). A step that names no one address answers a value: a pattern's matches, a
-branch (`<{a,b}>`), a trailing `/` (the relation), `..`, a key with a query, a rel's step, and a step into a graph's
-vertex or edge, which is its own place.
+On a poly, `>>` selects by index from a `lst`, by key from a `rec`, or follows a `rel` to its second. On a
+`rec`, `<<` selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (`@`), each step by key or index carries its own address, so `@x>>a` is `@x/a`
+and a mutation through the step writes back. Pattern matches, branches (`<{a,b}>`), relation reads with a
+trailing `/`, `..`, keys with queries, rel steps, and steps into graph elements answer values.
 
 ### lsts
 
@@ -664,36 +732,42 @@ mtron> [1,2,[a=>3],4]>>+                  [-- {1,2,[a=>3],4}    (selectors are u
 ==>2
 ==>[a=>3]
 ==>4
-mtron> [1,2,[a=>3],4]>>2.<<               [-- [1,2,[a=>3],4]    (back to the lst) --]
-==>[1,2,[a=>3],4]
+mtron> [1,2,[a=>3],4]>><2/a>              [-- 3                  (by index, then by key) --]
+==>3
 ```
 ### recs
 
+Bare `>>` and `>>#` enumerate the values, as `rng()` does. Bare `<<` and `<<#` enumerate the keys, as `dom()` does.
+A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
+two selected values contributes twice.
+
 ```mtron
-mtron> [a=>1,b=>2,c=>[d=>3]].dom()        [-- {a,b,c}           (extract keys) --]
-==>a
-==>b
-==>c
-mtron> [a=>1,b=>2,c=>[d=>3]].rng()        [-- {1,2,[d=>3]}      (extract values) --]
+mtron> [a=>1,b=>2,c=>[d=>3]]>>{a,c}      [-- {1,[d=>3]} --]
+==>1
+==>[d=>3]
+mtron> [a=>1,b=>2,c=>[d=>3]]>>#          [-- {1,2,[d=>3]} --]
 ==>1
 ==>2
 ==>[d=>3]
-mtron> [a=>1,b=>2,c=>[d=>[e=>3]]]>>c      [-- [d=>[e=>3]]       (access by key) --]
-==>[d=>[e=>3]]
-mtron> [a=>1,b=>2,c=>[d=>[e=>3]]]>>c/d/e  [-- 3                 (walk nested structure) --]
+mtron> [a=>1,b=>2,c=>[d=>[e=>3]]]>>c/d/e [-- 3 --]
 ==>3
-mtron> [a=>1,b=>2,c=>[d=>[e=>3]]]>>c>>d.<<.<<  [-- [a=>1,b=>2,c=>[d=>[e=>3]]]  (ascend twice) --]
-==>[a=>1,b=>2,c=>[d=>[e=>3]]]
+mtron> [a=>{1,2},b=>2]<<2                [-- {a,b} --]
+==>a
+==>b
+mtron> [a=>{1,2},b=>2]<<{1,2}            [-- {{2}a,b} --]
+==>{2}a
+==>b
+mtron> [a=>{1,2},b=>2]<<#                [-- {a,b} --]
+==>a
+==>b
 ```
 ### rels
 
 ```mtron
 mtron> (1=>(2=>3))>>                      [-- (2=>3)            (the second) --]
 ==>2=>3
-mtron> (1=>(2=>3)).dom()                  [-- 1                 (the first is the dom, not the parent) --]
+mtron> (1=>(2=>3)).dom()                  [-- 1                 (the first is the dom) --]
 ==>1
-mtron> (1=>(2=>3))>>1.<<                  [-- (1=>(2=>3))       (back to the rel) --]
-==>1=>(2=>3)
 ```
 ### uris
 
@@ -751,7 +825,6 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
-==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21
@@ -773,6 +846,10 @@ mtron> [1,2]@a >>= [_,+4]                      [-- [1,6]@a  (second element +4) 
 mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 ==>[a=>1]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
+==>[name=>'Micky Mouse',
+    town=>[name=>'Santa Fe']]
+==>[name=>'Micky Mouse',
+    town=>[name=>'Taos']]
 ```
 `@` means "anchor the write-back to the VID" (persist).  `*` means "anonymous copy" (no write-back):
 
@@ -1020,7 +1097,7 @@ nothing, so it defines no type. So:
 | `_`       | `id()`           | identity function        |
 | `>>=`     | `update()`       | update-and-write-back    |
 | `>>`      | `rshift()`       | descend to the children  |
-| `<<`      | `lshift()`       | ascend to the parent     |
+| `<<`      | `lshift()`       | converse or uri retract  |
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |
 | `\|`      | `block()`        | block/prevent evaluation |

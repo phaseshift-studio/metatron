@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -611,6 +623,56 @@ documents, which carry backslashes by the dozen.</p>
 <p>And a <strong>rewrite</strong> is none of these: it is the compiler's code-transform rule (<code>instSet.rewrites()</code>), a different word
 for
 a different thing. When in doubt: a rewrite changes <em>code</em>, a redirect changes <em>what a name means</em>.</p>
+<h4>instruction set modules</h4>
+<p>An <code>.instset.mtron</code> module can define types, instructions, rewrites, and sugars. The module's mtron code mounts its
+<code>/m/instset</code> declaration. An optional <code>[== | […] | ==]</code> block gives the instruction set address and selects test files
+with a URI relative to the module. A header with <code>instset =&gt; /phaseshift/mtrx, prefix =&gt; mtrx</code> lets the body use
+<code>mtrx:</code> in declarations and references. That prefix is local to the source file. The alias supplied to <code>import()</code> names
+the vocabulary for the caller. The matrix module declares <code>sugar=&gt;[[' o ',mtrx:inst/hada]]</code> so <code>a o b</code> calls <code>hada(a,b)</code>.</p>
+<p>Mount the source directory with <code>mimeq</code> to make the files available as source. Run the module's tests in an isolated
+machine frame, then import it into the current machine to use its vocabulary.</p>
+<pre><code class="language-mtron">mtron&gt; fsspace::[pattern=&gt;mtrxdoc:#,q=&gt;[mimeq::[=&gt;]],route=&gt;[mtrxdoc:=&gt;&lt;lib/phaseshift/mtrx&gt;]]@~::mem/space/mtrxdoc
+mtron&gt; mtest::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;].run()&gt;&gt;format
+==&gt;&quot;&quot;&quot;/phaseshift/mtrx
+     PASS  matrix_product
+     PASS  empty_identity
+     PASS  identity
+     PASS  hadamard
+     PASS  hadamard_left
+     PASS  hadamard_right
+     PASS  hadamard_identity
+   7 passed, 0 failed
+   mtron wire round trip: OK&quot;&quot;&quot;
+mtron&gt; import(&lt;mtrxdoc:mtrx.instset.mtron&gt;,psmtrx).count()
+==&gt;1
+mtron&gt; psmtrx:iden(2)
+==&gt;mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;1],&lt;1&gt;=&gt;[&lt;1&gt;=&gt;1]]
+mtron&gt; psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;1]]
+==&gt;mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;1]]
+mtron&gt; psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;2]] o (psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;3]] o psmtrx:mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;4]])
+==&gt;mtrx::[&lt;0&gt;=&gt;[&lt;0&gt;=&gt;24]]
+</code></pre>
+<p>Each <code>.test.mtron</code> file contains named records with a quoted <code>run</code> expression and an <code>expect</code> value. <code>mtest.run()</code>
+reports each case with its source file, along with the module's declaration round trips under <code>wire</code>. A wire issue
+leaves the test's pass or fail result intact. The test report can also use a source on a connected peer. With peer
+<code>//0</code> serving the checkout at <code>fs:</code>, use <code>mtest::[module=&gt;&lt;//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron&gt;].run()&gt;&gt;format</code> or
+<code>import(&lt;//0/fs:lib/phaseshift/mtrx/mtrx.instset.mtron&gt;,psmtrx)</code>.</p>
+<p>When the coordinator already has the instruction set, it can send the object itself. For example,
+<code>*clstr:.move(//1).import(_,clstr)</code> reads the coordinator's <code>clstr</code> instruction set, sends it to <code>//1</code>, and registers
+the <code>clstr</code> alias in the receiving machine's instruction set. The peer can then resolve <code>clstr:inst/harvest</code>.</p>
+<p>Use <code>mdoc.run()</code> to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
+page rendered from it. The optional <code>desc</code> and <code>author</code> fields in the source header appear in both files.</p>
+<pre><code class="language-mtron">mtron&gt; mdoc::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;,output=&gt;&lt;mtrxdoc:doc/&gt;].run()
+==&gt;[markdown=&gt;&lt;mtrxdoc:doc/mtrx.doc.md&gt;,
+    html=&gt;&lt;mtrxdoc:doc/mtrx.doc.html&gt;]
+</code></pre>
+<p>For the matrix module this writes <code>lib/phaseshift/mtrx/doc/mtrx.doc.md</code> and <code>mtrx.doc.html</code>. Set <code>output</code> to a writable
+directory URI to choose a different destination. A module on a peer defaults to writing beside its source on that peer.</p>
+<p>A module rooted in space has an instruction set at <code>instset</code> and its named <code>mtest_test::T</code> suite at <code>test</code>.
+For a module at <code>/packages/mtrx</code>, <code>mpckg::[module=&gt;/packages/mtrx].test()&gt;&gt;format</code> runs the suite independently.
+<code>mpckg::[module=&gt;/packages/mtrx].doc()</code> publishes the Markdown and HTML values at <code>/packages/mtrx/doc</code>.
+<code>mpckg::[module=&gt;/packages/mtrx].run()</code> runs the suite, validates the assembled module, publishes its docs,
+and returns the instruction set for <code>import()</code>. A failed suite or HTML conversion preserves the previous docs.</p>
 <h4>the words, one line each</h4>
 <p>The vocabulary above is small and every term is load-bearing, so the confusions are specific. These are the ones that
 have actually cost someone an afternoon.</p>
@@ -726,7 +788,15 @@ mtron&gt; (a=&gt;(b=&gt;(c=&gt;b))).conv()    [-- the converse runs back, every 
 ==&gt;((b=&gt;c)=&gt;b)=&gt;a
 mtron&gt; (a=&gt;(b=&gt;(c=&gt;b))).conv().cycle()   [-- the converse's tail b comes back once --]
 ==&gt;1
+mtron&gt; (a=&gt;b=&gt;c).reassoc()              [-- rotate the outer relation to expose c as the range --]
+==&gt;(a=&gt;b)=&gt;c
+mtron&gt; (a=&gt;b=&gt;c=&gt;d).reassoc(rng)        [-- rotate inside the range --]
+==&gt;a=&gt;((b=&gt;c)=&gt;d)
+mtron&gt; (a=&gt;b=&gt;c=&gt;d).reassoc(rng).{-1}reassoc(rng)  [-- reverse the rotation at the same path --]
+==&gt;a=&gt;(b=&gt;(c=&gt;d))
 </code></pre>
+<p><code>reassoc(path)</code> uses <code>dom</code> and <code>rng</code> to select the relation to rotate. The default path selects the outer relation.
+Each rebuilt relation is an unaddressed <code>rel::T</code>. The three parts it rearranges keep their types, addresses, and counts.</p>
 <h4>objs (<code>{,}</code> — unordered, streamed and bulked)</h4>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}                                  [-- equivalent to {2,1,3} (unordered) --]
 ==&gt;1
@@ -850,7 +920,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/3
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/10
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -1114,13 +1184,10 @@ mtron&gt; {1,2}-&lt;|[?&gt;1 =&gt; +100, _=&gt; +2]&gt;&gt;    [-- 1=&gt;3, 2=&g
 </code></pre>
 <hr />
 <h3>11. right-shift / left-shift (<code>&gt;&gt;</code>, <code>&lt;&lt;</code>)</h3>
-<p><code>&gt;&gt;</code> descends into an obj and <code>&lt;&lt;</code> ascends out of it. On a poly, <code>&gt;&gt;</code> selects children: by index on a <code>lst</code>, by key on
-a <code>rec</code>, the second of a <code>rel</code>. An obj reached by <code>&gt;&gt;</code> keeps a link to the poly it came from, and <code>&lt;&lt;</code> follows that link
-back. A <code>rec</code>'s keys and a <code>rel</code>'s first are its <code>dom()</code>, not its parent, so a literal has no parent. On an anchored
-read (<code>@</code>) each step by key or index is anchored at its own address, so <code>@x&gt;&gt;a</code> is <code>@x/a</code> and a mutation through the
-step writes back (see uri dereferencing). A step that names no one address answers a value: a pattern's matches, a
-branch (<code>&lt;{a,b}&gt;</code>), a trailing <code>/</code> (the relation), <code>..</code>, a key with a query, a rel's step, and a step into a graph's
-vertex or edge, which is its own place.</p>
+<p>On a poly, <code>&gt;&gt;</code> selects by index from a <code>lst</code>, by key from a <code>rec</code>, or follows a <code>rel</code> to its second. On a
+<code>rec</code>, <code>&lt;&lt;</code> selects by value through the converse. On a uri, it drops trailing segments. On an anchored read (<code>@</code>), each step by key or index carries its own address, so <code>@x&gt;&gt;a</code> is <code>@x/a</code>
+and a mutation through the step writes back. Pattern matches, branches (<code>&lt;{a,b}&gt;</code>), relation reads with a
+trailing <code>/</code>, <code>..</code>, keys with queries, rel steps, and steps into graph elements answer values.</p>
 <h4>lsts</h4>
 <pre><code class="language-mtron">mtron&gt; [1,2,[a=&gt;3],4]&gt;&gt;2                  [-- [a=&gt;3]            (by index) --]
 ==&gt;[a=&gt;3]
@@ -1131,32 +1198,37 @@ mtron&gt; [1,2,[a=&gt;3],4]&gt;&gt;+                  [-- {1,2,[a=&gt;3],4}    (
 ==&gt;2
 ==&gt;[a=&gt;3]
 ==&gt;4
-mtron&gt; [1,2,[a=&gt;3],4]&gt;&gt;2.&lt;&lt;               [-- [1,2,[a=&gt;3],4]    (back to the lst) --]
-==&gt;[1,2,[a=&gt;3],4]
+mtron&gt; [1,2,[a=&gt;3],4]&gt;&gt;&lt;2/a&gt;              [-- 3                  (by index, then by key) --]
+==&gt;3
 </code></pre>
 <h4>recs</h4>
-<pre><code class="language-mtron">mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;3]].dom()        [-- {a,b,c}           (extract keys) --]
-==&gt;a
-==&gt;b
-==&gt;c
-mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;3]].rng()        [-- {1,2,[d=&gt;3]}      (extract values) --]
+<p>Bare <code>&gt;&gt;</code> and <code>&gt;&gt;#</code> enumerate the values, as <code>rng()</code> does. Bare <code>&lt;&lt;</code> and <code>&lt;&lt;#</code> enumerate the keys, as <code>dom()</code> does.
+A selector can be one object or a stream. Each selected value contributes its matching keys, so a key that matches
+two selected values contributes twice.</p>
+<pre><code class="language-mtron">mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;3]]&gt;&gt;{a,c}      [-- {1,[d=&gt;3]} --]
+==&gt;1
+==&gt;[d=&gt;3]
+mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;3]]&gt;&gt;#          [-- {1,2,[d=&gt;3]} --]
 ==&gt;1
 ==&gt;2
 ==&gt;[d=&gt;3]
-mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;[e=&gt;3]]]&gt;&gt;c      [-- [d=&gt;[e=&gt;3]]       (access by key) --]
-==&gt;[d=&gt;[e=&gt;3]]
-mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;[e=&gt;3]]]&gt;&gt;c/d/e  [-- 3                 (walk nested structure) --]
+mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;[e=&gt;3]]]&gt;&gt;c/d/e [-- 3 --]
 ==&gt;3
-mtron&gt; [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;[e=&gt;3]]]&gt;&gt;c&gt;&gt;d.&lt;&lt;.&lt;&lt;  [-- [a=&gt;1,b=&gt;2,c=&gt;[d=&gt;[e=&gt;3]]]  (ascend twice) --]
-==&gt;[a=&gt;1,b=&gt;2,c=&gt;[d=&gt;[e=&gt;3]]]
+mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;2                [-- {a,b} --]
+==&gt;a
+==&gt;b
+mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;{1,2}            [-- {{2}a,b} --]
+==&gt;{2}a
+==&gt;b
+mtron&gt; [a=&gt;{1,2},b=&gt;2]&lt;&lt;#                [-- {a,b} --]
+==&gt;a
+==&gt;b
 </code></pre>
 <h4>rels</h4>
 <pre><code class="language-mtron">mtron&gt; (1=&gt;(2=&gt;3))&gt;&gt;                      [-- (2=&gt;3)            (the second) --]
 ==&gt;2=&gt;3
-mtron&gt; (1=&gt;(2=&gt;3)).dom()                  [-- 1                 (the first is the dom, not the parent) --]
+mtron&gt; (1=&gt;(2=&gt;3)).dom()                  [-- 1                 (the first is the dom) --]
 ==&gt;1
-mtron&gt; (1=&gt;(2=&gt;3))&gt;&gt;1.&lt;&lt;                  [-- (1=&gt;(2=&gt;3))       (back to the rel) --]
-==&gt;1=&gt;(2=&gt;3)
 </code></pre>
 <h4>uris</h4>
 <p>On a uri both shifts are address arithmetic, and nothing resolves: <code>&gt;&gt;</code> enumerates the child uris in the address space,
@@ -1201,7 +1273,6 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
-==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21
@@ -1219,6 +1290,10 @@ mtron&gt; [1,2]@a &gt;&gt;= [_,+4]                      [-- [1,6]@a  (second ele
 mtron&gt; [a=&gt;1,b=&gt;2] &gt;&gt;= [b=&gt;none]               [-- [a=&gt;1]  (remove field b) --]
 ==&gt;[a=&gt;1]
 mtron&gt; @&lt;people/+&gt;.&gt;&gt;= [name=&gt;&quot;Micky Mouse&quot;]   [-- wildcard update --]
+==&gt;[name=&gt;'Micky Mouse',
+    town=&gt;[name=&gt;'Santa Fe']]
+==&gt;[name=&gt;'Micky Mouse',
+    town=&gt;[name=&gt;'Taos']]
 </code></pre>
 <p><code>@</code> means &quot;anchor the write-back to the VID&quot; (persist).  <code>*</code> means &quot;anonymous copy&quot; (no write-back):</p>
 <pre><code class="language-mtron">mtron&gt; @a/b/c&gt;&gt;= +10      [-- modifies *a/b/c and writes back   --]
@@ -1419,7 +1494,7 @@ and die there; in one shared machine their definitions collide.</li>
 <tr><td><code>_</code></td><td><code>id()</code></td><td>identity function</td></tr>
 <tr><td><code>&gt;&gt;=</code></td><td><code>update()</code></td><td>update-and-write-back</td></tr>
 <tr><td><code>&gt;&gt;</code></td><td><code>rshift()</code></td><td>descend to the children</td></tr>
-<tr><td><code>&lt;&lt;</code></td><td><code>lshift()</code></td><td>ascend to the parent</td></tr>
+<tr><td><code>&lt;&lt;</code></td><td><code>lshift()</code></td><td>converse or uri retract</td></tr>
 <tr><td><code>&gt;-</code></td><td><code>merge()</code></td><td>flatten / merge barrier</td></tr>
 <tr><td><code>-&lt;</code></td><td><code>split()</code></td><td>distribute into branches</td></tr>
 <tr><td><code>\|</code></td><td><code>block()</code></td><td>block/prevent evaluation</td></tr>

@@ -173,8 +173,7 @@ import(/m/web);
 ```
 ```mtron
 mtron> {0,1}.harvest()
-==>[0=>ws://localhost:1111/mtron,
-    1=>ws://localhost:1112/mtron]
+==>fail::[lhs range does not match inst domain: fail::T => rec{*}::T[?[{?}in=>/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}out=>/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}send=>inst::T,{?}send_recv=>inst::T,{?}inst=>rec::T,{?}status=>bool::T,{?}on_open=><#>::T,{?}on_error=><#>::T,{?}on_message=><#>::T,{?}on_close=><#>::T]]@web_socket [/m/inst/barrier?<=/m/web/ws/web_socket{*}()@<4>]]
 ```
 The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.
@@ -184,9 +183,17 @@ mtron> *::net/prefix
 ==>[//0=>ws://localhost:1111,
     //1=>ws://localhost:1112]
 mtron> *//0::net/prefix
-==>[=>]
+==>[//home=>ws://localhost:8555/mtron,
+    //0=>ws://localhost:1111,
+    //1=>ws://localhost:1112,
+    //2=>ws://localhost:1113,
+    //3=>ws://localhost:1114]
 mtron> *//1::net/prefix
-==>[=>]
+==>[//home=>ws://localhost:8555/mtron,
+    //0=>ws://localhost:1111,
+    //1=>ws://localhost:1112,
+    //4=>ws://localhost:1115,
+    //5=>ws://localhost:1116]
 ```
 Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is simply a client that connects to read
 and write data.
@@ -305,16 +312,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[2096,//0/data/weather]
-==>[2284,//1/data/weather]
-==>[4224,//1/data/weather]
-==>[9015,//1/data/weather]
-==>[1913,//0/data/weather]
-==>[7334,//1/data/weather]
-==>[7866,//0/data/weather]
-==>[861,//0/data/weather]
-==>[2335,//0/data/weather]
-==>[9104,//0/data/weather]
+==>[783,//0/data/weather]
+==>[9397,//1/data/weather]
+==>[8243,//1/data/weather]
+==>[5077,//0/data/weather]
+==>[3933,//0/data/weather]
+==>[2670,//0/data/weather]
+==>[400,//0/data/weather]
+==>[2937,//1/data/weather]
+==>[1478,//0/data/weather]
+==>[2652,//1/data/weather]
 ```
 </aside>
 
@@ -738,13 +745,13 @@ one read. Compare that total with the ordinary routed read at the coordinator.
 
 ```mtron
 mtron> *//0/data/weather/+/temp.sum()
-==>0
+==>18
 mtron> *//1/data/weather/+/temp.sum()
-==>0
+==>73
 mtron> *//{0,1}/data/weather/+/temp.sum()
-==>0
+==>91
 mtron> */data/weather/+/temp.sum()
-==>0
+==>91
 ```
 The peer sums are `18` and `73`. Both ways of reading the whole column give `91`. Run the same
 reads at `/data/new` after the split.

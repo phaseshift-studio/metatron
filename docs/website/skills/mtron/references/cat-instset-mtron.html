@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -660,8 +672,10 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>semilattice_theory</code></td><td><code>op</code>, <code>id</code></td><td>\(\langle S, \sqcup, 0 \rangle\): an idempotent commutative monoid (one side of a lattice)</td></tr>
 <tr><td><code>near_ring_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code></td><td>\(\langle N, +, \cdot, 0 \rangle\): \(+\) a group, \(\cdot\) a semigroup, one-sided distributivity, no multiplicative \(1\)</td></tr>
 <tr><td><code>poset_theory</code></td><td><code>order</code></td><td>\(\langle P, \leq \rangle\) stated by a projection the comparator orders, \(x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)\): <code>id()</code> for int, real, str and bool, <code>as(int::T)</code> for datetime. The role holds the projection itself, not a <code>!*</code> pointer</td></tr>
-<tr><td><code>multi_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>rig_theory</code>: the adjacency matrices over \(\mathbb{N}\), \(+\) the union, \(\cdot\) the composition of walks, \(1\) the diagonal, ${}^{\top}$ the converse (\(G^{\top\top} = G\), \((G \cdot H)^{\top} = H^{\top} \cdot G^{\top}\)). A vertex is the point <code>[v=&gt;v]</code>: its out-neighbors are <code>[v=&gt;v]·G</code>. rec declares it under <code>graph</code></td></tr>
-<tr><td><code>binary_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>meet</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>multi_graph_theory</code>: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown)</td></tr>
+<tr><td><code>property_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code>, <code>proj</code></td><td>refines <code>rig_theory</code>: a graph as its labeled arrows, \(+\) the union, \(\cdot\) the composition of relations, which keeps a walk's ends and counts the walks between them, \(1\) the diagonal, ${}^{\top}$ the converse, which runs a label backward (<code>created::(marko=&gt;lop)</code> to <code>{-1}created::(lop=&gt;marko)</code>), and <code>proj</code> an arrow's end (<code>&gt;&gt;</code>). grph's <code>element::T</code> declares it under <code>graph</code></td></tr>
+<tr><td><code>multi_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code>, <code>proj</code></td><td>refines <code>property_graph_theory</code>: edges with no label and no property, the adjacency matrices over \(\mathbb{N}\), \(+\) the union, \(\cdot\) the composition of walks, \(1\) the diagonal, ${}^{\top}$ the converse (\(G^{\top\top} = G\), \((G \cdot H)^{\top} = H^{\top} \cdot G^{\top}\)). A vertex is the point <code>[v=&gt;v]</code>: its out-neighbors are <code>[v=&gt;v]·G</code></td></tr>
+<tr><td><code>binary_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>meet</code>, <code>zero</code>, <code>one</code>, <code>converse</code>, <code>proj</code></td><td>refines <code>multi_graph_theory</code>: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown)</td></tr>
+<tr><td><code>tensor_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>rig_theory</code>: walks that keep the vertices they compose, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a property graph's product keeps only a walk's ends, under the laws of an involutive rig. rec declares it under <code>tensor</code></td></tr>
 </tbody>
 </table>
 <p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> answers the first declaration on its path to the
@@ -1245,7 +1259,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:39777/mtron
+==&gt;ws://localhost:34059/mtron
 mtron&gt; *::net
 </code></pre>
 <p><code>*~::net</code> reads back the current machine's network block — the dialed <code>peer::T</code> at the spawned node's address.
@@ -1271,16 +1285,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:39777?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:34059?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:39777=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:34059=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:39777?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:34059?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:39777=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:34059=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1314,7 +1328,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:39777],
+           authority=&gt;[ws://localhost:34059],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]

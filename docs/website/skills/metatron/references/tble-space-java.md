@@ -348,7 +348,7 @@ Uses `RETURN_GENERATED_KEYS` for auto-increment — the database assigns the VID
 public void close() {
     try {
         this.sjvm().close();     // close JDBC connection
-        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA) (vecSpace's)
+        SchemaSpace.super.close(); // close an instset held at uri(SCHEMA)
     } catch (final Exception e) {
         LOG.error(e);
     } finally {
@@ -357,8 +357,8 @@ public void close() {
 }
 ```
 
-`SchemaSpace.super.close()` closes an instset a space holds at `uri(SCHEMA)` (a vector space's); a table's type
-leaves with the space's `?typeq`.
+`SchemaSpace.super.close()` closes an instset a space's config holds at `uri(SCHEMA)`; a table's type leaves with
+the space's `?typeq`.
 
 ## Test infrastructure
 

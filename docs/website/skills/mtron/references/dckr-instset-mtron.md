@@ -186,18 +186,19 @@ configured (**console only** — see Gotchas). When the space declares an `owner
 ### graph navigation
 
 ```mtron
-*docker:container/web/image           [-- uri ref to the container's image             --]
-*docker:image/nginx:alpine/containers [-- list of container refs using this image      --]
-*docker:container/web/networks        [-- uri ref to the container's network           --]
-*docker:network/bridge/containers     [-- list of container refs on this network       --]
-*docker:container/web/mounts          [-- list of volume refs mounted on the container --]
-*docker:volume/data/containers        [-- list of container refs using this volume     --]
+*docker:container/web/image           [-- !* ref to the container's image                 --]
+*docker:image/nginx:alpine/containers [-- !* refs to the containers using this image      --]
+*docker:container/web/networks        [-- !* refs to the container's networks             --]
+*docker:network/bridge/containers     [-- !* refs to the containers on this network       --]
+*docker:container/web/volumes         [-- !* refs to the volumes mounted on the container --]
+*docker:container/web/mounts          [-- the container's bind-mount paths, as uris       --]
+*docker:volume/data/containers        [-- !* refs to the containers using this volume     --]
 ```
 
-The `image`, `networks`, and `mounts` fields on containers are **uri refs**. The `containers`
-field on images/networks/volumes is a **lst of uri refs**. This allows for graph navigation without accessing a single
-node in the graph and pulling the entire uri space into the result. uri auto-refs are lazy links that are resolved to
-their referent upon access.
+A container's `image` is a `!*` ref, its `networks` and `volumes` are streams of `!*` refs, and its `mounts` are its
+bind-mount paths, as uris. The `containers` field on images, networks and volumes is a **stream of `!*` refs**, a single
+ref when one container links. This allows for graph navigation without accessing a single node in the graph and pulling
+the entire uri space into the result. A `!*` ref is a lazy link, resolved to its referent upon access.
 
 ### stop and remove a container
 
@@ -324,8 +325,9 @@ All Docker CLI commands are prefixed with `-H <host>`. Supports `tcp://`, `unix:
   path is mounted into it too.
 * **`progress` wants a terminal.** A `progress_table::T` in the config of a space with no console was observed to leave
   its reads returning `noobj`; omit `progress` on a headless server.
-* **Ordering and teardown.** A container rec's `image`, `networks` and `mounts` are lazy `!*` refs (resolve on access);
-  `labels` is a rec keyed by label name; and a stack's teardown depends on a file under `/tmp` (see Docker Compose).
+* **Ordering and teardown.** A container rec's `image`, `networks` and `volumes` are lazy `!*` refs (resolve on access)
+  and its `mounts` are bind-mount paths; `labels` is a rec keyed by label name; and a stack's teardown depends on a file
+  under `/tmp` (see Docker Compose).
 * **Implementation note (maintainers).** A docker command is a child process, and a child whose stderr stops being
   read blocks on a full pipe with the caller waiting forever. `exec` drives zt-exec's `ProcessExecutor` with
   `readOutput(true)` and `redirectError(…)` so both streams are always consumed, and it touches no UI — a hand-rolled

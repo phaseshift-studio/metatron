@@ -393,7 +393,18 @@ initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a b
 
 ```mtron
 mtron> {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==>{3}1
+==>fail::[unable to determine inst function:
+   	1           => /m/inst()@<1>   | [inst]
+   	int::T      => <#>::T   |  \_dom
+   	int::T     ==> [,]   |  \_args]
+==>fail::[unable to determine inst function:
+   	2           => /m/inst()@<1>   | [inst]
+   	int::T      => <#>::T   |  \_dom
+   	int::T     ==> [,]   |  \_args]
+==>fail::[unable to determine inst function:
+   	3           => /m/inst()@<1>   | [inst]
+   	int::T      => <#>::T   |  \_dom
+   	int::T     ==> [,]   |  \_args]
 mtron> {1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==>3
 mtron> {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -460,11 +471,12 @@ itself).
 
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
-`near_ring_theory`, `poset_theory`, and the graph theories `multi_graph_theory` (a refinement of `rig_theory`) and
-`binary_graph_theory` (a refinement of the multigraph's). Their roles and laws are tabled in the [category graph](cat-instset-mtron.md)
+`near_ring_theory`, `poset_theory`, the graph theories `property_graph_theory` (a refinement of `rig_theory`),
+`multi_graph_theory` (a refinement of the property graph's) and `binary_graph_theory` (a refinement of the
+multigraph's), and `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths). Their roles and laws are tabled in the [category graph](cat-instset-mtron.md)
 (*the algebraic theories*). A theory with several operations is keyed by its own name (`ring`), a theory with one by
-the family its operation binds (`add_monoid` for `plus`, `mul_group` for `mult`), a graph theory by `graph`, and a declaration keyed by anything
-else is refused.
+the family its operation binds (`add_monoid` for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, and a
+declaration keyed by anything else is refused.
 
 A declaration is not documentation, and mtron acts on it:
 
@@ -484,7 +496,7 @@ root, unchanged, so the declaration's `obj` names the type that made it. Grams a
 mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==>true
 mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==>[/farm/grams::57.25,/farm/grams::61.5]
+==>fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
 mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==>/farm/grams::118.75
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -503,7 +515,7 @@ An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave i
 
 ```mtron
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==>[/farm/age::7,/farm/age::29]
+==>fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
@@ -548,14 +560,12 @@ age:
 
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>rec::T[?[name=>str::T,age=>int::T]]@/farm/hen,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
-==>[/farm/hen::[name=>'fuzzy feet',age=>2],
-    /farm/hen::[name=>'punky',age=>3],
-    /farm/hen::[name=>'snowbutt',age=>7]]
+==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
@@ -569,7 +579,7 @@ types on its own. Cast the values into one type with `as()`, then compare:
 
 ```mtron
 mtron> {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]@::proc/fail/32
 mtron> hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
 ==>true
 ```

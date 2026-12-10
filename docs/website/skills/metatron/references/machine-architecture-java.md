@@ -75,9 +75,8 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 | Compiler  | `Component, Rec`                                  | `code::T → code::T` in three stages                                                                                                  | constructive (inherited/replaced)                                                                                                                                   |
 | Processor | `mThread, Component`                              | `code::T → obj`; the monadic execution engine                                                                                        | constructive                                                                                                                                                        |
 
-`Component` is a `Rec` that answers `machine()` by walking its `parent()` chain up to the nearest `Machine`
-(falling back to `mach0()`). Components are `Rec`s *on purpose*: memory and network must be reachable from mtron
-(`>>space`, `>>previous`), not just from Java accessors.
+`Component` is a `Rec` with a direct owner. `machine()` returns the owning `Machine` or `mach0()` before
+installation. Component configuration is readable from mtron, for example through `>>space` or `>>previous`.
 
 **The parental prefix contract.** `Component.Prefix` is the one algorithm by which a component manages its names:
 `prefixes()` (this level's rows), `previousLevel()` / `on(Machine)` (the level chain), `registerPrefix` /
@@ -172,7 +171,7 @@ dial, the loopback alias spelled first), and the service it reaches is the `orig
 (`Network.Helper.isPeer`, `peerOf`) and `law_shard`'s routes match on that, never on the key. The network is its own
 space, in the `dckrSpace` pattern: `BasicNetwork` extends `AbstractSpace<memSpace>` and keeps everything the level
 knows in its store, an unregistered `memSpace` (its `sjvm`), at addresses RELATIVE to the level (`peer`, `listener`,
-`roster`, `prefix`, `host`, `status`, `supervisor`), so a network holds its state before it has a machine. Each member
+`roster`, `prefix`, `host`, `status`, `topology`, `supervisor`), so a network holds its state before it has a machine. Each member
 map is ONE entry keyed by its members' path encodings (`peer => [<ws/localhost/8555/mtron> => peer::T]`, the shape
 `network::T` declares). `Machine.Helper.bootstrap()` stamps the branch `<location>net/#`, and the machine's `MachineSpace`
 hands it every address below the component, its raw reader included, so the uri tree (`<::net>.>>.>>`) walks the
@@ -188,8 +187,9 @@ refused (a peer is constructed, not written); a noobj write retracts the member 
 a pattern matches (the bare map, or a pattern over the level: all of them), releasing what each held
 (`Network.Helper.release`: a client hung up, a socket's routes withdrawn and the socket closed only by the level that
 opened it), and a map left with no member is an absent field; `prefix` is the name table's door (the effective table in
-its `//name` spelling on read; stripped, refused unmarked and inherited rows dropped on write); everything else is the
-store's write. `Network.drop`, `index` and `registerPrefix` all go through that door, so Java and
+its `//name` spelling on read; stripped, refused unmarked and inherited rows dropped on write). Exact and pattern writes
+preserve the built-in `topology` method. Reading it collects directed adjacency rows for the owning frame and the live
+named peers it can observe on the same stack. Everything else is the store's write. `Network.drop`, `index` and `registerPrefix` all go through that door, so Java and
 mtron retract and declare alike. An address naming a host is the authority dispatch (`Network.read`/`write`). `index`
 keeps **no
 two equivalent connections**: a fresh client at a held key closes the member there and takes its place, while indexing
@@ -321,7 +321,8 @@ loop over three queues stored in its rec:
 
 - `run` — the active monad queue (`ListMonad`).
 - `barrier` — monads parked at a gather/barrier.
-- `halted` — collected results (`RESULT` is an auto-pointer to `halted`).
+- `halted` — collected results, the live view of a run; the run's answer, the halted objects, becomes the
+  computer's `rhs` when the run ends.
 
 A **`StatefulMonad`** is a four-tuple `[obj, inst, state, code]` carried as an `Lst`; `apply()` feeds the inst's
 `monad_in` lens to `Processor.Helper.apply`, then `next()` walks to the successor inst. `Monad` itself is the minimal
@@ -330,9 +331,14 @@ coefficient-summing view), and `ListMonad` the list-backed queue.
 
 ## Threads
 
-`mThread` is the unified lifecycle contract (`stop`/`pause`/`resume`/`state`/`apply`/`applyAsync`/`result`/`future`).
-`AbstractThread` implements it over an `MRec` + `FutureObj` and hands async work to `ThreadExecutor`; `VirtualThread`
-and `CoreThread` are the two concrete platform strategies. A worker publishes where it ended via `landedPerspective()`.
+`mThread` is the unified lifecycle contract (`stop`/`pause`/`resume`/`yield`/`state`/`runtime`/`apply`/`applyAsync`/
+`await`/`future`). `stop`, `pause`, `resume` and `yield` only ask (Marko, 2026-12-09): `AbstractThread` keeps the asks
+and the acknowledged state in Java fields, never in its rec, and the thread changes its state when it does what was
+asked, at a cycle boundary or in the rest between cycles. `await(millis)` waits for the acknowledged stop and answers
+the `rhs`, the rec's one result field (projected as `thread>>rhs`; no Java accessor). `AbstractThread` runs the one
+task loop (`createTask`, final) over an overridable `cycle()` and hands async work to `ThreadExecutor`;
+`VirtualThread` and `CoreThread` are the two concrete platform strategies, and `BasicSwarmComputer`'s cycle is its
+monadic run (computer::T refines thread::T). A worker publishes where it ended via `landedPerspective()`.
 `ThreadExecutor`'s `stop` list is a bounded history (`FIFOLst`, Marko 2026-11-25): the newest 100 ended threads whose
 vid was minted, and every named one (`AbstractThread.named()`: made with its vid). A minted thread dropped from it is
 deleted at its vid, and so is its doc, which holds the thread (`QCollection.docDrop`).
@@ -372,8 +378,7 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   There is no lookup beside memory's: `BasicMemory.read`/`write` route an address to the most specific space that
   covers it (`readAbsolute`/`writeAbsolute`) — which is why a bulk wildcard write reaches the space it names rather
   than the argument stack — and a covering space's answer is final, empty or not. The machine-key fallback
-  (`machine.at(…)`) answers only where no space covers. A more specific space (a vector space's schema instset
-  at `~::mem/space/<name>/instset/#`) still gains its own addresses.
+  (`machine.at(…)`) answers only where no space covers. A more specific space still gains its own addresses.
 - **`~/sys` is in the machine's space's own store** (Marko, 2026-10-25: "sys/# simply go into MachineSpace"), with
   the q-procs the machine's addresses speak (docq, decq, subq, incrq, mimeq, lockq). A closing root REMOVES its space
   with memory's other spaces and never closes its values: the system thread's executor lives in `~/sys`, and closing
@@ -430,10 +435,8 @@ But `Frame` was carrying three responsibilities that must be rehomed, not delete
    `atDirect(uri(MEM))` →
    `uri(MEM)` → `MObj.<init>` → `fURI.big()` → `memory()`. The field memoizes the slot and breaks that cycle.)
 
-2. **The upward link — done two ways, deliberately.** `push()` wires it explicitly (`child.parent(this)`) for the
-   components' `Component.machine()` walk, and a machine's address still carries its ancestry (`vid.retract(1)`-style
-   arithmetic), so an enclosing frame is reachable without a map. `Obj.parent()` on a machine that was never pushed
-   remains a `noobj`-returning stub.
+2. **The enclosing frame.** `push()` binds `Machine.parent()` to the enclosing machine. A machine without an
+   enclosing frame returns `null` from this accessor. Each machine's address also encodes its ancestry.
 
 3. **The downward/address index (`FRAMES`) — rehomed into memory, and stronger than the map was.** `push()` registers
    the child rec in the **root's** space (`Machine.root().memory().write(childVID, child)`), so `read(childVID)` from
@@ -479,8 +482,8 @@ InstSet, and data spaces in Memory."
 
 * **Memory's index holds data spaces only.**
     - `InstSet.mount` refers the ISA into `Machine.current().instset()`, and adds its sugars.
-    - `BasicMemory.addSpace` sends an `InstSet` there and never indexes it, which catches the hand-mounted schema
-      instsets (tble, dcmnt, vec, grph).
+    - `BasicMemory.addSpace` sends an `InstSet` there and never indexes it. No database space mounts a schema
+      instset any more: a collection's type is at its `?typeq`.
     - The import probe checks `instset().members()`.
     - `memory().spaces()` lists no instruction set.
 * **Memory's LOOKUP still routes an ISA's addresses.** `BasicMemory.findSpace`/`hasSpaceFor`/`getSpace` weigh the
@@ -501,12 +504,9 @@ InstSet, and data spaces in Memory."
 * **The vocabulary's pattern is the members' "lowest common denominator"** (Marko: "thus /m/#").
     - `BasicInstSet.refer` writes the deepest path every referred ISA's pattern lies beneath.
     - A level that refers nothing reports its enclosing machine's.
-    - With a schema instset at `~::mem/space/…` among the members (a vector space's; a database space's types are at
-      its collections' `?typeq`), the pattern is `/#` until schema instsets leave `~::mem/space`.
 * **Inherited references resolve through the enclosing levels** (`BasicInstSet.resolve`), not memory's index.
 * **Code enumerating instruction sets asks `instset().members()`**, never `memory().spaces()` (`catInstSetTest`).
-* `~/sys` yields to a deeper claimant named by memory's lookup (`MachineSpace.yields`), an ISA included, so a vector
-  space's schema instset at `~::mem/space/<name>/instset/#` keeps its collection types.
+* `~/sys` yields to a deeper claimant named by memory's lookup (`MachineSpace.yields`), an ISA included.
 * **The registration — an ISA also being a space — is the last artifact of that era.** Removing it is blocked on three
   measured things: migration writes that find the owning ISA by address, spaces that must decline a vid they cannot
   interpret instead of throwing, and documentation ownership, which resolves the owning space through the address index

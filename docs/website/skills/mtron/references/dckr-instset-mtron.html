@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -701,17 +713,18 @@ configured (<strong>console only</strong> — see Gotchas). When the space decla
 *docker:container/web/state          [-- container state (running, exited, ...) --]
 </code></pre>
 <h4>graph navigation</h4>
-<pre><code class="language-mtron">*docker:container/web/image           [-- uri ref to the container's image             --]
-*docker:image/nginx:alpine/containers [-- list of container refs using this image      --]
-*docker:container/web/networks        [-- uri ref to the container's network           --]
-*docker:network/bridge/containers     [-- list of container refs on this network       --]
-*docker:container/web/mounts          [-- list of volume refs mounted on the container --]
-*docker:volume/data/containers        [-- list of container refs using this volume     --]
+<pre><code class="language-mtron">*docker:container/web/image           [-- !* ref to the container's image                 --]
+*docker:image/nginx:alpine/containers [-- !* refs to the containers using this image      --]
+*docker:container/web/networks        [-- !* refs to the container's networks             --]
+*docker:network/bridge/containers     [-- !* refs to the containers on this network       --]
+*docker:container/web/volumes         [-- !* refs to the volumes mounted on the container --]
+*docker:container/web/mounts          [-- the container's bind-mount paths, as uris       --]
+*docker:volume/data/containers        [-- !* refs to the containers using this volume     --]
 </code></pre>
-<p>The <code>image</code>, <code>networks</code>, and <code>mounts</code> fields on containers are <strong>uri refs</strong>. The <code>containers</code>
-field on images/networks/volumes is a <strong>lst of uri refs</strong>. This allows for graph navigation without accessing a single
-node in the graph and pulling the entire uri space into the result. uri auto-refs are lazy links that are resolved to
-their referent upon access.</p>
+<p>A container's <code>image</code> is a <code>!*</code> ref, its <code>networks</code> and <code>volumes</code> are streams of <code>!*</code> refs, and its <code>mounts</code> are its
+bind-mount paths, as uris. The <code>containers</code> field on images, networks and volumes is a <strong>stream of <code>!*</code> refs</strong>, a single
+ref when one container links. This allows for graph navigation without accessing a single node in the graph and pulling
+the entire uri space into the result. A <code>!*</code> ref is a lazy link, resolved to its referent upon access.</p>
 <h4>stop and remove a container</h4>
 <pre><code class="language-mtron">docker:container/web -&gt; noobj       [-- stops and removes the container --]
 </code></pre>
@@ -798,8 +811,9 @@ when the VM itself runs in a container (docker-outside-of-docker) it will not se
 path is mounted into it too.</li>
 <li><strong><code>progress</code> wants a terminal.</strong> A <code>progress_table::T</code> in the config of a space with no console was observed to leave
 its reads returning <code>noobj</code>; omit <code>progress</code> on a headless server.</li>
-<li><strong>Ordering and teardown.</strong> A container rec's <code>image</code>, <code>networks</code> and <code>mounts</code> are lazy <code>!*</code> refs (resolve on access);
-<code>labels</code> is a rec keyed by label name; and a stack's teardown depends on a file under <code>/tmp</code> (see Docker Compose).</li>
+<li><strong>Ordering and teardown.</strong> A container rec's <code>image</code>, <code>networks</code> and <code>volumes</code> are lazy <code>!*</code> refs (resolve on access)
+and its <code>mounts</code> are bind-mount paths; <code>labels</code> is a rec keyed by label name; and a stack's teardown depends on a file
+under <code>/tmp</code> (see Docker Compose).</li>
 <li><strong>Implementation note (maintainers).</strong> A docker command is a child process, and a child whose stderr stops being
 read blocks on a full pipe with the caller waiting forever. <code>exec</code> drives zt-exec's <code>ProcessExecutor</code> with
 <code>readOutput(true)</code> and <code>redirectError(…)</code> so both streams are always consumed, and it touches no UI — a hand-rolled

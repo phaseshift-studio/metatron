@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -620,9 +632,8 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 <tr><td>Processor</td><td><code>mThread, Component</code></td><td><code>code::T → obj</code>; the monadic execution engine</td><td>constructive</td></tr>
 </tbody>
 </table>
-<p><code>Component</code> is a <code>Rec</code> that answers <code>machine()</code> by walking its <code>parent()</code> chain up to the nearest <code>Machine</code>
-(falling back to <code>mach0()</code>). Components are <code>Rec</code>s <em>on purpose</em>: memory and network must be reachable from mtron
-(<code>&gt;&gt;space</code>, <code>&gt;&gt;previous</code>), not just from Java accessors.</p>
+<p><code>Component</code> is a <code>Rec</code> with a direct owner. <code>machine()</code> returns the owning <code>Machine</code> or <code>mach0()</code> before
+installation. Component configuration is readable from mtron, for example through <code>&gt;&gt;space</code> or <code>&gt;&gt;previous</code>.</p>
 <p><strong>The parental prefix contract.</strong> <code>Component.Prefix</code> is the one algorithm by which a component manages its names:
 <code>prefixes()</code> (this level's rows), <code>previousLevel()</code> / <code>on(Machine)</code> (the level chain), <code>registerPrefix</code> /
 <code>unregisterPrefix</code> (declare and withdraw <em>here</em>), and <code>alignPrefix</code> (resolve a spelling, nearest declaration winning).
@@ -712,7 +723,7 @@ dial, the loopback alias spelled first), and the service it reaches is the <code
 (<code>Network.Helper.isPeer</code>, <code>peerOf</code>) and <code>law_shard</code>'s routes match on that, never on the key. The network is its own
 space, in the <code>dckrSpace</code> pattern: <code>BasicNetwork</code> extends <code>AbstractSpace&lt;memSpace&gt;</code> and keeps everything the level
 knows in its store, an unregistered <code>memSpace</code> (its <code>sjvm</code>), at addresses RELATIVE to the level (<code>peer</code>, <code>listener</code>,
-<code>roster</code>, <code>prefix</code>, <code>host</code>, <code>status</code>, <code>supervisor</code>), so a network holds its state before it has a machine. Each member
+<code>roster</code>, <code>prefix</code>, <code>host</code>, <code>status</code>, <code>topology</code>, <code>supervisor</code>), so a network holds its state before it has a machine. Each member
 map is ONE entry keyed by its members' path encodings (<code>peer =&gt; [&lt;ws/localhost/8555/mtron&gt; =&gt; peer::T]</code>, the shape
 <code>network::T</code> declares). <code>Machine.Helper.bootstrap()</code> stamps the branch <code>&lt;location&gt;net/#</code>, and the machine's <code>MachineSpace</code>
 hands it every address below the component, its raw reader included, so the uri tree (<code>&lt;::net&gt;.&gt;&gt;.&gt;&gt;</code>) walks the
@@ -728,8 +739,9 @@ refused (a peer is constructed, not written); a noobj write retracts the member 
 a pattern matches (the bare map, or a pattern over the level: all of them), releasing what each held
 (<code>Network.Helper.release</code>: a client hung up, a socket's routes withdrawn and the socket closed only by the level that
 opened it), and a map left with no member is an absent field; <code>prefix</code> is the name table's door (the effective table in
-its <code>//name</code> spelling on read; stripped, refused unmarked and inherited rows dropped on write); everything else is the
-store's write. <code>Network.drop</code>, <code>index</code> and <code>registerPrefix</code> all go through that door, so Java and
+its <code>//name</code> spelling on read; stripped, refused unmarked and inherited rows dropped on write). Exact and pattern writes
+preserve the built-in <code>topology</code> method. Reading it collects directed adjacency rows for the owning frame and the live
+named peers it can observe on the same stack. Everything else is the store's write. <code>Network.drop</code>, <code>index</code> and <code>registerPrefix</code> all go through that door, so Java and
 mtron retract and declare alike. An address naming a host is the authority dispatch (<code>Network.read</code>/<code>write</code>). <code>index</code>
 keeps <strong>no
 two equivalent connections</strong>: a fresh client at a held key closes the member there and takes its place, while indexing
@@ -842,16 +854,22 @@ loop over three queues stored in its rec:</p>
 <ul>
 <li><code>run</code> — the active monad queue (<code>ListMonad</code>).</li>
 <li><code>barrier</code> — monads parked at a gather/barrier.</li>
-<li><code>halted</code> — collected results (<code>RESULT</code> is an auto-pointer to <code>halted</code>).</li>
+<li><code>halted</code> — collected results, the live view of a run; the run's answer, the halted objects, becomes the
+computer's <code>rhs</code> when the run ends.</li>
 </ul>
 <p>A <strong><code>StatefulMonad</code></strong> is a four-tuple <code>[obj, inst, state, code]</code> carried as an <code>Lst</code>; <code>apply()</code> feeds the inst's
 <code>monad_in</code> lens to <code>Processor.Helper.apply</code>, then <code>next()</code> walks to the successor inst. <code>Monad</code> itself is the minimal
 <code>obj</code>/<code>inst</code> interface with <code>halted</code>/<code>dead</code>/<code>zombie</code> states. <code>RunningMonads</code> is an inst-indexed running set (a
 coefficient-summing view), and <code>ListMonad</code> the list-backed queue.</p>
 <h3>Threads</h3>
-<p><code>mThread</code> is the unified lifecycle contract (<code>stop</code>/<code>pause</code>/<code>resume</code>/<code>state</code>/<code>apply</code>/<code>applyAsync</code>/<code>result</code>/<code>future</code>).
-<code>AbstractThread</code> implements it over an <code>MRec</code> + <code>FutureObj</code> and hands async work to <code>ThreadExecutor</code>; <code>VirtualThread</code>
-and <code>CoreThread</code> are the two concrete platform strategies. A worker publishes where it ended via <code>landedPerspective()</code>.
+<p><code>mThread</code> is the unified lifecycle contract (<code>stop</code>/<code>pause</code>/<code>resume</code>/<code>yield</code>/<code>state</code>/<code>runtime</code>/<code>apply</code>/<code>applyAsync</code>/
+<code>await</code>/<code>future</code>). <code>stop</code>, <code>pause</code>, <code>resume</code> and <code>yield</code> only ask (Marko, 2026-12-09): <code>AbstractThread</code> keeps the asks
+and the acknowledged state in Java fields, never in its rec, and the thread changes its state when it does what was
+asked, at a cycle boundary or in the rest between cycles. <code>await(millis)</code> waits for the acknowledged stop and answers
+the <code>rhs</code>, the rec's one result field (projected as <code>thread&gt;&gt;rhs</code>; no Java accessor). <code>AbstractThread</code> runs the one
+task loop (<code>createTask</code>, final) over an overridable <code>cycle()</code> and hands async work to <code>ThreadExecutor</code>;
+<code>VirtualThread</code> and <code>CoreThread</code> are the two concrete platform strategies, and <code>BasicSwarmComputer</code>'s cycle is its
+monadic run (computer::T refines thread::T). A worker publishes where it ended via <code>landedPerspective()</code>.
 <code>ThreadExecutor</code>'s <code>stop</code> list is a bounded history (<code>FIFOLst</code>, Marko 2026-11-25): the newest 100 ended threads whose
 vid was minted, and every named one (<code>AbstractThread.named()</code>: made with its vid). A minted thread dropped from it is
 deleted at its vid, and so is its doc, which holds the thread (<code>QCollection.docDrop</code>).</p>
@@ -888,8 +906,7 @@ route tables; Marko, 2026-11-05: &quot;necessary and sufficient&quot;): the mach
 There is no lookup beside memory's: <code>BasicMemory.read</code>/<code>write</code> route an address to the most specific space that
 covers it (<code>readAbsolute</code>/<code>writeAbsolute</code>) — which is why a bulk wildcard write reaches the space it names rather
 than the argument stack — and a covering space's answer is final, empty or not. The machine-key fallback
-(<code>machine.at(…)</code>) answers only where no space covers. A more specific space (a vector space's schema instset
-at <code>~::mem/space/&lt;name&gt;/instset/#</code>) still gains its own addresses.</li>
+(<code>machine.at(…)</code>) answers only where no space covers. A more specific space still gains its own addresses.</li>
 <li><strong><code>~/sys</code> is in the machine's space's own store</strong> (Marko, 2026-10-25: &quot;sys/# simply go into MachineSpace&quot;), with
 the q-procs the machine's addresses speak (docq, decq, subq, incrq, mimeq, lockq). A closing root REMOVES its space
 with memory's other spaces and never closes its values: the system thread's executor lives in <code>~/sys</code>, and closing
@@ -943,10 +960,8 @@ must not allocate. (Removing <code>resolvedMemory</code> re-introduced a <code>S
 <code>uri(MEM)</code> → <code>MObj.&lt;init&gt;</code> → <code>fURI.big()</code> → <code>memory()</code>. The field memoizes the slot and breaks that cycle.)</p>
 </li>
 <li>
-<p><strong>The upward link — done two ways, deliberately.</strong> <code>push()</code> wires it explicitly (<code>child.parent(this)</code>) for the
-components' <code>Component.machine()</code> walk, and a machine's address still carries its ancestry (<code>vid.retract(1)</code>-style
-arithmetic), so an enclosing frame is reachable without a map. <code>Obj.parent()</code> on a machine that was never pushed
-remains a <code>noobj</code>-returning stub.</p>
+<p><strong>The enclosing frame.</strong> <code>push()</code> binds <code>Machine.parent()</code> to the enclosing machine. A machine without an
+enclosing frame returns <code>null</code> from this accessor. Each machine's address also encodes its ancestry.</p>
 </li>
 <li>
 <p><strong>The downward/address index (<code>FRAMES</code>) — rehomed into memory, and stronger than the map was.</strong> <code>push()</code> registers
@@ -990,8 +1005,8 @@ InstSet, and data spaces in Memory.&quot;</p>
 <li><strong>Memory's index holds data spaces only.</strong>
 <ul>
 <li><code>InstSet.mount</code> refers the ISA into <code>Machine.current().instset()</code>, and adds its sugars.</li>
-<li><code>BasicMemory.addSpace</code> sends an <code>InstSet</code> there and never indexes it, which catches the hand-mounted schema
-instsets (tble, dcmnt, vec, grph).</li>
+<li><code>BasicMemory.addSpace</code> sends an <code>InstSet</code> there and never indexes it. No database space mounts a schema
+instset any more: a collection's type is at its <code>?typeq</code>.</li>
 <li>The import probe checks <code>instset().members()</code>.</li>
 <li><code>memory().spaces()</code> lists no instruction set.</li>
 </ul>
@@ -1018,14 +1033,11 @@ is what removing it from the index used to do. A re-mount routes it again.</li>
 <ul>
 <li><code>BasicInstSet.refer</code> writes the deepest path every referred ISA's pattern lies beneath.</li>
 <li>A level that refers nothing reports its enclosing machine's.</li>
-<li>With a schema instset at <code>~::mem/space/…</code> among the members (a vector space's; a database space's types are at
-its collections' <code>?typeq</code>), the pattern is <code>/#</code> until schema instsets leave <code>~::mem/space</code>.</li>
 </ul>
 </li>
 <li><strong>Inherited references resolve through the enclosing levels</strong> (<code>BasicInstSet.resolve</code>), not memory's index.</li>
 <li><strong>Code enumerating instruction sets asks <code>instset().members()</code></strong>, never <code>memory().spaces()</code> (<code>catInstSetTest</code>).</li>
-<li><code>~/sys</code> yields to a deeper claimant named by memory's lookup (<code>MachineSpace.yields</code>), an ISA included, so a vector
-space's schema instset at <code>~::mem/space/&lt;name&gt;/instset/#</code> keeps its collection types.</li>
+<li><code>~/sys</code> yields to a deeper claimant named by memory's lookup (<code>MachineSpace.yields</code>), an ISA included.</li>
 <li><strong>The registration — an ISA also being a space — is the last artifact of that era.</strong> Removing it is blocked on three
 measured things: migration writes that find the owning ISA by address, spaces that must decline a vid they cannot
 interpret instead of throwing, and documentation ownership, which resolves the owning space through the address index

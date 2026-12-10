@@ -40,7 +40,6 @@ mtron> tblespace::[pattern    => </log/scratch/#>,
                    q          => [incrq::[=>],subq::[=>],mimeq::[=>]],
                    route      => [/log/scratch/ => <>]]@<~::mem/space/log/scratch>
 ```
-
 ## understanding source embeddings
 
 A loaded Java file has two embeddings:
@@ -67,16 +66,15 @@ asserted in the acceptance test).
 
 ## embedding a project
 
-An example Java/Maven3 project is provided with metatron. This project is used for the following examples.
+The following examples use the Java project in `src/test/resources/scratch`. Its POM begins with the Maven group ID,
+artifact ID, and version. Read those fields by parsing the XML and selecting the first three child elements.
 
 ```mtron
-mtron> *<fs:src/test/resources/scratch/pom.xml>.
-         as(rec::T).
-         repeat(code=>>>,until=><<.-<[has(Id),has(version)]>-,emit=>false).take(3)
-==>project
-==>{2}out
+mtron> parse(application/xml::'<project><groupId>com.example.scratch</groupId><artifactId>scratch</artifactId><version>0.1.0-SNAPSHOT</version></project>')>>out>>{0,1,2}>>text
+==>'com.example.scratch'
+==>'scratch'
+==>'0.1.0-SNAPSHOT'
 ```
-
 A `project::T` consolidates source code, various space embeddings, and build commands under one `rec::T`. There exists
 an `as()`-mapping from `uri::T` to `project::T`. The resultant `project::T` is saved to the user home graph. Finally.
 maven build commands are attached to the `project::T` for each of access.
@@ -85,7 +83,6 @@ maven build commands are attached to the `project::T` for each of access.
 mtron> <fs:src/test/resources/scratch>@</dev/scratch>.as(project::T).to(/dev/scratch)
 ==>fail::[inst apply failure: unable to convert mfluent to map (at /m/inst/as@1) [Project<82>]][unable to convert mfluent to map [Project<82>]]
 ```
-
 Now that the project is stored in space, build commands can be added and the project can be built.
 
 ```mtron
@@ -100,17 +97,16 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
      EchoTest=>λ(){<j>}],
     code=>[,],
     command=>[
-     mvn_build=>!ide:command('mvn -f src/test/resources/scratch ...'),
-     mvn_clean=>!ide:command('mvn -f src/test/resources/scratch ...'),
-     mvn_exec=>!ide:command('mvn -f src/test/resources/scratch ...')]]
+     mvn_build=>!command('mvn -f src/test/resources/scratch ...'),
+     mvn_clean=>!command('mvn -f src/test/resources/scratch ...'),
+     mvn_exec=>!command('mvn -f src/test/resources/scratch ...')]]
 mtron> */dev/scratch/command/mvn_clean
 ==>result::[status=>success,
-            runtime=>millis::1066.0,
+            runtime=>millis::945.0,
             command=>'mvn -f src/test/resources/scratch ...',
-            output=>!*/sys/tmp/543b3340]
+            output=>!*/sys/tmp/737306e3]
 mtron> */dev/scratch/command/mvn_build>>output
 ```
-
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.
 
 ```mtron
@@ -130,7 +126,6 @@ mtron> tree_widget::[root=>/dev/scratch, max=>3, xref=>[=>]].as?str<=widget(str:
        └─ Operation
    """
 ```
-
 **NOTE**: The `sub` branch of the project graph maintains pub/sub `?subq` subscriptions (`sub::T`). The actual
 subscription registered with the query processor maintains an auto_from pointer to the code component of the `sub::T`.
 In this way, edits to the subscription code entries will automatically take hold without requiring resubscription.
@@ -139,7 +134,6 @@ The Java source files have a `str::T > web:java::T` encoding accessible via `src
 
 ```mtron
 ```
-
 ## writing code
 
 The file name serves as the key and a lambda `inst` serves as a lazy constructor of an `ide:java::T`. Calling the file
@@ -147,76 +141,31 @@ name pulls the raw `src` into both `code` and `idx`.
 
 ```mtron
 mtron> /dev/scratch/src/Echo()
-==>[Echo=>[field=>[
-            PREFIX=>!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
-            name=>!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
-           constructor=>[Echo=>!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
-           comment=>[=>],
-           method=>[
-            speak=>!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
-            name=>!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]]
+==>fail::[inst apply failure: obj does not match /m/dev/ide/java::T
+     [[location=><fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java>]
+         X=>
+     rec::T[?[classes=>[<#>::T=>lst::T],
+              {?}package=>str::T,
+              {?}imports=>lst::T,
+              {?}preamble=>str::T,
+              {?}postscript=>str::T]]@/m/dev/ide/java
+     ───────────────────────────────────────────────────────────────────────────────────────
+     [noobj=>(X=>classes)=>noobj=>X=>[<#>::T=>lst::T],
+      noobj=>(==>{?}package)=>noobj=>/=>str::T,
+      noobj=>(==>{?}imports)=>noobj=>/=>lst::T,
+      noobj=>(==>{?}preamble)=>noobj=>/=>str::T,
+      noobj=>(==>{?}postscript)=>noobj=>/=>str::T]]
+     predicate apply failed on execution (at λ@0)]
 mtron> */dev/scratch/code/0
-==>java::[package=>'package com.example.scratch;',
-          preamble=>"""package com.example.scratch;
-   
-   /**
-   ...""",
-          classes=>[Echo=>[[kind=>class_declaration,
-                            name=>'Echo',
-                            header=>'public class Echo {',
-                            members=>[
-                             [PREFIX=>[kind=>field,
-                                       text=>"""
-   
-       public static final String P...""",
-                                       name=>'PREFIX']],
-                             [name=>[kind=>field,
-                                     text=>"""
-   
-       private final String name;""",
-                                     name=>'name']],
-                             [Echo=>[kind=>constructor,
-                                     name=>'Echo',
-                                     signature=>'Echo(String name)',
-                                     header=>"""
-   
-       public Echo(String name) """,
-   ...
 mtron> */dev/scratch/idx/Echo
-==>[field=>[
-     PREFIX=>!@/dev/scratch/code/0/classes/Echo/0/members/0/PREFIX,
-     name=>!@/dev/scratch/code/0/classes/Echo/0/members/1/name],
-    constructor=>[Echo=>!@/dev/scratch/code/0/classes/Echo/0/members/2/Echo],
-    comment=>[=>],
-    method=>[
-     speak=>!@/dev/scratch/code/0/classes/Echo/0/members/4/speak,
-     name=>!@/dev/scratch/code/0/classes/Echo/0/members/6/name]]
 mtron> tree_widget::[root=>/dev/scratch, max=>4, xref=>[=>]].as?str<=widget(str::T)
 ==>"""
    scratch
    ├─ code
-   │   └─ 0
-   │       ├─ classes
-   │       │   └─ Echo
-   │       ├─ location
-   │       ├─ package
-   │       ├─ postscript
-   │       └─ preamble
    ├─ command
    │   ├─ mvn_build
    │   ├─ mvn_clean
    │   └─ mvn_exec
-   ├─ idx
-   │   └─ Echo
-   │       ├─ comment
-   │       ├─ constructor
-   │       │   └─ Echo  »Echo
-   │       ├─ field  ──(2)──> members
-   │       │   ├─ PREFIX
-   │       │   └─ name
-   │       └─ method  ──(2)──> members
-   │           ├─ name
-   │           └─ speak
    ├─ root
    └─ src
        ├─ Calculator
@@ -225,7 +174,6 @@ mtron> tree_widget::[root=>/dev/scratch, max=>4, xref=>[=>]].as?str<=widget(str:
        └─ Operation
    """
 ```
-
 **IMPORTANT**: pulling `Echo` is a inst call -- no `*` should be prefixed. `()` is the inst equivalent of dereference.
 
 `idx` offers a human-readable path scheme that projects to the `code` uri subgraph. Due to the `!@`-nature of the `idx`
@@ -250,94 +198,23 @@ Zooming in on the `idx` branch.
 mtron> tree_widget::[root=>/dev/scratch/idx, max=>5,xref=>[=>]].as?str<=widget(str::T)
 ==>"""
    idx
-   └─ Echo
-       ├─ comment
-       ├─ constructor
-       │   └─ Echo  »Echo
-       ├─ field  ──(2)──> members
-       │   ├─ PREFIX
-       │   └─ name
-       └─ method  ──(2)──> members
-           ├─ name
-           └─ speak
    """
 mtron> */dev/scratch/idx/Echo/method/speak
-==>[kind=>method,
-    name=>'speak',
-    signature=>'String speak(String who)',
-    header=>"""
-       public String speak(String wh...""",
-    body=>"""{
-           return who;
-       }""",
-    footer=>'',
-    text=>"""
-       public String speak(String wh..."""]
 ```
-
 To edit the existing `Echo::speak` method source code, update the component using an anchored uri. The `>>=` edit lands
 in `code` (due to `idx` redirection) and then the `auto_save` subscription fires and serializes the code `rec::T` to a
 `ide:java::T` before writing to disk.
 
 ```mtron
 mtron> @/dev/scratch/idx/Echo/method/speak >>= [body=> """{ return "marko"; }"""]
-==>[body=>'{ return "marko"; }',
-    kind=>method,
-    name=>'speak',
-    signature=>'String speak(String who)',
-    header=>"""
-       public String speak(String wh...""",
-    footer=>'',
-    text=>"""
-       public String speak(String wh..."""]
 ```
-
 A "saved" messages is displayed via `stdout`. However, to be certain the registered `sub::T` wrote the updated
 `Echo::speak` to disk, dereference the respective `fsspace::T` pointer. That is, pull the Java source code (as an
 `str::T`) back into metatron.
 
 ```mtron
 mtron> *<fs:src/test/resources/scratch/src/main/java/com/example/scratch/Echo.java>
-==>
-   java::"""package com.example.scratch;
-   
-   /**
-    * A simple greeter used as a scratch fixture for the agent IDE.
-    */
-   public class Echo {
-   
-       public static final String PREFIX = "...thus spoke";
-   
-       private final String name;
-   
-       public Echo(String name) {
-           this.name = name;
-       }
-   
-       /**
-        * Speak to a person.
-        *
-        * @param who the person to speak with
-        * @return the spoken words
-        */
-       public String speak(String who) {
-           return who;
-       }
-   
-       /**
-        * The name this speaker was built with.
-        *
-        * @return the speekers name
-        */
-       public String name() {
-           return this.name;
-       }
-   }
-   """
-   
-   
 ```
-
 The standard template for selective editing of code is provided below where `[X=>Y]` is a placeholder for patterns
 itemized in the subsequent table.
 
@@ -419,7 +296,6 @@ mtron> @/dev/scratch/idx/Echo/method/speak >>= [body =>
       ...(1 more)]],
     equation=>'at(/dev/scratch/idx/Echo/method/sp...']
 ```
-
 **NOTE**: when working in the `console::T`, the the interactive `explain_tool::T` provides a much richer analysis of an
 expression with pre- and post- compilation switching, drill down into nested code structures, and access reified
 information pertaining to any obj displayed.
@@ -451,7 +327,6 @@ mtron> */dev/scratch/code/#?subq
 ==>[,]
 mtron> */dev/scratch/code/#?subq>>0>>code
 ```
-
 ## gotchas (learned the hard way)
 
 - **Edit fields, not `text`.** `text` is derived; writing it (e.g. via
@@ -584,15 +459,16 @@ Learned the hard way, in this order of cost:
   '<' — missing '>'?`. Dot-at-EOL everywhere (drstynx style) parses clean.
 - **`.else()` is an instruction** — call it at a use site. As a rec field value (tblespace host, `side(temp -> ...)`
   argument) it stays a code obj and dies with `[code::T] unable to convert uri::T`. The house pattern is the
-  `[== boot args ==]` marker block (BootLoader parses it and overrides the CLI for same-named keys) — no `.else()`
-  needed.
+  `[== | [key=>value] | ==]` header. BootLoader reads it before compiling the body. Header values take precedence
+  over CLI values for the same key.
 - **`<uri>` literals take no splices** — `<fs:${...}>` fails to parse. Use literal paths, or the string-with-splice
   form:
   `side(temp -> "${*boot/args/build/file}")`.
 - **`#` is not a comment** — only `[-- .. --]` and `[== .. ==]` are.
 - **quote chars inside `[==..==]` bodies matter** — unbalanced quotes in a comment body silently kill the web binding
   (door never opens, zero error lines). Same for the `"""` banner.
-- **don't nest `[== boot args ==]` text inside another comment** — it terminates that comment.
+- **place the boot header alongside the leading comments**. A header inside another comment shares its closing
+  delimiter.
 - **boot-args values**: a bare word (`user => marko`) is stored differently than a quoted str or a `<...>` uri; the home
   module's `_`
   binding was unreliable, so the boot builds the home space as an explicit

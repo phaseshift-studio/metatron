@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -690,9 +702,9 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
      {?}resolver=&gt;resolver::T,
      {?}typer=&gt;typer::T]][ctor?compiler&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/compiler,
           args=&gt;[
-           {?}parser=&gt;'the first stage — source text to o...',
-           {?}rewriter=&gt;'the second stage — the code::T to ...',
            {?}resolver=&gt;'the third stage — the walk that th...',
+           {?}rewriter=&gt;'the second stage — the code::T to ...',
+           {?}parser=&gt;'the first stage — source text to o...',
            {?}typer=&gt;'the fourth stage — the per-machine...'],
           desc=&gt;'the compiler contract of machine::...',
           example=&gt;[
@@ -854,15 +866,11 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
 <h3>processor</h3>
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/processor?docq
 ==&gt;docs::[obj=&gt;component::T[?[
-     {?}state=&gt;union(stop,run,pause),
-     {?}result=&gt;&lt;#{*}&gt;::T,
      {?}tracer=&gt;tracer::T,
      {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyz...&quot;,
-           {?}result=&gt;'the objs the last evaluation produ...',
            {?}tracer=&gt;&quot;the processor's diagnostics (trace...&quot;,
-           {?}state=&gt;'the run state: stop, run or pause',
+           {?}analyzer=&gt;&quot;the processor's statistics (analyz...&quot;,
            comp=&gt;'the computers this processor minte...',
            fail=&gt;&quot;the machine's fail stack: an uncau...&quot;],
           desc=&gt;'the processor contract of machine:...']
@@ -874,9 +882,9 @@ separate axes of a machine.</p>
 <tr><th>type</th><th>description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>processor::T</code></td><td>the runtime contract: executes a <code>code::T</code>, reports <code>state</code> (<code>stop</code>, <code>run</code>, <code>pause</code>) and <code>result</code></td></tr>
+<tr><td><code>processor::T</code></td><td>the runtime contract: executes a <code>code::T</code>, each evaluation in a computer it mints</td></tr>
 <tr><td><code>swarm_processor::T</code></td><td>the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result</td></tr>
-<tr><td><code>computer::T</code>, <code>swarm_computer::T</code></td><td>the computer an evaluation runs in: its code and the state of the run</td></tr>
+<tr><td><code>computer::T</code>, <code>swarm_computer::T</code></td><td>the computer an evaluation runs in, a <code>thread::T</code>: its code, the state of the run (<code>cache</code>) and, on the computer that ran, its <code>rhs</code> (<code>~::proc/comp/&lt;n&gt;</code> holds the re-coded copy a run files)</td></tr>
 <tr><td><code>tracer::T</code></td><td>the processor's diagnostics, in the typer's form: trace points at <code>~::proc/tracer/stack</code> (<code>mtron_stack</code>, <code>java_stack</code>), all off by default, overridden by a boot profile's <code>tracer/stack =&gt; […]</code>, and timeouts at <code>~::proc/tracer/timeout</code> (<code>future</code>, how many milliseconds a future waits for its result, 5000 by default); a pushed machine's processor carries a copy of its parent's</td></tr>
 <tr><td><code>analyzer::T</code></td><td>any component's statistics at <code>~::&lt;component&gt;/analyzer</code>: a live <code>analysis::T</code> of <code>counter::T</code> (a <code>nat</code>, non-negative), <code>gauge::T</code> and <code>timer::T</code> meters, plus the settings <code>step</code>/<code>profile</code>; <code>noobj</code> written at it switches it off, at <code>analysis/&lt;probe&gt;</code> mutes that probe; producers record in Java (<code>incr</code>/<code>record</code>/<code>set</code>); a derived <code>!</code> field (a custom aggregate) may be attached beside the analysis (see <em>analyzer</em>)</td></tr>
 </tbody>
@@ -937,6 +945,9 @@ either way), which is a different question from the work one server did, and gau
 sampled when the analysis is read, so a connect shows before any frame is sent). An <code>?analq</code> read of a local socket is
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.</p>
+<p>Read a listener's analysis by its registry key, for example <code>*::net/listener/http/localhost/8777?analq</code>.
+<code>*::net/listener/http/#?analq</code> streams the analyses of matching HTTP sockets. Append <code>.sum()</code> to add their
+counters and combine their timers.</p>
 <p>A metric no producer records can be attached to the analyzer as a <strong>derived <code>!</code> field</strong> — a live computation over the
 analysis, pulled on demand (the mtron form of a recording rule):</p>
 <pre><code class="language-mtron">mtron&gt; ~::net/analyzer/total -&gt; !*~::net/analyzer/analysis/wire/sent.plus(*~::net/analyzer/analysis/wire/recv)
@@ -949,20 +960,13 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 ==&gt;docs::[obj=&gt;rec::T[?[
      code=&gt;&lt;#&gt;::T,
      {?}source=&gt;uri::T,
-     {?}runtime=&gt;&lt;#&gt;::T,
-     {?}yield=&gt;/m/mach/thread::T,
      {?}loop=&gt;real::T@/m/math/time,
-     {?}timeout=&gt;real::T@/m/math/time,
-     {?}state=&gt;union(stop,run,pause),
-     ...(1 more)]]@/m/mach/thread,
+     {?}rhs=&gt;&lt;#{*}&gt;::T]]@/m/mach/thread,
           args=&gt;[
-           {?}result=&gt;'the last result produced by the th...',
-           {?}runtime=&gt;&quot;computes the thread's current runn...&quot;,
            code=&gt;&quot;the thread's executing code&quot;,
-           {?}time=&gt;'the datetime::T when the thread wa...',
+           {?}rhs=&gt;'the right-hand side: the last resu...',
            {?}loop=&gt;'delay to repeat code evaluation (d...',
-           {?}timeout=&gt;'how long a read of rhs waits for t...',
-           {?}state=&gt;'current state of the thread'],
+           {?}time=&gt;'the datetime::T when the thread wa...'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -972,12 +976,13 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
 <tbody>
 <tr><td><code>code</code></td><td>the code executed</td></tr>
 <tr><td><code>time</code></td><td>the start time</td></tr>
-<tr><td><code>runtime</code></td><td>the running time</td></tr>
 <tr><td><code>loop</code></td><td>the repeat delay; absent, the code runs once</td></tr>
-<tr><td><code>state</code></td><td>the current state</td></tr>
-<tr><td><code>result</code></td><td>the last result</td></tr>
+<tr><td><code>rhs</code></td><td>the right-hand side: the last result, projected as <code>thread&gt;&gt;rhs</code></td></tr>
 </tbody>
 </table>
+<p>A thread holds data only. <code>stop()</code>, <code>pause()</code>, <code>resume()</code> and <code>yield(thread::T)</code> ask, and the thread changes its
+<code>state()</code> (<code>run</code>, <code>pause</code> or <code>stop</code>) when it does what was asked; <code>runtime()</code> answers how long it has run, and <code>await()</code>
+waits for it to end and answers its <code>rhs</code>.</p>
 <p><code>thread::T</code> is the base, and <code>core::T</code> (a platform thread) and <code>virtual::T</code> (a virtual thread) are its strategies, e.g.
 <code>core::[code=&gt;…,loop=&gt;second::1.0]@~/sys/thread/…</code>. Evaluation runs on virtual threads by default. The executor lists
 the running threads under <code>/sys/thread/executor/run</code> and the ended ones under <code>/sys/thread/executor/stop</code>, which keeps the
@@ -1022,14 +1027,15 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
       {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
      {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
      {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
-     ...(2 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
+     ...(3 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
           args=&gt;[
+           {?}pattern=&gt;'the branch this network answers as...',
            {?}status=&gt;'the health method — an auto inst c...',
            {?}roster=&gt;'what the system knows, connectionl...',
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;,
+           {?}topology=&gt;'the directed topology visible from...',
            {?}peer=&gt;&quot;machine's own connections, one per...&quot;,
-           {?}pattern=&gt;'the branch this network answers as...',
-           {?}listener=&gt;'the sockets this machine serves th...'],
+           {?}listener=&gt;'the sockets this machine serves th...',
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;],
           desc=&gt;&quot;a machine's network: the endpoints...&quot;,
           example=&gt;[
            'network::[roster=&gt;[machine=&gt;[lab=&gt;...',
@@ -1148,17 +1154,17 @@ that level's rows.</p>
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;[pattern=&gt;ws://localhost:8555/mtron,
-    host=&gt;ws://localhost:8555/mtron,
-    send=&gt;λ(){&lt;j&gt;},
-    send_recv=&gt;λ(){&lt;j&gt;},
-    inst=&gt;[
-     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-     /m/inst/from=&gt;*uri::T,
-     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-    close=&gt;λ(){&lt;j&gt;},
-    ...(1 more)]
+==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
+               host=&gt;ws://localhost:8555/mtron,
+               send=&gt;λ(){&lt;j&gt;},
+               send_recv=&gt;λ(){&lt;j&gt;},
+               inst=&gt;[
+                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+                /m/inst/from=&gt;*uri::T,
+                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               close=&gt;λ(){&lt;j&gt;},
+               ...(1 more)]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1257,6 +1263,8 @@ table, and a <code>pop</code> takes the child's key away.</p>
 mtron&gt; *~.vid()
 ==&gt;::xyz::
 mtron&gt; &lt;::&gt;.&gt;&gt;
+==&gt;/phaseshift
+==&gt;/deref-example
 ==&gt;/sys
 ==&gt;/m
 mtron&gt; &lt;::xyz::&gt;.&gt;&gt;
@@ -1341,12 +1349,12 @@ before it is counted. A peer that catches its own failure answers the recovery:<
 <pre><code class="language-mtron">mtron&gt; 1.plus(a).catch(34)
 ==&gt;34
 </code></pre>
-<p><strong>Not yet</strong>: an uncaught failure does not arrive as itself; the master waits out its \(2\,\mathrm{s}\) future and holds a
-timeout fail (<code>future get timed out after 2000 ms</code>) in that peer's place.</p>
+<p><strong>Not yet</strong>: an uncaught failure does not arrive as itself; the master waits out its \(2\,\mathrm{s}\) await of the lane and
+holds a timeout fail (<code>await timed out after 2000 ms</code>) in that peer's place.</p>
 <p><code>*~::net/host</code> answers the host the current machine runs on; peers forked on one host are told apart by their
 service authority.</p>
 <pre><code class="language-mtron">mtron&gt; *~::net/host
-==&gt;a95f4c2dcfe6
+==&gt;booger
 </code></pre>
 <h3>appendix — registered types</h3>
 <table>

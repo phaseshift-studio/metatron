@@ -153,9 +153,9 @@ mtron> */m/mach/component/compiler?docq
      {?}resolver=>resolver::T,
      {?}typer=>typer::T]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
-           {?}parser=>'the first stage — source text to o...',
-           {?}rewriter=>'the second stage — the code::T to ...',
            {?}resolver=>'the third stage — the walk that th...',
+           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}parser=>'the first stage — source text to o...',
            {?}typer=>'the fourth stage — the per-machine...'],
           desc=>'the compiler contract of machine::...',
           example=>[
@@ -332,15 +332,11 @@ mtron> [a=>b,b=>c]{+}
 ```mtron
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>component::T[?[
-     {?}state=>union(stop,run,pause),
-     {?}result=><#{*}>::T,
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyz...",
-           {?}result=>'the objs the last evaluation produ...',
            {?}tracer=>"the processor's diagnostics (trace...",
-           {?}state=>'the run state: stop, run or pause',
+           {?}analyzer=>"the processor's statistics (analyz...",
            comp=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -350,9 +346,9 @@ separate axes of a machine.
 
 | type                               | description                                                                                                                                                                                                                                                                                                                                           |
 |------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `processor::T`                     | the runtime contract: executes a `code::T`, reports `state` (`stop`, `run`, `pause`) and `result`                                                                                                                                                                                                                                                     |
+| `processor::T`                     | the runtime contract: executes a `code::T`, each evaluation in a computer it mints                                                                                                                                                                                                                                                                    |
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
-| `computer::T`, `swarm_computer::T` | the computer an evaluation runs in: its code and the state of the run                                                                                                                                                                                                                                                                                 |
+| `computer::T`, `swarm_computer::T` | the computer an evaluation runs in, a `thread::T`: its code, the state of the run (`cache`) and, on the computer that ran, its `rhs` (`~::proc/comp/<n>` holds the re-coded copy a run files)                                                                                                                                                         |
 | `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default); a pushed machine's processor carries a copy of its parent's |
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
@@ -422,6 +418,10 @@ sampled when the analysis is read, so a connect shows before any frame is sent).
 answered locally even while a peer is declared at that origin: the meters of a socket this machine holds are not a
 peer's to answer.
 
+Read a listener's analysis by its registry key, for example `*::net/listener/http/localhost/8777?analq`.
+`*::net/listener/http/#?analq` streams the analyses of matching HTTP sockets. Append `.sum()` to add their
+counters and combine their timers.
+
 A metric no producer records can be attached to the analyzer as a **derived `!` field** — a live computation over the
 analysis, pulled on demand (the mtron form of a recording rule):
 
@@ -439,30 +439,25 @@ mtron> */m/mach/thread?docq
 ==>docs::[obj=>rec::T[?[
      code=><#>::T,
      {?}source=>uri::T,
-     {?}runtime=><#>::T,
-     {?}yield=>/m/mach/thread::T,
      {?}loop=>real::T@/m/math/time,
-     {?}timeout=>real::T@/m/math/time,
-     {?}state=>union(stop,run,pause),
-     ...(1 more)]]@/m/mach/thread,
+     {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           {?}result=>'the last result produced by the th...',
-           {?}runtime=>"computes the thread's current runn...",
            code=>"the thread's executing code",
-           {?}time=>'the datetime::T when the thread wa...',
+           {?}rhs=>'the right-hand side: the last resu...',
            {?}loop=>'delay to repeat code evaluation (d...',
-           {?}timeout=>'how long a read of rhs waits for t...',
-           {?}state=>'current state of the thread'],
+           {?}time=>'the datetime::T when the thread wa...'],
           desc=>'the thread base type']
 ```
-| key       | value                                        |
-|-----------|----------------------------------------------|
-| `code`    | the code executed                            |
-| `time`    | the start time                               |
-| `runtime` | the running time                             |
-| `loop`    | the repeat delay; absent, the code runs once |
-| `state`   | the current state                            |
-| `result`  | the last result                              |
+| key    | value                                                            |
+|--------|------------------------------------------------------------------|
+| `code` | the code executed                                                |
+| `time` | the start time                                                   |
+| `loop` | the repeat delay; absent, the code runs once                     |
+| `rhs`  | the right-hand side: the last result, projected as `thread>>rhs` |
+
+A thread holds data only. `stop()`, `pause()`, `resume()` and `yield(thread::T)` ask, and the thread changes its
+`state()` (`run`, `pause` or `stop`) when it does what was asked; `runtime()` answers how long it has run, and `await()`
+waits for it to end and answers its `rhs`.
 
 `thread::T` is the base, and `core::T` (a platform thread) and `virtual::T` (a virtual thread) are its strategies, e.g.
 `core::[code=>…,loop=>second::1.0]@~/sys/thread/…`. Evaluation runs on virtual threads by default. The executor lists
@@ -516,14 +511,15 @@ mtron> */m/mach/component/network?docq
       {?}server=><#>::T]]@/m/mach/listener],
      {?}supervisor=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
      {?}prefix=>{?}[uri::T=>uri::T],
-     ...(2 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
+     ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
+           {?}pattern=>'the branch this network answers as...',
            {?}status=>'the health method — an auto inst c...',
            {?}roster=>'what the system knows, connectionl...',
-           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}topology=>'the directed topology visible from...',
            {?}peer=>"machine's own connections, one per...",
-           {?}pattern=>'the branch this network answers as...',
-           {?}listener=>'the sockets this machine serves th...'],
+           {?}listener=>'the sockets this machine serves th...',
+           {?}analyzer=>"the network's statistics (analyzer..."],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',
@@ -635,17 +631,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>[pattern=>ws://localhost:8555/mtron,
-    host=>ws://localhost:8555/mtron,
-    send=>λ(){<j>},
-    send_recv=>λ(){<j>},
-    inst=>[
-     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-     /m/inst/from=>*uri::T,
-     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-    status=>!λstatus?bool<=(){<j>},
-    close=>λ(){<j>},
-    ...(1 more)]
+==>ws_client::[pattern=>ws://localhost:8555/mtron,
+               host=>ws://localhost:8555/mtron,
+               send=>λ(){<j>},
+               send_recv=>λ(){<j>},
+               inst=>[
+                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+                /m/inst/from=>*uri::T,
+                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+               status=>!λstatus?bool<=(){<j>},
+               close=>λ(){<j>},
+               ...(1 more)]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -762,6 +758,8 @@ mtron> push(~::xyz::)
 mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
+==>/phaseshift
+==>/deref-example
 ==>/sys
 ==>/m
 mtron> <::xyz::>.>>
@@ -866,15 +864,15 @@ before it is counted. A peer that catches its own failure answers the recovery:
 mtron> 1.plus(a).catch(34)
 ==>34
 ```
-**Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ future and holds a
-timeout fail (`future get timed out after 2000 ms`) in that peer's place.
+**Not yet**: an uncaught failure does not arrive as itself; the master waits out its $2\,\mathrm{s}$ await of the lane and
+holds a timeout fail (`await timed out after 2000 ms`) in that peer's place.
 
 `*~::net/host` answers the host the current machine runs on; peers forked on one host are told apart by their
 service authority.
 
 ```mtron
 mtron> *~::net/host
-==>a95f4c2dcfe6
+==>booger
 ```
 ## appendix — registered types
 

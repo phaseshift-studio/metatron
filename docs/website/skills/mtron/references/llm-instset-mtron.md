@@ -35,21 +35,18 @@ mtron> model::[provider=> ollama,
            host=>http://localhost:11434,
            llm=><qwen3.5:4b>]@qwen3
 ```
-
 Create a workspace for the agent. Create a model for the agent to use for chatting. Create the agent by composing
 the workspace and a chat feature. Then:
 
 ```mtron
 mtron> @chatter.chat('what is the meaning of nothing?')
 ```
-
 The `/usr/chatter/#` space serves a the default location for features to store their various constructions.
 
 ```mtron
 mtron> */usr/chatter/chat_result/+
 mtron> */usr/chatter/chat_result/1/chat
 ```
-
 **A tool is an instruction.** There is no tool registry to populate: anything callable *is* a tool, and `mTool`
 derives both the JSON schema and the name from the instruction's tid. That one rule is why a `tool_feature` can
 be handed an instruction (`!*bash`), a skill, an MCP client or an `mcp_server` — one vocabulary throughout — and
@@ -74,7 +71,6 @@ mtron> mcp_server::[tool => [!*eval]]@~::mem/space/mcp/basic_server
 ==>mcp_server::[tool=>[m_inst_eval=>eval?A{*}<=code(uri::T){<j>}],
                 status=>!λstatus?bool<=(){<j>}]@::mem/space/mcp/basic_server
 ```
-
 What the shown blocks assume is a route table like this one — the same mounts the live profile uses, one route
 per server, `mcp_mtron` for the metatron-native tools, `mcp_message` for the ledger, and `/basic` for the server
 just defined:
@@ -199,7 +195,6 @@ mtron> """
    
    
 ```
-
 That value is a `json::T` str — exactly what the client cast takes — so a published snippet becomes a client in
 one line:
 
@@ -247,7 +242,6 @@ mtron> mcp_server::[tool => [!*eval, !*eval]]@~::mem/space/mcp/two_say
 mtron> *~::mem/space/mcp/two_say>>tool     [-- one entry: a collection is keyed by the instruction --]
 ==>[m_inst_eval=>eval?A{*}<=code(uri::T){<j>}]
 ```
-
 Three rules follow, and the third is the one that surprises people:
 
 * **a tool's name is derived, never typed.** `mTool.toolName` flattens the instruction's path, so `/m/inst/eval`
@@ -343,7 +337,7 @@ claim fd 1 *before* the boot file runs:
 import(/m/web);
 import(/m/web,web);
 import(/m/ai/llm);
-fsspace::[pattern => mfs:#, q => [mimeq::[=>]], route => [mfs: => <.>]]@~::mem/space/fs/metatron;
+fsspace::[pattern => fs:#, q => [mimeq::[=>]], route => [fs: => <.>]]@~::mem/space/fs/metatron;
 memspace::[pattern => </usr/#>, q => [docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;
 mcp_server::[tool => [!*eval]]@~::mem/space/mcp/basic_server;
 mcp_stdio::[server => !*<~::mem/space/mcp/basic_server>]@/sys/io/mcp/stdio;

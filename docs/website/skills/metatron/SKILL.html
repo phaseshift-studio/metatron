@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../instset/m_web.html"><img
                             src="../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -573,6 +585,8 @@ feature=&gt;[
 <ul>
 <li><strong>MCP Client and Servers (mtron)</strong>: <code>references/mcp-mtron.md</code> — Using existing MCP server tools, dynamically creating
 MCP servers, HTTP/STDIO/WebSocket transports.</li>
+<li><strong>Instruction Set Documentation (Java)</strong>: <code>references/m-instset-metatron.md</code> — Module documentation generation,
+declaration lookup, and Markdown-to-HTML rendering.</li>
 <li><strong>Type System (mtron)</strong>: <code>../mtron/references/type-system-mtron.md</code> — vid/tid concepts, base types, coefficients, isa
 vs non-isa predicates, nominal vs structural types, type definition syntax, pattern/generic types, LCD.</li>
 <li><strong>Type System (Java)</strong>: <code>references/type-system-java.md</code> — Type interface, MType/T () factory, Fluent/StartLess API,

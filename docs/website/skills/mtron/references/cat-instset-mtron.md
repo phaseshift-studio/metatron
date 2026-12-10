@@ -127,8 +127,10 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `semilattice_theory` | `op`, `id`                         | $\langle S, \sqcup, 0 \rangle$: an idempotent commutative monoid (one side of a lattice)                                                                                                         |
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
 | `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
-| `multi_graph_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: the adjacency matrices over $\mathbb{N}$, $+$ the union, $\cdot$ the composition of walks, $1$ the diagonal, ${}^{\top}$ the converse ($G^{\top\top} = G$, $(G \cdot H)^{\top} = H^{\top} \cdot G^{\top}$). A vertex is the point `[v=>v]`: its out-neighbors are `[v=>v]·G`. rec declares it under `graph` |
-| `binary_graph_theory` | `add`, `mul`, `meet`, `zero`, `one`, `converse` | refines `multi_graph_theory`: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown) |
+| `property_graph_theory` | `add`, `mul`, `zero`, `one`, `converse`, `proj` | refines `rig_theory`: a graph as its labeled arrows, $+$ the union, $\cdot$ the composition of relations, which keeps a walk's ends and counts the walks between them, $1$ the diagonal, ${}^{\top}$ the converse, which runs a label backward (`created::(marko=>lop)` to `{-1}created::(lop=>marko)`), and `proj` an arrow's end (`>>`). grph's `element::T` declares it under `graph` |
+| `multi_graph_theory` | `add`, `mul`, `zero`, `one`, `converse`, `proj` | refines `property_graph_theory`: edges with no label and no property, the adjacency matrices over $\mathbb{N}$, $+$ the union, $\cdot$ the composition of walks, $1$ the diagonal, ${}^{\top}$ the converse ($G^{\top\top} = G$, $(G \cdot H)^{\top} = H^{\top} \cdot G^{\top}$). A vertex is the point `[v=>v]`: its out-neighbors are `[v=>v]·G` |
+| `binary_graph_theory` | `add`, `mul`, `meet`, `zero`, `one`, `converse`, `proj` | refines `multi_graph_theory`: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown) |
+| `tensor_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: walks that keep the vertices they compose, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$, where a property graph's product keeps only a walk's ends, under the laws of an involutive rig. rec declares it under `tensor` |
 
 A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
 root, the path instruction admission walks (`second → time → real`, and past a predicate as admission walks past one),
@@ -734,7 +736,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:39777/mtron
+==>ws://localhost:34059/mtron
 mtron> *::net
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -765,18 +767,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:39777?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34059?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:39777=>1]]]]
+           where=>[[span=>at]=>[//localhost:34059=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:39777?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34059?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:39777=>1]]]]
+           where=>[[span=>at]=>[//localhost:34059=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -813,7 +815,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:39777],
+           authority=>[ws://localhost:34059],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

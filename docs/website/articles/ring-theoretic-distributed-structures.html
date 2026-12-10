@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_web.html"><img
                             src="../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -683,8 +695,7 @@ The structure is distributed across two peers (nodes) by a master, coordinating 
 }@harvest;
 </code></pre>
 <pre><code class="language-mtron">mtron&gt; {0,1}.harvest()
-==&gt;[0=&gt;ws://localhost:1111/mtron,
-    1=&gt;ws://localhost:1112/mtron]
+==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; rec{*}::T[?[{?}in=&gt;/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}out=&gt;/m/inst/isa(uri::T[/m/inst/union(application/bson,application/json,application/ld+json,application/zip,media/,media/mpeg,application/octet-stream,application/atom+xml,application/xml,application/x-mtron,application/x-mtron-ui,application/yaml,application/javascript,text/html,text/plain,text/css,text/markdown,text/javascript,text/x-shellscript,text/x-java,text/x-python,text/event-stream,image/png,image/jpeg,image/gif,image/svg+xml,image/x-icon,application/xhtml+xml)]@mime),{?}send=&gt;inst::T,{?}send_recv=&gt;inst::T,{?}inst=&gt;rec::T,{?}status=&gt;bool::T,{?}on_open=&gt;&lt;#&gt;::T,{?}on_error=&gt;&lt;#&gt;::T,{?}on_message=&gt;&lt;#&gt;::T,{?}on_close=&gt;&lt;#&gt;::T]]@web_socket [/m/inst/barrier?&lt;=/m/web/ws/web_socket{*}()@&lt;4&gt;]]
 </code></pre>
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
@@ -692,9 +703,17 @@ The peers acknowledge no peers.</p>
 ==&gt;[//0=&gt;ws://localhost:1111,
     //1=&gt;ws://localhost:1112]
 mtron&gt; *//0::net/prefix
-==&gt;[=&gt;]
+==&gt;[//home=&gt;ws://localhost:8555/mtron,
+    //0=&gt;ws://localhost:1111,
+    //1=&gt;ws://localhost:1112,
+    //2=&gt;ws://localhost:1113,
+    //3=&gt;ws://localhost:1114]
 mtron&gt; *//1::net/prefix
-==&gt;[=&gt;]
+==&gt;[//home=&gt;ws://localhost:8555/mtron,
+    //0=&gt;ws://localhost:1111,
+    //1=&gt;ws://localhost:1112,
+    //4=&gt;ws://localhost:1115,
+    //5=&gt;ws://localhost:1116]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -796,16 +815,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[2096,//0/data/weather]
-==&gt;[2284,//1/data/weather]
-==&gt;[4224,//1/data/weather]
-==&gt;[9015,//1/data/weather]
-==&gt;[1913,//0/data/weather]
-==&gt;[7334,//1/data/weather]
-==&gt;[7866,//0/data/weather]
-==&gt;[861,//0/data/weather]
-==&gt;[2335,//0/data/weather]
-==&gt;[9104,//0/data/weather]
+==&gt;[783,//0/data/weather]
+==&gt;[9397,//1/data/weather]
+==&gt;[8243,//1/data/weather]
+==&gt;[5077,//0/data/weather]
+==&gt;[3933,//0/data/weather]
+==&gt;[2670,//0/data/weather]
+==&gt;[400,//0/data/weather]
+==&gt;[2937,//1/data/weather]
+==&gt;[1478,//0/data/weather]
+==&gt;[2652,//1/data/weather]
 </code></pre>
 </aside>
 <h3>Path bindings</h3>
@@ -1150,13 +1169,13 @@ resolved location of a value so an update through the anchor can write back to \
 <p>Read each peer’s temperature column and sum it. Then use <code>//{0,1}</code> to ask for both partitions in
 one read. Compare that total with the ordinary routed read at the coordinator.</p>
 <pre><code class="language-mtron">mtron&gt; *//0/data/weather/+/temp.sum()
-==&gt;0
+==&gt;18
 mtron&gt; *//1/data/weather/+/temp.sum()
-==&gt;0
+==&gt;73
 mtron&gt; *//{0,1}/data/weather/+/temp.sum()
-==&gt;0
+==&gt;91
 mtron&gt; */data/weather/+/temp.sum()
-==&gt;0
+==&gt;91
 </code></pre>
 <p>The peer sums are <code>18</code> and <code>73</code>. Both ways of reading the whole column give <code>91</code>. Run the same
 reads at <code>/data/new</code> after the split.</p>

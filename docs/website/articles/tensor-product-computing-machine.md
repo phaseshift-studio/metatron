@@ -195,9 +195,8 @@ components, coefficients included, are equal (`Monad.Helpers.monadEquals`); the 
 Monads*. The basis element is the object with its span and without its point: `MObjs.attemptBulk` keys a stream's
 members on the object with its point set to one, a spanned object keeping its span, and adds their points, which is
 Proposition 2. The machine collects like terms when it builds a stream with `objs(...)`, and the halted result is
-built that way. Its running list (`ListMonad`) and a barrier's slice, which grows by `append` and bulks only past
-`MObjs.BULK_TRIGGER` members, may hold
-like terms uncollected, and that is the same frontier.
+built that way. Its running list (`ListMonad`) and a barrier's slice, which grows by `append` and is not bulked as it
+grows, may hold like terms uncollected, and that is the same frontier.
 
 # The Step
 

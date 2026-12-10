@@ -286,6 +286,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../../../instset/m_web.html"><img
                             src="../../../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../../../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../../../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../../../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
                 </ul>
             </li>
             <!-- INSTSET-MENU:END -->
@@ -326,6 +337,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
                                 <a class="skill-resource dropdown-item" href="../../../skills/metatron/references/tble-space-java.html">tble-space-java</a>
@@ -681,8 +693,7 @@ bundle: variant census, call-id correlation, unknown-event preservation,
 bare-<code>name</code> emission, and the no-bare-<code>'…'</code>-strings rule.</p>
 <pre><code>python3 .metatron/skills/mtron/assets/tests/test_dsh_memory_loader.py   # 3/3 green
 </code></pre>
-<p>The emitted file is <strong>mtron source</strong>: a single <code>[ … ]</code> of typed recs
-(<code>user::[…], thinking::[…], system::[…], ai::[…], tool_result::[…], ai::[…, tool_requests=&gt;[…]]</code>). Nothing in the file is data-about-data — the
+<p>The emitted file is <strong>mtron source</strong>: a single <code>[ … ]</code> of typed recs (<code>user::[…], thinking::[…], system::[…], ai::[…], tool_result::[…], ai::[…, tool_requests=&gt;[…]]</code>). Nothing in the file is data-about-data — the
 file <strong>is</strong> the program that produces the memory list.</p>
 <p><strong>String rule (verified live, do not regress):</strong> mtron <code>'…'</code> strings have <strong>no
 escape mechanism</strong> — both <code>\'</code> and <code>''</code> fail to parse. Every emitted string is
@@ -754,8 +765,8 @@ a <code>filter</code> pass can strip them at read time without touching the data
 <li><strong><code>depth</code></strong> — DSH <code>delegationDepth</code> 0 → emitted as 1 (matching the live
 convention) for top-level sessions; multi-deep DSH delegations are not
 exercised yet.</li>
-<li><strong>Live append</strong> — a running DSH session keeps growing; snapshot the bundle
-(copy the <code>.zstd</code>) before migrating if a stable picture is required.</li>
+<li><strong>Live append</strong> — a running DSH session keeps growing; snapshot the bundle (copy the <code>.zstd</code>) before migrating if a
+stable picture is required.</li>
 </ul>
 
     </div>

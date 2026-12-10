@@ -65,22 +65,21 @@ declarations:
 
 ```mtron
 mtron> geo:point::[-123.13,44.47]                          [-- a point: a coordinate pair --]
-==>geo:point::[-123.13,44.47]
+==>point::[-123.13,44.47]
 mtron> geo:point::[-123.13,44.47,1240.0]                   [-- and with an altitude (Powell Butte, ~1240 m) --]
-==>geo:point::[-123.13,44.47,1240.0]
+==>point::[-123.13,44.47,1240.0]
 mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]]         [-- a line: Portland to The Dalles --]
-==>geo:line::[[-123.13,44.47],
-              [-121.18,45.61]]
+==>line::[[-123.13,44.47],[-121.18,45.61]]
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]]
-==>geo:polygon::[[[-123.2,44.4],
-                  [-122.9,44.4],
-                  [-122.9,44.6],
-                  [-123.2,44.6],
-                  [-123.2,44.4]]]
+==>polygon::[[[-123.2,44.4],
+              [-122.9,44.4],
+              [-122.9,44.6],
+              [-123.2,44.6],
+              [-123.2,44.4]]]
 ```
 ```mtron
 mtron> geo:point::[-123.13]                        [-- fail: not enough coordinates --]
-==>fail::[parse error at line 1, col 1: obj does not match geo:point::T
+==>fail::[parse error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[-123.13]
          X=>
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
@@ -89,7 +88,7 @@ mtron> geo:point::[-123.13]                        [-- fail: not enough coordina
      predicate apply failed on execution
    	while parsing: geo:point::[-123.13]]
 mtron> geo:point::[1,2]                            [-- fail: mtron's int is not a real --]
-==>fail::[parse error at line 1, col 1: obj does not match geo:point::T
+==>fail::[parse error at line 1, col 1: obj does not match /m/math/geo/point::T
      [[1,2]
          X=>
      geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
@@ -98,7 +97,7 @@ mtron> geo:point::[1,2]                            [-- fail: mtron's int is not 
      predicate apply failed on execution
    	while parsing: geo:point::[1,2]]
 mtron> geo:line::[-123.13,44.47]                   [-- fail: a line is a list of POINTS --]
-==>fail::[parse error at line 1, col 1: obj does not match geo:line::T
+==>fail::[parse error at line 1, col 1: obj does not match /m/math/geo/line::T
      [[-123.13,44.47]
          X=>
      geometry::T[?[geometry{+}::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point]][ctor?line<=(#{*}::T){<j>}]@/m/math/geo/line
@@ -153,12 +152,11 @@ mtron> person -> rec[geo:location]::T[?[name=>str::T]]@person
 ...
 mtron> person::[name=>'marko',geo:location=>geo:point::[-123.0,44.5]]@marko
 ==>person::[name=>'marko',
-            geo:location=>geo:point::[-123.0,44.5]]@marko
+            geo:location=>point::[-123.0,44.5]]@marko
 mtron> *marko.type()                                         [-- the point type: the geometry at the fiber answers --]
 mtron> *marko.inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])  [-- the point itself, since the filter answers the contained --]
-==>geo:point::[-123.0,44.5]
 mtron> *marko>>geo:location                                   [-- the point itself --]
-==>geo:point::[-123.0,44.5]
+==>point::[-123.0,44.5]
 ```
 On the way out that rec is a GeoJSON `Feature` — `geometry` is the fiber's value, `properties` is `{name: "marko"}` —
 and on the way back in the properties are flattened into the rec again. No feature type exists at either end.
@@ -192,13 +190,13 @@ mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter::1
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].geo:area()   [-- about 5.3e8 m² --]
 ==>5.2931E8
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].has(geo:point::[-123.05,44.5])   [-- the polygon itself --]
-==>geo:polygon::[[[-123.2,44.4],
-                  [-122.9,44.4],
-                  [-122.9,44.6],
-                  [-123.2,44.6],
-                  [-123.2,44.4]]]
+==>polygon::[[[-123.2,44.4],
+              [-122.9,44.4],
+              [-122.9,44.6],
+              [-123.2,44.6],
+              [-123.2,44.4]]]
 mtron> geo:point::[-123.05,44.5].geo:inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])   [-- the point itself --]
-==>geo:point::[-123.05,44.5]
+==>point::[-123.05,44.5]
 mtron> geo:polygon::[[[-123.2,44.4],[-122.9,44.4],[-122.9,44.6],[-123.2,44.6],[-123.2,44.4]]].as(point::T)   [-- the centroid --]
 ==>point::[-123.0499,
            44.4999]
