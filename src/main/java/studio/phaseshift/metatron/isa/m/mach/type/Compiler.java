@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -71,6 +72,11 @@ public interface Compiler extends Component, Rec {
                 .apply(this.resolver()
                         .apply(this.rewriter()
                                 .apply(Parser.Helper.toCode(this.parser().apply(source)))));
+    }
+
+    /** @return the structure branch that derives the places a logical read names */
+    default StructureCompiler structure() {
+        return this.atDirect(STRUCTURE).orThrow("compiler has no structure compiler: %s", this);
     }
 
     // ======================== stage components ========================

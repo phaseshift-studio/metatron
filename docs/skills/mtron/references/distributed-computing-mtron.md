@@ -336,7 +336,7 @@ the fold ships over the bag it hands on. A read is untyped (`#`) on the planning
 at int and real) or a sum (a str sum is not commutative) over one stays home; `count` and `order` recombine through
 derivations that hold at any carrier. At the owner, the lane is compiled there, so a database space holding `/p` can
 take the fold natively (C's `native_count`). Pinned by the B and C rows of `AbstractDistributedComputingTest`.
-`B` over a PLACED DATA SET done 2026-11-30 (`Shard.terms`): a rooted read of an address a function route places
+`B` over a PLACED DATA SET (`::compiler/structure/partitioner` and `::compiler/structure/assigner`): a rooted read of an address a function route places
 (`route=>[/data/g=>hash(<//{0,1}/data/g>)]`, the same route mounted at every place, a prefix mapper) is the sum of the parts its places hold,
 so `*/data/g * */data/g.sum()` plans as an addressed seed does, one lane per place the route names. A lane reads its
 part marked placed, `*</data/g?hop=0>`, so the place serves it from its own store: an unmarked read there is the whole

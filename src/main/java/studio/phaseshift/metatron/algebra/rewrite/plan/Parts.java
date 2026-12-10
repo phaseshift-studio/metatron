@@ -37,6 +37,7 @@ import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Partitioner.Helper.written;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.cut_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -166,7 +167,7 @@ public final class Parts {
                 : read.isCode() && 1 == read.asCode().insts().size() ? read.asCode().insts().getFirst() : null;
         if (null == from || !FROM_INST_TID.equals(from.tid().basePath()) || 1 != from.args().count() || !from.arg(0).isUri())
             return null;
-        final fURI written = Shard.written(from.arg(0).uriValue());
+        final fURI written = written(from.arg(0).uriValue());
         return written.hasHost() || written.hasTemplates() || 2 > Space.Helper.places(written).size() ? null : written;
     }
 }

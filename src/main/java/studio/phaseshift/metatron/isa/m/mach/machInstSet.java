@@ -64,6 +64,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.*;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.IdentityReferencer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
@@ -267,6 +272,12 @@ public class machInstSet extends AbstractInstSet {
     // the compiler family — structural apply(source)->code contract, then the four stage families it composes
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
     public static Type MACH_COMPILER_TYPE;
+
+    public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
+    public static final fURI MACH_PARTITIONER_TID = MACH_STRUCTURE_TID.extend(PARTITIONER);
+    public static final fURI MACH_ASSIGNER_TID = MACH_STRUCTURE_TID.extend(ASSIGNER);
+    public static final fURI MACH_REFERENCER_TID = MACH_STRUCTURE_TID.extend(REFERENCER);
+    public static final fURI MACH_VALIDATOR_TID = MACH_STRUCTURE_TID.extend(VALIDATOR);
     // the parser family — structural parse(source)->obj contract, the first stage and the one that
     // runs before there is any code: it is what source text has instead of a type
     public static final fURI MACH_PARSER_TID = MACH_MACHINE_COMPONENT_TID.extend(PARSER);
@@ -625,7 +636,9 @@ public class machInstSet extends AbstractInstSet {
                                                                         uri(TYPER)
                                                                                         .maybe()
                                                                                         .asUri(),
-                                                                                T(MACH_TYPER_TID)),
+                                                                                T(MACH_TYPER_TID),
+                                                                        uri(STRUCTURE).maybe().asUri(),
+                                                                                T(MACH_STRUCTURE_TID)),
                                                                 Map.of(
                                                                         uri(PARSER)
                                                                                         .maybe(),
@@ -648,6 +661,31 @@ public class machInstSet extends AbstractInstSet {
                                                                 "compiler::[rewriter=>fixpoint_rewriter::[max=>3],resolver=>scoring_resolver::[=>]]   [-- wire the stages that matter; parser and typer default --]",
                                                                 "compiler::[parser=>mtron_parser::[=>]]   [-- name the read stage explicitly --]",
                                                                 "compiler::[=>]   [-- the default compiler: mtron parse, fixpoint, scoring, typer --]")
+                                                        .create(),
+                                                TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_STRUCTURE_TID, "the compiler branch that partitions and places a logical read")
+                                                        .constructor(arg -> new StructureCompiler(arg.asRec().jvm(), arg.vid()))
+                                                        .create(),
+                                                TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_PARTITIONER_TID, "splits an addressed read into ordered logical URI parts")
+                                                        .constructor(arg -> new AddressPartitioner(arg.vid()))
+                                                        .create(),
+                                                TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_ASSIGNER_TID, "gives each logical read part a place and address using space routes")
+                                                        .constructor(arg -> new RouteAssigner(arg.vid()))
+                                                        .create(),
+                                                TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_REFERENCER_TID, "preserves the existing references of a read arrangement")
+                                                        .constructor(arg -> new IdentityReferencer(arg.vid()))
+                                                        .create(),
+                                                TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_VALIDATOR_TID, "checks the place and address of each part of a read arrangement")
+                                                        .constructor(arg -> new AddressValidator(arg.vid()))
                                                         .create(),
                                                 // the parser family — structural contract, one concrete language (mtron
                                                 // itself)

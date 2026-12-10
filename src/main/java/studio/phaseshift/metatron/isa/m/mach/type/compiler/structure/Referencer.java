@@ -18,5 +18,13 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-public interface Referencer {
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+/** Rewrite placed parts and their references as one arrangement. */
+public interface Referencer extends Component, Rec {
+
+    @Override
+    Rec apply(Obj source);
 }

@@ -18,12 +18,33 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
-public interface Partitioner extends Component {
+/** Decompose a source into logical parts in read order. */
+public interface Partitioner extends Component, Rec {
 
-    Rec apply(final Obj obj);
+    @Override
+    Rec apply(Obj source);
 
+    final class Helper {
+
+        private Helper() {}
+
+        /** Resolve a single literal auto-reference in the read's own argument frame. */
+        public static fURI written(final fURI read) {
+            final Obj bound = read.isRelative() && !read.hasScheme() ? Memory.argStack().binding(read) : noobj();
+            final Inst alias = bound.isObjCall() && 1 == bound.asCall().insts().size()
+                    ? bound.asCall().insts().getFirst()
+                    : null;
+            return null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().s().isOne()
+                    && (null == alias.tid().p() || alias.tid().p().isOne()) ? alias.arg(0).uriValue() : read;
+        }
+    }
 }

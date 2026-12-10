@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.ScoringResolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
@@ -69,7 +70,8 @@ public class BasicCompiler extends Component.Base implements Compiler {
                 uri(PARSER), mtronParser.single(),
                 uri(REWRITER), new FixPointRewriter(),
                 uri(RESOLVER), new ScoringResolver(),
-                uri(TYPER), new BasicTyper());
+                uri(TYPER), new BasicTyper(),
+                uri(STRUCTURE), new StructureCompiler());
     }
 
     /**

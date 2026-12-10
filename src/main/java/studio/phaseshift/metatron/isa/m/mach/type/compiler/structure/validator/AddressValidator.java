@@ -1,0 +1,56 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator;
+
+import static studio.phaseshift.metatron.Tokens.APPLY;
+import static studio.phaseshift.metatron.Tokens.PARTS;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VALIDATOR_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Validator;
+import studio.phaseshift.metatron.isa.m.type.Bool;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+/** Validate the place and address of each read part without reading the data. */
+public final class AddressValidator extends Component.Base implements Validator {
+
+    public AddressValidator(final fURI vid) {
+        super(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0)))),
+                MACH_VALIDATOR_TID, vid);
+    }
+
+    @Override
+    public Bool apply(final Obj source) {
+        return validate(source);
+    }
+
+    private static Bool validate(final Obj source) {
+        final Obj parts = source.asRec().atDirect(PARTS);
+        return bool(parts.isLst() && parts.lstValue().stream().allMatch(part ->
+                part.isRel() && part.asRel().first().isUri() && part.asRel().secondDirect().isUri()));
+    }
+}

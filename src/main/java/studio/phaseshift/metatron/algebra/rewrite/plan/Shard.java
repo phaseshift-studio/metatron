@@ -27,7 +27,6 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -44,6 +43,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.algebra.Law.Helper.declares;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.carriers;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Partitioner.Helper.written;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -147,7 +147,9 @@ public final class Shard {
     private static Inst pureInst(final Inst inst) {
         if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
                 && inst.arg(0).isUri()) {
-            final List<fURI> terms = terms(Machine.current(), inst.arg(0).uriValue());
+            final List<fURI> terms = placedParts(inst.arg(0)).stream()
+                    .map(part -> part.asRel().secondDirect().uriValue())
+                    .toList();
             // ... and a copy at every place reads the same wherever it is read, as its route states (Space.Helper.places):
             // bound by its path, each lane reads its own place's copy
             if (terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
@@ -157,45 +159,8 @@ public final class Shard {
         return argsRead(inst);
     }
 
-    /**
-     * THE ADDRESS A READ NAMES. AN ALIAS READS WHAT IT NAMES (Marko, 2026-11-30): a name bound to one auto reference with
-     * no coefficient, g -> |!*</data/g>, is read as bound through the read's own scope walk (variableStack.binding), so
-     * an argument of the same name shadows it, and its read is the read of the address the reference names; any other
-     * read names its own address.
-     */
-    static fURI written(final fURI read) {
-        final Obj bound = read.isRelative() && !read.hasScheme() ? Memory.argStack().binding(read) : noobj();
-        final Inst alias = bound.isObjCall() && 1 == bound.asCall().insts().size() ? bound.asCall().insts().getFirst() : null;
-        return null != alias && alias.isAutoFrom() && alias.arg(0).isUri() && alias.tid().s().isOne()
-                && (null == alias.tid().p() || alias.tid().p().isOne()) ? alias.arg(0).uriValue() : read;
-    }
-
-    /**
-     * THE TERMS A READ NAMES: its address aligned as a read aligns it, each term of a root branch in turn
-     * ({/a,//east/a} holds a name), and one that aligns to a sum is its terms. A PLACED DATA SET IS ITS PARTS (Marko,
-     * 2026-11-30): a rooted term a function route places (route=>[/data/g=>hash(<//{0,1}/data/g>)]) names the parts its places
-     * hold, each marked placed (Space.Helper.places), so it names its machines as an addressed read does. A key branch is
-     * split first, as a read splits it (/data/g/{marko,josh} is two keys, each at its own place), and a templated term
-     * is placed when it is read, never here; an alias is the address it names ({@link #written}). A copy at every place
-     * (a route to places) names no machine: it is read where the read runs.
-     */
-    private static List<fURI> terms(final Machine machine, final fURI read) {
-        final fURI address = Machine.Helper.align(machine, written(read));
-        // A projected row may take columns from different owners. Keep the read together until the
-        // common parent has been matched and its fields can be routed separately.
-        if (address.hasBranches() && address.branches().anyMatch(term -> null != term.firstTag()))
-            return List.of(address);
-        return address.branches()
-                .flatMap(addressed -> Machine.Helper.align(machine, addressed).branches())
-                .flatMap(term -> {
-                    // A COPY AT EVERY PLACE READS THE SAME WHEREVER A LANE RUNS (Marko, 2026-12-02): a term a route to
-                    // places covers stays as written, so each lane reads its own place's copy, where the one copy this
-                    // machine reads, bound here, would be read from every place
-                    if (!term.hasHost() && !term.hasTemplates() && Space.Helper.placement(term).isUri())
-                        return Stream.of(term);
-                    final List<fURI> parts = term.hasHost() || term.hasTemplates() ? List.of() : Space.Helper.places(term);
-                    return parts.isEmpty() ? Stream.of(term) : parts.stream().flatMap(part -> Machine.Helper.align(machine, part).branches());
-                }).toList();
+    private static List<Obj> placedParts(final Obj address) {
+        return Machine.current().compiler().structure().apply(address).atDirect(PARTS).lstValue();
     }
 
     /**
@@ -214,8 +179,7 @@ public final class Shard {
 
     /**
      * The one body (§12.1): {@code apply(plan, env) = locate → resolve → emit}, over one immutable {@link Env}
-     * snapshot of the peers, and a read's terms are this machine's names for it (its prefix table, its spaces' routes
-     * and its bindings: {@link #terms}). The chain is walked cut by cut, and each cut's run is emitted
+     * snapshot of the peers, and the structure compiler supplies each read's placed terms from the machine's bindings, prefixes, and routes. The chain is walked cut by cut, and each cut's run is emitted
      * ({@link #emit}) or left as written.
      */
     public static Code apply(final Plan plan, final Code code, final Env env) {
@@ -674,13 +638,16 @@ public final class Shard {
                 || head.arg(0).uriValue().hasTemplates())
             return null;
         final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, route.inst()).stream().map(ResolvedPlace::authority).toList();
-        final Machine machine = Machine.current();
         final Map<fURI, fURI> owners = new LinkedHashMap<>();
         // a seed that reads a placed data set (*/data/g under route=>[/data/g=>hash(<//{0,1}/data/g>)]) is owned by the places
         // the route names, each reading its part
-        for (final fURI term : terms(machine, head.arg(0).uriValue())) {
-            final fURI place = !term.hasHost() || Network.Helper.reachesSelf(term.origin(), env.authorities()) ? fURI.Singleton.f("~")
-                    : dialed.stream().filter(origin -> Network.Helper.sameService(origin, term.origin())).findFirst().orElse(null);
+        for (final Obj part : placedParts(head.arg(0))) {
+            final Rel placed = part.asRel();
+            final fURI term = placed.secondDirect().uriValue();
+            final fURI owner = placed.first().uriValue();
+            final fURI place = BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
+                    ? fURI.Singleton.f("~")
+                    : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null);
             if (null == place)
                 return null;
             // AN OWNER READS ITS OWN PART: the read is marked placed when a function route here places it

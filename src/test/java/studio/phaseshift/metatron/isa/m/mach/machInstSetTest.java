@@ -62,6 +62,20 @@ public class machInstSetTest extends AbstractInstSetTest {
         super(machInstSet::new);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "~::compiler/structure/partitioner/apply(</g/{b,c}>)>>parts % [/g/b,/g/c]",
+            "~::compiler/structure/partitioner/apply(</g/{name:A,temp:B}>)>>parts.count() % 1",
+            "~::compiler/structure/assigner/placer(</g/b>).count() % 1",
+            "~::compiler/structure/assigner/apply([parts=>[/g/b,/g/c]])>>parts.merge().count() % 2",
+            "~::compiler/structure/referencer/apply([parts=>[/g/b]]) % [parts=>[/g/b]]",
+            "~::compiler/structure/validator/apply([parts=>[]]) % true",
+            "~::compiler/structure/validator/apply([parts=>[/g/b]]) % false",
+    }, delimiter = '%')
+    void testStructureCompilerStages(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * A MOVE TO AN UNREACHABLE AUTHORITY IS AN ERROR, NOT A NO-OP. {@code move(<~::authority::>)} is a scatter: the
      * compiler cuts it into {@code cut(<~::authority::>, |tail|)}, which ships the tail through {@code eval(<origin>)}.

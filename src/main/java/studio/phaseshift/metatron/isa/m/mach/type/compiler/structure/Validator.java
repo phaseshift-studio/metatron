@@ -18,5 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-public interface Validator {
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.type.Bool;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+/** Check the structural contract of a read arrangement. */
+public interface Validator extends Component, Rec {
+
+    @Override
+    Bool apply(Obj source);
 }

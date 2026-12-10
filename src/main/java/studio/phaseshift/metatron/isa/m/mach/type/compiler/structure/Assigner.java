@@ -18,5 +18,13 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-public interface Assigner {
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+/** Assign the logical parts to places, in the order the read names them. */
+public interface Assigner extends Component, Rec {
+
+    @Override
+    Rec apply(Obj source);
 }

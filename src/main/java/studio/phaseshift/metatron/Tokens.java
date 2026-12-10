@@ -514,6 +514,13 @@ public final class Tokens {
     public static final String SCHEMA = "schema";
     public static final String INSTSET = "instset";
     public static final String COMPILER = "compiler";
+    public static final String STRUCTURE = "structure";
+    public static final String PARTITIONER = "partitioner";
+    public static final String ASSIGNER = "assigner";
+    public static final String PLACER = "placer";
+    public static final String REFERENCER = "referencer";
+    public static final String VALIDATOR = "validator";
+    public static final String PARTS = "parts";
     public static final String PROCESSOR = "processor";
     public static final String PROC = "proc";
     public static final String COMPONENT = "component";

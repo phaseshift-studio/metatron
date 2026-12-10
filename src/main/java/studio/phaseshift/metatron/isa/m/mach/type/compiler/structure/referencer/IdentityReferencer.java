@@ -18,5 +18,31 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer;
 
-public class IdentityReferencer {
+import static studio.phaseshift.metatron.Tokens.APPLY;
+import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_REFERENCER_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+/** Keep the original references in a read arrangement. */
+public final class IdentityReferencer extends Component.Base implements Referencer {
+
+    public IdentityReferencer(final fURI vid) {
+        super(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec())),
+                MACH_REFERENCER_TID, vid);
+    }
+
+    @Override
+    public Rec apply(final Obj source) {
+        return source.asRec();
+    }
 }
