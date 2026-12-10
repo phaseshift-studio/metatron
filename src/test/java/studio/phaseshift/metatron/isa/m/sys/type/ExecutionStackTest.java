@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.sys.type;
 
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.util.MTronException;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * space resolves dozens of insts at once) must unwind cleanly — the frame the
  * cap skips is the frame that must not be popped.
  */
-public class ExecutionStackTest {
+public class ExecutionStackTest extends AbstractMetatronTest {
 
     private static int descend(final int i, final int depth) {
         return ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.apply_inst, "frame-" + i),

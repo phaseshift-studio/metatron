@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.iot.space.mqtt;
 
 import org.junit.jupiter.api.Test;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
@@ -29,12 +30,12 @@ import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttPacket.*;
 import static studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttPacket.Qos.*;
 
 /**
- * MQTT 3.1.1 wire codec round trips and golden bytes. The codec is pure byte work — no VM — so this is a plain JUnit
- * test rather than an {@code AbstractMetatronTest}.
+ * MQTT 3.1.1 wire codec round trips and golden bytes. The codec is pure byte work: nothing here is evaluated by the VM
+ * the base class boots.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class MqttCodecTest {
+public class MqttCodecTest extends AbstractMetatronTest {
 
     // ======================== golden bytes ========================
 

@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import java.util.stream.Stream;
 
@@ -42,7 +43,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class HTMLMarkdownSerializerTest {
+public class HTMLMarkdownSerializerTest extends AbstractMetatronTest {
 
     // single-codepoint look-alikes that ligature fonts draw for the ASCII runs
     // (and that a "compressing" markdown pass might mistakenly emit)

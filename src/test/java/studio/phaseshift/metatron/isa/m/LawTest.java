@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
 
@@ -39,13 +40,13 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * arity — a relation answers a {@code bool}, a fold consumes many copies, and an effect or a form law has no
  * operation on a carrier to point at.
  * <p>
- * This is a pure enum test — no VM boots, because nothing here leaves the fURI layer. The two properties that matter
+ * This is a pure enum test: nothing here leaves the fURI layer. The two properties that matter
  * are that the table is COMPLETE (no constant is left without a signature) and that every spelling is one the parser
  * accepts and renders back byte for byte, the {@code args=[...]} component included: these uris are meant to be
  * compared against an instruction's contract, so a spelling the parser cannot round trip would be a claim nobody could
  * read.
  */
-public class LawTest {
+public class LawTest extends AbstractMetatronTest {
 
     /**
      * The whole table, one row per constant — the audit list. Each expectation is the signature verbatim, so a
