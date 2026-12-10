@@ -195,6 +195,39 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testMissingSinkConsoleFallsBackToTheLoggerLevel() {
+        final java.util.concurrent.atomic.AtomicBoolean evaluated =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        final GraphittyLogger logger = new GraphittyObjLogger(str("worker")) {
+            @Override
+            protected studio.phaseshift.metatron.furi.fURI sinkAddress() {
+                return f("/sys/logger_test_missing_console");
+            }
+        };
+        final Logger backend = (Logger) logger.logger();
+        final ListAppender<ILoggingEvent> console = new ListAppender<>();
+        console.start();
+        backend.addAppender(console);
+        final ch.qos.logback.classic.Level previous = backend.getLevel();
+        try {
+            backend.setLevel(ch.qos.logback.classic.Level.ERROR);
+            logger.debug("muted %s", (java.util.function.Supplier<String>) () -> {
+                evaluated.set(true);
+                return "argument";
+            });
+            logger.info("muted");
+            logger.error("kept");
+            assertEquals(1, console.list.size(), "only the enabled level reaches the console: " + console.list);
+            assertTrue(console.list.getFirst().getFormattedMessage().endsWith("kept"));
+            assertFalse(evaluated.get(), "a level-filtered line never evaluates its arguments");
+        } finally {
+            backend.setLevel(previous);
+            backend.detachAppender(console);
+            console.stop();
+        }
+    }
+
+    @Test
     void testConcurrentLogAnalysis() {
         final LogAnalyzer analyzer = new LogAnalyzer();
         final var amy = f("/usr/amy");

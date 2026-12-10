@@ -312,18 +312,19 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
                 if (sink == null || sink.isNoObj()) sink = machine.memory().read(address);
             }
             if (!accepts(level, sink)) return this;
+            // A MACHINE'S SINK IS THE POLICY; WHERE IT HAS A NOOBJ ONE, THE LOGGER'S LEVEL STANDS IN. accepts()
+            // admits every level for a noobj sink (a pane shows a machine's diagnostics even before its sink
+            // exists), and makeLoggingEventBuilder never consults the level (slf4j hands the event straight to the
+            // appenders) — without this floor, the missing sink also overrides the root level that makes the
+            // one-shot eval/pipe modes silent, and their diagnostics land in the captured stdout. A null sink is
+            // not this case: accepts() already asked the level through super.accepts.
+            if (!hasTargetPane() && null != sink && sink.isNoObj() && !this.logger().isEnabledForLevel(level))
+                return this;
             final String source = this.toSourceString();
             final String payload = this.makeMessage(false, f, args);
             final String line = Graphitty.string("[{{b}}%s{{/b}}] ".formatted(source)) + payload;
-            // A MACHINE'S SINK IS THE POLICY; WHERE IT HAS NONE, THE LOGGER'S LEVEL IS. accepts() admits every
-            // level when the sink is missing (a pane shows a machine's diagnostics even before its sink exists),
-            // and makeLoggingEventBuilder never consults the level (slf4j's builder hands the event straight to
-            // the appenders) — so without this floor, a missing sink also overrides the root level that makes the
-            // one-shot eval/pipe modes silent, and their diagnostics land in the captured stdout.
-            final boolean sinkMissing = sink == null || sink.isNoObj();
             if (hasTargetPane()) paneWriter.accept(effectivePaneId(), formatPaneMessage(level, line));
-            else if (!sinkMissing || this.logger().isEnabledForLevel(level))
-                this.logger().makeLoggingEventBuilder(level).log(line);
+            else this.logger().makeLoggingEventBuilder(level).log(line);
             if (sink instanceof Rec config) {
                 final fURI sender = fURI.Singleton.f(source);
                 if (owner instanceof MachineSpace space) {
