@@ -2391,11 +2391,13 @@ function createPage(instance) {
     const BEFORE = [
         {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "/network/web/http"},
         {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "/network/web/ws"},
+        {tid: "/m/iot/mqtt/mqtt_server", label: "mqtt server", col: 1, row: 1, vid: "/network/web/mqtt"},
         {tid: CONSOLE.tid, label: "console", col: 4, row: 2, vid: CONSOLE.vid}
     ];
     const KNOWN = {
         http_server: ["/m/web/http/http_server", "/network/web/http"],
         ws_server: ["/m/web/ws/ws_server", "/network/web/ws"],
+        mqtt_server: ["/m/iot/mqtt/mqtt_server", "/network/web/mqtt"],
         console: [CONSOLE.tid, CONSOLE.vid]
     };
     const AFTER = [

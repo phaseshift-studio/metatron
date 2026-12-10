@@ -30,11 +30,17 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.mcpServer;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,6 +49,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webHelper.isProtocolSurface;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_SERVER_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.PROTOCOL_TID;
@@ -231,5 +238,24 @@ class webInstSetTest extends AbstractMetatronTest {
         final Docs doc = new Docs(Machine.read(f(vid).addQ(DOCQ)).asRec());
         LOG.info("%s => %s", vid, doc.description());
         assertTrue(doc.description().contains(expected), vid + " should be documented: " + doc.description());
+    }
+
+    /**
+     * THE SHIPPED PORTAL PAGE CARDS EVERY SERVER: boot/space/web/default.mtron reads as a portal_page, and its server
+     * group holds the http, ws and mqtt servers at the addresses their boots mount them.
+     */
+    @Test
+    void testTheShippedPortalPageCardsEveryServer() throws IOException {
+        final Rec page = ObjmtronSerializer.parse(Files.readString(Path.of("boot/space/web/default.mtron"))).asRec();
+        final Rec server = page.<Obj>at(uri("layout")).asLst().lstValue().stream()
+                .map(Obj::asRec)
+                .filter(card -> "server".equals(card.<Obj>at(uri("label")).strValue()))
+                .findFirst().orElseThrow();
+        assertEquals(List.of("/m/web/http/http_server@/network/web/http", "/m/web/ws/ws_server@/network/web/ws",
+                        "/m/iot/mqtt/mqtt_server@/network/web/mqtt"),
+                server.<Obj>at(uri("card")).asLst().lstValue().stream()
+                        .map(Obj::asRec)
+                        .map(card -> card.<Obj>at(uri("tid")).uriValue() + "@" + card.<Obj>at(uri("vid")).uriValue())
+                        .toList());
     }
 }
