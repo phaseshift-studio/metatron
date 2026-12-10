@@ -336,6 +336,7 @@ public final class Tokens {
      * reaper uses to answer "what belongs to me?" (see dckrSpace).
      */
     public static final String OWNER = "owner";
+    public static final String OWNERS = "owners";
 
     public static final String SEND = "send";
     public static final String SEND_RECV = "send_recv";

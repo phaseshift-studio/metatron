@@ -111,6 +111,9 @@ public class machInstSetTest extends AbstractInstSetTest {
             "~::compiler/structure/referencer/from(<//0/placement/left?hop=2>) % </placement/left?hop=2>",
             "~::compiler/structure/referencer/from(<//0/elsewhere>) % </elsewhere>",
             "~::compiler/structure/referencer/to(</placement/right?mimeq=text/plain>) % </placement/right?mimeq=text/plain&hop=0>",
+            "(*::compiler/structure).owners(</g/{b,c}>) % [<~>=></g/{b,c}>]",
+            "(*::compiler/structure).owners(<ws://undialed.invalid:9777/g/{b,c}>) % [<ws://undialed.invalid:9777>=></g/{b,c}>]",
+            "(*::compiler/structure).owners(</placement/left>) % [//0=></placement/left?hop=0>,//1=></placement/left?hop=0>]",
     }, delimiter = '%')
     void testStructureCompilerRoutesAndReferences(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

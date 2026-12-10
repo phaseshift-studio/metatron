@@ -20,34 +20,35 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.MTronException;
 
 /** The compiler's independently inspectable stages for arranging a read. */
 public final class StructureCompiler extends Component.Base {
 
     public StructureCompiler() {
-        this(Map.of(), null);
+        this(rec(), null);
     }
 
-    public StructureCompiler(final Map<Obj, Obj> overrides, final fURI vid) {
-        super(mutableMap(
-                uri(PARTITIONER), new AddressPartitioner(null),
-                uri(ASSIGNER), new RouteAssigner(null),
-                uri(REFERENCER), new AddressReferencer(null),
-                uri(VALIDATOR), new AddressValidator(null)), MACH_STRUCTURE_TID, vid);
-        this.jvm().putAll(overrides);
+    public StructureCompiler(final Rec overrides, final fURI vid) {
+        super(Helper.stages(overrides), MACH_STRUCTURE_TID, vid);
     }
 
     public Assigner assigner() {
@@ -66,5 +67,51 @@ public final class StructureCompiler extends Component.Base {
         if (!validator.apply(arrangement).boolValue())
             throw MTronException.of("invalid read arrangement: %s", arrangement);
         return arrangement;
+    }
+
+    /** Group the owner-local read URIs by their place, including home and undialed owners. */
+    public Rec owners(final Obj address) {
+        return Helper.owners(this, address, owner -> Network.Helper.reachesSelf(owner)
+                ? fURI.Singleton.f("~") : owner);
+    }
+
+    public static final class Helper {
+
+        private Helper() {}
+
+        /** An authority is a record key even when it has no data path to traverse. */
+        public static Obj ownerRead(final Rec owners, final fURI owner) {
+            return owners.jvm().getOrDefault(uri(owner), noobj());
+        }
+
+        private static Map<Obj, Obj> stages(final Rec overrides) {
+            final Map<Obj, Obj> stages = mutableMap(
+                    uri(PARTITIONER), new AddressPartitioner(null),
+                    uri(ASSIGNER), new RouteAssigner(null),
+                    uri(REFERENCER), new AddressReferencer(null),
+                    uri(VALIDATOR), new AddressValidator(null));
+            stages.putAll(overrides.jvm());
+            return stages;
+        }
+
+        /**
+         * Canonicalize each owner before summing its read URIs, preserving encounter order.
+         * If the caller cannot resolve a required owner, decline the entire read.
+         */
+        public static Rec owners(final StructureCompiler structure, final Obj address,
+                                 final UnaryOperator<fURI> resolveOwner) {
+            final Map<fURI, fURI> reads = new LinkedHashMap<>();
+            final Referencer referencer = structure.referencer();
+            for (final Obj part : structure.apply(address).atDirect(PARTS).lstValue()) {
+                final Rel placed = part.asRel();
+                final fURI owner = resolveOwner.apply(placed.first().uriValue());
+                if (null == owner)
+                    return rec();
+                reads.merge(owner, referencer.read(placed.secondDirect().uriValue()), fURI::plus);
+            }
+            final Map<Obj, Obj> owners = new LinkedHashMap<>();
+            reads.forEach((owner, read) -> owners.put(uri(owner), uri(read)));
+            return rec(owners);
+        }
     }
 }

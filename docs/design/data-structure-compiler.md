@@ -302,14 +302,15 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
    [Partitioner.Helper.written](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/Partitioner.java#L41),
    [AddressPartitioner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/partitioner/AddressPartitioner.java#L52),
    [RouteAssigner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/assigner/RouteAssigner.java#L113).
-3. `Shard.owners` resolves the eligible dialed peers via `PlaceResolver`, groups each owner's
-   localized addresses with `fURI.plus`, and declines when it cannot ship the read or all reads are
-   home. Keep those gates and that projection in the process compiler. The structure compiler should
-   still report a local-only or unreachable owner. `Env` freezes peer and roster membership and
-   origin authorities for a rewrite. It does not freeze space routes, peer liveness, or capabilities.
-   For reproducible structural planning, pass the relevant route data explicitly and validate it
-   again before publishing the plan.
-   [Shard.owners](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Shard.java#L635),
+3. `StructureCompiler.owners` groups owner-local read addresses into a record of
+   `uri::T => uri::T`. Its helper sums each owner's terms in encounter order. The mtron
+   instruction `(*::compiler/structure).owners(</data/weather>)` shows declared owners,
+   including home and undialed peers. The rewrite supplies a resolver that canonicalizes
+   equivalent addresses to the same eligible dialed peer before grouping. It leaves the
+   original read in place when any required owner is unresolved or every owner is home.
+   `Env` freezes peer and roster membership and origin authorities for a rewrite. Space
+   routes, peer liveness, and capabilities are read separately.
+   [StructureCompiler](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/StructureCompiler.java),
    [PlaceResolver](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/PlaceResolver.java),
    [Env](../../src/main/java/studio/phaseshift/metatron/algebra/rewrite/plan/Env.java).
 4. `Parts` uses the assigner's weighted placement comparison to identify compatible layouts.
@@ -324,8 +325,7 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
 
 Share the placement answer before changing the emitter. A logical read with one local owner is a valid
 structural result even though it produces no distributed code. A declared remote owner that lacks
-`eval` may still support storage operations. Using either `Shard.owners` or its emitted lanes as the
-structure compiler's output would lose those distinctions.
+`eval` may still support storage operations. The inspection record keeps those distinctions available before the rewrite chooses lanes.
 
 ## First implementation
 

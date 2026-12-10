@@ -275,6 +275,7 @@ public class machInstSet extends AbstractInstSet {
 
     // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
+    public static final fURI MACH_STRUCTURE_OWNERS_INST_TID = MACH_INST_TID.extend(OWNERS);
     public static final fURI MACH_PARTITIONER_TID = MACH_STRUCTURE_TID.extend(PARTITIONER);
     public static final fURI MACH_ADDRESS_PARTITIONER_TID = MACH_PARTITIONER_TID.extend("address_partitioner");
     public static final fURI MACH_ASSIGNER_TID = MACH_STRUCTURE_TID.extend(ASSIGNER);
@@ -689,7 +690,12 @@ public class machInstSet extends AbstractInstSet {
                                                                 TypeBuilder.DocArg.of(uri(ASSIGNER).maybe().asUri(), T(MACH_ASSIGNER_TID), "places the parts, defaults to route_assigner::T"),
                                                                 TypeBuilder.DocArg.of(uri(REFERENCER).maybe().asUri(), T(MACH_REFERENCER_TID), "derives the references for the arrangement, defaults to address_referencer::T"),
                                                                 TypeBuilder.DocArg.of(uri(VALIDATOR).maybe().asUri(), T(MACH_VALIDATOR_TID), "checks the arrangement, defaults to address_validator::T"))
-                                                        .constructor(arg -> new StructureCompiler(arg.asRec().jvm(), arg.vid()))
+                                                        .constructor(arg -> new StructureCompiler(arg.asRec(), arg.vid()))
+                                                        .inst(
+                                                                MACH_STRUCTURE_OWNERS_INST_TID.dom(MACH_STRUCTURE_TID).rng(REC_TID),
+                                                                lst(URI_TYPE),
+                                                                (lhs, inst) -> lhs.<StructureCompiler>as().owners(inst.arg(0)),
+                                                                "group owner-local read addresses by their owner, combining each owner's URI terms")
                                                         .example(
                                                                 "structure::[=>]",
                                                                 "structure::[assigner=>route_assigner::[=>]]")

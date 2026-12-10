@@ -242,8 +242,8 @@ public final class Shard {
         final Placement route = plan.where().stream().filter(placement -> placement.shape().distributes()).findFirst().orElse(null);
         if (null == route)
             return code;
-        final Map<fURI, fURI> owners = contracts.getFirst().isInitial() ? null : owners(insts.getFirst(), route, env);
-        if (!contracts.getFirst().isInitial() && null == owners)
+        final Rec owners = contracts.getFirst().isInitial() ? rec() : ownerReads(insts.getFirst(), route, env);
+        if (!contracts.getFirst().isInitial() && owners.isEmpty())
             return code;
         // each instruction keyed at the carrier flowing into it, not the seed's
         final List<Type> carriers = carriers(code);
@@ -327,7 +327,7 @@ public final class Shard {
         // DECLINE TO THE IDENTITY -- the unchanged chain, never a different-but-plausible layout. AN ADDRESSED SEED IS
         // PARTED BY ITS OWNERS (owner, the default reading as owner there), and a copy of it declines
         final Partition split = axes.split();
-        final boolean owned = 0 == from && null != chain.owners();
+        final boolean owned = 0 == from && !chain.owners().isEmpty();
         if (!(owned ? EnumSet.of(Partition.Kind.STREAM, Partition.Kind.OWNER) : EnumSet.of(Partition.Kind.STREAM, Partition.Kind.COPY))
                 .contains(split.kind())) {
             log.debug("?split={} does not lower in this chunk: the fold stays where it stands ({})", split, insts.subList(from, end));
@@ -424,7 +424,7 @@ public final class Shard {
                 runAxis || copy ? fanout : Math.min(fanout, cap));
         // NOTHING SHIPS: no place answered, or the single home lane — one home share is the code that already stands
         // here. Several home shares are the lanes case, a peerless machine sharding.
-        if (addressed ? chain.owners().size() > fanout : 1 >= shares.size() && shares.stream().allMatch(ResolvedPlace::isLocal))
+        if (addressed ? chain.owners().count() > fanout : 1 >= shares.size() && shares.stream().allMatch(ResolvedPlace::isLocal))
             return null;
         // THE FORM IS RESTATED, NEVER THE NUMBER: the lane's budget is the same arity with the height decremented and
         // the unstated arity keeps its spelling; below a height of one the leaf states the bare point, 0.
@@ -436,7 +436,7 @@ public final class Shard {
         // (splitByCost) and evenly for a point.
         final Map<fURI, Integer> places = new LinkedHashMap<>();
         if (addressed)
-            chain.owners().keySet().forEach(owner -> places.put(owner, 1));
+            chain.owners().keys().forEach(owner -> places.put(owner.uriValue(), 1));
         shares.forEach(share -> places.merge(share.isLocal() ? fURI.Singleton.f("~") : share.authority(), 1, Integer::sum));
         final List<Map.Entry<fURI, Integer>> keys = places.entrySet().stream()
                 .flatMap(key -> runAxis || copy || !BranchInst.home(key.getKey()) ? Stream.of(key)
@@ -493,7 +493,7 @@ public final class Shard {
                 lane.add(instB(START_INST_TID, lst(runAxis || copy ? head.arg(0) : objs(parts.get(r)))));
             // an owner's lane reads its own part, the address localized to where it lives
             if (addressed)
-                lane.add(instB(FROM_INST_TID, lst(uri(chain.owners().get(keys.get(r).getKey())))));
+                lane.add(instB(FROM_INST_TID, lst(StructureCompiler.Helper.ownerRead(chain.owners(), keys.get(r).getKey()))));
             for (int i = runIndex; i < stop; i++) {
                 final Inst written = stated(insts.get(i), chain.contracts().get(i));
                 // A ROW THAT STAYS IS WRITTEN AT ITS PLACE (Marko, 2026-12-02: a write at a set's address replaces the whole
@@ -623,39 +623,21 @@ public final class Shard {
     }
 
     /**
-     * THE OWNERS OF AN ADDRESSED SEED (B, the data-local shard, and C, its one owner): a from whose literal address
-     * names the machines that hold what it reads, {@code from(p) = Σ_a from_a(p)}, aligned as a read aligns it, so
-     * {@code //{ginger,chibi}/p} and {@code //+/p} are sums of origins (Network.alignPrefix). Keyed by the place each
-     * term's read ships to -- the dialed peer that answers its origin and serves the route, or the home key for a term
-     * with no host or one this machine answers -- and valued by the read made there, a place's terms summed. Null when
-     * the head is no such read, every term is home's, or a term names a machine no dialed peer here serves: an owner's
-     * part lives at no other place, so no lane is dropped or dealt elsewhere, and the read stays as written, where its
-     * address refuses (Network.Helper.atPeer) or reads what it reads.
+     * The owner reads that can run as lanes. An unresolved owner leaves the whole read as written.
+     * A read of only home data has no remote lane.
      */
-    private static Map<fURI, fURI> owners(final Inst head, final Placement route, final Env env) {
+    private static Rec ownerReads(final Inst head, final Placement route, final Env env) {
         if (!FROM_INST_TID.equals(head.tid().basePath()) || 1 != head.args().count() || !head.arg(0).isUri()
                 || head.arg(0).uriValue().hasTemplates())
-            return null;
-        final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, route.inst()).stream().map(ResolvedPlace::authority).toList();
-        final Map<fURI, fURI> owners = new LinkedHashMap<>();
-        // a seed that reads a placed data set (*/data/g under route=>[/data/g=>hash(<//{0,1}/data/g>)]) is owned by the places
-        // the route names, each reading its part
+            return rec();
+        final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, route.inst()).stream()
+                .map(ResolvedPlace::authority).toList();
         final StructureCompiler structure = Machine.current().compiler().structure();
-        for (final Obj part : structure.apply(head.arg(0)).atDirect(PARTS).lstValue()) {
-            final Rel placed = part.asRel();
-            final fURI term = placed.secondDirect().uriValue();
-            final fURI owner = placed.first().uriValue();
-            final fURI place = BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
-                    ? fURI.Singleton.f("~")
-                    : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null);
-            if (null == place)
-                return null;
-            // AN OWNER READS ITS OWN PART: the read is marked placed when a function route here places it
-            // by the referencer, so an owner that mounts the same route serves its part from its own store rather
-            // than gathering every part again, which would count each walk once per owner
-            owners.merge(place, structure.referencer().read(term), fURI::plus);
-        }
-        return owners.keySet().stream().allMatch(BranchInst::home) ? null : owners;
+        final Rec owners = StructureCompiler.Helper.owners(structure, head.arg(0),
+                owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
+                        ? fURI.Singleton.f("~")
+                        : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null));
+        return owners.keys().allMatch(owner -> BranchInst.home(owner.uriValue())) ? rec() : owners;
     }
 
     /**
@@ -820,10 +802,10 @@ public final class Shard {
     /**
      * THE CHAIN a walk plans over, read once: its instructions, each one typed at the carrier flowing into it, the
      * contract each resolved to, the carriers, the cut's laws, the plan's distributing route, the snapshot, and the
-     * owners of an addressed seed ({@link #owners}, null for any other head).
+     * owner reads of an addressed seed, empty for any other head.
      */
     private record Chain(List<Inst> insts, List<Inst> typed, List<Inst> contracts, List<Type> carriers, Law[] laws,
-                         Placement route, Env env, Map<fURI, fURI> owners) {
+                         Placement route, Env env, Rec owners) {
     }
 
     /**
