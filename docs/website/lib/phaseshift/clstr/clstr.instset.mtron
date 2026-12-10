@@ -1,0 +1,24 @@
+[== phaseshift.studio clstr instruction set ==]
+[== |
+  [instset => /phaseshift/clstr,
+   prefix  => clstr,
+   desc    => "harvest local peers, share their network prefixes, and connect their shared machine stacks."]
+| ==]
+/m/instset::[
+  pattern=>clstr:#,
+  inst=>[
+    clstr:inst/harvest?rec<=int{*}(uri{?}::T){
+      -<[prefix=><//${_}>,
+         listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
+           -<[host=>_].as(ws_client::T).barrier()>>host].
+        (member=>rec::T){
+          *member.rshift(prefix).(key=>uri::T){ 1-<[*key=>*member.rshift(listener)] }
+        }.
+        sum?rec<=rec{*}()./m/mach/inst/clique(false)
+    },
+    clstr:inst/clique?rec<=rec(){ /m/mach/inst/clique(true) },
+    clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
+      1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
+    }
+  ]
+]@clstr:

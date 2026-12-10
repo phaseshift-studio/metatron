@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>mtrx</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      color-scheme: dark;
+      --primary: #970207;
+      --mred: #7a2518;
+      scrollbar-width: thin;
+      scrollbar-color: var(--primary) transparent;
+    }
+    body {
+      margin: 0;
+      color: #e8e8e8;
+      background: #000 radial-gradient(ellipse 56rem 22rem at top, #97020750, transparent) no-repeat;
+      font: 1rem/1.6 "IBM Plex Sans", system-ui, sans-serif;
+    }
+    main { max-width: 52rem; margin: auto; padding: 2rem 1rem; }
+    h1, h2, h3, h4, h5, h6 {
+      color: #f5f5f5;
+      font-family: Oswald, "IBM Plex Sans", system-ui, sans-serif;
+      font-weight: 500;
+      letter-spacing: .02em;
+    }
+    h2 { border-bottom: 1px solid var(--mred); }
+    a, code { color: #b1abc2; }
+    pre {
+      overflow-x: auto;
+      padding: .75rem 1rem;
+      background: #0a0707;
+      border-left: 2px solid var(--mred);
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    pre:is(:hover, :focus-visible) { scrollbar-color: var(--mred) transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background-color: var(--primary);
+      border: 2px solid transparent;
+      border-radius: 4px;
+      background-clip: content-box;
+    }
+    pre::-webkit-scrollbar-thumb { background-color: transparent; }
+    ::-webkit-scrollbar-thumb:hover,
+    pre:is(:hover, :focus-visible)::-webkit-scrollbar-thumb { background-color: var(--mred); }
+  </style>
+</head>
+<body>
+<main>
+<h1>mtrx</h1>
+<p>Instruction set <code>/phaseshift/mtrx</code></p>
+<p>Author drstynx</p>
+<p>sparse integer matrices. a row key maps column keys to cells. missing cells are zero.</p>
+<h2>Types</h2>
+<pre><code class="language-mtron">rec::T[/m/inst/branch(/m/inst/is(/m/inst/eq([=&gt;])),/m/inst/isa([uri::T=&gt;rec::T[?[uri::T=&gt;int::T]]]))]@/phaseshift/mtrx/mtrx
+</code></pre>
+<pre><code class="language-mtron">mtrx::T[?[uri::T=&gt;rec::T[/m/inst/isa([&lt;0&gt;=&gt;int::T])./m/inst/is(/m/inst/dom()./m/inst/count()./m/inst/eq(1))]]]@/phaseshift/mtrx/vec
+</code></pre>
+<h2>Instructions</h2>
+<pre><code class="language-mtron">iden?mtrx&lt;=(n=&gt;nat::T)
+</code></pre>
+<pre><code class="language-mtron">hada?mtrx&lt;={0}(a=&gt;mtrx::T,
+               b=&gt;mtrx::T)
+</code></pre>
+<pre><code class="language-mtron">mult?mtrx&lt;=mtrx(right=&gt;mtrx::T)
+</code></pre>
+<h2>Rewrites</h2>
+<pre><code class="language-mtron">/phaseshift/mtrx/rewrite/iden_matrix_removal?code&lt;=code(){
+  update([iden(n::T).mult(iden(n::T))=&gt;iden(n::T)]) }
+</code></pre>
+<h2>Sugars</h2>
+<pre><code class="language-mtron">[' o ',/phaseshift/mtrx/inst/hada]
+</code></pre>
+</main>
+</body>
+</html>
