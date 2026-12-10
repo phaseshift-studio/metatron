@@ -209,6 +209,95 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
         assertTrue(output.indexOf("my listing header") < output.indexOf("==>"));
     }
 
+    /// [TABLE] renders an adoc table: a row per shown statement, the annotation's motif (adoc inline markup, a
+    /// superscript link here) and description around the code and its results. A hidden statement runs and makes no
+    /// row, and a | in the code stays in its cell.
+    @Test
+    public void testTableDirective() {
+        assertEquals("""
+                [cols="2,3a,3a,4",options="header",separator=¦]
+                |===
+                ¦motif ¦code ¦output ¦description
+
+                ¦read^link:articles/x.html[1]^
+                ¦
+                [source,mtron]
+                ----
+                *x + 1
+                ----
+                ¦
+                [source,mtron]
+                ----
+                6
+                ----
+                ¦read and add one
+
+                ¦a bar
+                ¦
+                [source,mtron]
+                ----
+                'a|b'
+                ----
+                ¦
+                [source,mtron]
+                ----
+                'a|b'
+                ----
+                ¦
+                |===""", process(
+                "[TABLE]",
+                "[HIDDEN] 5.to(x)",
+                "*x + 1  [-- read^link:articles/x.html[1]^ | read and add one --]",
+                "'a|b'  [-- a bar --]"));
+    }
+
+    /// [TABLE] in markdown renders an html table, each row one physical line: the code and its results escaped, the
+    /// results' line breaks as &#10;, and the motif's html as written.
+    @Test
+    public void testTableDirectiveMarkdown() {
+        assertEquals("""
+                <table>
+                <thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>
+                <tbody>
+                <tr><td>ring<sup>1</sup></td><td><pre><code class="language-mtron">1.+2.{+3,+4}.+5</code></pre></td>\
+                <td><pre><code class="language-mtron">11&#10;12</code></pre></td><td>two results</td></tr>
+                <tr><td>less</td><td><pre><code class="language-mtron">&#39;a&lt;b&#39;</code></pre></td>\
+                <td><pre><code class="language-mtron">&#39;a&lt;b&#39;</code></pre></td><td></td></tr>
+                </tbody>
+                </table>""", new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).process("""
+                ```mtron_pre
+                [TABLE]
+                1.+2.{+3,+4}.+5  [-- ring<sup>1</sup> | two results --]
+                'a<b'  [-- less --]
+                ```
+                """));
+    }
+
+    /// A [TABLE] row's code keeps a multi-line statement's line breaks and indent, and an annotation with no | is
+    /// the motif alone.
+    @Test
+    public void testTableDirectiveMultiLineStatement() {
+        assertEquals("""
+                [cols="2,3a,3a,4",options="header",separator=¦]
+                |===
+                ¦motif ¦code ¦output ¦description
+
+                ¦a list
+                ¦
+                [source,mtron]
+                ----
+                [1,
+                  2]
+                ----
+                ¦
+                [source,mtron]
+                ----
+                [1,2]
+                ----
+                ¦
+                |===""", process("[TABLE]", "[1, /", "  2]  [-- a list --]"));
+    }
+
     // ── [ERROR] log capture ───────────────────────────────────────────
 
     private ListAppender<ILoggingEvent> appender;
@@ -236,4 +325,3 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
         return false;
     }
 }
-

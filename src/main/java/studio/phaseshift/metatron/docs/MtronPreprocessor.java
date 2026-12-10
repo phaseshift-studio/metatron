@@ -72,6 +72,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *   <li>{@code [NO_OUTPUT]} — suppress output (show {@code ...})</li>
  *   <li>{@code [NO_PROMPT]} — suppress the {@code mtron>} input prompt</li>
  *   <li>{@code [MAXOUTPUT N]} — cap output at N lines</li>
+ *   <li>{@code [TABLE]} — render the block as a table, one row per shown statement: the motif and
+ *       the description from its {@code [-- motif | description --]} annotation, the code, and its
+ *       results. adoc renders an adoc table (motif and description in adoc inline markup); markdown
+ *       renders an html table (motif and description in html), as a markdown table cannot hold a
+ *       multi-line listing. {@code [HEADER]} lines are not shown</li>
  *   <li>{@code /} at end-of-line — continue expression on next line</li>
  *   <li>{@code [-- <N> --]} — callout number marker (stripped, preserved in adoc colist)</li>
  *   <li>{@code [-- text --]} — a trailing annotation: kept in the listing, shown
@@ -150,14 +155,17 @@ public final class MtronPreprocessor {
     private static final Pattern NOOUT = Pattern.compile("\\[NO_OUTPUT]");
     private static final Pattern NOPROMPT = Pattern.compile("\\[NO_PROMPT]");
     private static final Pattern MAXOUTPUT = Pattern.compile("\\[MAXOUTPUT (\\d+)]");
+    private static final Pattern TABLE = Pattern.compile("\\[TABLE]");
     private static final Pattern LEADING_DIRECTIVES = Pattern.compile("^([ \\t]*)(?:(?:"
             + String.join("|", HIDDEN.pattern(), NOHDR.pattern(), ERROR.pattern(), NOOUT.pattern(),
-                    NOPROMPT.pattern(), MAXOUTPUT.pattern()) + ")[ \\t]*)+");
+                    NOPROMPT.pattern(), MAXOUTPUT.pattern(), TABLE.pattern()) + ")[ \\t]*)+");
     /** A trailing documentation annotation: shown as a caption, never typed. */
     private static final Pattern ANNOTATION = Pattern.compile("\\[--(.*?)--]\\s*$");
 
     private static final String INPUT_PROMPT = "mtron> ";
     private static final String INPUT_CONTINUATION = "\n" + " ".repeat(INPUT_PROMPT.length());
+    /** A table's cell separator: a character mtron never writes, so a {@code |} in code stays in its cell. */
+    private static final String CELL = "¦";
 
     private static final ObjmtronUISerializer SER;
 
@@ -201,9 +209,12 @@ public final class MtronPreprocessor {
             final String role = this.adoc ? first : null;
             final EvalResult result = this.evaluateBlock(m.group(2));
 
-            final String listing = result.noHeader
-                    ? String.join("\n", lines(result))
-                    : (this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result)));
+            final List<Row> rows = result.table ? Row.of(result.statements) : List.of();
+            final String listing = result.table
+                    ? (this.adoc ? wrapAdocTable(role, rows) : wrapMarkdownTable(rows))
+                    : result.noHeader
+                            ? String.join("\n", lines(result))
+                            : (this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result)));
             final String cast = attributes.get("cast");
             final StringBuilder marker = new StringBuilder();
             if (cast != null) {
@@ -298,6 +309,74 @@ public final class MtronPreprocessor {
     }
 
     /**
+     * One row of a {@code [TABLE]} block: the motif and the description of the statement's
+     * {@code [-- motif | description --]} annotation, its code, and its results without their {@code ==>} prompt.
+     */
+    private record Row(String motif, String code, List<String> results, String description) {
+
+        /** A row per shown statement: a hidden statement is evaluated and makes no row. */
+        static List<Row> of(final List<Statement> statements) {
+            return statements.stream().filter(statement -> !statement.hidden()).map(statement -> {
+                final String caption = null == statement.caption() ? "" : statement.caption();
+                final int bar = caption.indexOf('|');
+                return new Row(
+                        bar < 0 ? caption : caption.substring(0, bar).strip(),
+                        statement.input().replace(INPUT_CONTINUATION, "\n"),
+                        statement.output().stream()
+                                .map(line -> line.startsWith("==>")
+                                        ? line.substring(3).replace("\n" + " ".repeat(Graphitty.RESULT_PROMPT_WIDTH), "\n")
+                                        : line.stripLeading())
+                                .toList(),
+                        bar < 0 ? "" : caption.substring(bar + 1).strip());
+            }).toList();
+        }
+    }
+
+    /**
+     * adoc output wrapper for a {@code [TABLE]} block: an adoc table whose code and output cells are listings, under a
+     * separator mtron never writes. The motif and description are adoc inline markup, as written.
+     */
+    private static String wrapAdocTable(final String role, final List<Row> rows) {
+        final StringBuilder table = new StringBuilder("[cols=\"2,3a,3a,4\",options=\"header\",separator=").append(CELL);
+        if (role != null)
+            table.append(",role=\"").append(role).append("\"");
+        table.append("]\n|===\n")
+                .append(CELL).append("motif ").append(CELL).append("code ")
+                .append(CELL).append("output ").append(CELL).append("description\n");
+        for (final Row row : rows)
+            table.append('\n')
+                    .append(CELL).append(row.motif()).append('\n')
+                    .append(CELL).append('\n').append(wrapAdoc(null, List.of(row.code()))).append('\n')
+                    .append(CELL).append(row.results().isEmpty() ? "" : "\n" + wrapAdoc(null, row.results())).append('\n')
+                    .append(CELL).append(row.description()).append('\n');
+        return table.append("|===").toString();
+    }
+
+    /**
+     * markdown output wrapper for a {@code [TABLE]} block: an html table, as a markdown table cannot hold a multi-line
+     * listing. Each row is one physical line (a listing's line breaks are {@code &#10;}), so no blank line ends the
+     * html block early. The motif and description are html, as written.
+     */
+    private static String wrapMarkdownTable(final List<Row> rows) {
+        final StringBuilder table = new StringBuilder("<table>\n")
+                .append("<thead><tr><th>motif</th><th>code</th><th>output</th><th>description</th></tr></thead>\n")
+                .append("<tbody>\n");
+        for (final Row row : rows)
+            table.append("<tr><td>").append(row.motif())
+                    .append("</td><td>").append(htmlListing(List.of(row.code())))
+                    .append("</td><td>").append(row.results().isEmpty() ? "" : htmlListing(row.results()))
+                    .append("</td><td>").append(row.description()).append("</td></tr>\n");
+        return table.append("</tbody>\n</table>").toString();
+    }
+
+    /** An escaped {@code <pre><code class="language-mtron">} listing on one physical line. */
+    private static String htmlListing(final List<String> lines) {
+        return "<pre><code class=\"language-mtron\">"
+                + DocsUtil.esc(Graphitty.strip(String.join("\n", lines))).replace("\n", "&#10;")
+                + "</code></pre>";
+    }
+
+    /**
      * markdown output wrapper: {@code ```mtron} fenced listing block.
      */
     private static String wrapMarkdown(final List<String> lines) {
@@ -333,12 +412,14 @@ public final class MtronPreprocessor {
         final List<Statement> statements;
         final List<String> headers;
         final boolean noHeader;
+        final boolean table;
 
         EvalResult(final List<Statement> statements, final List<String> headers,
-                   final boolean noHeader) {
+                   final boolean noHeader, final boolean table) {
             this.statements = statements;
             this.headers = headers;
             this.noHeader = noHeader;
+            this.table = table;
         }
     }
 
@@ -350,6 +431,7 @@ public final class MtronPreprocessor {
         final var headers = new ArrayList<String>();
         final var statements = new ArrayList<Statement>();
         boolean noHeader = false;
+        boolean table = false;
         final StringBuilder acc = new StringBuilder();
 
         // ── Statement-scoped directive state ──────────────────────────────
@@ -382,6 +464,7 @@ public final class MtronPreprocessor {
 
             // ── Directives (statement-scoped) ──
             if (NOHDR.matcher(raw).find()) noHeader = true;
+            if (TABLE.matcher(raw).find()) table = true;
             if (ERROR.matcher(raw).find()) error = true;
             if (NOOUT.matcher(raw).find()) noOutput = true;
             if (NOPROMPT.matcher(raw).find()) noPrompt = true;
@@ -402,6 +485,7 @@ public final class MtronPreprocessor {
             String expr = HIDDEN.matcher(acc).replaceAll("").replace("%", "");
             expr = ERROR.matcher(expr).replaceAll("");
             expr = NOHDR.matcher(expr).replaceAll("");
+            expr = TABLE.matcher(expr).replaceAll("");
             expr = NOOUT.matcher(expr).replaceAll("");
             expr = CALLOUT.matcher(expr).replaceAll("");
             expr = NOPROMPT.matcher(expr).replaceAll("");
@@ -477,7 +561,7 @@ public final class MtronPreprocessor {
             maxOutput = 100;
         }
 
-        return new EvalResult(statements, headers, noHeader);
+        return new EvalResult(statements, headers, noHeader, table);
     }
 
     /**
