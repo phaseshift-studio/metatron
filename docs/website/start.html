@@ -616,7 +616,7 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <td class="tableblock halign-left valign-top"><p class="tableblock">remote&#160;read<sup><a href="articles/functional-uri.html">1</a>,<a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//0/x&gt;.plus(10)</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//0/x&gt; + 10</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -630,7 +630,7 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <td class="tableblock halign-left valign-top"><p class="tableblock">move<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">move(//0).*/x.plus(10)</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">move(//0).*/x + 10</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -802,13 +802,13 @@ marko=&gt;lop</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">everywhere<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a>,<a href="articles/ring-theoretic-distributed-structures.html">4</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//+/x&gt;.plus(10)</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//+/x&gt; + 25</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">11
-12</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">26
+27</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where a few characters spawn the data local evaluation of a function across all machines in the cluster</p></td>
@@ -830,7 +830,7 @@ marko=&gt;lop</code></pre>
 </tbody>
 </table>
 <div class="paragraph">
-<p>The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the entangled layers of formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering.<br>
+<p>The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the layers of entangled formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering.<br>
 <strong>All is one in the metatron</strong>.<br>
 <br></p>
 </div>

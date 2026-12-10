@@ -56,8 +56,8 @@ With these two technologies, it is possible to:
 [TABLE]
 [HIDDEN] <//0/x> -> 1
 [HIDDEN] <//1/x> -> 2
-*<//0/x>.plus(10)                                       [-- remote{nbsp}read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^ | dereference a remote uri so `plus()` can process its referent locally... --]
-move(//0).*/x.plus(10)                                  [-- move^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
+*<//0/x> + 10                                           [-- remote{nbsp}read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^ | dereference a remote uri so `plus()` can process its referent locally... --]
+move(//0).*/x + 10                                      [-- move^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
 *//0/x.move(//0)+1.back().move(//1).plus(*/x).to(/y)    [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or lose all sense of local and remote moving between machines --]
 *<//{0,1}/x>.sum()                          [-- partitions^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...all regardless of where your data partitions lay within the cluster --]
 ----
@@ -86,11 +86,11 @@ g.-<[*g:person]                             [-- types^link:articles/ring-theoret
 [TABLE]
 </a/{b,c}/d> * </e/{f,g}> -<                [-- uri{nbsp}waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
 *<//+/x>.inst?{*}(){ count() }              [-- barrier^link:articles/ring-theoretic-distributed-computing.html[2]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
-*<//+/x>.plus(10)                           [-- everywhere^link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
+*<//+/x> + 25                               [-- everywhere^link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
 {{-7}abc,{5}abc,{4}abc}                     [-- interference^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where data has a point-density and can constructively and destructively interfere with itself in space and time --]
 ----
 
-The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the entangled layers of formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering. +
+The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the layers of entangled formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering. +
 *All is one in the metatron*. +
 {empty} +
 
