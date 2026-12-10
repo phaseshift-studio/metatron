@@ -11,6 +11,10 @@ Usage:
   bin/hunk-revert-check --list                               # the hunks and how each is classified; runs nothing
   bin/hunk-revert-check --hunk 2,5 -Dtest=AnalyzerTest       # only hunks 2 and 5 (the numbers --list prints)
 
+Every build is a submission bin/metatron-docker refuses without --harness and --desc, so each form but --list needs
+both, as options or as METATRON_HARNESS and METATRON_TASK_DESC in the environment:
+  bin/hunk-revert-check --harness claude --desc "revert check: the tide fix" -Dtest=AnalyzerTest
+
 Options:
   -Dtest=<A,B>    the classes to run (or plain arguments: A B): class names, each with an optional #method,
                   MOST_CLASSES at most. An empty entry, a wildcard, a path or a trailing # is refused, since each
@@ -20,17 +24,24 @@ Options:
   --hunk <i,j>    check only these hunks
   --timeout <s>   surefire's fork timeout in every run (default: the pom's in the baseline; in a revert run, 5x the
                   time the baseline's classes took, summed over its forks, within 300..2700)
-  --runner <cmd>  the build command line (default: bin/metatron-docker), run as `<cmd> build test -Dtest=...`
+  --harness <h>   who submits the builds: dsh, claude or codex (default: $METATRON_HARNESS)
+  --desc <text>   what the agent is doing, in a few words (default: $METATRON_TASK_DESC)
+  --runner <cmd>  the build command line (default: bin/metatron-docker --harness <h> --desc <text>), run as
+                  `<cmd> build test -Dtest=...`. A runner of your own carries its own flags: --harness and --desc
+                  reach it only as METATRON_HARNESS and METATRON_TASK_DESC, which bin/metatron-docker reads when
+                  it has no flags
 
 Steps:
   1. Refuses unless it runs in a worktree (not the main checkout), on a branch other than the base, with no
-     uncommitted change to a tracked file and no other check running in the same worktree.
+     uncommitted change to a tracked file and no other check running in the same worktree. The default runner
+     also needs --harness and --desc.
   2. Splits the diff into hunks. A hunk that changes only comments, whitespace or imports (java, read with
      bin/lib/java_lexer.py) or only blank lines (any other file) is skipped; --list shows each skip and why. A
      swap of single-type imports that points a name the file still uses at another class is behavior; other import
      changes (an import for new code, a wildcard) stay skipped.
   3. Baseline: runs the classes once on the branch tip. It needs `Tests run:` above 0, a report from every named
-     class and none from an unnamed one: a filter that fell back to the whole suite stops the check.
+     class and none from an unnamed one: a filter that fell back to the whole suite stops the check. A baseline
+     without a summary stops it too, quoting the last line the runner printed: a refused build says why there.
   4. Detaches HEAD at the tip. For each hunk it builds a scratch WIP commit (the tip with that hunk alone
      reverted, made with `git apply --cached -R` on a temporary index), moves HEAD to it with `git reset --keep`,
      runs the classes, and resets to the tip. The branch ref never moves, and only the hunk's file changes. When
@@ -46,7 +57,9 @@ Steps:
                recompiled, or a class did not report: not shown tested
 
 Exit: 0 when every behavior hunk is red; 1 when any is green or no run; 2 when a precondition is refused; 3 when
-the baseline did not run. Each run's full output is kept under .docker-target/hunk-revert-check/<time>/.
+the baseline did not run. A pipe hides the code: `bin/hunk-revert-check ... | tail` exits with tail's 0 whatever the
+check found, so read ${PIPESTATUS[0]} after the pipe (bash) or `set -o pipefail` before it. Each run's full output is
+kept under .docker-target/hunk-revert-check/<time>/.
 
 Builds go through bin/metatron-docker (routed as configured: METATRON_BUILD_REMOTE, bin/test/metatron-remote.env),
 and results come from the `Tests run:` summary and the per-test failure lines, never the exit code (AGENTS.md, Build
@@ -236,7 +249,7 @@ def run_tests(runner: list[str], tests: list[str], timeout: int | None, log: Pat
         command.append(f'-Dsurefire.timeout={timeout}')
     start = time.monotonic()
     with open(log, 'w', encoding='utf-8') as out:
-        out.write('$ ' + ' '.join(command) + '\n')
+        out.write('$ ' + shlex.join(command) + '\n')
         out.flush()
         subprocess.run(command, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     return parse_run(log.read_text(encoding='utf-8', errors='replace'), log, time.monotonic() - start)
@@ -374,8 +387,11 @@ def alive(pid: int) -> bool:
 def baseline_problem(baseline: Run, named: list[str]) -> tuple[int, str] | None:
     expected = {t.split('#')[0].rsplit('.', 1)[-1] for t in named}
     if baseline.total is None:
-        return 3, 'the baseline printed no `Tests run:` summary' + (' (a compilation error)' if baseline.compile_error
-                                                                     else '')
+        if baseline.compile_error:
+            return 3, 'the baseline printed no `Tests run:` summary (a compilation error)'
+        said = ANSI.sub('', baseline.log.read_text(encoding='utf-8', errors='replace')).split('\n', 1)[-1].strip()
+        return 3, 'the baseline printed no `Tests run:` summary; ' + (
+            f'the runner ended with: {said.splitlines()[-1].strip()}' if said else 'the runner printed nothing')
     if baseline.total[0] == 0:
         return 3, 'the baseline ran 0 tests'
     if baseline.fork_died:
@@ -423,6 +439,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument('-U', dest='context', type=int, default=3)
     parser.add_argument('--hunk', default='')
     parser.add_argument('--timeout', type=int)
+    parser.add_argument('--harness', default=os.environ.get('METATRON_HARNESS', ''))
+    parser.add_argument('--desc', default=os.environ.get('METATRON_TASK_DESC', ''))
     parser.add_argument('--runner')
     parser.add_argument('classes', nargs='*')
     args = parser.parse_args([a for a in argv if not a.startswith('-Dtest=')])
@@ -438,6 +456,11 @@ def main(argv: list[str]) -> int:
     if not args.list:
         if not named:
             raise Stop('name the classes to run: -Dtest=A,B (bin/test-select prints such a list)')
+        missing = [flag for flag, value in (('--harness', args.harness), ('--desc', args.desc)) if not value]
+        if missing and not args.runner:
+            raise Stop(f'each run is a build submission, which bin/metatron-docker takes only with --harness '
+                       f'dsh|claude|codex and --desc "short description of the agent task": pass both, or set '
+                       f'METATRON_HARNESS and METATRON_TASK_DESC (missing {", ".join(missing)})')
         branch, tip, lock = preflight(args.base)
     else:
         branch, tip, lock = git('symbolic-ref', '--short', '-q', 'HEAD', check=False), git('rev-parse', 'HEAD'), None
@@ -464,7 +487,10 @@ def main(argv: list[str]) -> int:
         return 0
     if not chosen:
         return 0
-    runner = shlex.split(args.runner) if args.runner else [str(root / 'bin' / 'metatron-docker')]
+    # a runner of your own gets them as bin/metatron-docker reads them when it has no flags
+    os.environ.update(METATRON_HARNESS=args.harness, METATRON_TASK_DESC=args.desc)
+    runner = (shlex.split(args.runner) if args.runner
+              else [str(root / 'bin' / 'metatron-docker'), '--harness', args.harness, '--desc', args.desc])
     if not runner or not shutil.which(runner[0]):
         raise Stop(f'the runner is not an executable: {args.runner or runner[0]}')
     try:

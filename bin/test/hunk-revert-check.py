@@ -4,14 +4,17 @@
 Builds a throwaway repository, a main checkout and one worktree on a `feature` branch, whose changes under src/main
 are the hunks to check. A fake runner stands in for bin/metatron-docker: it prints surefire-shaped output whose
 failures follow what the worktree's files say, so reverting a hunk is noticed exactly when a fake test reads it.
-The runner also records, for every run, where HEAD was and which files differed from the branch tip. Needs git and
-python3; runs no build and touches nothing outside its temporary directory.
+The runner also records, for every run, where HEAD was and which files differed from the branch tip. The harbor's own
+bin/metatron-docker, the default runner, refuses a test build without --harness and --desc as the real one does, then
+hands the build to the fake runner. Needs git and python3; runs no build and touches nothing outside its temporary
+directory.
 
     python3 bin/test/hunk-revert-check.py
 """
 import importlib.util
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -297,7 +300,8 @@ from pathlib import Path
 MODE = os.environ.get('FAKE_RUNNER_MODE', '')
 LOG = Path(os.environ['FAKE_RUNNER_LOG'])
 args = sys.argv[1:]
-record = {'args': args, 'start': time.time()}
+record = {'args': args, 'start': time.time(),
+          'submission': [os.environ.get('METATRON_HARNESS', ''), os.environ.get('METATRON_TASK_DESC', '')]}
 
 
 def git(*a):
@@ -337,7 +341,8 @@ if MODE == 'no-summary' or MODE == 'silent-revert' and reverting:
 print('[INFO] Nothing to compile - all classes are up to date.' if MODE == 'stale' else
       '[INFO] Compiling 9 source files with javac [debug release 25] to target/classes')
 rope, yardarm, yawl, zephyr = (src(f'java/org/harbor/{name}.java') for name in ('Rope', 'Yardarm', 'Yawl', 'Zephyr'))
-if ('Depth.of()' in src('java/org/harbor/Reef.java') and not src('java/org/harbor/Depth.java')
+if (MODE == 'baseline-compile' and not reverting
+        or 'Depth.of()' in src('java/org/harbor/Reef.java') and not src('java/org/harbor/Depth.java')
         or any('Consumer<' in text and 'import java.util.function.Consumer;' not in text for text in (rope, yawl))
         or rope.count('Point;') > 1 or yardarm.count('Point;') != 1 or yawl.count('Point;') != 1
         or 'import java.util.List;' not in zephyr):
@@ -387,6 +392,23 @@ print('[INFO] BUILD ' + ('FAILURE' if failures else 'SUCCESS'))
 finish(1 if failures else 0)
 '''
 
+FAKE_DOCKER = r'''
+import os, sys
+
+# bin/metatron-docker's submission check: --harness and --desc before the verb, or METATRON_HARNESS and
+# METATRON_TASK_DESC for an absent flag; then the fake runner, with every argument
+args = sys.argv[1:]
+harness, desc = os.environ.get('METATRON_HARNESS', ''), os.environ.get('METATRON_TASK_DESC', '')
+while args[:1] in (['--harness'], ['--desc']) and len(args) > 1:
+    harness, desc = (args[1], desc) if args[0] == '--harness' else (harness, args[1])
+    args = args[2:]
+if args[:2] == ['build', 'test'] and not (harness and desc):
+    print('metatron-docker: a build submission needs --harness dsh|claude|codex and --desc "short description of the '
+          'agent task"', file=sys.stderr)
+    sys.exit(2)
+os.execv(sys.executable, [sys.executable, os.environ['FAKE_RUNNER'], *sys.argv[1:]])
+'''
+
 
 class Harbor:
     """A main checkout (origin) and a worktree (wt) on `feature`, whose src/main changes are the hunks."""
@@ -401,10 +423,16 @@ class Harbor:
                                        '[init]\n\tdefaultBranch = main\n[advice]\n\tdetachedHead = false\n')
         (tmp / 'fake-runner.py').write_text(FAKE_RUNNER)
         self.env = dict(os.environ, GIT_CONFIG_GLOBAL=str(tmp / 'gitconfig'), GIT_CONFIG_NOSYSTEM='1',
-                        FAKE_RUNNER_LOG=str(self.log), FAKE_RUNNER_MARK=str(self.mark))
+                        FAKE_RUNNER_LOG=str(self.log), FAKE_RUNNER_MARK=str(self.mark),
+                        FAKE_RUNNER=str(tmp / 'fake-runner.py'))
+        for name in ('METATRON_HARNESS', 'METATRON_TASK_DESC'):  # a test gives them itself
+            self.env.pop(name, None)
         self.git(tmp, 'init', '-q', str(self.origin))
         for path, text in BASE.items():
             self.write(self.origin / path, textwrap.dedent(text))
+        docker = self.origin / 'bin' / 'metatron-docker'  # the default runner
+        self.write(docker, f'#!{sys.executable}\n{FAKE_DOCKER}')
+        docker.chmod(0o755)
         self.git(self.origin, 'add', '-A')
         self.git(self.origin, 'commit', '-qm', 'the harbor')
         self.git(self.origin, 'worktree', 'add', '-q', '-b', 'feature', str(self.wt))
@@ -434,11 +462,13 @@ class Harbor:
         return subprocess.run(['git', *args], cwd=cwd, env=self.env, check=True, capture_output=True,
                               text=True).stdout.strip()
 
-    def check(self, *args: str, mode: str = '', cwd: Path | None = None) -> subprocess.CompletedProcess:
-        env = dict(self.env, FAKE_RUNNER_MODE=mode)
-        return subprocess.run([sys.executable, str(SCRIPT), '--runner',
-                               f'{sys.executable} {self.tmp / "fake-runner.py"}', *args],
-                              cwd=cwd or self.wt, env=env, capture_output=True, text=True, timeout=120)
+    def check(self, *args: str, mode: str = '', cwd: Path | None = None, runner: str | None = None,
+              env: dict | None = None) -> subprocess.CompletedProcess:
+        """The check with the fake runner, or with `runner`: '' leaves --runner out, so the default one runs."""
+        runner = f'{sys.executable} {self.tmp / "fake-runner.py"}' if runner is None else runner
+        return subprocess.run([sys.executable, str(SCRIPT), *(['--runner', runner] if runner else []), *args],
+                              cwd=cwd or self.wt, env=dict(self.env, FAKE_RUNNER_MODE=mode, **(env or {})),
+                              capture_output=True, text=True, timeout=120)
 
     def runs(self) -> list[dict]:
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
@@ -619,12 +649,53 @@ class HunkRevertCheckTest(unittest.TestCase):
                 ('extra-class', [TESTS], 2, 'classes ran that were not named (TideTest)'),
                 ('', ['-Dtest=LighthouseTest,GhostTest'], 2, 'named classes did not report (GhostTest)'),
                 ('zero', [TESTS], 3, 'the baseline ran 0 tests'),
-                ('no-summary', [TESTS], 3, 'no `Tests run:` summary')):
+                ('no-summary', [TESTS], 3, 'no `Tests run:` summary; the runner ended with: [INFO] BUILD FAILURE'),
+                ('baseline-compile', [TESTS], 3, 'no `Tests run:` summary (a compilation error);')):
             r = self.harbor.check(*args, mode=mode)
             self.assertEqual(r.returncode, code, (mode, r.stdout, r.stderr))
             self.assertIn(message, r.stderr)
             self.harbor.assert_restored(self)
-        self.assertEqual(len(self.harbor.runs()), 4)  # four baselines, no revert run
+        self.assertEqual(len(self.harbor.runs()), 5)  # five baselines, no revert run
+
+    def test_the_default_runner_gets_a_harness_and_a_description_or_nothing_runs(self):
+        for args, env, missing in (([], {}, '--harness, --desc'), (['--harness', 'claude'], {}, '--desc'),
+                                   ([], {'METATRON_TASK_DESC': 'the beam check'}, '--harness')):
+            r = self.harbor.check(TESTS, *args, runner='', env=env)
+            self.assertEqual(r.returncode, 2, (args, env, r.stdout, r.stderr))
+            self.assertIn(f'(missing {missing})', r.stderr)
+            self.assertIn('--harness dsh|claude|codex and --desc', r.stderr)
+            self.assertIn('METATRON_HARNESS and METATRON_TASK_DESC', r.stderr)
+        self.assertEqual(self.harbor.runs(), [])  # refused before the baseline
+        self.harbor.assert_restored(self)
+        self.assertEqual(self.harbor.check('--list', runner='').returncode, 0)  # --list builds nothing
+        r = self.harbor.check('--hunk', '1', TESTS, '--harness', 'claude', '--desc', 'the beam check', runner='')
+        self.assertIn('1 hunks checked: 0 red, 1 green, 0 no run', r.stdout, r.stderr)
+        r = self.harbor.check('--hunk', '1', TESTS, '--desc', 'the beam check, again', runner='',
+                              env={'METATRON_HARNESS': 'codex', 'METATRON_TASK_DESC': 'the environment'})
+        self.assertIn('1 hunks checked: 0 red, 1 green, 0 no run', r.stdout, r.stderr)
+        self.assertEqual([run['args'][:6] for run in self.harbor.runs()],  # the baseline and the revert, each time
+                         [['--harness', 'claude', '--desc', 'the beam check', 'build', 'test']] * 2
+                         + [['--harness', 'codex', '--desc', 'the beam check, again', 'build', 'test']] * 2)
+        log = self.harbor.wt / r.stdout.split('logs: ')[1].split()[0] / 'baseline.log'
+        command = log.read_text().splitlines()[0]  # the command as the log shows it runs again as it ran
+        self.assertEqual(shlex.split(command[2:])[1:7], self.harbor.runs()[-2]['args'][:6])
+        self.harbor.assert_restored(self)
+
+    def test_a_runner_of_its_own_gets_them_from_the_environment_and_its_refusal_is_quoted(self):
+        docker = str(self.harbor.wt / 'bin' / 'metatron-docker')
+        r = self.harbor.check(TESTS, runner=docker)  # no flags in it: the check starts, and the runner refuses
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn('no `Tests run:` summary; the runner ended with: metatron-docker: a build submission needs '
+                      '--harness dsh|claude|codex and --desc', r.stderr)
+        r = self.harbor.check(TESTS, runner='true')
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn('no `Tests run:` summary; the runner printed nothing', r.stderr)
+        self.harbor.assert_restored(self)
+        r = self.harbor.check('--hunk', '1', TESTS, '--harness', 'dsh', '--desc', 'the beam check', runner=docker)
+        self.assertIn('1 hunks checked: 0 red, 1 green, 0 no run', r.stdout, r.stderr)
+        self.assertEqual([(run['args'][:2], run['submission']) for run in self.harbor.runs()],
+                         [(['build', 'test'], ['dsh', 'the beam check'])] * 2)
+        self.harbor.assert_restored(self)
 
     def test_a_test_red_on_the_baseline_does_not_make_a_hunk_red(self):
         r = self.harbor.check(TESTS, mode='baseline-red')
@@ -649,6 +720,8 @@ class HunkRevertCheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(r.stdout.startswith('bin/hunk-revert-check — revert each behavior hunk'), r.stdout[:80])
         self.assertIn('Exit: 0 when every behavior hunk is red', r.stdout)
+        self.assertIn("`bin/hunk-revert-check ... | tail` exits with tail's 0", r.stdout)
+        self.assertIn('--harness <h>   who submits the builds', r.stdout)
         self.assertIn(f'{MOST_CLASSES} at most', r.stdout)  # the limit's value, from bin/lib/test_runs.py
 
     def test_failures_no_line_names_still_make_a_hunk_red(self):
