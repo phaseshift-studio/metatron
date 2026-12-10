@@ -16,6 +16,7 @@
 :experimental:
 :sectnums!:
 :!toc:
+:table-caption!:
 :linkcss!:
 :license-url: https://www.gnu.org/licenses/agpl-3.0.html
 :license-title: AGPLv3
@@ -39,24 +40,53 @@
 ++++
 
 **metatron** is an algebraically specified distributed virtual machine. **mtron** is a typed, self-referential, functional language aimed directly at manipulating metatron.
-With these two technologies, it is possible to: +
 
-{empty} +
-{empty} +
+[mtron]
+----
+[HIDDEN] import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
+{0,1,2,3}.harvest()                                  [-- four machines join --]
+0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format      [-- one computation, planned across them --]
+----
 
-1. write applications that naturally exist outside and across the confines of a single machine.
-* `*//host/data.f()` (dereference a remote uri so `f()` can process its referent locally...)
-* `move(//host).*/data.f()` (...or move to the remote machine and have `f()` process it 'remotely-locally'...)
-* `*/data.f().move(//host-a).g().move(//host-b).h().to(//host/data)` (...or lose all sense of local and remote moving between machines)
-2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.
-* `*g * *g` (perform matrix multiplication on a sparse adjacency matrix representation of a graph...)
-* `*g:V/+.out()` (...or traverse it with a depth-first pointer chasing execution model...)
-* `*//{host-a,host-b}/g` (...all regardless of where your data partitions lay within the cluster)
-3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
-* `/a/{b,c}/d` (where uris layer like sinusoidal waves in a complex waveform without loss of information)
-* `f?{*}()` (where coupling an infinite coefficient to a function creates a cluster-wide synchronization point)
-* `//+/data/g.f()` (where a few characters spawn the data local evaluation of a function across all machines in the cluster)
-* `{{-7}abc,{7}abc}` (where data has a point-density and can constructively and destructively interfere with itself in space and time)
+With these two technologies, it is possible to:
+
+.1. write applications that naturally exist outside and across the confines of a single machine.
+[mtron]
+----
+[TABLE]
+[HIDDEN] <//0/x> -> 1
+[HIDDEN] <//1/x> -> 2
+*<//0/x>.plus(10)                                       [-- remote read^link:articles/functional-uri.html[1]^ | dereference a remote uri so `plus()` can process its referent locally... --]
+move(//0).*/x.plus(10)                                  [-- move^link:articles/ring-theoretic-distributed-computing.html[1]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
+*<//0/x>.move(//0).plus(1).back().move(//1).plus(*/x).to(/y)   [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[1]^ | ...or lose all sense of local and remote moving between machines --]
+----
+
+.2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.
+[mtron]
+----
+[TABLE]
+[HIDDEN] import(/m/db/grph)
+[HIDDEN] grphspace::[pattern => g:#, q => [incrq::[=>],subq::[=>]], schema => !*/m/db/grph/schema/modern, /
+  config => [dataset => <org.apache.tinkerpop.gremlin.LoadGraphWith.GraphData.MODERN>, /
+             <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
+  route => [g: => <>]]@<~::mem/space/grph/g>
+[HIDDEN] {marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
+[HIDDEN] [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d]@g
+*g * *g                                     [-- matrix^link:articles/graph-traversal-rings.html[1]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
+*g:V/1.out(knows)>>name                     [-- traversal^link:articles/graph-traversal-rings.html[1]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
+(s=>marko) * *knowsR                        [-- traversal as product^link:articles/graph-traversal-rings.html[1]^ | ...the same step, as a product with the knows relation... --]
+*<//{0,1}/x>.sum()                          [-- partitions^link:articles/ring-theoretic-distributed-structures.html[1]^ | ...all regardless of where your data partitions lay within the cluster --]
+----
+
+.3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
+[mtron]
+----
+[TABLE]
+</a/{b,c}/d> * </e/{f,g}>                   [-- uri waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
+*<//+/x>.inst?{*}(){ count() }              [-- barrier^link:articles/span-and-point-coefficient-algebra.html[1]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
+*<//+/x>.plus(10)                           [-- everywhere^link:articles/ring-theoretic-distributed-structures.html[1]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
+{{-7}abc,{7}abc,{3}abc}                     [-- interference^link:articles/span-and-point-coefficient-algebra.html[1],link:articles/stream-ring-theory.html[2]^ | where data has a point-density and can constructively and destructively interfere with itself in space and time --]
+----
 
 The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the entangled layers of formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering. +
 *All is one in the metatron*. +
