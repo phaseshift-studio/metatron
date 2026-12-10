@@ -654,6 +654,20 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or lose all sense of local and remote moving between machines</p></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">partitions<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//{0,1}/x&gt;.sum()</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">3</code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;all regardless of where your data partitions lay within the cluster</p></td>
+</tr>
 </tbody>
 </table>
 <table class="tableblock frame-all grid-all stretch">
@@ -704,7 +718,7 @@ marko=&gt;ripple</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or traverse it with a depth-first pointer chasing execution model&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">traversal product<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a>,<a href="articles/graph-traversal-rings.html">5</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">traversal product<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a>,<a href="articles/graph-traversal-rings.html">5</a>,<a href="articles/parametric-identities-in-ring-theory.html">6</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">(marko=&gt;marko) * *knowsR</code></pre>
@@ -719,18 +733,23 @@ marko=&gt;josh</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;the same step, as a product with the knows relation&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">partitions<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">types<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a></sup></p></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//{0,1}/x&gt;.sum()</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*g:V?typeq.take{*}(1)</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">3</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">rec{*}::T[?[name=&gt;str::T,
+            age=&gt;int::T,
+            uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;g:person?typeq&gt;
+rec{*}::T[?[lang=&gt;str::T,
+            name=&gt;str::T,
+            uri{?}::T=&gt;&lt;#&gt;::T]]@&lt;g:software?typeq&gt;</code></pre>
 </div>
 </div></div></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;all regardless of where your data partitions lay within the cluster</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;while a structural type system protects the data&#8217;s integrity</p></td>
 </tr>
 </tbody>
 </table>
@@ -1012,6 +1031,9 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 </li>
 <li>
 <p><a id="ref-graph"></a>[5] <a href="articles/graph-traversal-rings.html">Graph Traversal Rings</a></p>
+</li>
+<li>
+<p><a id="ref-parametric"></a>[6] <a href="articles/parametric-identities-in-ring-theory.html">Parametric Identities in Ring Theory</a></p>
 </li>
 </ul>
 </div>
