@@ -1912,7 +1912,8 @@ strong {
     float: left;
     position: relative;
     max-width: 220px;
-    width: 100%;
+    /* as wide as the longest entry, never wider than max-width: a short index leaves the prose its room */
+    width: fit-content;
     margin: 0.6em 1.8em 1.2em 0.2em;
     padding: 0.35em 0 0.35em 0;
     border: 1px solid var(--primarycolor);
@@ -1969,6 +1970,7 @@ strong {
     .legend-index {
         float: none;
         max-width: 100%;
+        width: 100%;
         margin: 0.6em 0 1em 0;
     }
 }

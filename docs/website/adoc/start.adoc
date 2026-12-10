@@ -39,7 +39,8 @@
 <img src="images/metatron-character-ansi.png" width="350px" style="float:right; margin:10px;"></a>
 ++++
 
-**metatron** is an algebraically specified distributed virtual machine. **mtron** is a typed, self-referential, functional language aimed directly at manipulating metatron.
+**metatron** is an algebraically specified distributed virtual machine. +
+**mtron** is a typed, self-referential, functional language aimed directly at manipulating metatron.
 
 [mtron]
 ----
