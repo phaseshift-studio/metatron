@@ -72,10 +72,11 @@ move(//0).*/x.plus(10)                                  [-- move^link:articles/r
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
   route => [g: => <>]]@<~::mem/space/grph/g>
 [HIDDEN] {marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
+[HIDDEN] {marko=>lop,josh=>ripple,josh=>lop,peter=>lop}.to?rel{*}<=rel{*}(createdR)
 [HIDDEN] {(marko=>lop),(marko=>josh),(marko=>vadas),(josh=>lop),(josh=>ripple),(peter=>lop)}.to?rel{*}<=rel{*}(g)
 *g * *g                                     [-- matrix^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
 *g:V/1.out().out()>>name                    [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
-(marko=>marko) * *knowsR                    [-- traversal{nbsp}product^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5],link:articles/parametric-identities-in-ring-theory.html[6]^ | ...the same step, as a product with the knows relation... --]
+(marko=>marko) * *knowsR * *createdR        [-- tensor{nbsp}product^link:articles/graph-traversal-rings.html[5],link:articles/parametric-identities-in-ring-theory.html[6],link:articles/tensor-product-computing-machine.html[7]^ | ...or evaluate it as the machine does, a traverser in a tensor product of modules --]
 g.-<[*g:person]                             [-- types^link:articles/ring-theoretic-distributed-structures.html[4]^ | ...while a structural type system protects the data's integrity --]
 ----
 
@@ -237,6 +238,7 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 * [[[ref-structures,4]]] link:articles/ring-theoretic-distributed-structures.html[Ring Theoretic Distributed Structures]
 * [[[ref-graph,5]]] link:articles/graph-traversal-rings.html[Graph Traversal Rings]
 * [[[ref-parametric,6]]] link:articles/parametric-identities-in-ring-theory.html[Parametric Identities in Ring Theory]
+* [[[ref-tensor,7]]] link:articles/tensor-product-computing-machine.html[An M ⊗~R~ N Computing Machine]
 
 .practical guides
 * link:skills/mtron/SKILL[mtron skill] — a more in-depth look at mtron.
