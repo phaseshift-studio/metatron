@@ -577,12 +577,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1,2,3}.harvest()                                  [-- four machines join --]
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">mtron&gt; {0,1,2,3}.harvest()  [-- four machines join --]
 ==&gt;[//0=&gt;ws://localhost:1111/mtron,
     //1=&gt;ws://localhost:1112/mtron,
     //2=&gt;ws://localhost:1113/mtron,
     //3=&gt;ws://localhost:1114/mtron]
-mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format      [-- one computation, planned across them --]
+mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format  [-- one computation, planned across them --]
 ==&gt;"""
         ┌─►//0─{1}─{54}─{1}─┐
         ├─►//1─{1}─{27}─{1}─┤
@@ -598,10 +598,10 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <table class="tableblock frame-all grid-all stretch">
 <caption class="title">1. write applications that naturally exist outside and across the confines of a single machine.</caption>
 <colgroup>
-<col style="width: 16.6666%;">
-<col style="width: 25%;">
-<col style="width: 25%;">
-<col style="width: 33.3334%;">
+<col>
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -613,8 +613,8 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">remote read<sup><a href="articles/functional-uri.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">remote read<sup><a href="articles/functional-uri.html">1</a>,<a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//0/x&gt;.plus(10)</code></pre>
 </div>
@@ -627,8 +627,8 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <td class="tableblock halign-left valign-top"><p class="tableblock">dereference a remote uri so <code>plus()</code> can process its referent locally&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">move<sup><a href="articles/ring-theoretic-distributed-computing.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">move<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">move(//0).*/x.plus(10)</code></pre>
 </div>
@@ -641,10 +641,10 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or move to the remote machine and have <code>plus()</code> process it 'remotely-locally'&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">nomadic<sup><a href="articles/ring-theoretic-distributed-computing.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">nomadic<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//0/x&gt;.move(//0).plus(1).back().move(//1).plus(*/x).to(/y)</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">*//0/x.move(//0)+1.back().move(//1).plus(*/x).to(/y)</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
@@ -659,10 +659,10 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <table class="tableblock frame-all grid-all stretch">
 <caption class="title">2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.</caption>
 <colgroup>
-<col style="width: 16.6666%;">
-<col style="width: 25%;">
-<col style="width: 25%;">
-<col style="width: 33.3334%;">
+<col>
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -674,24 +674,22 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">matrix<sup><a href="articles/graph-traversal-rings.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">matrix<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a>,<a href="articles/graph-traversal-rings.html">5</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*g * *g</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">[a=&gt;{b=&gt;{c,d},c=&gt;{a,d}},
- b=&gt;c=&gt;{a,d},
- c=&gt;a=&gt;{b,c,d}]</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">[marko=&gt;josh=&gt;{lop,ripple}]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">perform matrix multiplication on a sparse adjacency matrix representation of a graph&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">traversal<sup><a href="articles/graph-traversal-rings.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">traversal<sup><a href="articles/graph-traversal-rings.html">5</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*g:V/1.out(knows)&gt;&gt;name</code></pre>
 </div>
@@ -705,23 +703,23 @@ mtron&gt; 0.{0,100}plus(1).sum?hop=2().explain()&gt;&gt;ext/topology/format     
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;or traverse it with a depth-first pointer chasing execution model&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">traversal as product<sup><a href="articles/graph-traversal-rings.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">traversal product<sup><a href="articles/ring-theoretic-distributed-structures.html">4</a>,<a href="articles/graph-traversal-rings.html">5</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">(s=&gt;marko) * *knowsR</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">(marko=&gt;marko) * *knowsR</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">s=&gt;vadas
-s=&gt;josh</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">marko=&gt;vadas
+marko=&gt;josh</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">&#8230;&#8203;the same step, as a product with the knows relation&#8230;&#8203;</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">partitions<sup><a href="articles/ring-theoretic-distributed-structures.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">partitions<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//{0,1}/x&gt;.sum()</code></pre>
 </div>
@@ -738,10 +736,10 @@ s=&gt;josh</code></pre>
 <table class="tableblock frame-all grid-all stretch">
 <caption class="title">3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.</caption>
 <colgroup>
-<col style="width: 16.6666%;">
-<col style="width: 25%;">
-<col style="width: 25%;">
-<col style="width: 33.3334%;">
+<col>
+<col>
+<col>
+<col>
 </colgroup>
 <thead>
 <tr>
@@ -754,21 +752,24 @@ s=&gt;josh</code></pre>
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">uri waves<sup><a href="articles/functional-uri.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">&lt;/a/{b,c}/d&gt; * &lt;/e/{f,g}&gt;</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">&lt;/a/{b,c}/d&gt; * &lt;/e/{f,g}&gt; -&lt;</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">&lt;/a/{b/d/e/f,b/d/e/g,c/d/e/f,c/d/e/g}&gt;</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">/a/b/d/e/f
+/a/b/d/e/g
+/a/c/d/e/f
+/a/c/d/e/g</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where uris layer like sinusoidal waves in a complex waveform without loss of information</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">barrier<sup><a href="articles/span-and-point-coefficient-algebra.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">barrier<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//+/x&gt;.inst?{*}(){ count() }</code></pre>
 </div>
@@ -781,8 +782,8 @@ s=&gt;josh</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where coupling an infinite coefficient to a function creates a cluster-wide synchronization point</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">everywhere<sup><a href="articles/ring-theoretic-distributed-structures.html">1</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">everywhere<sup><a href="articles/ring-theoretic-distributed-computing.html">2</a>,<a href="articles/ring-theoretic-distributed-structures.html">4</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
 <pre class="highlight"><code class="language-mtron" data-lang="mtron">*&lt;//+/x&gt;.plus(10)</code></pre>
 </div>
@@ -796,15 +797,15 @@ s=&gt;josh</code></pre>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where a few characters spawn the data local evaluation of a function across all machines in the cluster</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">interference<sup><a href="articles/span-and-point-coefficient-algebra.html">1</a>,<a href="articles/stream-ring-theory.html">2</a></sup></p></td>
-<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<td class="tableblock halign-left valign-top"><p class="tableblock">interference<sup><a href="articles/functional-uri.html">1</a>,<a href="articles/ring-theoretic-distributed-computing.html">2</a>,<a href="articles/ring-theoretic-distributed-structures.html">4</a></sup></p></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock nowrap">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">{{-7}abc,{7}abc,{3}abc}</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">{{-7}abc,{5}abc,{4}abc}</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
 <div class="content">
-<pre class="highlight"><code class="language-mtron" data-lang="mtron">{3}abc</code></pre>
+<pre class="highlight"><code class="language-mtron" data-lang="mtron">{2}abc</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">where data has a point-density and can constructively and destructively interfere with itself in space and time</p></td>
@@ -993,6 +994,25 @@ However, over time, <code>&gt;-</code> <code>==</code> <code>&gt;&gt;=</code> <c
 </table>
 </div>
 <h3 id="sec-references" class="discrete">References</h3>
+<div class="ulist bibliography">
+<ul class="bibliography">
+<li>
+<p><a id="ref-furi"></a>[1] <a href="articles/functional-uri.html">The Functional URI</a></p>
+</li>
+<li>
+<p><a id="ref-computing"></a>[2] <a href="articles/ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a></p>
+</li>
+<li>
+<p><a id="ref-span-point"></a>[3] <a href="articles/span-and-point-coefficient-algebra.html">A Span and Point Coefficient Algebra for Stream Rings</a></p>
+</li>
+<li>
+<p><a id="ref-structures"></a>[4] <a href="articles/ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a></p>
+</li>
+<li>
+<p><a id="ref-graph"></a>[5] <a href="articles/graph-traversal-rings.html">Graph Traversal Rings</a></p>
+</li>
+</ul>
+</div>
 <div class="ulist">
 <ul>
 <li>

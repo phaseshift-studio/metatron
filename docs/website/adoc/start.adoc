@@ -44,8 +44,8 @@
 [mtron]
 ----
 [HIDDEN] import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
-{0,1,2,3}.harvest()                                  [-- four machines join --]
-0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format      [-- one computation, planned across them --]
+{0,1,2,3}.harvest()  [-- four machines join --]
+0.{0,100}plus(1).sum?hop=2().explain()>>ext/topology/format  [-- one computation, planned across them --]
 ----
 
 With these two technologies, it is possible to:
@@ -56,9 +56,9 @@ With these two technologies, it is possible to:
 [TABLE]
 [HIDDEN] <//0/x> -> 1
 [HIDDEN] <//1/x> -> 2
-*<//0/x>.plus(10)                                       [-- remote read^link:articles/functional-uri.html[1]^ | dereference a remote uri so `plus()` can process its referent locally... --]
-move(//0).*/x.plus(10)                                  [-- move^link:articles/ring-theoretic-distributed-computing.html[1]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
-*<//0/x>.move(//0).plus(1).back().move(//1).plus(*/x).to(/y)   [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[1]^ | ...or lose all sense of local and remote moving between machines --]
+*<//0/x>.plus(10)                                       [-- remote read^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2]^ | dereference a remote uri so `plus()` can process its referent locally... --]
+move(//0).*/x.plus(10)                                  [-- move^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or move to the remote machine and have `plus()` process it 'remotely-locally'... --]
+*//0/x.move(//0)+1.back().move(//1).plus(*/x).to(/y)    [-- nomadic^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...or lose all sense of local and remote moving between machines --]
 ----
 
 .2. process relational, graph, key-value, and document data using the same underlying machinery, but from a different mathematical perspective.
@@ -71,21 +71,21 @@ move(//0).*/x.plus(10)                                  [-- move^link:articles/r
              <gremlin.graph> => <org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph>], /
   route => [g: => <>]]@<~::mem/space/grph/g>
 [HIDDEN] {marko=>vadas,marko=>josh}.to?rel{*}<=rel{*}(knowsR)
-[HIDDEN] [a=>b,a=>c,a=>d,b=>c,b=>d,c=>a,c=>d]@g
-*g * *g                                     [-- matrix^link:articles/graph-traversal-rings.html[1]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
-*g:V/1.out(knows)>>name                     [-- traversal^link:articles/graph-traversal-rings.html[1]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
-(s=>marko) * *knowsR                        [-- traversal as product^link:articles/graph-traversal-rings.html[1]^ | ...the same step, as a product with the knows relation... --]
-*<//{0,1}/x>.sum()                          [-- partitions^link:articles/ring-theoretic-distributed-structures.html[1]^ | ...all regardless of where your data partitions lay within the cluster --]
+[HIDDEN] [marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop]@g
+*g * *g                                     [-- matrix^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | perform matrix multiplication on a sparse adjacency matrix representation of a graph... --]
+*g:V/1.out(knows)>>name                     [-- traversal^link:articles/graph-traversal-rings.html[5]^ | ...or traverse it with a depth-first pointer chasing execution model... --]
+(marko=>marko) * *knowsR                    [-- traversal product^link:articles/ring-theoretic-distributed-structures.html[4],link:articles/graph-traversal-rings.html[5]^ | ...the same step, as a product with the knows relation... --]
+*<//{0,1}/x>.sum()                          [-- partitions^link:articles/ring-theoretic-distributed-computing.html[2]^ | ...all regardless of where your data partitions lay within the cluster --]
 ----
 
 .3. behold the simple elegance of a ring theoretic approach to distributed data structures and processes.
 [mtron]
 ----
 [TABLE]
-</a/{b,c}/d> * </e/{f,g}>                   [-- uri waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
-*<//+/x>.inst?{*}(){ count() }              [-- barrier^link:articles/span-and-point-coefficient-algebra.html[1]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
-*<//+/x>.plus(10)                           [-- everywhere^link:articles/ring-theoretic-distributed-structures.html[1]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
-{{-7}abc,{7}abc,{3}abc}                     [-- interference^link:articles/span-and-point-coefficient-algebra.html[1],link:articles/stream-ring-theory.html[2]^ | where data has a point-density and can constructively and destructively interfere with itself in space and time --]
+</a/{b,c}/d> * </e/{f,g}> -<                [-- uri waves^link:articles/functional-uri.html[1]^ | where uris layer like sinusoidal waves in a complex waveform without loss of information --]
+*<//+/x>.inst?{*}(){ count() }              [-- barrier^link:articles/ring-theoretic-distributed-computing.html[2]^ | where coupling an infinite coefficient to a function creates a cluster-wide synchronization point --]
+*<//+/x>.plus(10)                           [-- everywhere^link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where a few characters spawn the data local evaluation of a function across all machines in the cluster --]
+{{-7}abc,{5}abc,{4}abc}                     [-- interference^link:articles/functional-uri.html[1],link:articles/ring-theoretic-distributed-computing.html[2],link:articles/ring-theoretic-distributed-structures.html[4]^ | where data has a point-density and can constructively and destructively interfere with itself in space and time --]
 ----
 
 The concepts herein are guaranteed to inspire even the most grizzled of computer scientists as they find themselves mesmerized by the entangled layers of formal theories and, at other times, fastidiously performing network infrastructure manipulations for their distributed computing operations using a bizarre, alien-like language that blurs numerous long-standing schisms that have separated database query languages from application development languages, object-oriented encapsulation from functional fluidity, intra-net from internet, and mathematics from software engineering. +
@@ -226,6 +226,15 @@ However, over time, `>-` `==` `>>=` `-<` `|` stop looking like cuneiform and sta
 
 [discrete]
 === References
+
+[bibliography]
+* [[[ref-furi,1]]] link:articles/functional-uri.html[The Functional URI]
+* [[[ref-computing,2]]] link:articles/ring-theoretic-distributed-computing.html[Ring Theoretic Distributed Computing]
+* [[[ref-span-point,3]]] link:articles/span-and-point-coefficient-algebra.html[A Span and Point Coefficient Algebra for Stream Rings]
+* [[[ref-structures,4]]] link:articles/ring-theoretic-distributed-structures.html[Ring Theoretic Distributed Structures]
+* [[[ref-graph,5]]] link:articles/graph-traversal-rings.html[Graph Traversal Rings]
+
+//-
 
 * link:skills/mtron/SKILL[mtron skill] — a more in-depth look at mtron.
 * link:tractatus/index.html[the tractatus] — chapters on the language and the machine.
