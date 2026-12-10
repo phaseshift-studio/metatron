@@ -64,6 +64,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.*;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
@@ -275,6 +276,11 @@ public class machInstSet extends AbstractInstSet {
 
     // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
+    public static final fURI MACH_STRUCT_TID = MACH_ISA_TID.extend("struct");
+    public static final fURI MACH_STRUCT_PARTITION_TID = MACH_STRUCT_TID.extend("partition");
+    public static final fURI MACH_STRUCT_PLACEMENT_TID = MACH_STRUCT_TID.extend(PLACEMENT);
+    public static final fURI MACH_STRUCT_OWNER_TID = MACH_STRUCT_TID.extend(OWNER);
+    public static final fURI MACH_STRUCT_LANE_TID = MACH_STRUCT_TID.extend("lane");
     public static final fURI MACH_STRUCTURE_OWNERS_INST_TID = MACH_INST_TID.extend(OWNERS);
     public static final fURI MACH_PARTITIONER_TID = MACH_STRUCTURE_TID.extend(PARTITIONER);
     public static final fURI MACH_ADDRESS_PARTITIONER_TID = MACH_PARTITIONER_TID.extend("address_partitioner");
@@ -349,6 +355,30 @@ public class machInstSet extends AbstractInstSet {
 
     @Override
     public void setup() {
+        // Publish these types at their full addresses through the instruction set's pending writes.
+        // The structure vocabulary can acquire its public short names independently.
+        TypeBuilder.build().tid(LST_TID)
+                .vid(MACH_STRUCT_PARTITION_TID, "ordered logical read addresses")
+                .predicate(instLambda(lst(), (lhs, inst) ->
+                        lhs.isLst() && lhs.lstValue().stream().allMatch(Obj::isUri) ? lhs : noobj()))
+                .create();
+        TypeBuilder.build().tid(LST_TID)
+                .vid(MACH_STRUCT_PLACEMENT_TID, "ordered relations from a place to a target read address")
+                .predicate(instLambda(lst(), (lhs, inst) -> Assigner.Helper.isPlacement(lhs) ? lhs : noobj()))
+                .create();
+        TypeBuilder.build().tid(LST_TID)
+                .vid(MACH_STRUCT_OWNER_TID, "ordered relations from a resolved owner to its local read address")
+                .predicate(instLambda(lst(), (lhs, inst) -> Assigner.Helper.isPlacement(lhs) ? lhs : noobj()))
+                .create();
+        TypeBuilder.build().tid(REC_TID)
+                .vid(MACH_STRUCT_LANE_TID, "one execution lane of an arranged run")
+                .isaPredicate(
+                        TypeBuilder.DocArg.of(uri(PLACE), URI_TYPE, "the execution place"),
+                        TypeBuilder.DocArg.of(uri(KEY), URI_TYPE, "the key used to assign input"),
+                        TypeBuilder.DocArg.of(uri(FROM).maybe().asUri(), URI_TYPE, "the owner's local read address"),
+                        TypeBuilder.DocArg.of(uri(START).maybe().asUri(), T(ALL_STAR), "the literal seed of the lane"),
+                        TypeBuilder.DocArg.of(uri(SPAN).maybe().asUri(), LST_TYPE, "the inclusive bounds of the lane's index range"))
+                .create();
         this.jvm()
                 .putAll(
                         mutableMap(

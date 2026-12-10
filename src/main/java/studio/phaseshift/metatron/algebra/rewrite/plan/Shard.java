@@ -22,12 +22,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.rewrite.*;
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -242,7 +242,7 @@ public final class Shard {
         final Placement route = plan.where().stream().filter(placement -> placement.shape().distributes()).findFirst().orElse(null);
         if (null == route)
             return code;
-        final Rec owners = contracts.getFirst().isInitial() ? rec() : ownerReads(insts.getFirst(), route, env);
+        final Lst owners = contracts.getFirst().isInitial() ? lst() : ownerReads(insts.getFirst(), route, env);
         if (!contracts.getFirst().isInitial() && owners.isEmpty())
             return code;
         // each instruction keyed at the carrier flowing into it, not the seed's
@@ -410,73 +410,15 @@ public final class Shard {
         final long members = runAxis ? range.count() : seed;
         if (2 > members)
             return null;
-        // THE SHARES: the place set resolved against the snapshot, one entry per share, the HOME place's shares FIRST.
-        // A literal seed clamps the shares; a computed bag's size is the branch's to know; the ARITY caps the window.
-        // NO PEER WITHOUT A MEMBER (Marko, 2026-11-20: "don't use all peers if we don't need to"): a literal seed of n
-        // members dealt in parts fills at most n shares, so its window is the arity or the seed, whichever is smaller.
-        // The run axis and a copy hand every lane the whole seed and take one lane per place, so their window stays the
-        // arity
-        final int cap = (int) Math.min(members, Integer.MAX_VALUE);
-        // THE CANDIDATES are the run's place set, and nothing else: the peer enum is the dialed set, and a machine the
-        // roster knows is a candidate only when the place set names it (//host). Planning never dials. AN ADDRESSED SEED'S
-        // CANDIDATES ARE ITS OWNERS, each one a lane, so an arity that would drop one declines
-        final List<ResolvedPlace> shares = addressed ? List.of() : shares(resolve(chain.env(), chain.route(), axes.place()), cap,
-                runAxis || copy ? fanout : Math.min(fanout, cap));
-        // NOTHING SHIPS: no place answered, or the single home lane — one home share is the code that already stands
-        // here. Several home shares are the lanes case, a peerless machine sharding.
-        if (addressed ? chain.owners().count() > fanout : 1 >= shares.size() && shares.stream().allMatch(ResolvedPlace::isLocal))
+        final Assigner.Helper.Run run = runAxis ? new Assigner.Helper.Run(range.min(), range.max(), range.point()) : null;
+        final Rec lanes = Assigner.Helper.lanes(addressed ? chain.owners() : lst(), chain.env(), chain.route().inst(),
+                axes.place(), fanout, copy, members, run, literal ? head.arg(0) : noobj());
+        if (lanes.isEmpty())
             return null;
-        // THE FORM IS RESTATED, NEVER THE NUMBER: the lane's budget is the same arity with the height decremented and
-        // the unstated arity keeps its spelling; below a height of one the leaf states the bare point, 0.
+        final Obj hash = lanes.atDirect(ROUTE);
+        final boolean deals = !hash.isNoObj();
+        // Keep the stated arity, decrement the height, and represent a leaf by the bare point.
         final Obj budget = 1 == hop.height() ? jnt(0) : Hop.of(hop.height() - 1, hop.arity()).toObj();
-        // THE LANES, in the lane order, the home place's first: a peer is one lane at its authority, and so is home
-        // under the run axis and a copy. Under the seed axis the n shares a peer takes are one lane whose weight is n in
-        // the hash that deals the seed, while home's n shares are n home lanes, one share each, so they run
-        // concurrently. Under the run axis a lane is at most one per unroll or copy, its share chosen by WORK for a span
-        // (splitByCost) and evenly for a point.
-        final Map<fURI, Integer> places = new LinkedHashMap<>();
-        if (addressed)
-            chain.owners().keys().forEach(owner -> places.put(owner.uriValue(), 1));
-        shares.forEach(share -> places.merge(share.isLocal() ? fURI.Singleton.f("~") : share.authority(), 1, Integer::sum));
-        final List<Map.Entry<fURI, Integer>> keys = places.entrySet().stream()
-                .flatMap(key -> runAxis || copy || !BranchInst.home(key.getKey()) ? Stream.of(key)
-                        : Stream.generate(() -> Map.entry(key.getKey(), 1)).limit(key.getValue()))
-                .toList();
-        final int lanes = runAxis ? (int) Math.min(keys.size(), range.count()) : keys.size();
-        if (runAxis && 2 > lanes)
-            return null;
-        final List<long[]> exponents = !runAxis ? List.of()
-                : range.point() ? splitEvenly(range.count(), lanes) : splitByCost(range.min(), range.max(), lanes);
-        // THE DEAL IS THE PLACEMENT FUNCTION'S (Marko, 2026-11-28: a deal is partition with p = hash(places), a bias is
-        // hash's weights): under the seed axis each member goes to the lane of the place hash() answers for it, among
-        // the lanes' places, each weighed by its shares: a peer by its authority, and home lane i by the label local/i,
-        // a key a partition runs here. A literal seed is dealt when it is planned, each lane seeded with its part, and a
-        // place dealt no member opens no lane; any other bag is dealt by the partition its run ships through, when it
-        // runs. A copy and the run axis hand every lane the whole seed, and an owner reads its own part: neither deals
-        // A LITERAL IS DEALT OVER THE PLACES' NAMES (2026-12-01): a peer this machine names is hashed by its name (//1,
-        // the name a route's hash(<//{0,1}>) places by), so the same literal is dealt alike on every run, where an
-        // authority's port changes with each peer that is started. A peer it names nothing is hashed by its authority, as
-        // before, and so is every peer of a bag dealt when it runs, which its lanes are keyed by
-        final boolean deals = !runAxis && !copy && !addressed;
-        final List<fURI> placed = new ArrayList<>(keys.size());
-        for (final Map.Entry<fURI, Integer> key : keys) {
-            final fURI named = literal && !BranchInst.home(key.getKey()) ? Network.Helper.nameOf(Machine.current().network(), key.getKey()) : null;
-            placed.add(null != named ? named
-                    : !BranchInst.home(key.getKey()) ? key.getKey()
-                    : fURI.Singleton.f(LOCAL).extend(String.valueOf(placed.stream().filter(place -> !place.hasHost()).count())));
-        }
-        final Inst hash = instB(HASH_INST_TID, lst(lst(IntStream.range(0, keys.size())
-                .mapToObj(r -> (Obj) uri(placed.get(r)).c(cInt.of(keys.get(r).getValue()))).toList())));
-        final List<List<Obj>> parts = IntStream.range(0, deals && literal ? keys.size() : 0).mapToObj(r -> (List<Obj>) new ArrayList<Obj>()).toList();
-        if (deals && literal)
-            head.arg(0).stream().forEach(member -> {
-                final fURI at = hash.apply(member).uriValue().one().qLess();
-                parts.get(IntStream.range(0, placed.size()).filter(r -> placed.get(r).one().qLess().equals(at)).findFirst().orElseThrow()).add(member);
-            });
-        final List<Integer> kept = IntStream.range(0, lanes).filter(r -> parts.isEmpty() || !parts.get(r).isEmpty()).boxed().toList();
-        // a deal that left every member at one home lane is the code that already stands here
-        if (1 == kept.size() && !parts.isEmpty() && BranchInst.home(keys.get(kept.getFirst()).getKey()))
-            return null;
         // emit [prefix·]branch(cut(<place>, [start(part)·]run·fold), …)·combiner, or for a bag the run deals,
         // [prefix·]partition(hash(<places>) => {<place> => run·fold, …})·combiner — each lane runs the floatable run (its
         // share of a span range projected onto it) and a local partial reduce where its cut carries it, so one partial
@@ -487,13 +429,14 @@ public final class Shard {
         // (Marko, 2026-11-24: "cut{2}() will duplicate data")
         final int stop = 0 > cut ? runEnd : cut;
         final List<Obj> routes = new ArrayList<>();
-        for (final int r : kept) {
+        for (final Obj part : lanes.atDirect(PARTS).lstValue()) {
+            final Rec arranged = part.asRec();
             final List<Inst> lane = new ArrayList<>();
             if (literal)
-                lane.add(instB(START_INST_TID, lst(runAxis || copy ? head.arg(0) : objs(parts.get(r)))));
-            // an owner's lane reads its own part, the address localized to where it lives
+                lane.add(instB(START_INST_TID, lst(arranged.<Obj>atDirect(START))));
             if (addressed)
-                lane.add(instB(FROM_INST_TID, lst(StructureCompiler.Helper.ownerRead(chain.owners(), keys.get(r).getKey()))));
+                lane.add(instB(FROM_INST_TID, lst(arranged.<Obj>atDirect(FROM))));
+            final List<Obj> share = runAxis ? arranged.atDirect(SPAN).lstValue() : List.of();
             for (int i = runIndex; i < stop; i++) {
                 final Inst written = stated(insts.get(i), chain.contracts().get(i));
                 // A ROW THAT STAYS IS WRITTEN AT ITS PLACE (Marko, 2026-12-02: a write at a set's address replaces the whole
@@ -507,11 +450,13 @@ public final class Shard {
                         ? written.args(lst(uri(structure.referencer().write(written.arg(0).uriValue())))) : written;
                 // a NARROWED span or point is a fresh instruction, never a clone: Inst.tid(fURI) clones (and the clone
                 // reads the vid, which recomputes a coefficient being rewritten out of it) — instB writes the tid.
-                final long[] share = runAxis ? exponents.get(r) : null;
-                lane.add(runAxis && i == range.index()
-                        ? instB(range.point() ? inst.tid().p(cInt.of(share[1] - share[0] + 1))
-                        : inst.tid().s(cInt.of(share[0], share[1])), inst.args())
-                        : inst);
+                if (runAxis && i == range.index()) {
+                    final long min = share.getFirst().intValue();
+                    final long max = share.getLast().intValue();
+                    lane.add(instB(range.point() ? inst.tid().p(cInt.of(max - min + 1))
+                            : inst.tid().s(cInt.of(min, max)), inst.args()));
+                } else
+                    lane.add(inst);
             }
             if (0 <= cut)
                 lane.addAll(null == lifted ? List.of(unpointed(stated(insts.get(cut), chain.contracts().get(cut)))) : lifted.lane().stream().map(step -> stated(step, null)).toList());
@@ -519,11 +464,11 @@ public final class Shard {
                 lane.add(stated(insts.get(cut + 1), chain.contracts().get(cut + 1)));
             if (profiling)
                 lane.add(instB(PROFILE_INST_TID, lst()));
-            final fURI place = keys.get(r).getKey();
+            final fURI place = arranged.atDirect(PLACE).uriValue();
             final boolean home = BranchInst.home(place);
             stampHop(lane, home ? budget : null);
             final Obj program = code(lane).tryToInst();
-            routes.add(deals && !literal ? rel(uri(home ? placed.get(r) : place.q(HOP, budget)), program)
+            routes.add(deals ? rel(home ? arranged.atDirect(KEY) : uri(place.q(HOP, budget)), program)
                     : home ? program : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), program)));
         }
         // lanes seeded with a literal take nothing, so the branch is the initial form; otherwise the layout takes the bag
@@ -549,12 +494,12 @@ public final class Shard {
         // THE LAYOUT STATES NO QUERY (Marko, 2026-11-28: a branch is the + of its members and takes none): a peer's n
         // shares are its weight in the hash a partition deals by, {n}<authority> (the spelled authority, which names that
         // one service, where an address would name every transport of its host), and each home lane one
-        final fURI layout = (deals && !literal ? PARTITION_INST_TID : BRANCH_INST_TID).dom(dom);
+        final fURI layout = (deals ? PARTITION_INST_TID : BRANCH_INST_TID).dom(dom);
         final List<Inst> master = new ArrayList<>();
         if (!literal && !addressed)
             master.addAll(insts.subList(from, runIndex));
         master.add(instB(null == lane || fURI.Singleton.ALL.basePath().equals(lane.basePath()) ? layout : layout.rng(lane.maybeSome()),
-                deals && !literal ? rec(hash, objs(routes)) : lst(routes)));
+                deals ? rec(hash, objs(routes)) : lst(routes)));
         if (profiling) {
             // THE MASTER'S RUN IS TIMED AROUND ITS BRANCH, whichever axis the run factored (a seed's members, a span's
             // unrolls, a point's copies): the lanes answer reports, not partials, so no combiner runs, and a bare
@@ -626,18 +571,11 @@ public final class Shard {
      * The owner reads that can run as lanes. An unresolved owner leaves the whole read as written.
      * A read of only home data has no remote lane.
      */
-    private static Rec ownerReads(final Inst head, final Placement route, final Env env) {
+    private static Lst ownerReads(final Inst head, final Placement route, final Env env) {
         if (!FROM_INST_TID.equals(head.tid().basePath()) || 1 != head.args().count() || !head.arg(0).isUri()
                 || head.arg(0).uriValue().hasTemplates())
-            return rec();
-        final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, route.inst()).stream()
-                .map(ResolvedPlace::authority).toList();
-        final StructureCompiler structure = Machine.current().compiler().structure();
-        final Rec owners = StructureCompiler.Helper.owners(structure, head.arg(0),
-                owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
-                        ? fURI.Singleton.f("~")
-                        : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null));
-        return owners.keys().allMatch(owner -> BranchInst.home(owner.uriValue())) ? rec() : owners;
+            return lst();
+        return StructureCompiler.Helper.executableOwners(Machine.current().compiler().structure(), head.arg(0), env, route.inst());
     }
 
     /**
@@ -729,47 +667,6 @@ public final class Shard {
     }
 
     /**
-     * THE UNROLL INDEX, SPLIT BY WORK. A lane walks its runs from the whole seed, each step once, the runs sharing their
-     * steps (Inst.Helper.runs, Marko 2026-11-15), so a subrange {@code [a, b]} costs the {@code b} steps it walks and
-     * the {@code b - a + 1} runs it emits. No split shortens the top lane's walk to {@code max}, so the work balances in
-     * the runs: equal costs {@code b + (b - a + 1)} halve a lane's share at each lane up, the shares from the top being
-     * {@code w, 2w, 4w, …} of the {@code 2^lanes - 1} parts. {@code {0,4}} over two lanes is {@code [0,2]} and
-     * {@code [3,4]}, costing 5 and 6. Every range is non-empty and contiguous (a lane's program is one narrowed span),
-     * and the ranges cover {@code [min, max]} exactly once.
-     */
-    private static List<long[]> splitByCost(final long min, final long max, final int lanes) {
-        final List<long[]> ranges = new ArrayList<>(lanes);
-        long start = min;
-        for (int lane = 0; lane < lanes - 1; lane++) {
-            // of the lanes left, this one holds 2^(left-1) of the 2^left - 1 parts of the runs left, and leaves a run to
-            // each lane above it
-            final int left = lanes - lane;
-            final double share = (max - start + 1) * Math.pow(2, left - 1) / (Math.pow(2, left) - 1);
-            final long end = Math.max(start, Math.min(start + Math.round(share) - 1, max - (left - 1)));
-            ranges.add(new long[]{start, end});
-            start = end + 1;
-        }
-        ranges.add(new long[]{start, max});
-        return ranges;
-    }
-
-    /**
-     * THE COPIES OF A POINT, SPLIT EVENLY. A point {@code {p}} is p copies of one term, each costing the same, so the
-     * shares are contiguous runs of the copies {@code [1, p]} whose sizes differ by at most one: {@code {5}} over two
-     * lanes is three copies and two.
-     */
-    private static List<long[]> splitEvenly(final long count, final int lanes) {
-        final List<long[]> ranges = new ArrayList<>(lanes);
-        long start = 1;
-        for (int lane = 0; lane < lanes; lane++) {
-            final long size = count / lanes + (lane < count % lanes ? 1 : 0);
-            ranges.add(new long[]{start, start + size - 1});
-            start += size;
-        }
-        return ranges;
-    }
-
-    /**
      * THE FIRST INDEX SET of the run: an instruction whose span {@code s()} states both bounds with
      * {@code 0 <= min < max}, or whose point {@code p()} is exactly two or more. A point span ({@code {n}}) is a lone
      * compose chain, an open range ({@code {+}}, {@code {*}}) has no last unroll, and a point of one is one term: none
@@ -805,7 +702,7 @@ public final class Shard {
      * owner reads of an addressed seed, empty for any other head.
      */
     private record Chain(List<Inst> insts, List<Inst> typed, List<Inst> contracts, List<Type> carriers, Law[] laws,
-                         Placement route, Env env, Rec owners) {
+                         Placement route, Env env, Lst owners) {
     }
 
     /**
@@ -1014,35 +911,4 @@ public final class Shard {
         return Law.Helper.keyed(inst, carrier);
     }
 
-    /**
-     * THE LANES: the places the route's place axis resolves to against this application's snapshot, one place per
-     * share; empty when nothing answered. The home place's shares come first, the resolver's order is kept, the data
-     * clamps each place's demand (and a literal seed dealt in parts, the window), and the arity caps the window.
-     */
-    private static List<ResolvedPlace> resolve(final Env env, final Placement route, final PlaceSet places) {
-        try {
-            return PlaceResolver.resolve(places, env, route.inst());
-        } catch (final Exception e) {
-            return List.of();
-        }
-    }
-
-    private static List<ResolvedPlace> shares(final List<ResolvedPlace> resolved, final int cap, final int fanout) {
-        final List<ResolvedPlace> ordered = new ArrayList<>(resolved.size());
-        resolved.stream().filter(ResolvedPlace::isLocal).forEach(ordered::add);
-        resolved.stream().filter(place -> !place.isLocal()).forEach(ordered::add);
-        final List<ResolvedPlace> shares = new ArrayList<>();
-        for (final ResolvedPlace place : ordered)
-            for (int share = 0; share < asked(place, cap); share++)
-                shares.add(place);
-        return shares.size() > fanout ? List.copyOf(shares.subList(0, fanout)) : shares;
-    }
-
-    private static int asked(final ResolvedPlace place, final int cap) {
-        final cInt demand = place.demand();
-        final Long asked = null == demand.max() ? demand.min() : demand.max();
-        if (null == asked)
-            return Integer.MAX_VALUE == cap ? 1 : cap;
-        return (int) Math.min(asked, cap);
-    }
 }

@@ -65,7 +65,11 @@ public class machInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "~::compiler/structure/partitioner/apply(</g/{b,c}>)>>parts % [/g/b,/g/c]",
+            "~::compiler/structure/partitioner/apply(</g/{b,c}>)>>parts.as(lst::T) % [/g/b,/g/c]",
+            "~::compiler/structure/partitioner/apply(</g/{b,c}>)>>parts.type() % /m/mach/struct/partition::T",
+            "~::compiler/structure/assigner/apply([parts=>[/g/b,/g/c]])>>parts.type() % /m/mach/struct/placement::T",
+            "[/g/b,1].isa(/m/mach/struct/partition::T) % noobj",
+            "[/g/b].isa(/m/mach/struct/owner::T) % noobj",
             "~::compiler/structure/partitioner/apply(</g/{name:A,temp:B}>)>>parts.count() % 1",
             "~::compiler/structure/assigner/placer(</g/b>).count() % 1",
             "~::compiler/structure/assigner/apply([parts=>[/g/b,/g/c]])>>parts.merge().count() % 2",

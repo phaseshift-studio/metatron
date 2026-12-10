@@ -19,15 +19,24 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_OWNER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.UnaryOperator;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
+import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
+import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
+import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -35,9 +44,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.Ro
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.util.MTronException;
 
 /** The compiler's independently inspectable stages for arranging a read. */
@@ -79,11 +90,6 @@ public final class StructureCompiler extends Component.Base {
 
         private Helper() {}
 
-        /** An authority is a record key even when it has no data path to traverse. */
-        public static Obj ownerRead(final Rec owners, final fURI owner) {
-            return owners.jvm().getOrDefault(uri(owner), noobj());
-        }
-
         private static Map<Obj, Obj> stages(final Rec overrides) {
             final Map<Obj, Obj> stages = mutableMap(
                     uri(PARTITIONER), new AddressPartitioner(null),
@@ -100,14 +106,42 @@ public final class StructureCompiler extends Component.Base {
          */
         public static Rec owners(final StructureCompiler structure, final Obj address,
                                  final UnaryOperator<fURI> resolveOwner) {
-            final Map<fURI, fURI> reads = new LinkedHashMap<>();
+            return groupOwners(ownerParts(structure, address, resolveOwner, LST_TID));
+        }
+
+        /** Resolve every owner against the execution snapshot before making lanes. */
+        public static Lst executableOwners(final StructureCompiler structure, final Obj address,
+                                           final Env env, final Set<fURI> required) {
+            final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, required).stream()
+                    .map(ResolvedPlace::authority).toList();
+            final Lst owners = ownerParts(structure, address,
+                    owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
+                            ? fURI.Singleton.f("~")
+                            : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null),
+                    MACH_STRUCT_OWNER_TID);
+            return owners.lstValue().stream().allMatch(part -> BranchInst.home(part.asRel().first().uriValue()))
+                    ? lst(List.of(), MACH_STRUCT_OWNER_TID, null) : owners;
+        }
+
+        private static Lst ownerParts(final StructureCompiler structure, final Obj address,
+                                      final UnaryOperator<fURI> resolveOwner, final fURI tid) {
+            final List<Obj> reads = new ArrayList<>();
             final Referencer referencer = structure.referencer();
             for (final Obj part : structure.apply(address).atDirect(PARTS).lstValue()) {
                 final Rel placed = part.asRel();
                 final fURI owner = resolveOwner.apply(placed.first().uriValue());
                 if (null == owner)
-                    return rec();
-                reads.merge(owner, referencer.read(placed.secondDirect().uriValue()), fURI::plus);
+                    return lst(List.of(), tid, null);
+                reads.add(rel(uri(owner), uri(referencer.read(placed.secondDirect().uriValue()))));
+            }
+            return lst(reads, tid, null);
+        }
+
+        static Rec groupOwners(final Lst ownerParts) {
+            final Map<fURI, fURI> reads = new LinkedHashMap<>();
+            for (final Obj part : ownerParts.lstValue()) {
+                final Rel owned = part.asRel();
+                reads.merge(owned.first().uriValue(), owned.secondDirect().uriValue(), fURI::plus);
             }
             final Map<Obj, Obj> owners = new LinkedHashMap<>();
             reads.forEach((owner, read) -> owners.put(uri(owner), uri(read)));

@@ -18,17 +18,37 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.WEIGHTS;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_LANE_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
+import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
+import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
 /** Assign the logical parts to places, in the order the read names them. */
 public interface Assigner extends Component, Rec {
@@ -45,6 +65,162 @@ public interface Assigner extends Component, Rec {
     final class Helper {
 
         private Helper() {}
+
+        /** Whether each ordered part carries a place and a read address. */
+        public static boolean isPlacement(final Obj parts) {
+            return parts.isLst() && parts.lstValue().stream().allMatch(part ->
+                    part.isRel() && part.asRel().first().isUri() && part.asRel().secondDirect().isUri());
+        }
+
+        /** The span or point the process compiler found in the run. */
+        public record Run(long min, long max, boolean point) {}
+
+        /**
+         * Arrange the lanes for a legal cut. Owners pin the lanes of an addressed seed. Otherwise the place set,
+         * fan-out and demand choose the lanes. Home shares remain separate when dealing a seed, while a remote
+         * authority gets one lane weighted by its shares. Resolve only against the supplied snapshot.
+         */
+        public static Rec lanes(final Lst ownerParts, final Env env, final Set<fURI> required, final PlaceSet candidates,
+                                final int fanout, final boolean copy, final long members, final Run run, final Obj literal) {
+            final boolean addressed = !ownerParts.isEmpty();
+            final Rec owners = addressed ? StructureCompiler.Helper.groupOwners(ownerParts) : rec();
+            final boolean deals = !addressed && null == run && !copy;
+            final int cap = (int) Math.min(members, Integer.MAX_VALUE);
+            final List<ResolvedPlace> shares = addressed ? List.of()
+                    : shares(resolve(env, required, candidates), cap, deals ? Math.min(fanout, cap) : fanout);
+            if (addressed ? owners.count() > fanout : shares.size() <= 1 && shares.stream().allMatch(ResolvedPlace::isLocal))
+                return rec();
+
+            final Map<fURI, Integer> places = new LinkedHashMap<>();
+            owners.keys().forEach(owner -> places.put(owner.uriValue(), 1));
+            shares.forEach(share -> places.merge(share.isLocal() ? fURI.Singleton.f("~") : share.authority(), 1, Integer::sum));
+            final List<Map.Entry<fURI, Integer>> keys = places.entrySet().stream()
+                    .flatMap(key -> !deals || !BranchInst.home(key.getKey()) ? Stream.of(key)
+                            : Stream.generate(() -> Map.entry(key.getKey(), 1)).limit(key.getValue()))
+                    .toList();
+            final int lanes = null == run ? keys.size() : (int) Math.min(keys.size(), members);
+            if (null != run && lanes < 2)
+                return rec();
+            final List<Obj> exponents = null == run ? List.of()
+                    : run.point() ? splitEvenly(members, lanes) : splitByCost(run.min(), run.max(), lanes);
+            final List<fURI> placed = routeKeys(keys, !literal.isNoObj());
+            final Inst hash = instB(HASH_INST_TID, lst(lst(IntStream.range(0, keys.size())
+                    .mapToObj(r -> (Obj) uri(placed.get(r)).c(cInt.of(keys.get(r).getValue()))).toList())));
+            final List<List<Obj>> parts = deals && !literal.isNoObj() ? deal(literal, hash, placed) : List.of();
+            final List<Obj> layout = new ArrayList<>(lanes);
+            for (int r = 0; r < lanes; r++) {
+                if (!parts.isEmpty() && parts.get(r).isEmpty())
+                    continue;
+                final fURI place = keys.get(r).getKey();
+                final Map<Obj, Obj> fields = new LinkedHashMap<>();
+                fields.put(uri(PLACE), uri(place));
+                fields.put(uri(KEY), uri(placed.get(r)));
+                if (addressed)
+                    fields.put(uri(FROM), owners.jvm().get(uri(place)));
+                if (!literal.isNoObj())
+                    fields.put(uri(START), parts.isEmpty() ? literal : objs(parts.get(r)));
+                if (null != run)
+                    fields.put(uri(SPAN), exponents.get(r));
+                layout.add(rec(fields, MACH_STRUCT_LANE_TID, null));
+            }
+            // A literal dealt entirely to one home lane already runs where the original chain runs.
+            if (!parts.isEmpty() && layout.size() == 1 && BranchInst.home(layout.getFirst().asRec().atDirect(PLACE).uriValue()))
+                return rec();
+            return deals && literal.isNoObj() ? rec(PARTS, lst(layout), ROUTE, hash) : rec(PARTS, lst(layout));
+        }
+
+        private static List<fURI> routeKeys(final List<Map.Entry<fURI, Integer>> keys, final boolean literal) {
+            final List<fURI> placed = new ArrayList<>(keys.size());
+            for (final Map.Entry<fURI, Integer> key : keys) {
+                final fURI place = key.getKey();
+                final boolean home = BranchInst.home(place);
+                final fURI named = literal && !home ? Network.Helper.nameOf(Machine.current().network(), place) : null;
+                // Literal placement uses the peer's stable name when known. A runtime partition uses its authority.
+                placed.add(null != named ? named : !home ? place : fURI.Singleton.f(LOCAL)
+                        .extend(String.valueOf(placed.stream().filter(placedKey -> !placedKey.hasHost()).count())));
+            }
+            return placed;
+        }
+
+        private static List<List<Obj>> deal(final Obj literal, final Inst hash, final List<fURI> placed) {
+            final List<List<Obj>> parts = new ArrayList<>(placed.size());
+            final Map<fURI, List<Obj>> destinations = new LinkedHashMap<>();
+            for (final fURI place : placed) {
+                final List<Obj> part = new ArrayList<>();
+                parts.add(part);
+                destinations.putIfAbsent(place.one().qLess(), part);
+            }
+            literal.stream().forEach(member -> destinations.get(hash.apply(member).uriValue().one().qLess()).add(member));
+            return parts;
+        }
+
+        /**
+         * THE UNROLL INDEX, SPLIT BY WORK. A lane walks its runs from the whole seed, each step once, the runs sharing their
+         * steps (Inst.Helper.runs, Marko 2026-11-15), so a subrange {@code [a, b]} costs the {@code b} steps it walks and
+         * the {@code b - a + 1} runs it emits. No split shortens the top lane's walk to {@code max}, so the work balances in
+         * the runs: equal costs {@code b + (b - a + 1)} halve a lane's share at each lane up, the shares from the top being
+         * {@code w, 2w, 4w, …} of the {@code 2^lanes - 1} parts. {@code {0,4}} over two lanes is {@code [0,2]} and
+         * {@code [3,4]}, costing 5 and 6. Every range is non-empty and contiguous (a lane's program is one narrowed span),
+         * and the ranges cover {@code [min, max]} exactly once.
+         */
+        private static List<Obj> splitByCost(final long min, final long max, final int lanes) {
+            final List<Obj> ranges = new ArrayList<>(lanes);
+            long start = min;
+            for (int lane = 0; lane < lanes - 1; lane++) {
+                // of the lanes left, this one holds 2^(left-1) of the 2^left - 1 parts of the runs left, and leaves a run to
+                // each lane above it
+                final int left = lanes - lane;
+                final double share = (max - start + 1) * Math.pow(2, left - 1) / (Math.pow(2, left) - 1);
+                final long end = Math.max(start, Math.min(start + Math.round(share) - 1, max - (left - 1)));
+                ranges.add(lst(jnt(start), jnt(end)));
+                start = end + 1;
+            }
+            ranges.add(lst(jnt(start), jnt(max)));
+            return ranges;
+        }
+
+        /**
+         * THE COPIES OF A POINT, SPLIT EVENLY. A point {@code {p}} is p copies of one term, each costing the same, so the
+         * shares are contiguous runs of the copies {@code [1, p]} whose sizes differ by at most one: {@code {5}} over two
+         * lanes is three copies and two.
+         */
+        private static List<Obj> splitEvenly(final long count, final int lanes) {
+            final List<Obj> ranges = new ArrayList<>(lanes);
+            long start = 1;
+            for (int lane = 0; lane < lanes; lane++) {
+                final long size = count / lanes + (lane < count % lanes ? 1 : 0);
+                ranges.add(lst(jnt(start), jnt(start + size - 1)));
+                start += size;
+            }
+            return ranges;
+        }
+
+        private static List<ResolvedPlace> resolve(final Env env, final Set<fURI> required, final PlaceSet places) {
+            try {
+                return PlaceResolver.resolve(places, env, required);
+            } catch (final Exception e) {
+                return List.of();
+            }
+        }
+
+        private static List<ResolvedPlace> shares(final List<ResolvedPlace> resolved, final int cap, final int fanout) {
+            final List<ResolvedPlace> ordered = new ArrayList<>(resolved.size());
+            resolved.stream().filter(ResolvedPlace::isLocal).forEach(ordered::add);
+            resolved.stream().filter(place -> !place.isLocal()).forEach(ordered::add);
+            final List<ResolvedPlace> shares = new ArrayList<>();
+            for (final ResolvedPlace place : ordered)
+                for (int share = 0; share < asked(place, cap) && shares.size() < fanout; share++)
+                    shares.add(place);
+            return shares;
+        }
+
+        private static int asked(final ResolvedPlace place, final int cap) {
+            final cInt demand = place.demand();
+            final Long asked = null == demand.max() ? demand.min() : demand.max();
+            if (null == asked)
+                return Integer.MAX_VALUE == cap ? 1 : cap;
+            return (int) Math.min(asked, cap);
+        }
 
         /** Full addresses of the parts of a routed read, in route order. */
         public static List<fURI> parts(final Rec placement) {

@@ -31,6 +31,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Validator;
 import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -49,8 +50,6 @@ public final class AddressValidator extends Component.Base implements Validator 
     }
 
     private static Bool validate(final Obj source) {
-        final Obj parts = source.asRec().atDirect(PARTS);
-        return bool(parts.isLst() && parts.lstValue().stream().allMatch(part ->
-                part.isRel() && part.asRel().first().isUri() && part.asRel().secondDirect().isUri()));
+        return bool(Assigner.Helper.isPlacement(source.asRec().atDirect(PARTS)));
     }
 }

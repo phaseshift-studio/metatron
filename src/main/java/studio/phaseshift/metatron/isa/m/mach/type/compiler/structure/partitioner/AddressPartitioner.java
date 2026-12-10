@@ -22,6 +22,7 @@ import static studio.phaseshift.metatron.Tokens.APPLY;
 import static studio.phaseshift.metatron.Tokens.PARTS;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_PARTITIONER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PARTITION_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -29,6 +30,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.List;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -53,11 +55,10 @@ public final class AddressPartitioner extends Component.Base implements Partitio
         final Machine machine = Machine.current();
         final fURI address = Machine.Helper.align(machine, Partitioner.Helper.written(source.uriValue()));
         // A projected row has a common parent. Route its fields only after that parent has been matched.
-        if (address.hasBranches() && address.branches().anyMatch(term -> null != term.firstTag()))
-            return rec(PARTS, lst(uri(address)));
-        return rec(PARTS, lst(address.branches()
-                .flatMap(term -> Machine.Helper.align(machine, term).branches())
-                .map(term -> (Obj) uri(term))
-                .toList()));
+        final List<Obj> parts = address.hasBranches() && address.branches().anyMatch(term -> null != term.firstTag())
+                ? List.of(uri(address))
+                : address.branches().flatMap(term -> Machine.Helper.align(machine, term).branches())
+                        .map(term -> (Obj) uri(term)).toList();
+        return rec(PARTS, lst(parts, MACH_STRUCT_PARTITION_TID, null));
     }
 }

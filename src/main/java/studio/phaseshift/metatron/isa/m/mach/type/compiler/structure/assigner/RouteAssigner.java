@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ROUTE_ASSIGNER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PLACEMENT_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -51,7 +52,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
         super(mutableMap(
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> assign(inst.arg(0))),
                 uri(PLACER), instLambda(lst(T(URI_TID)), (_, inst) ->
-                        lst(placed(Machine.current(), inst.arg(0).uriValue()).toList())),
+                        lst(placed(Machine.current(), inst.arg(0).uriValue()).toList(), MACH_STRUCT_PLACEMENT_TID, null)),
                 uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
                 uri(SAME_PLACEMENT), instLambda(lst(T(URI_TID), T(URI_TID)), (_, inst) ->
                         bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))),
@@ -102,7 +103,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
         return rec(PARTS, lst(source.asRec().atDirect(PARTS).lstValue().stream()
                 .map(Obj::uriValue)
                 .flatMap(term -> placed(machine, term))
-                .toList()));
+                .toList(), MACH_STRUCT_PLACEMENT_TID, null));
     }
 
     private static Stream<Obj> placed(final Machine machine, final fURI term) {
