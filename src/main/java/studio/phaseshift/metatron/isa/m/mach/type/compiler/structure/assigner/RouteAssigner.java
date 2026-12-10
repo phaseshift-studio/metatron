@@ -20,7 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ASSIGNER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ROUTE_ASSIGNER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -55,7 +55,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
                 uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
                 uri(SAME_PLACEMENT), instLambda(lst(T(URI_TID), T(URI_TID)), (_, inst) ->
                         bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))),
-                MACH_ASSIGNER_TID, vid);
+                MACH_ROUTE_ASSIGNER_TID, vid);
     }
 
     @Override

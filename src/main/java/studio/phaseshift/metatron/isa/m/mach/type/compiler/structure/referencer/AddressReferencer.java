@@ -19,7 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_REFERENCER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_REFERENCER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
@@ -41,7 +41,7 @@ public final class AddressReferencer extends Component.Base implements Reference
                 uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> inst.arg(0).asRec()),
                 uri(FROM), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerRead(inst.arg(0).uriValue()))),
                 uri(TO), instLambda(lst(T(URI_TID)), (_, inst) -> uri(ownerWrite(inst.arg(0).uriValue())))),
-                MACH_REFERENCER_TID, vid);
+                MACH_ADDRESS_REFERENCER_TID, vid);
     }
 
     @Override

@@ -59,6 +59,21 @@ the space route primitives. The identity, single-pass, and fixpoint rewriters gi
 for composition and substitution. Native components and mtron instruction bodies need a
 common way to invoke a stage.
 
+The `structure::T` schema declares four optional stage slots. A constructor supplies the
+defaults for omitted slots. Each stage has a contract type and a concrete default, as the
+process stages do. A schema references a stage through `T(stage_tid)`, so it can name
+a stage before its type is installed.
+
+| Stage contract | Concrete default |
+| --- | --- |
+| `partitioner::T` | `address_partitioner::T` |
+| `assigner::T` | `route_assigner::T` |
+| `referencer::T` | `address_referencer::T` |
+| `validator::T` | `address_validator::T` |
+
+The schemas document the instruction-valued `apply` slots and the route assigner's and
+address referencer's additional callable fields.
+
 ## Partitioner
 
 The partitioner takes a value $D$ and a function $p$ that makes both the key and the payload

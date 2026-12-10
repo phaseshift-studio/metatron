@@ -77,6 +77,21 @@ public class machInstSetTest extends AbstractInstSetTest {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(*::compiler/structure)>>partitioner.type() % address_partitioner::T",
+            "(*::compiler/structure)>>assigner.type() % route_assigner::T",
+            "(*::compiler/structure)>>referencer.type() % address_referencer::T",
+            "(*::compiler/structure)>>validator.type() % address_validator::T",
+            "structure::[assigner=>route_assigner::[=>]]>>assigner.type() % route_assigner::T",
+            "partitioner::[=>]>>apply.isa(inst::T).count() % 1",
+            "[assigner=>1].isa(structure::T) % noobj",
+            "[apply=>1].isa(assigner::T) % noobj",
+    }, delimiter = '%')
+    void testStructureCompilerTypes(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @TestData("""
             memspace::[pattern=>/placement/#,route=>[
                 /placement/left=>hash(<//{0,1}/placement/left>),

@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitione
 import static studio.phaseshift.metatron.Tokens.APPLY;
 import static studio.phaseshift.metatron.Tokens.PARTS;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_PARTITIONER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_PARTITIONER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -41,7 +41,7 @@ public final class AddressPartitioner extends Component.Base implements Partitio
 
     public AddressPartitioner(final fURI vid) {
         super(mutableMap(uri(APPLY), instLambda(lst(T(URI_TID)), (_, inst) -> partition(inst.arg(0)))),
-                MACH_PARTITIONER_TID, vid);
+                MACH_ADDRESS_PARTITIONER_TID, vid);
     }
 
     @Override

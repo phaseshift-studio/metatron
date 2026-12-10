@@ -273,11 +273,25 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
     public static Type MACH_COMPILER_TYPE;
 
+    // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
     public static final fURI MACH_PARTITIONER_TID = MACH_STRUCTURE_TID.extend(PARTITIONER);
+    public static final fURI MACH_ADDRESS_PARTITIONER_TID = MACH_PARTITIONER_TID.extend("address_partitioner");
     public static final fURI MACH_ASSIGNER_TID = MACH_STRUCTURE_TID.extend(ASSIGNER);
+    public static final fURI MACH_ROUTE_ASSIGNER_TID = MACH_ASSIGNER_TID.extend("route_assigner");
     public static final fURI MACH_REFERENCER_TID = MACH_STRUCTURE_TID.extend(REFERENCER);
+    public static final fURI MACH_ADDRESS_REFERENCER_TID = MACH_REFERENCER_TID.extend("address_referencer");
     public static final fURI MACH_VALIDATOR_TID = MACH_STRUCTURE_TID.extend(VALIDATOR);
+    public static final fURI MACH_ADDRESS_VALIDATOR_TID = MACH_VALIDATOR_TID.extend("address_validator");
+    public static Type MACH_STRUCTURE_TYPE;
+    public static Type MACH_PARTITIONER_TYPE;
+    public static Type MACH_ADDRESS_PARTITIONER_TYPE;
+    public static Type MACH_ASSIGNER_TYPE;
+    public static Type MACH_ROUTE_ASSIGNER_TYPE;
+    public static Type MACH_REFERENCER_TYPE;
+    public static Type MACH_ADDRESS_REFERENCER_TYPE;
+    public static Type MACH_VALIDATOR_TYPE;
+    public static Type MACH_ADDRESS_VALIDATOR_TYPE;
     // the parser family — structural parse(source)->obj contract, the first stage and the one that
     // runs before there is any code: it is what source text has instead of a type
     public static final fURI MACH_PARSER_TID = MACH_MACHINE_COMPONENT_TID.extend(PARSER);
@@ -612,6 +626,74 @@ public class machInstSet extends AbstractInstSet {
                                                                 MACH_ANALYZER_TID,
                                                                 arg.vid()))
                                                         .create(),
+                                                MACH_PARTITIONER_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_PARTITIONER_TID, "the compiler stage that decomposes a source into logical parts in read order")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction that produces the record of logical parts"))
+                                                        .constructor(arg -> new AddressPartitioner(arg.vid()))
+                                                        .create(),
+                                                MACH_ADDRESS_PARTITIONER_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_PARTITIONER_TID)
+                                                        .vid(MACH_ADDRESS_PARTITIONER_TID, "the default partitioner, which splits a literal uri into aligned terms and keeps tagged projections together")
+                                                        .constructor(arg -> new AddressPartitioner(arg.vid()))
+                                                        .create(),
+                                                MACH_ASSIGNER_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_ASSIGNER_TID, "the compiler stage that assigns logical parts to places")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from logical parts to place and address pairs"))
+                                                        .constructor(arg -> new RouteAssigner(arg.vid()))
+                                                        .create(),
+                                                MACH_ROUTE_ASSIGNER_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_ASSIGNER_TID)
+                                                        .vid(MACH_ROUTE_ASSIGNER_TID, "the default assigner, which obtains placement from space routes")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(PLACER).maybe().asUri(), INST_TYPE, "places one literal part"),
+                                                                TypeBuilder.DocArg.of(uri(PLACEMENT).maybe().asUri(), INST_TYPE, "returns the route, the ordered target addresses, and any known hash weights"),
+                                                                TypeBuilder.DocArg.of(uri(SAME_PLACEMENT).maybe().asUri(), INST_TYPE, "compares two known hash placements by destination and weight"))
+                                                        .constructor(arg -> new RouteAssigner(arg.vid()))
+                                                        .create(),
+                                                MACH_REFERENCER_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_REFERENCER_TID, "the compiler stage that rewrites the references of a read arrangement")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from one arrangement to another"))
+                                                        .constructor(arg -> new AddressReferencer(arg.vid()))
+                                                        .create(),
+                                                MACH_ADDRESS_REFERENCER_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_REFERENCER_TID)
+                                                        .vid(MACH_ADDRESS_REFERENCER_TID, "the default referencer, which derives owner-local references")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(FROM).maybe().asUri(), INST_TYPE, "localizes the address of an owner read and preserves its routing budget"),
+                                                                TypeBuilder.DocArg.of(uri(TO).maybe().asUri(), INST_TYPE, "marks a write whose placement has already been established"))
+                                                        .constructor(arg -> new AddressReferencer(arg.vid()))
+                                                        .create(),
+                                                MACH_VALIDATOR_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_VALIDATOR_TID, "the compiler stage that checks a read arrangement")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from an arrangement to its validity as a bool"))
+                                                        .constructor(arg -> new AddressValidator(arg.vid()))
+                                                        .create(),
+                                                MACH_ADDRESS_VALIDATOR_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_VALIDATOR_TID)
+                                                        .vid(MACH_ADDRESS_VALIDATOR_TID, "the default validator, which checks that each read part has a place and an address")
+                                                        .constructor(arg -> new AddressValidator(arg.vid()))
+                                                        .create(),
+                                                MACH_STRUCTURE_TYPE = TypeBuilder.build()
+                                                        .tid(MACH_MACHINE_COMPONENT_TID)
+                                                        .vid(MACH_STRUCTURE_TID, "the structure branch of compiler::T, configured as four read arrangement stages")
+                                                        .isaPredicate(
+                                                                TypeBuilder.DocArg.of(uri(PARTITIONER).maybe().asUri(), T(MACH_PARTITIONER_TID), "decomposes the logical read, defaults to address_partitioner::T"),
+                                                                TypeBuilder.DocArg.of(uri(ASSIGNER).maybe().asUri(), T(MACH_ASSIGNER_TID), "places the parts, defaults to route_assigner::T"),
+                                                                TypeBuilder.DocArg.of(uri(REFERENCER).maybe().asUri(), T(MACH_REFERENCER_TID), "derives the references for the arrangement, defaults to address_referencer::T"),
+                                                                TypeBuilder.DocArg.of(uri(VALIDATOR).maybe().asUri(), T(MACH_VALIDATOR_TID), "checks the arrangement, defaults to address_validator::T"))
+                                                        .constructor(arg -> new StructureCompiler(arg.asRec().jvm(), arg.vid()))
+                                                        .example(
+                                                                "structure::[=>]",
+                                                                "structure::[assigner=>route_assigner::[=>]]")
+                                                        .create(),
                                                 // the compiler family — structural apply(source)->code contract holding
                                                 // its four stages
                                                 MACH_COMPILER_TYPE = TypeBuilder.build()
@@ -651,7 +733,9 @@ public class machInstSet extends AbstractInstSet {
                                                                                 "the third stage — the walk that threads each inst's range into the next inst's domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default",
                                                                         uri(TYPER)
                                                                                         .maybe(),
-                                                                                "the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler/typer/check}, not a global registry"))
+                                                                                "the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler/typer/check}, not a global registry",
+                                                                        uri(STRUCTURE).maybe(),
+                                                                                "the structure branch, whose stages describe and place reads"))
                                                         .constructor(arg -> new BasicCompiler(
                                                                 BasicCompiler.stages(arg.asRec()
                                                                         .jvm()),
@@ -661,31 +745,6 @@ public class machInstSet extends AbstractInstSet {
                                                                 "compiler::[rewriter=>fixpoint_rewriter::[max=>3],resolver=>scoring_resolver::[=>]]   [-- wire the stages that matter; parser and typer default --]",
                                                                 "compiler::[parser=>mtron_parser::[=>]]   [-- name the read stage explicitly --]",
                                                                 "compiler::[=>]   [-- the default compiler: mtron parse, fixpoint, scoring, typer --]")
-                                                        .create(),
-                                                TypeBuilder.build()
-                                                        .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_STRUCTURE_TID, "the compiler branch that partitions and places a logical read")
-                                                        .constructor(arg -> new StructureCompiler(arg.asRec().jvm(), arg.vid()))
-                                                        .create(),
-                                                TypeBuilder.build()
-                                                        .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_PARTITIONER_TID, "splits an addressed read into ordered logical URI parts")
-                                                        .constructor(arg -> new AddressPartitioner(arg.vid()))
-                                                        .create(),
-                                                TypeBuilder.build()
-                                                        .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_ASSIGNER_TID, "gives each logical read part a place and address using space routes")
-                                                        .constructor(arg -> new RouteAssigner(arg.vid()))
-                                                        .create(),
-                                                TypeBuilder.build()
-                                                        .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_REFERENCER_TID, "derives the owner-local addresses of a read arrangement and its placed writes")
-                                                        .constructor(arg -> new AddressReferencer(arg.vid()))
-                                                        .create(),
-                                                TypeBuilder.build()
-                                                        .tid(MACH_MACHINE_COMPONENT_TID)
-                                                        .vid(MACH_VALIDATOR_TID, "checks the place and address of each part of a read arrangement")
-                                                        .constructor(arg -> new AddressValidator(arg.vid()))
                                                         .create(),
                                                 // the parser family — structural contract, one concrete language (mtron
                                                 // itself)

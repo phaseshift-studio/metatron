@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator;
 import static studio.phaseshift.metatron.Tokens.APPLY;
 import static studio.phaseshift.metatron.Tokens.PARTS;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VALIDATOR_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VALIDATOR_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -40,7 +40,7 @@ public final class AddressValidator extends Component.Base implements Validator 
 
     public AddressValidator(final fURI vid) {
         super(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0)))),
-                MACH_VALIDATOR_TID, vid);
+                MACH_ADDRESS_VALIDATOR_TID, vid);
     }
 
     @Override
