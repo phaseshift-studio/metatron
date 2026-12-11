@@ -200,6 +200,12 @@ test('furi — a point after a host is the uri\'s point, as the Java FURI_PATTER
     }
 });
 
+test('furi — the data absorbs at its root, as the Java fURITest.testTheDataAbsorbsAtItsRoot', () => {
+    for (const [text, other, one] of [['/..', '/', true], ['/a/../..', '/', true], ['/sys/../../sys/log', '/sys/log', true],
+        ['/../a', '/a', true], ['/../a', 'a', false], ['a/../..', '..', true], ['../a', 'a', false]])
+        assert.equal(f(text).equals(f(other)), one, text + ' against ' + other);
+});
+
 test('furi — a host is a name, a branch of names, or a name its point leads, as the Java fURI.Helper.validateHost', () => {
     /* fURITest.testAHostIsANameABranchOfNamesOrANameItsPointLeads */
     for (const text of ['//ginger{2}', '//{a,b}/x', '//{{2}0,1}/a', '//east//{1,2}/x', '//{2}east/data'])

@@ -1420,6 +1420,25 @@ public class fURITest extends AbstractMetatronTest {
         assertEquals(furi1a, furi1b);
     }
 
+    /**
+     * THE DATA ABSORBS AT ITS ROOT (RFC 3986: /.. is /, Marko 2026-12-12): an absolute path's root marker is no segment,
+     * so a step back that meets it is dropped, and the path stays absolute. A relative path keeps its step back, a
+     * displacement. Each row: a uri % another % whether they are one uri (equality folds the dots).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/..                % /              % true",
+            "/a/../..           % /              % true",
+            "/sys/../../sys/log % /sys/log       % true",
+            "/../a              % /a             % true",
+            "/../a              % a              % false",
+            "a/../..            % ..             % true",
+            "../a               % a              % false",
+    }, delimiter = '%')
+    public void testTheDataAbsorbsAtItsRoot(final String furi, final String other, final boolean one) {
+        assertEquals(one, f(furi.trim()).equals(f(other.trim())), furi + " against " + other);
+    }
+
     @ParameterizedTest
     @CsvSource(value = {
             "a/b/c         |  a/b/c",
@@ -1462,7 +1481,8 @@ public class fURITest extends AbstractMetatronTest {
             "/a/b/..                    |  /a",
             "a/b/c/.                    |  a/b/c",
             "a/x/../b/c                 |  a/b/c",
-            "/a/b/../../../../../..      |  ../../..",
+            // the data absorbs at its root (RFC 3986: /.. is /), so a walk past an absolute root stays at the root
+            "/a/b/../../../../../..      |  /",
             "a/../..                    |  ..",
     }, delimiter = '|')
     public void testEqualityIsCanonical(final String f1, final String f2) {

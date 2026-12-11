@@ -320,9 +320,13 @@ public abstract class AbstractfURI implements fURI {
                 // whether or not an earlier `.`/`..` had already started the fold. Getting this wrong is silent —
                 // the `..` is dropped and the path is returned unfolded, which reads as "the dot was ignored".
                 if (null == folded) folded = new ArrayList<>(path.subList(0, i));
-                if (folded.size() > from && !folded.getLast().equals(".."))
-                    folded.removeLast();
-                else
+                if (folded.size() > from && !folded.getLast().equals("..")) {
+                    // THE DATA ABSORBS AT ITS ROOT (RFC 3986: /.. is /, Marko 2026-12-12): an absolute path's root
+                    // marker is no segment, so a `..` that meets it is dropped, never popping the path into a
+                    // relative one (/a/../../b was the relative b)
+                    if (!(0 == from && 1 == folded.size() && folded.getFirst().isEmpty()))
+                        folded.removeLast();
+                } else
                     folded.add(seg); // a leading `..`, or one after another `..`, is KEPT (a displacement)
                 continue;
             }

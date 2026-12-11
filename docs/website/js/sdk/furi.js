@@ -509,12 +509,17 @@ function foldDotSegments(path) {
         }
         if (seg === '..') {
             if (folded == null) folded = path.slice(0, i);
-            if (folded.length > from && folded[folded.length - 1] !== '..') folded.pop();
-            else folded.push(seg); // a leading `..` is kept (a displacement)
+            if (folded.length > from && folded[folded.length - 1] !== '..') {
+                /* the data absorbs at its root (RFC 3986: /.. is /), as the Java AbstractfURI.foldDotSegments: an
+                   absolute path's root marker is no segment, so a .. that meets it is dropped */
+                if (!(from === 0 && folded.length === 1 && folded[0] === '')) folded.pop();
+            } else folded.push(seg); // a leading `..` is kept (a displacement)
             continue;
         }
         if (folded != null) folded.push(seg);
     }
+    /* a fold that lands on the root is the root, which this port spells ['', ''] as it parses / */
+    if (folded != null && folded.length === 1 && folded[0] === '') return ['', ''];
     return folded == null ? null : folded;
 }
 
