@@ -1,0 +1,44 @@
+% the pair as two lanes (Location and Data, Figure 5). Above, the lst word [//jupiter, moons, io, //juno], a word of
+% letters. Its letters fall into two lanes, the stops into the location lane and the segments into the data lane, so
+% //juno crosses left past moons and io: a stop and a segment of absolute data commute (a trace). Below, the uri the
+% lanes spell, //jupiter//juno/moons/io, location then data. A product appends lane by lane. The location is in the
+% accent (a light red, #d65c5c). No italics
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[
+        letter/.style={draw, rounded corners=2pt, minimum height=0.64cm, minimum width=1.95cm, font=\ttfamily\small},
+        stop/.style={letter, draw=lanecolor, text=lanecolor},
+        lanename/.style={font=\footnotesize, anchor=east},
+        caption/.style={font=\footnotesize, anchor=west, align=left},
+        fall/.style={-{Stealth[length=2.2mm]}, semithick, shorten >=2pt, shorten <=2pt}
+    ]
+        % the lst word
+        \node[font=\ttfamily] at (-0.4, 2.6) {[};
+        \node[stop] (w1) at (0.9, 2.6) {//jupiter};
+        \node[letter] (w2) at (3.1, 2.6) {moons};
+        \node[letter] (w3) at (5.3, 2.6) {io};
+        \node[stop] (w4) at (7.5, 2.6) {//juno};
+        \node[font=\ttfamily] at (8.8, 2.6) {]};
+        \node[caption] at (9.4, 2.6) {a word of letters, \texttt{lst::T}};
+        % the two lanes
+        \node[lanename, text=lanecolor] at (-0.6, 0.7) {location};
+        \node[lanename] at (-0.6, -0.55) {data};
+        \node[stop] (l1) at (0.9, 0.7) {//jupiter};
+        \node[stop] (l2) at (3.1, 0.7) {//juno};
+        \node[letter] (d1) at (5.3, -0.55) {moons};
+        \node[letter] (d2) at (7.5, -0.55) {io};
+        % each lane a rail between its letters
+        \draw[lanecolor, thin] (-0.5, 0.7) -- (l1.west) (l1.east) -- (l2.west) (l2.east) -- (8.9, 0.7);
+        \draw[thin] (-0.5, -0.55) -- (d1.west) (d1.east) -- (d2.west) (d2.east) -- (8.9, -0.55);
+        \node[caption] at (9.4, 0.08) {a stop and a segment\\pass each other;\\stops keep their order,\\as segments do};
+        % the letters fall into their lanes, //juno crossing left past the data
+        \draw[fall, lanecolor] (w1) -- (l1);
+        \draw[fall] (w2) -- (d1);
+        \draw[fall] (w3) -- (d2);
+        \draw[fall, lanecolor] (w4) -- (l2);
+        % the uri the lanes spell
+        \node[font=\ttfamily] (uri) at (4.2, -2.0) {\textcolor{lanecolor}{//jupiter//juno}/moons/io};
+        \node[caption] at (9.4, -2.0) {a pair, location then data, \texttt{uri::T}};
+        \draw[fall] (4.2, -1.0) -- (uri);
+    \end{tikzpicture}
+\end{equation*}
