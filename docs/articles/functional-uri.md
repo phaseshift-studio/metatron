@@ -7,9 +7,9 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-11. The Running Example, the Introduction and Anatomy of an Address are in article form. The sections
-after them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned
-into prose one at a time.
+DRAFT, 2026-12-11. The Running Example, the Introduction, Anatomy of an Address, and Sums Factor, Products Extend through
+Generated Patterns are in article form. The sections after them are still in notes form (Intent · Definitions · Seeds ·
+Green fields · Witnesses · Figures), to be turned into prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
 A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. The fix session "Fix
@@ -82,10 +82,14 @@ runs; and the data, written `/`, which names addresses in a machine's spaces. It
 extension, its coefficients count, and its dots step back. A fURI can be computed with before it names anything.
 
 ```mtron_pre
-</bodies/jupiter/moons/io> + </bodies/jupiter/moons/europa>   [-- sums factor --]
-<//jupiter/moons/io> * <//juno>                               [-- products travel --]
-<//io::lander::/quakes//.//..//europa>                        [-- dots go back, and cross --]
-*<resonance/{io:A,ganymede:A}>                                [-- the walk comes back --]
+[NO_PROMPT] [== sums factor ==]
+</bodies/jupiter/moons/io> + </bodies/jupiter/moons/europa>
+[NO_PROMPT] [== products travel ==]
+<//jupiter/moons/io> * <//juno>
+[NO_PROMPT] [== dots go back, and cross ==]
+<//io::lander::/quakes//.//..//europa>
+[NO_PROMPT] [== the walk comes back ==]
+*<resonance/{io:A,ganymede:A}>
 ```
 
 The first three lines compute with addresses alone. The sum of two moons' addresses is one address, its shared path
@@ -130,8 +134,10 @@ move()
 <::juno::/flybys/1> -> [moon=>'Io',target=>!*<::juno::/moons/io>]
 <::juno::/moons/io> -> [name=>'Io',radius=>1822,discoverer=>!*<::archive::/astronomers/galileo>]
 <::archive::/astronomers/galileo> -> 'Galileo Galilei'
-*<::juno::/flybys/1/target/radius>                            [-- one !* jump --]
-*<::juno::/flybys/1/target/discoverer>                        [-- two !* jumps, across machines --]
+[NO_PROMPT] [== one !* jump ==]
+*<::juno::/flybys/1/target/radius>
+[NO_PROMPT] [== two !* jumps, across machines ==]
+*<::juno::/flybys/1/target/discoverer>
 ```
 
 One address reaches from a 2023 flyby back to 1610.
@@ -205,7 +211,8 @@ arithmetic of the sections that follow applies to them. Multiplying JPL's URL by
 the URL's own stop comes first, and the data stays where it was.
 
 ```mtron_pre
-<https://jpl.example.org:8443/missions/juno/flybys?moon=io> * <//jupiter::juno::>   [-- a URL is a fURI, and it travels --]
+[NO_PROMPT] [== a URL is a fURI, and it travels ==]
+<https://jpl.example.org:8443/missions/juno/flybys?moon=io> * <//jupiter::juno::>
 ```
 
 A family of URLs is one fURI too. Picture a web browser that reads fURIs: clicking
@@ -213,16 +220,18 @@ A family of URLs is one fURI too. Picture a web browser that reads fURIs: clicki
 links added back, in any order, are the one link again.
 
 ```mtron_pre
-<https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.-<   [-- four tabs --]
+[NO_PROMPT] [== four tabs ==]
+<https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.-<
 <https://jpl.example.org:8443/missions/landings> +  /
   <https://jpl.example.org:8443/plans/landings> +   /
   <https://jpl.example.org:8443/plans/flybys> +     /
   <https://jpl.example.org:8443/missions/flybys>
+[NO_PROMPT] [== the one link again ==]
 <https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.eq(  /
   <https://jpl.example.org:8443/missions/landings> +  /
   <https://jpl.example.org:8443/plans/landings> +   /
   <https://jpl.example.org:8443/plans/flybys> +     /
-  <https://jpl.example.org:8443/missions/flybys>)   [-- the one link again --]
+  <https://jpl.example.org:8443/missions/flybys>)
 ```
 
 **Three delimiters, three dimensions.** `//` separates stops, `::` separates the labels of a machine part, and `/`
@@ -269,7 +278,8 @@ the branches, then the suffix that every term shares.
 </jupiter/moons/io/radius> + </jupiter/moons/europa/radius>
 </jupiter/moons/io> + </jupiter/rings/halo>
 </jupiter/radius> + </mars/radius>
-</jupiter/orbiter/status> + </jupiter/lander/status> + </mars/orbiter/status> + </mars/lander/status>
+</jupiter/orbiter/status> + </jupiter/lander/status> +  /
+  </mars/orbiter/status> + </mars/lander/status>
 ```
 
 Factoring from the left keeps a tree, and factoring from the right makes a DAG [[3]](#sec-references). The left
@@ -298,8 +308,10 @@ craft pinch and the points move onto the planets. Change Mars' lander to 1, a mi
 pinches.
 
 ```mtron_pre
-</jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,{3}lander}/status>   [-- one mix: two pinches --]
-</jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,lander}/status>       [-- two mixes: one pinch --]
+[NO_PROMPT] [== one mix: two pinches ==]
+</jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,{3}lander}/status>
+[NO_PROMPT] [== two mixes: one pinch ==]
+</jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,lander}/status>
 ```
 
 The second sum prints one term per path inside its brace: no product of a planet branch and a craft branch names it.
@@ -421,10 +433,14 @@ In mtron, `<<` (the instruction `lshift`) is the right quotient, and the convers
 
 ```mtron_pre
 </bodies/jupiter/moons/{io,europa}/radius> << <radius>
-</bodies/jupiter/moons/{io/radius,europa/period}> << <radius>              [-- Europa's period: zero --]
-</bodies/jupiter/moons/io/radius> << <period>                              [-- no such suffix: zero --]
-<jupiter/moons/{io,europa}>.conv().lshift(<jupiter/moons>.conv()).conv()   [-- the left quotient --]
-<jupiter/rings/halo>.conv().lshift(<jupiter/moons>.conv()).conv()          [-- no such prefix: zero --]
+[NO_PROMPT] [== Europa's period: zero ==]
+</bodies/jupiter/moons/{io/radius,europa/period}> << <radius>
+[NO_PROMPT] [== no such suffix: zero ==]
+</bodies/jupiter/moons/io/radius> << <period>
+[NO_PROMPT] [== the left quotient ==]
+<jupiter/moons/{io,europa}>.conv().lshift(<jupiter/moons>.conv()).conv()
+[NO_PROMPT] [== no such prefix: zero ==]
+<jupiter/rings/halo>.conv().lshift(<jupiter/moons>.conv()).conv()
 ```
 
 A quotient distributes over the sum, so a single quotient strips a factor from every term at once. Both moons lose
@@ -435,8 +451,10 @@ divisor that a prefix reaches. Over `{europa,ganymede}/radius`, the moons are re
 of the divisor: it is the remainder, no part of the quotient.
 
 ```mtron_pre
-</jupiter/moons/{io,europa,ganymede}/radius> << <{europa,ganymede}/radius>      [-- the moons, twice --]
-</jupiter/moons/{io,europa,ganymede}/radius> << <{io,europa,ganymede}/radius>   [-- the moons, three times --]
+[NO_PROMPT] [== the moons, twice ==]
+</jupiter/moons/{io,europa,ganymede}/radius> << <{europa,ganymede}/radius>
+[NO_PROMPT] [== the moons, three times ==]
+</jupiter/moons/{io,europa,ganymede}/radius> << <{io,europa,ganymede}/radius>
 ```
 
 **Products extend, and spans repeat.** The product concatenates paths in order. Points multiply along a path (Claim 1
@@ -458,8 +476,10 @@ and the Crossroads](#sec-here-back-and-the-crossroads)). The converse retraces i
 $u\,u^{\smile}$, is a round trip that visits every segment twice, not the empty path.
 
 ```mtron_pre
-*<bodies/jupiter/moons/io/../europa/radius>     [-- to Io, a step back, then to Europa --]
-<io/europa> * <io/europa>{-1}                   [-- out and back: a round trip --]
+[NO_PROMPT] [== to Io, a step back, then to Europa ==]
+*<bodies/jupiter/moons/io/../europa/radius>
+[NO_PROMPT] [== out and back: a round trip ==]
+<io/europa> * <io/europa>{-1}
 ```
 
 A step back cancels a step, and the converse walks it again in reverse. [Points and Spans as
@@ -482,37 +502,92 @@ the ring's commutative islands.
 
 ## Generated Patterns
 
-**Intent.** Marko's machinery (2026-12-10): spans, the converse and coefficient manipulation express complex patterns
-succinctly. A span on `map` iterates any map from uris to uris. The orbit's sum names a whole family of addresses in
-one uri. A converse inside the iteration reaches past what wildcards can say.
+A span on an instruction repeats it: `{n}a` is $a^n$ [[2]](#sec-references). On `map`, whose argument maps a uri to a
+uri, a span iterates the map, and a span range `{0,n}` emits every iterate on the way. One uri can then name a family
+of addresses that grows by a rule, a family that no wildcard can spell.
 
-**Definitions.**
-- The orbit of a map $f$ from $x$ is $x, f(x), f^2(x), \ldots$. Its sum $S = \sum_{n \le N} f^n(x)$ satisfies the
-  fixed-point equation $S = x + f(S) - f^{N+1}(x)$.
-- `cc(c)` multiplies each copy's mass by $c$, so `cc(-1)` negates.
-
-**Seeds.**
-- **Marko's tower.** For $f(x) = -(x\,ab)^{\smile} = -\,ba\,x^{\smile}$, the square is the wrap
-  $f^2(x) = ba\,x\,ab$. The even iterates $(ba)^k(ab)^k$ are palindromes with the shape of $a^nb^n$, a context-free
-  family that no wildcard pattern describes, and the odd iterates carry the sign $-1$. Themed: Earth wrapped by Mars,
-  `<earth>.{0,4}map(mult(mars).conv().cc(-1))`.
-- **The grammar a map generates.** An orbit sum is the solution of a linear equation, $S = x + f(S)$ in the limit. With
-  the converse inside $f$, the solutions are context-free: palindromes, round trips $u\,u^{\smile}$, nested returns.
-- **Alternating signs are the highest frequency.** An orbit weighted $(-1)^n$ is the Nyquist component of the span axis,
-  and summing it evaluates the generating function at $w = -1$.
-
-**Green fields.**
-- Weights other than $\pm 1$ along an orbit, to give binomial and Fibonacci families their generating functions.
-- Which pattern families (regular, context-free, beyond) a span-iterated map can name, and how a space can read a
-  family without expanding it.
-
-**Witnesses.**
+**A span iterates a map.** The map below extends a uri by `mars` and takes the converse. Each step puts Mars on one end
+and turns the path around, so Mars gathers on both sides of Earth.
 
 ```mtron_pre
-<>.{0,6}map(mult(a/b).conv().cc(-1))                       [-- Marko's tower --]
-<>.{0,3}map(mult(a/b).conv().cc(-1).mult(a/b).conv().cc(-1))   [-- its square: (ba)^k (ab)^k --]
-<earth>.{0,4}map(mult(mars).conv().cc(-1))                 [-- Earth wrapped by Mars --]
+<earth>.{0,4}map(mult(mars).conv())
 ```
+
+**The orbit's sum is one uri.** `sum()` adds the iterates into one reference. Five addresses become one value that a
+read takes at once, the referential compression of the Introduction, and that computes before anything resolves it.
+
+```mtron_pre
+o -> (map(<earth>).{0,4}map(mult(mars).conv()).sum())
+```
+
+::: **Definition 3** (Orbit). The *orbit* of a map $f$ on $\mathcal C\langle\Sigma\rangle$ from $x$ is
+$x, f(x), f^2(x), \ldots$, and its sum to $N$ is $S_N = \sum_{n=0}^{N} f^n(x)$.
+:::
+
+::: **Proposition 3** (An orbit sum is a fixed point). If $f$ is additive, then $S_N = x + f(S_N) - f^{N+1}(x)$.
+:::
+
+::: *Proof.*
+$$
+\begin{equation*}
+\begin{array}{lclll} x + f(S_N) - f^{N+1}(x) &=& x + f\Big(\sum_{n=0}^{N} f^n(x)\Big) - f^{N+1}(x) && [\text{Definition 3}] \\
+&=& x + \sum_{n=0}^{N} f^{n+1}(x) - f^{N+1}(x) && [\text{$f$ is additive}] \\
+&=& x + \sum_{n=1}^{N+1} f^{n}(x) - f^{N+1}(x) && [\text{$n+1$ renamed $n$}] \\
+&=& \sum_{n=0}^{N} f^{n}(x) && [\text{$f^0(x) = x$}] \\
+&=& S_N && [\text{Definition 3}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+The maps of this section are additive: a product distributes over a sum, the converse is additive (Claim 3 of
+[[7]](#sec-references)), and `cc(c)` scales. Read backwards, Proposition 3 says that an orbit sum less its shift is its
+two ends, $S_N - f(S_N) = x - f^{N+1}(x)$. Ten addresses cancel to two, so a reader that wants only the ends never
+expands the orbit.
+
+```mtron_pre
+[NO_PROMPT] [== the two ends: Earth, less the next step ==]
+*o.minus(*o.mult(mars).conv())
+*o.minus(*o.mult(mars).conv()).-<.count()
+```
+
+**The square of the map is a wrap.** Two steps put Mars on both ends, $f^2(x) = \texttt{mars}\;x\;\texttt{mars}$, so
+the orbit of the square is the palindromes $\texttt{mars}^n\,\texttt{earth}\,\texttt{mars}^n$: Earth wrapped by Mars.
+
+```mtron_pre
+<earth>.{0,2}map(mult(mars).conv().mult(mars).conv())
+w -> (map(<earth>).{0,2}map(mult(mars).conv().mult(mars).conv()).sum())
+```
+
+By Proposition 3, the family's sum $P$ satisfies $P = \texttt{earth} + \texttt{mars}\;P\;\texttt{mars}$ in the limit.
+The equation is a grammar, $P \to \texttt{earth} \mid \texttt{mars}\;P\;\texttt{mars}$, and its language
+$\{\texttt{mars}^n\,\texttt{earth}\,\texttt{mars}^n\}$ is context-free and not regular. A wildcard pattern matches a
+regular set of paths, as `+` stands for one segment and `#` for any tail, so no pattern names this family, and the
+uri names it by the rule that grows it. One more production adds the next term.
+
+```mtron_pre
+[NO_PROMPT] [== one more production ==]
+<earth>.plus(<mars>.mult(*w).mult(<mars>))
+```
+
+**Signs interfere.** With `cc(-1)` each step negates, so the odd iterates carry $-1$ and the even ones $+1$. Added to
+the plain orbit, the signed orbit cancels the odd iterates and doubles the even, which are the wrap's palindromes. The
+sign that alternates with each step is the highest frequency on the span axis, as [Points and Spans as
+Waves](#sec-points-and-spans-as-waves) shows.
+
+```mtron_pre
+<earth>.{0,4}map(mult(mars).conv().cc(-1))
+s -> (map(<earth>).{0,4}map(mult(mars).conv().cc(-1)).sum())
+[NO_PROMPT] [== the odd cancel, the even double ==]
+*o.plus(*s)
+```
+
+<!--
+GREEN FIELDS (from the notes, 2026-12-10): weights other than ±1 along an orbit, to give binomial and Fibonacci families
+their generating functions; which families (regular, context-free, beyond) a span-iterated map can name, and how a
+space reads a family without expanding it.
+-->
 
 ## Segments as Positions
 
@@ -553,10 +628,14 @@ slot by slot. The masks act on uris, an algebra Marko named `action_theory` (202
 (task_1ee9e86c).
 
 ```mtron_pre
-a/b/c.as(lst::T)==[_,<>,_].as(uri::T)                          [-- delete: the unit --]
-a/b/c.as(lst::T)==[_,mult(x),_].as(uri::T)                     [-- insert --]
-a/b/c.as(lst::T)==[_,?(x),_].as(uri::T)                        [-- a failed match is the hole --]
-<bodies/jupiter/moons/io>.as(lst::T)==[_,saturn,_,titan].as(uri::T)   [-- replace: Saturn's Titan --]
+[NO_PROMPT] [== delete: the unit ==]
+a/b/c.as(lst::T)==[_,<>,_].as(uri::T)
+[NO_PROMPT] [== insert ==]
+a/b/c.as(lst::T)==[_,mult(x),_].as(uri::T)
+[NO_PROMPT] [== a failed match is the hole ==]
+a/b/c.as(lst::T)==[_,?(x),_].as(uri::T)
+[NO_PROMPT] [== replace: Saturn's Titan ==]
+<bodies/jupiter/moons/io>.as(lst::T)==[_,saturn,_,titan].as(uri::T)
 ```
 
 ## Points and Spans as Waves
@@ -617,13 +696,20 @@ commutative islands, and on each the Fourier picture is exact.
 ```mtron_pre
 <rev>{2} * <rev>{3}
 <rev>{3} * <rev>{2}
-<earth/mars>.{0,1}map(conv()).sum()                        [-- the even part --]
-<earth/mars>.{0,1}map(conv().cc(-1)).sum()                 [-- the odd part --]
-<earth/mars>.mult(<earth/mars>{-1})                        [-- out to Mars and back: a round trip --]
-<earth/mars>.mult(<earth/mars>{-1}).{0,1}map(conv().cc(-1)).sum()   [-- a palindrome has no odd part --]
-<>.{0,2}mult(b).sum()                                      [-- the box 1 + b + b² --]
-<{,b}>{3}                                                  [-- Pascal's 1,3,3,1 --]
-<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- two boxes convolve: the trapezoid 1,2,3,3,2,1 --]
+[NO_PROMPT] [== the even part ==]
+<earth/mars>.{0,1}map(conv()).sum()
+[NO_PROMPT] [== the odd part ==]
+<earth/mars>.{0,1}map(conv().cc(-1)).sum()
+[NO_PROMPT] [== out to Mars and back: a round trip ==]
+<earth/mars>.mult(<earth/mars>{-1})
+[NO_PROMPT] [== a palindrome has no odd part ==]
+<earth/mars>.mult(<earth/mars>{-1}).{0,1}map(conv().cc(-1)).sum()
+[NO_PROMPT] [== the box 1 + b + b² ==]
+<>.{0,2}mult(b).sum()
+[NO_PROMPT] [== Pascal's 1,3,3,1 ==]
+<{,b}>{3}
+[NO_PROMPT] [== two boxes convolve: the trapezoid 1,2,3,3,2,1 ==]
+<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())
 ```
 
 # Location and Data
@@ -658,14 +744,20 @@ its section (ruling 21). Machines ride their hop.
 **Witnesses.**
 
 ```mtron_pre
-[<//jupiter>,moons,io,<//juno>].as(uri::T)    [-- the hop slides left past the data --]
+[NO_PROMPT] [== the hop slides left past the data ==]
+[<//jupiter>,moons,io,<//juno>].as(uri::T)
 <//a//d/b/c>.as(lst::T)
 <//a/b/c> * <//d>
-<//0::a::b:://1>                              [-- dial 1 from ::a::b:: on 0 --]
-<//0//1::a::b::>                              [-- ::a::b:: on 1 --]
-<x> * <::b::>                                 [-- relative data stays relative under a machine --]
-<a> * <//1>                                   [-- relative under a host too --]
-<a>.mult(<//1>).mult(<//..>)                  [-- both groupings print a --]
+[NO_PROMPT] [== dial 1 from ::a::b:: on 0 ==]
+<//0::a::b:://1>
+[NO_PROMPT] [== ::a::b:: on 1 ==]
+<//0//1::a::b::>
+[NO_PROMPT] [== relative data stays relative under a machine ==]
+<x> * <::b::>
+[NO_PROMPT] [== relative under a host too ==]
+<a> * <//1>
+[NO_PROMPT] [== both groupings print a ==]
+<a>.mult(<//1>).mult(<//..>)
 <a>.mult(<//1>.mult(<//..>))
 ```
 
@@ -705,23 +797,33 @@ particular -- and it being used in action").
 **Witnesses.**
 
 ```mtron_pre
-<::..::..>                                    [-- the anti-machine: depth -2 --]
-</x> * <//..>                                 [-- a step back, still pending --]
+[NO_PROMPT] [== the anti-machine: depth -2 ==]
+<::..::..>
+[NO_PROMPT] [== a step back, still pending ==]
+</x> * <//..>
 <//1> * <//..>
 <::a::{b,c}::..>
-*<bodies/jupiter/moons/{io,europa}/..>        [-- two walks up, two copies of the moons --]
-<a/b> * <../..>                               [-- data dots fold only at read --]
-<::a::b::> * <::..>                           [-- a machine pop on the right --]
+[NO_PROMPT] [== two walks up, two copies of the moons ==]
+*<bodies/jupiter/moons/{io,europa}/..>
+[NO_PROMPT] [== data dots fold only at read ==]
+<a/b> * <../..>
+[NO_PROMPT] [== a machine pop on the right ==]
+<::a::b::> * <::..>
 ```
 
 The crossroads in action, the walk of Figure 6:
 
 ```mtron_pre
-<//io::lander::/quakes//.//..//europa>                      [-- network --]
-<//europa::lander::/quakes::.::lander::arm::>               [-- machine --]
-<//europa::lander::arm::/quakes::./heat>                    [-- data --]
-<//europa::lander::arm::/heat//.//..//io>                   [-- network, back --]
-<//io::lander::/quakes//.//..//europa::lander::arm::/heat>  [-- three dimensions, one crossroads --]
+[NO_PROMPT] [== network ==]
+<//io::lander::/quakes//.//..//europa>
+[NO_PROMPT] [== machine ==]
+<//europa::lander::/quakes::.::lander::arm::>
+[NO_PROMPT] [== data ==]
+<//europa::lander::arm::/quakes::./heat>
+[NO_PROMPT] [== network, back ==]
+<//europa::lander::arm::/heat//.//..//io>
+[NO_PROMPT] [== three dimensions, one crossroads ==]
+<//io::lander::/quakes//.//..//europa::lander::arm::/heat>
 ```
 
 **Figure 6 (drafted: images/functional-uri/fig-05.tex): the crossroads cube.** A lander on each of two moons, an arm on
@@ -766,13 +868,20 @@ places Fourier analysis returns.
 
 ```mtron_pre
 <{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<
-<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- the trie parses as its sum: seven moons --]
-<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- no product: a term per route --]
-<//{io,europa}//{lander,orbiter}/status>.-<.sum()                          [-- a product of stops folds back into it --]
-<//earth//{goldstone,madrid,canberra}>.-<     [-- the Deep Space Network: a ring of three --]
-<//{0,1}/a>.-<                                [-- a host brace is names --]
-<a/{0,1}>                                     [-- a data brace of whole numbers is a coefficient --]
-<{x/{a,b},c}>.-<                              [-- no nested streams --]
+[NO_PROMPT] [== the trie parses as its sum: seven moons ==]
+<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()
+[NO_PROMPT] [== no product: a term per route ==]
+<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>
+[NO_PROMPT] [== a product of stops folds back into it ==]
+<//{io,europa}//{lander,orbiter}/status>.-<.sum()
+[NO_PROMPT] [== the Deep Space Network: a ring of three ==]
+<//earth//{goldstone,madrid,canberra}>.-<
+[NO_PROMPT] [== a host brace is names ==]
+<//{0,1}/a>.-<
+[NO_PROMPT] [== a data brace of whole numbers is a coefficient ==]
+<a/{0,1}>
+[NO_PROMPT] [== no nested streams ==]
+<{x/{a,b},c}>.-<
 ```
 
 **Figure 7 (to draw): the solar topology as its trie.** The polynomial
@@ -802,11 +911,14 @@ section explains the hero figure.
 **Witnesses.**
 
 ```mtron_pre
-*<bodies/+/moons/+/radius>                       [-- the space supplies the + --]
+[NO_PROMPT] [== the space supplies the + ==]
+*<bodies/+/moons/+/radius>
 *<bodies/jupiter/moons/+/radius>.sum()
 *<::juno::/flybys/1/target/discoverer>
-probes/{voyager1,voyager2}/launched -> 1977      [-- a branch write writes every term --]
-*probes/{voyager1,voyager2}/launched             [-- a branch read sums --]
+[NO_PROMPT] [== a branch write writes every term ==]
+probes/{voyager1,voyager2}/launched -> 1977
+[NO_PROMPT] [== a branch read sums ==]
+*probes/{voyager1,voyager2}/launched
 ```
 
 On peers the same read runs where the data lives: the Quick Start's `*<//+/x> + 25` (to bring live with harvested
@@ -881,17 +993,26 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
 **Witnesses.**
 
 ```mtron_pre
-<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg())   [-- Europa cancels before the read --]
+[NO_PROMPT] [== Europa cancels before the read ==]
+<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg())
 <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()).-<.count()
-from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))   [-- three lookups, not four --]
-o->(map(<earth>).{0,10}map(mult(mars).conv().cc(-1)).sum())   [-- an orbit of 11 uris, stored --]
+[NO_PROMPT] [== three lookups, not four ==]
+from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))
+[NO_PROMPT] [== an orbit of 11 uris, stored ==]
+o->(map(<earth>).{0,10}map(mult(mars).conv().cc(-1)).sum())
 *o.-<.count()
-*o.plus(*o.mult(mars).conv())                              [-- minus its shift: it telescopes --]
-*o.plus(*o.mult(mars).conv()).-<.count()                   [-- two lookups, not eleven --]
-<a> + <a>                                   [-- constructive: one path, counted twice --]
-{{-7}abc,{5}abc,{4}abc}                     [-- interference among stream values --]
-*bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))   [-- the synodic beat, in days --]
-<sun/earth>{-1} * <sun/mars>                [-- the geocentric walk --]
+[NO_PROMPT] [== minus its shift: it telescopes ==]
+*o.plus(*o.mult(mars).conv())
+[NO_PROMPT] [== two lookups, not eleven ==]
+*o.plus(*o.mult(mars).conv()).-<.count()
+[NO_PROMPT] [== constructive: one path, counted twice ==]
+<a> + <a>
+[NO_PROMPT] [== interference among stream values ==]
+{{-7}abc,{5}abc,{4}abc}
+[NO_PROMPT] [== the synodic beat, in days ==]
+*bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))
+[NO_PROMPT] [== the geocentric walk ==]
+<sun/earth>{-1} * <sun/mars>
 ```
 
 # The Walk Comes Back
@@ -917,8 +1038,10 @@ field of the answer.
 **Witnesses.**
 
 ```mtron_pre
-*<bodies/+:P/moons/+:M/radius>          [-- tags in series nest in walk order --]
-*<resonance/{io:A,ganymede:A}>          [-- Europa, in resonance with both --]
+[NO_PROMPT] [== tags in series nest in walk order ==]
+*<bodies/+:P/moons/+:M/radius>
+[NO_PROMPT] [== Europa, in resonance with both ==]
+*<resonance/{io:A,ganymede:A}>
 ```
 
 # Outlook
