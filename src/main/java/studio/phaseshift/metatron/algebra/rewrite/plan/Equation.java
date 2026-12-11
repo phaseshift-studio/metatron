@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -38,7 +39,9 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 /**
  * THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), in unicode: the term a code answers, read off its instructions. A
  * read of one place's part is that part, {@code Δ₁g}, indexed by the name the network calls the place, and a read by
- * address, or of several places' parts, is the whole, {@code g}; a walk join is {@code ·} and a sum {@code Σ}. A
+ * address, or of several places' parts, is the whole, {@code g}. A read counts as its uri counts
+ * (Space.Helper.counted), so a counted read writes its count: {@code 2b}, {@code 2b+c}, {@code 3(2b+c)}, and
+ * {@code b−c} for a negative point. A walk join is {@code ·} and a sum {@code Σ}. A
  * layout's lanes are summed over the places, {@code Σₚ}, when they differ only in their place (a lane's own part is
  * its {@code Δₚ}), else written out place by place, and a lone lane is its place's term. The input a lane joins is the
  * layout's: a branch copies it whole, a partition keyed by a walk's tail sends each place the walks that end at its
@@ -97,7 +100,7 @@ public final class Equation {
         final boolean spanned = null != span && !span.isOne();
         // {n}a{c} is c·aⁿ, and a run of a·g is a·gⁿ: the point and the span sit on mult's argument
         if (MULT_INST_TID.equals(op) && null != arg) {
-            final String c = !pointed ? "" : point.isExact() || point.isVariable() ? point.toString() : range(point);
+            final String c = !pointed ? "" : count(point);
             final String factor = group(term(arg, p, here));
             // a point before a number is grouped from it: 3(5), not 35
             return group(in) + "·" + c + (pointed && !factor.isEmpty() && Character.isDigit(factor.charAt(0)) ? "(" + factor + ")" : factor)
@@ -106,16 +109,23 @@ public final class Equation {
         // any other step with a coefficient is written by its name, as mtron writes it: {n}a{c}(…)
         if (!pointed && !spanned) {
             if ((FROM_INST_TID.equals(op) || PURE_FROM_INST_TID.equals(op)) && null != arg && arg.isUri()) {
-                // a read counts as its uri counts (Space.Helper.counted): a term by its point, the whole by the copies
+                // a read counts as its uri counts (Space.Helper.counted): a term by the point that counts it, a negative
+                // one written as a difference, and the whole by the copies, grouped where a count is already written
                 final List<fURI> terms = arg.uriValue().branches().toList();
-                final String whole = terms.stream().map(term -> count(term.p()) + term.p(cInt.ONE()).qLess().name())
-                        .distinct().collect(Collectors.joining("+"));
+                final List<String> written = terms.stream().map(term -> {
+                    final cInt c = Space.Helper.counts(term.p()) ? term.p() : cInt.ONE();
+                    final String name = term.p(cInt.ONE()).qLess().name();
+                    return c.isNeg() ? "−" + count(c.neg()) + name : count(c) + name;
+                }).distinct().toList();
+                final String whole = written.stream().reduce((a, b) -> a + (b.startsWith("−") ? b : "+" + b)).orElse("");
                 final String copies = count(arg.c());
                 if (1 < terms.size())
                     return copies.isEmpty() ? whole : copies + "(" + whole + ")";
                 final String at = terms.getFirst().hasHost() ? place(terms.getFirst()) : null;
-                return copies + (null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
-                        : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole);
+                final String one = null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
+                        : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole;
+                final boolean counted = !whole.equals(terms.getFirst().p(cInt.ONE()).qLess().name());
+                return copies.isEmpty() ? one : copies + (counted ? "(" + one + ")" : one);
             }
             if (START_INST_TID.equals(op) && null != arg)
                 return term(arg, p, here);

@@ -1398,6 +1398,29 @@ mtron&gt; &lt;/bodies/jupiter/moons/io&gt;.rot(1)  [-- the root rides along --]
 mtron&gt; &lt;a/b/c&gt;.conv().rot(1)              [-- the same as &lt;a/b/c&gt;.rot(-1).conv() --]
 ==&gt;a/c/b
 </code></pre>
+<h4>meet and join (the lattice of walks)</h4>
+<p><code>u.meet(v)</code> keeps each walk at the lesser of the points the two uris give it, and <code>u.join(v)</code> at the greater, as rec's
+meet and join do. A uri is a sum of patterns, <code>+</code> matching one segment and <code>#</code> a tail, and the point it gives a walk is
+the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
+<code>(a/+ + a/b) ∧ a/b</code> is <code>a/b</code>, not <code>{2}a/b</code>. A join of overlapping patterns reads their common walk once, so
+<code>u + v = (u ∧ v) + (u ∨ v)</code>, and it prints as <code>u + v - (u ∧ v)</code>. A walk is at one place: two locations, a root and
+none, or two queries meet at the zero. uri declares the pair as its <code>lattice</code>, with no bottom, as a point may be
+negative, and no top, as no point is greatest. The zero, <code>&lt;noobj&gt;</code>, is the zero point, so <code>u ∨ &lt;noobj&gt;</code> and
+<code>u ∧ &lt;noobj&gt;</code> are u's positive and negative parts. A ranged point, a dot left after folding and a segment after a
+<code>#</code> are refused: only a trailing slash and a query may follow a <code>#</code>.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;bodies/+/moons/io&gt;.meet(&lt;bodies/jupiter/moons/+&gt;)  [-- the one walk both match --]
+==&gt;bodies/jupiter/moons/io
+mtron&gt; &lt;bodies/+/moons/io&gt;.join(&lt;bodies/jupiter/moons/+&gt;)  [-- both, their common walk read once --]
+==&gt;&lt;bodies/{+/moons/io,jupiter/moons/+,{-1}jupiter/moons/io}&gt;
+mtron&gt; &lt;a/+&gt;.plus(&lt;a/b&gt;).meet(&lt;a/b&gt;)                       [-- walk by walk: a/b, not {2}a/b --]
+==&gt;a/b
+mtron&gt; &lt;a/b&gt;.meet(&lt;a/c&gt;)                                   [-- two names meet at the zero --]
+==&gt;&lt;noobj&gt;
+mtron&gt; &lt;a/{b,{-1}c}&gt;.join(&lt;noobj&gt;)                         [-- the positive part --]
+==&gt;a/b
+mtron&gt; &lt;a/{b,{-1}c}&gt;.meet(&lt;noobj&gt;)                         [-- the negative part --]
+==&gt;&lt;a/c{-1}&gt;
+</code></pre>
 <hr />
 <h3>18. failure &amp; error handling</h3>
 <pre><code class="language-mtron">mtron&gt; 1.plus('a').catch(34)                         [-- 34 --]

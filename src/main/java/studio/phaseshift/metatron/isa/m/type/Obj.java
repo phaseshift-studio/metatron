@@ -1582,21 +1582,20 @@ public interface Obj
                                 // answer in place wrote the vid into the store, a ~ read's relative one included. The
                                 // address is read with ~ resolved, and a pattern answers each match at its own address,
                                 // the pattern's head extended by the key its branch read answers (Space.Helper.head).
-                                // A READ COUNTS AS ITS URI COUNTS, as from's does (Space.Helper.counted); a pattern's
-                                // matches are counted by its exact point, read at one copy, and by the uri's copies
+                                // A READ COUNTS AS ITS URI COUNTS, as from's does (Space.Helper.counted), and THE COUNT
+                                // IS THE TID'S (Marko, 2026-12-11: "@ shouldn't alter the vid"): the anchor names the
+                                // address, never its point, and a pattern's matches are counted as a read's terms are
                                 final Obj arg = inst.arg(0);
                                 final fURI pattern = Machine.Helper.locate(Machine.current().vid(), arg.uriValue());
                                 if (!pattern.hasPattern())
                                     return Space.Helper.anchor(Space.Helper.counted(pattern, arg.c(), Machine::read),
-                                            pattern);
-                                final boolean counted = Space.Helper.counts(pattern.p());
-                                final fURI matched = counted ? pattern.p(cInt.ONE()) : pattern;
-                                final cInt copies = counted ? pattern.p().mult(arg.c()) : arg.c();
-                                final fURI head = Space.Helper.head(matched);
-                                final Obj answer = objs(Machine.read(matched.asBranch()).stream()
-                                        .map(x -> Space.Helper.anchor(x.asRel().second(),
-                                                head.extend(x.asRel().first().uriValue()))));
-                                return copies.isOne() ? answer : answer.c(c -> c.mult(copies));
+                                            pattern.p(cInt.ONE()));
+                                return Space.Helper.counted(pattern, arg.c(), matched -> {
+                                    final fURI head = Space.Helper.head(matched);
+                                    return objs(Machine.read(matched.asBranch()).stream()
+                                            .map(x -> Space.Helper.anchor(x.asRel().second(),
+                                                    head.extend(x.asRel().first().uriValue()))));
+                                });
                             }).create(),
                     InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
                             .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),

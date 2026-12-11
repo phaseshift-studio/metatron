@@ -66,6 +66,12 @@ public class EquationTest extends AbstractMetatronTest {
             "*({2}<a/b>).explain()>>equation               % '2b'",
             "*<a/{{2}b,c}>.explain()>>equation             % '2b+c'",
             "*({3}<a/{{2}b,c}>).explain()>>equation        % '3(2b+c)'",
+            // a single counted term is grouped under its copies, never run together with them
+            "*({3}<a/b{2}>).explain()>>equation            % '3(2b)'",
+            // a negative point is a difference
+            "*<a/{b,{-1}c}>.explain()>>equation            % 'b−c'",
+            // a ranged point is no count, so the equation writes none
+            "*<a/{{?}b,c}>.explain()>>equation             % 'b+c'",
     })
     void the_equation_counts_a_read(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

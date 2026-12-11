@@ -284,7 +284,15 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "@({2}</t/br/a/c>).vid()               % </t/br/a/c>",
             "*</t/br/+/c{2}>                       % {4}23",
             "*({2}</t/br/+/c>)                     % {4}23",
-            // a ranged point is no count: the space reads its address at one copy
+            // THE COUNT IS THE TID'S (Marko, 2026-12-11): @ anchors at the address, never its point, and * keeps no vid
+            // two copies, each anchored at the bare address
+            "@</t/br/a/c{2}>.vid()                 % {2}</t/br/a/c>",
+            "@</t/br/a/c{2}>.cc()                  % 2",
+            "*({2}</t/br/a/c>).cc()                % 2",
+            "*({2}</t/br/a/c>).vid()               % noobj",
+            // a pattern's zero point reads nothing, and a ranged point is no count: one copy per match
+            "@</t/br/+/c{0}>.count()               % 0",
+            "@</t/br/+/c{?}>.count()               % 2",
             "*</t/br/{{?}a,b}/c>                   % {2}23",
             // nothing counted is nothing
             "*({2}</t/absent>)                     % noobj",

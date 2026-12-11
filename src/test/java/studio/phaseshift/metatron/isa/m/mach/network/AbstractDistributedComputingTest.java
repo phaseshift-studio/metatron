@@ -1087,6 +1087,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "{1,2,3,4}.plus(*//1/n/data.sum()).sum().explain()>>format.has('pure_from').count()           % 1",
             // a floated read keeps its count, by the address's point or the uri value's copies (Space.Helper.counted)
             "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum()                                                % 898",
+            "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum().explain()>>format.has('pure_from').count()      % 1",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum()                                              % 898",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum().explain()>>format.has('pure_from').count()    % 1",
             "{1,2,3,4}.plus(*/n/data.sum()).sum()                                                        % 70",

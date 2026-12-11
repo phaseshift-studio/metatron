@@ -145,8 +145,9 @@ and concurrency). Repetition is multiplicity: `[//ginger,//ginger,//booger]` is 
 fan-out (it demands the off-machine merge's laws); `local=>0` is the explicit exclusion. Exclusion is omission.
 A **roster** machine is *knowledge*, not reach: it is a fan-out target only when the author names it (`//host`) —
 `peer` is the **dialed** set. A declared-but-undialed machine alone leaves `law_shard` the identity. **A machine is
-never its own peer**: a dial back to one of its own listen authorities (its wildcard bind, or a loopback alias of it) is
-no place, through `peer`, `#` or `//host`, and neither is its own address in the roster.
+never its own peer**: a dial back to one of its own listen authorities (its wildcard bind, a loopback alias of it, or
+this host's `::net/host` at its port) is no place, through `peer`, `#` or `//host`, and neither is its own address in
+the roster.
 
 ### `?split` — what counts as one share
 
@@ -696,7 +697,8 @@ where `h` is the superstep's height, one when unstated, so a lane is `f?hop=0` u
 - **The equation under the drawing.** `explain()>>equation` is the term the plan realizes, in unicode (`Equation`,
   an explain extension as the topology is): the expression as written = the plan that runs, and
   `explain()>>desc>>rewrite>>equation` the term as written. A read of one place's part is that part, `Δ₁g`, indexed
-  by the name the network calls the place; a read by address, or of every place's part, is the whole, `g`. A walk
+  by the name the network calls the place; a read by address, or of every place's part, is the whole, `g`, and a
+  read counts as its uri counts, so a counted read writes its count (`2b`, `2b+c`, `3(2b+c)`, `b−c`). A walk
   join is `·` and a sum `Σ`. A layout's lanes are summed over the places, `Σₚ`, when they differ only in their place
   (a lane's own part is its `Δₚ`), else written out place by place, and a lone lane is its place's term. A partition
   by a walk's tail sends each place `x·Δₚ`, a deal `xₚ`. Over a graph routed by `hash(<//{0,1}>)`,
@@ -901,7 +903,10 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    compiled by the machine it lands in, over that machine's own peers (reach is not inherited). A cut into this
    server's machine tree switches the current machine and compiles the tail there; a cut to a host ships the lhs and
    the cut to the tail's place in that peer, `cut(</path>, tail)` (the peer's root when the target names no machine
-   past the surface it was dialed at), which the receiver runs as any cut. `explain()` and `profile()` are the
+   past the surface it was dialed at), which the receiver runs as any cut. A cut whose target spells a sum of places
+   (`<//{0,1}>`, `<::a::{b,c}::>`) distributes over it (Marko 2026-12-10): `cut(<//{0,1}>, tail)` is
+   `cut(<//0>, tail) + cut(<//1>, tail)`, a lane at each term, started and merged as a branch's lanes are, the thread
+   staying where it stands, and what follows the move's `back()` running at home. `explain()` and `profile()` are the
    return home: the tail ends before them, so `1.move(<~::a::>).plus(1).explain()` compiles to
    `1.cut?<=int(<~::a::>, plus(1)).explain()`, explained here with nothing run, and a profile times the cut here, every run
    starting from home. A `back()` ends the tail too (Marko 2026-12-04): it closes the nearest open move, and what

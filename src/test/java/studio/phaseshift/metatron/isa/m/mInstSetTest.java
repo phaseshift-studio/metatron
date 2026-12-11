@@ -549,6 +549,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "*<mail/messages/+/{time:A,depth:A}>              % noobj",
             "*<stations/{mesa,taos}/temp:T>                   % stations=>[T=>{mesa=>temp=>18,taos=>temp=>23}]",
             "*<observations/rows:S/temp>                     % observations=>[S=>rows=>temp=>{17,22}]",
+            // a repeated tag keeps each arm's walks to the values both arms reach, each at its own point
+            "x -> [a=>{{2}5,6},b=>{5,{3}6,7}]; *<x/{a:A,b:A}>  % x=>[A=>{a=>{{2}5,6},b=>{5,{3}6}}]",
     }, delimiter = '%')
     public void testGatherAfterRead(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
