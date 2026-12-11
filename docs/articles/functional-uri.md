@@ -460,7 +460,9 @@ places Fourier analysis returns.
   - A lens only: names are references (ruling 4), so metatron prints routes as words.
 
 **Green fields.**
-- Route sums that print their trie (fix 7), and the trie spelling as a host brace (fix 9).
+- A sum of routes that is a product of stops folds back into its topology (fix 7). One that is no product keeps
+  today's spelling, the rule Marko gave for data (issue 6). The trie is the planner's decomposition, not the printer's
+  spelling, so the article writes it and the machine reads it (fix 9: a host brace of routes parses as their sum).
 - The landing map onto $\mathcal C[\mathbb Z_n]$; hypercubes and the Walsh–Hadamard transform.
 - Live peers in the article: harvested peers aliased as planets (?).
 
@@ -469,7 +471,8 @@ places Fourier analysis returns.
 ```mtron_pre
 <{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<
 <//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- fix 9 prints 7 --]
-<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- fix 7 prints <//{earth//moon,mars//{deimos,phobos}}/radius> --]
+<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- no product: keeps today's spelling (issue 6's rule) --]
+<//{io,europa}//{lander,orbiter}/status>.-<.sum()                          [-- fix 7 prints <//{europa,io}//{lander,orbiter}/status> --]
 <//earth//{goldstone,madrid,canberra}>.-<     [-- the Deep Space Network: a ring of three --]
 <//{0,1}/a>.-<                                [-- a host brace is names --]
 <a/{0,1}>                                     [-- a data brace of whole numbers is a coefficient --]
