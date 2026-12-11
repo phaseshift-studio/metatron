@@ -1,12 +1,12 @@
 % the crossroads cube: a uri is a point on a grid of three dimensions, network (//), machine (::) and data (/), and a
 % crossroads (.) moves it along one dimension while the other two ride along. A lander on each of two moons, an arm on
-% each lander, two readings on each arm: eight uris, the cube's corners. The walk (the site's --mred, #7a2518) takes
+% each lander, two readings on each arm: eight uris, the cube's corners. The walk (a light red, #d65c5c, legible in either ink) takes
 % four edges, each move the text a docs run folds: <//io::lander::/quakes//.//..//europa> is //europa::lander::/quakes,
 % then ::.::lander::arm:: moves the machine, ::./heat the data, and //.//..//io goes back to Io. The corners off the
 % walk are drawn faint: the grid holds them whether or not a walk stands on them
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{122,37,24}%
-    \begin{tikzpicture}[
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[scale=0.8, transform shape,
         vtx/.style={circle, fill, inner sep=1.4pt},
         ghost/.style={circle, draw, fill=none, inner sep=1.2pt, opacity=0.5},
         lbl/.style={font=\scriptsize\ttfamily},

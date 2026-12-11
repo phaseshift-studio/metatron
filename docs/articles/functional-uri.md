@@ -21,6 +21,11 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 
 [legend?align=right&right=10px&width=260px]
 
+> **Scaffold, 2026-12-10.** This is the skeleton of the rewrite; we hone it one section at a time. Each section lists its
+> intent, its definitions, seeds (claims not yet proved), green fields (open questions and spin-offs) and witnesses (live
+> examples held in reserve). Witness marks: ✓ printed by the docs runner · ⧗N waits on issue N of the fURI fix card ·
+> ? still to probe.
+
 # The Running Example
 
 <!-- not a section of the article: the shared data every section draws on, to be dissolved into the sections -->
@@ -211,6 +216,11 @@ commutative islands, and on each the Fourier picture is exact.
   $\sum_k c_k e^{ik\theta}$.
 
 **Seeds.**
+- **Pascal's triangle is the target** (Marko: "we are shooting for the algebra that yields Pascal's Triangle").
+  - $(\varepsilon + b)^n$ has the binomial points $\binom{n}{k}$ on $b^k$, so the uri ring computes Pascal's triangle.
+  - A product of two span boxes gives the trapezoid.
+  - Both outputs were printed on the fix branch drstynx/furi-arithmetic (issue 8, 222e3aae2) and are on main after
+    Marko's merge. The graph-traversal article meets the same triangle as walk counts.
 - **Commutation (Lyndon–Schützenberger).** Two paths commute iff they are powers of one primitive path.
 - **Islands are one-dimensional (Bergman).** The centralizer of a non-scalar element of a free algebra is a polynomial
   ring in one variable, so every commutative island has a single frequency axis.
@@ -242,8 +252,8 @@ commutative islands, and on each the Fourier picture is exact.
 ```mtron
 <rev>{2} * <rev>{3}                                        [-- ✓ rev/rev/rev/rev/rev, and <rev>{3} * <rev>{2} is the same --]
 <>.{0,2}mult(b).sum()                                      [-- ✓ <{,b,b/b}>, the box 1 + b + b² --]
-<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum()).-<       [-- ⧗8 the trapezoid: points 1,2,3,3,2,1 on b⁰…b⁵ --]
-<{,b}>.mult(<{,b}>).mult(<{,b}>)                           [-- ⧗8 the binomial 1,3,3,1: Pascal's triangle --]
+<{,b}>{3}                                                  [-- ✓ fix branch: <{,{3}b,{3}b/b,b/b/b}>, the binomial 1,3,3,1, Pascal's triangle --]
+<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- ✓ fix branch: <{,{2}b,{3}b/b,{3}b/b/b,{2}b/b/b/b,b/b/b/b/b}>, the trapezoid 1,2,3,3,2,1 --]
 ```
 
 # Location and Data
@@ -340,7 +350,8 @@ particular -- and it being used in action").
 each lander and two readings on each arm make eight uris, the corners of a cube. The walk takes four edges, one dimension
 per move, and the corners off the walk are drawn faint.
 
-<!-- figure source: images/functional-uri/fig-05.tex (to render with bin/render-tikz.py when the section is honed) -->
+<!-- figure source: images/functional-uri/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
+![The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm. The walk moves along one dimension at a time while the other two ride along.](images/functional-uri/fig-05.svg)
 
 # Topologies are Polynomials
 
