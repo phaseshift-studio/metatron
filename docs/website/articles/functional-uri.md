@@ -1327,14 +1327,17 @@ Applied again to each derivative, the expansion is the trie, as Brzozowski's exp
 [Sums Factor, Products Extend](#sec-sums-factor-products-extend).
 
 **A place receives its derivative.** When a route reaches a machine, the network hands that machine the route past its
-stop, its derivative, which the machine reads through its own door, one hop at a time (the transport's `localize`).
-`?hop=n` bounds how deep the walk goes.
+stop, its derivative, which the machine reads through its own door, one hop at a time. `localize()` computes it: Mars
+receives the routes to its two moons, and a URL's server receives its path. `?hop=n` bounds how deep the walk goes.
 
-<!--
-OPEN (2026-12-12): Marko offers a localize instruction for mtron. With it, a witness: the derivative a planet
-receives, //mars//{phobos,deimos}/radius localized to //{phobos,deimos}/radius.
--->
-
+```mtron
+[== what Mars receives ==]
+mtron> <//mars//{phobos,deimos}/radius>.localize()
+==><//{phobos,deimos}/radius>
+[== what JPL's server receives ==]
+mtron> <https://jpl.example.org:8443/missions/juno>.localize()
+==>/missions/juno
+```
 **A sum that is a product folds.** A sum of routes that is a product of stops prints as that product, and one that is
 no product keeps a term per route, the rule data follows (Proposition 1). The trie is the planner's decomposition, not
 the printer's spelling: the article writes the trie, and the machine reads it, as a host brace of routes parses as their

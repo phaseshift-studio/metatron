@@ -1724,12 +1724,15 @@ route.
 <p>Applied again to each derivative, the expansion is the trie, as Brzozowski's expansion of the data is in
 <a href="#sec-sums-factor-products-extend">Sums Factor, Products Extend</a>.</p>
 <p><strong>A place receives its derivative.</strong> When a route reaches a machine, the network hands that machine the route past its
-stop, its derivative, which the machine reads through its own door, one hop at a time (the transport's <code>localize</code>).
-<code>?hop=n</code> bounds how deep the walk goes.</p>
-<!--
-OPEN (2026-12-12): Marko offers a localize instruction for mtron. With it, a witness: the derivative a planet
-receives, //mars//{phobos,deimos}/radius localized to //{phobos,deimos}/radius.
--->
+stop, its derivative, which the machine reads through its own door, one hop at a time. <code>localize()</code> computes it: Mars
+receives the routes to its two moons, and a URL's server receives its path. <code>?hop=n</code> bounds how deep the walk goes.</p>
+<pre><code class="language-mtron">[== what Mars receives ==]
+mtron&gt; &lt;//mars//{phobos,deimos}/radius&gt;.localize()
+==&gt;&lt;//{phobos,deimos}/radius&gt;
+[== what JPL's server receives ==]
+mtron&gt; &lt;https://jpl.example.org:8443/missions/juno&gt;.localize()
+==&gt;/missions/juno
+</code></pre>
 <p><strong>A sum that is a product folds.</strong> A sum of routes that is a product of stops prints as that product, and one that is
 no product keeps a term per route, the rule data follows (Proposition 1). The trie is the planner's decomposition, not
 the printer's spelling: the article writes the trie, and the machine reads it, as a host brace of routes parses as their
