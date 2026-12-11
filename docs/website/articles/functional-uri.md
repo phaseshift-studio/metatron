@@ -7,7 +7,7 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-12. The Running Example through Topologies are Polynomials are in article form. The sections after
+DRAFT, 2026-12-12. The Running Example through The Read Evaluates are in article form. The sections after
 them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into
 prose one at a time.
 
@@ -1376,49 +1376,80 @@ the article (harvested peers aliased as planets).
 
 # The Read Evaluates
 
-**Intent.** The read is linear: branch reads sum and branch writes fan out. Wildcards are sums the space supplies. A
-route read is a move followed by a local read. A `!*` reference re-docks the walk, and `@` keeps the address. This
-section explains the hero figure.
+Until now an address was a term to compute with. A read takes it to what it names, and the read is linear, so what the
+earlier sections computed survives it: a branch read sums, a wildcard is a sum the space supplies, and the data is a
+module over the uri ring. That is how Figure 1's walk works: each part of the address docks into its site, and the read
+follows.
 
-**Definitions.**
-- The read $*: \mathcal U \to \mathcal S$, a $\mathcal C$-linear map into streams.
-- The wildcard `+` is $\sum_{\sigma \in \mathrm{children}(here)} \sigma$, and `#` is its star.
-
-**Seeds.**
-- **Linearity.** Branch reads sum and branch writes fan out (✓ `a/{a,b}/c -> 23`, then `*a/{a,b}/c` is `{2}23`).
-- **A route read is a move.** `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`.
-- **The data is a module.** Through the cascade, the data is a right $\mathcal U$-module: `*people/marko>>town>>name`
-  equals `*<people/marko/town/name>`.
-- **A `!*` field re-docks the walk.** The address carries on from the referent.
-
-**Green fields.**
-- `!*` references that name hosts are resolved where they are read, relative to that place (ruling 4).
-
-**Witnesses.**
+**A read is linear.** A branch write writes every term, and a branch read sums what it reads. Both Voyagers launched in
+1977, so reading the branch reads 1977 twice.
 
 ```mtron
-[== the space supplies the + ==]
-mtron> *<bodies/+/moons/+/radius>
-==>1737
-==>11
-==>6
-==>1822
-==>1561
-==>2634
-==>2410
-mtron> *<bodies/jupiter/moons/+/radius>.sum()
-==>8427
-mtron> *<::juno::/flybys/1/target/discoverer>
-==>'Galileo Galilei'
 [== a branch write writes every term ==]
 mtron> probes/{voyager1,voyager2}/launched -> 1977
+==>1977
+[== each term was written ==]
+mtron> *<probes/voyager1/launched>
 ==>1977
 [== a branch read sums ==]
 mtron> *probes/{voyager1,voyager2}/launched
 ==>{2}1977
 ```
-On peers the same read runs where the data lives: the Quick Start's `*<//+/x> + 25` (to bring live with harvested
-peers aliased as planets).
+::: **Definition 10** (Read). The *read* $*$ sends a reference to the stream of what its terms name in the space,
+linearly, $*\big(\sum_i c_i\, u_i\big) = \sum_i c_i\,(*u_i)$, as the read of [[7]](#sec-references) does (Definition 5,
+Claim 4). At a place $p$ the wildcard `+` is the sum of $p$'s children, $\sum_{\sigma \in \mathrm{children}(p)} \sigma$,
+which the space supplies when the read reaches $p$, and `#`, any tail, is its star.
+:::
+
+::: **Proposition 12** (A wildcard is a sum the space supplies). If the children of the place $p$ are
+$\sigma_1, \ldots, \sigma_k$, then $*(p \cdot {+} \cdot q) = \sum_{i=1}^{k} *(p\,\sigma_i\,q)$.
+:::
+
+::: *Proof.*
+$$
+\begin{equation*}
+\begin{array}{lclll} *(p \cdot {+} \cdot q) &=& *\big(p\,(\sigma_1 + \cdots + \sigma_k)\,q\big) && [\text{Definition 10, at the place $p$}] \\
+&=& *\big(p\,\sigma_1\,q + \cdots + p\,\sigma_k\,q\big) && [\text{distributivity}] \\
+&=& *(p\,\sigma_1\,q) + \cdots + *(p\,\sigma_k\,q) && [\text{Definition 10, linearity}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+```mtron
+[== the space supplies the + ==]
+mtron> *<bodies/+/radius>
+==>6371
+==>3390
+==>69911
+[== the wildcard is the sum of the children ==]
+mtron> *<bodies/+/radius>.sum().eq(*<bodies/{earth,mars,jupiter}/radius>.sum())
+==>true
+[== two wildcards, every moon ==]
+mtron> *<bodies/+/moons/+/radius>.count()
+==>7
+```
+**The data is a module.** Descending from a read with `>>` reads what the longer address reads, as the subtree of a
+subtree is the subtree at the joined path (Claim 4 of [[7]](#sec-references)). The data is a right module over the uri
+ring.
+
+```mtron
+mtron> *bodies>>jupiter>>radius
+==>69911
+mtron> *<bodies/jupiter/radius>
+==>69911
+```
+**A reference re-docks the walk, and a route read is a move.** A `!*` field holds a reference, and a read that reaches
+it carries on from the referent: the address re-docks there. That is Figure 1's walk, which the Introduction reads,
+from a flyby to Io's record and on to an archive machine. A route read moves the walk to the route's place and reads
+there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the way receiving its derivative
+([Topologies are Polynomials](#sec-topologies-are-polynomials)), so the same read runs where the data lives.
+
+<!--
+GREEN FIELDS (from the notes): !* references that name hosts are resolved where they are read, relative to that
+place (ruling 4); live peers in the article, the Quick Start's *<//+/x> + 25 with harvested peers aliased as planets.
+-->
 
 # Search Before You Read
 

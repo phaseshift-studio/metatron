@@ -588,7 +588,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </ul>
 </div>
 <!--
-DRAFT, 2026-12-12. The Running Example through Topologies are Polynomials are in article form. The sections after
+DRAFT, 2026-12-12. The Running Example through The Read Evaluates are in article form. The sections after
 them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into
 prose one at a time.
 
@@ -1765,49 +1765,70 @@ GREEN FIELDS (from the notes): the landing map onto C[Z_n]; hypercubes and the W
 the article (harvested peers aliased as planets).
 -->
 <h2 id="sec-the-read-evaluates">The Read Evaluates</h2>
-<p><strong>Intent.</strong> The read is linear: branch reads sum and branch writes fan out. Wildcards are sums the space supplies. A
-route read is a move followed by a local read. A <code>!*</code> reference re-docks the walk, and <code>@</code> keeps the address. This
-section explains the hero figure.</p>
-<p><strong>Definitions.</strong></p>
-<ul>
-<li>The read \(*: \mathcal U \to \mathcal S\), a \(\mathcal C\)-linear map into streams.</li>
-<li>The wildcard <code>+</code> is \(\sum_{\sigma \in \mathrm{children}(here)} \sigma\), and <code>#</code> is its star.</li>
-</ul>
-<p><strong>Seeds.</strong></p>
-<ul>
-<li><strong>Linearity.</strong> Branch reads sum and branch writes fan out (✓ <code>a/{a,b}/c -&gt; 23</code>, then <code>*a/{a,b}/c</code> is <code>{2}23</code>).</li>
-<li><strong>A route read is a move.</strong> <code>*//1::c::d::/zzz</code> is <code>move(//1::c::d::).*&lt;~/zzz&gt;</code>.</li>
-<li><strong>The data is a module.</strong> Through the cascade, the data is a right \(\mathcal U\)-module: <code>*people/marko&gt;&gt;town&gt;&gt;name</code>
-equals <code>*&lt;people/marko/town/name&gt;</code>.</li>
-<li><strong>A <code>!*</code> field re-docks the walk.</strong> The address carries on from the referent.</li>
-</ul>
-<p><strong>Green fields.</strong></p>
-<ul>
-<li><code>!*</code> references that name hosts are resolved where they are read, relative to that place (ruling 4).</li>
-</ul>
-<p><strong>Witnesses.</strong></p>
-<pre><code class="language-mtron">[== the space supplies the + ==]
-mtron&gt; *&lt;bodies/+/moons/+/radius&gt;
-==&gt;1737
-==&gt;11
-==&gt;6
-==&gt;1822
-==&gt;1561
-==&gt;2634
-==&gt;2410
-mtron&gt; *&lt;bodies/jupiter/moons/+/radius&gt;.sum()
-==&gt;8427
-mtron&gt; *&lt;::juno::/flybys/1/target/discoverer&gt;
-==&gt;'Galileo Galilei'
-[== a branch write writes every term ==]
+<p>Until now an address was a term to compute with. A read takes it to what it names, and the read is linear, so what the
+earlier sections computed survives it: a branch read sums, a wildcard is a sum the space supplies, and the data is a
+module over the uri ring. That is how Figure 1's walk works: each part of the address docks into its site, and the read
+follows.</p>
+<p><strong>A read is linear.</strong> A branch write writes every term, and a branch read sums what it reads. Both Voyagers launched in
+1977, so reading the branch reads 1977 twice.</p>
+<pre><code class="language-mtron">[== a branch write writes every term ==]
 mtron&gt; probes/{voyager1,voyager2}/launched -&gt; 1977
+==&gt;1977
+[== each term was written ==]
+mtron&gt; *&lt;probes/voyager1/launched&gt;
 ==&gt;1977
 [== a branch read sums ==]
 mtron&gt; *probes/{voyager1,voyager2}/launched
 ==&gt;{2}1977
 </code></pre>
-<p>On peers the same read runs where the data lives: the Quick Start's <code>*&lt;//+/x&gt; + 25</code> (to bring live with harvested
-peers aliased as planets).</p>
+<p>::: <strong>Definition 10</strong> (Read). The <em>read</em> \(*\) sends a reference to the stream of what its terms name in the space,
+linearly, \(*\big(\sum_i c_i\, u_i\big) = \sum_i c_i\,(*u_i)\), as the read of <a href="#sec-references">[7]</a> does (Definition 5,
+Claim 4). At a place \(p\) the wildcard <code>+</code> is the sum of \(p\)'s children, \(\sum_{\sigma \in \mathrm{children}(p)} \sigma\),
+which the space supplies when the read reaches \(p\), and <code>#</code>, any tail, is its star.
+:::</p>
+<p>::: <strong>Proposition 12</strong> (A wildcard is a sum the space supplies). If the children of the place \(p\) are
+\(\sigma_1, \ldots, \sigma_k\), then \(*(p \cdot {+} \cdot q) = \sum_{i=1}^{k} *(p\,\sigma_i\,q)\).
+:::</p>
+<p>::: <em>Proof.</em>
+\[
+\begin{equation*}
+\begin{array}{lclll} *(p \cdot {+} \cdot q) &amp;=&amp; *\big(p\,(\sigma_1 + \cdots + \sigma_k)\,q\big) &amp;&amp; [\text{Definition 10, at the place $p$}] \\
+&amp;=&amp; *\big(p\,\sigma_1\,q + \cdots + p\,\sigma_k\,q\big) &amp;&amp; [\text{distributivity}] \\
+&amp;=&amp; *(p\,\sigma_1\,q) + \cdots + *(p\,\sigma_k\,q) &amp;&amp; [\text{Definition 10, linearity}].
+\end{array}
+\end{equation*}
+\]
+◻
+:::</p>
+<pre><code class="language-mtron">[== the space supplies the + ==]
+mtron&gt; *&lt;bodies/+/radius&gt;
+==&gt;6371
+==&gt;3390
+==&gt;69911
+[== the wildcard is the sum of the children ==]
+mtron&gt; *&lt;bodies/+/radius&gt;.sum().eq(*&lt;bodies/{earth,mars,jupiter}/radius&gt;.sum())
+==&gt;true
+[== two wildcards, every moon ==]
+mtron&gt; *&lt;bodies/+/moons/+/radius&gt;.count()
+==&gt;7
+</code></pre>
+<p><strong>The data is a module.</strong> Descending from a read with <code>&gt;&gt;</code> reads what the longer address reads, as the subtree of a
+subtree is the subtree at the joined path (Claim 4 of <a href="#sec-references">[7]</a>). The data is a right module over the uri
+ring.</p>
+<pre><code class="language-mtron">mtron&gt; *bodies&gt;&gt;jupiter&gt;&gt;radius
+==&gt;69911
+mtron&gt; *&lt;bodies/jupiter/radius&gt;
+==&gt;69911
+</code></pre>
+<p><strong>A reference re-docks the walk, and a route read is a move.</strong> A <code>!*</code> field holds a reference, and a read that reaches
+it carries on from the referent: the address re-docks there. That is Figure 1's walk, which the Introduction reads,
+from a flyby to Io's record and on to an archive machine. A route read moves the walk to the route's place and reads
+there: <code>*//1::c::d::/zzz</code> is <code>move(//1::c::d::).*&lt;~/zzz&gt;</code>, each machine on the way receiving its derivative
+(<a href="#sec-topologies-are-polynomials">Topologies are Polynomials</a>), so the same read runs where the data lives.</p>
+<!--
+GREEN FIELDS (from the notes): !* references that name hosts are resolved where they are read, relative to that
+place (ruling 4); live peers in the article, the Quick Start's *<//+/x> + 25 with harvested peers aliased as planets.
+-->
 <h2 id="sec-search-before-you-read">Search Before You Read</h2>
 <p><strong>Intent.</strong> The payoff of the article, and Marko's realization: references are objects of computation, and computing
 with them before resolution shrinks the search space. The read is linear, so every identity applied to the polynomial
