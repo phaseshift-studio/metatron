@@ -889,6 +889,9 @@ function objCardTabTo(objCard, host, tab) {
     if (!objCard.views[tab]) return;
     objCard.tab = tab;
     renderObjCard(objCard, host);
+    /* the modal's card keeps its trail entry in step with the tab on screen, so a tab
+       switched to and then left (or the dialog closed) is still what the trail restores */
+    if (objCard === modalObjCard) saveModalView();
 }
 
 function mountObjPanel(objCard, host, env) {
@@ -1168,6 +1171,9 @@ let modalAt = -1;
    place the console keeps its input history. */
 const MODAL_TRAIL_KEY = "metatron.modal.trail";
 const MODAL_TRAIL_MAX = 60;
+/* the trail stores an address normalized (absent -> null), while a card's env may carry
+   undefined: compare what the two spell, not the raw fields */
+const trailKey = (value) => (value == null || value === "" ? null : String(value));
 
 function loadTrail() {
     try {
@@ -1180,7 +1186,9 @@ function loadTrail() {
                     vid: entry.vid || null,
                     raw: "",
                     shortTid: entry.shortTid || null,
-                    expr: entry.expr || null
+                    expr: entry.expr || null,
+                    /* the tab the card was left on (panel, mtron, json, a panel's view) */
+                    view: entry.view || null
                 });
         });
         modalAt = Number.isInteger(saved.at) && saved.at >= 0 && saved.at < modalTrail.length
@@ -1198,7 +1206,8 @@ function saveTrail() {
                 tid: entry.tid || null,
                 vid: entry.vid || null,
                 shortTid: entry.shortTid || null,
-                expr: entry.expr || null
+                expr: entry.expr || null,
+                view: entry.view || null
             }))
         }));
     } catch (ignored) {
@@ -1249,10 +1258,32 @@ function paintTrail() {
     saveTrail();
     modalNav.pick.disabled = modalTrail.length < 2;
 }
+/* THE TRAIL REMEMBERS THE VIEW, NOT ONLY THE ADDRESS: an entry records the tab its card was
+   left on — panel, mtron, json, or a panel's own view (a space's [graph], a network's
+   [topology]) — so ‹ and ›, the pick, and a trail restored from the store come back to the
+   same view of the same object. Only the entry the card ACTUALLY shows may be written: a
+   restored trail sits on an address with no card on screen yet, and its saved view must
+   survive until it is opened. */
+function saveModalView() {
+    const entry = modalTrail[modalAt];
+    const shown = modalObjCard && modalObjCard.env;
+    if (!entry || !shown) return;
+    if (trailKey(shown.tid) !== trailKey(entry.tid) || trailKey(shown.vid) !== trailKey(entry.vid)
+        || trailKey(shown.expr) !== trailKey(entry.expr)) return;
+    entry.view = modalObjCard.tab || null;
+    /* the tab is history too: it persists without waiting for the trail's next repaint */
+    saveTrail();
+}
 function rememberModal(env) {
     const last = modalTrail[modalAt];
-    const same = last && last.tid === env.tid && last.vid === env.vid && last.expr === env.expr;
-    if (same) return;
+    const same = last && trailKey(last.tid) === trailKey(env.tid)
+        && trailKey(last.vid) === trailKey(env.vid) && trailKey(last.expr) === trailKey(env.expr);
+    if (same) {
+        /* reopening the object already on screen: an explicitly requested view wins,
+           otherwise the entry keeps the view it was left on */
+        if (env.view) last.view = env.view;
+        return;
+    }
     modalTrail.splice(modalAt + 1);
     modalTrail.push({tid: env.tid || null, vid: env.vid || null, raw: env.raw || "", shortTid: env.shortTid || null, expr: env.expr || null, view: env.view || null});
     if (modalTrail.length > MODAL_TRAIL_MAX) modalTrail.splice(0, modalTrail.length - MODAL_TRAIL_MAX);
@@ -1261,8 +1292,10 @@ function rememberModal(env) {
 }
 function goModal(index) {
     if (index < 0 || index >= modalTrail.length) return;
+    saveModalView();
     modalAt = index;
     paintTrail();
+    /* the entry IS the env, its `view` included: the card opens on the tab it was left on */
     inspectObjCard(modalObjCard, modalHost, modalTrail[index], {open: true});
 }
 (function wireModalTrail() {
@@ -1310,11 +1343,18 @@ function paintBoot(instance) {
 }
 
 function inspectReference(env) {
+    saveModalView();
     rememberModal(env);
-    inspectObjCard(modalObjCard, modalHost, env, {open: true});
+    /* the entry remembers the view it was left in: a reopen lands on it unless the caller
+       names a view (a [topology] door asks for its tab explicitly) */
+    const entry = modalTrail[modalAt];
+    const view = env.view || (entry && entry.view) || null;
+    inspectObjCard(modalObjCard, modalHost, Object.assign({}, env, {view}), {open: true});
 }
 
 function openNested(obj) {
+    /* leaving the card for a nested object: the trail keeps the tab it was left on */
+    saveModalView();
     nestedObjCard(modalObjCard, modalHost, obj);
 }
 

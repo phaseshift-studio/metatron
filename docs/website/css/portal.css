@@ -1183,6 +1183,14 @@ dialog.save-as .actions {
 
 .space-node[open] > summary::before { content: "▾ "; }
 
+/* A LEAF ends the tree: the read found no children, so it wears no marker, no [+] and no
+   "no children" line — there is nothing to say and nothing to open. the uri's name still
+   opens its card. the marker stays as INVISIBLE spacing, so a leaf's name keeps the same
+   indent as the siblings that do have children. */
+.space-node[data-leaf] > summary { cursor: default; }
+.space-node[data-leaf] > summary::before { visibility: hidden; }
+.space-node[data-leaf] > .space-node-kids { display: none; }
+
 .space-node-kids {
     padding-left: .9rem;
     margin-left: .35rem;
@@ -3027,6 +3035,31 @@ button.machine-tile:focus-visible {
 }
 
 .network-rows .mpanel-empty { grid-column: 1 / -1; }
+
+/* the listeners: the sockets this machine serves through — key, bound origin, route count,
+   in the peers' own row shape (key, address, note) so the two tables read as one list */
+.network-listeners {
+    display: grid;
+    /* the key names the socket's protocol, interface and PORT, so it takes the larger
+       share; the origin repeats all three and may ellipsize first. the route count is a
+       tittle, never a share of the width. */
+    grid-template-columns: minmax(6rem, 1.6fr) minmax(5rem, 1fr) max-content;
+    column-gap: .35rem;
+}
+
+.network-listeners .mpanel-empty { grid-column: 1 / -1; }
+
+.network-listener {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    padding: .22rem 0;
+    border-top: 1px solid var(--line);
+}
+
+/* the origin opens the server card whose route table this socket holds */
+.network-listener .network-target.door { cursor: pointer; }
 
 /* a roster machine's reach, nested as the machine says it: protocol / transport / uri.
    one line per uri; the protocol and transport cells are blank on a transport's

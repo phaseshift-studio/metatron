@@ -805,6 +805,15 @@ const { from_, move_ } = StartLess;
         const prefixRows = node("div", "network-rows");
         box.appendChild(prefixRows);
 
+        /* LISTENERS COME BEFORE THE PEERS: a listener is what this machine ANSWERS ON — its
+           own sockets — where a peer is what it DIALED and the roster is what it merely
+           knows. the table is read at ~::net/listener, the branch the level's sockets sit
+           at, so a socket a parent opened lists here too. */
+        const listenerHead = node("div", "network-section");
+        box.appendChild(listenerHead);
+        const listenerRows = node("div", "network-listeners");
+        box.appendChild(listenerRows);
+
         /* peers before the roster: what this machine is CONNECTED to is more immediate
            than what it merely knows, and the prefix table above both explains them */
         const peerHead = node("div", "network-section");
@@ -943,6 +952,64 @@ const { from_, move_ } = StartLess;
             const match = typeof origin === "string" ? origin.match(/^([a-z]+):\/\//) : null;
             if (match) return match[1];
             return String(key).split("/")[0] || "";
+        }
+
+        /* A SOCKET'S ROUTES: a listener's table is <level> => <path => target>, one row per
+           serving level (a socket several machines share keeps each one's row), so the count
+           adds every level's rows. a flat table — the whole route set under one key — is
+           counted by its own keys. a socket with no table yet serves nothing. */
+        function routeCountOf(value) {
+            const route = value && typeof value === "object" ? value.route : null;
+            if (!route || typeof route !== "object" || Array.isArray(route)) return 0;
+            const levels = Object.values(route)
+                .filter((level) => level && typeof level === "object" && !Array.isArray(level));
+            if (!levels.length) return Object.keys(route).length;
+            return levels.reduce((sum, level) => sum + Object.keys(level).length, 0);
+        }
+
+        /* THE CARD A SOCKET OPENS is the one its server type has: the protocol the key starts
+           with names that type — https serves through an http_server, wss through a
+           ws_server. a protocol with no server card here opens nothing. */
+        const SERVER_TIDS = {
+            http: "/m/web/http/http_server",
+            https: "/m/web/http/http_server",
+            ws: "/m/web/ws/ws_server",
+            wss: "/m/web/ws/ws_server",
+            mqtt: "/m/iot/mqtt/mqtt_server",
+            mqtts: "/m/iot/mqtt/mqtt_server"
+        };
+
+        function listenerRow(key, value) {
+            const member = value && typeof value === "object" ? value : {};
+            const rowEl = node("div", "network-listener");
+            const keyEl = node("span", "network-key", key);
+            keyEl.title = key;
+            rowEl.appendChild(keyEl);
+            /* the ORIGIN is the socket's own address (a bind wildcard, as the listener
+               declares it), so it is the row's target cell, never the key repeated */
+            const origin = member.origin == null ? "—" : String(member.origin);
+            const originEl = node("span", "network-target", origin);
+            originEl.title = origin;
+            /* THE ORIGIN IS THE DOOR: a click opens the server card the socket speaks
+               through, whose rows are this listener's route table — the network card itself
+               has no room for every route, so the details stay one click away. */
+            const serverTid = SERVER_TIDS[String(key).split("/")[0].toLowerCase()];
+            if (serverTid && api && typeof api.open === "function") {
+                const path = (dynamic ? resolveFrame(base, frame) : base) + "/listener/" + key;
+                originEl.classList.add("door");
+                originEl.title = "open this listener's routes";
+                originEl.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    api.open({tid: serverTid, vid: path, raw: "", shortTid: serverTid.split("/").pop()});
+                });
+            }
+            rowEl.appendChild(originEl);
+            const routes = routeCountOf(member);
+            const note = routes === 0 ? "no routes" : routes + (routes === 1 ? " route" : " routes");
+            const noteEl = node("span", "network-note", note);
+            noteEl.title = note;
+            rowEl.appendChild(noteEl);
+            return rowEl;
         }
 
         function peerRow(key, value) {
@@ -1089,6 +1156,16 @@ const { from_, move_ } = StartLess;
                     .sort(([a], [b]) => String(a).localeCompare(String(b)))
                     .forEach(([key, value]) => prefixRows.appendChild(valueRow(String(key), value)));
                 if (!prefixRowsOf.length) prefixRows.appendChild(node("div", "mpanel-empty", "no prefixes"));
+                const listeners = await readFresh(base + "/listener");
+                if (my !== token) return;
+                const sockets = listeners && typeof listeners === "object" && !Array.isArray(listeners)
+                    ? Object.entries(listeners) : [];
+                sectionHead(listenerHead, "listener", "bound", sockets.length);
+                listenerRows.textContent = "";
+                sockets
+                    .sort(([a], [b]) => String(a).localeCompare(String(b)))
+                    .forEach(([key, value]) => listenerRows.appendChild(listenerRow(String(key), value)));
+                if (!sockets.length) listenerRows.appendChild(node("div", "mpanel-empty", "no listeners"));
                 const roster = await readFresh(base + "/roster");
                 if (my !== token) return;
                 const machines = roster && roster.machine && typeof roster.machine === "object" ? roster.machine : {};
@@ -1110,7 +1187,8 @@ const { from_, move_ } = StartLess;
                 const connected = members.filter(([key]) => !String(key).includes("#"));
                 const templates = members.filter(([key]) => String(key).includes("#"));
                 /* the summary follows the section order below it: what is connected, then
-                   what is known — each number stays with its own word */
+                   what is known — each number stays with its own word. the listeners' count
+                   rides on their own section head, so the narrow head keeps its room. */
                 summary.textContent = connected.length + " connected · " + authorities.length + " known";
                 sectionHead(peerHead, "peer", "connected", connected.length);
                 peerRows.textContent = "";
@@ -1120,6 +1198,7 @@ const { from_, move_ } = StartLess;
             } catch (problem) {
                 if (my !== token) return;
                 summary.textContent = "—";
+                listenerRows.textContent = "";
                 knownRows.textContent = "";
                 knownRows.appendChild(node("div", "mpanel-empty", "cannot read the network: " + (problem && problem.message ? problem.message : problem)));
                 peerRows.textContent = "";
@@ -1127,6 +1206,7 @@ const { from_, move_ } = StartLess;
         }
 
         sectionHead(prefixHead, "prefix", "resolved", null);
+        sectionHead(listenerHead, "listener", "bound", null);
         sectionHead(knownHead, "roster", "known", null);
         sectionHead(peerHead, "peer", "connected", null);
         if (dynamic) {
@@ -2617,7 +2697,10 @@ const { from_, move_ } = StartLess;
     const SPACE_EXPAND_BUDGET = 300;
 
     /* ONE NODE of the tree: its name opens the uri's card, its toggle reads its children,
-       and its [+] reads the whole subtree under it. */
+       and its [+] reads the whole subtree under it. A node the read finds childless is a
+       LEAF and stops being a disclosure: the absence of children IS the statement, so no
+       line says "no children", no [+] offers a subtree that is not there, and no click
+       opens an empty box. */
     function spaceNode(uri, api, open, label) {
         const details = document.createElement("details");
         details.className = "space-node";
@@ -2647,6 +2730,14 @@ const { from_, move_ } = StartLess;
         details.appendChild(summary);
         const kids = node("div", "space-node-kids");
         details.appendChild(kids);
+        /* THE LEAF ITSELF: only the read can say it (children are enumerated, never
+           guessed), so the node loses its disclosure when the answer comes back empty */
+        const leaf = () => {
+            details.dataset.leaf = "true";
+            details.open = false;
+            more.hidden = true;
+            kids.textContent = "";
+        };
         /* the load is ONE promise per node: a toggle and a [+] await the same read */
         let loaded = null;
         const load = () => {
@@ -2655,11 +2746,11 @@ const { from_, move_ } = StartLess;
                 kids.appendChild(node("div", "space-node-empty", "reading …"));
                 try {
                     const children = await spaceChildren(api, String(uri));
-                    kids.textContent = "";
                     if (!children.length) {
-                        kids.appendChild(node("div", "space-node-empty", "no children"));
+                        leaf();
                         return;
                     }
+                    kids.textContent = "";
                     children.forEach((child) => kids.appendChild(spaceNode(child, api, false, null)));
                 } catch (problem) {
                     kids.textContent = "";
@@ -2673,6 +2764,12 @@ const { from_, move_ } = StartLess;
         details.loadChildren = load;
         details.childList = kids;
         details.addEventListener("toggle", () => {
+            /* a leaf has nothing to disclose: a stray toggle (a keyboard open, another
+               [+]) closes it again instead of showing an empty level */
+            if (details.dataset.leaf) {
+                details.open = false;
+                return;
+            }
             if (details.open) load();
         });
         if (open) load();
@@ -2690,6 +2787,8 @@ const { from_, move_ } = StartLess;
         if (!kids) return;
         for (const child of [...kids.children]) {
             if (budget.left <= 0) return;
+            /* a known leaf has no subtree to walk, and opening it would only re-close it */
+            if (child.dataset && child.dataset.leaf) continue;
             if (typeof child.loadChildren === "function") await expandAll(child, budget);
         }
     }

@@ -489,7 +489,14 @@ test('space graph panel — a card with no address draws the pattern it carries'
         const parts = elementsIn(panel);
         assert.ok(parts.some((el) => el.textContent === '{2}/usr/marko/#'), 'the carried pattern');
         assert.ok(parts.some((el) => el.textContent === '/usr/marko'), 'the root');
-        assert.ok(parts.some((el) => /no children/.test(el.textContent)), 'an empty space says so');
+        /* a childless root is a LEAF, not an empty node: no line, no expander, no marker */
+        const root = parts.find((el) => el.className === 'space-node');
+        assert.equal(root.dataset.leaf, 'true', 'the root is marked as a leaf');
+        assert.equal(root.open, false, 'a leaf cannot be opened');
+        assert.ok(!parts.some((el) => el.textContent === 'no children'),
+            'a leaf says nothing — no "no children" line');
+        const expand = parts.find((el) => el.className === 'space-node-expand');
+        assert.ok(expand.hidden, 'a leaf carries no [+]');
     } finally {
         globalThis.document = savedDocument;
     }
@@ -532,7 +539,17 @@ test('space graph panel — [+] expands a node and everything under it', async (
 
         const all = elementsIn(panel).filter((el) => el.className === 'space-node');
         assert.equal(all.length, 6, 'the whole subtree is mounted: ' + all.length);
-        assert.ok(all.every((node) => node.open), 'every node under it is open');
+        const leaves = all.filter((node) => node.dataset.leaf === 'true');
+        assert.equal(leaves.length, 3, 'the childless nodes are leaves: ' + leaves.length);
+        assert.ok(leaves.every((node) => !node.open), 'a leaf is not expandable');
+        assert.ok(leaves.every((node) => {
+            const head = node.children.find((child) => child.className === 'space-node-head');
+            return head.children.some((entry) => entry.className === 'space-node-expand' && entry.hidden);
+        }), 'a leaf carries no [+]');
+        assert.ok(all.filter((node) => node.dataset.leaf !== 'true').every((node) => node.open),
+            'the nodes with children are open');
+        assert.ok(!elementsIn(panel).some((el) => el.textContent === 'no children'),
+            'no leaf line was written');
         const labels = elementsIn(panel).filter((el) => el.className === 'space-node-name').map((el) => el.textContent);
         assert.ok(labels.includes('header') && labels.includes('user'), 'the deepest nodes: ' + labels);
     } finally {
@@ -771,6 +788,69 @@ test('network topology view — an arrow wears the transport its machine is dial
         /* the key names only what the drawing wears, in the fixed order */
         assert.deepEqual(parts.filter((el) => el.className === 'ntopo-key')
             .map((el) => el.children.at(-1).textContent), ['ws', 'http', 'mcp', 'mqtt', 'other']);
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — the listeners are the sockets the machine serves, each a door to its server card', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const text = '[http/localhost/8777=>http_server::[origin=><http://0.0.0.0:8777>,'
+            + 'route=>[::net=>[/mcp=>mcp_mtron,/=>fs:boot/space/home,/docs=>fs:docs/website/]]],'
+            + 'ws/localhost/8555=>ws_server::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws]]]]';
+        const calls = [];
+        const opened = [];
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                return Promise.resolve(expr === '*<::net/listener>' ? text : '');
+            },
+            currentFrame: () => null,
+            signal: life.signal,
+            open: (card) => opened.push(card)
+        });
+        await pause(20);
+        const parts = elementsIn(panel);
+        assert.ok(calls.includes('*<::net/listener>'), 'the panel reads the listener table at the network');
+        assert.ok(parts.some((el) => el.className === 'network-title' && el.textContent === 'listener'),
+            'the section head names the listeners');
+        assert.ok(parts.some((el) => el.className === 'network-sub' && el.textContent === 'bound'),
+            'the sub says what a listener is');
+        assert.ok(parts.some((el) => el.className === 'network-key' && el.textContent === 'http/localhost/8777'),
+            'the socket key is the row label');
+        assert.ok(parts.some((el) => el.className === 'network-key' && el.textContent === 'ws/localhost/8555'));
+        assert.ok(parts.some((el) => el.textContent === 'http://0.0.0.0:8777'),
+            'the row target is the origin the listener declares');
+        assert.ok(parts.some((el) => el.textContent === '3 routes'), 'the route count adds every level row');
+        assert.ok(parts.some((el) => el.textContent === '1 route'), 'one route says route, not routes');
+        assert.ok(parts.some((el) => el.className === 'network-count' && el.textContent === '2'),
+            'the section head carries the listener count');
+        /* the origin is the door into the server card that holds this socket's routes */
+        const doors = parts.filter((el) => el.className === 'network-target' && el.classList.contains('door'));
+        assert.equal(doors.length, 2, 'each known server type is a door');
+        doors[0].click();
+        assert.equal(opened.length, 1);
+        assert.equal(opened[0].tid, '/m/web/http/http_server', 'an http socket opens its http_server card');
+        assert.equal(opened[0].vid, '::net/listener/http/localhost/8777',
+            'the card stands at the listener the row names');
+
+        /* a card opened in a frame reads ~::net there, so its door opens the frame's listener */
+        const framed = [];
+        const framedPanel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => Promise.resolve(/listener>?$/.test(expr) ? text : ''),
+            currentFrame: () => '::a::',
+            signal: life.signal,
+            open: (card) => framed.push(card)
+        });
+        await pause(20);
+        const framedDoors = elementsIn(framedPanel).filter((el) => el.className === 'network-target' && el.classList.contains('door'));
+        framedDoors[0].click();
+        assert.equal(framed[0].vid, '::a::net/listener/http/localhost/8777',
+            'the door lands in the frame the card reads in');
     } finally {
         life.abort();
         globalThis.document = savedDocument;
