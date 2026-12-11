@@ -1262,12 +1262,12 @@ public final class mInsts {
                 InstBuilder.build()
                         .tid(
                                 POW_INST_TID,
-                                "concatenate the path of the lhs uri onto itself the argument number of times, its reversed path for a negative number (the span <u>{n})")
+                                "concatenate the path of the lhs uri onto itself the argument number of times, its converse for a negative number, the data reversed and a location kept (the span <u>{n})")
                         .dom(URI_TID, "the base uri")
                         .rng(URI_TID, "the repeated uri")
                         .argLst(
                                 T(INT_TID),
-                                "the number of repetitions: zero is <>, and a negative number repeats the converse, the path reversed")
+                                "the number of repetitions: zero is <>, and a negative number repeats the converse, the data reversed")
                         .body((lhs, inst) -> lhs.jvm(fURI.Helper.power(
                                 lhs.uriValue(),
                                 Typer.Helper.unfolds(
@@ -1445,9 +1445,9 @@ public final class mInsts {
                                 .map(MUri::uri)))
                         .create(),
                 InstBuilder.build()
-                        .tid(CONV_INST_TID, "the converse of the lhs uri is the uri path reversed")
+                        .tid(CONV_INST_TID, "the converse of the lhs uri, its span {-1}: the data reversed and a location kept")
                         .dom(URI_TID, "a uri")
-                        .rng(URI_TID, "the uri path reversed")
+                        .rng(URI_TID, "the uri with its data reversed")
                         .argLst()
                         .body((lhs, _) -> lhs.asUri().conv())
                         // .derivation(conv_(),)

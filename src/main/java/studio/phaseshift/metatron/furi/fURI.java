@@ -1681,11 +1681,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * at zero, and a negative n the converse taken n times. The converse reverses the path alone and reads its
          * value, not its spelling: each term of the uri's branches, its dot segments folded ({@code a/x/../b/c}
          * reverses as {@code a/b/c} does, and so does a branch's {@code {x/../b,c}}), reversed, and the terms summed
-         * again ({@code <a/{b/c,d}>{-1}} is {@code {c/b,d}/a}). A scheme and an authority stay where they are, so a uri
+         * again ({@code <a/{b/c,d}>{-1}} is {@code {c/b,d}/a}). A scheme and a location stay where they are, so a uri
          * with an authority keeps its root in front ({@code http://m.com/a/b/c} and {@code http://m.com/c/b/a} are each
-         * other's converse, as are {@code file:///a/b/c} and {@code file:///c/b/a}, whose authority is empty), while a
-         * path with no authority moves its root to the far end ({@code /a/b/c} is {@code c/b/a/}). A
-         * parent step the fold keeps ({@code ../a}) has no converse, as it does not name the step it undoes. The
+         * other's converse, as are {@code file:///a/b/c} and {@code file:///c/b/a}, whose authority is empty), and so does
+         * a machine, a sub-authority ({@code ::a::b::/x/y} and {@code ::a::b::/y/x}), and a route, whose hops and their
+         * machine parts stay as they are while its data reverses ({@code //a//b/x/y} and {@code //a//b/y/x}; a route with
+         * no data is its own converse). A path with no location moves its root to the far end ({@code /a/b/c} is
+         * {@code c/b/a/}). A parent step the fold keeps in the data ({@code ../a}) has no converse, as it does not name
+         * the step it undoes. The
          * converse is no inverse: {@code <a/b>} followed by {@code <a/b>{-1}} is {@code a/b/b/a}. The copies are joined
          * by the product of paths ({@link fURI#mult(fURI)}), as written. The first power is the path as written, as a
          * bracketed uri is its own first power ({@code mParser.m_uri}). The uri ring's zero ({@link Uri#ZERO}) is every
@@ -1700,11 +1703,21 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final fURI operand = Uri.Helper.withoutHoles(path);
             if (Uri.Helper.isHole(operand)) return operand;
             final fURI base = n > 0 ? operand : sum(operand.resolve().branches().map(fURI::resolve).map(term -> {
-                if (term.path().contains(".."))
+                final List<String> written = term.path();
+                final int hops = hopsEnd(written);
+                if (written.subList(hops, written.size()).contains(".."))
                     throw MTronException.of("%s has no converse: its parent step (..) does not name the step it undoes",
                             term);
-                if (null == term.host()) return term.path(term.path().reversed());
-                return term.segments().isEmpty() ? term : term.segments(term.segments().reversed());
+                if (null == term.host() && !term.hasMachine() && hops < 2) return term.path(written.reversed());
+                // a location keeps its hops and its data's root in front, and the data's own letters reverse between
+                // them and a trailing marker
+                final boolean marker = hops < written.size() && written.getLast().isEmpty();
+                final List<String> letters = written.subList(hops, written.size() - (marker ? 1 : 0));
+                if (letters.size() < 2) return term;
+                final List<String> converse = new ArrayList<>(written.subList(0, hops));
+                converse.addAll(letters.reversed());
+                if (marker) converse.add("");
+                return term.path(converse);
             }));
             return LongStream.range(1, Math.abs(n)).mapToObj(i -> base).reduce(base, fURI::mult);
         }

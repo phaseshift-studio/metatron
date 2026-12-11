@@ -712,6 +712,86 @@ public class UriTest extends AbstractObjTest {
         AbstractMetatronTest.checkEquality(LOG, uri(path).tid(URI_TID.s(cInt.of(span))), uri(power), true);
     }
 
+    /**
+     * THE CONVERSE OF A LOCATED URI REVERSES ITS DATA ALONE (Marko, 2026-12-10): a route's hops and their machine parts
+     * stay where they are, so {@code <//a//b>{-1}} is {@code //a//b} and {@code <//a//b/x/y>{-1}} is
+     * {@code //a//b/y/x}, and a machine is a sub-authority (docs/design/furi-location-data.md §3), whose data keeps its
+     * root in front as an authority's does ({@code <::a::b::/x/y>{-1}} is {@code ::a::b::/y/x}, never
+     * {@code ::a::b::/y/x/}). A variable reverses as the relative data it is, and a parent step in the data still has no
+     * converse. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<//a//b/x/y>{-1}                          % <//a//b/y/x>",
+            "<//a//b/x/y>{-1}.eq(<//a/y/x/b>)          % false",
+            "<//a//b>{-1}                              % <//a//b>",
+            "<//a//b>{-1}.eq(<//a/b>)                  % false",
+            "<//a//b/x/y/>{-1}                         % <//a//b/y/x/>",
+            "<//1//2/c/d>{-1}                          % <//1//2/d/c>",
+            "<//0::a:://1::b::/x/y>{-1}                % <//0::a:://1::b::/y/x>",
+            "<::a:://1/x/y>{-1}                        % <::a:://1/y/x>",
+            "<//a//b/x/{y,z}>{-1}                      % <//a//b/{y,z}/x>",
+            "<//a//b/x/y>{-1}.pow(-1)                  % <//a//b/x/y>",
+            "<//a//b/x/y>.mult(<//a//b/x/y>{-1})       % <//a//b//a//b/x/y/y/x>",
+            "<::a::b::/x/y>{-1}                        % <::a::b::/y/x>",
+            "<::a::b::/x/y>{-1}.eq(<::a::b::/y/x/>)    % false",
+            "<::a::b::/x/y/>{-1}                       % <::a::b::/y/x/>",
+            "<::a::b::/x/y>{-1}.pow(-1)                % <::a::b::/x/y>",
+            "<~::c::/x/y>{-1}                          % <~::c::/y/x>",
+            "<::a::proc/x/y>{-1}                       % <::a::proc/y/x>",
+            "<::a::/{x/y,z}>{-1}                       % <::a::/{y/x,z}>",
+            "<::a:::x/y>{-1}                           % <::a:::y/x>",
+            "<//0:::c/d>{-1}                           % <//0:::d/c>",
+            "<::a::b::>{-1}                            % <::a::b::>",
+            "<::a::/x>{-1}                             % <::a::/x>",
+            "<::a::/x/../y/z>{-1}                      % <::a::/z/y>",
+            "<//a//b/../x>{-1}                         % <ERROR>",
+            // what reversed as it should already: an authority, a machine on a host, and data with no location
+            "<//a::m::/x/y>{-1}                        % <//a::m::/y/x>",
+            "<//a/x/y>{-1}                             % <//a/y/x>",
+            "</x/y>{-1}                                % <y/x/>",
+            "<x/y>{-1}                                 % <y/x>",
+    }, delimiter = '%')
+    public void testTheConverseOfALocatedUriReversesItsDataAlone(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * CONV IS THE SPAN {@code {-1}} AT RUN TIME (Marko, 2026-12-10: {@code .conv()} and {@code {-1}} are equivalent):
+     * {@code conv()}, {@code pow(-1)} and a literal's {@code {-1}} are one algorithm, the power -1
+     * ({@link fURI.Helper#power}), on every kind of uri, plain, rooted, hosted, routed, located on a machine and branched.
+     * Each row: a uri.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "a/b/c", "a", "/a/b/c", "/a/b/c/", "a/b{2}", "{2}a/b", "http://m.com/a/b/c", "http://m.com/c/b/a/",
+            "file:///a/b/c", "test:a/b/c", "//a/x/y", "//a//b/x/y", "//a//b", "//1//2/c/d/", "//0::a:://1::b::/x/y",
+            "::a::b::/x/y", "::a::b::/x/y/", "//a::m::/x/y", "~::c::/x/y", "::a:::x/y", "//0:::c/d", "::a::proc/x/y",
+            "::a::b::", "a/{b/c,d}", "{a/b,c}", "/a/{b,c}/d", "//h/{x,y/z}", "::a::/{x/y,z}", "//a//b/x/{y,z}",
+            "{a,noobj}", "noobj",
+    }, delimiter = '%')
+    public void testConvIsTheSpanMinusOne(final String furi) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<" + furi + ">.conv()", "<" + furi + ">{-1}");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "<" + furi + ">.pow(-1)", "<" + furi + ">{-1}");
+    }
+
+    /**
+     * CONV KEEPS WHAT {@code {-1}} KEEPS: the obj's point before the brackets is on the run, and a parent step in the
+     * data has no converse either way.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{2}<a/b>.conv()                           % {2}<a/b>{-1}",
+            "{2}<::a::/x/y>.conv()                     % {2}<::a::/y/x>",
+            "<../a>.conv()                             % <ERROR>",
+            "<//a//b/x/y>.conv()                       % <//a//b/y/x>",
+            "<//a//b/x/y>.conv().eq(<//a/y/x/b//>)     % false",
+            "<//a//b/x/y>.conv().conv()                % <//a//b/x/y>",
+    }, delimiter = '%')
+    public void testConvKeepsWhatTheSpanKeeps(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
 
     @ParameterizedTest
     @CsvSource(value = {

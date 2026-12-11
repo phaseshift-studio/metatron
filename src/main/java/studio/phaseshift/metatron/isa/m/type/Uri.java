@@ -318,9 +318,14 @@ public interface Uri extends Mono, Comparable<Uri> {
             normalizedPath.add(0, "");
         return fURI.of(template.s(), scheme, host, finalPort, template.machine(), normalizedPath, template.p(), template.poly(), query, null);
     }
-    
+
+    /**
+     * THE CONVERSE, the span {@code {-1}} at run time: the power -1 ({@link fURI.Helper#power}), the one algorithm behind
+     * {@code <u>{-1}} and {@code pow(-1)}, so the data alone reverses and a location stays where it is
+     * ({@code <//a//b/x/y>.conv()} is {@code //a//b/y/x}, as {@code <//a//b/x/y>{-1}} is).
+     */
     default Uri conv() {
-        return uri(this.uriValue().path(this.uriValue().path().reversed()));
+        return this.jvm(fURI.Helper.power(this.uriValue(), -1));
     }
 
     /**
