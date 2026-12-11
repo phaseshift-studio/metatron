@@ -3108,6 +3108,22 @@ public class fURITest extends AbstractMetatronTest {
             "//0::a::b::/x{2} | //0::a::c::/x{4} | //1::a::b::/x{3} | //1::a::c::/x{6} % //{{2}0,{3}1}::a::{b,{2}c}::/x",
             "//mars//phobos/radius | //mars//deimos/radius | //earth//moon/radius % {//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}",
             "//a//c/x | //a//d/x | //b//c/x                      % {//a//c/x,//a//d/x,//b//c/x}",
+            // a route's hops run on into a product's right factor, a numeric hop still a name, and routes with no data
+            // whose stops would stand in a brace as routes are no product of stops: they keep their root branch (with
+            // data such a sum keeps the hop brace it had)
+            "//0//a//1 | //0//a//2 | //0//b//1 | //0//b//2       % //0//{a,b}//{1,2}",
+            "//0//1/c | //0//1/d | //0//2/c | //0//2/d           % //0//{1,2}/{c,d}",
+            "//0//a//c | //0//b//d                               % {//0//a//c,//0//b//d}",
+            "//0//a//c/x | //0//b//d/x                           % //0//{a//c,b//d}/x",
+            // a lone varying slot carries its terms' own points, a range too, save a ? on a host's name, which would
+            // open the query; a point all the terms share stays the uri's own over a grid of locations and paths, and
+            // points of no rank one leave a grid flat
+            "//a/x{2,3} | //b/x                                  % //{{2,3}a,b}/x",
+            "::a::b::/x{?} | ::a::c::/x                          % ::a::{{?}b,c}::/x",
+            "//a/x{?} | //b/x                                    % {{?}//a/x,//b/x}",
+            "//a/x{?} | //a/y{?} | //b/x{?} | //b/y{?}           % //{a,b}/{x,y}{?}",
+            "//a::c::/x{2} | //a::d::/x{4} | //b::c::/x{3} | //b::d::/x{5} % {{2}//a::c::/x,{4}//a::d::/x,{3}//b::c::/x,{5}//b::d::/x}",
+            "//a//c/x{2} | //a//d/x{4} | //b//c/x{3} | //b//d/x{5} % {{2}//a//c/x,{4}//a//d/x,{3}//b//c/x,{5}//b//d/x}",
     }, delimiter = '%')
     void testSumOfUris(final String uris, final String expected) {
         final List<fURI> terms = Arrays.stream(uris.split("\\|")).map(String::trim).map(fURI.Singleton::f).toList();
@@ -3115,6 +3131,22 @@ public class fURITest extends AbstractMetatronTest {
         checkEquals(f(expected), sum);
         checkEquals(sum, idem("<" + sum + ">"));
         assertEquals(points(terms.stream().flatMap(fURI::branches)), points(sum.branches()));
+    }
+
+    /**
+     * A HOST'S NAME CARRIES NO POINT THAT HOLDS A {@code ?}, which would open the query: a sum whose host branch would
+     * need one branches at the root, and every spelling reads back as itself. A bare host takes such a point only by
+     * computation, as its text cannot carry it ({@code //a{?}} reads the host {@code a{}).
+     */
+    @Test
+    void aHostsNameCarriesNoQuestionMark() {
+        final fURI one = fURI.Helper.sum(Stream.of(f("//a").p(cInt.of("?")), f("//b")));
+        assertEquals("{{?}//a,//b}", one.toString());
+        assertEquals(one, idem("<" + one + ">"));
+        final fURI both = fURI.Helper.sum(Stream.of(f("//a").p(cInt.of("?")), f("//b").p(cInt.of("?"))));
+        assertEquals("{//a,//b}{?}", both.toString());
+        assertEquals(both, idem("<" + both + ">"));
+        assertEquals("//{{2,3}a,b}", fURI.Helper.sum(Stream.of(f("//a").p(cInt.of("2,3")), f("//b"))).toString());
     }
 
     /**
@@ -3135,6 +3167,9 @@ public class fURITest extends AbstractMetatronTest {
             "//{a::m:://b,c}/x                              % //a::m:://b/x ; //c/x",
             "//{earth,mars}//moon                           % //earth//moon ; //mars//moon",
             "//east//{1//x,2}/y                             % //east//1//x/y ; //east//2/y",
+            // a brace that opens a member is its point only before a name: before a // it is the member's own hosts
+            "//{{0,1}//2,3}/x                               % //0//2/x ; //1//2/x ; //3/x",
+            "//{a/b//c,d}/x                                 % //a/b//c/x ; //d/x",
     })
     void testAHostBranchOfRoutesIsASumOfRoutes(final String furi, final String terms) {
         final fURI uri = idem(furi.trim());

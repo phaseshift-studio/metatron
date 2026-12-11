@@ -1605,14 +1605,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             for (final Tuple.Pair<String, cInt> term : expand(text, text.startsWith("//"))) {
                 if (alone) {
                     final fURI element = Singleton.f(term.get0());
-                    branches.add(fURI.of(element.s().isOne() ? furi.s() : element.s(),
+                    final fURI whole = fURI.of(element.s().isOne() ? furi.s() : element.s(),
                             null == element.scheme() ? furi.scheme() : element.scheme(),
                             null == element.host() ? furi.host() : element.host(),
                             -1 == element.port() ? furi.port() : element.port(),
                             !element.hasMachine() ? furi.machine() : element.machine(), element.path(),
                             furi.p().mult(term.get1()).mult(element.p()),
                             element.poly().isEmpty() ? furi.poly() : element.poly(),
-                            element.qMap().isEmpty() ? furi.qMap() : element.qMap(), furi.templates()));
+                            element.qMap().isEmpty() ? furi.qMap() : element.qMap(), furi.templates());
+                    // a member that names a branch of hosts is a sum of its own, a numeric one too, which the text keeps
+                    // whole as it reads like a coefficient there ({//{0,1}//2,//3}/x holds //0//2/x and //1//2/x)
+                    if (null != whole.host() && 0 <= whole.host().indexOf('{')) branches.addAll(branches(whole));
+                    else branches.add(whole);
                 } else {
                     final fURI placed = furi.path(Singleton.pathOf(term.get0())).p(furi.p().mult(term.get1()));
                     branches.add(term.get0().contains("//.") || term.get0().contains("::.") ?
@@ -1743,8 +1747,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (live.isEmpty())
                 return points.isEmpty() ? Singleton.NOOBJ : points.keySet().iterator().next().p(cInt.ZERO());
             if (1 == live.size() ||
-                    (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count() && pathed(live)))
-                return pathSum(live);
+                    (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count() && pathed(live))) {
+                final fURI path = pathSum(live);
+                // routes with no data branch on whole stops alone, a hop's brace a sum of names (//0//{1,2}); stops that
+                // would stand in a brace as routes are no product of stops, so those routes keep their root branch
+                if (live.stream().anyMatch(term -> term.path().size() != hopsEnd(term.path())) ||
+                        path.path().stream().noneMatch(segment -> 0 <= segment.indexOf('{') && 0 <= segment.indexOf('/')))
+                    return path;
+            }
             final fURI location = locationSum(live);
             if (null != location) return location;
             final fURI grid = gridSum(live);
@@ -1796,12 +1806,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * THE LOCATION SLOTS OF TERMS THAT DIFFER ONLY THERE, each varying slot one branch of its labels, sorted. With a
-         * weight every label carries it; with none the terms' points are a rank-one grid over the varying slots, which
-         * factors as issue 6 of the probe has it (Marko, 2026-12-10): the first slot carries the points and every later
-         * one is primitive, the gcd of its points 1 and its first point positive, so {@code //a::c::/x{2}},
-         * {@code //a::d::/x{4}}, {@code //b::c::/x{3}} and {@code //b::d::/x{6}} are {@code //{{2}a,{3}b}::{c,{2}d}::/x}.
-         * The anchor and the closing are structural, a host with delimiters needs its whole uri, a dot in a machine
-         * branch is a walk, and a grid with a hole or points of no rank one has no slots.
+         * weight every label carries it; with none a lone varying slot carries its terms' own points, a range too, and
+         * several carry a rank-one grid, which factors as issue 6 of the probe has it (Marko, 2026-12-10): the first slot
+         * carries the points and every later one is primitive, the gcd of its points 1 and its first point positive, so
+         * {@code //a::c::/x{2}}, {@code //a::d::/x{4}}, {@code //b::c::/x{3}} and {@code //b::d::/x{6}} are
+         * {@code //{{2}a,{3}b}::{c,{2}d}::/x}. The anchor and the closing are structural, a host with delimiters needs its
+         * whole uri, a dot in a machine branch is a walk, a host's name carries no point that holds a {@code ?} (it
+         * would open the query, so the text would not read back), and a grid with a hole or points of no rank one has
+         * no slots.
          *
          * @return the terms' first, its slots branched and its point left as it was, or null
          */
@@ -1811,8 +1823,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     term -> !Objects.equals(term.scheme(), first.scheme()) || term.port() != first.port() ||
                             term.machine().size() != first.machine().size() || !term.s().equals(first.s()) ||
                             !term.poly().equals(first.poly()) || !term.qMap().equals(first.qMap()) ||
-                            term.hasTemplates() || !term.path().equals(first.path())) ||
-                    (null == weight && terms.stream().anyMatch(term -> !exact(term.p())))) return null;
+                            term.hasTemplates() || !term.path().equals(first.path()))) return null;
             final int width = 1 + first.machine().size();
             final List<List<String>> labels = new ArrayList<>(width);
             int combinations = 1;
@@ -1829,36 +1840,52 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
             if (combinations != terms.size()) return null;
             final List<Integer> varying = IntStream.range(0, width).filter(slot -> 1 < labels.get(slot).size()).boxed().toList();
-            final Map<List<String>, Long> grid = new HashMap<>();
-            terms.forEach(term -> grid.put(IntStream.range(0, width).mapToObj(slot -> label(term, slot)).toList(),
-                    null == weight ? term.p().min() : 1L));
-            // the weights of each varying slot: a later slot's points along the first combination, made primitive, and
-            // the first slot's what they leave
-            final List<String> origin = labels.stream().map(List::getFirst).toList();
-            final Map<Integer, Map<String, Long>> weights = new HashMap<>();
-            if (null == weight) {
+            // a lone varying slot carries its terms' own points, a range too ({{?}a,b}); several carry a rank-one grid's
+            final Map<Integer, Map<String, cInt>> weights = new HashMap<>();
+            if (null == weight && 1 == varying.size()) {
+                final Map<String, cInt> own = new HashMap<>();
+                terms.forEach(term -> own.put(label(term, varying.getFirst()), term.p()));
+                weights.put(varying.getFirst(), own);
+            } else if (null == weight) {
+                if (terms.stream().anyMatch(term -> !exact(term.p()))) return null;
+                final Map<List<String>, Long> grid = new HashMap<>();
+                terms.forEach(term -> grid.put(IntStream.range(0, width).mapToObj(slot -> label(term, slot)).toList(),
+                        term.p().min()));
+                // the weights of each varying slot: a later slot's points along the first combination, made primitive,
+                // and the first slot's what they leave
+                final List<String> origin = labels.stream().map(List::getFirst).toList();
+                final Map<Integer, Map<String, Long>> grids = new HashMap<>();
                 for (final int slot : varying.subList(1, varying.size())) {
                     final Map<String, Long> along = new LinkedHashMap<>();
                     labels.get(slot).forEach(name -> along.put(name, grid.get(with(origin, slot, name))));
-                    weights.put(slot, primitive(along));
+                    grids.put(slot, primitive(along));
                 }
                 final int lead = varying.getFirst();
                 final long rest = varying.subList(1, varying.size()).stream()
-                        .mapToLong(slot -> weights.get(slot).get(origin.get(slot))).reduce(1L, Math::multiplyExact);
+                        .mapToLong(slot -> grids.get(slot).get(origin.get(slot))).reduce(1L, Math::multiplyExact);
                 final Map<String, Long> leading = new LinkedHashMap<>();
                 for (final String name : labels.get(lead)) {
                     final long point = grid.get(with(origin, lead, name));
                     if (0 != point % rest) return null;
                     leading.put(name, point / rest);
                 }
-                weights.put(lead, leading);
+                grids.put(lead, leading);
                 if (grid.entrySet().stream().anyMatch(cell -> cell.getValue() != varying.stream()
-                        .mapToLong(slot -> weights.get(slot).get(cell.getKey().get(slot))).reduce(1L, Math::multiplyExact)))
+                        .mapToLong(slot -> grids.get(slot).get(cell.getKey().get(slot))).reduce(1L, Math::multiplyExact)))
                     return null;
+                grids.forEach((slot, along) -> {
+                    final Map<String, cInt> points = new HashMap<>();
+                    along.forEach((name, point) -> points.put(name, cInt.of(point)));
+                    weights.put(slot, points);
+                });
             }
+            // a host holds no ?, which would open the query, so a branch of names one of which carries it has no spelling
+            if (1 < labels.getFirst().size() && labels.getFirst().stream().map(name -> null == weight ?
+                    weights.get(0).get(name) : weight).anyMatch(point -> !point.isOne() && point.toString().contains("?")))
+                return null;
             final List<String> location = IntStream.range(0, width).mapToObj(slot -> 1 == labels.get(slot).size() ?
                     labels.get(slot).getFirst() : labels.get(slot).stream().map(name -> element(name,
-                            null == weight ? cInt.of(weights.get(slot).get(name)) : weight, false))
+                            null == weight ? weights.get(slot).get(name) : weight, false))
                     .collect(Collectors.joining(",", "{", "}"))).toList();
             return first.host(location.getFirst()).machine(location.subList(1, location.size()));
         }
@@ -1888,9 +1915,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     .put(term.path(), term.p()));
             final Set<List<String>> paths = rows.values().iterator().next().keySet();
             if (rows.size() < 2 || paths.size() < 2 || rows.values().stream().anyMatch(row -> !row.keySet().equals(paths)) ||
-                    !pathed(terms) || terms.stream().anyMatch(term -> !exact(term.p()) || term.isRelative()))
+                    !pathed(terms) || terms.stream().anyMatch(fURI::isRelative))
                 return null;
             final boolean shared = 1 == terms.stream().map(fURI::p).distinct().count();
+            if (!shared && terms.stream().anyMatch(term -> !exact(term.p()))) return null;
             final List<fURI> locations = List.copyOf(rows.keySet());
             final List<List<String>> columns = paths.stream().sorted(WORD_ORDER).toList();
             // the paths' points along the first location, made primitive, and each location's what they leave
@@ -1923,7 +1951,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final boolean shared = 1 == terms.stream().map(fURI::p).distinct().count();
             // the root's one blank is both its absolute and its directory marker: as a path among paths it is both
             final String path = spelled(terms.stream().map(term -> Tuple.Pair.with(
-                    List.of("").equals(term.path()) ? List.of("", "") : term.path(), shared ? cInt.ONE() : term.p())).toList());
+                    List.of("").equals(term.path()) ? List.of("", "") : term.path(), shared ? cInt.ONE() : term.p())).toList(),
+                    terms.stream().mapToInt(term -> hopsEnd(term.path())).min().orElse(0));
             return terms.getFirst().path(Singleton.pathOf(path)).p(shared ? terms.getFirst().p() : cInt.ONE());
         }
 
@@ -1938,8 +1967,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * {@code /{{1}0,{1}1}}. A branch where a route's hop stands branches on whole stops, its members the hops' names,
          * a numeric one too, so it stands right after the {@code //}: {@code //east//1/x + //east//2/x} is
          * {@code //east//{1,2}/x}.
+         *
+         * @param region how many of the words' leading letters lie among a route's hops, its stops' names and the
+         *               separators before them
          */
-        private static String spelled(final List<Tuple.Pair<List<String>, cInt>> words) {
+        private static String spelled(final List<Tuple.Pair<List<String>, cInt>> words, final int region) {
             final List<List<String>> paths = words.stream().map(Tuple.Pair::get0).toList();
             final List<String> first = paths.getFirst();
             final int prefix = sharedPrefix(paths);
@@ -1951,15 +1983,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String head = String.join("/", first.subList(0, prefix));
             final String tail = String.join("/", first.subList(first.size() - suffix, first.size()));
             final boolean empty = middles.stream().anyMatch(middle -> middle.get0().isEmpty());
-            final boolean hop = 1 < prefix && first.get(prefix - 1).isEmpty() &&
-                    paths.stream().allMatch(path -> prefix < hopsEnd(path));
+            final boolean hop = 0 < prefix && prefix < region && first.get(prefix - 1).isEmpty() &&
+                    middles.stream().allMatch(middle -> !middle.get0().isEmpty() && !middle.get0().getFirst().isEmpty());
             final boolean numeric = !hop && Singleton.COEFFICIENT_BODY_PATTERN.matcher(
                     middles.stream().map(middle -> element(String.join("/", middle.get0()), middle.get1(), false))
                             .collect(Collectors.joining(","))).matches();
             // a branch never attaches to a hop: glued to its authority, the brace would read as a host's name
             final boolean leading = (empty || numeric) && !head.isEmpty() && prefix != hopsEnd(first);
             final boolean trailing = empty && !leading && 0 < suffix;
-            final String factored = empty || numeric ? null : product(middles, hop);
+            final String factored = empty || numeric ? null : product(middles, hop, region - prefix);
             final String branch = null != factored ? factored : middles.stream().map(middle -> element(
                     middle.get0().isEmpty() ? "" : (leading ? "/" : "") + String.join("/", middle.get0()) + (trailing ? "/" : ""),
                     middle.get1(), numeric && !leading && !trailing)).collect(Collectors.joining(",", "{", "}"));
@@ -1971,70 +2003,74 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * factor "consistently"): words that are each word of a left sum followed by each word of a right sum, at the
          * product of their points, are the product of the two branches, {@code {a,b}/{c,d}}. The left factor is the
          * shortest that divides the sum, so the right one, spelled again as a sum ({@link #spelled}), holds whatever
-         * factors further ({@code {a,b}/{c,d}/{e,f}}). The points are the caller's, one for each word when they are the
-         * uri's own; otherwise the left factor carries them and the right one is primitive, the gcd of its points 1 and its
-         * first point positive (Marko, 2026-12-10), so {@code (2a+3b)(c+3d)} is {@code {{2}a,{3}b}/{c,{3}d}}. The empty
-         * word rides in one factor and its neighbors bring the separator ({@code {,b/}{c,d}}, {@code {a,b}{,/c}}); one in
-         * both factors, points of no rank one, a range of points and a side of fewer than two words factor nothing.
+         * factors further ({@code {a,b}/{c,d}/{e,f}}), a route's hops running on into it ({@code //0//{a,b}//{1,2}}). The
+         * points are the caller's, one for each word when they are the uri's own; otherwise the left factor carries them
+         * and the right one is primitive, the gcd of its points 1 and its first point positive (Marko, 2026-12-10), so
+         * {@code (2a+3b)(c+3d)} is {@code {{2}a,{3}b}/{c,{3}d}}. The empty word rides in either factor and its neighbors
+         * bring the separator ({@code {,b/}{c,d}}, {@code {a,b}{,/c}}), and the caller spells a sum that holds it alone, so
+         * no factor pair holds it twice. Points of no rank one, a range of points and a side of fewer than two words
+         * factor nothing.
          *
-         * @param hop whether the left factor stands where a route's hop does, its brace a sum of names
+         * @param hop    whether the left factor stands where a route's hop does, its brace a sum of names
+         * @param region how many of the words' leading letters lie among the route's hops
          * @return the spelling of the product, or null when the words are none
          */
-        private static String product(final List<Tuple.Pair<List<String>, cInt>> words, final boolean hop) {
+        private static String product(final List<Tuple.Pair<List<String>, cInt>> words, final boolean hop,
+                final int region) {
             if (words.size() < 4 || words.stream().anyMatch(word -> !exact(word.get1())))
                 return null;
             final Map<List<String>, Long> points = new HashMap<>();
             words.forEach(word -> points.put(word.get0(), word.get1().min()));
-            List<List<String>> left = null;
-            List<List<String>> right = null;
-            final Set<List<String>> tried = new HashSet<>();
-            for (final List<String> word : points.keySet()) {
-                for (int cut = 1; cut <= word.size(); cut++) {
-                    final List<String> opening = word.subList(0, cut);
-                    if (!tried.add(opening)) continue;
-                    // the right factor: what follows the opening in each word it opens; the left one: every word that
-                    // each right word completes
-                    final List<List<String>> rights = points.keySet().stream()
-                            .filter(other -> other.size() >= opening.size() && other.subList(0, opening.size()).equals(opening))
-                            .map(other -> other.subList(opening.size(), other.size())).sorted(WORD_ORDER).toList();
-                    if (rights.size() < 2 || 0 != words.size() % rights.size()) continue;
-                    final List<String> closing = rights.getFirst();
-                    final List<List<String>> lefts = points.keySet().stream()
-                            .filter(other -> other.size() >= closing.size() &&
-                                    other.subList(other.size() - closing.size(), other.size()).equals(closing))
-                            .map(other -> other.subList(0, other.size() - closing.size()))
-                            .filter(x -> rights.stream().allMatch(y -> points.containsKey(joined(x, y))))
-                            .distinct().sorted(WORD_ORDER).toList();
-                    if (lefts.size() < 2 || lefts.size() * rights.size() != words.size() ||
-                            (lefts.contains(List.of()) && rights.contains(List.of())) ||
-                            lefts.size() * rights.size() != lefts.stream().flatMap(x -> rights.stream().map(y -> joined(x, y)))
-                                    .distinct().count() || null == weights(lefts, rights, points))
-                        continue;
-                    // the shortest left factor wins, then the first by its text
-                    if (null == left || length(lefts) < length(left) ||
-                            (length(lefts) == length(left) && lefts.toString().compareTo(left.toString()) < 0)) {
-                        left = lefts;
-                        right = rights;
-                    }
-                }
-            }
-            if (null == left) return null;
+            // each opening of a word names a pair of factors; the shortest left factor of those that divide the sum wins,
+            // then the first by its text
+            final Optional<Tuple.Pair<List<List<String>>, List<List<String>>>> factors = points.keySet().stream()
+                    .flatMap(word -> IntStream.rangeClosed(1, word.size()).mapToObj(cut -> word.subList(0, cut))).distinct()
+                    .map(opening -> factors(opening, points)).filter(Objects::nonNull)
+                    .min(Comparator.comparingInt((Tuple.Pair<List<List<String>>, List<List<String>>> pair) ->
+                            pair.get0().stream().mapToInt(List::size).sum()).thenComparing(pair -> pair.get0().toString()));
+            if (factors.isEmpty()) return null;
+            final List<List<String>> left = factors.get().get0();
+            final List<List<String>> right = factors.get().get1();
             final Tuple.Pair<long[], long[]> weights = weights(left, right, points);
             final boolean leftEmpty = left.contains(List.of());
             final boolean rightEmpty = right.contains(List.of());
-            final List<String> lefts = left.stream()
+            final List<String> texts = left.stream()
                     .map(x -> x.isEmpty() ? "" : String.join("/", x) + (leftEmpty ? "/" : "")).toList();
-            final boolean names = hop || !Singleton.COEFFICIENT_BODY_PATTERN.matcher(IntStream.range(0, lefts.size())
-                    .mapToObj(i -> element(lefts.get(i), cInt.of(weights.get0()[i]), false)).collect(Collectors.joining(",")))
+            final boolean names = hop || !Singleton.COEFFICIENT_BODY_PATTERN.matcher(IntStream.range(0, texts.size())
+                    .mapToObj(i -> element(texts.get(i), cInt.of(weights.get0()[i]), false)).collect(Collectors.joining(",")))
                     .matches();
-            final List<List<String>> rights = right;
-            final String x = IntStream.range(0, lefts.size()).mapToObj(i -> element(lefts.get(i), cInt.of(weights.get0()[i]),
+            final String x = IntStream.range(0, texts.size()).mapToObj(i -> element(texts.get(i), cInt.of(weights.get0()[i]),
                     !names)).collect(Collectors.joining(",", "{", "}"));
-            final String y = rightEmpty ? IntStream.range(0, rights.size()).mapToObj(j -> element(
-                            rights.get(j).isEmpty() ? "" : "/" + String.join("/", rights.get(j)), cInt.of(weights.get1()[j]), false))
-                    .collect(Collectors.joining(",", "{", "}")) : spelled(IntStream.range(0, rights.size())
-                    .mapToObj(j -> Tuple.Pair.with(rights.get(j), cInt.of(weights.get1()[j]))).toList());
+            // the hops the left factor leaves run on into the right one, when its words are of one length
+            final int rest = 1 == left.stream().mapToInt(List::size).distinct().count() ? region - left.getFirst().size() : 0;
+            final String y = rightEmpty ? IntStream.range(0, right.size()).mapToObj(j -> element(
+                            right.get(j).isEmpty() ? "" : "/" + String.join("/", right.get(j)), cInt.of(weights.get1()[j]), false))
+                    .collect(Collectors.joining(",", "{", "}")) : spelled(IntStream.range(0, right.size())
+                    .mapToObj(j -> Tuple.Pair.with(right.get(j), cInt.of(weights.get1()[j]))).toList(), rest);
             return x + (leftEmpty || rightEmpty ? "" : "/") + y;
+        }
+
+        /**
+         * The factors an opening names: the right, what follows the opening in each word it opens, and the left, every
+         * word that each right word completes; null unless every left word followed by every right word is a word of the
+         * sum, each once, at points of rank one.
+         */
+        private static Tuple.Pair<List<List<String>>, List<List<String>>> factors(final List<String> opening,
+                final Map<List<String>, Long> points) {
+            final List<List<String>> right = points.keySet().stream()
+                    .filter(word -> word.size() >= opening.size() && word.subList(0, opening.size()).equals(opening))
+                    .map(word -> word.subList(opening.size(), word.size())).sorted(WORD_ORDER).toList();
+            if (right.size() < 2 || 0 != points.size() % right.size()) return null;
+            final List<String> closing = right.getFirst();
+            final List<List<String>> left = points.keySet().stream()
+                    .filter(word -> word.size() >= closing.size() &&
+                            word.subList(word.size() - closing.size(), word.size()).equals(closing))
+                    .map(word -> word.subList(0, word.size() - closing.size()))
+                    .filter(x -> right.stream().allMatch(y -> points.containsKey(joined(x, y))))
+                    .distinct().sorted(WORD_ORDER).toList();
+            return left.size() < 2 || left.size() * right.size() != points.size() ||
+                    left.size() * right.size() != left.stream().flatMap(x -> right.stream().map(y -> joined(x, y))).distinct()
+                            .count() || null == weights(left, right, points) ? null : Tuple.Pair.with(left, right);
         }
 
         /**
@@ -2073,12 +2109,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         // a point that is one whole number, as a factor's weight must be
         private static boolean exact(final cInt point) {
-            return null != point.min() && point.min().equals(point.max());
-        }
-
-        // how many letters a factor's words hold
-        private static int length(final List<List<String>> words) {
-            return words.stream().mapToInt(List::size).sum();
+            return point.isExact() && null != point.min();
         }
 
         // two words written one after the other
@@ -2267,14 +2298,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * Parse a uri string with no recourse to the intern pool — the pre-cache path. Called by {@link #of(String)}
-         * on a miss; retained as package-private so fURIPerformanceTest can measure the cached and uncached paths
-         * against each other in one JVM.
-         */
-        /**
-         * The root branch a host branch of routes spells ({@code //{a//b,c}/x} is {@code {//a//b,//c}/x}): each member led
-         * by the transport's scheme and the {@code //} they share, behind its point if it has one. Null when the text
-         * opens with no host branch, or when no member of it is a route.
+         * The root branch a host branch spells when a member of it holds a {@code //}, a route or a host whose data holds
+         * one ({@code //{a//b,c}/x} is {@code {//a//b,//c}/x}): each member led by the transport's scheme and the {@code //}
+         * they share, behind its point if it has one. A brace that opens a member is its point only before a name: before
+         * a {@code //} it is the member's own branch of hosts, a numeric one too ({@code //{{0,1}//2,3}/x} is
+         * {@code //0//2/x + //1//2/x + //3/x}). Null when the text opens with no host branch, or no member of it holds a
+         * {@code //}.
          */
         private static String routeBranch(final String text) {
             final int open = text.indexOf("//{");
@@ -2289,11 +2318,17 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (members.stream().noneMatch(member -> member.contains("//"))) return null;
             final String lead = text.substring(0, open) + "//";
             return members.stream().map(member -> {
-                final int point = Helper.leadingCoefficient(member);
+                final int brace = Helper.leadingCoefficient(member);
+                final int point = -1 == brace || brace + 1 == member.length() || '/' == member.charAt(brace + 1) ? -1 : brace;
                 return member.substring(0, point + 1) + lead + member.substring(point + 1);
             }).collect(Collectors.joining(",", "{", "}")) + text.substring(close + 1);
         }
 
+        /**
+         * Parse a uri string with no recourse to the intern pool — the pre-cache path. Called by {@link #of(String)}
+         * on a miss; retained as package-private so fURIPerformanceTest can measure the cached and uncached paths
+         * against each other in one JVM.
+         */
         static fURI parse(final String furiParse) {
             if ("{0}".equals(furiParse)) return Singleton.NOOBJ;
 
