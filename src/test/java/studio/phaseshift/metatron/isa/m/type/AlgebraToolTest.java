@@ -964,10 +964,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     /**
      * URI'S MEET AND JOIN ARE A LATTICE OF WALKS (2026-12-11): its lattice block declares them with no bottom and no
-     * top, and each holds the laws it declares, associative, commutative and idempotent: on two patterns that share a
-     * walk (/a/+ and /+/b, at /a/b), on a pattern and a walk below it, on two points of one walk, one negative, and on
-     * two walks at two places, where the meet is the zero. Its unit is no law of it, as no uri is below or above every
-     * uri, and the ring's distributivity is about mult: both are uncheckable for the meet and the join, never failed.
+     * top, and each holds the equations AlgebraTool states of the laws it declares, commutative, idempotent and
+     * associative: on two patterns that share a walk (/a/+ and /+/b, at /a/b), on a pattern and a walk below it, on two
+     * points of one walk, one negative, and on two walks at two places, where the meet is the zero. The associativity
+     * equation, two operands deep, holds of any commutative operation, so UriTest holds three distinct operands. Its
+     * unit is no law of it, as no uri is below or above every uri, and the ring's distributivity is about mult: both
+     * are uncheckable for the meet and the join, never failed.
      */
     @ParameterizedTest
     @CsvSource(value = {"/a/+ % /+/b", "/a/+ % /a/b", "/a/b{-1} % /a/b{2}", "/a/b % //0/a/b"}, delimiter = '%')

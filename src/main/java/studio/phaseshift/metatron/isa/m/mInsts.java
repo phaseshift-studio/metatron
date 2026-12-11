@@ -1536,17 +1536,21 @@ public final class mInsts {
                 // THE LATTICE OF WALKS (2026-12-11; the article session, at Marko's delegation): a uri is a sum of
                 // patterns over walks, the points of its terms adding where they overlap, and meet keeps each walk at the
                 // lesser of its two points, join at the greater, as rec's meet and join do (Uri.Helper.bound). uri
-                // declares them as its lattice (mTypes), with no bottom and no top, as a point may be negative. The
-                // argument's mass is its point's, as the shuffle's is
+                // declares them as its lattice (mTypes), with no bottom, as a point may be negative, and no top, as no
+                // point is greatest. The argument's mass is its point's, as the shuffle's is, and the lhs's is the
+                // stream's, which rides along, as rec's does
                 InstBuilder.build()
                         .tid(MEET_INST_TID, "the meet of the lhs uri and the argument uri: the walks both match, each at the lesser of its two points")
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the walks common to both uris")
                         .argLst(T(URI_TID.any()), "the uri to meet the lhs, of any point")
-                        .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.meet(lhs.uriValue(), inst.arg(0).uriValue()
-                                .p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
+                        .body((lhs, inst) -> {
+                            final Obj arg = inst.arg(0);
+                            return lhs.asUri().jvm(Uri.Helper.bound(lhs.uriValue(),
+                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c())), true));
+                        })
                         .desc(
-                                "the meet \\(x \\sqcap y\\) of two uris, walk by walk: a uri is a sum of patterns over walks (\\(+\\) one segment, \\(\\#\\) a tail), the point it gives a walk is the sum of the points of the terms that match it, and the meet keeps each walk at the lesser of its two points. A walk is at one place: a location, a query, a bracket and a span are compared exactly. It is commutative, associative and idempotent, and has no top, as a point may be negative: \\(x \\sqcap 0\\) is x's negative part")
+                                "the meet \\(x \\sqcap y\\) of two uris, walk by walk: a uri is a sum of patterns over walks (\\(+\\) one segment, \\(\\#\\) a tail), the point it gives a walk is the sum of the points of the terms that match it, and the meet keeps each walk at the lesser of its two points. A walk is at one place: a location, a query, a bracket and a span are compared exactly. It is commutative, associative and idempotent on the uris' points (the lhs's mass is the stream's, and rides along), and has no top, as no point is greatest: \\(x \\sqcap 0\\) is x's negative part")
                         .example(
                                 "<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)   [-- <bodies/jupiter/moons/io> --]",
                                 "<a/+>.plus(<a/b>).meet(<a/b>)                        [-- <a/b>: walk by walk, not term by term --]",
@@ -1558,10 +1562,13 @@ public final class mInsts {
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the walks of either uri")
                         .argLst(T(URI_TID.any()), "the uri to join the lhs, of any point")
-                        .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.join(lhs.uriValue(), inst.arg(0).uriValue()
-                                .p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
+                        .body((lhs, inst) -> {
+                            final Obj arg = inst.arg(0);
+                            return lhs.asUri().jvm(Uri.Helper.bound(lhs.uriValue(),
+                                    arg.uriValue().p(arg.uriValue().p().mult(arg.c())), false));
+                        })
                         .desc(
-                                "the join \\(x \\sqcup y\\) of two uris, walk by walk: each walk at the greater of the points the two uris give it, so \\(x + y = (x \\sqcap y) + (x \\sqcup y)\\) and a walk both match is read once. It is commutative, associative and idempotent, and has no bottom, as a point may be negative: \\(x \\sqcup 0\\) is x's positive part, and \\(x = (x \\sqcup 0) + (x \\sqcap 0)\\)")
+                                "the join \\(x \\sqcup y\\) of two uris, walk by walk: each walk at the greater of the points the two uris give it, so \\(x + y = (x \\sqcap y) + (x \\sqcup y)\\) and a walk both match is read once. It is commutative, associative and idempotent on the uris' points (the lhs's mass is the stream's, and rides along), and has no bottom, as a point may be negative: \\(x \\sqcup 0\\) is x's positive part, and \\(x = (x \\sqcup 0) + (x \\sqcap 0)\\)")
                         .example(
                                 "<a/{b,{-1}c}>.join(<noobj>)                          [-- <a/b>: the positive part --]",
                                 "<a/+>.meet(<+/b>).plus(<a/+>.join(<+/b>)).eq(<a/+>.plus(<+/b>))   [-- true --]")

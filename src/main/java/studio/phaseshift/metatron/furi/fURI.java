@@ -1475,22 +1475,29 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         /**
          * TWO TERMS MET (2026-12-11; the article session, at Marko's delegation): the pattern of the walks both match, at
-         * point one, or null where they share none. Their places, all but their data (the location, the root, the
-         * query, the bracket, the span and the branch marker), are compared exactly, a wildcard there as a letter, and
-         * their data position by position as a read matches it ({@link fURI#test}): {@code +} meets a segment at that
-         * segment, {@code #} meets any tail, the empty one too ({@code a/#} meets {@code a} at {@code a}), and two
-         * other segments meet nowhere, so {@code a/+} and {@code +/b} meet at {@code a/b}: both terms respelled with
-         * that data ({@link #respelled}) must be one uri. A dot left after folding is no segment of a walk, and a
-         * {@code #} before the last position would match nothing past it, so a term that holds either is refused. The meet and the join of two uris, their sums and their points, are
-         * {@code Uri.Helper.meet}'s and {@code Uri.Helper.join}'s.
+         * point one, or the first term at a zero point where they share none, as {@link #quotient} answers nothing.
+         * Their places, all but their data (the location, the root, the query, the bracket, the span and the branch
+         * marker), are compared exactly, a wildcard there as a letter, and their data position by position: {@code +}
+         * meets a segment at that segment, and always one (Marko, 2026-12-11: it has to match something),
+         * {@code #} meets any tail, the empty one too ({@code a/#} meets {@code a} at {@code a}), and two other
+         * segments meet nowhere, so {@code a/+} and {@code +/b} meet at {@code a/b}. The pattern is spelled from each
+         * term's location, as a shuffle spells its words, its branch marker kept even past no data, and the two
+         * spellings must be one uri. A dot left after folding is no segment of a walk, and neither is a segment after a
+         * {@code #} (Marko, 2026-12-11: only a trailing slash and a query follow one, so {@code /#/} and
+         * {@code /#?x=1} are patterns), so a term that holds either is refused. The bound of two uris, their
+         * meet or their join, is {@code Uri.Helper.bound}'s.
          */
         public static fURI meet(final fURI first, final fURI second) {
             final List<String> u = positions(first);
             final List<String> v = positions(second);
             if (first.hasDotSegments() || second.hasDotSegments() || Stream.of(u, v)
                     .anyMatch(data -> data.contains("#") && data.indexOf("#") != data.size() - 1))
-                throw MTronException.of("a meet compares walks, and %s or %s holds a dot or a # before its end", first,
+                throw MTronException.of("a meet compares walks, and %s or %s holds a dot or a segment after a #", first,
                         second);
+            final fURI none = first.p(cInt.ZERO());
+            final boolean marked = isMarked(first.path());
+            if (marked != isMarked(second.path()))
+                return none;
             final List<String> data = new ArrayList<>();
             for (int i = 0; ; i++) {
                 if (i < u.size() && "#".equals(u.get(i))) {
@@ -1503,7 +1510,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 }
                 if (i == u.size() || i == v.size()) {
                     if (u.size() != v.size())
-                        return null;
+                        return none;
                     break;
                 }
                 if ("+".equals(u.get(i)))
@@ -1511,10 +1518,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 else if ("+".equals(v.get(i)) || u.get(i).equals(v.get(i)))
                     data.add(u.get(i));
                 else
-                    return null;
+                    return none;
             }
-            final fURI met = respelled(first.p(cInt.ONE()), data);
-            return met.equals(respelled(second.p(cInt.ONE()), data)) ? met : null;
+            final List<fURI> spelled = Stream.of(first, second).map(term -> {
+                final List<String> path = new ArrayList<>(term.path().subList(0, hopsEnd(term.path())));
+                path.addAll(data);
+                if (marked)
+                    path.add("");
+                return term.path(path).p(cInt.ONE());
+            }).toList();
+            return spelled.getFirst().equals(spelled.getLast()) ? spelled.getFirst() : none;
         }
 
         /**

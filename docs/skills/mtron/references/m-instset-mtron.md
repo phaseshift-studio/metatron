@@ -724,9 +724,10 @@ meet and join do. A uri is a sum of patterns, `+` matching one segment and `#` a
 the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
 `(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common walk once, so
 `u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is at one place: two locations, a root and
-none, or two queries meet at the zero. uri declares the pair as its `lattice`, with no bottom and no top, as a point
-may be negative. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and `u ∧ <noobj>` are u's positive and
-negative parts. A ranged point is refused.
+none, or two queries meet at the zero. uri declares the pair as its `lattice`, with no bottom, as a point may be
+negative, and no top, as no point is greatest. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and
+`u ∧ <noobj>` are u's positive and negative parts. A ranged point, a dot left after folding and a segment after a
+`#` are refused: only a trailing slash and a query may follow a `#`.
 
 ```mtron_pre
 <bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)  [-- the one walk both match --]

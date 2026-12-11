@@ -1280,14 +1280,16 @@ public class UriTest extends AbstractObjTest {
 
     /**
      * THE LATTICE OF WALKS (2026-12-11; the article session, at Marko's delegation): meet keeps each walk at the lesser
-     * of the points two uris give it and join at the greater, rec's rule read through a uri's patterns, + one segment
-     * and # a tail. A walk's point is the sum of the points of the terms that match it, so the bound is walk by walk,
-     * never term by term ((a/+ + a/b) ∧ a/b is a/b), a join of overlapping patterns reads their common walk once
-     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A walk is at one place: two locations, a root and none, or a
-     * query and none meet at the zero. The hole is the zero point and no bottom: {@code P ∨ <noobj>} and
-     * {@code P ∧ <noobj>} are P's positive and negative parts, which add to P. The fURI article's rows come first. The lattice is distributive, plus
-     * distributes over it ((P + R) ∧ (Q + R) is (P ∧ Q) + R), and a ranged point, a dot and a # before the end are
-     * refused. Each row: the expression % its answer.
+     * of the points two uris give it and join at the greater, rec's rule read through a uri's patterns, + always one
+     * segment and # a tail. A walk's point is the sum of the points of the terms that match it, so the bound is walk by
+     * walk, never term by term ((a/+ + a/b) ∧ a/b is a/b), a join of overlapping patterns reads their common walk once
+     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A walk is at one place: two locations, a root and none, a query
+     * and none, or a branch marker and none meet at the zero. The argument's mass is its point's, and the lhs's rides
+     * along, as rec's does. The hole is the zero point and no bottom: {@code P ∨ <noobj>} and
+     * {@code P ∧ <noobj>} are P's positive and negative parts, which add to P. The fURI article's rows come first. The
+     * lattice is associative over three operands, distributive, and plus distributes over it
+     * ((P + R) ∧ (Q + R) is (P ∧ Q) + R). A ranged point, a dot and a segment after a # are refused on either side, as
+     * is a closure of more than 2^10 patterns. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1306,6 +1308,9 @@ public class UriTest extends AbstractObjTest {
             "<a{-1}>.meet(<a{2}>)                        % <a{-1}>",
             "<a{-1}>.join(<a{2}>)                        % <a{2}>",
             "<a>.join({2}<a>)                            % <a{2}>",
+            "<a{3}>.meet({2}<a>)                         % <a{2}>",
+            "<a>.meet({-1}<a>)                           % <a{-1}>",
+            "{2}<a>.join({2}<a>)                         % {2}<a{2}>",
             // + meets a segment at that segment, # a tail, the empty one too
             "<a/+>.meet(<+/b>)                           % <a/b>",
             "<+/b>.meet(<a/+>)                           % <a/b>",
@@ -1316,17 +1321,31 @@ public class UriTest extends AbstractObjTest {
             "<a/#>.meet(<+/b/#>)                         % <a/b/#>",
             "<a/#>.meet(<b/#>)                           % <noobj>",
             "<a/#>.join(<a/b>)                           % <a/#>",
+            "<a/+/#>.meet(<a>)                           % <noobj>",
+            // a trailing slash and a query may follow a #
+            "</#/>.meet(</a/>)                           % </a/>",
+            "</#?x=1>.meet(</a?x=1>)                     % </a?x=1>",
+            "</#?x=1>.meet(</a>)                         % <noobj>",
             // a walk is at one place
             "<//jupiter/io>.meet(<io>)                   % <noobj>",
             "</a/b>.meet(<a/b>)                          % <noobj>",
             "<//jupiter/+>.meet(<//jupiter/io>)          % <//jupiter/io>",
             "<//jupiter/+>.meet(<//saturn/io>)           % <noobj>",
             "<a/b?x=1>.meet(<a/+>)                       % <noobj>",
+            "<a/b/>.meet(<a/+>)                          % <noobj>",
+            "<a/b/>.meet(<a/+/>)                         % <a/b/>",
+            "<//0//1/>.meet(<//0//1/>)                   % <//0//1/>",
+            "<//0//1/a/+>.meet(<//0//1/+/b>)             % <//0//1/a/b>",
+            "<//0//1/a/b>.meet(<//0/a/b>)                % <noobj>",
+            "<::m:::a/+>.meet(<::m:::+/b>)               % <::m:::a/b>",
             // the hole is the zero point
             "<noobj>.meet(<a>)                           % <noobj>",
             "<noobj>.join(<a>)                           % <a>",
             "<noobj>.join(<a{-1}>)                       % <noobj>",
             "<noobj>.meet(<noobj>)                       % <noobj>",
+            "<a/+>.plus(<a/b>.neg()).join(<noobj>)       % <a/+>.plus(<a/b>.neg())",
+            "<a/b>.plus(<a/+>.neg()).join(<noobj>)       % <noobj>",
+            "<a/+>.plus(<a/b>.neg()).meet(<a/b>)         % <noobj>",
             // a distributive lattice, which plus distributes over
             "<a/+>.plus(<+/b>).meet(<a/+>.plus(<+/b>))   % <a/+>.plus(<+/b>)",
             "<a/+>.meet(<+/b>).meet(<a/b>)               % <a/+>.meet(<+/b>.meet(<a/b>))",
@@ -1334,31 +1353,29 @@ public class UriTest extends AbstractObjTest {
             "<a/+>.join(<a/+>.meet(<+/b>))               % <a/+>",
             "<a/+>.meet(<+/b>.join(<a/c>))               % <a/+>.meet(<+/b>).join(<a/+>.meet(<a/c>))",
             "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/b>))   % <a/b{2}>",
-            // a ranged point, a dot and a # before the end are refused
+            // associative over three operands, overlapping, a tail and a negative point
+            "<a/+>.join(<+/b>).join(<a/#>.plus(<a/b>.neg()))   % <a/#>.plus(<+/b>).plus(<a/b>.neg())",
+            "<a/+>.join(<+/b>.join(<a/#>.plus(<a/b>.neg())))   % <a/#>.plus(<+/b>).plus(<a/b>.neg())",
+            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>)).meet(<a/b{3}>.plus(<a/c>))   % <a/b{2}>.plus(<a/c>)",
+            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/#>).meet(<a/b{3}>.plus(<a/c>)))   % <a/b{2}>.plus(<a/c>)",
+            "<a/+/+>.plus(<+/b/+>).join(<+/+/c>)   % <a/+/+>.plus(<+/b/+>).plus(<+/+/c>).plus(<a/+/c>.neg()).plus(<+/b/c>.neg()).plus(<a/b/c>)",
+            // the branch marker is part of a walk's place, past no data too
+            "</#>.meet(</>)                              % </>",
+            "</#/>.meet(</#>).meet(</>)                  % <noobj>",
+            "</#/>.meet(</#>.meet(</>))                  % <noobj>",
+            // a ranged point, a dot and a segment after a # are refused
             "<a{2,5}>.meet(<a>)                          % <ERROR>",
             "<../a>.meet(<../a>)                         % <ERROR>",
             "<../a>.meet(<../b>)                         % <ERROR>",
             "<a/#/b>.meet(<a/c/b>)                       % <ERROR>",
+            "<a>.meet(<../b>)                            % <ERROR>",
+            "<a/c/b>.meet(<a/#/b>)                       % <ERROR>",
+            // ten one-c patterns of ten segments meet in 2^10 - 1 patterns, and eleven in more than a bound reads
+            "<{c/+/+/+/+/+/+/+/+/+,+/c/+/+/+/+/+/+/+/+,+/+/c/+/+/+/+/+/+/+,+/+/+/c/+/+/+/+/+/+,+/+/+/+/c/+/+/+/+/+,+/+/+/+/+/c/+/+/+/+,+/+/+/+/+/+/c/+/+/+,+/+/+/+/+/+/+/c/+/+,+/+/+/+/+/+/+/+/c/+,+/+/+/+/+/+/+/+/+/c}>.meet(<noobj>)   % <noobj>",
+            "<{c/+/+/+/+/+/+/+/+/+/+,+/c/+/+/+/+/+/+/+/+/+,+/+/c/+/+/+/+/+/+/+/+,+/+/+/c/+/+/+/+/+/+/+,+/+/+/+/c/+/+/+/+/+/+,+/+/+/+/+/c/+/+/+/+/+,+/+/+/+/+/+/c/+/+/+/+,+/+/+/+/+/+/+/c/+/+/+,+/+/+/+/+/+/+/+/c/+/+,+/+/+/+/+/+/+/+/+/c/+,+/+/+/+/+/+/+/+/+/+/c}>.meet(<noobj>)   % <ERROR>",
     }, delimiter = '%')
     public void testTheMeetAndTheJoinGoWalkByWalk(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
-    }
-
-    /**
-     * THE LATTICE'S NEGATIVE CONTROLS: each row is an answer the meet or the join must not give. A meet is no term-by-
-     * term min, which counts a/b twice, a bare walk meets no located one, a join of overlapping patterns is no plain
-     * sum, and two names do not meet. Each row: the expression % the answer it is not.
-     */
-    @ParameterizedTest
-    @CsvSource(value = {
-            "<a/+>.plus(<a/b>).meet(<a/b>)   % <a/b{2}>",
-            "<//jupiter/io>.meet(<io>)       % <//jupiter/io>",
-            "<a/+>.join(<+/b>)               % <a/+>.plus(<+/b>)",
-            "<a/b>.meet(<a/c>)               % <a/b>",
-    }, delimiter = '%')
-    public void testTheMeetAndTheJoinAnswerNoOtherBound(final String code, final String not) {
-        AbstractMetatronTest.checkEquality(
-                LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
     }
 
     // a/b/c.~rec~>
