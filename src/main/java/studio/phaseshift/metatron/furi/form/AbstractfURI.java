@@ -198,13 +198,13 @@ public abstract class AbstractfURI implements fURI {
      * Both fields are volatile and the computation is pure, so a race between threads recomputes the same value
      * instead of corrupting one. `canonical` is written LAST: a reader that sees it is guaranteed to see
      * `dotFound` too, and folded() can then return the cached instance without touching the path at all. `normal`
-     * is the branch normal form resolve() adds on request, and equality reads it for a uri that spells a sum (`sum`,
-     * fURI.Helper.spellsASum, memoized as its test expands the branches).
+     * is the branch normal form resolve() adds on request, and `equal` is the form equality and hashing compare
+     * (equalForm()), so a uri expands its branches for a comparison once, not at every one.
      */
     private transient volatile fURI canonical;
     private transient volatile fURI normal;
     private transient volatile boolean dotFound;
-    private transient volatile Boolean sum;
+    private transient volatile fURI equal;
 
     /*
      * The other cached-derivation slots, all pure functions of this instance's (final) fields, so a race can only
@@ -221,8 +221,8 @@ public abstract class AbstractfURI implements fURI {
     /**
      * THE NORMAL FORM, made only on request: the dot segments folded and the branches summed into their one spelling
      * ({@link fURI.Helper#sum(java.util.stream.Stream)}), so {@code a/{c,b}}, {@code {a/b,a/c}} and {@code a{/b,/c}}
-     * all resolve to {@code a/{b,c}}. Nothing resolves a branch for you: equality compares the spelling (its dots
-     * folded), so two encodings of one sum are equal once resolved, and not before (Marko 2026-11-08).
+     * all resolve to {@code a/{b,c}}. Equality compares a uri that spells a sum by this form, so two spellings of one
+     * sum are one uri (Marko, 2026-12-11, reversing 2026-11-08), and each keeps its spelling.
      */
     @Override
     public fURI resolve() {
@@ -241,15 +241,19 @@ public abstract class AbstractfURI implements fURI {
     }
 
     /**
-     * The spelling equality and hashing compare: a uri that spells a sum ({@link fURI.Helper#spellsASum}) by its normal
-     * form, the canonical sum of its terms ({@link #resolve()}, memoized), so two spellings of one sum are one uri
-     * (Marko, 2026-12-11); any other by its spelling with its dots folded ({@link #folded()}).
+     * The spelling equality and hashing compare: the spelling with its dots folded ({@link #folded()}), and when the
+     * fold spells a sum ({@link fURI.Helper#spellsASum}), the canonical sum of its terms ({@link #resolve()}), so two
+     * spellings of one sum are one uri (Marko, 2026-12-11), a dotted one ({@code a/x/../{c,b}}) as its fold
+     * ({@code a/{c,b}}) is. Memoized.
      */
     private fURI equalForm() {
-        Boolean sum = this.sum;
-        if (null == sum)
-            this.sum = sum = fURI.Helper.spellsASum(this);
-        return sum ? this.resolve() : this.folded();
+        final fURI cached = this.equal;
+        if (null != cached)
+            return cached;
+        final fURI fold = this.folded();
+        final fURI computed = fURI.Helper.spellsASum(fold) ? fold.resolve() : fold;
+        this.equal = computed;
+        return computed;
     }
 
     /**

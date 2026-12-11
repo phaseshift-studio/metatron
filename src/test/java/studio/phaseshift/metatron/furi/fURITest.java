@@ -1534,22 +1534,22 @@ public class fURITest extends AbstractMetatronTest {
      * resolve()"). Equality compares a uri that spells a sum by its normal form, the canonical sum of its terms, so
      * two spellings of one sum, and a literal and the sum + builds of its terms, compare equal and hash alike, while
      * each keeps its spelling, as a dotted path does (a/b/.. is a). A pattern, a span, a point, a poly and a query ride
-     * along. Each row: a spelling | the sum's normal form.
+     * along. Each row: a spelling % the sum's normal form.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "{y,x}                                       | {x,y}",
-            "{a/x,a/y}                                   | a/{x,y}",
-            "a/{c,b}/d                                   | a/{b,c}/d",
-            "{x/{a,b},c}                                 | {c,x/a,x/b}",
-            "{{2}a,a}                                    | a{3}",
-            "{/jupiter/orbiter/status,/jupiter/lander/status,/mars/orbiter/status,/mars/lander/status} | /{jupiter,mars}/{lander,orbiter}/status",
-            "//{io,europa}::lander::/quakes              | //{europa,io}::lander::/quakes",
-            "//{earth//moon,mars//{phobos,deimos}}/radius | {//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}",
-            "{3}//jupiter/moons/{io,europa}{2}           | {3}//jupiter/moons/{europa,io}{2}",
-            "ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{south,north}[real]{2}?hop=0 | ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0",
-            "/usr/{b,a}/#                                | /usr/{a,b}/#",
-    }, delimiter = '|')
+            "{y,x}                                       % {x,y}",
+            "{a/x,a/y}                                   % a/{x,y}",
+            "a/{c,b}/d                                   % a/{b,c}/d",
+            "{x/{a,b},c}                                 % {c,x/a,x/b}",
+            "{{2}a,a}                                    % a{3}",
+            "{/jupiter/orbiter/status,/jupiter/lander/status,/mars/orbiter/status,/mars/lander/status} % /{jupiter,mars}/{lander,orbiter}/status",
+            "//{io,europa}::lander::/quakes              % //{europa,io}::lander::/quakes",
+            "//{earth//moon,mars//{phobos,deimos}}/radius % {//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}",
+            "{3}//jupiter/moons/{io,europa}{2}           % {3}//jupiter/moons/{europa,io}{2}",
+            "ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{south,north}[real]{2}?hop=0 % ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0",
+            "/usr/{b,a}/#                                % /usr/{a,b}/#",
+    }, delimiter = '%')
     public void testTwoSpellingsOfOneSumAreOneUri(final String spelling, final String normal) {
         final fURI spelled = idem("<" + spelling + ">");
         final fURI canonical = f("<" + normal + ">");
@@ -1572,46 +1572,91 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * the bug this closes: two spellings of one sum were two keys, and + did not commute inside a literal
+     * the bug this closes: two spellings of one sum were two keys, and + did not commute inside a literal. A dotted
+     * spelling is its fold, a cancelling sum is the zero, and a machine's labels sum as a host's names do; a brace of
+     * one member is a grouping, and {0}a is the identity span, no zero point (Marko, 2026-11-23). Each row: a spelling %
+     * another % whether they are one uri.
      */
-    @Test
-    public void testTwoSpellingsOfOneSumAreOneKey() {
-        assertEquals(f("{x,y}"), f("{y,x}"), "+ commutes inside a literal");
-        assertEquals(f("{a/x,a/y}"), f("a/x").plus(f("a/y")), "a literal equals the sum + builds");
-        assertEquals(f("{/jupiter/orbiter/status,/jupiter/lander/status,/mars/orbiter/status,/mars/lander/status}"),
-                f("/jupiter/orbiter/status").plus(f("/jupiter/lander/status")).plus(f("/mars/orbiter/status"))
-                        .plus(f("/mars/lander/status")), "a written family equals the family + computes");
-        final Map<fURI, String> index = new HashMap<>();
-        index.put(f("{y,x}"), "here");
-        assertEquals("here", index.get(f("{x,y}")), "one sum, one slot");
-        // a brace of one member is a grouping, and it compares as written
-        assertNotEquals(f("//{other}/a"), f("//other/a"), "one member is no sum");
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{x,y}               % {y,x}               % true",
+            "a/x/../{c,b}        % a/{c,b}             % true",
+            "a/x/../{c,b}        % a/{b,c}             % true",
+            "./{c,b}             % {c,b}               % true",
+            "{x,{-1}x}           % x{0}                % true",
+            "::a::{c,b}          % ::a::{b,c}          % true",
+            "//{other}/a         % //other/a           % false",
+            "{0}a/{b,c}          % x{0}                % false",
+    }, delimiter = '%')
+    public void testWhetherTwoSpellingsAreOneUri(final String spelling, final String other, final boolean one) {
+        final fURI a = f("<" + spelling.trim() + ">");
+        final fURI b = f("<" + other.trim() + ">");
+        assertEquals(one, a.equals(b), spelling + " against " + other);
+        assertEquals(one, b.equals(a), "and symmetrically");
+        if (one) {
+            assertEquals(a.hashCode(), b.hashCode(), "equal uris must share a hashCode, the hash contract");
+            assertEquals("here", new HashMap<>(Map.of(a, "here")).get(b), "one sum, one slot");
+        }
+    }
+
+    /**
+     * the symptom Marko reported (2026-12-11): a literal and the sum + builds of its terms were two uris to eq, and the
+     * four tabs of the article's fURL browser are its one link
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<{/a/x,/a/y}>.eq(</a/x> + </a/y>)                    % true",
+            "<a/x/../{c,b}>.eq(<a/{b,c}>)                         % true",
+            "<https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.eq(<https://jpl.example.org:8443/missions/landings> + <https://jpl.example.org:8443/plans/landings> + <https://jpl.example.org:8443/plans/flybys> + <https://jpl.example.org:8443/missions/flybys>) % true",
+            "<{/a/x,/a/y}>.eq(</a/x>)                             % false",
+    }, delimiter = '%')
+    public void testASumEqualsTheSumOfItsTerms(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
     }
 
     /*
      * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME AND ITS COEFFICIENT (Marko, 2026-12-11: "//peer{a,b}/data <-- that
      * shouldn't parse. That's a bad URI", and "//ginger{2} is legal. That's the span. //ginger{a} is bad. that is not a
-     * span"): a brace in a host is the whole host or the coefficient that closes its name, a later hop's host as the
-     * first's. Each row: a uri % whether it names its hosts.
+     * span"): a brace in a host is the whole host, whose members are hosts in turn, or a coefficient beside its name, a
+     * later hop's host as the first's. Each row: a uri % the host it refuses, none when it names its hosts.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "//ginger{2}             % true",
-            "//ginger{2,5}           % true",
-            "//{a,b}/x               % true",
-            "//{{2}0,1}/a            % true",
-            "//east//{1,2}/x         % true",
-            "//peer{a,b}/data        % false",
-            "//ginger{a}             % false",
-            "//{a,b}x/y              % false",
-            "//east//peer{a,b}/x     % false",
+            "//ginger{2}             % ",
+            "//ginger{2,5}           % ",
+            "//{a,b}/x               % ",
+            "//{{2}0,1}/a            % ",
+            "//east//{1,2}/x         % ",
+            "//peer{a,b}/data        % peer{a,b}",
+            "//ginger{a}             % ginger{a}",
+            "//{a,b}x/y              % {a,b}x",
+            "//east//peer{a,b}/x     % peer{a,b}",
+            "//{peer{a,b},c}/x       % peer{a,b}",
+            "//east//{peer{a,b},c}/x % peer{a,b}",
+            "//{2}a{b}/x             % {2}a{b}",
     }, delimiter = '%')
-    public void testAHostIsANameABranchOfNamesOrANameAndItsCoefficient(final String furi, final boolean names) {
-        if (names)
+    public void testAHostIsANameABranchOfNamesOrANameAndItsCoefficient(final String furi, final String refused) {
+        if (null == refused)
             assertDoesNotThrow(() -> f("<" + furi.trim() + ">"));
-        else
-            assertTrue(assertThrows(MTronException.class, () -> f("<" + furi.trim() + ">")).getMessage()
-                    .contains("names no host"), furi);
+        else {
+            final String message = assertThrows(MTronException.class, () -> f("<" + furi.trim() + ">")).getMessage();
+            assertEquals(refused.trim() + " names no host", message.substring(0, message.indexOf(':')), furi);
+        }
+    }
+
+    /**
+     * what the parse reads a coefficient beside a host's name as, today: the name keeps it, and the point stays 1
+     * (Marko, 2026-12-11: "//ginger{2} is legal. That's the span"; what it multiplies is not yet the parse's). Each row:
+     * a uri % its host.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "//ginger{2}     % ginger{2}",
+            "//{2}east/data  % {2}east",
+    }, delimiter = '%')
+    public void testACoefficientBesideAHostStaysInItsName(final String furi, final String host) {
+        assertEquals(host, f("<" + furi.trim() + ">").host());
+        assertEquals(cInt.ONE(), f("<" + furi.trim() + ">").p());
     }
 
     /*
@@ -3082,9 +3127,10 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * THE NORMAL FORM is spelled only on request ({@code resolve()} folds a uri into the one spelling of its terms), but
      * two spellings of one sum are one uri as they are read (Marko 2026-12-11, reversing 2026-11-08's "two uris until
-     * resolve()"): equality compares a sum by its normal form ({@link fURI.Helper#spellsASum}). A dot and a point marker
-     * outside a branch still wait for resolve(). A span never moves, and a bracket is a sequence of slots, not a sum,
-     * so those stay apart. Each row: the spelling % another % the normal form % one sum % one uri as read.
+     * resolve()"): equality compares a sum by its normal form ({@link fURI.Helper#spellsASum}), a dotted spelling by its
+     * fold's. A point marker outside a branch still waits for resolve(). A span never moves, and a bracket is a sequence
+     * of slots, not a sum, so those stay apart. Each row: the spelling % another % the normal form % one sum % one uri as
+     * read.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -3100,7 +3146,7 @@ public class fURITest extends AbstractMetatronTest {
             "<{2}a/b>                          % <a/{2}b>               % a/b{2}               % true % false",
             "<a{/b,/c}>                        % <a/{b,c}>              % a/{b,c}              % true % true",
             "<{http://a.com/x,http://a.com/y}> % <http://a.com/{x,y}>   % http://a.com/{x,y}   % true % true",
-            "<a/x/../{c,b}>                    % <a/{b,c}>              % a/{b,c}              % true % false",
+            "<a/x/../{c,b}>                    % <a/{b,c}>              % a/{b,c}              % true % true",
             // what the normal form keeps apart
             "<{2}/m/int{3}>                    % /m/int{6}              % {2}/m/int{3}         % false % false",
             "a/b[int,int{3},int{2}]            % a/b[int{4},int{2}]     % a/b[int,int{3},int{2}] % false % false",
@@ -3109,7 +3155,7 @@ public class fURITest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testResolveNormalForm(final String spelling, final String other, final String normal, final boolean same,
             final boolean one) {
-        // two spellings of one sum are one uri as they are read; a dot or a point marker waits for resolve()
+        // two spellings of one sum are one uri as they are read, a dotted one as its fold; a point marker waits for resolve()
         assertEquals(one, f(spelling).equals(f(other)));
         final fURI resolved = f(spelling).resolve();
         checkEquals(f(normal), resolved);
