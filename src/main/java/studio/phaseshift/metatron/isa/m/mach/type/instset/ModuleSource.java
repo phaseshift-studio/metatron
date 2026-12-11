@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
@@ -40,7 +41,9 @@ import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
-/** Module source is read as text from its address and loaded in the caller's machine. */
+/**
+ * Module source is read as text from its address and loaded in the caller's machine.
+ */
 public record ModuleSource(fURI address, String source, Rec metadata) {
 
     public static boolean isModule(final fURI address) {
@@ -57,8 +60,7 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
     }
 
     static Rec readInstSet(final fURI root) {
-        if (root.hasPattern() || root.hasBranches())
-            throw MTronException.of("expected one module address: %s", root);
+        if (root.hasPattern() || root.hasBranches()) throw MTronException.of("expected one module address: %s", root);
         final fURI address = root.extend(INSTSET);
         final Obj value = Machine.read(address);
         // A wire reply carries the declaration as a typed record with its original vid.
@@ -67,7 +69,9 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         return value.asRec();
     }
 
-    /** Read the installer of a module being called directly as an mtron source file. */
+    /**
+     * Read the installer of a module being called directly as an mtron source file.
+     */
     public static Obj readInstaller(final fURI address, final String source) {
         return parseSource(address, source).installer();
     }
@@ -75,26 +79,20 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
     private static ModuleSource parseSource(final fURI address, final String source) {
         final var parsed = mParser.m_source_header().parse(source);
         if (parsed.isFailure())
-            throw MTronException.of(
-                    "invalid source header at %s (offset %d): %s", address, parsed.getPosition(), parsed.getMessage());
+            throw MTronException.of("invalid source header at %s (offset %d): %s", address, parsed.getPosition(),
+                    parsed.getMessage());
         final mParser.SourceHeader header = parsed.get();
         final Rec metadata = header.metadata();
         final Obj instset = metadata.atDirect(uri(INSTSET));
-        if (!instset.isNoObj()
-                && (!instset.isUri()
-                        || !instset.uriValue().isAbsolute()
-                        || instset.uriValue().hasPattern()
-                        || instset.uriValue().hasBranches()))
-            throw MTronException.of(
-                    "module metadata at %s must name one absolute instruction set: %s", address, instset);
+        if (!instset.isNoObj() &&
+                (!instset.isUri() || !instset.uriValue().isAbsolute() || instset.uriValue().hasPattern() ||
+                        instset.uriValue().hasBranches()))
+            throw MTronException.of("module metadata at %s must name one absolute instruction set: %s", address,
+                    instset);
         final Obj prefix = metadata.atDirect(uri(PREFIX));
-        if (!prefix.isNoObj()
-                && (instset.isNoObj()
-                        || !prefix.isUri()
-                        || !prefix.uriValue().toString().matches("[a-zA-Z][a-zA-Z0-9+.-]*")))
-            throw MTronException.of(
-                    "module metadata at %s requires a scheme name and an instruction set for prefix: %s",
-                    address, prefix);
+        if (!prefix.isNoObj() && (instset.isNoObj() || !prefix.isUri() ||
+                !prefix.uriValue().toString().matches("[a-zA-Z][a-zA-Z0-9+.-]*"))) throw MTronException.of(
+                "module metadata at %s requires a scheme name and an instruction set for prefix: %s", address, prefix);
         return new ModuleSource(address, header.body(), metadata);
     }
 
@@ -106,12 +104,8 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         // A scheme on the peer's first path component names one of its spaces. Keep the
         // peer route and hand its localize() the explicit separator before that scheme.
         final List<String> path = address.path();
-        if (address.hasHost()
-                && path.size() > 1
-                && path.getFirst().isEmpty()
-                && !path.get(1).isEmpty()
-                && path.get(1).indexOf(':') > 0
-                && f(path.get(1)).hasScheme()) {
+        if (address.hasHost() && path.size() > 1 && path.getFirst().isEmpty() && !path.get(1).isEmpty() &&
+                path.get(1).indexOf(':') > 0 && f(path.get(1)).hasScheme()) {
             final List<String> qualified = new ArrayList<>(path);
             qualified.addFirst("");
             return address.path(qualified);
@@ -134,11 +128,8 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
 
     private Obj installer() {
         final Obj prefix = this.metadata.atDirect(uri(PREFIX));
-        return prefix.isNoObj()
-                ? ObjmtronSerializer.single().read(this.source)
-                : mParser.withSourcePrefix(
-                        prefix.uriValue().toString(),
-                        this.metadata.atDirect(uri(INSTSET)).uriValue(),
+        return prefix.isNoObj() ? ObjmtronSerializer.single().read(this.source) :
+                mParser.withSourcePrefix(prefix.uriValue().toString(), this.metadata.atDirect(uri(INSTSET)).uriValue(),
                         () -> ObjmtronSerializer.single().read(this.source));
     }
 
@@ -147,24 +138,21 @@ public record ModuleSource(fURI address, String source, Rec metadata) {
         final List<InstSet> before = frame.instset().members();
         final Obj result = Machine.Helper.evalAt(frame, () -> {
             final Obj installer = this.installer();
-            return installer.isObjCall()
-                    ? installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address))
-                    : installer;
+            return installer.isObjCall() ?
+                    installer.apply(installer.asCall().dom().c().isZero() ? noobj() : uri(this.address)) : installer;
         });
         final Obj failure = result.stream().filter(Obj::isFail).findFirst().orElse(null);
         if (null != failure) throw MTronException.of("unable to load module %s: %s", this.address, failure);
         final List<InstSet> mounted = frame.instset().members().stream()
-                .filter(set -> null != set.vid() && before.stream().noneMatch(old -> old == set))
-                .toList();
+                .filter(set -> null != set.vid() && before.stream().noneMatch(old -> old == set)).toList();
         if (mounted.size() != 1)
-            throw MTronException.of(
-                    "module %s must declare one instruction set, found %s",
-                    this.address, mounted.stream().map(InstSet::vid).toList());
+            throw MTronException.of("module %s must declare one instruction set, found %s", this.address,
+                    mounted.stream().map(InstSet::vid).toList());
         final InstSet isa = mounted.getFirst();
         final Obj declared = this.metadata.atDirect(uri(INSTSET));
         if (!declared.isNoObj() && !isa.vid().equals(declared.uriValue()))
-            throw MTronException.of(
-                    "module %s names %s in its metadata but declares %s", this.address, declared, isa.vid());
+            throw MTronException.of("module %s names %s in its metadata but declares %s", this.address, declared,
+                    isa.vid());
         return isa;
     }
 }

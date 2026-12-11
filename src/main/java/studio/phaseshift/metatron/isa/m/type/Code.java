@@ -27,6 +27,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
 import java.util.*;
+
 import org.jspecify.annotations.NonNull;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -61,8 +62,7 @@ public interface Code extends Call {
         // A REFERENCE IS ASSUMED LEGAL: !*, !@ and ! name something elsewhere or later, and a test can neither
         // dereference the reference nor evaluate the code to see what it would be
         if (this == other || this.isAuto()) return true;
-        if (other.isCode())
-            return null != Helper.bind(this.insts(), other.asCode().insts());
+        if (other.isCode()) return null != Helper.bind(this.insts(), other.asCode().insts());
         if (other.isObjInst()) {
             final Call inst = this.tryToInst();
             return inst.isObjInst() && inst.test(other);
@@ -82,9 +82,7 @@ public interface Code extends Call {
      */
     @Override
     default @NonNull Iterator<Obj> iterator() {
-        return this.tid().hasQ(BLOCK)
-                ? List.<Obj>of(this).iterator()
-                : this.apply().iterator();
+        return this.tid().hasQ(BLOCK) ? List.<Obj>of(this).iterator() : this.apply().iterator();
     }
 
     default Code rewrite() {
@@ -117,13 +115,10 @@ public interface Code extends Call {
         for (int i = 0; i < last; i++) {
             final Inst check = insts.get(i);
             final fURI cvid = check.vid();
-            if (inst == check
-                    || cvid == vid // identity, then shared vid reference
-                    || (null != vid
-                            && null != cvid // do NOT lean on fURI's 0-sentinel
-                            && cvid.hashCode() == hash
-                            && Objects.equals(cvid, vid))) // hash filters, equals confirms
-            return insts.get(i + 1);
+            if (inst == check || cvid == vid // identity, then shared vid reference
+                    || (null != vid && null != cvid // do NOT lean on fURI's 0-sentinel
+                    && cvid.hashCode() == hash && Objects.equals(cvid, vid))) // hash filters, equals confirms
+                return insts.get(i + 1);
         }
         return noobj();
     }
@@ -132,9 +127,8 @@ public interface Code extends Call {
         if (this.isNoObj()) return false;
         if (this.codeValue().isEmpty()) return false;
         final fURI firstBase = this.codeValue().getFirst().tid().basePath();
-        return firstBase.equals(AUTO_FROM_INST_TID)
-                || firstBase.equals(AUTO_AT_INST_TID)
-                || firstBase.equals(AUTO_INST_TID);
+        return firstBase.equals(AUTO_FROM_INST_TID) || firstBase.equals(AUTO_AT_INST_TID) ||
+                firstBase.equals(AUTO_INST_TID);
     }
 
     @Override
@@ -159,9 +153,8 @@ public interface Code extends Call {
 
     @Override
     default Type dom() {
-        return this.jvm().isEmpty()
-                ? NOOBJ_TYPE
-                : this.jvm().getFirst().dom(); // TODO: if unresolved, it's maybe.. is that good?
+        return this.jvm().isEmpty() ? NOOBJ_TYPE :
+                this.jvm().getFirst().dom(); // TODO: if unresolved, it's maybe.. is that good?
     }
 
     default Type rng() {
@@ -207,8 +200,7 @@ public interface Code extends Call {
          */
         public static boolean computesPath(final Code code) {
             return code.insts().stream()
-                    .anyMatch(i -> i.tid().hasQ(MONAD_IN)
-                            && PATH.equals(f(i.tid().q(MONAD_IN)).name()));
+                    .anyMatch(i -> i.tid().hasQ(MONAD_IN) && PATH.equals(f(i.tid().q(MONAD_IN)).name()));
         }
 
         /**
@@ -233,10 +225,8 @@ public interface Code extends Call {
             final Set<fURI> declared = new HashSet<>();
             final Map<fURI, fURI> generics = Inst.Helper.declarations(patterns, declared);
             if (null == generics) return null;
-            final List<? extends Obj> slots =
-                    patterns.stream().allMatch(pattern -> pattern.tid().s().isOne())
-                            ? (users.size() == patterns.size() ? patterns : null)
-                            : Type.Helper.unfold(users, patterns);
+            final List<? extends Obj> slots = patterns.stream().allMatch(pattern -> pattern.tid().s().isOne()) ?
+                    (users.size() == patterns.size() ? patterns : null) : Type.Helper.unfold(users, patterns);
             if (null == slots) return null;
             final Map<fURI, Obj> names = new LinkedHashMap<>();
             final Set<fURI> conflicts = new HashSet<>();
@@ -245,10 +235,9 @@ public interface Code extends Call {
                 // a span in the pattern is a run of args: it binds at the user's shape, as a declaration does at a
                 // call's
                 final Inst pattern = Inst.Helper.unfold(slot, users.get(i));
-                if (null == pattern
-                        || !users.get(i).test(slot)
-                        || null == Inst.Helper.bindGenerics(noobj(), pattern, users.get(i), generics, names, conflicts)
-                        || !conflicts.isEmpty()) return null;
+                if (null == pattern || !users.get(i).test(slot) ||
+                        null == Inst.Helper.bindGenerics(noobj(), pattern, users.get(i), generics, names, conflicts) ||
+                        !conflicts.isEmpty()) return null;
             }
             return names.keySet().containsAll(declared) ? names : null;
         }

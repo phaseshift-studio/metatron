@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.*;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
@@ -294,10 +295,8 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI REGEX_TID = STR_TID.extend("rx");
 
     public static final Type ALL_TYPE = TypeBuilder.build().tid(ALL).vid(ALL).create();
-    public static final Type ALL_MAYBE_TYPE =
-            TypeBuilder.build().tid(ALL.maybe()).vid(ALL.maybe()).create();
-    public static final Type ANY_TYPE =
-            TypeBuilder.build().tid(ANY_TID).vid(ANY_TID).create();
+    public static final Type ALL_MAYBE_TYPE = TypeBuilder.build().tid(ALL.maybe()).vid(ALL.maybe()).create();
+    public static final Type ANY_TYPE = TypeBuilder.build().tid(ANY_TID).vid(ANY_TID).create();
     /**
      * {@code law::T} — the process-law vocabulary, MOUNTED WITH {@code /m}: the law values live at
      * {@code /m/law/<label>}, so the type that admits them belongs to this set's jurisdiction (and is available before
@@ -307,16 +306,11 @@ public class mInstSet extends AbstractInstSet {
      * declared here, past {@link #ISA_INST_TID} and {@link #UNION_INST_TID}: {@link mTypes} initializes while this set
      * does and would read those constants at their defaults.
      */
-    public static final Type LAW_TYPE = TypeBuilder.build()
-            .tid(URI_TID)
-            .vid(LAW_TID)
+    public static final Type LAW_TYPE = TypeBuilder.build().tid(URI_TID).vid(LAW_TID)
             // the union IS the predicate, a filter: it keeps a label and drops anything else, and a type refuses what
             // its predicate drops. isa(union(…)) would not: isa tests the lhs against the union as a type, and the
             // noobj a misfit yields passes the union's A{?} range
-            .predicate(union_(Arrays.stream(Law.values())
-                            .map(law -> (Obj) uri(law.name()))
-                            .toList())
-                    .tryToInst())
+            .predicate(union_(Arrays.stream(Law.values()).map(law -> (Obj) uri(law.name())).toList()).tryToInst())
             .create();
     /**
      * THE ALGEBRAIC THEORIES ARE /m's (Marko, 2026-11-08): the core types declare their algebras over them (int's ring,
@@ -356,192 +350,84 @@ public class mInstSet extends AbstractInstSet {
      *       are what the projection merges, and its image is the partial order.</li>
      * </ul>
      */
-    public static final Type THEORY_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(
-                    THEORY_TID,
+    public static final Type THEORY_TYPE = TypeBuilder.build().tid(REC_TID).vid(THEORY_TID,
                     "the nominal super-type of the algebraic theories: a theory names its operations by role, e.g. \\(\\mathrm{ring} \\mapsto \\{\\mathrm{add}, \\mathrm{mul}, \\mathrm{zero}, \\mathrm{one}\\}\\)")
-            .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME)))))
-            .create();
+            .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME))))).create();
     // A THEORY'S LAW BATTERY AND ITS REWRITE RULES ARE THE THEORY'S OWN DATA: an instance rec carries the theory's
     // roles (e.g. add/mul/zero/one) and never its `law` or `rewrite` slots, so those keys are OPTIONAL in the shape an
     // instance is held to. The battery is read from the type (TheoryHelper.stated), never matched against the value.
-    public static final Type RING_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    RING_THEORY_TID,
+    public static final Type RING_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(RING_THEORY_TID,
                     "the theory of rings \\(\\langle R, +, \\cdot, 0, 1 \\rangle\\): \\(+\\) an abelian group, \\(\\cdot\\) a monoid, distributive on both sides: \\(a \\cdot (b + c) = a \\cdot b + a \\cdot c\\) and \\((a + b) \\cdot c = a \\cdot c + b \\cdot c\\)")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.involution,
-                                    Law.left_distributive,
-                                    Law.right_distributive)))
-            .create();
-    public static final Type GROUP_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    GROUP_THEORY_TID,
+                    laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
+                            Law.right_distributive))).create();
+    public static final Type GROUP_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(GROUP_THEORY_TID,
                     "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
-            .isaPredicate(rec(
-                    uri(OP), INST_TYPE,
-                    uri(ID), ALL_TYPE,
-                    uri(INV), INST_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.involution),
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.unit, Law.involution),
                     // an element and its inverse cancel on either side, a·a⁻¹ = 1 and a⁻¹·a = 1, in the theory's own
                     // role names over a named operand: op(inv(a)) binds the instruction DEFINED that way (minus ≡
                     // plus∘neg, div ≡ mult∘inv), so int's add_group gives plus(a)·minus(a) and minus(a)·plus(a)
-                    uri(REWRITE).maybe(),
-                            lst(
-                                    rec(
-                                            MCode.code(List.of(
-                                                    instB(f(OP), lst(T(ALL, f("a"), null, null))),
-                                                    instB(f(OP), lst(instB(f(INV), lst(T(ALL, f("a"), null, null))))))),
-                                            MCode.code(List.<Inst>of())),
-                                    rec(
-                                            MCode.code(List.of(
-                                                    instB(f(OP), lst(instB(f(INV), lst(T(ALL, f("a"), null, null))))),
-                                                    instB(f(OP), lst(T(ALL, f("a"), null, null))))),
-                                            MCode.code(List.<Inst>of())))))
+                    uri(REWRITE).maybe(), lst(rec(MCode.code(List.of(instB(f(OP), lst(T(ALL, f("a"), null, null))),
+                                    instB(f(OP), lst(instB(f(INV), lst(T(ALL, f("a"), null, null))))))),
+                            MCode.code(List.<Inst>of())), rec(MCode.code(
+                            List.of(instB(f(OP), lst(instB(f(INV), lst(T(ALL, f("a"), null, null))))),
+                                    instB(f(OP), lst(T(ALL, f("a"), null, null))))), MCode.code(List.<Inst>of())))))
             .create();
-    public static final Type MONOID_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    MONOID_THEORY_TID,
+    public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_THEORY_TID,
                     "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
-            .isaPredicate(rec(
-                    uri(OP),
-                    INST_TYPE,
-                    uri(ID),
-                    ALL_TYPE,
-                    uri(LAW).maybe(),
-                    laws(Law.monoidic, Law.unit),
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
                     // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                     // instance binds op and id (Law.Helper.bind)
                     uri(REWRITE).maybe(),
-                    lst(rec(MCode.code(List.of(instB(f(OP), lst(uri(ID))))), MCode.code(List.<Inst>of())))))
-            .create();
-    public static final Type COMMUTATIVE_MONOID_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    COMMUTATIVE_MONOID_THEORY_TID,
+                    lst(rec(MCode.code(List.of(instB(f(OP), lst(uri(ID))))), MCode.code(List.<Inst>of()))))).create();
+    public static final Type COMMUTATIVE_MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID)
+            .vid(COMMUTATIVE_MONOID_THEORY_TID,
                     "the theory of commutative monoids \\(\\langle M, \\cdot, 1 \\rangle\\): a monoid whose operation commutes, \\(m \\cdot n = n \\cdot m\\)")
-            .isaPredicate(rec(
-                    uri(OP), INST_TYPE,
-                    uri(ID), ALL_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative)))
-            .create();
-    public static final Type FIELD_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    FIELD_THEORY_TID,
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.unit, Law.commutative))).create();
+    public static final Type FIELD_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(FIELD_THEORY_TID,
                     "the theory of fields \\(\\langle F, +, \\cdot, 0, 1, {}^{-1} \\rangle\\): a commutative ring where every non-\\(0\\) element has a multiplicative inverse, \\(x \\cdot x^{-1} = 1\\)")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
-                    uri(INV), INST_TYPE,
-                    uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.involution,
-                                    Law.left_distributive,
-                                    Law.right_distributive)))
-            .create();
-    public static final Type RIG_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    RIG_THEORY_TID,
+            .isaPredicate(
+                    rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE, uri(INV),
+                            INST_TYPE, uri(LAW).maybe(),
+                            laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
+                                    Law.right_distributive))).create();
+    public static final Type RIG_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(RIG_THEORY_TID,
                     "the theory of rigs (semirings) \\(\\langle S, +, \\cdot, 0, 1 \\rangle\\): an additive and a multiplicative monoid with \\(\\cdot\\) distributive over \\(+\\), and no additive inverses")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.left_distributive,
-                                    Law.right_distributive)))
+                    laws(Law.monoidic, Law.unit, Law.commutative, Law.left_distributive, Law.right_distributive)))
             .create();
-    public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    BOOLEAN_THEORY_TID,
+    public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(BOOLEAN_THEORY_TID,
                     "the theory of Boolean algebras \\(\\langle B, \\lor, \\land, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\land \\lnot b = 0\\)")
-            .isaPredicate(rec(
-                    uri(OR), INST_TYPE,
-                    uri(AND), INST_TYPE,
-                    uri(NOT), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
-                    uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.idempotent,
-                                    Law.involution,
-                                    Law.complement,
-                                    Law.left_distributive,
-                                    Law.right_distributive)))
-            .create();
-    public static final Type LATTICE_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    LATTICE_THEORY_TID,
+            .isaPredicate(
+                    rec(uri(OR), INST_TYPE, uri(AND), INST_TYPE, uri(NOT), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
+                            ALL_TYPE, uri(LAW).maybe(),
+                            laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
+                                    Law.complement, Law.left_distributive, Law.right_distributive))).create();
+    public static final Type LATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(LATTICE_THEORY_TID,
                     "the theory of lattices \\(\\langle L, \\sqcap, \\sqcup \\rangle\\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \\(\\bot\\) (the join's identity) and above by \\(\\top\\) (the meet's) when the carrier has them")
-            .isaPredicate(rec(
-                    uri(MEET), INST_TYPE,
-                    uri(JOIN), INST_TYPE,
-                    uri(BOTTOM).maybe(), ALL_TYPE,
-                    uri(TOP).maybe(), ALL_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)))
+            .isaPredicate(
+                    rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(),
+                            ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)))
             .create();
-    public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    SEMILATTICE_THEORY_TID,
+    public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(SEMILATTICE_THEORY_TID,
                     "the theory of semilattices \\(\\langle S, \\sqcup, 0 \\rangle\\): an idempotent commutative monoid (a single meet or join side of a lattice)")
-            .isaPredicate(rec(
-                    uri(OP), INST_TYPE,
-                    uri(ID), ALL_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)))
-            .create();
-    public static final Type NEAR_RING_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    NEAR_RING_THEORY_TID,
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent))).create();
+    public static final Type NEAR_RING_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(NEAR_RING_THEORY_TID,
                     "the theory of near-rings \\(\\langle N, +, \\cdot, 0 \\rangle\\): \\(+\\) a group, \\(\\cdot\\) a semigroup, one-sided distributivity, no multiplicative \\(1\\) (reserved for barrier types)")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(LAW).maybe(), laws(Law.monoidic, Law.left_distributive)))
-            .create();
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.left_distributive))).create();
     // A TYPE STATES ITS ORDER ONCE (Marko, 2026-12-02): its order role is the projection the comparator reads
     // (CommonUtil.ObjComparator), so gt/gte/lt/lte and order/kmerge/sup/inf compare any type that declares one, and a
     // type that declares none cannot be compared. A projection that merges objs orders them as equals: two zones'
     // spellings of one instant are each at least the other
-    public static final Type POSET_THEORY_TYPE = TypeBuilder.build()
-            .tid(THEORY_TID)
-            .vid(
-                    POSET_THEORY_TID,
+    public static final Type POSET_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(POSET_THEORY_TID,
                     "the theory of partially ordered sets \\(\\langle P, \\leq \\rangle\\), the order stated by a projection into objs the comparator orders: \\(x \\leq y \\Leftrightarrow \\mathrm{order}(x) \\leq \\mathrm{order}(y)\\), with \\(\\mathrm{order} = \\mathrm{id}\\) for a carrier ordered as itself (int, real, str, bool)")
-            .isaPredicate(rec(uri(ORDER), INST_TYPE, uri(LAW).maybe(), laws(Law.poset)))
-            .create();
+            .isaPredicate(rec(uri(ORDER), INST_TYPE, uri(LAW).maybe(), laws(Law.poset))).create();
 
     // THE GRAPH THEORIES (Marko, 2026-12-03) are the algebra of relations: one-sorted, a graph the carrier, so they
     // refine rig_theory rather than stand beside it (the first theories that refine another). The property graph is
@@ -554,74 +440,28 @@ public class mInstSet extends AbstractInstSet {
     // subidentity [v=>v], so its out-neighbors are [v=>v]·G and its in-neighbors G·[v=>v]: no out or in role. A binary
     // graph is a matrix over the Booleans, the same roles with a meet beside the union and both idempotent. A carrier
     // declares the one it models under the graph form; the property graph is grph's, a multigraph per label
-    public static final Type PROPERTY_GRAPH_THEORY_TYPE = TypeBuilder.build()
-            .tid(RIG_THEORY_TID)
-            .vid(
-                    PROPERTY_GRAPH_THEORY_TID,
+    public static final Type PROPERTY_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID)
+            .vid(PROPERTY_GRAPH_THEORY_TID,
                     "the theory of property graphs \\(\\langle G, +, \\cdot, 0, 1, {}^{\\top}, \\pi \\rangle\\): an involutive rig of labeled edges that carry properties, composed as relations that keep a walk's ends, \\(+\\) the union, \\(\\cdot\\) the composition, \\(0\\) the empty graph, \\(1\\) the diagonal, \\({}^{\\top}\\) the converse, \\(G^{\\top\\top} = G\\) and \\((G \\cdot H)^{\\top} = H^{\\top} \\cdot G^{\\top}\\), and \\(\\pi\\) the projection that reads an element's key, a property or its adjacency by label")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
-                    uri(CONVERSE), INST_TYPE,
-                    uri(PROJ), INST_TYPE,
-                    uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.involution,
-                                    Law.left_distributive,
-                                    Law.right_distributive,
-                                    Law.anti_distributive)))
-            .create();
-    public static final Type MULTI_GRAPH_THEORY_TYPE = TypeBuilder.build()
-            .tid(PROPERTY_GRAPH_THEORY_TID)
-            .vid(
-                    MULTI_GRAPH_THEORY_TID,
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
+                    uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
+                            Law.right_distributive, Law.anti_distributive))).create();
+    public static final Type MULTI_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(PROPERTY_GRAPH_THEORY_TID)
+            .vid(MULTI_GRAPH_THEORY_TID,
                     "the theory of multigraphs \\(\\langle G, +, \\cdot, 0, 1, {}^{\\top}, \\pi \\rangle\\): a property graph whose edges carry no label and no property, the adjacency matrices over \\(\\mathbb{N}\\), \\(+\\) the union, \\(\\cdot\\) the composition of walks, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, \\(G^{\\top\\top} = G\\) and \\((G \\cdot H)^{\\top} = H^{\\top} \\cdot G^{\\top}\\)")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
-                    uri(CONVERSE), INST_TYPE,
-                    uri(PROJ), INST_TYPE,
-                    uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.involution,
-                                    Law.left_distributive,
-                                    Law.right_distributive,
-                                    Law.anti_distributive)))
-            .create();
-    public static final Type BINARY_GRAPH_THEORY_TYPE = TypeBuilder.build()
-            .tid(MULTI_GRAPH_THEORY_TID)
-            .vid(
-                    BINARY_GRAPH_THEORY_TID,
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
+                    uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
+                            Law.right_distributive, Law.anti_distributive))).create();
+    public static final Type BINARY_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(MULTI_GRAPH_THEORY_TID)
+            .vid(BINARY_GRAPH_THEORY_TID,
                     "the theory of binary graphs \\(\\langle G, \\cup, \\cap, \\cdot, \\emptyset, 1, {}^{\\top} \\rangle\\): a multigraph whose edges are present or absent, the adjacency matrices over the Booleans, so the union and the intersection are idempotent and the composition is modular, \\((G \\cdot H) \\cap K = ((G \\cap K \\cdot H^{\\top}) \\cdot H) \\cap K\\)")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(MEET), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
-                    uri(CONVERSE), INST_TYPE,
-                    uri(PROJ), INST_TYPE,
-                    uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.idempotent,
-                                    Law.involution,
-                                    Law.left_distributive,
-                                    Law.right_distributive,
-                                    Law.anti_distributive,
-                                    Law.modular)))
+            .isaPredicate(
+                    rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(MEET), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
+                            ALL_TYPE, uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
+                            laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
+                                    Law.left_distributive, Law.right_distributive, Law.anti_distributive, Law.modular)))
             .create();
     // THE TENSOR THEORY (Marko, 2026-12-09) is the graph algebra that keeps its walks: a product keeps the vertex it
     // joined at, [a=>b]·[b=>c] = [a=>b=>c], where a multigraph's product keeps only a walk's ends and counts the walks
@@ -629,27 +469,12 @@ public class mInstSet extends AbstractInstSet {
     // held, the roles and the laws of an involutive rig, as rec's walks did under graph until it took them, and it
     // refines rig_theory beside the property graph, which reaches it by a functor that keeps the paths its
     // relations forget
-    public static final Type TENSOR_THEORY_TYPE = TypeBuilder.build()
-            .tid(RIG_THEORY_TID)
-            .vid(
-                    TENSOR_THEORY_TID,
+    public static final Type TENSOR_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(TENSOR_THEORY_TID,
                     "the theory of walk tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a multigraph's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every walk, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
-            .isaPredicate(rec(
-                    uri(ADD), INST_TYPE,
-                    uri(MUL), INST_TYPE,
-                    uri(ZERO), ALL_TYPE,
-                    uri(ONE), ALL_TYPE,
-                    uri(CONVERSE), INST_TYPE,
-                    uri(LAW).maybe(),
-                            laws(
-                                    Law.monoidic,
-                                    Law.unit,
-                                    Law.commutative,
-                                    Law.involution,
-                                    Law.left_distributive,
-                                    Law.right_distributive,
-                                    Law.anti_distributive)))
-            .create();
+            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
+                    uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
+                    laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
+                            Law.right_distributive, Law.anti_distributive))).create();
 
     /*
      * /m's REWRITES, ONE PER RULE (Marko, 2026-11-10) — a rewrite is a simple, semantically specific alteration, turned
@@ -676,9 +501,7 @@ public class mInstSet extends AbstractInstSet {
      * {@code standard}, its {@code {?} ⇒ {*}} shape no mapper's, since what it hands on is what its argument does
      * ({@code map(is(gt(1)))} filters).
      */
-    public static final Rec MAP_NEST = rec(
-            MCode.code(List.of(instB(
-                    MAP_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
+    public static final Rec MAP_NEST = rec(MCode.code(List.of(instB(MAP_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
                     lst(instB(MAP_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(T(ALL, f("f"), null, null))))))),
             MCode.code(List.of(instB(MAP_INST_TID, lst(T(ALL, f("f"), null, null))))));
 
@@ -692,9 +515,8 @@ public class mInstSet extends AbstractInstSet {
      * That is the Java fold the mapper rule replaced, and it is unsound for a function that consumes the stream:
      * {@code {1,2,3}.map(sum())} sums each element alone, {@code {1,2,3}}, while {@code {1,2,3}.sum()} is 6.
      */
-    public static final Rec FORM_MAP_UNWRAP = rec(
-            MCode.code(List.of(
-                    instB(MAP_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(T(ALL, f("f"), null, null))))),
+    public static final Rec FORM_MAP_UNWRAP = rec(MCode.code(
+                    List.of(instB(MAP_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()), lst(T(ALL, f("f"), null, null))))),
             T(ALL, f("f"), null, null));
 
     /**
@@ -708,16 +530,16 @@ public class mInstSet extends AbstractInstSet {
      * {@code law_idempotent} — an idempotent pair is one, {@code op·op ⇝ op}, where the operation is declared idempotent at
      * the chain's carrier. The claimant's term pins the pair's operands equal.
      */
-    public static final Rec LAW_IDEMPOTENT = rec(
-            MCode.code(List.of(instB(f(OP), lst()), instB(f(OP), lst()))), MCode.code(List.of(instB(f(OP), lst()))));
+    public static final Rec LAW_IDEMPOTENT = rec(MCode.code(List.of(instB(f(OP), lst()), instB(f(OP), lst()))),
+            MCode.code(List.of(instB(f(OP), lst()))));
 
     /**
      * {@code law_monoidic} — a fold of a fold is the fold, {@code op·op ⇝ op}, for a reducer or join declared monoidic at
      * the chain's carrier. Its rule is idempotent's, {@code op·op ⇝ op}: what tells the two apart is the law whose claimants
      * bind {@code op} and the gate that reads it.
      */
-    public static final Rec LAW_MONOIDIC = rec(
-            MCode.code(List.of(instB(f(OP), lst()), instB(f(OP), lst()))), MCode.code(List.of(instB(f(OP), lst()))));
+    public static final Rec LAW_MONOIDIC = rec(MCode.code(List.of(instB(f(OP), lst()), instB(f(OP), lst()))),
+            MCode.code(List.of(instB(f(OP), lst()))));
 
     /**
      * {@code law_poset} — two filters on one comparison are the filter on the stricter bound,
@@ -726,22 +548,18 @@ public class mInstSet extends AbstractInstSet {
      * The pair is stated both ways round, so the bound kept is the second (b second) or the first (b first). Only filters
      * compose: a bare comparison answers a bool, and {@code x.gt(a).gt(b)} compares that bool with b.
      */
-    public static final Rec LAW_POSET = rec(
-            MCode.code(List.of(
-                    instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))),
-                    instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
-            MCode.code(List.of(instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
-            MCode.code(List.of(
-                    instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))),
-                    instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))))),
-            MCode.code(List.of(instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
-            MCode.code(List.of(
-                    instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))),
-                    instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
-            MCode.code(List.of(instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
-            MCode.code(List.of(
-                    instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))),
-                    instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))))),
+    public static final Rec LAW_POSET = rec(MCode.code(
+                    List.of(instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))),
+                            instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
+            MCode.code(List.of(instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))), MCode.code(
+                    List.of(instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))),
+                            instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))))),
+            MCode.code(List.of(instB(IS_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))), MCode.code(
+                    List.of(instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))),
+                            instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))),
+            MCode.code(List.of(instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))), MCode.code(
+                    List.of(instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))),
+                            instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("a"), null, null))))))),
             MCode.code(List.of(instB(FILTER_INST_TID, lst(instB(f(OP), lst(T(ALL, f("b"), null, null))))))));
 
     /**
@@ -752,21 +570,18 @@ public class mInstSet extends AbstractInstSet {
      * and one the gate refuses (the seed, an effectful instruction, a filter before a strict op) gives way to a shorter
      * one (law_absorbing's gate).
      */
-    public static final Rec LAW_ABSORBING = rec(
-            MCode.code(List.of(
-                    instB(
-                            ALL.s(cInt.SOME()).dom(ALL.maybeSome()).rng(ALL.maybeSome()),
-                            lst(T(ALL.s(cInt.MAYBESOME()), null, null, null))),
-                    instB(f(OP), lst()))),
+    public static final Rec LAW_ABSORBING = rec(MCode.code(
+                    List.of(instB(ALL.s(cInt.SOME()).dom(ALL.maybeSome()).rng(ALL.maybeSome()),
+                            lst(T(ALL.s(cInt.MAYBESOME()), null, null, null))), instB(f(OP), lst()))),
             MCode.code(List.of(instB(f(OP), lst()))));
 
     /**
      * {@code else_after_count} — a PLAIN rule: no claimant to bind and no gate. count is total, so an else after it is dead
      * code.
      */
-    public static final Rec ELSE_AFTER_COUNT = rec(
-            MCode.code(List.of(instB(COUNT_INST_TID, lst()), instB(ELSE_INST_TID, lst(T(ALL))))),
-            MCode.code(List.of(instB(COUNT_INST_TID, lst()))));
+    public static final Rec ELSE_AFTER_COUNT =
+            rec(MCode.code(List.of(instB(COUNT_INST_TID, lst()), instB(ELSE_INST_TID, lst(T(ALL))))),
+                    MCode.code(List.of(instB(COUNT_INST_TID, lst()))));
 
     /**
      * {@code range_skip_take} — a PLAIN rule: a window is a skip and a take, {@code range(i, n) ⇝ skip(i)·take(n)}, its
@@ -774,11 +589,9 @@ public class mInstSet extends AbstractInstSet {
      * range's body reads a length, so a literal range and a computed one answered different windows. Only literal bounds
      * match ({@code int::T} refuses an instruction), so a computed range stays range, and its body answers the same.
      */
-    public static final Rec RANGE_SKIP_TAKE = rec(
-            MCode.code(List.of(
-                    instB(RANGE_INST_TID, lst(T(INT_TID, f("i"), null, null), T(INT_TID, f("n"), null, null))))),
-            MCode.code(List.of(
-                    instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
+    public static final Rec RANGE_SKIP_TAKE = rec(MCode.code(
+                    List.of(instB(RANGE_INST_TID, lst(T(INT_TID, f("i"), null, null), T(INT_TID, f("n"), null, null))))),
+            MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
                     instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null))))));
 
     /**
@@ -797,107 +610,61 @@ public class mInstSet extends AbstractInstSet {
      * the machine's frame groupoid, until the category instruction set has a groupoid theory. The union IS the
      * predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else is refused.
      */
-    public static final Type THEORY_FORM_TYPE = TypeBuilder.build()
-            .tid(URI_TID)
-            .vid(THEORY_FORM_TID)
-            .predicate(union_(Stream.of(
-                                    RING_FORM,
-                                    FIELD_FORM,
-                                    RIG_FORM,
-                                    BOOLEAN_FORM,
-                                    LATTICE_FORM,
-                                    NEAR_RING_FORM,
-                                    POSET_FORM,
-                                    ADD_GROUP_FORM,
-                                    MUL_GROUP_FORM,
-                                    ADD_MONOID_FORM,
-                                    MUL_MONOID_FORM,
-                                    ADD_COMMUTATIVE_MONOID_FORM,
-                                    MUL_COMMUTATIVE_MONOID_FORM,
-                                    ADD_SEMILATTICE_FORM,
-                                    MUL_SEMILATTICE_FORM,
-                                    FREE_GROUPOID_FORM,
-                                    GRAPH_FORM,
-                                    TENSOR_FORM)
-                            .map(form -> (Obj) uri(form))
-                            .toList())
-                    .tryToInst())
-            .create();
+    public static final Type THEORY_FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(THEORY_FORM_TID).predicate(
+            union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
+                    ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
+                    MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
+                    GRAPH_FORM, TENSOR_FORM).map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
-    public static final Type SPACE_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(SPACE_TID)
-            .isaPredicate(rec(
-                    uri(PATTERN), URI_TYPE,
-                    uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()),
-                    uri(ROUTE).maybe(), rec(T(URI_TID.maybe()), URI_TYPE),
-                    uri(SCHEMA).maybe(), T(INSTSET_TID), // nominal-only: avoids structural recursion in InstSet
-                    uri(ON_CLOSE).maybe(), ALL_TYPE))
-            .slots(Map.of(
-                    uri(PATTERN), "the uri address region the space will manage",
-                    uri(QPROC).maybe(), "query processors (qproc) that augment space capabilities",
-                    uri(ROUTE).maybe(),
-                            "a secondary router after global router for inter and intra-space redirects, mapping a prefix to new prefixes: an address substitutes its prefix, an address naming places keeps a copy at each (/data/a=><//{0,1}/data/a>), and a call places each key below it at the new prefix it answers (/data/+=>hash(<//{0,1}/data/+>))",
+    public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
+                    rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),
+                            rec(T(URI_TID.maybe()), URI_TYPE), uri(SCHEMA).maybe(),
+                            T(INSTSET_TID), // nominal-only: avoids structural recursion in InstSet
+                            uri(ON_CLOSE).maybe(), ALL_TYPE))
+            .slots(Map.of(uri(PATTERN), "the uri address region the space will manage", uri(QPROC).maybe(),
+                    "query processors (qproc) that augment space capabilities", uri(ROUTE).maybe(),
+                    "a secondary router after global router for inter and intra-space redirects, mapping a prefix to new prefixes: an address substitutes its prefix, an address naming places keeps a copy at each (/data/a=><//{0,1}/data/a>), and a call places each key below it at the new prefix it answers (/data/+=>hash(<//{0,1}/data/+>))",
                     uri(SCHEME).maybe(), "an instset defining the type structure of the space objs",
                     uri(ON_CLOSE).maybe(), "an optional shutdown down hook"))
             .desc("storage systems structured as uri addressed objs")
-            .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko")
-            .create();
+            .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko").create();
 
     public static final fURI EXPLANATION_TID = EXPLAIN_INST_TID.extend("explanation");
-    public static final Type EXPLANATION_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(EXPLANATION_TID)
-            .isaPredicate(
-                    rec(
-                            uri(FORMAT), STR_TYPE,
+    public static final Type EXPLANATION_TYPE =
+            TypeBuilder.build().tid(REC_TID).vid(EXPLANATION_TID).isaPredicate(rec(uri(FORMAT), STR_TYPE,
                             // dom/rng/rewrite/f are optional keys: the rec builder drops a noobj field (and cleanMap
                             // drops the whole key with it), and every one of these is legitimately noobj — `dom` for
                             // any expression starting at a literal, `rewrite` when the submitted code is the last
                             // stage, `f` for an inst with no function. a mandatory key made explain() fail its own
                             // type_pred check.
                             uri(DESC),
-                                    rec(
-                                            uri(DOM).maybe().asUri(), URI_TYPE,
-                                            uri(RNG).maybe().asUri(), URI_TYPE,
-                                            uri(INSTS), INT_TYPE,
-                                            uri(REWRITE).maybe().asUri(), T(EXPLANATION_TID.maybe())),
-                            uri(PER_INST),
-                                    lst(rec(
-                                            uri(OP), URI_TYPE,
-                                            uri(DOM).maybe().asUri(), URI_TYPE,
-                                            uri(RNG).maybe().asUri(), URI_TYPE,
-                                            uri(ARGS),
-                                                    union_(LST_TYPE, REC_TYPE).tryToInst(),
-                                            uri(Tokens.F).maybe().asUri(), ALL_TYPE,
-                                            uri(FORM), URI_TYPE,
-                                            // omitted when the coefficient is unbounded below (cc's A.any()): such a
-                                            // range has no least count
-                                            uri(C_DOM).maybe().asUri(), INT_TYPE,
-                                            uri(C_RNG).maybe().asUri(), INT_TYPE)),
-                            uri(EQUATION).maybe().asUri(), STR_TYPE,
-                            uri(EXT).maybe().asUri(), REC_TYPE),
-                    Map.of(
-                            uri(FORMAT),
-                                    "lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively",
+                            rec(uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE, uri(INSTS), INT_TYPE,
+                                    uri(REWRITE).maybe().asUri(), T(EXPLANATION_TID.maybe())), uri(PER_INST),
+                            lst(rec(uri(OP), URI_TYPE, uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE,
+                                    uri(ARGS), union_(LST_TYPE, REC_TYPE).tryToInst(), uri(Tokens.F).maybe().asUri(), ALL_TYPE,
+                                    uri(FORM), URI_TYPE,
+                                    // omitted when the coefficient is unbounded below (cc's A.any()): such a
+                                    // range has no least count
+                                    uri(C_DOM).maybe().asUri(), INT_TYPE, uri(C_RNG).maybe().asUri(), INT_TYPE)),
+                            uri(EQUATION).maybe().asUri(), STR_TYPE, uri(EXT).maybe().asUri(), REC_TYPE), Map.of(uri(FORMAT),
+                            "lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively",
                             uri(DESC),
-                                    "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
+                            "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
                             uri(PER_INST),
-                                    "lst of per-instruction stage recs (op/dom/rng/args/f/form/c_dom/c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java/opaque)",
+                            "lst of per-instruction stage recs (op/dom/rng/args/f/form/c_dom/c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java/opaque)",
                             uri(EQUATION),
-                                    "the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone",
+                            "the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone",
                             uri(EXT),
-                                    "the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext/<name> (ext/topology) and appending that rec's format to this one's"))
-            .desc("a structured explanation of a resolved expression produced by explain()")
-            .example("1.plus(2).explain()>>desc>>rng     [-- int — the type flowing out of the expression --]")
-            .example(
-                    "1.plus(2).explain()>>per_inst      [-- per-inst recs: [op=>start,args=>[1],form=>initial,c_dom=>0,c_rng=>1], [op=>plus,dom=>int,rng=>int,args=>[2],f=>'<j>',form=>mapper,c_dom=>1,c_rng=>1] --]")
-            .example("1.plus(2).explain()>>format         [-- the str::T text table --]")
-            .example(
-                    "6.plus(0).explain()>>desc>>insts    [-- 1 — the reported chain is the COMPILED one, so the unit law already dropped plus(0) --]")
-            .example(
-                    "6.plus(0).explain()>>desc>>rewrite  [-- the SUBMITTED rec: >>insts is 2 (start, plus), the expression as written --]")
-            .create();
+                            "the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext/<name> (ext/topology) and appending that rec's format to this one's"))
+                    .desc("a structured explanation of a resolved expression produced by explain()")
+                    .example("1.plus(2).explain()>>desc>>rng     [-- int — the type flowing out of the expression --]")
+                    .example(
+                            "1.plus(2).explain()>>per_inst      [-- per-inst recs: [op=>start,args=>[1],form=>initial,c_dom=>0,c_rng=>1], [op=>plus,dom=>int,rng=>int,args=>[2],f=>'<j>',form=>mapper,c_dom=>1,c_rng=>1] --]")
+                    .example("1.plus(2).explain()>>format         [-- the str::T text table --]").example(
+                            "6.plus(0).explain()>>desc>>insts    [-- 1 — the reported chain is the COMPILED one, so the unit law already dropped plus(0) --]")
+                    .example(
+                            "6.plus(0).explain()>>desc>>rewrite  [-- the SUBMITTED rec: >>insts is 2 (start, plus), the expression as written --]")
+                    .create();
     public static final fURI PROFILING_TID = PROFILE_INST_TID.extend("profiling");
 
     /**
@@ -909,67 +676,22 @@ public class mInstSet extends AbstractInstSet {
      */
     public static final fURI PATH_ENCODING_TID = URI_TID.extend("path_encoding");
 
-    public static final Type PROFILING_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(PROFILING_TID)
-            .isaPredicate(
-                    rec(
-                            uri(FORMAT), STR_TYPE,
-                            uri(STAGE),
-                                    rec(
-                                            uri(REWRITE), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE),
-                                            uri(RESOLVE), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE),
-                                            uri(APPLY), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE)),
-                            uri(INSTS), INT_TYPE,
-                            uri(RESOLVE),
-                                    rec(
-                                            uri(INST_RESOLVE), MILLIS_TYPE,
-                                            uri(GENERIC_BINDING), MILLIS_TYPE,
-                                            uri(INST_COMPOSITION), MILLIS_TYPE),
-                            uri(REWRITE),
-                                    rec(
-                                            uri(RULES),
-                                                    lst(rec(
-                                                            uri(NAME),
-                                                            URI_TYPE,
-                                                            uri(IN),
-                                                            INT_TYPE,
-                                                            uri(OUT),
-                                                            INT_TYPE,
-                                                            uri(TIME),
-                                                            MILLIS_TYPE)),
-                                            uri(TOTAL),
-                                                    rec(uri(IN), INT_TYPE, uri(OUT), INT_TYPE, uri(TIME), MILLIS_TYPE)),
-                            uri(APPLY),
-                                    rec(
-                                            uri(SPLIT), MILLIS_TYPE,
-                                            uri(APPLY), MILLIS_TYPE,
-                                            uri(NEXT), MILLIS_TYPE),
-                            uri(PER_INST),
-                                    lst(rec(
-                                            uri(NAME),
-                                            URI_TYPE,
-                                            uri(MONAD_IN),
-                                            INT_TYPE,
-                                            uri(C_IN),
-                                            INT_TYPE,
-                                            uri(MONAD_OUT),
-                                            INT_TYPE,
-                                            uri(C_OUT),
-                                            INT_TYPE,
-                                            uri(TIME),
-                                            MILLIS_TYPE)),
-                            uri(FLOW),
-                                    rec(
-                                            uri(MONADS),
-                                            INT_TYPE,
-                                            uri(C_SUM),
-                                            INT_TYPE,
-                                            uri(COMPRESSION),
-                                            REAL_TYPE,
-                                            uri(PROCESSORS),
-                                            INT_TYPE),
-                            uri(CACHE), rec(uri(HITS), INT_TYPE, uri(MISSES), INT_TYPE, uri(HIT_RATE), REAL_TYPE),
+    public static final Type PROFILING_TYPE = TypeBuilder.build().tid(REC_TID).vid(PROFILING_TID).isaPredicate(
+                    rec(uri(FORMAT), STR_TYPE, uri(STAGE),
+                            rec(uri(REWRITE), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(RESOLVE),
+                                    rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(APPLY),
+                                    rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE)), uri(INSTS), INT_TYPE, uri(RESOLVE),
+                            rec(uri(INST_RESOLVE), MILLIS_TYPE, uri(GENERIC_BINDING), MILLIS_TYPE, uri(INST_COMPOSITION),
+                                    MILLIS_TYPE), uri(REWRITE), rec(uri(RULES),
+                                    lst(rec(uri(NAME), URI_TYPE, uri(IN), INT_TYPE, uri(OUT), INT_TYPE, uri(TIME),
+                                            MILLIS_TYPE)), uri(TOTAL),
+                                    rec(uri(IN), INT_TYPE, uri(OUT), INT_TYPE, uri(TIME), MILLIS_TYPE)), uri(APPLY),
+                            rec(uri(SPLIT), MILLIS_TYPE, uri(APPLY), MILLIS_TYPE, uri(NEXT), MILLIS_TYPE), uri(PER_INST),
+                            lst(rec(uri(NAME), URI_TYPE, uri(MONAD_IN), INT_TYPE, uri(C_IN), INT_TYPE, uri(MONAD_OUT), INT_TYPE,
+                                    uri(C_OUT), INT_TYPE, uri(TIME), MILLIS_TYPE)), uri(FLOW),
+                            rec(uri(MONADS), INT_TYPE, uri(C_SUM), INT_TYPE, uri(COMPRESSION), REAL_TYPE, uri(PROCESSORS),
+                                    INT_TYPE), uri(CACHE),
+                            rec(uri(HITS), INT_TYPE, uri(MISSES), INT_TYPE, uri(HIT_RATE), REAL_TYPE),
                             // RECURSIVE -- A COLLATED REPORT IS AN INDEX OF REPORTS: <path-encoded machine uri> =>
                             // profiling::T. T(PROFILING_TID.maybe()) is a FORWARD REFERENCE to this very type, which is
                             // why the entry is written T(PROFILING_TID) and never PROFILING_TYPE: the Java field does
@@ -987,34 +709,22 @@ public class mInstSet extends AbstractInstSet {
                             // key is required unless it is optional (Rec#test), and a lane's report holds none of a
                             // collated report's entries.
                             T(PATH_ENCODING_TID.maybe()), T(PROFILING_TID.maybe())),
-                    Map.ofEntries(
-                            Map.entry(uri(FORMAT), "lazily constructed pretty print format"),
-                            Map.entry(
-                                    uri(STAGE),
-                                    "per-pipeline-stage min/max wall-clock timings (rewrite/resolve/apply)"),
+                    Map.ofEntries(Map.entry(uri(FORMAT), "lazily constructed pretty print format"),
+                            Map.entry(uri(STAGE), "per-pipeline-stage min/max wall-clock timings (rewrite/resolve/apply)"),
                             Map.entry(uri(INSTS), "the resolved instruction count"),
-                            Map.entry(
-                                    uri(RESOLVE), "resolve sub-stages (inst-resolve/generic-binding/inst-composition)"),
+                            Map.entry(uri(RESOLVE), "resolve sub-stages (inst-resolve/generic-binding/inst-composition)"),
                             Map.entry(uri(REWRITE), "per-rewrite-rule instruction reduction (rules + net total)"),
                             Map.entry(uri(APPLY), "processor sub-stages (split/apply/next)"),
                             Map.entry(uri(PER_INST), "per-instruction monad/coefficient flow + time"),
                             Map.entry(uri(FLOW), "bulk-compression flow (monads propagated vs coefficient sum)"),
                             Map.entry(uri(CACHE), "type-graph cache hit/miss/hit-rate"),
-                            Map.entry(
-                                    uri(MACHINE),
-                                    "the machine the report was made on: its host, its vid and its process id"),
-                            Map.entry(
-                                    uri(PLACE),
+                            Map.entry(uri(MACHINE), "the machine the report was made on: its host, its vid and its process id"),
+                            Map.entry(uri(PLACE),
                                     "a distributed profile's places: each lane's report, keyed by the place it was dealt to, named as the topology names it (//0, else //host:port, //local at home)"),
-                            Map.entry(uri(DEPTH), "the levels of places below this report (a star is 1)"),
-                            Map.entry(
-                                    uri(LEAF),
+                            Map.entry(uri(DEPTH), "the levels of places below this report (a star is 1)"), Map.entry(uri(LEAF),
                                     "the leaves below this report: how many (count), the objs their runs carried (c_sum) and their summed apply (time)"),
-                            Map.entry(
-                                    uri(LEVEL),
-                                    "per level below this report, the places' apply: count, min, max and total"),
-                            Map.entry(
-                                    uri(PATH),
+                            Map.entry(uri(LEVEL), "per level below this report, the places' apply: count, min, max and total"),
+                            Map.entry(uri(PATH),
                                     "the critical path: the slowest place at each level, from here down to a leaf")))
             .desc("a structured profile report produced by profile(); a distributed profile nests its places' reports")
             .example("{1,2,3}.sum().profile()>>format    [-- the str::T text table --]")
@@ -1041,10 +751,8 @@ public class mInstSet extends AbstractInstSet {
     public static final Uri NONE = uri(f("none"), URI_TID, null);
 
     public mInstSet() {
-        super(
-                new LinkedHashMap<>(Map.<Obj, Obj>of(uri(PATTERN), uri(M_ISA_TID.extend(ALL)), uri(QPROC), lst())),
-                INSTSET_TID,
-                M_ISA_TID);
+        super(new LinkedHashMap<>(Map.<Obj, Obj>of(uri(PATTERN), uri(M_ISA_TID.extend(ALL)), uri(QPROC), lst())),
+                INSTSET_TID, M_ISA_TID);
     }
 
     // resolved rewrite match patterns, memoized on first use so the per-application
@@ -1068,166 +776,84 @@ public class mInstSet extends AbstractInstSet {
         mTypes.declareAlgebras();
         final Type testType = mTypes.testType();
         this.selfTID(INSTSET_TID);
-        this.jvm()
-                .putAll(
-                        new LinkedHashMap<>(
-                                Map.of(
-                                        uri(PATTERN), uri(M_ISA_TID.extend(ALL)),
-                                        uri(TYPE),
-                                                lst(
-                                                        MDoc.type(),
-                                                        MTest.type(),
-                                                        MPckg.type(),
-                                                        testType,
-                                                        mTypes.moduleType(testType),
-                                                        //  docWrap(MONO_TYPE, "an atomic obj"),
-                                                        //  docWrap(POLY_TYPE, "a obj composed of other objs"),
-                                                        //  docWrap(NOOBJ_TYPE, "a no object"),
-                                                        docWrap(
-                                                                ALL_TYPE,
-                                                                "universal type matching all objs within coefficient range",
-                                                                "abc.isa(#::T)                  [-- abc --]",
-                                                                "12.3.isa(#::T)                 [-- 12.3 --]",
-                                                                "{2}'c string'.isa(#{+}::T)     [-- {2}'c string' --]"),
-                                                        docWrap(
-                                                                BOOL_TYPE,
-                                                                "a 2 valued mono: true or false",
-                                                                "true",
-                                                                "false",
-                                                                "true.and(_,not(_)) [-- false --]",
-                                                                "true.or(_,not(_))  [-- true -- ]"),
-                                                        docWrap(
-                                                                INT_TYPE,
-                                                                "a 64-bit signed integer",
-                                                                "123",
-                                                                "-234",
-                                                                "123+(-234) [-- -111 --]"),
-                                                        docWrap(
-                                                                REAL_TYPE,
-                                                                "a 64-bit floating point number",
-                                                                "123.45",
-                                                                "-234.56",
-                                                                "123.45+(-234.56) [-- -111.11   --]",
-                                                                "12.34E-5         [-- 0.0001234 --]"),
-                                                        docWrap(
-                                                                BYTES_TYPE,
-                                                                "a sequence of 8-bit unsigned integers",
-                                                                "0xab12",
-                                                                "0xab + 0x12                            [-- 0xab12 --]",
-                                                                "0x6d+0x74+0x72+0x6f+0x6e.as(str::T)    [-- mtron  --]"),
-                                                        docWrap(
-                                                                STR_TYPE,
-                                                                "an ordered sequence of UTF-32 characters",
-                                                                "\"double quoted\"",
-                                                                "'singled quoted'",
-                                                                "\"\"\" multi-line triple double quoted \"\"\"",
-                                                                "''' multi-line triple single quoted '''",
-                                                                "\"lhs processed by ${_} template parameter\"",
-                                                                "5.map('result: ${+2}')   [-- result 7 --]"),
-                                                        docWrap(
-                                                                URI_TYPE,
-                                                                "a uniform resource identifier",
-                                                                "a/b/c                            [-- relative/node uri              --]",
-                                                                "/a/b/c/                          [-- absolute/branch uri            --]",
-                                                                "a/b/c/                           [-- relative/branch uri            --]",
-                                                                "/a/b/c                           [-- absolute/node uri              --]",
-                                                                "<http://mtron.gov/tax?a=b&c=d>   [-- use < > when . or space in uri --]"),
-                                                        docWrap(
-                                                                LAW_TYPE,
-                                                                "a process law — one of the labels the law vocabulary declares, a union of uris",
-                                                                "law::commutative      [-- a law: commutative is one of the union's labels --]",
-                                                                "law::not_a_law        [-- no law: the union names no such label          --]",
-                                                                "*/m/law/+             [-- every stored process law                       --]"),
-                                                        THEORY_TYPE,
-                                                        RING_THEORY_TYPE,
-                                                        GROUP_THEORY_TYPE,
-                                                        MONOID_THEORY_TYPE,
-                                                        COMMUTATIVE_MONOID_THEORY_TYPE,
-                                                        FIELD_THEORY_TYPE,
-                                                        RIG_THEORY_TYPE,
-                                                        BOOLEAN_THEORY_TYPE,
-                                                        LATTICE_THEORY_TYPE,
-                                                        SEMILATTICE_THEORY_TYPE,
-                                                        NEAR_RING_THEORY_TYPE,
-                                                        POSET_THEORY_TYPE,
-                                                        PROPERTY_GRAPH_THEORY_TYPE,
-                                                        MULTI_GRAPH_THEORY_TYPE,
-                                                        BINARY_GRAPH_THEORY_TYPE,
-                                                        TENSOR_THEORY_TYPE,
-                                                        docWrap(
-                                                                THEORY_FORM_TYPE,
-                                                                "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
-                                                                "theory_form::ring         [-- a theory with several op roles: its own name          --]",
-                                                                "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
-                                                        docWrap(
-                                                                REL_TYPE,
-                                                                "a directed binary poly coupling two objs",
-                                                                "a=>b",
-                                                                "a=>b=>c=>d       [-- a=>(b=>(c=>d)) --]",
-                                                                "a=>b=>c=>d.>>    [-- b=>(c=>d)      --]",
-                                                                "a=>b=>c=>d>>.>>  [-- c=>d           --]",
-                                                                "(a=>b)(b=>c)     [-- a=>c           --]",
-                                                                "{a,b}=>{c,d}     [-- 2-2 hyper-rel  --]",
-                                                                "{a=>b}=>{e=>f}   [-- functor rel    --]"),
-                                                        docWrap(
-                                                                LST_TYPE,
-                                                                "an ordered sequence poly of objs",
-                                                                "[,]              [-- empty lst  --]",
-                                                                "[a,b,c]          [-- 3 uri lst  --]",
-                                                                "['a','b','c']    [-- 3 str lst  --]",
-                                                                "[a,[b,[c,d],e]]  [-- nested lst --]"),
-                                                        docWrap(
-                                                                REC_TYPE,
-                                                                "a poly composed of uniquely keyed rels",
-                                                                "[=>]                  [-- empty rec      --]",
-                                                                "[a=>1,b=>2]           [-- 2 uri=>int rec --]",
-                                                                "[a=>[b=>1,c=>[d=>3]]] [-- nested rec     --]",
-                                                                "[a=>[b=>+1,c=>_]]     [-- inst values    --]"),
-                                                        docWrap(
-                                                                INST_TYPE,
-                                                                "a call with apply defined by an lhs obj, a poly of args, and an body of code",
-                                                                "abc(?int::T,?int::T){ *<0> + *<1> }        [-- position args inst    --]",
-                                                                "abc(a=>?int::T,b=>?int::T){ *a + *b }      [-- named args inst       --]",
-                                                                "abc(a=>else(1),b=>else(2)){ *a + *b }      [-- default args inst     --]",
-                                                                "abc(a=>?int::T,b=>?>3.else(4)){ *a + *b }  [-- contextual args inst  --]",
-                                                                "abc(a=>?int::T,b=>|(*a +10)){ _.*b }       [-- dependent arg inst    --]",
-                                                                "(_,_){*0 + *1}                             [-- 2-arg lambda inst     --]"),
-                                                        docWrap(
-                                                                CODE_TYPE,
-                                                                "a call with apply defined by an lhs obj and a sequence of insts",
-                                                                "12.plus(mult(_))            [-- 2-depth code           --]",
-                                                                "1-<[_,-<[_,_]>-]>-.sum()    [-- sugar'd branching code --]"),
-                                                        //  docWrap(OBJS_TYPE, "an ordered sequence poly of objs and
-                                                        // noobjs"),
-                                                        docWrap(
-                                                                FAIL_TYPE,
-                                                                "a reified exception obj that can be caught",
-                                                                "fail::[ouch]                [-- a fail obj with message --]",
-                                                                "fail::[doh] + 2             [-- plus(2) skipped over    --]",
-                                                                "fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]"),
-                                                        /// ///////////////////////////////////
-                                                        MEM_SPACE_TYPE = TypeBuilder.build()
-                                                                .tid(SPACE_TID)
-                                                                .vid(MEM_SPACE_TID)
-                                                                // .isaPredicate(rec(uri(DATA).maybe().asUri(),
-                                                                // URI_TYPE).maybe())
-                                                                .constructor(
-                                                                        instC(
-                                                                                INST_CTOR_TID.rng(MEM_SPACE_TID),
-                                                                                lst(isa_(REC_TYPE)
-                                                                                        .tryToInst()),
-                                                                                (lhs, inst) -> memSpace.of(
-                                                                                        inst.arg(0)
-                                                                                                .asRec(),
-                                                                                        inst.arg(0)
-                                                                                                .vid())),
-                                                                        Map.of(
-                                                                                uri(DATA)
-                                                                                        .maybe(),
-                                                                                "a file location to save space state (reads on creation and writes on close)"))
-                                                                .desc(
-                                                                        "an in-memory space with objs indexed by a topic trie")
-                                                                .create(),
+        this.jvm().putAll(new LinkedHashMap<>(Map.of(uri(PATTERN), uri(M_ISA_TID.extend(ALL)), uri(TYPE),
+                lst(MDoc.type(), MTest.type(), MPckg.type(), testType, mTypes.moduleType(testType),
+                        //  docWrap(MONO_TYPE, "an atomic obj"),
+                        //  docWrap(POLY_TYPE, "a obj composed of other objs"),
+                        //  docWrap(NOOBJ_TYPE, "a no object"),
+                        docWrap(ALL_TYPE, "universal type matching all objs within coefficient range",
+                                "abc.isa(#::T)                  [-- abc --]",
+                                "12.3.isa(#::T)                 [-- 12.3 --]",
+                                "{2}'c string'.isa(#{+}::T)     [-- {2}'c string' --]"),
+                        docWrap(BOOL_TYPE, "a 2 valued mono: true or false", "true", "false",
+                                "true.and(_,not(_)) [-- false --]", "true.or(_,not(_))  [-- true -- ]"),
+                        docWrap(INT_TYPE, "a 64-bit signed integer", "123", "-234", "123+(-234) [-- -111 --]"),
+                        docWrap(REAL_TYPE, "a 64-bit floating point number", "123.45", "-234.56",
+                                "123.45+(-234.56) [-- -111.11   --]", "12.34E-5         [-- 0.0001234 --]"),
+                        docWrap(BYTES_TYPE, "a sequence of 8-bit unsigned integers", "0xab12",
+                                "0xab + 0x12                            [-- 0xab12 --]",
+                                "0x6d+0x74+0x72+0x6f+0x6e.as(str::T)    [-- mtron  --]"),
+                        docWrap(STR_TYPE, "an ordered sequence of UTF-32 characters", "\"double quoted\"",
+                                "'singled quoted'", "\"\"\" multi-line triple double quoted \"\"\"",
+                                "''' multi-line triple single quoted '''",
+                                "\"lhs processed by ${_} template parameter\"",
+                                "5.map('result: ${+2}')   [-- result 7 --]"),
+                        docWrap(URI_TYPE, "a uniform resource identifier",
+                                "a/b/c                            [-- relative/node uri              --]",
+                                "/a/b/c/                          [-- absolute/branch uri            --]",
+                                "a/b/c/                           [-- relative/branch uri            --]",
+                                "/a/b/c                           [-- absolute/node uri              --]",
+                                "<http://mtron.gov/tax?a=b&c=d>   [-- use < > when . or space in uri --]"),
+                        docWrap(LAW_TYPE,
+                                "a process law — one of the labels the law vocabulary declares, a union of uris",
+                                "law::commutative      [-- a law: commutative is one of the union's labels --]",
+                                "law::not_a_law        [-- no law: the union names no such label          --]",
+                                "*/m/law/+             [-- every stored process law                       --]"),
+                        THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE,
+                        COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
+                        LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
+                        PROPERTY_GRAPH_THEORY_TYPE, MULTI_GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE,
+                        TENSOR_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
+                                "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
+                                "theory_form::ring         [-- a theory with several op roles: its own name          --]",
+                                "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
+                        docWrap(REL_TYPE, "a directed binary poly coupling two objs", "a=>b",
+                                "a=>b=>c=>d       [-- a=>(b=>(c=>d)) --]", "a=>b=>c=>d.>>    [-- b=>(c=>d)      --]",
+                                "a=>b=>c=>d>>.>>  [-- c=>d           --]", "(a=>b)(b=>c)     [-- a=>c           --]",
+                                "{a,b}=>{c,d}     [-- 2-2 hyper-rel  --]", "{a=>b}=>{e=>f}   [-- functor rel    --]"),
+                        docWrap(LST_TYPE, "an ordered sequence poly of objs", "[,]              [-- empty lst  --]",
+                                "[a,b,c]          [-- 3 uri lst  --]", "['a','b','c']    [-- 3 str lst  --]",
+                                "[a,[b,[c,d],e]]  [-- nested lst --]"),
+                        docWrap(REC_TYPE, "a poly composed of uniquely keyed rels",
+                                "[=>]                  [-- empty rec      --]",
+                                "[a=>1,b=>2]           [-- 2 uri=>int rec --]",
+                                "[a=>[b=>1,c=>[d=>3]]] [-- nested rec     --]",
+                                "[a=>[b=>+1,c=>_]]     [-- inst values    --]"), docWrap(INST_TYPE,
+                                "a call with apply defined by an lhs obj, a poly of args, and an body of code",
+                                "abc(?int::T,?int::T){ *<0> + *<1> }        [-- position args inst    --]",
+                                "abc(a=>?int::T,b=>?int::T){ *a + *b }      [-- named args inst       --]",
+                                "abc(a=>else(1),b=>else(2)){ *a + *b }      [-- default args inst     --]",
+                                "abc(a=>?int::T,b=>?>3.else(4)){ *a + *b }  [-- contextual args inst  --]",
+                                "abc(a=>?int::T,b=>|(*a +10)){ _.*b }       [-- dependent arg inst    --]",
+                                "(_,_){*0 + *1}                             [-- 2-arg lambda inst     --]"),
+                        docWrap(CODE_TYPE, "a call with apply defined by an lhs obj and a sequence of insts",
+                                "12.plus(mult(_))            [-- 2-depth code           --]",
+                                "1-<[_,-<[_,_]>-]>-.sum()    [-- sugar'd branching code --]"),
+                        //  docWrap(OBJS_TYPE, "an ordered sequence poly of objs and
+                        // noobjs"),
+                        docWrap(FAIL_TYPE, "a reified exception obj that can be caught",
+                                "fail::[ouch]                [-- a fail obj with message --]",
+                                "fail::[doh] + 2             [-- plus(2) skipped over    --]",
+                                "fail::[dah] + 2 + catch(9)  [-- fail flattened to 9     --]"),
+                        /// ///////////////////////////////////
+                        MEM_SPACE_TYPE = TypeBuilder.build().tid(SPACE_TID).vid(MEM_SPACE_TID)
+                                // .isaPredicate(rec(uri(DATA).maybe().asUri(),
+                                // URI_TYPE).maybe())
+                                .constructor(instC(INST_CTOR_TID.rng(MEM_SPACE_TID), lst(isa_(REC_TYPE).tryToInst()),
+                                                (lhs, inst) -> memSpace.of(inst.arg(0).asRec(), inst.arg(0).vid())),
+                                        Map.of(uri(DATA).maybe(),
+                                                "a file location to save space state (reads on creation and writes on close)"))
+                                .desc("an in-memory space with objs indexed by a topic trie").create(),
                                                         /*docWrap(ESTORE_SPACE_TYPE = TypeBuilder.build()
                                                                 .tid(SPACE_TID)
                                                                 .vid(ESTORE_SPACE_TID)
@@ -1238,7 +864,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                 (lhs, inst) -> estoreSpace.of(inst.arg(0).asRec(), inst.arg(0).vid()))).create(), "", "",
                                                         Map.of(uri(DATA).maybe(), "a file location to save space state (reads on creation and writes on close)"),
                                                         "an in-memory space with objs indexed by a topic trie"),*/
-                                                        docWrap(QPROC_TYPE, """
+                        docWrap(QPROC_TYPE, """
                                 qprocs (query processors) are optional space components.
                                 qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                 not all spaces have the same set of attached qprocs.
@@ -1246,1313 +872,650 @@ public class mInstSet extends AbstractInstSet {
 
                                      *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                 """),
-                                                        /// ///////////////////////////////////
-                                                        REGEX_TYPE = TypeBuilder.build()
-                                                                .tid(STR_TID)
-                                                                .vid(REGEX_TID, "a str refined to a regex pattern")
-                                                                .create(),
-                                                        /// ///////////////////////////////////
-                                                        SUBQ_TYPE = TypeBuilder.build()
-                                                                .tid(QPROC_TID)
-                                                                .vid(SUBQ_TID, """
+                        /// ///////////////////////////////////
+                        REGEX_TYPE = TypeBuilder.build().tid(STR_TID).vid(REGEX_TID, "a str refined to a regex pattern")
+                                .create(),
+                        /// ///////////////////////////////////
+                        SUBQ_TYPE = TypeBuilder.build().tid(QPROC_TID).vid(SUBQ_TID, """
                                         uri publish-subscribe qproc.
                                         when writing an inst to a subq uri, be sure to |-block prefix
                                         so as to store the inst and not its evaluation in the assignment.
-                                        """)
-                                                                .isaPredicate(
-                                                                        rec(
-                                                                                uri(SUB).maybe()
-                                                                                        .asUri(),
-                                                                                rec(T(URI_TID.maybe()), SUBQ_TYPE)),
-                                                                        Map.of(
-                                                                                uri(SUB).maybe()
-                                                                                        .asUri(),
-                                                                                "subscriptions to register immediately upon construction"))
-                                                                .constructor(QCollection::subQ)
-                                                                .example(
-                                                                        "/usr/ai/#?subq -> sub::[code=>print('ai update: ${_}')] [-- /usr/ai subtree watch  --]",
-                                                                        "a?subq         -> sub::[code=>>>1+1.println(_).to(a)]   [-- infinite incr loop     --]",
-                                                                        "*tree?subq                                              [-- all subs for tree      --]",
-                                                                        "*tree/#?subq                                            [-- all subs for all tree  --]")
-                                                                .create(),
-                                                        SUB_TYPE,
-                                                        PUB_TYPE,
-                                                        LOCK_TYPE,
-                                                        ANALQ_TYPE,
-                                                        docWrap(
-                                                                TYPEQ_TYPE,
-                                                                "addr type constraint qproc",
-                                                                "abc?typeq -> int::T             [-- abc can only reference a single integer --]",
-                                                                "abc -> 'not an int'             [-- yields a fail::T --]",
-                                                                "abc?typeq -> int{?}::T          [-- one integer or none: abc can be deleted --]",
-                                                                "abc?typeq -> 324                [-- abc can only reference 324 --]",
-                                                                "abc?typeq -> {1,3}int{*}::T     [-- abc and the levels one and two below it hold integers only --]",
-                                                                "/people/+?typeq -> person{*}::T [-- every entry under /people is a person: {2}person{*}::T at /people --]",
-                                                                "xyz -> 5                        [-- undeclared: xyz may hold anything, and the write declares nothing --]"),
-                                                        docWrap(
-                                                                DOCS_TYPE,
-                                                                "a documentation structure to attach to objs and access via docq query processor"),
-                                                        docWrap(
-                                                                DECS_TYPE,
-                                                                "an algebraic declaration to attach to objs and access via decq query processor"),
-                                                        docWrap(
-                                                                DOCQ_TYPE,
-                                                                "addr documentation qproc",
-                                                                "*docq?docq [-- this documentation --]",
-                                                                "*int?docq  [-- documentation for int::T --]"),
-                                                        docWrap(
-                                                                MINTQ_TYPE,
-                                                                "mint a unique uri extension to obj vid",
-                                                                "1@abc?mintq [-- 1@abc/235ae3 --]"),
-                                                        docWrap(
-                                                                SHORTQ_TYPE,
-                                                                "create an untyped smaller representation of obj referent",
-                                                                "*abc?shortq=10 [-- optional value is max length of obj components (default "
-                                                                        + DEFAULT_SHORTQ_MAX_LENGTH + ") --]"),
-                                                        docWrap(SAFEQ_TYPE, "warns when the space is being written to"),
-                                                        docWrap(
-                                                                INCRQ_TYPE,
-                                                                "internal counter increments and appends value to vid"),
-                                                        docWrap(
-                                                                EMBEDQ_TYPE,
-                                                                "store and retrieve an obj's vector embedding. On a vec space, embedq::[model=>!*<location>] references the model the space embeds with, read at each write: a spec there is built into a model at every write, and with nothing there a write that brings no embedding fails"),
-                                                        docWrap(
-                                                                CONSTQ_TYPE,
-                                                                "prevents the vid from being mutated once set"),
-                                                        docWrap(REFQ_TYPE, "enables uri-to-uri referencing"),
-                                                        docWrap(
-                                                                LINEQ_TYPE,
-                                                                "read or write a str to another str at a particular line or line range",
-                                                                "*<mtron.txt?lineq=14>    [-- \"line 14\"                             --][-- read a single line  --]",
-                                                                "<mtron.txt?lineq=14>     -> \"line 14 replacement\"                     [-- write a single line --]",
-                                                                "<mtron.txt?lineq=14-25>  -> \"\"\"line 14\\\u200Bnthrough 25 replacement\"\"\"     [-- write a line range  --]",
-                                                                "*<mtron.txt?lineq=14-25> [-- \"\"\"line 14\\\u200Bnthrough 25 replacement\"\"\" --][-- read a line range   --]",
-                                                                "*<mtron.txt?mimeq=text/plain&lineq=2>                                 [-- read 2nd line of the mime transformed encoding --]"),
-                                                        docWrap(MIMEQ_TYPE, "maps the obj to the specified mime type"),
-                                                        docWrap(
-                                                                LOCKQ_TYPE,
-                                                                "advisory locks over regions of space: a write to a uri matching a held, unexpired lock throws",
-                                                                "cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]   [-- acquire --]",
-                                                                "cs:src/.../Foo.java -> ...                                          [-- throws while locked --]",
-                                                                "cs:src/#?lockq -> noobj                                             [-- release --]")),
-                                        uri(CONST),
-                                                lst(
-                                                        /*docWrap(NONE, "a token uri denoting nothing. used for deleting obj in space.")*/ ),
-                                        uri(INST),
-                                                lst(Stream.of(
-                                                                Stream.of(
-                                                                        MTest.instruction(), MDoc.instruction()),
-                                                                MPckg.instructions().stream(),
-                                                                Bytes.BytesType.insts().stream(),
-                                                                mInsts.int_insts().stream(),
-                                                                mInsts.real_insts().stream(),
-                                                                mInsts.bool_insts().stream(),
-                                                                mInsts.bytes_insts().stream(),
-                                                                mInsts.str_insts().stream(),
-                                                                mInsts.uri_insts().stream(),
-                                                                mInsts.rels_insts().stream(),
-                                                                mInsts.lsts_insts().stream(),
-                                                                mInsts.rec_insts().stream(),
-                                                                mInsts.inst_insts().stream(),
-                                                                mInsts.code_insts().stream(),
-                                                                mInsts.objs_insts().stream(),
-                                                                mInsts.fail_insts().stream(),
-                                                                ObjType.insts().stream(),
-                                                                Stream.of(
-                                                                        docWrap(
-                                                                                instC(
-                                                                                        M_ISA_INST_TID
-                                                                                                .extend("save")
-                                                                                                .dom(ALL)
-                                                                                                .rng(ALL),
-                                                                                        lst(),
-                                                                                        (lhs, inst) -> lhs.save()),
-                                                                                "persist the lhs obj at its own vid — a no-op when the lhs has no vid",
-                                                                                "42@abc.save()   [-- 42@abc --]"),
-                                                                        docWrap(
-                                                                                instA(INST_CTOR_TID),
-                                                                                "the generic type constructor — the base of the type-literal syntax, refined by each type to its own constructor: \\(c_{\\tau}(\\mathrm{spec}) \\mapsto v : \\tau\\)",
-                                                                                "memspace::[data=>/usr/marko]   [-- a memspace::T built from its constructor arg --]"),
-                                                                        docWrap(
-                                                                                instC(
-                                                                                        M_ISA_INST_TID
-                                                                                                .extend("lcd")
-                                                                                                .dom(ALL.maybe())
-                                                                                                .rng(ALL.maybe()),
-                                                                                        lst(T(ALL_STAR)),
-                                                                                        (lhs, inst) ->
-                                                                                                Type.Helper.findLCD(
-                                                                                                        inst
-                                                                                                                .arg(0)
-                                                                                                                .stream()
-                                                                                                                .map(
-                                                                                                                        o ->
-                                                                                                                                o
-                                                                                                                                                .isType()
-                                                                                                                                        ? o
-                                                                                                                                                .asType()
-                                                                                                                                        : o
-                                                                                                                                                .type())
-                                                                                                                .toList())),
-                                                                                null,
-                                                                                "the lcd of the arg type set",
-                                                                                Map.of(
-                                                                                        jnt(0),
-                                                                                        "a collection of objs (non-type obj types are extracted)"),
-                                                                                "calculates the deepest branch of the type hierarchy for which all the argument types are a refinement off")))
-                                                        .flatMap(i -> i)),
-                                        uri(REWRITE),
-                                                lst(
-                                                        // capture the original (pre-collapse) code for profile(): runs
-                                                        // FIRST so the id/plus/mult collapses below don't strip the
-                                                        // code before it is timed.
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID
-                                                                                .extend("profile_analysis")
-                                                                                .q(ZINDEX, 1000),
-                                                                        code -> {
-                                                                            final List<Inst> insts = code.insts();
-                                                                            if (insts.isEmpty() || insts.size() < 2)
-                                                                                return code;
-                                                                            // TWO MARKERS, ONE CAPTURE: the profile() a
-                                                                            // writer types, and the bare
-                                                                            // profile_collate() a distribution plan
-                                                                            // ends a profiled master's run with
-                                                                            // (Shard), its lanes answering reports. A
-                                                                            // minted collator carries its run as its
-                                                                            // argument, so it is never a marker.
-                                                                            final Tuple.Pair<Integer, Inst>
-                                                                                    profileInst =
-                                                                                            IteratorUtil.indexedStream(
-                                                                                                            insts
-                                                                                                                    .iterator())
-                                                                                                    .filter(
-                                                                                                            i ->
-                                                                                                                    PROFILE_INST_TID
-                                                                                                                                    .equals(
-                                                                                                                                            i.get1()
-                                                                                                                                                    .tid()
-                                                                                                                                                    .basePath())
-                                                                                                                            || (PROFILE_COLLATE_TID
-                                                                                                                                            .equals(
-                                                                                                                                                    i.get1()
-                                                                                                                                                            .tid()
-                                                                                                                                                            .basePath())
-                                                                                                                                    && i.get1()
-                                                                                                                                            .args()
-                                                                                                                                            .isEmpty()))
-                                                                                                    .findAny()
-                                                                                                    .orElse(null);
-                                                                            if (null == profileInst) return code;
-                                                                            final List<Inst> preceding =
-                                                                                    new ArrayList<>(insts.subList(
-                                                                                            0, profileInst.get0()));
-                                                                            // capture the pre-collapse code by CLOSURE,
-                                                                            // not as an inst arg — an arg (even
-                                                                            // block-wrapped) is resolved/collapsed by
-                                                                            // the outer resolve, which would strip
-                                                                            // id()/plus(0)/mult(1) before the rewrite
-                                                                            // can be timed.
-                                                                            final Code precedingCode =
-                                                                                    MCode.of(preceding);
-                                                                            final List<Inst> bundledCode =
-                                                                                    new ArrayList<>();
-                                                                            // dom is maybe (not maybeSome): one lhs in,
-                                                                            // exactly one report out. a bulk (gather)
-                                                                            // dom made the monad loop apply this inst
-                                                                            // *and* flush it through the barrier, so
-                                                                            // profile() returned two reports — a {2}
-                                                                            // objs, printed as two tables end to end.
-                                                                            bundledCode.add(
-                                                                                    PROFILE_INST_TID.equals(profileInst
-                                                                                                    .get1()
-                                                                                                    .tid()
-                                                                                                    .basePath())
-                                                                                            ? profileAnalysis(
-                                                                                                    precedingCode)
-                                                                                            : profileCollate(
-                                                                                                    precedingCode));
-                                                                            if (profileInst.get0() + 1 < insts.size()) {
-                                                                                final Inst capInst = insts.get(
-                                                                                        profileInst.get0() + 1);
-                                                                                bundledCode.add(
-                                                                                        capInst.dom(PROFILING_TYPE));
-                                                                                if (profileInst.get0() + 2
-                                                                                        < insts.size()) {
-                                                                                    bundledCode.addAll(insts.subList(
-                                                                                            profileInst.get0() + 2,
-                                                                                            profileInst.get0() + 3));
-                                                                                }
-                                                                            }
-                                                                            return code.jvm(bundledCode);
-                                                                        }),
-                                                                "rewrites a().b().c().profile() to profile_analysis(a().b().c()), and a distribution plan's a().branch(…).profile_collate() to profile_collate(a().branch(…)), the master's run timed around its branch: \\(\\mathrm{profile} \\leadsto \\mathrm{profile\\_analysis}(\\ldots)\\)"),
+                                        """).isaPredicate(rec(uri(SUB).maybe().asUri(), rec(T(URI_TID.maybe()), SUBQ_TYPE)),
+                                        Map.of(uri(SUB).maybe().asUri(),
+                                                "subscriptions to register immediately upon construction"))
+                                .constructor(QCollection::subQ).example(
+                                        "/usr/ai/#?subq -> sub::[code=>print('ai update: ${_}')] [-- /usr/ai subtree watch  --]",
+                                        "a?subq         -> sub::[code=>>>1+1.println(_).to(a)]   [-- infinite incr loop     --]",
+                                        "*tree?subq                                              [-- all subs for tree      --]",
+                                        "*tree/#?subq                                            [-- all subs for all tree  --]")
+                                .create(), SUB_TYPE, PUB_TYPE, LOCK_TYPE, ANALQ_TYPE,
+                        docWrap(TYPEQ_TYPE, "addr type constraint qproc",
+                                "abc?typeq -> int::T             [-- abc can only reference a single integer --]",
+                                "abc -> 'not an int'             [-- yields a fail::T --]",
+                                "abc?typeq -> int{?}::T          [-- one integer or none: abc can be deleted --]",
+                                "abc?typeq -> 324                [-- abc can only reference 324 --]",
+                                "abc?typeq -> {1,3}int{*}::T     [-- abc and the levels one and two below it hold integers only --]",
+                                "/people/+?typeq -> person{*}::T [-- every entry under /people is a person: {2}person{*}::T at /people --]",
+                                "xyz -> 5                        [-- undeclared: xyz may hold anything, and the write declares nothing --]"),
+                        docWrap(DOCS_TYPE,
+                                "a documentation structure to attach to objs and access via docq query processor"),
+                        docWrap(DECS_TYPE,
+                                "an algebraic declaration to attach to objs and access via decq query processor"),
+                        docWrap(DOCQ_TYPE, "addr documentation qproc", "*docq?docq [-- this documentation --]",
+                                "*int?docq  [-- documentation for int::T --]"),
+                        docWrap(MINTQ_TYPE, "mint a unique uri extension to obj vid",
+                                "1@abc?mintq [-- 1@abc/235ae3 --]"),
+                        docWrap(SHORTQ_TYPE, "create an untyped smaller representation of obj referent",
+                                "*abc?shortq=10 [-- optional value is max length of obj components (default " +
+                                        DEFAULT_SHORTQ_MAX_LENGTH + ") --]"),
+                        docWrap(SAFEQ_TYPE, "warns when the space is being written to"),
+                        docWrap(INCRQ_TYPE, "internal counter increments and appends value to vid"),
+                        docWrap(EMBEDQ_TYPE,
+                                "store and retrieve an obj's vector embedding. On a vec space, embedq::[model=>!*<location>] references the model the space embeds with, read at each write: a spec there is built into a model at every write, and with nothing there a write that brings no embedding fails"),
+                        docWrap(CONSTQ_TYPE, "prevents the vid from being mutated once set"),
+                        docWrap(REFQ_TYPE, "enables uri-to-uri referencing"),
+                        docWrap(LINEQ_TYPE, "read or write a str to another str at a particular line or line range",
+                                "*<mtron.txt?lineq=14>    [-- \"line 14\"                             --][-- read a single line  --]",
+                                "<mtron.txt?lineq=14>     -> \"line 14 replacement\"                     [-- write a single line --]",
+                                "<mtron.txt?lineq=14-25>  -> \"\"\"line 14\\\u200Bnthrough 25 replacement\"\"\"     [-- write a line range  --]",
+                                "*<mtron.txt?lineq=14-25> [-- \"\"\"line 14\\\u200Bnthrough 25 replacement\"\"\" --][-- read a line range   --]",
+                                "*<mtron.txt?mimeq=text/plain&lineq=2>                                 [-- read 2nd line of the mime transformed encoding --]"),
+                        docWrap(MIMEQ_TYPE, "maps the obj to the specified mime type"), docWrap(LOCKQ_TYPE,
+                                "advisory locks over regions of space: a write to a uri matching a held, unexpired lock throws",
+                                "cs:src/#?lockq -> lock::[usr=>/usr/agent1,expire=>datetime://...]   [-- acquire --]",
+                                "cs:src/.../Foo.java -> ...                                          [-- throws while locked --]",
+                                "cs:src/#?lockq -> noobj                                             [-- release --]")),
+                uri(CONST), lst(
+                        /*docWrap(NONE, "a token uri denoting nothing. used for deleting obj in space.")*/), uri(INST),
+                lst(Stream.of(Stream.of(MTest.instruction(), MDoc.instruction()), MPckg.instructions().stream(),
+                                Bytes.BytesType.insts().stream(), mInsts.int_insts().stream(), mInsts.real_insts().stream(),
+                                mInsts.bool_insts().stream(), mInsts.bytes_insts().stream(), mInsts.str_insts().stream(),
+                                mInsts.uri_insts().stream(), mInsts.rels_insts().stream(), mInsts.lsts_insts().stream(),
+                                mInsts.rec_insts().stream(), mInsts.inst_insts().stream(), mInsts.code_insts().stream(),
+                                mInsts.objs_insts().stream(), mInsts.fail_insts().stream(), ObjType.insts().stream(), Stream.of(
+                                        docWrap(instC(M_ISA_INST_TID.extend("save").dom(ALL).rng(ALL), lst(),
+                                                        (lhs, inst) -> lhs.save()),
+                                                "persist the lhs obj at its own vid — a no-op when the lhs has no vid",
+                                                "42@abc.save()   [-- 42@abc --]"), docWrap(instA(INST_CTOR_TID),
+                                                "the generic type constructor — the base of the type-literal syntax, refined by each type to its own constructor: \\(c_{\\tau}(\\mathrm{spec}) \\mapsto v : \\tau\\)",
+                                                "memspace::[data=>/usr/marko]   [-- a memspace::T built from its constructor arg --]"),
+                                        docWrap(instC(M_ISA_INST_TID.extend("lcd").dom(ALL.maybe()).rng(ALL.maybe()),
+                                                        lst(T(ALL_STAR)), (lhs, inst) -> Type.Helper.findLCD(
+                                                                inst.arg(0).stream().map(o -> o.isType() ? o.asType() : o.type())
+                                                                        .toList())), null, "the lcd of the arg type set",
+                                                Map.of(jnt(0), "a collection of objs (non-type obj types are extracted)"),
+                                                "calculates the deepest branch of the type hierarchy for which all the argument types are a refinement off")))
+                        .flatMap(i -> i)), uri(REWRITE), lst(
+                        // capture the original (pre-collapse) code for profile(): runs
+                        // FIRST so the id/plus/mult collapses below don't strip the
+                        // code before it is timed.
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("profile_analysis").q(ZINDEX, 1000),
+                                        code -> {
+                                            final List<Inst> insts = code.insts();
+                                            if (insts.isEmpty() || insts.size() < 2) return code;
+                                            // TWO MARKERS, ONE CAPTURE: the profile() a
+                                            // writer types, and the bare
+                                            // profile_collate() a distribution plan
+                                            // ends a profiled master's run with
+                                            // (Shard), its lanes answering reports. A
+                                            // minted collator carries its run as its
+                                            // argument, so it is never a marker.
+                                            final Tuple.Pair<Integer, Inst> profileInst =
+                                                    IteratorUtil.indexedStream(insts.iterator())
+                                                            .filter(i -> PROFILE_INST_TID.equals(i.get1().tid().basePath()) ||
+                                                                    (PROFILE_COLLATE_TID.equals(i.get1().tid().basePath()) &&
+                                                                            i.get1().args().isEmpty())).findAny().orElse(null);
+                                            if (null == profileInst) return code;
+                                            final List<Inst> preceding = new ArrayList<>(insts.subList(0, profileInst.get0()));
+                                            // capture the pre-collapse code by CLOSURE,
+                                            // not as an inst arg — an arg (even
+                                            // block-wrapped) is resolved/collapsed by
+                                            // the outer resolve, which would strip
+                                            // id()/plus(0)/mult(1) before the rewrite
+                                            // can be timed.
+                                            final Code precedingCode = MCode.of(preceding);
+                                            final List<Inst> bundledCode = new ArrayList<>();
+                                            // dom is maybe (not maybeSome): one lhs in,
+                                            // exactly one report out. a bulk (gather)
+                                            // dom made the monad loop apply this inst
+                                            // *and* flush it through the barrier, so
+                                            // profile() returned two reports — a {2}
+                                            // objs, printed as two tables end to end.
+                                            bundledCode.add(PROFILE_INST_TID.equals(profileInst.get1().tid().basePath()) ?
+                                                    profileAnalysis(precedingCode) : profileCollate(precedingCode));
+                                            if (profileInst.get0() + 1 < insts.size()) {
+                                                final Inst capInst = insts.get(profileInst.get0() + 1);
+                                                bundledCode.add(capInst.dom(PROFILING_TYPE));
+                                                if (profileInst.get0() + 2 < insts.size()) {
+                                                    bundledCode.addAll(
+                                                            insts.subList(profileInst.get0() + 2, profileInst.get0() + 3));
+                                                }
+                                            }
+                                            return code.jvm(bundledCode);
+                                        }),
+                                "rewrites a().b().c().profile() to profile_analysis(a().b().c()), and a distribution plan's a().branch(…).profile_collate() to profile_collate(a().branch(…)), the master's run timed around its branch: \\(\\mathrm{profile} \\leadsto \\mathrm{profile\\_analysis}(\\ldots)\\)"),
 
-                                                        // THE UNIT LAW (Marko, 2026-11-08): monoid_theory states op(id)
-                                                        // ⇝ ε, every monoid instance a carrier declares binds it
-                                                        // (Law.Helper.rules), and each bound unit drops from a chain.
-                                                        // The theories are /m's, so the law runs on the base path, the
-                                                        // category imported or not: it is the id_removal and the
-                                                        // plus_zero / mult_one this table once spelled syntactically,
-                                                        // now read off the declared algebras (code's mul_monoid binds
-                                                        // id(), since composition is adjacency). THE IDENTITY IS A
-                                                        // VALUE, SO THE OPERAND IS COMPARED, one rule at a time: a
-                                                        // match only type-tests, and a computed operand passes by its
-                                                        // range (plus(map(3).neg()) would pass as plus(0), and
-                                                        // derivation_contraction would never see it). Only
-                                                        // composition's identity is one: the additive group's id is
-                                                        // end, composition's zero, and taking it for the identity
-                                                        // turned 5.end() into 5. A lone instruction is a selector (a
-                                                        // payload), not a morphism to collapse, so the bare identity
-                                                        // stays alone; a sole unit such as [plus(0)] still drops.
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("theory_unit_removal"),
-                                                                        code -> {
-                                                                            Code out = code;
-                                                                            for (final Rec unit : Law.Helper.rules(
-                                                                                    MONOID_THEORY_TID)) {
-                                                                                // the unit's equation read off its raw
-                                                                                // map: a rel minted per unit per pass
-                                                                                // type-checked itself
-                                                                                final Inst term = unit.recValue()
-                                                                                        .keySet()
-                                                                                        .iterator()
-                                                                                        .next()
-                                                                                        .asCall()
-                                                                                        .insts()
-                                                                                        .getFirst();
-                                                                                out = Law.Helper.rewrite(
-                                                                                        out,
-                                                                                        List.of(unit),
-                                                                                        (scanned, start, length) ->
-                                                                                                term.args()
-                                                                                                                .equals(
-                                                                                                                        scanned.insts()
-                                                                                                                                .get(
-                                                                                                                                        start)
-                                                                                                                                .args())
-                                                                                                        && (!term.args()
-                                                                                                                        .isEmpty()
-                                                                                                                || 1
-                                                                                                                        < scanned.insts()
-                                                                                                                                .size()));
-                                                                            }
-                                                                            return out;
-                                                                        }),
-                                                                "the monoid's identity rule, stated once on monoid_theory and bound by every monoid instance of the operand's type: an operation applied to its own identity drops out, \\(\\mathrm{op}(\\mathrm{id}) \\leadsto \\varepsilon\\), and code's identity operation drops out of a chain, composition being adjacency. e.g. \\(x + 0 \\leadsto x\\), \\(x \\cdot 1 \\leadsto x\\), \\(x \\cdot \\langle\\rangle \\leadsto x\\), \\(x \\cdot \\mathrm{id} \\leadsto x\\)"),
+                        // THE UNIT LAW (Marko, 2026-11-08): monoid_theory states op(id)
+                        // ⇝ ε, every monoid instance a carrier declares binds it
+                        // (Law.Helper.rules), and each bound unit drops from a chain.
+                        // The theories are /m's, so the law runs on the base path, the
+                        // category imported or not: it is the id_removal and the
+                        // plus_zero / mult_one this table once spelled syntactically,
+                        // now read off the declared algebras (code's mul_monoid binds
+                        // id(), since composition is adjacency). THE IDENTITY IS A
+                        // VALUE, SO THE OPERAND IS COMPARED, one rule at a time: a
+                        // match only type-tests, and a computed operand passes by its
+                        // range (plus(map(3).neg()) would pass as plus(0), and
+                        // derivation_contraction would never see it). Only
+                        // composition's identity is one: the additive group's id is
+                        // end, composition's zero, and taking it for the identity
+                        // turned 5.end() into 5. A lone instruction is a selector (a
+                        // payload), not a morphism to collapse, so the bare identity
+                        // stays alone; a sole unit such as [plus(0)] still drops.
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("theory_unit_removal"), code -> {
+                                    Code out = code;
+                                    for (final Rec unit : Law.Helper.rules(MONOID_THEORY_TID)) {
+                                        // the unit's equation read off its raw
+                                        // map: a rel minted per unit per pass
+                                        // type-checked itself
+                                        final Inst term =
+                                                unit.recValue().keySet().iterator().next().asCall().insts().getFirst();
+                                        out = Law.Helper.rewrite(out, List.of(unit), (scanned, start, length) ->
+                                                term.args().equals(scanned.insts().get(start).args()) &&
+                                                        (!term.args().isEmpty() || 1 < scanned.insts().size()));
+                                    }
+                                    return out;
+                                }),
+                                "the monoid's identity rule, stated once on monoid_theory and bound by every monoid instance of the operand's type: an operation applied to its own identity drops out, \\(\\mathrm{op}(\\mathrm{id}) \\leadsto \\varepsilon\\), and code's identity operation drops out of a chain, composition being adjacency. e.g. \\(x + 0 \\leadsto x\\), \\(x \\cdot 1 \\leadsto x\\), \\(x \\cdot \\langle\\rangle \\leadsto x\\), \\(x \\cdot \\mathrm{id} \\leadsto x\\)"),
 
-                                                        // ONE REWRITE PER RULE (Marko, 2026-11-10; its rules alone,
-                                                        // 2026-11-13): each carries its rules as its declared argument
-                                                        // (InstSet.Helper.rewriter) and hands them to
-                                                        // Law.Helper.rewrite under its own gate. A law's rule is stated
-                                                        // in the name op, which the law's claimants bind
-                                                        // (Law.Helper.claimed), and its gate reads the law at the
-                                                        // carrier flowing into the run (Rewriter.Helper.carriers)
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("map_nest"),
-                                                                        MAP_NEST,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                List.of(rules),
-                                                                                (scanned, start, length) -> true)),
-                                                                "the stream lift is idempotent: a mapping of a mapping is the mapping, whatever it maps, \\(\\mathrm{map}(\\mathrm{map}(f)) \\leadsto \\mathrm{map}(f)\\). e.g. \\(\\mathrm{map}(\\mathrm{map}(\\mathrm{sum})) \\leadsto \\mathrm{map}(\\mathrm{sum})\\)"),
-                                                        // the hole ranges over the form: a run changes only where the
-                                                        // operation of what the hole captured, an instruction or the op
-                                                        // symbol a chain carries before resolution (map(neg)), declares
-                                                        // the mapper form
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("form_map_unwrap"),
-                                                                        FORM_MAP_UNWRAP,
-                                                                        (code, rules) -> {
-                                                                            Code out = code;
-                                                                            for (final Map.Entry<Obj, Obj> rule :
-                                                                                    rules.recValue()
-                                                                                            .entrySet()) {
-                                                                                final List<Inst> pattern = rule.getKey()
-                                                                                        .asCall()
-                                                                                        .insts();
-                                                                                out = Law.Helper.rewrite(
-                                                                                        out,
-                                                                                        List.of(rec(
-                                                                                                rule.getKey(),
-                                                                                                rule.getValue())),
-                                                                                        (scanned, start, length) -> {
-                                                                                            final Map<fURI, Obj> holes =
-                                                                                                    Code.Helper.bind(
-                                                                                                            scanned.insts()
-                                                                                                                    .subList(
-                                                                                                                            start,
-                                                                                                                            start
-                                                                                                                                    + length),
-                                                                                                            pattern);
-                                                                                            return null != holes
-                                                                                                    && !holes.isEmpty()
-                                                                                                    && holes
-                                                                                                            .values()
-                                                                                                            .stream()
-                                                                                                            .allMatch(
-                                                                                                                    hole ->
-                                                                                                                            Inst
-                                                                                                                                            .Form
-                                                                                                                                            .mapper
-                                                                                                                                    == InstBuilder
-                                                                                                                                            .declaredForm(
-                                                                                                                                                    hole
-                                                                                                                                                                    .isInst()
-                                                                                                                                                            ? hole.asInst()
-                                                                                                                                                                    .tid()
-                                                                                                                                                            : hole
-                                                                                                                                                                            .isUri()
-                                                                                                                                                                    ? Machine
-                                                                                                                                                                            .current()
-                                                                                                                                                                            .memory()
-                                                                                                                                                                            .alignPrefix(
-                                                                                                                                                                                    hole
-                                                                                                                                                                                            .uriValue())
-                                                                                                                                                                    : null));
-                                                                                        });
-                                                                            }
-                                                                            return out;
-                                                                        }),
-                                                                "the stream lift unwraps: a mapping of a mapper is the mapper, \\(\\mathrm{map}(f) \\leadsto f\\), where the operation of \\(f\\) declares the mapper form. e.g. \\(\\mathrm{map}(\\mathrm{neg}) \\leadsto \\mathrm{neg}\\), while \\(\\mathrm{map}(\\mathrm{sum})\\) stays"),
-                                                        // an involution at the carrier, by its own declared law or as
-                                                        // the carrier's additive-group inverse
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("law_involution"),
-                                                                        LAW_INVOLUTION,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                Law.Helper.claimed(
-                                                                                        rules, Law.involution),
-                                                                                (scanned, start, length) -> {
-                                                                                    final Inst op = scanned.insts()
-                                                                                            .get(start);
-                                                                                    final Type carrier =
-                                                                                            Rewriter.Helper.carriers(
-                                                                                                            scanned)
-                                                                                                    .get(start);
-                                                                                    if (Law.Helper.declares(
-                                                                                            op,
-                                                                                            carrier,
-                                                                                            Law.involution))
-                                                                                        return true;
-                                                                                    final Inst inverse =
-                                                                                            TheoryHelper.invInst(
-                                                                                                    carrier);
-                                                                                    return !inverse.isNoObj()
-                                                                                            && inverse.test(op);
-                                                                                })),
-                                                                "the involution law: an adjacent pair of an operation that is an involution at the chain's carrier drops out, \\(f \\cdot f \\leadsto \\varepsilon\\), as does a pair of the carrier's additive-group inverse. e.g. \\(\\mathrm{neg} \\cdot \\mathrm{neg} \\leadsto \\varepsilon\\)"),
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("law_idempotent"),
-                                                                        LAW_IDEMPOTENT,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                Law.Helper.claimed(
-                                                                                        rules, Law.idempotent),
-                                                                                (scanned, start, length) ->
-                                                                                        Law.Helper.declares(
-                                                                                                scanned.insts()
-                                                                                                        .get(start),
-                                                                                                Rewriter.Helper
-                                                                                                        .carriers(
-                                                                                                                scanned)
-                                                                                                        .get(start),
-                                                                                                Law.idempotent))),
-                                                                "the idempotent law: an adjacent pair of an operation declared idempotent at the chain's carrier, its operands equal, is one, \\(f \\cdot f \\leadsto f\\). e.g. \\(\\mathrm{ucase} \\cdot \\mathrm{ucase} \\leadsto \\mathrm{ucase}\\)"),
-                                                        // a fold: the contract dispatch picks at the carrier gathers
-                                                        // many to one (a reducer or a join), and the operation is
-                                                        // declared monoidic there -- the shape a repeated fold is
-                                                        // idempotent on
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("law_monoidic"),
-                                                                        LAW_MONOIDIC,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                Law.Helper.claimed(rules, Law.monoidic),
-                                                                                (scanned, start, length) -> {
-                                                                                    final Inst op = scanned.insts()
-                                                                                            .get(start);
-                                                                                    final Rec declared =
-                                                                                            Law.Helper.declared(
-                                                                                                    op.tid()
-                                                                                                            .basePath(),
-                                                                                                    Rewriter.Helper
-                                                                                                            .carriers(
-                                                                                                                    scanned)
-                                                                                                            .get(
-                                                                                                                    start));
-                                                                                    if (declared.isNoObj())
-                                                                                        return false;
-                                                                                    final Inst.Form form = Inst.Form.of(
-                                                                                            op.tid(declared.atDirect(
-                                                                                                            OBJ)
-                                                                                                    .tid()));
-                                                                                    return (Inst.Form.reducer == form
-                                                                                                    || Inst.Form.join
-                                                                                                            == form)
-                                                                                            && Law.Helper.declares(
-                                                                                                    declared,
-                                                                                                    Law.monoidic);
-                                                                                })),
-                                                                "the monoidic law: a fold of a fold is the fold, \\(f \\cdot f \\leadsto f\\), for a reducer or join declared monoidic at the chain's carrier. e.g. \\(\\mathrm{sum} \\cdot \\mathrm{sum} \\leadsto \\mathrm{sum}\\)"),
-                                                        // THE STRICTER BOUND: the gate reads the bounds a and b its run
-                                                        // bound, so each claimed rule runs under its own pattern. The
-                                                        // bound kept, b, is ordered past a by the comparison itself (b
-                                                        // > a under gt, b < a under lt), or the two are equal. The
-                                                        // comparison is evaluated, so it must be declared pure as well
-                                                        // as poset at the carrier, and both bounds must be values. A
-                                                        // pair the order relates neither way stays
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("law_poset"),
-                                                                        LAW_POSET,
-                                                                        (code, rules) -> {
-                                                                            Code out = code;
-                                                                            for (final Rec rule : Law.Helper.claimed(
-                                                                                    rules, Law.poset)) {
-                                                                                final List<Inst> pattern =
-                                                                                        rule.recValue()
-                                                                                                .keySet()
-                                                                                                .iterator()
-                                                                                                .next()
-                                                                                                .asCall()
-                                                                                                .insts();
-                                                                                out = Law.Helper.rewrite(
-                                                                                        out,
-                                                                                        List.of(rule),
-                                                                                        (scanned, start, length) -> {
-                                                                                            final Map<fURI, Obj> names =
-                                                                                                    Code.Helper.bind(
-                                                                                                            scanned.insts()
-                                                                                                                    .subList(
-                                                                                                                            start,
-                                                                                                                            start
-                                                                                                                                    + length),
-                                                                                                            pattern);
-                                                                                            final Obj a = null == names
-                                                                                                    ? null
-                                                                                                    : names.get(f("a"));
-                                                                                            final Obj b = null == names
-                                                                                                    ? null
-                                                                                                    : names.get(f("b"));
-                                                                                            if (null == a
-                                                                                                    || null == b
-                                                                                                    || a.isCall()
-                                                                                                    || b.isCall())
-                                                                                                return false;
-                                                                                            final Inst comparison =
-                                                                                                    scanned.insts()
-                                                                                                            .get(start)
-                                                                                                            .arg(0)
-                                                                                                            .asCall()
-                                                                                                            .insts()
-                                                                                                            .getFirst();
-                                                                                            final Rec declared =
-                                                                                                    Law.Helper.declared(
-                                                                                                            comparison
-                                                                                                                    .tid()
-                                                                                                                    .basePath(),
-                                                                                                            Rewriter
-                                                                                                                    .Helper
-                                                                                                                    .carriers(
-                                                                                                                            scanned)
-                                                                                                                    .get(
-                                                                                                                            start));
-                                                                                            return Law.Helper.declares(
-                                                                                                            declared,
-                                                                                                            Law.poset)
-                                                                                                    && Law.Helper
-                                                                                                            .declares(
-                                                                                                                    declared,
-                                                                                                                    Law
-                                                                                                                            .pure)
-                                                                                                    && (a.equals(b)
-                                                                                                            || Processor
-                                                                                                                    .Helper
-                                                                                                                    .apply(
-                                                                                                                            b,
-                                                                                                                            comparison
-                                                                                                                                    .args(
-                                                                                                                                            lst(
-                                                                                                                                                    a)))
-                                                                                                                    .booleanCheck());
-                                                                                        });
-                                                                            }
-                                                                            return out;
-                                                                        }),
-                                                                "the poset law: two filters on one comparison are the filter on the stricter bound, the comparison evaluated to tell which, \\(x > a \\wedge x > b \\Leftrightarrow x > \\max(a, b)\\). e.g. \\(\\mathrm{is}(\\mathrm{gt}(1)) \\cdot \\mathrm{is}(\\mathrm{gt}(3)) \\leadsto \\mathrm{is}(\\mathrm{gt}(3))\\)"),
-                                                        // THE ABSORBED RUN: the rule's {+}#, which a rewrite takes as
-                                                        // long as it can and shortens where this refuses it, never
-                                                        // holds the seed (the chain's initial form, read off the
-                                                        // contract its typing resolved it to), and the op must be
-                                                        // absorbing at the carrier flowing into it. Dropping each
-                                                        // instruction of the run must not change what the op answers,
-                                                        // read off declarations alone, so an undeclared op is never
-                                                        // dropped. PURE: one that is not is effectful (side, print, to)
-                                                        // and stops the run. MULTIPLICITY: a terminal op (rng {0})
-                                                        // answers noobj whatever reaches it, so any pure instruction
-                                                        // goes; any other answers a constant per obj, so the
-                                                        // instruction must hand it one obj per obj -- a mapper, or a
-                                                        // filter when the op is non-strict, its {?} dom firing on the
-                                                        // noobj the filter leaves ({1,2,3}.is(gt(1)).zero() is {2}0).
-                                                        // CARRIER: the op's law was read for the chain's carrier, so
-                                                        // the instruction maps its own carrier to itself at both ends,
-                                                        // since a declaration is found by EITHER end
-                                                        // (5.as(str::T).zero() is '', not 0)
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("law_absorbing"),
-                                                                        LAW_ABSORBING,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                Law.Helper.claimed(
-                                                                                        rules, Law.absorbing),
-                                                                                (scanned, start, length) -> {
-                                                                                    final List<Type> carriers =
-                                                                                            Rewriter.Helper.carriers(
-                                                                                                    scanned);
-                                                                                    final int last = start + length - 1;
-                                                                                    final Inst seed =
-                                                                                            Rewriter.Helper.contracts(
-                                                                                                            scanned)
-                                                                                                    .getFirst();
-                                                                                    if (0 == start
-                                                                                            && null != seed
-                                                                                            && seed.isInitial())
-                                                                                        return false;
-                                                                                    final Rec absorbing =
-                                                                                            Law.Helper.declared(
-                                                                                                    scanned.insts()
-                                                                                                            .get(last)
-                                                                                                            .tid()
-                                                                                                            .basePath(),
-                                                                                                    carriers.get(last));
-                                                                                    if (!Law.Helper.declares(
-                                                                                            absorbing, Law.absorbing))
-                                                                                        return false;
-                                                                                    final fURI op = absorbing
-                                                                                            .atDirect(OBJ)
-                                                                                            .tid();
-                                                                                    final Long least = op.dom()
-                                                                                            .c()
-                                                                                            .min();
-                                                                                    return IntStream.range(start, last)
-                                                                                            .allMatch(i -> {
-                                                                                                final Rec prior =
-                                                                                                        Law.Helper
-                                                                                                                .declared(
-                                                                                                                        scanned.insts()
-                                                                                                                                .get(
-                                                                                                                                        i)
-                                                                                                                                .tid()
-                                                                                                                                .basePath(),
-                                                                                                                        carriers
-                                                                                                                                .get(
-                                                                                                                                        i));
-                                                                                                // a swallowed
-                                                                                                // instruction is
-                                                                                                // dropped with
-                                                                                                // everything it is
-                                                                                                // handed, so all of it
-                                                                                                // must be pure
-                                                                                                if (prior.isNoObj()
-                                                                                                        || !scanned.insts()
-                                                                                                                .get(i)
-                                                                                                                .tid(
-                                                                                                                        prior.atDirect(
-                                                                                                                                        OBJ)
-                                                                                                                                .tid())
-                                                                                                                .isPure())
-                                                                                                    return false;
-                                                                                                if (op.rng()
-                                                                                                        .c()
-                                                                                                        .isZero())
-                                                                                                    return true;
-                                                                                                final fURI tid =
-                                                                                                        prior.atDirect(
-                                                                                                                        OBJ)
-                                                                                                                .tid();
-                                                                                                final fURI dom =
-                                                                                                        tid.dom()
-                                                                                                                .basePath();
-                                                                                                if (!dom.equals(
-                                                                                                                tid.rng()
-                                                                                                                        .basePath())
-                                                                                                        || !(dom
-                                                                                                                        .isGeneric()
-                                                                                                                || (null
-                                                                                                                                != carriers.get(
-                                                                                                                                                i)
-                                                                                                                                        .vid()
-                                                                                                                        && dom
-                                                                                                                                .equals(
-                                                                                                                                        carriers.get(
-                                                                                                                                                        i)
-                                                                                                                                                .vid()
-                                                                                                                                                .basePath()))))
-                                                                                                    return false;
-                                                                                                final Inst.Form form =
-                                                                                                        Inst.Form.of(
-                                                                                                                scanned.insts()
-                                                                                                                        .get(
-                                                                                                                                i)
-                                                                                                                        .tid(
-                                                                                                                                tid));
-                                                                                                return Inst.Form.mapper
-                                                                                                                == form
-                                                                                                        || (Inst.Form
-                                                                                                                                .filter
-                                                                                                                        == form
-                                                                                                                && (null
-                                                                                                                                == least
-                                                                                                                        || 0L
-                                                                                                                                >= least));
-                                                                                            });
-                                                                                })),
-                                                                "the absorbing law \\(g \\cdot f \\leadsto f\\): an operation declared absorbing at the chain's carrier swallows the run before it that cannot change what it answers -- pure instructions that hand it one obj per obj and keep the carrier, a filter too when its dom is non-strict, any pure instruction when it answers noobj, never the seed. e.g. \\((x + 3) \\cdot \\mathrm{zero} \\leadsto x \\cdot \\mathrm{zero}\\), while \\(\\{1,2,3\\}.\\mathrm{is}(\\mathrm{gt}(1)).\\mathrm{zero}\\) keeps its filter"),
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("else_after_count"),
-                                                                        ELSE_AFTER_COUNT,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                List.of(rules),
-                                                                                (scanned, start, length) -> true)),
-                                                                "count is total, so an else after it is dead code: \\(\\mathrm{count} \\cdot \\mathrm{else}(x) \\leadsto \\mathrm{count}\\)"),
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("range_skip_take"),
-                                                                        RANGE_SKIP_TAKE,
-                                                                        (code, rules) -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                List.of(rules),
-                                                                                (scanned, start, length) -> true)),
-                                                                "a window is a skip and a take, its bounds literal ints: \\(\\mathrm{range}(i, n) \\leadsto \\mathrm{skip}(i) \\cdot \\mathrm{take}(n)\\)"),
+                        // ONE REWRITE PER RULE (Marko, 2026-11-10; its rules alone,
+                        // 2026-11-13): each carries its rules as its declared argument
+                        // (InstSet.Helper.rewriter) and hands them to
+                        // Law.Helper.rewrite under its own gate. A law's rule is stated
+                        // in the name op, which the law's claimants bind
+                        // (Law.Helper.claimed), and its gate reads the law at the
+                        // carrier flowing into the run (Rewriter.Helper.carriers)
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("map_nest"), MAP_NEST,
+                                        (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
+                                                (scanned, start, length) -> true)),
+                                "the stream lift is idempotent: a mapping of a mapping is the mapping, whatever it maps, \\(\\mathrm{map}(\\mathrm{map}(f)) \\leadsto \\mathrm{map}(f)\\). e.g. \\(\\mathrm{map}(\\mathrm{map}(\\mathrm{sum})) \\leadsto \\mathrm{map}(\\mathrm{sum})\\)"),
+                        // the hole ranges over the form: a run changes only where the
+                        // operation of what the hole captured, an instruction or the op
+                        // symbol a chain carries before resolution (map(neg)), declares
+                        // the mapper form
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("form_map_unwrap"), FORM_MAP_UNWRAP,
+                                        (code, rules) -> {
+                                            Code out = code;
+                                            for (final Map.Entry<Obj, Obj> rule : rules.recValue().entrySet()) {
+                                                final List<Inst> pattern = rule.getKey().asCall().insts();
+                                                out = Law.Helper.rewrite(out, List.of(rec(rule.getKey(), rule.getValue())),
+                                                        (scanned, start, length) -> {
+                                                            final Map<fURI, Obj> holes = Code.Helper.bind(
+                                                                    scanned.insts().subList(start, start + length), pattern);
+                                                            return null != holes && !holes.isEmpty() && holes.values().stream()
+                                                                    .allMatch(hole -> Inst.Form.mapper ==
+                                                                            InstBuilder.declaredForm(
+                                                                                    hole.isInst() ? hole.asInst().tid() :
+                                                                                            hole.isUri() ?
+                                                                                                    Machine.current().memory()
+                                                                                                            .alignPrefix(
+                                                                                                                    hole.uriValue()) :
+                                                                                                    null));
+                                                        });
+                                            }
+                                            return out;
+                                        }),
+                                "the stream lift unwraps: a mapping of a mapper is the mapper, \\(\\mathrm{map}(f) \\leadsto f\\), where the operation of \\(f\\) declares the mapper form. e.g. \\(\\mathrm{map}(\\mathrm{neg}) \\leadsto \\mathrm{neg}\\), while \\(\\mathrm{map}(\\mathrm{sum})\\) stays"),
+                        // an involution at the carrier, by its own declared law or as
+                        // the carrier's additive-group inverse
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_involution"), LAW_INVOLUTION,
+                                        (code, rules) -> Law.Helper.rewrite(code, Law.Helper.claimed(rules, Law.involution),
+                                                (scanned, start, length) -> {
+                                                    final Inst op = scanned.insts().get(start);
+                                                    final Type carrier = Rewriter.Helper.carriers(scanned).get(start);
+                                                    if (Law.Helper.declares(op, carrier, Law.involution)) return true;
+                                                    final Inst inverse = TheoryHelper.invInst(carrier);
+                                                    return !inverse.isNoObj() && inverse.test(op);
+                                                })),
+                                "the involution law: an adjacent pair of an operation that is an involution at the chain's carrier drops out, \\(f \\cdot f \\leadsto \\varepsilon\\), as does a pair of the carrier's additive-group inverse. e.g. \\(\\mathrm{neg} \\cdot \\mathrm{neg} \\leadsto \\varepsilon\\)"),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_idempotent"), LAW_IDEMPOTENT,
+                                        (code, rules) -> Law.Helper.rewrite(code, Law.Helper.claimed(rules, Law.idempotent),
+                                                (scanned, start, length) -> Law.Helper.declares(scanned.insts().get(start),
+                                                        Rewriter.Helper.carriers(scanned).get(start), Law.idempotent))),
+                                "the idempotent law: an adjacent pair of an operation declared idempotent at the chain's carrier, its operands equal, is one, \\(f \\cdot f \\leadsto f\\). e.g. \\(\\mathrm{ucase} \\cdot \\mathrm{ucase} \\leadsto \\mathrm{ucase}\\)"),
+                        // a fold: the contract dispatch picks at the carrier gathers
+                        // many to one (a reducer or a join), and the operation is
+                        // declared monoidic there -- the shape a repeated fold is
+                        // idempotent on
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_monoidic"), LAW_MONOIDIC,
+                                        (code, rules) -> Law.Helper.rewrite(code, Law.Helper.claimed(rules, Law.monoidic),
+                                                (scanned, start, length) -> {
+                                                    final Inst op = scanned.insts().get(start);
+                                                    final Rec declared = Law.Helper.declared(op.tid().basePath(),
+                                                            Rewriter.Helper.carriers(scanned).get(start));
+                                                    if (declared.isNoObj()) return false;
+                                                    final Inst.Form form = Inst.Form.of(op.tid(declared.atDirect(OBJ).tid()));
+                                                    return (Inst.Form.reducer == form || Inst.Form.join == form) &&
+                                                            Law.Helper.declares(declared, Law.monoidic);
+                                                })),
+                                "the monoidic law: a fold of a fold is the fold, \\(f \\cdot f \\leadsto f\\), for a reducer or join declared monoidic at the chain's carrier. e.g. \\(\\mathrm{sum} \\cdot \\mathrm{sum} \\leadsto \\mathrm{sum}\\)"),
+                        // THE STRICTER BOUND: the gate reads the bounds a and b its run
+                        // bound, so each claimed rule runs under its own pattern. The
+                        // bound kept, b, is ordered past a by the comparison itself (b
+                        // > a under gt, b < a under lt), or the two are equal. The
+                        // comparison is evaluated, so it must be declared pure as well
+                        // as poset at the carrier, and both bounds must be values. A
+                        // pair the order relates neither way stays
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_poset"), LAW_POSET,
+                                        (code, rules) -> {
+                                            Code out = code;
+                                            for (final Rec rule : Law.Helper.claimed(rules, Law.poset)) {
+                                                final List<Inst> pattern =
+                                                        rule.recValue().keySet().iterator().next().asCall().insts();
+                                                out = Law.Helper.rewrite(out, List.of(rule), (scanned, start, length) -> {
+                                                    final Map<fURI, Obj> names =
+                                                            Code.Helper.bind(scanned.insts().subList(start, start + length),
+                                                                    pattern);
+                                                    final Obj a = null == names ? null : names.get(f("a"));
+                                                    final Obj b = null == names ? null : names.get(f("b"));
+                                                    if (null == a || null == b || a.isCall() || b.isCall()) return false;
+                                                    final Inst comparison =
+                                                            scanned.insts().get(start).arg(0).asCall().insts().getFirst();
+                                                    final Rec declared = Law.Helper.declared(comparison.tid().basePath(),
+                                                            Rewriter.Helper.carriers(scanned).get(start));
+                                                    return Law.Helper.declares(declared, Law.poset) &&
+                                                            Law.Helper.declares(declared, Law.pure) && (a.equals(b) ||
+                                                            Processor.Helper.apply(b, comparison.args(lst(a))).booleanCheck());
+                                                });
+                                            }
+                                            return out;
+                                        }),
+                                "the poset law: two filters on one comparison are the filter on the stricter bound, the comparison evaluated to tell which, \\(x > a \\wedge x > b \\Leftrightarrow x > \\max(a, b)\\). e.g. \\(\\mathrm{is}(\\mathrm{gt}(1)) \\cdot \\mathrm{is}(\\mathrm{gt}(3)) \\leadsto \\mathrm{is}(\\mathrm{gt}(3))\\)"),
+                        // THE ABSORBED RUN: the rule's {+}#, which a rewrite takes as
+                        // long as it can and shortens where this refuses it, never
+                        // holds the seed (the chain's initial form, read off the
+                        // contract its typing resolved it to), and the op must be
+                        // absorbing at the carrier flowing into it. Dropping each
+                        // instruction of the run must not change what the op answers,
+                        // read off declarations alone, so an undeclared op is never
+                        // dropped. PURE: one that is not is effectful (side, print, to)
+                        // and stops the run. MULTIPLICITY: a terminal op (rng {0})
+                        // answers noobj whatever reaches it, so any pure instruction
+                        // goes; any other answers a constant per obj, so the
+                        // instruction must hand it one obj per obj -- a mapper, or a
+                        // filter when the op is non-strict, its {?} dom firing on the
+                        // noobj the filter leaves ({1,2,3}.is(gt(1)).zero() is {2}0).
+                        // CARRIER: the op's law was read for the chain's carrier, so
+                        // the instruction maps its own carrier to itself at both ends,
+                        // since a declaration is found by EITHER end
+                        // (5.as(str::T).zero() is '', not 0)
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("law_absorbing"), LAW_ABSORBING,
+                                        (code, rules) -> Law.Helper.rewrite(code, Law.Helper.claimed(rules, Law.absorbing),
+                                                (scanned, start, length) -> {
+                                                    final List<Type> carriers = Rewriter.Helper.carriers(scanned);
+                                                    final int last = start + length - 1;
+                                                    final Inst seed = Rewriter.Helper.contracts(scanned).getFirst();
+                                                    if (0 == start && null != seed && seed.isInitial()) return false;
+                                                    final Rec absorbing =
+                                                            Law.Helper.declared(scanned.insts().get(last).tid().basePath(),
+                                                                    carriers.get(last));
+                                                    if (!Law.Helper.declares(absorbing, Law.absorbing)) return false;
+                                                    final fURI op = absorbing.atDirect(OBJ).tid();
+                                                    final Long least = op.dom().c().min();
+                                                    return IntStream.range(start, last).allMatch(i -> {
+                                                        final Rec prior =
+                                                                Law.Helper.declared(scanned.insts().get(i).tid().basePath(),
+                                                                        carriers.get(i));
+                                                        // a swallowed
+                                                        // instruction is
+                                                        // dropped with
+                                                        // everything it is
+                                                        // handed, so all of it
+                                                        // must be pure
+                                                        if (prior.isNoObj() ||
+                                                                !scanned.insts().get(i).tid(prior.atDirect(OBJ).tid()).isPure())
+                                                            return false;
+                                                        if (op.rng().c().isZero()) return true;
+                                                        final fURI tid = prior.atDirect(OBJ).tid();
+                                                        final fURI dom = tid.dom().basePath();
+                                                        if (!dom.equals(tid.rng().basePath()) || !(dom.isGeneric() ||
+                                                                (null != carriers.get(i).vid() &&
+                                                                        dom.equals(carriers.get(i).vid().basePath()))))
+                                                            return false;
+                                                        final Inst.Form form = Inst.Form.of(scanned.insts().get(i).tid(tid));
+                                                        return Inst.Form.mapper == form ||
+                                                                (Inst.Form.filter == form && (null == least || 0L >= least));
+                                                    });
+                                                })),
+                                "the absorbing law \\(g \\cdot f \\leadsto f\\): an operation declared absorbing at the chain's carrier swallows the run before it that cannot change what it answers -- pure instructions that hand it one obj per obj and keep the carrier, a filter too when its dom is non-strict, any pure instruction when it answers noobj, never the seed. e.g. \\((x + 3) \\cdot \\mathrm{zero} \\leadsto x \\cdot \\mathrm{zero}\\), while \\(\\{1,2,3\\}.\\mathrm{is}(\\mathrm{gt}(1)).\\mathrm{zero}\\) keeps its filter"),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("else_after_count"), ELSE_AFTER_COUNT,
+                                        (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
+                                                (scanned, start, length) -> true)),
+                                "count is total, so an else after it is dead code: \\(\\mathrm{count} \\cdot \\mathrm{else}(x) \\leadsto \\mathrm{count}\\)"),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("range_skip_take"), RANGE_SKIP_TAKE,
+                                        (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
+                                                (scanned, start, length) -> true)),
+                                "a window is a skip and a take, its bounds literal ints: \\(\\mathrm{range}(i, n) \\leadsto \\mathrm{skip}(i) \\cdot \\mathrm{take}(n)\\)"),
 
-                                                        // THE INVERSE LAW: group_theory states op(a)·op(inv(a)) ⇝ ε and
-                                                        // op(inv(a))·op(a) ⇝ ε, every group instance a carrier declares
-                                                        // binds them (Law.Helper.rules), and an adjacent pair with
-                                                        // equal operands cancels where the second is the inverse the
-                                                        // first declares at the chain's carrier, in that direction. The
-                                                        // theories are /m's. A declared inverse is one-sided:
-                                                        // inverse(f) = g claims x.f().g() = x (f a section, g its
-                                                        // retraction), never x.g().f() = x -- on int, x.mult(2).div(2)
-                                                        // is x but 5.div(2).mult(2) is 4. Endpoints are unavailable
-                                                        // before resolution, so the operand type that selected the
-                                                        // declaration is the type guard. An operand that is its type's
-                                                        // declared zero never cancels: the zero annihilates under mult
-                                                        // (mult(0) has no inverse), and under plus it is the unit law's
-                                                        // anyway. An involution's pair is law_involution's.
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend(
-                                                                                "inverse_cancellation"),
-                                                                        code -> Law.Helper.rewrite(
-                                                                                code,
-                                                                                Law.Helper.rules(GROUP_THEORY_TID),
-                                                                                (scanned, start, length) -> {
-                                                                                    final Inst a = scanned.insts()
-                                                                                            .get(start);
-                                                                                    final Inst b = scanned.insts()
-                                                                                            .get(start + 1);
-                                                                                    final fURI inverse =
-                                                                                            TheoryHelper.roleAddress(
-                                                                                                    Law.Helper.declared(
-                                                                                                            a.tid()
-                                                                                                                    .basePath(),
-                                                                                                            Rewriter
-                                                                                                                    .Helper
-                                                                                                                    .carriers(
-                                                                                                                            scanned)
-                                                                                                                    .get(
-                                                                                                                            start)),
-                                                                                                    INVERSE);
-                                                                                    return null != inverse
-                                                                                            && b.tid()
-                                                                                                    .basePath()
-                                                                                                    .equals(
-                                                                                                            inverse
-                                                                                                                    .basePath())
-                                                                                            && a.args()
-                                                                                                    .equals(b.args())
-                                                                                            && a.args()
-                                                                                                    .elements()
-                                                                                                    .noneMatch(
-                                                                                                            arg ->
-                                                                                                                    TheoryHelper
-                                                                                                                            .instances(
-                                                                                                                                    arg
-                                                                                                                                            .type())
-                                                                                                                            .jvm()
-                                                                                                                            .values()
-                                                                                                                            .stream()
-                                                                                                                            .anyMatch(
-                                                                                                                                    block ->
-                                                                                                                                            block
-                                                                                                                                                            .isRec()
-                                                                                                                                                    && arg
-                                                                                                                                                            .equals(
-                                                                                                                                                                    block.asRec()
-                                                                                                                                                                            .at(
-                                                                                                                                                                                    ZERO))));
-                                                                                })),
-                                                                "the inverse law \\(f \\cdot f^{-1} \\leadsto \\varepsilon\\) on the declared opposing edge: an adjacent inverse pair with equal operands cancels -- \\(x + 3 - 3 \\leadsto x\\), \\(x \\cdot 2 \\div 2 \\leadsto x\\)"),
+                        // THE INVERSE LAW: group_theory states op(a)·op(inv(a)) ⇝ ε and
+                        // op(inv(a))·op(a) ⇝ ε, every group instance a carrier declares
+                        // binds them (Law.Helper.rules), and an adjacent pair with
+                        // equal operands cancels where the second is the inverse the
+                        // first declares at the chain's carrier, in that direction. The
+                        // theories are /m's. A declared inverse is one-sided:
+                        // inverse(f) = g claims x.f().g() = x (f a section, g its
+                        // retraction), never x.g().f() = x -- on int, x.mult(2).div(2)
+                        // is x but 5.div(2).mult(2) is 4. Endpoints are unavailable
+                        // before resolution, so the operand type that selected the
+                        // declaration is the type guard. An operand that is its type's
+                        // declared zero never cancels: the zero annihilates under mult
+                        // (mult(0) has no inverse), and under plus it is the unit law's
+                        // anyway. An involution's pair is law_involution's.
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("inverse_cancellation"),
+                                        code -> Law.Helper.rewrite(code, Law.Helper.rules(GROUP_THEORY_TID),
+                                                (scanned, start, length) -> {
+                                                    final Inst a = scanned.insts().get(start);
+                                                    final Inst b = scanned.insts().get(start + 1);
+                                                    final fURI inverse = TheoryHelper.roleAddress(
+                                                            Law.Helper.declared(a.tid().basePath(),
+                                                                    Rewriter.Helper.carriers(scanned).get(start)), INVERSE);
+                                                    return null != inverse && b.tid().basePath().equals(inverse.basePath()) &&
+                                                            a.args().equals(b.args()) && a.args().elements().noneMatch(
+                                                            arg -> TheoryHelper.instances(arg.type()).jvm().values().stream()
+                                                                    .anyMatch(block -> block.isRec() &&
+                                                                            arg.equals(block.asRec().at(ZERO))));
+                                                })),
+                                "the inverse law \\(f \\cdot f^{-1} \\leadsto \\varepsilon\\) on the declared opposing edge: an adjacent inverse pair with equal operands cancels -- \\(x + 3 - 3 \\leadsto x\\), \\(x \\cdot 2 \\div 2 \\leadsto x\\)"),
 
-                                                        // DERIVATION CONTRACTION: a derived instruction's primitive
-                                                        // composition folds back to the derived operation (plus . neg
-                                                        // |-> minus, mult . inv |-> div), read off the derivations
-                                                        // instructions declare beside themselves
-                                                        // (Law.Helper.derivations). Each equation runs backward: every
-                                                        // contiguous run that tests the rhs becomes the lhs, its holes
-                                                        // reading what the rhs's holes matched. The rhs is matched as a
-                                                        // whole WINDOW (a one-instruction rhs nests its composition in
-                                                        // its args, plus(map(#::T@b).neg())), since matching only its
-                                                        // last instruction would contract every sum to count. AN
-                                                        // EQUATION SPEAKS WHERE ITS CONTRACT RUNS (Marko, 2026-11-08):
-                                                        // only where the carrier flowing into the run dispatches the
-                                                        // derived op to the contract that declares it
-                                                        // (Law.Helper.selects). Real's div ≡ mult·inv once contracted
-                                                        // an int's 7.mult(2.inv()) to a truncating div, and int's minus
-                                                        // ≡ plus·neg a lst's plus into the lst minus.
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend(
-                                                                                "derivation_contraction"),
-                                                                        code -> {
-                                                                            Code out = code;
-                                                                            for (final Map.Entry<fURI, Rec> derivation :
-                                                                                    Law.Helper.derivations()
-                                                                                            .entrySet())
-                                                                                out = Law.Helper.rewrite(
-                                                                                        out,
-                                                                                        List.of(rec(
-                                                                                                derivation
-                                                                                                        .getValue()
-                                                                                                        .atDirect(uri(
-                                                                                                                RHS))
-                                                                                                        .asCode(),
-                                                                                                derivation
-                                                                                                        .getValue()
-                                                                                                        .atDirect(uri(
-                                                                                                                LHS))
-                                                                                                        .asCode())),
-                                                                                        (scanned, start, length) ->
-                                                                                                Law.Helper.selects(
-                                                                                                        Rewriter.Helper
-                                                                                                                .carriers(
-                                                                                                                        scanned)
-                                                                                                                .get(
-                                                                                                                        start),
-                                                                                                        derivation
-                                                                                                                .getKey()));
-                                                                            return out;
-                                                                        }),
-                                                                "folds a derived instruction's primitive composition back to the derived operation, from the type's declared \\(\\mathrm{derivation}\\): \\(\\mathrm{plus} \\cdot \\mathrm{neg} \\leadsto \\mathrm{minus}\\), \\(\\mathrm{mult} \\cdot \\mathrm{inv} \\leadsto \\mathrm{div}\\)"),
+                        // DERIVATION CONTRACTION: a derived instruction's primitive
+                        // composition folds back to the derived operation (plus . neg
+                        // |-> minus, mult . inv |-> div), read off the derivations
+                        // instructions declare beside themselves
+                        // (Law.Helper.derivations). Each equation runs backward: every
+                        // contiguous run that tests the rhs becomes the lhs, its holes
+                        // reading what the rhs's holes matched. The rhs is matched as a
+                        // whole WINDOW (a one-instruction rhs nests its composition in
+                        // its args, plus(map(#::T@b).neg())), since matching only its
+                        // last instruction would contract every sum to count. AN
+                        // EQUATION SPEAKS WHERE ITS CONTRACT RUNS (Marko, 2026-11-08):
+                        // only where the carrier flowing into the run dispatches the
+                        // derived op to the contract that declares it
+                        // (Law.Helper.selects). Real's div ≡ mult·inv once contracted
+                        // an int's 7.mult(2.inv()) to a truncating div, and int's minus
+                        // ≡ plus·neg a lst's plus into the lst minus.
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("derivation_contraction"), code -> {
+                                    Code out = code;
+                                    for (final Map.Entry<fURI, Rec> derivation : Law.Helper.derivations().entrySet())
+                                        out = Law.Helper.rewrite(out,
+                                                List.of(rec(derivation.getValue().atDirect(uri(RHS)).asCode(),
+                                                        derivation.getValue().atDirect(uri(LHS)).asCode())),
+                                                (scanned, start, length) -> Law.Helper.selects(
+                                                        Rewriter.Helper.carriers(scanned).get(start), derivation.getKey()));
+                                    return out;
+                                }),
+                                "folds a derived instruction's primitive composition back to the derived operation, from the type's declared \\(\\mathrm{derivation}\\): \\(\\mathrm{plus} \\cdot \\mathrm{neg} \\leadsto \\mathrm{minus}\\), \\(\\mathrm{mult} \\cdot \\mathrm{inv} \\leadsto \\mathrm{div}\\)"),
 
-                                                        // THE CODE RING'S NORMAL FORMS, read off the additive op its
-                                                        // theory declares (branch): the left-distributive form (Marko,
-                                                        // 2026-11-10: two parallel expressions run as one, branched
-                                                        // where their instructions differ), a·b + a·c ⇝ a·(b + c); like
-                                                        // terms, x + x ⇝ x{2}; and the one-term sum, S(x) ⇝ x. The
-                                                        // category registered the last two until 2026-11-12: its
-                                                        // rewrites are /m's now. Each reads the op off the code ring's
-                                                        // declared theory at rewrite time, so no body names branch, and
-                                                        // a code ring that declares no additive op leaves the chain as
-                                                        // it is. The op is matched by its base path: it is registered
-                                                        // generic, so a space read's admitted() would drop it, and the
-                                                        // bare address is unique to the code ring. Two members are the
-                                                        // same term by Law.Helper.sameMember, the one test both laws
-                                                        // read.
-                                                        //
-                                                        // THE LEFT-DISTRIBUTIVE FORM goes as far as the like-term
-                                                        // normal form and no further: one shared instruction a pass
-                                                        // (the fixpoint reaches a longer prefix); every member alike in
-                                                        // its head and point, so no point moves, and in its span, or
-                                                        // sharing the shortest of exact runs; every member keeping a
-                                                        // remainder, so no unit is introduced; and the head pure, as it
-                                                        // then runs once instead of once per member. A branch feeds its
-                                                        // members one obj at a time, so the head must take one obj at a
-                                                        // time too (a mapper, filter or flatmapper): a shared reducer
-                                                        // would gather the whole stream ahead of the branch, and
-                                                        // {1,2}.branch(count().plus(1),count().plus(2)) would count 2
-                                                        // where each member counts 1
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("branch_factor"),
-                                                                        code -> {
-                                                                            final fURI op =
-                                                                                    TheoryHelper.additiveWitness(
-                                                                                            T(CODE_TID));
-                                                                            if (null == op) return code;
-                                                                            final List<Inst> insts = code.insts();
-                                                                            final Predicate<Obj> factorable =
-                                                                                    m -> m.isCode()
-                                                                                            && m.c().isOne()
-                                                                                            && 1
-                                                                                                    < m.asCode()
-                                                                                                            .insts()
-                                                                                                            .size();
-                                                                            // the rewriter runs before resolution, so a
-                                                                            // head's form and purity are read for the
-                                                                            // carrier flowing into its branch.
-                                                                            // EVERY CHAIN IS PROBED, ONE WITHOUT THE OP
-                                                                            // TOO (2026-11-25): the probe memoizes a
-                                                                            // chain that resolves whole by its identity
-                                                                            // (Resolver.Helper.RESOLVE_CACHE), and the
-                                                                            // compile runs that walk after a later rule
-                                                                            // rewrites the code in place
-                                                                            // (DBRewriteBuilder's selfJVM,
-                                                                            // split_merge_*, pred_extract). Skipping
-                                                                            // the probe runs those rules' outputs
-                                                                            // instead: whether they may run is the
-                                                                            // question e70959af9 left open, and not
-                                                                            // every DB plan is checked yet
-                                                                            final List<Type> carriers =
-                                                                                    Rewriter.Helper.carriers(code);
-                                                                            boolean changed = false;
-                                                                            final List<Inst> out =
-                                                                                    new ArrayList<>(insts.size() + 1);
-                                                                            for (int i = 0; i < insts.size(); i++) {
-                                                                                final Inst inst = insts.get(i);
-                                                                                // A LAYOUT FACTORS NOTHING: a head run
-                                                                                // ahead of a deal changes what each
-                                                                                // lane is dealt (a filter moves the
-                                                                                // members between lanes), and a lane's
-                                                                                // head is its move
-                                                                                final List<Obj> members = op.basePath()
-                                                                                                        .equals(
-                                                                                                                inst.tid()
-                                                                                                                        .basePath())
-                                                                                                && !inst.args()
-                                                                                                        .isRec()
-                                                                                                && !BranchInst.isLayout(
-                                                                                                        inst)
-                                                                                        ? inst.args()
-                                                                                                .elements()
-                                                                                                .toList()
-                                                                                        : List.of();
-                                                                                final Inst head = 2 > members.size()
-                                                                                                || !factorable.test(
-                                                                                                        members
-                                                                                                                .getFirst())
-                                                                                        ? null
-                                                                                        : members.getFirst()
-                                                                                                .asCode()
-                                                                                                .insts()
-                                                                                                .getFirst();
-                                                                                final Rec declared = null == head
-                                                                                        ? noobjRec()
-                                                                                        : Law.Helper.declared(
-                                                                                                head.tid()
-                                                                                                        .basePath(),
-                                                                                                carriers.get(i));
-                                                                                // HEADS ALIKE BUT FOR AN EXACT SPAN
-                                                                                // SHARE THEIR SHORTEST RUN (Marko,
-                                                                                // 2026-11-15: a span stays on its
-                                                                                // instruction), a^m.b + a^n.c = a^m.(b
-                                                                                // + a^(n-m).c): {2}plus(1).mult(3) and
-                                                                                // {3}plus(1).mult(4) share {2}plus(1),
-                                                                                // as their unrolled chains shared
-                                                                                // plus(1).plus(1), the longer keeping
-                                                                                // the rest of its run
-                                                                                final boolean exact = null != head
-                                                                                        && members.stream()
-                                                                                                .allMatch(
-                                                                                                        m ->
-                                                                                                                factorable
-                                                                                                                                .test(
-                                                                                                                                        m)
-                                                                                                                        && m.asCode()
-                                                                                                                                .insts()
-                                                                                                                                .getFirst()
-                                                                                                                                .tid()
-                                                                                                                                .s()
-                                                                                                                                .isExact()
-                                                                                                                        && 0
-                                                                                                                                < m.asCode()
-                                                                                                                                        .insts()
-                                                                                                                                        .getFirst()
-                                                                                                                                        .tid()
-                                                                                                                                        .s()
-                                                                                                                                        .min());
-                                                                                if (declared.isNoObj()
-                                                                                        || !EnumSet.of(
-                                                                                                        Inst.Form
-                                                                                                                .mapper,
-                                                                                                        Inst.Form
-                                                                                                                .filter,
-                                                                                                        Inst.Form
-                                                                                                                .flatmapper)
-                                                                                                .contains(Inst.Form.of(
-                                                                                                                head
-                                                                                                                        .tid(
-                                                                                                                                declared.atDirect(
-                                                                                                                                                OBJ)
-                                                                                                                                        .tid()))
-                                                                                                        .subring())
-                                                                                        || !head.tid(declared.atDirect(
-                                                                                                                OBJ)
-                                                                                                        .tid())
-                                                                                                .isPure()
-                                                                                        || !members.stream()
-                                                                                                .allMatch(
-                                                                                                        m ->
-                                                                                                                factorable
-                                                                                                                                .test(
-                                                                                                                                        m)
-                                                                                                                        && Law
-                                                                                                                                .Helper
-                                                                                                                                .sameMember(
-                                                                                                                                        exact
-                                                                                                                                                ? m.asCode()
-                                                                                                                                                        .insts()
-                                                                                                                                                        .getFirst()
-                                                                                                                                                        .tid(
-                                                                                                                                                                m.asCode()
-                                                                                                                                                                        .insts()
-                                                                                                                                                                        .getFirst()
-                                                                                                                                                                        .tid()
-                                                                                                                                                                        .s(
-                                                                                                                                                                                head.tid()
-                                                                                                                                                                                        .s()))
-                                                                                                                                                : m.asCode()
-                                                                                                                                                        .insts()
-                                                                                                                                                        .getFirst(),
-                                                                                                                                        head)
-                                                                                                                        && m.asCode()
-                                                                                                                                .insts()
-                                                                                                                                .getFirst()
-                                                                                                                                .tid()
-                                                                                                                                .p()
-                                                                                                                                .equals(
-                                                                                                                                        head.tid()
-                                                                                                                                                .p()))) {
-                                                                                    out.add(inst);
-                                                                                    continue;
-                                                                                }
-                                                                                final long shortest = exact
-                                                                                        ? members.stream()
-                                                                                                .mapToLong(
-                                                                                                        m -> m.asCode()
-                                                                                                                .insts()
-                                                                                                                .getFirst()
-                                                                                                                .tid()
-                                                                                                                .s()
-                                                                                                                .min())
-                                                                                                .min()
-                                                                                                .orElseThrow()
-                                                                                        : 0L;
-                                                                                changed = true;
-                                                                                // a narrowed span is a fresh
-                                                                                // instruction (instB writes the tid),
-                                                                                // never a clone (Shard.unroll)
-                                                                                out.add(
-                                                                                        !exact
-                                                                                                        || shortest
-                                                                                                                == head.tid()
-                                                                                                                        .s()
-                                                                                                                        .min()
-                                                                                                ? head
-                                                                                                : instB(
-                                                                                                        head.tid()
-                                                                                                                .s(
-                                                                                                                        cInt
-                                                                                                                                .of(
-                                                                                                                                        shortest)),
-                                                                                                        head.args()));
-                                                                                out.add(inst.args(lst(members.stream()
-                                                                                        .map(m -> {
-                                                                                            final List<Inst> rest =
-                                                                                                    new ArrayList<>(
-                                                                                                            m.asCode()
-                                                                                                                    .insts());
-                                                                                            final Inst shared =
-                                                                                                    rest.removeFirst();
-                                                                                            if (exact
-                                                                                                    && shortest
-                                                                                                            < shared.tid()
-                                                                                                                    .s()
-                                                                                                                    .min())
-                                                                                                rest.addFirst(instB(
-                                                                                                        shared.tid()
-                                                                                                                .s(
-                                                                                                                        cInt
-                                                                                                                                .of(
-                                                                                                                                        shared.tid()
-                                                                                                                                                        .s()
-                                                                                                                                                        .min()
-                                                                                                                                                - shortest)),
-                                                                                                        shared.args()));
-                                                                                            return (Obj)
-                                                                                                    MCode.code(rest)
-                                                                                                            .tryToInst();
-                                                                                        })
-                                                                                        .toList())));
-                                                                            }
-                                                                            return changed ? MCode.code(out) : code;
-                                                                        }),
-                                                                "the left-distributive normal form, law-indexed: members of the algebra's additive op that all start with the same pure instruction share it ahead of the op -- \\(\\mathrm{branch}(a \\cdot b, a \\cdot c) \\leadsto a \\cdot \\mathrm{branch}(b, c)\\), \\(ab + ac = a(b + c)\\) -- one instruction a pass, the heads alike to their point and to their span (exact runs sharing the shortest, \\(a^m b + a^n c \\leadsto a^m (b + a^{n-m} c)\\)) and taking one obj at a time (a map, filter or flatmap, as a branch feeds its members), every member keeping a remainder"),
-                                                        // THE LIKE-TERM LAW: equal members of an occurrence of the op
-                                                        // collapse to the member that first appeared, carrying the
-                                                        // summed multiplicities, S(x,x,…,x) ⇝ S(x{n}). A LAYOUT IS A
-                                                        // ROUTE TABLE (BranchInst#isLayout): its members are SCHEDULED
-                                                        // (each runs at its lane's place), not free additive terms.
-                                                        // Equal lanes under ONE key are already summed by the rec
-                                                        // itself (a => x, a => x is a => x{2}), lanes at different
-                                                        // places never collapse, and equal seeded lanes of a planned
-                                                        // deal each hold their own part, which one lane with their
-                                                        // summed point would not. A MEMBER'S MULTIPLICITY is the
-                                                        // coefficient the law sums: an inst's own point p, the point of
-                                                        // a code's last inst (on the member's output), else the obj's
-                                                        // point (a stream's count). Never the head's: a point there
-                                                        // floats past a reducer, so
-                                                        // 5.branch(plus(1).count(),plus(1).count()) collapsed to
-                                                        // plus{2}(1).count() and answered 2, not {2}1. Never the whole
-                                                        // coefficient b·d: a span is part of the function (like terms
-                                                        // share it), so summing it as a point read {?}plus(1) + plus(1)
-                                                        // as plus{1,2}(1). The same holds for a type and a value: a
-                                                        // type's span is its filter's power ({0}nat::T is the identity,
-                                                        // no nat::T) and a value's a run the branch keeps curled
-                                                        // (Marko, 2026-11-18), so terms of one span alone are alike
-                                                        // (Law.Helper.sameMember). The summed point is written back
-                                                        // there, its span untouched
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("branch_collapse"),
-                                                                        code -> {
-                                                                            final fURI op =
-                                                                                    TheoryHelper.additiveWitness(
-                                                                                            T(CODE_TID));
-                                                                            if (null == op) return code;
-                                                                            final Function<Obj, cInt> multiplicity =
-                                                                                    member -> member.isCode()
-                                                                                                    && !member.asCode()
-                                                                                                            .insts()
-                                                                                                            .isEmpty()
-                                                                                            ? member.asCode()
-                                                                                                    .insts()
-                                                                                                    .getLast()
-                                                                                                    .tid()
-                                                                                                    .p()
-                                                                                            : member.isObjs()
-                                                                                                    ? member.c()
-                                                                                                    : member.tid()
-                                                                                                            .p();
-                                                                            boolean changed = false;
-                                                                            final List<Inst> out =
-                                                                                    new ArrayList<>(code.insts()
-                                                                                            .size());
-                                                                            for (final Inst inst : code.insts()) {
-                                                                                if (!op.basePath()
-                                                                                                .equals(inst.tid()
-                                                                                                        .basePath())
-                                                                                        || inst.args()
-                                                                                                .isRec()
-                                                                                        || 2
-                                                                                                > inst.args()
-                                                                                                        .count()
-                                                                                        || BranchInst.isLayout(inst)) {
-                                                                                    out.add(inst);
-                                                                                    continue;
-                                                                                }
-                                                                                final List<Obj> reps =
-                                                                                        new ArrayList<>();
-                                                                                final List<cInt> sums =
-                                                                                        new ArrayList<>();
-                                                                                for (final Obj arg : inst.args()
-                                                                                        .elements()
-                                                                                        .toList()) {
-                                                                                    int slot = -1;
-                                                                                    for (int j = 0;
-                                                                                            j < reps.size();
-                                                                                            j++) {
-                                                                                        if (Law.Helper.sameMember(
-                                                                                                reps.get(j), arg)) {
-                                                                                            slot = j;
-                                                                                            break;
-                                                                                        }
-                                                                                    }
-                                                                                    if (-1 == slot) {
-                                                                                        reps.add(arg);
-                                                                                        sums.add(multiplicity.apply(
-                                                                                                arg));
-                                                                                    } else
-                                                                                        sums.set(
-                                                                                                slot,
-                                                                                                sums.get(slot)
-                                                                                                        .plus(
-                                                                                                                multiplicity
-                                                                                                                        .apply(
-                                                                                                                                arg)));
-                                                                                }
-                                                                                if (reps.size()
-                                                                                        < inst.args()
-                                                                                                .count()) {
-                                                                                    changed = true;
-                                                                                    final List<Obj> merged =
-                                                                                            new ArrayList<>(
-                                                                                                    reps.size());
-                                                                                    // a representative is kept as
-                                                                                    // written only when it already
-                                                                                    // carries the sum: the first member
-                                                                                    // may be zero-pointed
-                                                                                    // (branch(id{0}(),id()) sums to 1
-                                                                                    // on id{0}()), so a sum of 1 is no
-                                                                                    // proof of an unpointed rep
-                                                                                    for (int i = 0;
-                                                                                            i < reps.size();
-                                                                                            i++) {
-                                                                                        final Obj rep = reps.get(i);
-                                                                                        final cInt sum = sums.get(i);
-                                                                                        if (multiplicity
-                                                                                                .apply(rep)
-                                                                                                .equals(sum))
-                                                                                            merged.add(rep);
-                                                                                        else if (rep.isCode()
-                                                                                                && !rep.asCode()
-                                                                                                        .insts()
-                                                                                                        .isEmpty()) {
-                                                                                            final List<Inst> insts =
-                                                                                                    new ArrayList<>(
-                                                                                                            rep.asCode()
-                                                                                                                    .insts());
-                                                                                            insts.set(
-                                                                                                    insts.size() - 1,
-                                                                                                    insts.getLast()
-                                                                                                            .p(sum)
-                                                                                                            .asInst());
-                                                                                            merged.add(
-                                                                                                    MCode.code(insts));
-                                                                                        } else
-                                                                                            merged.add(
-                                                                                                    rep.isObjs()
-                                                                                                            ? rep.c(sum)
-                                                                                                            : Law.Helper
-                                                                                                                    .withPoint(
-                                                                                                                            rep,
-                                                                                                                            sum));
-                                                                                    }
-                                                                                    out.add(inst.args(lst(merged)));
-                                                                                } else out.add(inst);
-                                                                            }
-                                                                            return changed ? MCode.code(out) : code;
-                                                                        }),
-                                                                "the additive like-term law, law-indexed: equal members of any occurrence of the algebra's additive op collapse to the single member with the summed coefficients -- on the code ring (S read from \\(\\mathrm{object}[\\mathrm{code}].\\mathrm{law}\\), \\(S = \\mathrm{branch}\\)) \\(\\mathrm{branch}(+2, +4, +2) \\leadsto \\mathrm{branch}(+2\\{2\\}, +4)\\) -- the additive normal form the code ring's distributivity law consumes"),
-                                                        // THE ONE-TERM SUM LAW: an occurrence of the op whose members
-                                                        // have come to one is that member, added to nothing, S(x) ⇝ x.
-                                                        // The frame unwraps and its own coefficient folds into the
-                                                        // member, branch{c}(b) ⇝ b{c}: a code member takes it on its
-                                                        // last inst, where its multiplicity is read, and any other
-                                                        // member takes the multiplication itself. A call member splices
-                                                        // in by its insts, a non-call member lifts to the map that
-                                                        // emits it, stream-transparent either way. A LONE MEMBER IS ONE
-                                                        // TERM AS THE ONE LANE IT MEANS (BranchInst#lanes), and only a
-                                                        // lane that never changes machines (BranchInst#moves) inlines:
-                                                        // the branch's merge returns home (Marko, 2026-11-24), where an
-                                                        // inlined lane keyed to another place, or a member that moves,
-                                                        // would run here or leave the caller wherever it moved. A home
-                                                        // key's ?timeout is the cut that stays, cut?timeout=n(<~>,
-                                                        // program), which moves nowhere, so it inlines as the lane,
-                                                        // never dropped. A SPANNED ONE-TERM SUM IS A RUN of the frame,
-                                                        // never a point on its member (Marko, 2026-11-15): {2}branch(b)
-                                                        // is b.b, so it stays for Inst.Helper.runs to walk, where
-                                                        // folding its c() (span x point) in made {2}branch(plus{3}(34))
-                                                        // one plus{6}(34)
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("branch_inline"),
-                                                                        code -> {
-                                                                            final fURI op =
-                                                                                    TheoryHelper.additiveWitness(
-                                                                                            T(CODE_TID));
-                                                                            if (null == op) return code;
-                                                                            boolean changed = false;
-                                                                            final List<Inst> out =
-                                                                                    new ArrayList<>(code.insts()
-                                                                                            .size());
-                                                                            for (final Inst inst : code.insts()) {
-                                                                                // A DESIGNATOR KEY names its places
-                                                                                // when the branch runs
-                                                                                // (BranchInst#designated), and a branch
-                                                                                // its lanes refuse (a ?split, retired:
-                                                                                // a deal is a partition's) refuses
-                                                                                // there, so neither is inlined, where
-                                                                                // an inlined member would skip the
-                                                                                // refusal
-                                                                                final List<BranchInst.Lane> lanes;
-                                                                                try {
-                                                                                    lanes = op.basePath()
-                                                                                                            .equals(
-                                                                                                                    inst.tid()
-                                                                                                                            .basePath())
-                                                                                                    && 1
-                                                                                                            == inst.args()
-                                                                                                                    .count()
-                                                                                                    && inst.tid()
-                                                                                                            .s()
-                                                                                                            .isOne()
-                                                                                                    && (!inst.args()
-                                                                                                                    .isRec()
-                                                                                                            || !BranchInst
-                                                                                                                    .designated(
-                                                                                                                            inst))
-                                                                                            ? BranchInst.lanes(inst)
-                                                                                            : List.of();
-                                                                                } catch (final MTronException e) {
-                                                                                    out.add(inst);
-                                                                                    continue;
-                                                                                }
-                                                                                if (1 == lanes.size()
-                                                                                        && !BranchInst.moves(
-                                                                                                lanes.getFirst()
-                                                                                                        .member())) {
-                                                                                    final Obj lone = lanes.getFirst()
-                                                                                            .member();
-                                                                                    final cInt c = inst.c();
-                                                                                    final Obj member;
-                                                                                    if (cInt.ONE()
-                                                                                            .equals(c)) member = lone;
-                                                                                    else if (lone.isCode()) {
-                                                                                        final List<Inst> insts =
-                                                                                                new ArrayList<>(
-                                                                                                        lone.asCode()
-                                                                                                                .insts());
-                                                                                        insts.set(
-                                                                                                insts.size() - 1,
-                                                                                                (Inst) insts.getLast()
-                                                                                                        .c(o -> o.mult(
-                                                                                                                c)));
-                                                                                        member = MCode.code(insts);
-                                                                                    } else
-                                                                                        member = lone.c(o -> o.mult(c));
-                                                                                    changed = true;
-                                                                                    if (member.isCall())
-                                                                                        out.addAll(member.asCall()
-                                                                                                .insts());
-                                                                                    else
-                                                                                        out.add((Inst) map_(member)
-                                                                                                .tryToInst());
-                                                                                } else out.add(inst);
-                                                                            }
-                                                                            return changed ? MCode.code(out) : code;
-                                                                        }),
-                                                                "the one-term sum law, law-indexed: an occurrence of the algebra's additive op with a single member is that member added to nothing -- \\(\\mathrm{a} \\cdot \\mathrm{branch}(b) \\cdot \\mathrm{c} \\leadsto \\mathrm{a} \\cdot b \\cdot \\mathrm{c}\\), the frame's own coefficient folded into the member, \\(\\mathrm{branch}\\{c\\}(b) \\leadsto b\\{c\\}\\) -- a non-call member unwraps as the map that emits it, \\(\\mathrm{branch}(x) \\leadsto \\mathrm{map}(x)\\)"),
-                                                        // THE POINT FLOATS OFF A MAP'S ARGUMENT (Marko, 2026-11-17):
-                                                        // map(x{c}) ⇝ map{c}(x), the map emitting c copies of what x
-                                                        // emits once, so its range of one obj holds and map(int{2}::T)
-                                                        // is map{2}(int::T). branch(int::T,int::T) compiles to it: its
-                                                        // like terms sum to branch(int{2}::T) and its one member
-                                                        // inlines as map(int{2}::T). A value or a type floats its point
-                                                        // when the point is exact: a ranged one is a quantifier, and a
-                                                        // call keeps its points where its reducers count them
+                        // THE CODE RING'S NORMAL FORMS, read off the additive op its
+                        // theory declares (branch): the left-distributive form (Marko,
+                        // 2026-11-10: two parallel expressions run as one, branched
+                        // where their instructions differ), a·b + a·c ⇝ a·(b + c); like
+                        // terms, x + x ⇝ x{2}; and the one-term sum, S(x) ⇝ x. The
+                        // category registered the last two until 2026-11-12: its
+                        // rewrites are /m's now. Each reads the op off the code ring's
+                        // declared theory at rewrite time, so no body names branch, and
+                        // a code ring that declares no additive op leaves the chain as
+                        // it is. The op is matched by its base path: it is registered
+                        // generic, so a space read's admitted() would drop it, and the
+                        // bare address is unique to the code ring. Two members are the
+                        // same term by Law.Helper.sameMember, the one test both laws
+                        // read.
+                        //
+                        // THE LEFT-DISTRIBUTIVE FORM goes as far as the like-term
+                        // normal form and no further: one shared instruction a pass
+                        // (the fixpoint reaches a longer prefix); every member alike in
+                        // its head and point, so no point moves, and in its span, or
+                        // sharing the shortest of exact runs; every member keeping a
+                        // remainder, so no unit is introduced; and the head pure, as it
+                        // then runs once instead of once per member. A branch feeds its
+                        // members one obj at a time, so the head must take one obj at a
+                        // time too (a mapper, filter or flatmapper): a shared reducer
+                        // would gather the whole stream ahead of the branch, and
+                        // {1,2}.branch(count().plus(1),count().plus(2)) would count 2
+                        // where each member counts 1
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_factor"), code -> {
+                                    final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
+                                    if (null == op) return code;
+                                    final List<Inst> insts = code.insts();
+                                    final Predicate<Obj> factorable =
+                                            m -> m.isCode() && m.c().isOne() && 1 < m.asCode().insts().size();
+                                    // the rewriter runs before resolution, so a
+                                    // head's form and purity are read for the
+                                    // carrier flowing into its branch.
+                                    // EVERY CHAIN IS PROBED, ONE WITHOUT THE OP
+                                    // TOO (2026-11-25): the probe memoizes a
+                                    // chain that resolves whole by its identity
+                                    // (Resolver.Helper.RESOLVE_CACHE), and the
+                                    // compile runs that walk after a later rule
+                                    // rewrites the code in place
+                                    // (DBRewriteBuilder's selfJVM,
+                                    // split_merge_*, pred_extract). Skipping
+                                    // the probe runs those rules' outputs
+                                    // instead: whether they may run is the
+                                    // question e70959af9 left open, and not
+                                    // every DB plan is checked yet
+                                    final List<Type> carriers = Rewriter.Helper.carriers(code);
+                                    boolean changed = false;
+                                    final List<Inst> out = new ArrayList<>(insts.size() + 1);
+                                    for (int i = 0; i < insts.size(); i++) {
+                                        final Inst inst = insts.get(i);
+                                        // A LAYOUT FACTORS NOTHING: a head run
+                                        // ahead of a deal changes what each
+                                        // lane is dealt (a filter moves the
+                                        // members between lanes), and a lane's
+                                        // head is its move
+                                        final List<Obj> members =
+                                                op.basePath().equals(inst.tid().basePath()) && !inst.args().isRec() &&
+                                                        !BranchInst.isLayout(inst) ? inst.args().elements().toList() :
+                                                        List.of();
+                                        final Inst head = 2 > members.size() || !factorable.test(members.getFirst()) ? null :
+                                                members.getFirst().asCode().insts().getFirst();
+                                        final Rec declared = null == head ? noobjRec() :
+                                                Law.Helper.declared(head.tid().basePath(), carriers.get(i));
+                                        // HEADS ALIKE BUT FOR AN EXACT SPAN
+                                        // SHARE THEIR SHORTEST RUN (Marko,
+                                        // 2026-11-15: a span stays on its
+                                        // instruction), a^m.b + a^n.c = a^m.(b
+                                        // + a^(n-m).c): {2}plus(1).mult(3) and
+                                        // {3}plus(1).mult(4) share {2}plus(1),
+                                        // as their unrolled chains shared
+                                        // plus(1).plus(1), the longer keeping
+                                        // the rest of its run
+                                        final boolean exact = null != head && members.stream().allMatch(
+                                                m -> factorable.test(m) && m.asCode().insts().getFirst().tid().s().isExact() &&
+                                                        0 < m.asCode().insts().getFirst().tid().s().min());
+                                        if (declared.isNoObj() ||
+                                                !EnumSet.of(Inst.Form.mapper, Inst.Form.filter, Inst.Form.flatmapper).contains(
+                                                        Inst.Form.of(head.tid(declared.atDirect(OBJ).tid())).subring()) ||
+                                                !head.tid(declared.atDirect(OBJ).tid()).isPure() || !members.stream().allMatch(
+                                                m -> factorable.test(m) && Law.Helper.sameMember(exact ?
+                                                        m.asCode().insts().getFirst()
+                                                                .tid(m.asCode().insts().getFirst().tid().s(head.tid().s())) :
+                                                        m.asCode().insts().getFirst(), head) &&
+                                                        m.asCode().insts().getFirst().tid().p().equals(head.tid().p()))) {
+                                            out.add(inst);
+                                            continue;
+                                        }
+                                        final long shortest = exact ?
+                                                members.stream().mapToLong(m -> m.asCode().insts().getFirst().tid().s().min())
+                                                        .min().orElseThrow() : 0L;
+                                        changed = true;
+                                        // a narrowed span is a fresh
+                                        // instruction (instB writes the tid),
+                                        // never a clone (Shard.unroll)
+                                        out.add(!exact || shortest == head.tid().s().min() ? head :
+                                                instB(head.tid().s(cInt.of(shortest)), head.args()));
+                                        out.add(inst.args(lst(members.stream().map(m -> {
+                                            final List<Inst> rest = new ArrayList<>(m.asCode().insts());
+                                            final Inst shared = rest.removeFirst();
+                                            if (exact && shortest < shared.tid().s().min()) rest.addFirst(
+                                                    instB(shared.tid().s(cInt.of(shared.tid().s().min() - shortest)),
+                                                            shared.args()));
+                                            return (Obj) MCode.code(rest).tryToInst();
+                                        }).toList())));
+                                    }
+                                    return changed ? MCode.code(out) : code;
+                                }),
+                                "the left-distributive normal form, law-indexed: members of the algebra's additive op that all start with the same pure instruction share it ahead of the op -- \\(\\mathrm{branch}(a \\cdot b, a \\cdot c) \\leadsto a \\cdot \\mathrm{branch}(b, c)\\), \\(ab + ac = a(b + c)\\) -- one instruction a pass, the heads alike to their point and to their span (exact runs sharing the shortest, \\(a^m b + a^n c \\leadsto a^m (b + a^{n-m} c)\\)) and taking one obj at a time (a map, filter or flatmap, as a branch feeds its members), every member keeping a remainder"),
+                        // THE LIKE-TERM LAW: equal members of an occurrence of the op
+                        // collapse to the member that first appeared, carrying the
+                        // summed multiplicities, S(x,x,…,x) ⇝ S(x{n}). A LAYOUT IS A
+                        // ROUTE TABLE (BranchInst#isLayout): its members are SCHEDULED
+                        // (each runs at its lane's place), not free additive terms.
+                        // Equal lanes under ONE key are already summed by the rec
+                        // itself (a => x, a => x is a => x{2}), lanes at different
+                        // places never collapse, and equal seeded lanes of a planned
+                        // deal each hold their own part, which one lane with their
+                        // summed point would not. A MEMBER'S MULTIPLICITY is the
+                        // coefficient the law sums: an inst's own point p, the point of
+                        // a code's last inst (on the member's output), else the obj's
+                        // point (a stream's count). Never the head's: a point there
+                        // floats past a reducer, so
+                        // 5.branch(plus(1).count(),plus(1).count()) collapsed to
+                        // plus{2}(1).count() and answered 2, not {2}1. Never the whole
+                        // coefficient b·d: a span is part of the function (like terms
+                        // share it), so summing it as a point read {?}plus(1) + plus(1)
+                        // as plus{1,2}(1). The same holds for a type and a value: a
+                        // type's span is its filter's power ({0}nat::T is the identity,
+                        // no nat::T) and a value's a run the branch keeps curled
+                        // (Marko, 2026-11-18), so terms of one span alone are alike
+                        // (Law.Helper.sameMember). The summed point is written back
+                        // there, its span untouched
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_collapse"), code -> {
+                                    final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
+                                    if (null == op) return code;
+                                    final Function<Obj, cInt> multiplicity =
+                                            member -> member.isCode() && !member.asCode().insts().isEmpty() ?
+                                                    member.asCode().insts().getLast().tid().p() :
+                                                    member.isObjs() ? member.c() : member.tid().p();
+                                    boolean changed = false;
+                                    final List<Inst> out = new ArrayList<>(code.insts().size());
+                                    for (final Inst inst : code.insts()) {
+                                        if (!op.basePath().equals(inst.tid().basePath()) || inst.args().isRec() ||
+                                                2 > inst.args().count() || BranchInst.isLayout(inst)) {
+                                            out.add(inst);
+                                            continue;
+                                        }
+                                        final List<Obj> reps = new ArrayList<>();
+                                        final List<cInt> sums = new ArrayList<>();
+                                        for (final Obj arg : inst.args().elements().toList()) {
+                                            int slot = -1;
+                                            for (int j = 0; j < reps.size(); j++) {
+                                                if (Law.Helper.sameMember(reps.get(j), arg)) {
+                                                    slot = j;
+                                                    break;
+                                                }
+                                            }
+                                            if (-1 == slot) {
+                                                reps.add(arg);
+                                                sums.add(multiplicity.apply(arg));
+                                            } else sums.set(slot, sums.get(slot).plus(multiplicity.apply(arg)));
+                                        }
+                                        if (reps.size() < inst.args().count()) {
+                                            changed = true;
+                                            final List<Obj> merged = new ArrayList<>(reps.size());
+                                            // a representative is kept as
+                                            // written only when it already
+                                            // carries the sum: the first member
+                                            // may be zero-pointed
+                                            // (branch(id{0}(),id()) sums to 1
+                                            // on id{0}()), so a sum of 1 is no
+                                            // proof of an unpointed rep
+                                            for (int i = 0; i < reps.size(); i++) {
+                                                final Obj rep = reps.get(i);
+                                                final cInt sum = sums.get(i);
+                                                if (multiplicity.apply(rep).equals(sum)) merged.add(rep);
+                                                else if (rep.isCode() && !rep.asCode().insts().isEmpty()) {
+                                                    final List<Inst> insts = new ArrayList<>(rep.asCode().insts());
+                                                    insts.set(insts.size() - 1, insts.getLast().p(sum).asInst());
+                                                    merged.add(MCode.code(insts));
+                                                } else merged.add(rep.isObjs() ? rep.c(sum) : Law.Helper.withPoint(rep, sum));
+                                            }
+                                            out.add(inst.args(lst(merged)));
+                                        } else out.add(inst);
+                                    }
+                                    return changed ? MCode.code(out) : code;
+                                }),
+                                "the additive like-term law, law-indexed: equal members of any occurrence of the algebra's additive op collapse to the single member with the summed coefficients -- on the code ring (S read from \\(\\mathrm{object}[\\mathrm{code}].\\mathrm{law}\\), \\(S = \\mathrm{branch}\\)) \\(\\mathrm{branch}(+2, +4, +2) \\leadsto \\mathrm{branch}(+2\\{2\\}, +4)\\) -- the additive normal form the code ring's distributivity law consumes"),
+                        // THE ONE-TERM SUM LAW: an occurrence of the op whose members
+                        // have come to one is that member, added to nothing, S(x) ⇝ x.
+                        // The frame unwraps and its own coefficient folds into the
+                        // member, branch{c}(b) ⇝ b{c}: a code member takes it on its
+                        // last inst, where its multiplicity is read, and any other
+                        // member takes the multiplication itself. A call member splices
+                        // in by its insts, a non-call member lifts to the map that
+                        // emits it, stream-transparent either way. A LONE MEMBER IS ONE
+                        // TERM AS THE ONE LANE IT MEANS (BranchInst#lanes), and only a
+                        // lane that never changes machines (BranchInst#moves) inlines:
+                        // the branch's merge returns home (Marko, 2026-11-24), where an
+                        // inlined lane keyed to another place, or a member that moves,
+                        // would run here or leave the caller wherever it moved. A home
+                        // key's ?timeout is the cut that stays, cut?timeout=n(<~>,
+                        // program), which moves nowhere, so it inlines as the lane,
+                        // never dropped. A SPANNED ONE-TERM SUM IS A RUN of the frame,
+                        // never a point on its member (Marko, 2026-11-15): {2}branch(b)
+                        // is b.b, so it stays for Inst.Helper.runs to walk, where
+                        // folding its c() (span x point) in made {2}branch(plus{3}(34))
+                        // one plus{6}(34)
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("branch_inline"), code -> {
+                                    final fURI op = TheoryHelper.additiveWitness(T(CODE_TID));
+                                    if (null == op) return code;
+                                    boolean changed = false;
+                                    final List<Inst> out = new ArrayList<>(code.insts().size());
+                                    for (final Inst inst : code.insts()) {
+                                        // A DESIGNATOR KEY names its places
+                                        // when the branch runs
+                                        // (BranchInst#designated), and a branch
+                                        // its lanes refuse (a ?split, retired:
+                                        // a deal is a partition's) refuses
+                                        // there, so neither is inlined, where
+                                        // an inlined member would skip the
+                                        // refusal
+                                        final List<BranchInst.Lane> lanes;
+                                        try {
+                                            lanes = op.basePath().equals(inst.tid().basePath()) && 1 == inst.args().count() &&
+                                                    inst.tid().s().isOne() &&
+                                                    (!inst.args().isRec() || !BranchInst.designated(inst)) ?
+                                                    BranchInst.lanes(inst) : List.of();
+                                        } catch (final MTronException e) {
+                                            out.add(inst);
+                                            continue;
+                                        }
+                                        if (1 == lanes.size() && !BranchInst.moves(lanes.getFirst().member())) {
+                                            final Obj lone = lanes.getFirst().member();
+                                            final cInt c = inst.c();
+                                            final Obj member;
+                                            if (cInt.ONE().equals(c)) member = lone;
+                                            else if (lone.isCode()) {
+                                                final List<Inst> insts = new ArrayList<>(lone.asCode().insts());
+                                                insts.set(insts.size() - 1, (Inst) insts.getLast().c(o -> o.mult(c)));
+                                                member = MCode.code(insts);
+                                            } else member = lone.c(o -> o.mult(c));
+                                            changed = true;
+                                            if (member.isCall()) out.addAll(member.asCall().insts());
+                                            else out.add((Inst) map_(member).tryToInst());
+                                        } else out.add(inst);
+                                    }
+                                    return changed ? MCode.code(out) : code;
+                                }),
+                                "the one-term sum law, law-indexed: an occurrence of the algebra's additive op with a single member is that member added to nothing -- \\(\\mathrm{a} \\cdot \\mathrm{branch}(b) \\cdot \\mathrm{c} \\leadsto \\mathrm{a} \\cdot b \\cdot \\mathrm{c}\\), the frame's own coefficient folded into the member, \\(\\mathrm{branch}\\{c\\}(b) \\leadsto b\\{c\\}\\) -- a non-call member unwraps as the map that emits it, \\(\\mathrm{branch}(x) \\leadsto \\mathrm{map}(x)\\)"),
+                        // THE POINT FLOATS OFF A MAP'S ARGUMENT (Marko, 2026-11-17):
+                        // map(x{c}) ⇝ map{c}(x), the map emitting c copies of what x
+                        // emits once, so its range of one obj holds and map(int{2}::T)
+                        // is map{2}(int::T). branch(int::T,int::T) compiles to it: its
+                        // like terms sum to branch(int{2}::T) and its one member
+                        // inlines as map(int{2}::T). A value or a type floats its point
+                        // when the point is exact: a ranged one is a quantifier, and a
+                        // call keeps its points where its reducers count them
                                                         /*docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("map_float"), code -> {
                                                             boolean changed = false;
                                                             final List<Inst> out = new ArrayList<>(code.insts().size());
@@ -2572,1045 +1535,527 @@ public class mInstSet extends AbstractInstSet {
                                                             return changed ? MCode.code(out) : code;
                                                         }), "the point floats off a map's argument: \\(\\mathrm{map}(x\\{c\\}) \\leadsto \\mathrm{map}\\{c\\}(x)\\), the map emitting \\(c\\) copies of what \\(x\\) emits once, for a value or a type \\(x\\) and an exact \\(c\\). e.g. \\(\\mathrm{map}(\\mathrm{int}\\{2\\}) \\leadsto \\mathrm{map}\\{2\\}(\\mathrm{int})\\)"),*/
 
-                                                        // Compress a bare rshift chain into a single walk: >>.>>.>> =>
-                                                        // >> 3.
-                                                        // DISABLED: the fold is only referentially sound on a uri
-                                                        // (where >> N is a depth walk); on a rec >> N is still
-                                                        // positional, so >>.>>.>>.>> (a value broadcast) ≠ >> 4 (an
-                                                        // index). Once rec >> N is unified as "descend N", this becomes
-                                                        // sound everywhere.
-                                                        // InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("rshift_chain"),
-                                                        //         code -> code.selfJVM(
-                                                        //                 Rewriter.search(code.insts())
-                                                        //
-                                                        // .match(Tuple.Pair.with(instA(RSHIFT_INST_TID), 2))
-                                                        //                         .rewriteChain(run -> {
-                                                        //                             if (run.stream().anyMatch(i ->
-                                                        // !i.args().isEmpty()))
-                                                        //                                 return run;
-                                                        //                             return
-                                                        // List.of(instB(RSHIFT_INST_TID, lst(jnt(run.size()))));
-                                                        //                         })).asCode()),
+                        // Compress a bare rshift chain into a single walk: >>.>>.>> =>
+                        // >> 3.
+                        // DISABLED: the fold is only referentially sound on a uri
+                        // (where >> N is a depth walk); on a rec >> N is still
+                        // positional, so >>.>>.>>.>> (a value broadcast) ≠ >> 4 (an
+                        // index). Once rec >> N is unified as "descend N", this becomes
+                        // sound everywhere.
+                        // InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("rshift_chain"),
+                        //         code -> code.selfJVM(
+                        //                 Rewriter.search(code.insts())
+                        //
+                        // .match(Tuple.Pair.with(instA(RSHIFT_INST_TID), 2))
+                        //                         .rewriteChain(run -> {
+                        //                             if (run.stream().anyMatch(i ->
+                        // !i.args().isEmpty()))
+                        //                                 return run;
+                        //                             return
+                        // List.of(instB(RSHIFT_INST_TID, lst(jnt(run.size()))));
+                        //                         })).asCode()),
 
-                                                        // Collapse identical branches in split-merge by summing
-                                                        // coefficients
-                                                        // Pattern: -<[inst,inst,...]>- → inst{n}
-                                                        // This leverages the ring structure where identical branches
-                                                        // collapse on merge
-                                                        // Note: Only applies to split-merge pairs, as split alone
-                                                        // creates superposition
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend(
-                                                                                "split_merge_collapse"),
-                                                                        code -> code.selfJVM(RewriterBuilder.search(
-                                                                                                code.insts())
-                                                                                        .match(List.of(
-                                                                                                instA(SPLIT_INST_TID),
-                                                                                                instA(MERGE_INST_TID)))
-                                                                                        .rewrite(map -> {
-                                                                                            final List<Inst> matched =
-                                                                                                    map
-                                                                                                            .values()
-                                                                                                            .stream()
-                                                                                                            .toList();
-                                                                                            final Inst splitInst =
-                                                                                                    matched.get(0);
-                                                                                            final Inst mergeInst =
-                                                                                                    matched.get(1);
+                        // Collapse identical branches in split-merge by summing
+                        // coefficients
+                        // Pattern: -<[inst,inst,...]>- → inst{n}
+                        // This leverages the ring structure where identical branches
+                        // collapse on merge
+                        // Note: Only applies to split-merge pairs, as split alone
+                        // creates superposition
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("split_merge_collapse"),
+                                        code -> code.selfJVM(RewriterBuilder.search(code.insts())
+                                                .match(List.of(instA(SPLIT_INST_TID), instA(MERGE_INST_TID))).rewrite(map -> {
+                                                    final List<Inst> matched = map.values().stream().toList();
+                                                    final Inst splitInst = matched.get(0);
+                                                    final Inst mergeInst = matched.get(1);
 
-                                                                                            if (splitInst
-                                                                                                                    .args()
-                                                                                                                    .count()
-                                                                                                            > 0
-                                                                                                    && splitInst
-                                                                                                            .arg(0)
-                                                                                                            .isLst()) {
-                                                                                                final Lst branches =
-                                                                                                        splitInst
-                                                                                                                .arg(0)
-                                                                                                                .asLst();
-                                                                                                // Check if all branches
-                                                                                                // are identical
-                                                                                                // instructions
-                                                                                                if (branches.count()
-                                                                                                        > 1) {
-                                                                                                    final List<Obj>
-                                                                                                            branchList =
-                                                                                                                    branches.elements()
-                                                                                                                            .toList();
-                                                                                                    final Obj
-                                                                                                            firstBranch =
-                                                                                                                    branchList
-                                                                                                                            .get(
-                                                                                                                                    0);
+                                                    if (splitInst.args().count() > 0 && splitInst.arg(0).isLst()) {
+                                                        final Lst branches = splitInst.arg(0).asLst();
+                                                        // Check if all branches
+                                                        // are identical
+                                                        // instructions
+                                                        if (branches.count() > 1) {
+                                                            final List<Obj> branchList = branches.elements().toList();
+                                                            final Obj firstBranch = branchList.get(0);
 
-                                                                                                    // First check if
-                                                                                                    // firstBranch is an
-                                                                                                    // instruction
-                                                                                                    if (!firstBranch
-                                                                                                            .isInst()) {
-                                                                                                        return matched;
-                                                                                                    }
+                                                            // First check if
+                                                            // firstBranch is an
+                                                            // instruction
+                                                            if (!firstBranch.isInst()) {
+                                                                return matched;
+                                                            }
 
-                                                                                                    // Check if all
-                                                                                                    // branches are the
-                                                                                                    // same instruction
-                                                                                                    boolean
-                                                                                                            allIdentical =
-                                                                                                                    branchList
-                                                                                                                            .stream()
-                                                                                                                            .allMatch(
-                                                                                                                                    b ->
-                                                                                                                                            b
-                                                                                                                                                            .isInst()
-                                                                                                                                                    && b.asInst()
-                                                                                                                                                            .tid()
-                                                                                                                                                            .basePath()
-                                                                                                                                                            .equals(
-                                                                                                                                                                    firstBranch
-                                                                                                                                                                            .asInst()
-                                                                                                                                                                            .tid()
-                                                                                                                                                                            .basePath())
-                                                                                                                                                    && b.asInst()
-                                                                                                                                                                    .args()
-                                                                                                                                                                    .count()
-                                                                                                                                                            == firstBranch
-                                                                                                                                                                    .asInst()
-                                                                                                                                                                    .args()
-                                                                                                                                                                    .count()
-                                                                                                                                                    && (b.asInst()
-                                                                                                                                                                            .args()
-                                                                                                                                                                            .count()
-                                                                                                                                                                    == 0
-                                                                                                                                                            || b.asInst()
-                                                                                                                                                                    .arg(
-                                                                                                                                                                            0)
-                                                                                                                                                                    .equals(
-                                                                                                                                                                            firstBranch
-                                                                                                                                                                                    .asInst()
-                                                                                                                                                                                    .arg(
-                                                                                                                                                                                            0))));
+                                                            // Check if all
+                                                            // branches are the
+                                                            // same instruction
+                                                            boolean allIdentical = branchList.stream().allMatch(
+                                                                    b -> b.isInst() && b.asInst().tid().basePath()
+                                                                            .equals(firstBranch.asInst().tid().basePath()) &&
+                                                                            b.asInst().args().count() ==
+                                                                                    firstBranch.asInst().args().count() &&
+                                                                            (b.asInst().args().count() == 0 || b.asInst().arg(0)
+                                                                                    .equals(firstBranch.asInst().arg(0))));
 
-                                                                                                    if (allIdentical) {
-                                                                                                        // Sum the
-                                                                                                        // coefficients
-                                                                                                        // (using max()
-                                                                                                        // since
-                                                                                                        // coefficients
-                                                                                                        // are exact
-                                                                                                        // values)
-                                                                                                        final long
-                                                                                                                totalCoeff =
-                                                                                                                        branchList
-                                                                                                                                .stream()
-                                                                                                                                .mapToLong(
-                                                                                                                                        b ->
-                                                                                                                                                b.asInst()
-                                                                                                                                                        .c()
-                                                                                                                                                        .max())
-                                                                                                                                .sum();
+                                                            if (allIdentical) {
+                                                                // Sum the
+                                                                // coefficients
+                                                                // (using max()
+                                                                // since
+                                                                // coefficients
+                                                                // are exact
+                                                                // values)
+                                                                final long totalCoeff =
+                                                                        branchList.stream().mapToLong(b -> b.asInst().c().max())
+                                                                                .sum();
 
-                                                                                                        // Return single
-                                                                                                        // instruction
-                                                                                                        // with summed
-                                                                                                        // coefficient
-                                                                                                        // The merge is
-                                                                                                        // implicit in
-                                                                                                        // the collapsed
-                                                                                                        // instruction
-                                                                                                        return List.of(
-                                                                                                                firstBranch
-                                                                                                                        .asInst()
-                                                                                                                        .c(
-                                                                                                                                c ->
-                                                                                                                                        cInt
-                                                                                                                                                .of(
-                                                                                                                                                        totalCoeff))
-                                                                                                                        .asInst());
-                                                                                                    }
-                                                                                                }
-                                                                                            }
-                                                                                            return matched;
-                                                                                        }))
-                                                                                .asCode()),
-                                                                "applies the abelian monoid law on split code paths: \\(\\mathrm{split}([f\\{c_1\\}, \\ldots, f\\{c_n\\}]) \\cdot \\mathrm{merge} \\leadsto f\\{\\sum_i c_i\\}\\)"),
+                                                                // Return single
+                                                                // instruction
+                                                                // with summed
+                                                                // coefficient
+                                                                // The merge is
+                                                                // implicit in
+                                                                // the collapsed
+                                                                // instruction
+                                                                return List.of(firstBranch.asInst().c(c -> cInt.of(totalCoeff))
+                                                                        .asInst());
+                                                            }
+                                                        }
+                                                    }
+                                                    return matched;
+                                                })).asCode()),
+                                "applies the abelian monoid law on split code paths: \\(\\mathrm{split}([f\\{c_1\\}, \\ldots, f\\{c_n\\}]) \\cdot \\mathrm{merge} \\leadsto f\\{\\sum_i c_i\\}\\)"),
 
-                                                        // Left factoring: pull out common prefix from split branches
-                                                        // Pattern: a-<[b.c.d, b.c.e]>- → a.b.c-<[d, e]>-
-                                                        // This reduces clock cycles by executing common prefix once
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend(
-                                                                                "split_merge_left_factor"),
-                                                                        code -> code.selfJVM(RewriterBuilder.search(
-                                                                                                code.asCode()
-                                                                                                        .insts())
-                                                                                        .match(List.of(
-                                                                                                instA(SPLIT_INST_TID),
-                                                                                                instA(MERGE_INST_TID)))
-                                                                                        .repeat()
-                                                                                        .rewrite(map -> {
-                                                                                            final List<Inst> matched =
-                                                                                                    map
-                                                                                                            .values()
-                                                                                                            .stream()
-                                                                                                            .toList();
-                                                                                            final Inst splitInst =
-                                                                                                    matched.get(0);
-                                                                                            final Inst mergeInst =
-                                                                                                    matched.get(1);
+                        // Left factoring: pull out common prefix from split branches
+                        // Pattern: a-<[b.c.d, b.c.e]>- → a.b.c-<[d, e]>-
+                        // This reduces clock cycles by executing common prefix once
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("split_merge_left_factor"),
+                                        code -> code.selfJVM(RewriterBuilder.search(code.asCode().insts())
+                                                .match(List.of(instA(SPLIT_INST_TID), instA(MERGE_INST_TID))).repeat()
+                                                .rewrite(map -> {
+                                                    final List<Inst> matched = map.values().stream().toList();
+                                                    final Inst splitInst = matched.get(0);
+                                                    final Inst mergeInst = matched.get(1);
 
-                                                                                            if (splitInst
-                                                                                                                    .args()
-                                                                                                                    .count()
-                                                                                                            > 0
-                                                                                                    && splitInst
-                                                                                                            .arg(0)
-                                                                                                            .isLst()) {
-                                                                                                final Lst branches =
-                                                                                                        splitInst
-                                                                                                                .arg(0)
-                                                                                                                .asLst();
-                                                                                                final List<Obj>
-                                                                                                        branchList =
-                                                                                                                branches
-                                                                                                                        .jvm();
+                                                    if (splitInst.args().count() > 0 && splitInst.arg(0).isLst()) {
+                                                        final Lst branches = splitInst.arg(0).asLst();
+                                                        final List<Obj> branchList = branches.jvm();
 
-                                                                                                if (branchList.size()
-                                                                                                        > 1) {
-                                                                                                    // Get instruction
-                                                                                                    // lists for each
-                                                                                                    // branch
-                                                                                                    final List<
-                                                                                                                    List<
-                                                                                                                            Inst>>
-                                                                                                            branchInsts =
-                                                                                                                    branchList
-                                                                                                                            .stream()
-                                                                                                                            .map(
-                                                                                                                                    b ->
-                                                                                                                                            b.<Call>
-                                                                                                                                                            as()
-                                                                                                                                                    .insts())
-                                                                                                                            .toList();
+                                                        if (branchList.size() > 1) {
+                                                            // Get instruction
+                                                            // lists for each
+                                                            // branch
+                                                            final List<List<Inst>> branchInsts =
+                                                                    branchList.stream().map(b -> b.<Call>as().insts()).toList();
 
-                                                                                                    // Find common
-                                                                                                    // prefix length
-                                                                                                    int
-                                                                                                            commonPrefixLen =
-                                                                                                                    0;
-                                                                                                    final int minLen =
-                                                                                                            branchInsts
-                                                                                                                    .stream()
-                                                                                                                    .mapToInt(
-                                                                                                                            List
-                                                                                                                                    ::size)
-                                                                                                                    .min()
-                                                                                                                    .orElse(
-                                                                                                                            0);
+                                                            // Find common
+                                                            // prefix length
+                                                            int commonPrefixLen = 0;
+                                                            final int minLen =
+                                                                    branchInsts.stream().mapToInt(List::size).min().orElse(0);
 
-                                                                                                    for (int i = 0;
-                                                                                                            i < minLen;
-                                                                                                            i++) {
-                                                                                                        final Inst
-                                                                                                                firstInst =
-                                                                                                                        branchInsts
-                                                                                                                                .get(
-                                                                                                                                        0)
-                                                                                                                                .get(
-                                                                                                                                        i);
-                                                                                                        final int idx =
-                                                                                                                i;
-                                                                                                        final boolean
-                                                                                                                allMatch =
-                                                                                                                        branchInsts
-                                                                                                                                .stream()
-                                                                                                                                .allMatch(
-                                                                                                                                        insts ->
-                                                                                                                                                insts.get(
-                                                                                                                                                                        idx)
-                                                                                                                                                                .tid()
-                                                                                                                                                                .equals(
-                                                                                                                                                                        firstInst
-                                                                                                                                                                                .tid())
-                                                                                                                                                        && insts.get(
-                                                                                                                                                                        idx)
-                                                                                                                                                                .args()
-                                                                                                                                                                .equals(
-                                                                                                                                                                        firstInst
-                                                                                                                                                                                .args()));
-                                                                                                        if (allMatch) {
-                                                                                                            commonPrefixLen++;
-                                                                                                        } else {
-                                                                                                            break;
-                                                                                                        }
-                                                                                                    }
+                                                            for (int i = 0; i < minLen; i++) {
+                                                                final Inst firstInst = branchInsts.get(0).get(i);
+                                                                final int idx = i;
+                                                                final boolean allMatch = branchInsts.stream().allMatch(
+                                                                        insts -> insts.get(idx).tid().equals(firstInst.tid()) &&
+                                                                                insts.get(idx).args().equals(firstInst.args()));
+                                                                if (allMatch) {
+                                                                    commonPrefixLen++;
+                                                                } else {
+                                                                    break;
+                                                                }
+                                                            }
 
-                                                                                                    if (commonPrefixLen
-                                                                                                                    > 0
-                                                                                                            && commonPrefixLen
-                                                                                                                    < minLen) {
-                                                                                                        // Only optimize
-                                                                                                        // if there's a
-                                                                                                        // common prefix
-                                                                                                        // AND remaining
-                                                                                                        // instructions
-                                                                                                        // (don't
-                                                                                                        // optimize if
-                                                                                                        // all branches
-                                                                                                        // are identical
-                                                                                                        // - that's
-                                                                                                        // handled by
-                                                                                                        // collapse
-                                                                                                        // rewrite)
+                                                            if (commonPrefixLen > 0 && commonPrefixLen < minLen) {
+                                                                // Only optimize
+                                                                // if there's a
+                                                                // common prefix
+                                                                // AND remaining
+                                                                // instructions
+                                                                // (don't
+                                                                // optimize if
+                                                                // all branches
+                                                                // are identical
+                                                                // - that's
+                                                                // handled by
+                                                                // collapse
+                                                                // rewrite)
 
-                                                                                                        // Extract
-                                                                                                        // common prefix
-                                                                                                        final List<Inst>
-                                                                                                                commonPrefix =
-                                                                                                                        branchInsts
-                                                                                                                                .get(
-                                                                                                                                        0)
-                                                                                                                                .subList(
-                                                                                                                                        0,
-                                                                                                                                        commonPrefixLen);
+                                                                // Extract
+                                                                // common prefix
+                                                                final List<Inst> commonPrefix =
+                                                                        branchInsts.get(0).subList(0, commonPrefixLen);
 
-                                                                                                        // Create new
-                                                                                                        // branches
-                                                                                                        // without the
-                                                                                                        // common prefix
-                                                                                                        final int
-                                                                                                                commonPrefixLenFinal =
-                                                                                                                        commonPrefixLen;
-                                                                                                        final List<Obj>
-                                                                                                                newBranches =
-                                                                                                                        branchInsts
-                                                                                                                                .stream()
-                                                                                                                                .map(
-                                                                                                                                        insts ->
-                                                                                                                                                (Obj)
-                                                                                                                                                        MCode
-                                                                                                                                                                .of(
-                                                                                                                                                                        insts
-                                                                                                                                                                                .subList(
-                                                                                                                                                                                        commonPrefixLenFinal,
-                                                                                                                                                                                        insts
-                                                                                                                                                                                                .size()))
-                                                                                                                                                                .tryToInst())
-                                                                                                                                .toList();
+                                                                // Create new
+                                                                // branches
+                                                                // without the
+                                                                // common prefix
+                                                                final int commonPrefixLenFinal = commonPrefixLen;
+                                                                final List<Obj> newBranches = branchInsts.stream()
+                                                                        .map(insts -> (Obj) MCode.of(
+                                                                                insts.subList(commonPrefixLenFinal,
+                                                                                        insts.size())).tryToInst()).toList();
 
-                                                                                                        // Return:
-                                                                                                        // common_prefix
-                                                                                                        // +
-                                                                                                        // split(new_branches)
-                                                                                                        // + merge
-                                                                                                        return Stream
-                                                                                                                .concat(
-                                                                                                                        commonPrefix
-                                                                                                                                .stream(),
-                                                                                                                        Stream
-                                                                                                                                .of(
-                                                                                                                                        instB(
-                                                                                                                                                SPLIT_INST_TID,
-                                                                                                                                                lst(
-                                                                                                                                                        lst(
-                                                                                                                                                                newBranches))),
-                                                                                                                                        instB(
-                                                                                                                                                MERGE_INST_TID,
-                                                                                                                                                lst())))
-                                                                                                                .toList();
-                                                                                                    }
-                                                                                                }
-                                                                                            }
-                                                                                            // No optimization possible,
-                                                                                            // return original
-                                                                                            return matched;
-                                                                                        }))
-                                                                                .asCode()),
-                                                                "leverages distributive ring law to pull common monoidally bound components to the right: \\(\\mathrm{split}([p \\cdot d, p \\cdot e]) \\cdot \\mathrm{merge} \\leadsto p \\cdot \\mathrm{split}([d, e]) \\cdot \\mathrm{merge}\\)"),
+                                                                // Return:
+                                                                // common_prefix
+                                                                // +
+                                                                // split(new_branches)
+                                                                // + merge
+                                                                return Stream.concat(commonPrefix.stream(),
+                                                                        Stream.of(instB(SPLIT_INST_TID, lst(lst(newBranches))),
+                                                                                instB(MERGE_INST_TID, lst()))).toList();
+                                                            }
+                                                        }
+                                                    }
+                                                    // No optimization possible,
+                                                    // return original
+                                                    return matched;
+                                                })).asCode()),
+                                "leverages distributive ring law to pull common monoidally bound components to the right: \\(\\mathrm{split}([p \\cdot d, p \\cdot e]) \\cdot \\mathrm{merge} \\leadsto p \\cdot \\mathrm{split}([d, e]) \\cdot \\mathrm{merge}\\)"),
 
-                                                        // Right factoring: pull out common suffix from split branches
-                                                        // Pattern: a-<[b.d, c.d]>- → a-<[b, c]>-.d
-                                                        // This reduces clock cycles by executing common suffix once
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend(
-                                                                                "split_merge_right_factor"),
-                                                                        code -> code.selfJVM(RewriterBuilder.search(
-                                                                                                code.asCode()
-                                                                                                        .insts())
-                                                                                        .match(List.of(
-                                                                                                instA(SPLIT_INST_TID),
-                                                                                                instA(MERGE_INST_TID)))
-                                                                                        .repeat()
-                                                                                        .rewrite(map -> {
-                                                                                            final List<Inst> matched =
-                                                                                                    map
-                                                                                                            .values()
-                                                                                                            .stream()
-                                                                                                            .toList();
-                                                                                            final Inst splitInst =
-                                                                                                    matched.get(0);
-                                                                                            final Inst mergeInst =
-                                                                                                    matched.get(1);
+                        // Right factoring: pull out common suffix from split branches
+                        // Pattern: a-<[b.d, c.d]>- → a-<[b, c]>-.d
+                        // This reduces clock cycles by executing common suffix once
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("split_merge_right_factor"),
+                                        code -> code.selfJVM(RewriterBuilder.search(code.asCode().insts())
+                                                .match(List.of(instA(SPLIT_INST_TID), instA(MERGE_INST_TID))).repeat()
+                                                .rewrite(map -> {
+                                                    final List<Inst> matched = map.values().stream().toList();
+                                                    final Inst splitInst = matched.get(0);
+                                                    final Inst mergeInst = matched.get(1);
 
-                                                                                            if (splitInst
-                                                                                                                    .args()
-                                                                                                                    .count()
-                                                                                                            > 0
-                                                                                                    && splitInst
-                                                                                                            .arg(0)
-                                                                                                            .isLst()) {
-                                                                                                final Lst branches =
-                                                                                                        splitInst
-                                                                                                                .arg(0)
-                                                                                                                .asLst();
-                                                                                                final List<Obj>
-                                                                                                        branchList =
-                                                                                                                branches
-                                                                                                                        .jvm();
+                                                    if (splitInst.args().count() > 0 && splitInst.arg(0).isLst()) {
+                                                        final Lst branches = splitInst.arg(0).asLst();
+                                                        final List<Obj> branchList = branches.jvm();
 
-                                                                                                if (branchList.size()
-                                                                                                        > 1) {
-                                                                                                    // Get instruction
-                                                                                                    // lists for each
-                                                                                                    // branch
-                                                                                                    final List<
-                                                                                                                    List<
-                                                                                                                            Inst>>
-                                                                                                            branchInsts =
-                                                                                                                    branchList
-                                                                                                                            .stream()
-                                                                                                                            .map(
-                                                                                                                                    b ->
-                                                                                                                                            b.<Call>
-                                                                                                                                                            as()
-                                                                                                                                                    .insts())
-                                                                                                                            .toList();
+                                                        if (branchList.size() > 1) {
+                                                            // Get instruction
+                                                            // lists for each
+                                                            // branch
+                                                            final List<List<Inst>> branchInsts =
+                                                                    branchList.stream().map(b -> b.<Call>as().insts()).toList();
 
-                                                                                                    // Find common
-                                                                                                    // suffix length
-                                                                                                    int
-                                                                                                            commonSuffixLen =
-                                                                                                                    0;
-                                                                                                    final int minLen =
-                                                                                                            branchInsts
-                                                                                                                    .stream()
-                                                                                                                    .mapToInt(
-                                                                                                                            List
-                                                                                                                                    ::size)
-                                                                                                                    .min()
-                                                                                                                    .orElse(
-                                                                                                                            0);
+                                                            // Find common
+                                                            // suffix length
+                                                            int commonSuffixLen = 0;
+                                                            final int minLen =
+                                                                    branchInsts.stream().mapToInt(List::size).min().orElse(0);
 
-                                                                                                    for (int i = 1;
-                                                                                                            i <= minLen;
-                                                                                                            i++) {
-                                                                                                        final int
-                                                                                                                offset =
-                                                                                                                        i;
-                                                                                                        final Inst
-                                                                                                                firstInst =
-                                                                                                                        branchInsts
-                                                                                                                                .getFirst()
-                                                                                                                                .get(
-                                                                                                                                        branchInsts
-                                                                                                                                                        .getFirst()
-                                                                                                                                                        .size()
-                                                                                                                                                - offset);
-                                                                                                        final boolean
-                                                                                                                allMatch =
-                                                                                                                        branchInsts
-                                                                                                                                .stream()
-                                                                                                                                .allMatch(
-                                                                                                                                        insts -> {
-                                                                                                                                            final
-                                                                                                                                            Inst
-                                                                                                                                                    inst1 =
-                                                                                                                                                            insts
-                                                                                                                                                                    .get(
-                                                                                                                                                                            insts
-                                                                                                                                                                                            .size()
-                                                                                                                                                                                    - offset);
-                                                                                                                                            return inst1.tid()
-                                                                                                                                                            .equals(
-                                                                                                                                                                    firstInst
-                                                                                                                                                                            .tid())
-                                                                                                                                                    && inst1.args()
-                                                                                                                                                            .equals(
-                                                                                                                                                                    firstInst
-                                                                                                                                                                            .args());
-                                                                                                                                        });
-                                                                                                        if (allMatch) {
-                                                                                                            commonSuffixLen++;
-                                                                                                        } else {
-                                                                                                            break;
-                                                                                                        }
-                                                                                                    }
-                                                                                                    if (commonSuffixLen
-                                                                                                                    > 0
-                                                                                                            && commonSuffixLen
-                                                                                                                    < minLen) {
-                                                                                                        // Only optimize
-                                                                                                        // if there's a
-                                                                                                        // common suffix
-                                                                                                        // AND remaining
-                                                                                                        // instructions
-                                                                                                        // (don't
-                                                                                                        // optimize if
-                                                                                                        // all branches
-                                                                                                        // are identical
-                                                                                                        // - that's
-                                                                                                        // handled by
-                                                                                                        // collapse
-                                                                                                        // rewrite)
+                                                            for (int i = 1; i <= minLen; i++) {
+                                                                final int offset = i;
+                                                                final Inst firstInst = branchInsts.getFirst()
+                                                                        .get(branchInsts.getFirst().size() - offset);
+                                                                final boolean allMatch =
+                                                                        branchInsts.stream().allMatch(insts -> {
+                                                                            final Inst inst1 = insts.get(insts.size() - offset);
+                                                                            return inst1.tid().equals(firstInst.tid()) &&
+                                                                                    inst1.args().equals(firstInst.args());
+                                                                        });
+                                                                if (allMatch) {
+                                                                    commonSuffixLen++;
+                                                                } else {
+                                                                    break;
+                                                                }
+                                                            }
+                                                            if (commonSuffixLen > 0 && commonSuffixLen < minLen) {
+                                                                // Only optimize
+                                                                // if there's a
+                                                                // common suffix
+                                                                // AND remaining
+                                                                // instructions
+                                                                // (don't
+                                                                // optimize if
+                                                                // all branches
+                                                                // are identical
+                                                                // - that's
+                                                                // handled by
+                                                                // collapse
+                                                                // rewrite)
 
-                                                                                                        // Extract
-                                                                                                        // common suffix
-                                                                                                        final List<Inst>
-                                                                                                                firstBranchInsts =
-                                                                                                                        branchInsts
-                                                                                                                                .getFirst();
-                                                                                                        final List<Inst>
-                                                                                                                commonSuffix =
-                                                                                                                        firstBranchInsts
-                                                                                                                                .subList(
-                                                                                                                                        firstBranchInsts
-                                                                                                                                                        .size()
-                                                                                                                                                - commonSuffixLen,
-                                                                                                                                        firstBranchInsts
-                                                                                                                                                .size());
+                                                                // Extract
+                                                                // common suffix
+                                                                final List<Inst> firstBranchInsts = branchInsts.getFirst();
+                                                                final List<Inst> commonSuffix = firstBranchInsts.subList(
+                                                                        firstBranchInsts.size() - commonSuffixLen,
+                                                                        firstBranchInsts.size());
 
-                                                                                                        // Create new
-                                                                                                        // branches
-                                                                                                        // without the
-                                                                                                        // common suffix
-                                                                                                        final int
-                                                                                                                commonSuffixLenFinal =
-                                                                                                                        commonSuffixLen;
-                                                                                                        final List<Obj>
-                                                                                                                newBranches =
-                                                                                                                        branchInsts
-                                                                                                                                .stream()
-                                                                                                                                .map(
-                                                                                                                                        insts ->
-                                                                                                                                                (Obj)
-                                                                                                                                                        MCode
-                                                                                                                                                                .of(
-                                                                                                                                                                        insts
-                                                                                                                                                                                .subList(
-                                                                                                                                                                                        0,
-                                                                                                                                                                                        insts
-                                                                                                                                                                                                        .size()
-                                                                                                                                                                                                - commonSuffixLenFinal))
-                                                                                                                                                                .tryToInst())
-                                                                                                                                .toList();
+                                                                // Create new
+                                                                // branches
+                                                                // without the
+                                                                // common suffix
+                                                                final int commonSuffixLenFinal = commonSuffixLen;
+                                                                final List<Obj> newBranches = branchInsts.stream()
+                                                                        .map(insts -> (Obj) MCode.of(insts.subList(0,
+                                                                                        insts.size() - commonSuffixLenFinal))
+                                                                                .tryToInst()).toList();
 
-                                                                                                        // Return:
-                                                                                                        // split(new_branches)
-                                                                                                        // + merge +
-                                                                                                        // common_suffix
-                                                                                                        return Stream
-                                                                                                                .concat(
-                                                                                                                        Stream
-                                                                                                                                .of(
-                                                                                                                                        instB(
-                                                                                                                                                SPLIT_INST_TID,
-                                                                                                                                                lst(
-                                                                                                                                                        lst(
-                                                                                                                                                                newBranches))),
-                                                                                                                                        instB(
-                                                                                                                                                MERGE_INST_TID,
-                                                                                                                                                lst())),
-                                                                                                                        commonSuffix
-                                                                                                                                .stream())
-                                                                                                                .toList();
-                                                                                                    }
-                                                                                                }
-                                                                                            }
-                                                                                            // No optimization possible,
-                                                                                            // return original
-                                                                                            return matched;
-                                                                                        }))
-                                                                                .asCode()),
-                                                                "leverages distributive ring law to pull common monoidally bound components to the left: \\(\\mathrm{split}([d \\cdot r, e \\cdot r]) \\cdot \\mathrm{merge} \\leadsto \\mathrm{split}([d, e]) \\cdot \\mathrm{merge} \\cdot r\\)"),
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID
-                                                                                .extend("explain_analysis")
-                                                                                .q(ZINDEX, 1000),
-                                                                        code -> {
-                                                                            final List<Inst> insts = code.insts();
-                                                                            if (insts.isEmpty() || insts.size() < 2)
-                                                                                return code;
-                                                                            final Tuple.Pair<Integer, Inst>
-                                                                                    explainInst =
-                                                                                            IteratorUtil.indexedStream(
-                                                                                                            insts
-                                                                                                                    .iterator())
-                                                                                                    .filter(
-                                                                                                            i ->
-                                                                                                                    i.get1()
-                                                                                                                            .tid()
-                                                                                                                            .basePath()
-                                                                                                                            .equals(
-                                                                                                                                    EXPLAIN_INST_TID))
-                                                                                                    .findAny()
-                                                                                                    .orElse(null);
-                                                                            if (null == explainInst
-                                                                                    || explainInst.get0() <= 0)
-                                                                                return code;
-                                                                            final List<Inst> preceding =
-                                                                                    new ArrayList<>(insts.subList(
-                                                                                            0, explainInst.get0()));
-                                                                            // capture BOTH stages of the chain by
-                                                                            // CLOSURE, not as an inst arg — an arg
-                                                                            // (even block-wrapped) is
-                                                                            // resolved/collapsed by the outer resolve,
-                                                                            // which would strip id()/plus(0)/mult(1)
-                                                                            // before explain can be computed.
-                                                                            //
-                                                                            // SUBMITTED is the expression as written.
-                                                                            // COMPILED is that same chain through the
-                                                                            // compiler's own rewriter (Code.rewrite ->
-                                                                            // compiler().rewriter()), which is what
-                                                                            // actually runs — and therefore what
-                                                                            // explain() REPORTS. Capturing only
-                                                                            // SUBMITTED (all this once did) made
-                                                                            // explain() render the pre-collapse chain
-                                                                            // while the compiler collapsed it: the
-                                                                            // table then contradicted both the
-                                                                            // documented "prints the compiled code" and
-                                                                            // profile(), which measures that same 8 ->
-                                                                            // 2 reduction.
-                                                                            //
-                                                                            // each stage gets its OWN list: the
-                                                                            // fixpoint replaces its input's inst list
-                                                                            // in place (selfJVM), so a shared list
-                                                                            // would hand the submitted table the
-                                                                            // rewritten rows. The insts themselves are
-                                                                            // never mutated — a rule that retypes an
-                                                                            // inst builds a new one — so SUBMITTED
-                                                                            // keeps rendering what the user wrote.
-                                                                            final Code submitted = MCode.of(
-                                                                                            new ArrayList<>(preceding))
-                                                                                    .resolve(noobj());
-                                                                            final Code compiled = MCode.of(
-                                                                                            new ArrayList<>(preceding))
-                                                                                    .rewrite()
-                                                                                    .resolve(noobj());
-                                                                            // a chain the laws can empty outright would
-                                                                            // leave no insts to describe — report the
-                                                                            // submitted stage in that case rather than
-                                                                            // tripping over an empty stage list
-                                                                            final Code reported = compiled.insts()
-                                                                                            .isEmpty()
-                                                                                    ? submitted
-                                                                                    : compiled;
-                                                                            final List<Inst> bundledCode =
-                                                                                    new ArrayList<>();
-                                                                            // dom is maybe (not maybeSome), mirroring
-                                                                            // profile_analysis: one lhs in, exactly one
-                                                                            // report out. see profile_analysis — a
-                                                                            // gather dom double-applied the report,
-                                                                            // which here merged into a single
-                                                                            // explanation{2} and a double-width
-                                                                            // >>format.
-                                                                            bundledCode.add(instC(
-                                                                                    M_ISA_INST_TID
-                                                                                            .extend("explain_analysis")
-                                                                                            .dom(ALL.maybe())
-                                                                                            .rng(EXPLANATION_TID),
-                                                                                    lst(),
-                                                                                    (lhs, inst) -> explainRec(
-                                                                                            reported, submitted)));
-                                                                            if (explainInst.get0() + 1 < insts.size()) {
-                                                                                final Inst capInst = insts.get(
-                                                                                        explainInst.get0() + 1);
-                                                                                bundledCode.add(
-                                                                                        capInst.dom(EXPLANATION_TYPE));
-                                                                                if (explainInst.get0() + 2
-                                                                                        < insts.size()) {
-                                                                                    bundledCode.addAll(insts.subList(
-                                                                                            explainInst.get0() + 2,
-                                                                                            insts.size()));
-                                                                                }
-                                                                            }
-                                                                            return code.jvm(bundledCode);
-                                                                        }),
-                                                                "rewrites a().b().c().explain() to explain_analysis(a().b().c()), carrying trailing insts (e.g. >>format) — \\(\\mathrm{explain} \\leadsto \\mathrm{explain\\_analysis}(\\ldots)\\), mirror of profile_analysis"),
-                                                        // AN EXPLAIN EXTENSION IS A REWRITE (Marko, 2026-11-20): no
-                                                        // query processor and no plugin API. It meets x.explain()
-                                                        // before explain_analysis takes it (it keeps the default
-                                                        // ?zindex) and puts an instruction after the marker that holds
-                                                        // x by closure, as explain_analysis does. explain_analysis
-                                                        // carries that instruction as it carries any after the marker,
-                                                        // so at run time the explanation flows through it: it writes
-                                                        // its rec at ext/<name> and appends that rec's format to the
-                                                        // explanation's. x.explain()>>ext/topology/format is this
-                                                        // extension's view, x.explain()>>format the table with the view
-                                                        // after it. A chain that fans out nowhere has no topology, and
-                                                        // its explanation stays as it was.
-                                                        // THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), an explain
-                                                        // extension as explain_topology is: it meets x.explain() before
-                                                        // law_shard rewrites x (it keeps the default ?zindex, where
-                                                        // explain_analysis runs last), so it holds x as written. At run
-                                                        // time it writes the equation on the explanation that flows
-                                                        // through: equation, x as written = the plan that runs;
-                                                        // desc.rewrite's equation, x as written; and >>format renders
-                                                        // it after the table when the plan lays out lanes (where the
-                                                        // topology draws them), or is not x as written.
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("explain_equation"),
-                                                                        code -> {
-                                                                            final List<Inst> insts = code.insts();
-                                                                            final fURI extension =
-                                                                                    EXPLAIN_INST_TID.extend(EQUATION);
-                                                                            final int marker = IntStream.range(
-                                                                                            0, insts.size())
-                                                                                    .filter(
-                                                                                            i ->
-                                                                                                    EXPLAIN_INST_TID
-                                                                                                            .equals(
-                                                                                                                    insts.get(
-                                                                                                                                    i)
-                                                                                                                            .tid()
-                                                                                                                            .basePath()))
-                                                                                    .findFirst()
-                                                                                    .orElse(-1);
-                                                                            if (0 >= marker
-                                                                                    || insts.stream()
-                                                                                            .anyMatch(
-                                                                                                    inst ->
-                                                                                                            extension
-                                                                                                                    .equals(
-                                                                                                                            inst.tid()
-                                                                                                                                    .basePath())))
-                                                                                return code;
-                                                                            final List<Inst> asked = new ArrayList<>(
-                                                                                    insts.subList(0, marker));
-                                                                            final List<Inst> extended =
-                                                                                    new ArrayList<>(insts);
-                                                                            extended.add(
-                                                                                    marker + 1,
-                                                                                    instC(
-                                                                                            extension
-                                                                                                    .dom(ALL.maybe())
-                                                                                                    .rng(
-                                                                                                            EXPLANATION_TID),
-                                                                                            lst(),
-                                                                                            (lhs, inst) -> {
-                                                                                                if (!lhs.isRec())
-                                                                                                    return lhs;
-                                                                                                final String written =
-                                                                                                        Equation.of(
-                                                                                                                MCode
-                                                                                                                        .of(
-                                                                                                                                new ArrayList<>(
-                                                                                                                                        asked)));
-                                                                                                final Code plan =
-                                                                                                        MCode.of(
-                                                                                                                        new ArrayList<>(
-                                                                                                                                asked))
-                                                                                                                .rewrite()
-                                                                                                                .resolve(
-                                                                                                                        noobj());
-                                                                                                final String planned =
-                                                                                                        Equation.of(
-                                                                                                                plan);
-                                                                                                if (written.isEmpty()
-                                                                                                        || planned
-                                                                                                                .isEmpty())
-                                                                                                    return lhs;
-                                                                                                final String equation =
-                                                                                                        written.equals(
-                                                                                                                        planned)
-                                                                                                                ? written
-                                                                                                                : written
-                                                                                                                        + " = "
-                                                                                                                        + planned;
-                                                                                                final String table =
-                                                                                                        lhs.asRec()
-                                                                                                                .at(
-                                                                                                                        uri(
-                                                                                                                                FORMAT))
-                                                                                                                .strValue();
-                                                                                                final Rec equated =
-                                                                                                        lhs.asRec()
-                                                                                                                .at(
-                                                                                                                        f(
-                                                                                                                                EQUATION),
-                                                                                                                        str(
-                                                                                                                                equation),
-                                                                                                                        Poly
-                                                                                                                                .MUTABLE);
-                                                                                                final Rec explained =
-                                                                                                        equated.at(
-                                                                                                                                uri(
-                                                                                                                                        f(DESC).extend(
-                                                                                                                                                        REWRITE)))
-                                                                                                                        .isRec()
-                                                                                                                ? equated
-                                                                                                                        .at(
-                                                                                                                                f(DESC).extend(
-                                                                                                                                                REWRITE)
-                                                                                                                                        .extend(
-                                                                                                                                                EQUATION),
-                                                                                                                                str(
-                                                                                                                                        written),
-                                                                                                                                Poly
-                                                                                                                                        .MUTABLE)
-                                                                                                                : equated;
-                                                                                                return written.equals(
-                                                                                                                        planned)
-                                                                                                                && plan
-                                                                                                                        .insts()
-                                                                                                                        .stream()
-                                                                                                                        .noneMatch(
-                                                                                                                                BranchInst
-                                                                                                                                        ::isLayout)
-                                                                                                        ? explained
-                                                                                                        : explained.at(
-                                                                                                                f(
-                                                                                                                        FORMAT),
-                                                                                                                auto_(
-                                                                                                                        () ->
-                                                                                                                                str(
-                                                                                                                                        table
-                                                                                                                                                + "\n "
-                                                                                                                                                + equation
-                                                                                                                                                + "\n")),
-                                                                                                                Poly
-                                                                                                                        .MUTABLE);
-                                                                                            }));
-                                                                            return code.jvm(extended);
-                                                                        }),
-                                                                "an explain extension: the equation the chain realizes, in unicode, at explain()>>equation, the "
-                                                                        + "expression as written = the plan that runs (a place's part is Δ₁g, the whole read by address g, a "
-                                                                        + "layout's lanes Σₚ), the term as written at explain()>>desc>>rewrite>>equation, and rendered after "
-                                                                        + "explain()>>format's table when the plan lays out lanes or is not the expression as written"),
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID.extend("explain_topology"),
-                                                                        code -> {
-                                                                            final List<Inst> insts = code.insts();
-                                                                            final fURI extension = EXPLAIN_INST_TID
-                                                                                    .extend(EXT)
-                                                                                    .extend(TOPOLOGY);
-                                                                            final int marker = IntStream.range(
-                                                                                            0, insts.size())
-                                                                                    .filter(
-                                                                                            i ->
-                                                                                                    EXPLAIN_INST_TID
-                                                                                                            .equals(
-                                                                                                                    insts.get(
-                                                                                                                                    i)
-                                                                                                                            .tid()
-                                                                                                                            .basePath()))
-                                                                                    .findFirst()
-                                                                                    .orElse(-1);
-                                                                            if (0 >= marker
-                                                                                    || insts.stream()
-                                                                                            .anyMatch(
-                                                                                                    inst ->
-                                                                                                            extension
-                                                                                                                    .equals(
-                                                                                                                            inst.tid()
-                                                                                                                                    .basePath())))
-                                                                                return code;
-                                                                            final List<Inst> asked = new ArrayList<>(
-                                                                                    insts.subList(0, marker));
-                                                                            final List<Inst> extended =
-                                                                                    new ArrayList<>(insts);
-                                                                            extended.add(
-                                                                                    marker + 1,
-                                                                                    instC(
-                                                                                            extension
-                                                                                                    .dom(ALL.maybe())
-                                                                                                    .rng(
-                                                                                                            EXPLANATION_TID),
-                                                                                            lst(),
-                                                                                            (lhs, inst) -> {
-                                                                                                final Obj topology =
-                                                                                                        Topology
-                                                                                                                .explain(
-                                                                                                                        MCode
-                                                                                                                                .of(
-                                                                                                                                        new ArrayList<>(
-                                                                                                                                                asked))
-                                                                                                                                .rewrite()
-                                                                                                                                .resolve(
-                                                                                                                                        noobj()));
-                                                                                                if (topology.isNoObj()
-                                                                                                        || !lhs.isRec())
-                                                                                                    return lhs;
-                                                                                                final String table =
-                                                                                                        lhs.asRec()
-                                                                                                                .at(
-                                                                                                                        uri(
-                                                                                                                                FORMAT))
-                                                                                                                .strValue();
-                                                                                                final String drawing =
-                                                                                                        topology.asRec()
-                                                                                                                .at(
-                                                                                                                        uri(
-                                                                                                                                FORMAT))
-                                                                                                                .strValue();
-                                                                                                return lhs.asRec()
-                                                                                                        .at(
-                                                                                                                f(EXT).extend(
-                                                                                                                                TOPOLOGY),
-                                                                                                                topology,
-                                                                                                                Poly
-                                                                                                                        .MUTABLE)
-                                                                                                        .at(
-                                                                                                                f(
-                                                                                                                        FORMAT),
-                                                                                                                auto_(
-                                                                                                                        () ->
-                                                                                                                                str(
-                                                                                                                                        table
-                                                                                                                                                + drawing)),
-                                                                                                                Poly
-                                                                                                                        .MUTABLE);
-                                                                                            }));
-                                                                            return code.jvm(extended);
-                                                                        }),
-                                                                "an explain extension: the distribution topology of the compiled chain, its point coefficients "
-                                                                        + "alone (the seed, each lane's share and what its instructions leave, the merge at home and "
-                                                                        + "what the master's instructions leave), as data at explain()>>ext/topology/flow, drawn at "
-                                                                        + "explain()>>ext/topology/format and appended to explain()>>format. A lane with levels left "
-                                                                        + "re-plans where it runs, so that machine explains it (a peer is asked over the network) and "
-                                                                        + "its subtree is drawn inside the lane"),
-                                                        InstBuilder.build()
-                                                                .tid(M_ISA_REWRITE_TID.extend("pred_extract"))
-                                                                .body((code, inst) -> {
-                                                                    if (code.asCode().insts().stream()
-                                                                            .noneMatch(i -> i.tid()
-                                                                                    .basePath()
-                                                                                    .equals(REPEAT_INST_TID)))
-                                                                        return code;
-                                                                    return code.selfJVM(code.asCode().insts().stream()
-                                                                            .map(i -> {
-                                                                                if (!i.tid()
-                                                                                        .basePath()
-                                                                                        .equals(REPEAT_INST_TID))
-                                                                                    return i;
-                                                                                Inst out = i;
-                                                                                out = extractIntComparison(out, EMIT);
-                                                                                out = extractIntComparison(out, UNTIL);
-                                                                                return out;
-                                                                            })
-                                                                            .collect(
-                                                                                    CommonUtil.ListCollector.single()));
-                                                                })
-                                                                .create(),
-                                                        // THE DISTRIBUTION RULES ARE /m's (Marko, 2026-11-24), as every
-                                                        // local rule has been since 2026-11-12: a peer that never
-                                                        // imported /m/math/cat had no law_shard, so a lane it was sent
-                                                        // with hop budget left ran flat and the tree never branched.
-                                                        // Dialing a peer is the opt-in (peers are explicit): a machine
-                                                        // that dials nothing and states no place set pays one look at
-                                                        // its peer map for law_shard, and one scan for a whole-frontier
-                                                        // repeat for law_bsp, before either takes a snapshot of its
-                                                        // network. Both run after every database pushdown
-                                                        // (?pre=[/m/db/+/inst/rewrite]: a fold pushed into its store is
-                                                        // no fold to deal) and, in /m's own rank, after the local laws
-                                                        // (0) and before the capture rules (1000).
-                                                        //
-                                                        // the distribution kernel -- Thm 19 of Stream Ring Theory,
-                                                        // registered as a rewrite: (a+b)·r = (a·r + b·r)·combiner(r)
-                                                        // for a reducer whose partials recombine through a monoidic,
-                                                        // commutative fold -- r itself (sum, prod), the fold its
-                                                        // derivation names (count -> sum, order(s) -> kmerge(s)), or
-                                                        // pointwise for a keyed group. The seed bulk is factored over
-                                                        // the machine's dialed peers, the elementwise (floatable) run
-                                                        // is replicated per factor with a local partial reduce, and the
-                                                        // combiner is applied once more at home:
-                                                        //
-                                                        //   {1,2,3}.plus(2).sum()
-                                                        //     |->  branch(<a> => start({1,3}).plus(2).sum?hop=0(),
-                                                        //                 <b> => start({2}).plus(2).sum?hop=0()).sum()
-                                                        //
-                                                        // branch keys each part by the place it runs (<~> home, a
-                                                        // peer's authority); a remote lane ships its program uncompiled
-                                                        // to its place's eval, every lane runs on its own virtual
-                                                        // thread, and the branch gathers the partials for the combiner.
-                                                        // A peer with hop budget left re-plans its part over its own
-                                                        // peers (the tree).
-                                                        //
-                                                        // POLICY: the guard requires dialed peers and a hop budget (the
-                                                        // plan's tree placement, or ?hop=n on the chain; ?hop=0 opts a
-                                                        // fold out), so on a lone machine the rule is the identity and
-                                                        // the default schedule is unchanged. Whether a NETWORKED
-                                                        // machine should auto-distribute every eligible chain at
-                                                        // compile time, or only via an explicit >>law_shard edge, is
-                                                        // policy.
-                                                        // THE SUPERSTEP (Marko, 2026-11-22): a whole-frontier repeat
-                                                        // whose code is pure and floatable deals its frontier over the
-                                                        // dialed peers every pass -- the loop stays home, each pass a
-                                                        // partition that deals the frontier by hash, the placement
-                                                        // function, and merges the lanes before the next pass
-                                                        // (lock-step BSP):
-                                                        //
-                                                        //   x.repeat?<=A{*}(code=>out(),until=>loop()?>4)
-                                                        //     |->
-                                                        // x.repeat?<=A{*}(code=>partition?<=A{*}(hash([<//p>,<//q>]) =>
-                                                        // {<//p?hop=0> => out(),
-                                                        //
-                                                        //      <//q?hop=0> => out()}),
-                                                        //                          until=>loop()?>4)
-                                                        //
-                                                        // its own rule, not a cut in law_shard's plan (Marko): only the
-                                                        // dialed peers take a share, never the roster
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID
-                                                                                .extend("law_bsp")
-                                                                                .q(PRE, DB_REWRITES)
-                                                                                .q(ZINDEX, 500),
-                                                                        code -> Bsp.apply(code)),
-                                                                "the superstep: a whole-frontier repeat (repeat?<=A{*}) whose code is pure and floatable deals its frontier over the dialed peers every pass -- \\(\\mathrm{repeat}^{\\{*\\}}(f) \\leadsto \\mathrm{repeat}^{\\{*\\}}(\\mathrm{branch}^{\\{*\\}}_{\\mathrm{part}}(p_1 \\Rightarrow f, \\ldots, p_n \\Rightarrow f))\\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP)"),
-                                                        docWrap(
-                                                                InstSet.Helper.rewriter(
-                                                                        M_ISA_REWRITE_TID
-                                                                                .extend("law_shard")
-                                                                                .q(PRE, DB_REWRITES)
-                                                                                .q(ZINDEX, 500),
-                                                                        code -> {
-                                                                            if (Shard.lone(
-                                                                                    Machine.current()
-                                                                                            .network()
-                                                                                            .peers(),
-                                                                                    code)) return code;
-                                                                            // A LANE CARRIES A READ ONLY AS ITS ADDRESS
-                                                                            // (Shard.pureReads, Marko, 2026-11-28): the
-                                                                            // reads a plan may move are bound first,
-                                                                            // and a chain nothing distributes keeps its
-                                                                            // own A PLACED ARGUMENT IS JOINED WHERE ITS
-                                                                            // PARTS LIVE (Parts, Marko, 2026-11-30),
-                                                                            // before the plan, which leaves the layout
-                                                                            // it lays down as written
-                                                                            final Code parted = Parts.apply(code);
-                                                                            final Code bound = Shard.pureReads(parted);
-                                                                            final Code planned = PlanInterpreter.lower(
-                                                                                    PlanInterpreter.SHARD_PLAN, bound);
-                                                                            return planned.equals(bound)
-                                                                                    ? parted
-                                                                                    : planned;
-                                                                        }),
-                                                                "the distribution kernel \\((a+b) \\cdot r = (a \\cdot r + b \\cdot r) \\cdot \\mathrm{combiner}(r)\\) (Thm 19): factor the seed bulk over the dialed peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer's combiner -- computed, never declared: \\(\\Sigma\\) and \\(\\Pi\\) recombine through themselves, \\(\\mathrm{count}\\) through \\(\\Sigma\\), \\(\\mathrm{order}(s)\\) through \\(\\mathrm{kmerge}(s)\\), \\(\\mathrm{group}([k \\Rightarrow h])\\) pointwise through \\(\\Sigma\\) then \\(\\mathrm{combiner}(h)\\) per key, and \\(\\mathrm{mean}\\) through itself after its lift \\(\\ell\\), each lane answering its mean weighted by its count -- \\(\\{1,2,3\\}.f.\\mathrm{count} \\leadsto \\mathrm{branch}(a \\Rightarrow \\{1,3\\}.f.\\mathrm{count},\\ b \\Rightarrow \\{2\\}.f.\\mathrm{count}).\\Sigma\\)"))
+                                                                // Return:
+                                                                // split(new_branches)
+                                                                // + merge +
+                                                                // common_suffix
+                                                                return Stream.concat(
+                                                                        Stream.of(instB(SPLIT_INST_TID, lst(lst(newBranches))),
+                                                                                instB(MERGE_INST_TID, lst())),
+                                                                        commonSuffix.stream()).toList();
+                                                            }
+                                                        }
+                                                    }
+                                                    // No optimization possible,
+                                                    // return original
+                                                    return matched;
+                                                })).asCode()),
+                                "leverages distributive ring law to pull common monoidally bound components to the left: \\(\\mathrm{split}([d \\cdot r, e \\cdot r]) \\cdot \\mathrm{merge} \\leadsto \\mathrm{split}([d, e]) \\cdot \\mathrm{merge} \\cdot r\\)"),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("explain_analysis").q(ZINDEX, 1000),
+                                        code -> {
+                                            final List<Inst> insts = code.insts();
+                                            if (insts.isEmpty() || insts.size() < 2) return code;
+                                            final Tuple.Pair<Integer, Inst> explainInst =
+                                                    IteratorUtil.indexedStream(insts.iterator())
+                                                            .filter(i -> i.get1().tid().basePath().equals(EXPLAIN_INST_TID))
+                                                            .findAny().orElse(null);
+                                            if (null == explainInst || explainInst.get0() <= 0) return code;
+                                            final List<Inst> preceding = new ArrayList<>(insts.subList(0, explainInst.get0()));
+                                            // capture BOTH stages of the chain by
+                                            // CLOSURE, not as an inst arg — an arg
+                                            // (even block-wrapped) is
+                                            // resolved/collapsed by the outer resolve,
+                                            // which would strip id()/plus(0)/mult(1)
+                                            // before explain can be computed.
+                                            //
+                                            // SUBMITTED is the expression as written.
+                                            // COMPILED is that same chain through the
+                                            // compiler's own rewriter (Code.rewrite ->
+                                            // compiler().rewriter()), which is what
+                                            // actually runs — and therefore what
+                                            // explain() REPORTS. Capturing only
+                                            // SUBMITTED (all this once did) made
+                                            // explain() render the pre-collapse chain
+                                            // while the compiler collapsed it: the
+                                            // table then contradicted both the
+                                            // documented "prints the compiled code" and
+                                            // profile(), which measures that same 8 ->
+                                            // 2 reduction.
+                                            //
+                                            // each stage gets its OWN list: the
+                                            // fixpoint replaces its input's inst list
+                                            // in place (selfJVM), so a shared list
+                                            // would hand the submitted table the
+                                            // rewritten rows. The insts themselves are
+                                            // never mutated — a rule that retypes an
+                                            // inst builds a new one — so SUBMITTED
+                                            // keeps rendering what the user wrote.
+                                            final Code submitted = MCode.of(new ArrayList<>(preceding)).resolve(noobj());
+                                            final Code compiled =
+                                                    MCode.of(new ArrayList<>(preceding)).rewrite().resolve(noobj());
+                                            // a chain the laws can empty outright would
+                                            // leave no insts to describe — report the
+                                            // submitted stage in that case rather than
+                                            // tripping over an empty stage list
+                                            final Code reported = compiled.insts().isEmpty() ? submitted : compiled;
+                                            final List<Inst> bundledCode = new ArrayList<>();
+                                            // dom is maybe (not maybeSome), mirroring
+                                            // profile_analysis: one lhs in, exactly one
+                                            // report out. see profile_analysis — a
+                                            // gather dom double-applied the report,
+                                            // which here merged into a single
+                                            // explanation{2} and a double-width
+                                            // >>format.
+                                            bundledCode.add(instC(M_ISA_INST_TID.extend("explain_analysis").dom(ALL.maybe())
+                                                            .rng(EXPLANATION_TID), lst(),
+                                                    (lhs, inst) -> explainRec(reported, submitted)));
+                                            if (explainInst.get0() + 1 < insts.size()) {
+                                                final Inst capInst = insts.get(explainInst.get0() + 1);
+                                                bundledCode.add(capInst.dom(EXPLANATION_TYPE));
+                                                if (explainInst.get0() + 2 < insts.size()) {
+                                                    bundledCode.addAll(insts.subList(explainInst.get0() + 2, insts.size()));
+                                                }
+                                            }
+                                            return code.jvm(bundledCode);
+                                        }),
+                                "rewrites a().b().c().explain() to explain_analysis(a().b().c()), carrying trailing insts (e.g. >>format) — \\(\\mathrm{explain} \\leadsto \\mathrm{explain\\_analysis}(\\ldots)\\), mirror of profile_analysis"),
+                        // AN EXPLAIN EXTENSION IS A REWRITE (Marko, 2026-11-20): no
+                        // query processor and no plugin API. It meets x.explain()
+                        // before explain_analysis takes it (it keeps the default
+                        // ?zindex) and puts an instruction after the marker that holds
+                        // x by closure, as explain_analysis does. explain_analysis
+                        // carries that instruction as it carries any after the marker,
+                        // so at run time the explanation flows through it: it writes
+                        // its rec at ext/<name> and appends that rec's format to the
+                        // explanation's. x.explain()>>ext/topology/format is this
+                        // extension's view, x.explain()>>format the table with the view
+                        // after it. A chain that fans out nowhere has no topology, and
+                        // its explanation stays as it was.
+                        // THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), an explain
+                        // extension as explain_topology is: it meets x.explain() before
+                        // law_shard rewrites x (it keeps the default ?zindex, where
+                        // explain_analysis runs last), so it holds x as written. At run
+                        // time it writes the equation on the explanation that flows
+                        // through: equation, x as written = the plan that runs;
+                        // desc.rewrite's equation, x as written; and >>format renders
+                        // it after the table when the plan lays out lanes (where the
+                        // topology draws them), or is not x as written.
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("explain_equation"), code -> {
+                                    final List<Inst> insts = code.insts();
+                                    final fURI extension = EXPLAIN_INST_TID.extend(EQUATION);
+                                    final int marker = IntStream.range(0, insts.size())
+                                            .filter(i -> EXPLAIN_INST_TID.equals(insts.get(i).tid().basePath())).findFirst()
+                                            .orElse(-1);
+                                    if (0 >= marker || insts.stream().anyMatch(inst -> extension.equals(inst.tid().basePath())))
+                                        return code;
+                                    final List<Inst> asked = new ArrayList<>(insts.subList(0, marker));
+                                    final List<Inst> extended = new ArrayList<>(insts);
+                                    extended.add(marker + 1,
+                                            instC(extension.dom(ALL.maybe()).rng(EXPLANATION_TID), lst(), (lhs, inst) -> {
+                                                if (!lhs.isRec()) return lhs;
+                                                final String written = Equation.of(MCode.of(new ArrayList<>(asked)));
+                                                final Code plan = MCode.of(new ArrayList<>(asked)).rewrite().resolve(noobj());
+                                                final String planned = Equation.of(plan);
+                                                if (written.isEmpty() || planned.isEmpty()) return lhs;
+                                                final String equation =
+                                                        written.equals(planned) ? written : written + " = " + planned;
+                                                final String table = lhs.asRec().at(uri(FORMAT)).strValue();
+                                                final Rec equated = lhs.asRec().at(f(EQUATION), str(equation), Poly.MUTABLE);
+                                                final Rec explained = equated.at(uri(f(DESC).extend(REWRITE))).isRec() ?
+                                                        equated.at(f(DESC).extend(REWRITE).extend(EQUATION), str(written),
+                                                                Poly.MUTABLE) : equated;
+                                                return written.equals(planned) &&
+                                                        plan.insts().stream().noneMatch(BranchInst::isLayout) ? explained :
+                                                        explained.at(f(FORMAT),
+                                                                auto_(() -> str(table + "\n " + equation + "\n")),
+                                                                Poly.MUTABLE);
+                                            }));
+                                    return code.jvm(extended);
+                                }),
+                                "an explain extension: the equation the chain realizes, in unicode, at explain()>>equation, the " +
+                                        "expression as written = the plan that runs (a place's part is Δ₁g, the whole read by address g, a " +
+                                        "layout's lanes Σₚ), the term as written at explain()>>desc>>rewrite>>equation, and rendered after " +
+                                        "explain()>>format's table when the plan lays out lanes or is not the expression as written"),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("explain_topology"), code -> {
+                                    final List<Inst> insts = code.insts();
+                                    final fURI extension = EXPLAIN_INST_TID.extend(EXT).extend(TOPOLOGY);
+                                    final int marker = IntStream.range(0, insts.size())
+                                            .filter(i -> EXPLAIN_INST_TID.equals(insts.get(i).tid().basePath())).findFirst()
+                                            .orElse(-1);
+                                    if (0 >= marker || insts.stream().anyMatch(inst -> extension.equals(inst.tid().basePath())))
+                                        return code;
+                                    final List<Inst> asked = new ArrayList<>(insts.subList(0, marker));
+                                    final List<Inst> extended = new ArrayList<>(insts);
+                                    extended.add(marker + 1,
+                                            instC(extension.dom(ALL.maybe()).rng(EXPLANATION_TID), lst(), (lhs, inst) -> {
+                                                final Obj topology = Topology.explain(
+                                                        MCode.of(new ArrayList<>(asked)).rewrite().resolve(noobj()));
+                                                if (topology.isNoObj() || !lhs.isRec()) return lhs;
+                                                final String table = lhs.asRec().at(uri(FORMAT)).strValue();
+                                                final String drawing = topology.asRec().at(uri(FORMAT)).strValue();
+                                                return lhs.asRec().at(f(EXT).extend(TOPOLOGY), topology, Poly.MUTABLE)
+                                                        .at(f(FORMAT), auto_(() -> str(table + drawing)), Poly.MUTABLE);
+                                            }));
+                                    return code.jvm(extended);
+                                }),
+                                "an explain extension: the distribution topology of the compiled chain, its point coefficients " +
+                                        "alone (the seed, each lane's share and what its instructions leave, the merge at home and " +
+                                        "what the master's instructions leave), as data at explain()>>ext/topology/flow, drawn at " +
+                                        "explain()>>ext/topology/format and appended to explain()>>format. A lane with levels left " +
+                                        "re-plans where it runs, so that machine explains it (a peer is asked over the network) and " +
+                                        "its subtree is drawn inside the lane"),
+                        InstBuilder.build().tid(M_ISA_REWRITE_TID.extend("pred_extract")).body((code, inst) -> {
+                            if (code.asCode().insts().stream()
+                                    .noneMatch(i -> i.tid().basePath().equals(REPEAT_INST_TID))) return code;
+                            return code.selfJVM(code.asCode().insts().stream().map(i -> {
+                                if (!i.tid().basePath().equals(REPEAT_INST_TID)) return i;
+                                Inst out = i;
+                                out = extractIntComparison(out, EMIT);
+                                out = extractIntComparison(out, UNTIL);
+                                return out;
+                            }).collect(CommonUtil.ListCollector.single()));
+                        }).create(),
+                        // THE DISTRIBUTION RULES ARE /m's (Marko, 2026-11-24), as every
+                        // local rule has been since 2026-11-12: a peer that never
+                        // imported /m/math/cat had no law_shard, so a lane it was sent
+                        // with hop budget left ran flat and the tree never branched.
+                        // Dialing a peer is the opt-in (peers are explicit): a machine
+                        // that dials nothing and states no place set pays one look at
+                        // its peer map for law_shard, and one scan for a whole-frontier
+                        // repeat for law_bsp, before either takes a snapshot of its
+                        // network. Both run after every database pushdown
+                        // (?pre=[/m/db/+/inst/rewrite]: a fold pushed into its store is
+                        // no fold to deal) and, in /m's own rank, after the local laws
+                        // (0) and before the capture rules (1000).
+                        //
+                        // the distribution kernel -- Thm 19 of Stream Ring Theory,
+                        // registered as a rewrite: (a+b)·r = (a·r + b·r)·combiner(r)
+                        // for a reducer whose partials recombine through a monoidic,
+                        // commutative fold -- r itself (sum, prod), the fold its
+                        // derivation names (count -> sum, order(s) -> kmerge(s)), or
+                        // pointwise for a keyed group. The seed bulk is factored over
+                        // the machine's dialed peers, the elementwise (floatable) run
+                        // is replicated per factor with a local partial reduce, and the
+                        // combiner is applied once more at home:
+                        //
+                        //   {1,2,3}.plus(2).sum()
+                        //     |->  branch(<a> => start({1,3}).plus(2).sum?hop=0(),
+                        //                 <b> => start({2}).plus(2).sum?hop=0()).sum()
+                        //
+                        // branch keys each part by the place it runs (<~> home, a
+                        // peer's authority); a remote lane ships its program uncompiled
+                        // to its place's eval, every lane runs on its own virtual
+                        // thread, and the branch gathers the partials for the combiner.
+                        // A peer with hop budget left re-plans its part over its own
+                        // peers (the tree).
+                        //
+                        // POLICY: the guard requires dialed peers and a hop budget (the
+                        // plan's tree placement, or ?hop=n on the chain; ?hop=0 opts a
+                        // fold out), so on a lone machine the rule is the identity and
+                        // the default schedule is unchanged. Whether a NETWORKED
+                        // machine should auto-distribute every eligible chain at
+                        // compile time, or only via an explicit >>law_shard edge, is
+                        // policy.
+                        // THE SUPERSTEP (Marko, 2026-11-22): a whole-frontier repeat
+                        // whose code is pure and floatable deals its frontier over the
+                        // dialed peers every pass -- the loop stays home, each pass a
+                        // partition that deals the frontier by hash, the placement
+                        // function, and merges the lanes before the next pass
+                        // (lock-step BSP):
+                        //
+                        //   x.repeat?<=A{*}(code=>out(),until=>loop()?>4)
+                        //     |->
+                        // x.repeat?<=A{*}(code=>partition?<=A{*}(hash([<//p>,<//q>]) =>
+                        // {<//p?hop=0> => out(),
+                        //
+                        //      <//q?hop=0> => out()}),
+                        //                          until=>loop()?>4)
+                        //
+                        // its own rule, not a cut in law_shard's plan (Marko): only the
+                        // dialed peers take a share, never the roster
+                        docWrap(InstSet.Helper.rewriter(
+                                        M_ISA_REWRITE_TID.extend("law_bsp").q(PRE, DB_REWRITES).q(ZINDEX, 500),
+                                        code -> Bsp.apply(code)),
+                                "the superstep: a whole-frontier repeat (repeat?<=A{*}) whose code is pure and floatable deals its frontier over the dialed peers every pass -- \\(\\mathrm{repeat}^{\\{*\\}}(f) \\leadsto \\mathrm{repeat}^{\\{*\\}}(\\mathrm{branch}^{\\{*\\}}_{\\mathrm{part}}(p_1 \\Rightarrow f, \\ldots, p_n \\Rightarrow f))\\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP)"),
+                        docWrap(InstSet.Helper.rewriter(
+                                        M_ISA_REWRITE_TID.extend("law_shard").q(PRE, DB_REWRITES).q(ZINDEX, 500), code -> {
+                                            if (Shard.lone(Machine.current().network().peers(), code)) return code;
+                                            // A LANE CARRIES A READ ONLY AS ITS ADDRESS
+                                            // (Shard.pureReads, Marko, 2026-11-28): the
+                                            // reads a plan may move are bound first,
+                                            // and a chain nothing distributes keeps its
+                                            // own A PLACED ARGUMENT IS JOINED WHERE ITS
+                                            // PARTS LIVE (Parts, Marko, 2026-11-30),
+                                            // before the plan, which leaves the layout
+                                            // it lays down as written
+                                            final Code parted = Parts.apply(code);
+                                            final Code bound = Shard.pureReads(parted);
+                                            final Code planned = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN, bound);
+                                            return planned.equals(bound) ? parted : planned;
+                                        }),
+                                "the distribution kernel \\((a+b) \\cdot r = (a \\cdot r + b \\cdot r) \\cdot \\mathrm{combiner}(r)\\) (Thm 19): factor the seed bulk over the dialed peers, replicate the floatable run per factor with a local partial reduce, recombine the partials behind a barrier through the reducer's combiner -- computed, never declared: \\(\\Sigma\\) and \\(\\Pi\\) recombine through themselves, \\(\\mathrm{count}\\) through \\(\\Sigma\\), \\(\\mathrm{order}(s)\\) through \\(\\mathrm{kmerge}(s)\\), \\(\\mathrm{group}([k \\Rightarrow h])\\) pointwise through \\(\\Sigma\\) then \\(\\mathrm{combiner}(h)\\) per key, and \\(\\mathrm{mean}\\) through itself after its lift \\(\\ell\\), each lane answering its mean weighted by its count -- \\(\\{1,2,3\\}.f.\\mathrm{count} \\leadsto \\mathrm{branch}(a \\Rightarrow \\{1,3\\}.f.\\mathrm{count},\\ b \\Rightarrow \\{2\\}.f.\\mathrm{count}).\\Sigma\\)"))
 
                                         /*uri(SUGAR), lst(sugars().stream()
                                         .map(s -> rec(
                                                 START, null == s.getStartToken() ? noobj() : str(s.getStartToken()),
                                                 END, null == s.getEndToken() ? noobj() : str(s.getEndToken()),
                                                 ARGS, jnt(s.getArgCount()),
-                                                PATTERN, s.getInstChain().stream().map(fURI::toUri).collect(new CommonUtil.LstCollector()))))*/ )));
-        docWrap(
-                this,
+                                                PATTERN, s.getInstChain().stream().map(fURI::toUri).collect(new CommonUtil.LstCollector()))))*/)));
+        docWrap(this,
                 "the core instruction set of metatron containing the base types and useful instructions to manipulate them");
         // PUBLISH THE LAW VOCABULARY AS DATA, IN THIS SET'S OWN MOUNT: one uri per law at /m/law/<label>, its prose at
         // ?docq and its shapes at ?decq are staged here and land in the drain super.setup() runs for /m — so the
@@ -3628,7 +2073,8 @@ public class mInstSet extends AbstractInstSet {
      * stream's multiplicity is c_out's business, not c_dom's. This is the single source of truth for the
      * instruction table, shared by explain()'s table and the ExplainTool widget.
      */
-    public record ExplainTypes(Type dom, Type rng, cInt cDom, cInt cRng) {}
+    public record ExplainTypes(Type dom, Type rng, cInt cDom, cInt cRng) {
+    }
 
     public static ExplainTypes explainTypes(final Inst i) {
         // only a local branch applies its own rule; a layout (BranchInst#isLayout: lanes headed by cuts, a deal, keys)
@@ -3640,19 +2086,10 @@ public class mInstSet extends AbstractInstSet {
         final List<Obj> programs = i.args().values().filter(b -> !b.isNoObj()).toList();
         // a branch program emits its range times the coefficients of its instructions: plus{2}(2) is two ints, and a
         // collapsed code carries its summed coefficient on an inner inst
-        final cInt sum = programs.stream()
-                .map(o -> o.isCall()
-                        ? o.asCall().insts().stream()
-                                .map(Obj::c)
-                                .reduce(
-                                        o.isCode()
-                                                ? o.rng().c().mult(o.c())
-                                                : o.rng().c(),
-                                        cInt::mult)
-                        : o.c())
+        final cInt sum = programs.stream().map(o -> o.isCall() ? o.asCall().insts().stream().map(Obj::c)
+                        .reduce(o.isCode() ? o.rng().c().mult(o.c()) : o.rng().c(), cInt::mult) : o.c())
                 .reduce(cInt.ZERO(), cInt::plus);
-        final List<Type> rngs =
-                programs.stream().filter(Obj::isCall).map(o -> o.asCall().rng()).toList();
+        final List<Type> rngs = programs.stream().filter(Obj::isCall).map(o -> o.asCall().rng()).toList();
         final Type lcd = rngs.isEmpty() ? i.rng() : Type.Helper.findLCD(rngs);
         return new ExplainTypes(T(i.dom().tid().c(grain)), T(lcd.tid().c(sum)), grain, sum);
     }
@@ -3695,11 +2132,8 @@ public class mInstSet extends AbstractInstSet {
      */
     private static cInt nextRunning(final cInt running, final ExplainTypes e, final cInt span) {
         final cInt run = runCoef(e.cRng(), span);
-        return (e.cDom().isZero() || null == e.cDom().max())
-                ? run
-                : e.cDom().lte(cInt.ONE())
-                        ? running.mult(run)
-                        : running.div(e.cDom()).mult(run);
+        return (e.cDom().isZero() || null == e.cDom().max()) ? run :
+                e.cDom().lte(cInt.ONE()) ? running.mult(run) : running.div(e.cDom()).mult(run);
     }
 
     /**
@@ -3719,18 +2153,11 @@ public class mInstSet extends AbstractInstSet {
             // c_out is the running output count of a stage's RUN, never one evaluation: a span compounds a step that
             // answers more than one obj (a branch's lanes), and a range sums its runs
             running = nextRunning(running, e, i.tid().s());
-            rows.add(List.of(
-                    (i.tid().s().isOne() ? "" : ("{" + i.tid().s() + "}"))
-                            + i.tid().name()
-                            + (i.tid().p().isOne() ? "" : ("{" + i.tid().p() + "}")),
-                    e.dom().vid().small() + "::T",
-                    e.rng().vid().small() + "::T",
-                    explainArgs(i),
-                    i.hasf() ? (i.f().isLambda() ? "<j>" : "<m>") : "<?>",
-                    Inst.Form.of(i).toString(),
-                    "{" + e.cDom() + "}",
-                    "{" + e.cRng() + "}",
-                    "{" + running + "}"));
+            rows.add(List.of((i.tid().s().isOne() ? "" : ("{" + i.tid().s() + "}")) + i.tid().name() +
+                            (i.tid().p().isOne() ? "" : ("{" + i.tid().p() + "}")), e.dom().vid().small() + "::T",
+                    e.rng().vid().small() + "::T", explainArgs(i),
+                    i.hasf() ? (i.f().isLambda() ? "<j>" : "<m>") : "<?>", Inst.Form.of(i).toString(),
+                    "{" + e.cDom() + "}", "{" + e.cRng() + "}", "{" + running + "}"));
         }
         final int cols = headers.size();
         final int[] widths = new int[cols];
@@ -3738,14 +2165,12 @@ public class mInstSet extends AbstractInstSet {
             for (int c = 0; c < cols; c++) widths[c] = Math.max(widths[c], widestLine(row.get(c)));
         final StringBuilder sb = new StringBuilder("\n");
         for (final List<String> row : rows) {
-            final List<String[]> cells =
-                    row.stream().map(cell -> cell.split("\n", -1)).toList();
-            final int height =
-                    cells.stream().mapToInt(lines -> lines.length).max().orElse(1);
+            final List<String[]> cells = row.stream().map(cell -> cell.split("\n", -1)).toList();
+            final int height = cells.stream().mapToInt(lines -> lines.length).max().orElse(1);
             for (int line = 0; line < height; line++) {
                 for (int c = 0; c < cols; c++)
-                    sb.append(String.format(
-                            " %-" + widths[c] + "s ", line < cells.get(c).length ? cells.get(c)[line] : ""));
+                    sb.append(String.format(" %-" + widths[c] + "s ",
+                            line < cells.get(c).length ? cells.get(c)[line] : ""));
                 sb.append('\n');
             }
         }
@@ -3766,10 +2191,7 @@ public class mInstSet extends AbstractInstSet {
      * The widest physical line of a (possibly multi-line) cell.
      */
     private static int widestLine(final String cell) {
-        return Arrays.stream(cell.split("\n", -1))
-                .mapToInt(String::length)
-                .max()
-                .orElse(0);
+        return Arrays.stream(cell.split("\n", -1)).mapToInt(String::length).max().orElse(0);
     }
 
     /**
@@ -3795,19 +2217,14 @@ public class mInstSet extends AbstractInstSet {
      * The int-comparison tids a repeat's until/emit predicate may fold to, as a superposition (branch) so one
      * {@code test()} matches {@code gt}/{@code lt}/{@code gte}/{@code lte}/{@code eq}/{@code neq} alike.
      */
-    private static final fURI INT_CMP_TID = GT_INST_TID
-            .plus(LT_INST_TID)
-            .plus(GTE_INST_TID)
-            .plus(LTE_INST_TID)
-            .plus(EQ_INST_TID)
-            .plus(NEQ_INST_TID);
+    private static final fURI INT_CMP_TID =
+            GT_INST_TID.plus(LT_INST_TID).plus(GTE_INST_TID).plus(LTE_INST_TID).plus(EQ_INST_TID).plus(NEQ_INST_TID);
 
     /**
      * Every database instset's rewrites, {@code /m/db/+/inst/rewrite}: the distribution rules run after them all, so
      * their {@code ?pre} is this one family, written as the {@code [{+}uri::T]} it reads back as.
      */
-    private static final List<fURI> DB_REWRITES =
-            List.of(DB_ISA_TID.extend("+").extend(INST).extend(REWRITE));
+    private static final List<fURI> DB_REWRITES = List.of(DB_ISA_TID.extend("+").extend(INST).extend(REWRITE));
 
     /**
      * Lift a repeat's until/emit predicate out of its filter wrapper when it is {@code is(cmp(int))} (or
@@ -3820,9 +2237,8 @@ public class mInstSet extends AbstractInstSet {
         if (predicate.isNoObj() || !predicate.isInst()) return repeat;
         final Inst filter = predicate.asInst();
         final fURI wrapper = filter.tid().basePath();
-        if ((!IS_INST_TID.equals(wrapper) && !FILTER_INST_TID.equals(wrapper))
-                || 1 != filter.args().count()
-                || !filter.arg(0).isCall()) return repeat;
+        if ((!IS_INST_TID.equals(wrapper) && !FILTER_INST_TID.equals(wrapper)) || 1 != filter.args().count() ||
+                !filter.arg(0).isCall()) return repeat;
         final List<Inst> tested = filter.arg(0).<Call>as().asCode().insts();
         if (1 != tested.size() || !tested.getFirst().test(instB(INT_CMP_TID, lst(INT_TYPE)))) return repeat;
         // resolve to the native int overload so the repeat body's apply runs intValue() OP arg(0).intValue()
@@ -3846,40 +2262,23 @@ public class mInstSet extends AbstractInstSet {
         for (final Inst i : insts) {
             final ExplainTypes e = explainTypes(i);
             running = nextRunning(running, e, i.tid().s());
-            perInstRecs.add(rec(
-                    uri(OP), uri(f(i.tid().name())),
-                    uri(DOM), domRngValue(e.dom()),
-                    uri(RNG), domRngValue(e.rng()),
-                    // the args as their own objs (ints, calls, ...), not their string renderings
-                    uri(ARGS), lst(i.args().elements().toList()),
-                    uri(Tokens.F), i.hasf() ? (i.f().isLambda() ? str("<j>") : i.getMtronFunctionObj()) : noobj(),
-                    uri(FORM), uri(f(Inst.Form.of(i).toString())),
-                    uri(C_DOM), least(e.cDom()),
-                    uri(C_RNG), least(e.cRng()),
-                    uri(C_OUT), least(running)));
+            perInstRecs.add(
+                    rec(uri(OP), uri(f(i.tid().name())), uri(DOM), domRngValue(e.dom()), uri(RNG), domRngValue(e.rng()),
+                            // the args as their own objs (ints, calls, ...), not their string renderings
+                            uri(ARGS), lst(i.args().elements().toList()), uri(Tokens.F),
+                            i.hasf() ? (i.f().isLambda() ? str("<j>") : i.getMtronFunctionObj()) : noobj(), uri(FORM),
+                            uri(f(Inst.Form.of(i).toString())), uri(C_DOM), least(e.cDom()), uri(C_RNG),
+                            least(e.cRng()), uri(C_OUT), least(running)));
         }
         // rewrite-stage chain: this rec describes the COMPILED code, so it points BACK at the submitted
         // expression's rec; that rec is the chain's last and terminates it (noobj). explain() therefore
         // returns the HEAD of the chain — the stage that runs — and >>desc>>rewrite walks to what was written.
         final Obj submittedRec = null == submitted ? noobj() : explainRec(submitted, null);
         return rec(
-                mutableMap(
-                        uri(FORMAT),
-                        auto_(instLambda(ALL.maybe(), STR_TID, (lhs, inst) -> str(explainTable(code)))),
-                        uri(DESC),
-                        rec(
-                                uri(DOM),
-                                        domRngValue(
-                                                explainTypes(insts.getFirst()).dom()),
-                                uri(RNG),
-                                        domRngValue(
-                                                explainTypes(insts.getLast()).rng()),
-                                uri(INSTS), jnt(insts.size()),
-                                uri(REWRITE), submittedRec),
-                        uri(PER_INST),
-                        lst(perInstRecs)),
-                EXPLANATION_TID,
-                null);
+                mutableMap(uri(FORMAT), auto_(instLambda(ALL.maybe(), STR_TID, (lhs, inst) -> str(explainTable(code)))),
+                        uri(DESC), rec(uri(DOM), domRngValue(explainTypes(insts.getFirst()).dom()), uri(RNG),
+                                domRngValue(explainTypes(insts.getLast()).rng()), uri(INSTS), jnt(insts.size()),
+                                uri(REWRITE), submittedRec), uri(PER_INST), lst(perInstRecs)), EXPLANATION_TID, null);
     }
 
     /**
@@ -3914,13 +2313,10 @@ public class mInstSet extends AbstractInstSet {
      * closed over everything that preceded the marker.
      */
     public static Inst profileAnalysis(final Code preceding) {
-        return InstBuilder.build()
-                .tid(
-                        PROFILE_ANALYSIS_TID,
+        return InstBuilder.build().tid(PROFILE_ANALYSIS_TID,
                         "the analysis stage profile() mints: aggregate the monads up to the marker into one compressed report")
                 .dom(ALL.maybe(), "the monads the run produced up to the profile marker")
-                .rng(PROFILING_TID, "the compressed profile report")
-                .args(lst(preceding))
+                .rng(PROFILING_TID, "the compressed profile report").args(lst(preceding))
                 .body((lhs, inst) -> profileTable(preceding, new AtomicReference<>()))
                 .law(Law.monoidic, Law.commutative, Law.pure)
                 // THE FORM IS DECLARED, not derived: Form.of reads a many-to-one dom as a reducer, and this
@@ -3928,8 +2324,7 @@ public class mInstSet extends AbstractInstSet {
                 // Law.Helper.combiner's FORM gate lets the declared laws be consulted — without it the inst
                 // classifies as a mapper and declaresAll is never reached.
                 .form(Inst.Form.reducer)
-                .desc(
-                        "profile() is a MAKER: this is the instruction it mints around the captured program. A FOLD and a BARRIER — it aggregates every monad up to the marker and answers one compressed profile::profiling rec, so its laws are the ones a shard's report needs in order to recombine at the master: monoidic (the partials regroup), commutative (a collation is order-free) and pure (it observes, it does not mutate). The program is captured by closure, never as an argument, so the outer resolve cannot collapse the instructions being timed.")
+                .desc("profile() is a MAKER: this is the instruction it mints around the captured program. A FOLD and a BARRIER — it aggregates every monad up to the marker and answers one compressed profile::profiling rec, so its laws are the ones a shard's report needs in order to recombine at the master: monoidic (the partials regroup), commutative (a collation is order-free) and pure (it observes, it does not mutate). The program is captured by closure, never as an argument, so the outer resolve cannot collapse the instructions being timed.")
                 .create();
     }
 
@@ -3970,17 +2365,11 @@ public class mInstSet extends AbstractInstSet {
      * where a distribution plan ended a profiled master's run in a bare {@code profile_collate()}.
      */
     public static Inst profileCollate(final Code run) {
-        return InstBuilder.build()
-                .tid(
-                        PROFILE_COLLATE_TID,
+        return InstBuilder.build().tid(PROFILE_COLLATE_TID,
                         "the master's half of a distributed profile: its run timed around the branch, the lanes' reports nested under it")
-                .dom(ALL.maybe(), "the monads the master's run produced up to the marker")
-                .rng(
-                        PROFILING_TID,
+                .dom(ALL.maybe(), "the monads the master's run produced up to the marker").rng(PROFILING_TID,
                         "the master's own report, each lane's report under place, keyed by the place it was dealt to")
-                .args(lst(run))
-                .form(Inst.Form.reducer)
-                .law(Law.monoidic, Law.commutative, Law.pure)
+                .args(lst(run)).form(Inst.Form.reducer).law(Law.monoidic, Law.commutative, Law.pure)
                 .body((lhs, inst) -> {
                     final AtomicReference<Obj> gathered = new AtomicReference<>(noobj());
                     final Rec own = profileTable(run, gathered);
@@ -3994,20 +2383,15 @@ public class mInstSet extends AbstractInstSet {
                     // so it overwrites that report: not yet fixed, as a peerless shard collates no lane report at all
                     // yet. A report that names no machine (one made in a machine without a vid) is the local one by
                     // construction.
-                    final List<Obj> reports =
-                            gathered.get().stream().filter(Obj::isRec).toList();
-                    final List<Obj> keys = run.insts().stream()
-                            .filter(BranchInst::isLayout)
-                            .findFirst()
+                    final List<Obj> reports = gathered.get().stream().filter(Obj::isRec).toList();
+                    final List<Obj> keys = run.insts().stream().filter(BranchInst::isLayout).findFirst()
                             .map(branch -> BranchInst.lanes(branch).stream()
-                                    .map(lane -> (Obj) uri(lane.home() ? f("~") : lane.place()))
-                                    .toList())
+                                    .map(lane -> (Obj) uri(lane.home() ? f("~") : lane.place())).toList())
                             .orElse(List.of());
                     final Map<Obj, Obj> places = new LinkedHashMap<>();
                     for (int r = 0; r < reports.size(); r++) {
                         final Obj where = reports.get(r).asRec().at(uri(MACHINE));
-                        final Obj byMachine =
-                                where.isUri() ? uri(where.uriValue().pathEncoding()) : uri(LOCAL);
+                        final Obj byMachine = where.isUri() ? uri(where.uriValue().pathEncoding()) : uri(LOCAL);
                         final Obj named = keys.size() == reports.size() ? uri(f(placeName(keys.get(r)))) : byMachine;
                         places.put(places.containsKey(named) ? byMachine : named, reports.get(r));
                     }
@@ -4019,25 +2403,16 @@ public class mInstSet extends AbstractInstSet {
                     final List<double[]> levels = new ArrayList<>();
                     for (final Map.Entry<Obj, Obj> place : places.entrySet()) {
                         final Rec report = place.getValue().asRec();
-                        final double apply = report.at(
-                                        uri(f(STAGE).extend(APPLY).extend(MIN)))
-                                .realValue();
+                        final double apply = report.at(uri(f(STAGE).extend(APPLY).extend(MIN))).realValue();
                         final boolean collated = !report.at(uri(PLACE)).isNoObj();
-                        leaves +=
-                                collated ? report.at(uri(f(LEAF).extend(COUNT))).intValue() : 1L;
+                        leaves += collated ? report.at(uri(f(LEAF).extend(COUNT))).intValue() : 1L;
                         objs += profileObjs(report);
                         time += collated ? report.at(uri(f(LEAF).extend(TIME))).realValue() : apply;
                         depth = Math.max(depth, collated ? report.at(uri(DEPTH)).intValue() : 0L);
-                        final List<double[]> below = new ArrayList<>(List.of(new double[] {1.0, apply, apply, apply}));
-                        report.at(uri(LEVEL))
-                                .elements()
-                                .map(Obj::asRec)
-                                .forEach(level -> below.add(new double[] {
-                                    level.at(uri(COUNT)).intValue(),
-                                            level.at(uri(MIN)).realValue(),
-                                    level.at(uri(MAX)).realValue(),
-                                            level.at(uri(TOTAL)).realValue()
-                                }));
+                        final List<double[]> below = new ArrayList<>(List.of(new double[]{1.0, apply, apply, apply}));
+                        report.at(uri(LEVEL)).elements().map(Obj::asRec).forEach(level -> below.add(
+                                new double[]{level.at(uri(COUNT)).intValue(), level.at(uri(MIN)).realValue(), level.at(
+                                        uri(MAX)).realValue(), level.at(uri(TOTAL)).realValue()}));
                         for (int i = 0; i < below.size(); i++) {
                             if (levels.size() == i) {
                                 levels.add(below.get(i));
@@ -4064,40 +2439,24 @@ public class mInstSet extends AbstractInstSet {
                     own.<Rel>elements().forEach(kv -> fields.put(kv.first(), kv.second()));
                     fields.put(uri(PLACE), rec(places));
                     fields.put(uri(DEPTH), jnt(places.isEmpty() ? 0L : depth + 1L));
-                    fields.put(
-                            uri(LEAF),
-                            rec(
-                                    uri(COUNT),
-                                    jnt(leaves),
-                                    uri(C_SUM),
-                                    jnt(objs),
-                                    uri(TIME),
-                                    real(time, MILLIS_TYPE.vid(), null)));
-                    fields.put(
-                            uri(LEVEL),
-                            lst(levels.stream()
-                                    .map(level -> (Obj) rec(
-                                            uri(COUNT), jnt((long) level[0]),
-                                            uri(MIN), real(level[1], MILLIS_TYPE.vid(), null),
-                                            uri(MAX), real(level[2], MILLIS_TYPE.vid(), null),
-                                            uri(TOTAL), real(level[3], MILLIS_TYPE.vid(), null)))
-                                    .toList()));
+                    fields.put(uri(LEAF), rec(uri(COUNT), jnt(leaves), uri(C_SUM), jnt(objs), uri(TIME),
+                            real(time, MILLIS_TYPE.vid(), null)));
+                    fields.put(uri(LEVEL), lst(levels.stream()
+                            .map(level -> (Obj) rec(uri(COUNT), jnt((long) level[0]), uri(MIN),
+                                    real(level[1], MILLIS_TYPE.vid(), null), uri(MAX),
+                                    real(level[2], MILLIS_TYPE.vid(), null), uri(TOTAL),
+                                    real(level[3], MILLIS_TYPE.vid(), null))).toList()));
                     fields.put(uri(PATH), lst(path));
                     // THE ROOT'S HEADER, its body one level in, as each place's header heads the place's body
-                    final StringBuilder root = new StringBuilder(String.format(
-                            "%n  master %s   apply %.3f ms, %d places%n",
-                            "//" + LOCAL,
-                            own.at(uri(f(STAGE).extend(APPLY).extend(MIN))).realValue(),
-                            places.size()));
-                    profileText(rec(fields), true)
-                            .lines()
-                            .forEach(line -> root.append("  ").append(line).append('\n'));
+                    final StringBuilder root = new StringBuilder(
+                            String.format("%n  master %s   apply %.3f ms, %d places%n", "//" + LOCAL,
+                                    own.at(uri(f(STAGE).extend(APPLY).extend(MIN))).realValue(), places.size()));
+                    profileText(rec(fields), true).lines().forEach(line -> root.append("  ").append(line).append('\n'));
                     final String text = root.toString();
                     fields.put(uri(FORMAT), auto_(instLambda(ALL.maybe(), STR_TID, (self, format) -> str(text))));
                     return rec(fields, PROFILING_TID, null);
                 })
-                .desc(
-                        "the master's half of a distributed profile: the plan ends a profiled master's run in a bare profile_collate(), and the profile_analysis rule mints this instruction over the run before it. It times the master's run as profile() times a local run, so its apply holds the branch's gather wait, and nests the report each lane answered under place, keyed by the place it was dealt to, named as the topology names it (//0, else //host:port). A tree nests like the tree, and the figures of the whole tree (depth, leaf, level, path) fold bottom-up as each node collates. Same laws as profile(): monoidic, commutative, pure.")
+                .desc("the master's half of a distributed profile: the plan ends a profiled master's run in a bare profile_collate(), and the profile_analysis rule mints this instruction over the run before it. It times the master's run as profile() times a local run, so its apply holds the branch's gather wait, and nests the report each lane answered under place, keyed by the place it was dealt to, named as the topology names it (//0, else //host:port). A tree nests like the tree, and the figures of the whole tree (depth, leaf, level, path) fold bottom-up as each node collates. Same laws as profile(): monoidic, commutative, pure.")
                 .create();
     }
 
@@ -4108,12 +2467,8 @@ public class mInstSet extends AbstractInstSet {
      * where every lane's start answers the one seed, it is the terms the lane unrolled (its spanned instruction's).
      */
     private static long profileObjs(final Rec report) {
-        return !report.at(uri(PLACE)).isNoObj()
-                ? report.at(uri(f(LEAF).extend(C_SUM))).intValue()
-                : report.at(uri(PER_INST))
-                        .elements()
-                        .mapToLong(inst -> inst.asRec().at(uri(C_OUT)).intValue())
-                        .max()
+        return !report.at(uri(PLACE)).isNoObj() ? report.at(uri(f(LEAF).extend(C_SUM))).intValue() :
+                report.at(uri(PER_INST)).elements().mapToLong(inst -> inst.asRec().at(uri(C_OUT)).intValue()).max()
                         .orElse(0L);
     }
 
@@ -4135,9 +2490,7 @@ public class mInstSet extends AbstractInstSet {
      */
     private static String placeName(final Obj key) {
         final fURI written = key.uriValue().resolve().qLess();
-        return !written.hasHost()
-                ? "//" + LOCAL
-                : Network.Helper.placeName(Machine.current().network(), written);
+        return !written.hasHost() ? "//" + LOCAL : Network.Helper.placeName(Machine.current().network(), written);
     }
 
     private static Obj machineIdentity() {
@@ -4152,8 +2505,7 @@ public class mInstSet extends AbstractInstSet {
         // and the index collapses to one row labelled `master`. Measured: two local peers produced
         // [master => profiling::[insts=>3]] where insts=3 was a SLAVE's chain.
         // The pid rides the PATH, not a `?q`: the collation key is pathEncoding(), which renders the path.
-        return uri(
-                composed.uriValue().toString() + "/" + ProcessHandle.current().pid());
+        return uri(composed.uriValue().toString() + "/" + ProcessHandle.current().pid());
     }
 
     /**
@@ -4174,11 +2526,7 @@ public class mInstSet extends AbstractInstSet {
         final MachinePerspective.Step published = MachinePerspective.last();
         // warm the resolver + type graph so the timed runs are steady-state
         try {
-            Machine.Helper.evalAt(
-                    home,
-                    () -> MCode.of(new ArrayList<>(originalInsts))
-                            .resolve(noobj())
-                            .apply(noobj()));
+            Machine.Helper.evalAt(home, () -> MCode.of(new ArrayList<>(originalInsts)).resolve(noobj()).apply(noobj()));
         } catch (final Throwable ignored) {
             // cold-start semi-resolution may throw; the timed loop below will surface a real failure
         }
@@ -4208,11 +2556,8 @@ public class mInstSet extends AbstractInstSet {
                 final Code typed = Machine.current().compiler().typer().apply(resolved);
                 final long r1 = System.nanoTime();
                 final long a0 = System.nanoTime();
-                answer.set(Machine.Helper.evalAt(
-                        home,
-                        () -> typed.insts().isEmpty()
-                                ? typed.apply(noobj())
-                                : Machine.current().processor().apply(typed).apply(noobj())));
+                answer.set(Machine.Helper.evalAt(home, () -> typed.insts().isEmpty() ? typed.apply(noobj()) :
+                        Machine.current().processor().apply(typed).apply(noobj())));
                 final long a1 = System.nanoTime();
                 rewriteMin = Math.min(rewriteMin, rw1 - rw0);
                 rewriteMax = Math.max(rewriteMax, rw1 - rw0);
@@ -4233,29 +2578,23 @@ public class mInstSet extends AbstractInstSet {
         final Analysis analysis = profile.analysis();
         // a meter's reading at its path -- a counter's count, a timer's total (…/total) -- or 0 for a probe the runs
         // never passed
-        final ToLongFunction<fURI> read =
-                path -> analysis.at(uri(path)).orElse(jnt(0)).intValue();
+        final ToLongFunction<fURI> read = path -> analysis.at(uri(path)).orElse(jnt(0)).intValue();
         final long tResolve = read.applyAsLong(f(RESOLVE).extend(INST_RESOLVE).extend(TOTAL));
         final long tBind = read.applyAsLong(f(RESOLVE).extend(GENERIC_BINDING).extend(TOTAL));
-        final long tCompose =
-                read.applyAsLong(f(RESOLVE).extend(INST_COMPOSITION).extend(TOTAL));
+        final long tCompose = read.applyAsLong(f(RESOLVE).extend(INST_COMPOSITION).extend(TOTAL));
         final long tSplit = read.applyAsLong(f(APPLY).extend(SPLIT).extend(TOTAL));
         final long tApply = read.applyAsLong(f(APPLY).extend(APPLY).extend(TOTAL));
         final long tNext = read.applyAsLong(f(APPLY).extend(NEXT).extend(TOTAL));
         // rewrite => [<rule> => [in, out, time]], each rule read off its own rec, slowest first
-        final ToLongFunction<Obj> ruleTime = rule ->
-                rule.asRec().at(uri(f(TIME).extend(TOTAL))).orElse(jnt(0)).intValue();
-        final ToLongFunction<Obj> ruleIn =
-                rule -> rule.asRec().at(uri(IN)).orElse(jnt(0)).intValue();
-        final ToLongFunction<Obj> ruleOut =
-                rule -> rule.asRec().at(uri(OUT)).orElse(jnt(0)).intValue();
-        final List<Map.Entry<Obj, Obj>> rules = new ArrayList<>(
-                analysis.at(uri(REWRITE)).orElse(rec()).asRec().jvm().entrySet());
+        final ToLongFunction<Obj> ruleTime =
+                rule -> rule.asRec().at(uri(f(TIME).extend(TOTAL))).orElse(jnt(0)).intValue();
+        final ToLongFunction<Obj> ruleIn = rule -> rule.asRec().at(uri(IN)).orElse(jnt(0)).intValue();
+        final ToLongFunction<Obj> ruleOut = rule -> rule.asRec().at(uri(OUT)).orElse(jnt(0)).intValue();
+        final List<Map.Entry<Obj, Obj>> rules =
+                new ArrayList<>(analysis.at(uri(REWRITE)).orElse(rec()).asRec().jvm().entrySet());
         rules.sort((a, b) -> Long.compare(ruleTime.applyAsLong(b.getValue()), ruleTime.applyAsLong(a.getValue())));
         // the net reduction (original → rewritten inst count) and the total rule time
-        final long totalRuleTime = rules.stream()
-                .mapToLong(rule -> ruleTime.applyAsLong(rule.getValue()))
-                .sum();
+        final long totalRuleTime = rules.stream().mapToLong(rule -> ruleTime.applyAsLong(rule.getValue())).sum();
         final long monads = read.applyAsLong(f(FLOW).extend(MONADS));
         final long coeffSum = read.applyAsLong(f(FLOW).extend(C_SUM));
         final long hits = read.applyAsLong(f(CACHE).extend(HITS));
@@ -4263,96 +2602,48 @@ public class mInstSet extends AbstractInstSet {
         final double ms = 1_000_000.0; // nanos -> millis
         // per-rewrite-rule reduction records, sorted by time (the order the text table reads them in)
         final List<Obj> ruleRecs = rules.stream()
-                .map(rule -> (Obj) rec(
-                        uri(NAME), rule.getKey(),
-                        uri(IN), jnt(ruleIn.applyAsLong(rule.getValue())),
-                        uri(OUT), jnt(ruleOut.applyAsLong(rule.getValue())),
-                        uri(TIME), real(ruleTime.applyAsLong(rule.getValue()) / ms, MILLIS_TYPE.vid(), null)))
-                .toList();
+                .map(rule -> (Obj) rec(uri(NAME), rule.getKey(), uri(IN), jnt(ruleIn.applyAsLong(rule.getValue())),
+                        uri(OUT), jnt(ruleOut.applyAsLong(rule.getValue())), uri(TIME),
+                        real(ruleTime.applyAsLong(rule.getValue()) / ms, MILLIS_TYPE.vid(), null))).toList();
         // per-instruction monad/coefficient flow records
         final List<Inst> insts = resolved.insts();
         final List<Obj> perInstRecs = new ArrayList<>();
         for (int i = 0; i < insts.size(); i++) {
             final fURI at = f(PER_INST).extend(String.valueOf(i));
-            perInstRecs.add(rec(
-                    uri(NAME), uri(f(insts.get(i).tid().name())),
-                    uri(MONAD_IN), jnt(read.applyAsLong(at.extend(MONAD_IN)) / iters),
-                    uri(C_IN), jnt(read.applyAsLong(at.extend(C_IN)) / iters),
-                    uri(MONAD_OUT), jnt(read.applyAsLong(at.extend(MONAD_OUT)) / iters),
-                    uri(C_OUT), jnt(read.applyAsLong(at.extend(C_OUT)) / iters),
-                    uri(TIME),
-                            real(
-                                    read.applyAsLong(at.extend(TIME).extend(TOTAL)) / ms / iters,
-                                    MILLIS_TYPE.vid(),
-                                    null)));
+            perInstRecs.add(rec(uri(NAME), uri(f(insts.get(i).tid().name())), uri(MONAD_IN),
+                    jnt(read.applyAsLong(at.extend(MONAD_IN)) / iters), uri(C_IN),
+                    jnt(read.applyAsLong(at.extend(C_IN)) / iters), uri(MONAD_OUT),
+                    jnt(read.applyAsLong(at.extend(MONAD_OUT)) / iters), uri(C_OUT),
+                    jnt(read.applyAsLong(at.extend(C_OUT)) / iters), uri(TIME),
+                    real(read.applyAsLong(at.extend(TIME).extend(TOTAL)) / ms / iters, MILLIS_TYPE.vid(), null)));
         }
         final Map<Obj, Obj> fields = mutableMap(
                 // WHICH MACHINE PRODUCED THIS REPORT — `*::net/host.mult(*~/.vid())`, e.g. booger/abc.
                 // Without it a collated report cannot say where a number came from; with it, the master
                 // keys the shards' reports by origin instead of by arrival order.
-                uri(MACHINE), machineIdentity(),
-                uri(STAGE),
-                        rec(
-                                uri(REWRITE),
-                                        rec(
-                                                uri(MIN),
-                                                real(rewriteMin / ms, MILLIS_TYPE.vid(), null),
-                                                uri(MAX),
-                                                real(rewriteMax / ms, MILLIS_TYPE.vid(), null)),
-                                uri(RESOLVE),
-                                        rec(
-                                                uri(MIN),
-                                                real(resolveMin / ms, MILLIS_TYPE.vid(), null),
-                                                uri(MAX),
-                                                real(resolveMax / ms, MILLIS_TYPE.vid(), null)),
-                                uri(APPLY),
-                                        rec(
-                                                uri(MIN),
-                                                real(applyMin / ms, MILLIS_TYPE.vid(), null),
-                                                uri(MAX),
-                                                real(applyMax / ms, MILLIS_TYPE.vid(), null))),
-                uri(INSTS), jnt(insts.size()),
+                uri(MACHINE), machineIdentity(), uri(STAGE), rec(uri(REWRITE),
+                        rec(uri(MIN), real(rewriteMin / ms, MILLIS_TYPE.vid(), null), uri(MAX),
+                                real(rewriteMax / ms, MILLIS_TYPE.vid(), null)), uri(RESOLVE),
+                        rec(uri(MIN), real(resolveMin / ms, MILLIS_TYPE.vid(), null), uri(MAX),
+                                real(resolveMax / ms, MILLIS_TYPE.vid(), null)), uri(APPLY),
+                        rec(uri(MIN), real(applyMin / ms, MILLIS_TYPE.vid(), null), uri(MAX),
+                                real(applyMax / ms, MILLIS_TYPE.vid(), null))), uri(INSTS), jnt(insts.size()),
                 uri(RESOLVE),
-                        rec(
-                                uri(INST_RESOLVE), real(tResolve / ms / iters, MILLIS_TYPE.vid(), null),
-                                uri(GENERIC_BINDING), real(tBind / ms / iters, MILLIS_TYPE.vid(), null),
-                                uri(INST_COMPOSITION), real(tCompose / ms / iters, MILLIS_TYPE.vid(), null)),
-                uri(REWRITE),
-                        rec(
-                                uri(RULES), lst(ruleRecs),
-                                uri(TOTAL),
-                                        rec(
-                                                uri(IN),
-                                                jnt(originalInsts.size()),
-                                                uri(OUT),
-                                                jnt(rewritten.insts().size()),
-                                                uri(TIME),
-                                                real(totalRuleTime / ms, MILLIS_TYPE.vid(), null))),
-                uri(APPLY),
-                        rec(
-                                uri(SPLIT), real(tSplit / ms / iters, MILLIS_TYPE.vid(), null),
-                                uri(APPLY), real(tApply / ms / iters, MILLIS_TYPE.vid(), null),
-                                uri(NEXT), real(tNext / ms / iters, MILLIS_TYPE.vid(), null)),
-                uri(PER_INST), lst(perInstRecs),
-                uri(FLOW),
-                        rec(
-                                uri(MONADS),
-                                jnt(monads),
-                                uri(C_SUM),
-                                jnt(coeffSum),
-                                uri(COMPRESSION),
-                                real(0L == monads ? 0.0 : (double) coeffSum / (double) monads),
-                                uri(PROCESSORS),
-                                jnt(read.applyAsLong(f(FLOW).extend(PROCESSORS)))),
+                rec(uri(INST_RESOLVE), real(tResolve / ms / iters, MILLIS_TYPE.vid(), null), uri(GENERIC_BINDING),
+                        real(tBind / ms / iters, MILLIS_TYPE.vid(), null), uri(INST_COMPOSITION),
+                        real(tCompose / ms / iters, MILLIS_TYPE.vid(), null)), uri(REWRITE),
+                rec(uri(RULES), lst(ruleRecs), uri(TOTAL),
+                        rec(uri(IN), jnt(originalInsts.size()), uri(OUT), jnt(rewritten.insts().size()), uri(TIME),
+                                real(totalRuleTime / ms, MILLIS_TYPE.vid(), null))), uri(APPLY),
+                rec(uri(SPLIT), real(tSplit / ms / iters, MILLIS_TYPE.vid(), null), uri(APPLY),
+                        real(tApply / ms / iters, MILLIS_TYPE.vid(), null), uri(NEXT),
+                        real(tNext / ms / iters, MILLIS_TYPE.vid(), null)), uri(PER_INST), lst(perInstRecs), uri(FLOW),
+                rec(uri(MONADS), jnt(monads), uri(C_SUM), jnt(coeffSum), uri(COMPRESSION),
+                        real(0L == monads ? 0.0 : (double) coeffSum / (double) monads), uri(PROCESSORS),
+                        jnt(read.applyAsLong(f(FLOW).extend(PROCESSORS)))),
                 // the type graph's lookups during the timed runs; a run that looked nothing up missed nothing
-                uri(CACHE),
-                        rec(
-                                uri(HITS),
-                                jnt(hits),
-                                uri(MISSES),
-                                jnt(misses),
-                                uri(HIT_RATE),
-                                real(0L == hits + misses ? 1.0 : (double) hits / (double) (hits + misses))));
+                uri(CACHE), rec(uri(HITS), jnt(hits), uri(MISSES), jnt(misses), uri(HIT_RATE),
+                        real(0L == hits + misses ? 1.0 : (double) hits / (double) (hits + misses))));
         // the text is rendered from the fields, as a nesting master renders a place's, and the format leads the report
         final String text = profileText(rec(fields), true);
         final Map<Obj, Obj> report =
@@ -4388,51 +2679,36 @@ public class mInstSet extends AbstractInstSet {
         if (!places.isNoObj()) {
             final List<Rel> children = places.asRec().<Rel>elements().toList();
             final double wait = ms.applyAsDouble(report, applied);
-            final double[] applies = children.stream()
-                    .mapToDouble(child -> ms.applyAsDouble(child.second(), applied))
-                    .toArray();
+            final double[] applies =
+                    children.stream().mapToDouble(child -> ms.applyAsDouble(child.second(), applied)).toArray();
             final double total = Arrays.stream(applies).sum();
             final double mean = children.isEmpty() ? 0.0 : total / children.size();
             final double max = Arrays.stream(applies).max().orElse(0.0);
-            final int width = children.stream()
-                    .mapToInt(child -> child.first().toString().length())
-                    .max()
-                    .orElse(0);
+            final int width = children.stream().mapToInt(child -> child.first().toString().length()).max().orElse(0);
             sb.append(String.format(
                     "  places      %d, gathered in %.3f ms (the master's apply, its gather wait included)%n",
                     children.size(), wait));
-            sb.append(String.format(
-                    "  %-" + Math.max(5, width) + "s  %8s  %10s  %6s%n", "place", "objs", "apply (ms)", "share"));
+            sb.append(String.format("  %-" + Math.max(5, width) + "s  %8s  %10s  %6s%n", "place", "objs", "apply (ms)",
+                    "share"));
             for (int i = 0; i < children.size(); i++)
-                sb.append(String.format(
-                        "  %-" + Math.max(5, width) + "s  %8d  %10.3f  %5.1f%%%s%n",
-                        children.get(i).first(),
-                        profileObjs(children.get(i).second().asRec()),
-                        applies[i],
+                sb.append(String.format("  %-" + Math.max(5, width) + "s  %8d  %10.3f  %5.1f%%%s%n",
+                        children.get(i).first(), profileObjs(children.get(i).second().asRec()), applies[i],
                         0.0 == total ? 0.0 : applies[i] * 100.0 / total,
                         children.get(i).first().equals(straggler) ? "  straggler" : ""));
-            sb.append(String.format(
-                    "  apply       min %.3f   max %.3f   mean %.3f (ms)%n",
+            sb.append(String.format("  apply       min %.3f   max %.3f   mean %.3f (ms)%n",
                     Arrays.stream(applies).min().orElse(0.0), max, mean));
             sb.append(String.format("  imbalance   %.2f (max ÷ mean apply)%n", 0.0 == mean ? 0.0 : max / mean));
-            sb.append(String.format(
-                    "  efficiency  %.3f (Σ lane apply ÷ (k × gather wait))%n",
+            sb.append(String.format("  efficiency  %.3f (Σ lane apply ÷ (k × gather wait))%n",
                     0.0 == wait || children.isEmpty() ? 0.0 : total / (children.size() * wait)));
             if (root) {
-                sb.append(String.format(
-                        "  tree        depth %d   leaves %d   objs %d   lane time %.3f ms%n",
-                        n.applyAsLong(report, f(DEPTH)),
-                        n.applyAsLong(report, f(LEAF).extend(COUNT)),
-                        n.applyAsLong(report, f(LEAF).extend(C_SUM)),
-                        ms.applyAsDouble(report, f(LEAF).extend(TIME))));
+                sb.append(String.format("  tree        depth %d   leaves %d   objs %d   lane time %.3f ms%n",
+                        n.applyAsLong(report, f(DEPTH)), n.applyAsLong(report, f(LEAF).extend(COUNT)),
+                        n.applyAsLong(report, f(LEAF).extend(C_SUM)), ms.applyAsDouble(report, f(LEAF).extend(TIME))));
                 final List<Obj> levels = report.at(uri(LEVEL)).elements().toList();
                 for (int i = 0; i < levels.size(); i++) {
                     final long count = n.applyAsLong(levels.get(i), f(COUNT));
                     final double levelMean = 0L == count ? 0.0 : ms.applyAsDouble(levels.get(i), f(TOTAL)) / count;
-                    sb.append(String.format(
-                            "  level %-5d %d places, imbalance %.2f%n",
-                            i + 1,
-                            count,
+                    sb.append(String.format("  level %-5d %d places, imbalance %.2f%n", i + 1, count,
                             0.0 == levelMean ? 0.0 : ms.applyAsDouble(levels.get(i), f(MAX)) / levelMean));
                 }
                 // the critical path, walked down the places it names (by key equality: a machine's path may hold a
@@ -4440,15 +2716,9 @@ public class mInstSet extends AbstractInstSet {
                 final StringJoiner critical = new StringJoiner(" → ");
                 Obj step = report;
                 for (final Obj hop : report.at(uri(PATH)).elements().toList()) {
-                    step = step.isNoObj()
-                            ? step
-                            : step.asRec()
-                                    .at(uri(PLACE))
-                                    .<Rel>elements()
-                                    .filter(place -> place.first().equals(hop))
-                                    .findFirst()
-                                    .map(Rel::second)
-                                    .orElse(noobj());
+                    step = step.isNoObj() ? step :
+                            step.asRec().at(uri(PLACE)).<Rel>elements().filter(place -> place.first().equals(hop))
+                                    .findFirst().map(Rel::second).orElse(noobj());
                     critical.add(
                             String.format("%s %.3f ms", hop, step.isNoObj() ? 0.0 : ms.applyAsDouble(step, applied)));
                 }
@@ -4457,9 +2727,7 @@ public class mInstSet extends AbstractInstSet {
         }
         sb.append("  stage     min (ms)   max (ms)\n");
         for (final String stage : List.of(REWRITE, RESOLVE, APPLY))
-            sb.append(String.format(
-                    "  %-8s  %8.3f   %8.3f%n",
-                    stage,
+            sb.append(String.format("  %-8s  %8.3f   %8.3f%n", stage,
                     ms.applyAsDouble(report, f(STAGE).extend(stage).extend(MIN)),
                     ms.applyAsDouble(report, f(STAGE).extend(stage).extend(MAX))));
         sb.append(String.format("  insts     %d%n", n.applyAsLong(report, f(INSTS))));
@@ -4468,15 +2736,14 @@ public class mInstSet extends AbstractInstSet {
         final double tCompose = ms.applyAsDouble(report, f(RESOLVE).extend(INST_COMPOSITION));
         final double resSum = tResolve + tBind + tCompose;
         sb.append("  resolve sub-stages (avg ms):\n");
-        sb.append(String.format(
-                "    inst-resolve      %8.3f  %5.1f%%%n", tResolve, 0.0 == resSum ? 0.0 : tResolve * 100.0 / resSum));
-        sb.append(String.format(
-                "    generic-binding   %8.3f  %5.1f%%%n", tBind, 0.0 == resSum ? 0.0 : tBind * 100.0 / resSum));
-        sb.append(String.format(
-                "    inst-composition  %8.3f  %5.1f%%%n", tCompose, 0.0 == resSum ? 0.0 : tCompose * 100.0 / resSum));
+        sb.append(String.format("    inst-resolve      %8.3f  %5.1f%%%n", tResolve,
+                0.0 == resSum ? 0.0 : tResolve * 100.0 / resSum));
+        sb.append(String.format("    generic-binding   %8.3f  %5.1f%%%n", tBind,
+                0.0 == resSum ? 0.0 : tBind * 100.0 / resSum));
+        sb.append(String.format("    inst-composition  %8.3f  %5.1f%%%n", tCompose,
+                0.0 == resSum ? 0.0 : tCompose * 100.0 / resSum));
         sb.append("  rewrite rules:\n");
-        final List<Obj> rules =
-                report.at(uri(f(REWRITE).extend(RULES))).elements().limit(6).toList();
+        final List<Obj> rules = report.at(uri(f(REWRITE).extend(RULES))).elements().limit(6).toList();
         sb.append("                ");
         rules.forEach(rule -> sb.append(String.format("%-20s", rule.asRec().at(uri(NAME)))));
         sb.append("\n      insts.in  ");
@@ -4486,8 +2753,7 @@ public class mInstSet extends AbstractInstSet {
         sb.append("\n      time(ms)  ");
         rules.forEach(rule -> sb.append(String.format("%-20.3f", ms.applyAsDouble(rule, f(TIME)))));
         sb.append('\n');
-        sb.append(String.format(
-                "      TOTAL     inst.in %d   inst.out %d   time(ms) %.3f%n",
+        sb.append(String.format("      TOTAL     inst.in %d   inst.out %d   time(ms) %.3f%n",
                 n.applyAsLong(report, f(REWRITE).extend(TOTAL).extend(IN)),
                 n.applyAsLong(report, f(REWRITE).extend(TOTAL).extend(OUT)),
                 ms.applyAsDouble(report, f(REWRITE).extend(TOTAL).extend(TIME))));
@@ -4506,9 +2772,7 @@ public class mInstSet extends AbstractInstSet {
         sb.append("                ");
         perInst.forEach(inst -> sb.append(String.format("%-10s", inst.asRec().at(uri(NAME)))));
         sb.append('\n');
-        for (final String[] row : new String[][] {
-            {"in.monad  ", MONAD_IN}, {"in.coeff  ", C_IN}, {"out.monad ", MONAD_OUT}, {"out.coeff ", C_OUT}
-        }) {
+        for (final String[] row : new String[][]{{"in.monad  ", MONAD_IN}, {"in.coeff  ", C_IN}, {"out.monad ", MONAD_OUT}, {"out.coeff ", C_OUT}}) {
             sb.append("      ").append(row[0]);
             perInst.forEach(inst -> sb.append(String.format("%-10d", n.applyAsLong(inst, f(row[1])))));
             sb.append('\n');
@@ -4516,32 +2780,23 @@ public class mInstSet extends AbstractInstSet {
         sb.append("      time(ms)  ");
         perInst.forEach(inst -> sb.append(String.format("%-10.3f", ms.applyAsDouble(inst, f(TIME)))));
         sb.append('\n');
-        sb.append(String.format(
-                "  flow       monads=%d coeff-sum=%d compression=%.2f processors=%d%n",
-                n.applyAsLong(report, f(FLOW).extend(MONADS)),
-                n.applyAsLong(report, f(FLOW).extend(C_SUM)),
+        sb.append(String.format("  flow       monads=%d coeff-sum=%d compression=%.2f processors=%d%n",
+                n.applyAsLong(report, f(FLOW).extend(MONADS)), n.applyAsLong(report, f(FLOW).extend(C_SUM)),
                 ms.applyAsDouble(report, f(FLOW).extend(COMPRESSION)),
                 n.applyAsLong(report, f(FLOW).extend(PROCESSORS))));
-        sb.append(String.format(
-                "  cache     hits=%d misses=%d hit=%.1f%%%n",
-                n.applyAsLong(report, f(CACHE).extend(HITS)),
-                n.applyAsLong(report, f(CACHE).extend(MISSES)),
+        sb.append(String.format("  cache     hits=%d misses=%d hit=%.1f%%%n",
+                n.applyAsLong(report, f(CACHE).extend(HITS)), n.applyAsLong(report, f(CACHE).extend(MISSES)),
                 ms.applyAsDouble(report, f(CACHE).extend(HIT_RATE)) * 100.0));
-        if (!places.isNoObj())
-            places.asRec().<Rel>elements().forEach(child -> {
-                final Obj below = child.second().asRec().at(uri(PLACE));
-                sb.append(String.format(
-                        "  %s   apply %.3f ms, %s%s%n",
-                        child.first(),
-                        ms.applyAsDouble(child.second(), applied),
-                        below.isNoObj()
-                                ? "a leaf, objs " + profileObjs(child.second().asRec())
-                                : below.asRec().<Rel>elements().count() + " places",
-                        child.first().equals(straggler) ? ", straggler" : ""));
-                profileText(child.second().asRec(), false)
-                        .lines()
-                        .forEach(line -> sb.append("  ").append(line).append('\n'));
-            });
+        if (!places.isNoObj()) places.asRec().<Rel>elements().forEach(child -> {
+            final Obj below = child.second().asRec().at(uri(PLACE));
+            sb.append(String.format("  %s   apply %.3f ms, %s%s%n", child.first(),
+                    ms.applyAsDouble(child.second(), applied),
+                    below.isNoObj() ? "a leaf, objs " + profileObjs(child.second().asRec()) :
+                            below.asRec().<Rel>elements().count() + " places",
+                    child.first().equals(straggler) ? ", straggler" : ""));
+            profileText(child.second().asRec(), false).lines()
+                    .forEach(line -> sb.append("  ").append(line).append('\n'));
+        });
         return sb.toString();
     }
 
@@ -4552,53 +2807,38 @@ public class mInstSet extends AbstractInstSet {
 
     @Override
     public Set<Sugar> sugars() {
-        return new LinkedHashSet<>(List.of(
-                Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
-                Sugar.prefix("==", List.of(SELECT_INST_TID), 1),
-                Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
+        return new LinkedHashSet<>(List.of(Sugar.prefix("%==", List.of(GROUP_INST_TID), 1),
+                Sugar.prefix("==", List.of(SELECT_INST_TID), 1), Sugar.prefix("??", List.of(SORTA_INST_TID), 1),
                 Sugar.prefix("?~", List.of(IS_INST_TID, SORTA_INST_TID), 1),
                 Sugar.prefix("?=", List.of(IS_INST_TID, EQ_INST_TID), 1),
                 Sugar.prefix("?>=", List.of(IS_INST_TID, GTE_INST_TID), 1),
                 Sugar.prefix("?>", List.of(IS_INST_TID, GT_INST_TID), 1),
                 Sugar.prefix("?<=", List.of(IS_INST_TID, LTE_INST_TID), 1),
                 Sugar.prefix("?<", List.of(IS_INST_TID, LT_INST_TID), 1),
-                Sugar.prefix("?!=", List.of(IS_INST_TID, NEQ_INST_TID), 1),
-                Sugar.prefix("?", List.of(ISA_INST_TID), 1),
-                Sugar.prefix("!@", List.of(AUTO_AT_INST_TID), 1),
-                Sugar.prefix("@", List.of(AT_INST_TID), 1),
+                Sugar.prefix("?!=", List.of(IS_INST_TID, NEQ_INST_TID), 1), Sugar.prefix("?", List.of(ISA_INST_TID), 1),
+                Sugar.prefix("!@", List.of(AUTO_AT_INST_TID), 1), Sugar.prefix("@", List.of(AT_INST_TID), 1),
                 Sugar.prefix("|", List.of(BLOCK_INST_TID), 1),
                 Sugar.prefix("^", List.of(SWAP_INST_TID, BLOCK_INST_TID), 1),
                 Sugar.wrap("_/", "\\_", List.of(WITHIN_INST_TID), 1),
                 // Sugar.wrap("=", "=>", List.of(AS_INST_TID), 1),  // TODO: gut
-                Sugar.prefix("_", List.of(ID_INST_TID), 0),
-                Sugar.prefix("* ", List.of(MULT_INST_TID), 1),
-                Sugar.prefix("*", List.of(FROM_INST_TID), 1),
-                Sugar.prefix(">|", List.of(CASCADE_INST_TID), 1),
+                Sugar.prefix("_", List.of(ID_INST_TID), 0), Sugar.prefix("* ", List.of(MULT_INST_TID), 1),
+                Sugar.prefix("*", List.of(FROM_INST_TID), 1), Sugar.prefix(">|", List.of(CASCADE_INST_TID), 1),
                 Sugar.prefix(">|", List.of(CASCADE_INST_TID), 0),
                 // Sugar.prefix(">|", List.of(BARRIER_INST_TID), 0),
-                Sugar.prefix(">-", List.of(MERGE_INST_TID), 1),
-                Sugar.prefix(">-", List.of(MERGE_INST_TID), 0),
-                Sugar.prefix("-<|", List.of(CHOOSE_INST_TID), 1),
-                Sugar.prefix("-<", List.of(SPLIT_INST_TID), 1),
-                Sugar.prefix("-<", List.of(SPLIT_INST_TID), 0),
-                Sugar.prefix("->", List.of(REF_INST_TID), 1),
-                Sugar.prefix(">>=", List.of(UPDATE_INST_TID), 1),
-                Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 1),
-                Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 0),
-                Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 1),
-                Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 0),
-                Sugar.prefix("+", List.of(PLUS_INST_TID), 1),
-                Sugar.prefix("-", List.of(MINUS_INST_TID), 1),
-                Sugar.prefix(";", List.of(END_INST_TID), 0),
+                Sugar.prefix(">-", List.of(MERGE_INST_TID), 1), Sugar.prefix(">-", List.of(MERGE_INST_TID), 0),
+                Sugar.prefix("-<|", List.of(CHOOSE_INST_TID), 1), Sugar.prefix("-<", List.of(SPLIT_INST_TID), 1),
+                Sugar.prefix("-<", List.of(SPLIT_INST_TID), 0), Sugar.prefix("->", List.of(REF_INST_TID), 1),
+                Sugar.prefix(">>=", List.of(UPDATE_INST_TID), 1), Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 1),
+                Sugar.prefix(">>", List.of(RSHIFT_INST_TID), 0), Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 1),
+                Sugar.prefix("<<", List.of(LSHIFT_INST_TID), 0), Sugar.prefix("+", List.of(PLUS_INST_TID), 1),
+                Sugar.prefix("-", List.of(MINUS_INST_TID), 1), Sugar.prefix(";", List.of(END_INST_TID), 0),
                 // Sugar.prefix("=", List.of(EQ_INST_TID), 1),
                 //  Sugar.wrap("(", ")", List.of(GET_INST_TID), 1),
                 // Sugar.prefix("./", List.of(GET_INST_TID), 1),
                 // Sugar.prefix("^*", List.of(M_ISA_INST_TID.extend("auto_to")), 0),
-                Sugar.prefix("!*", List.of(AUTO_FROM_INST_TID), 1),
-                Sugar.prefix("!", List.of(AUTO_INST_TID), 1),
+                Sugar.prefix("!*", List.of(AUTO_FROM_INST_TID), 1), Sugar.prefix("!", List.of(AUTO_INST_TID), 1),
                 // Sugar.prefix("~", List.of(THREAD_INST_TID), 1),
-                Sugar.infix(" & ", List.of(AND_INST_TID)),
-                Sugar.infix(" | ", List.of(OR_INST_TID))));
+                Sugar.infix(" & ", List.of(AND_INST_TID)), Sugar.infix(" | ", List.of(OR_INST_TID))));
     }
 
     static {

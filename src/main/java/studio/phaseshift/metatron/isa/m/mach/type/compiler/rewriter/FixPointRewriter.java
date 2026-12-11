@@ -33,6 +33,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
@@ -101,9 +102,7 @@ public class FixPointRewriter extends AbstractRewriter {
                     final fURI rule = f(REWRITE).extend(r.tid().name());
                     Analyzer.Helper.stop(profile, rule.extend(TIME), t0);
                     Analyzer.Helper.incr(profile, rule.extend(IN), in);
-                    Analyzer.Helper.incr(
-                            profile,
-                            rule.extend(OUT),
+                    Analyzer.Helper.incr(profile, rule.extend(OUT),
                             out.isCode() ? out.asCode().codeValue().size() : in);
                 }
                 if (out.isCode()) rewritten.set(out.asCode());
@@ -137,8 +136,7 @@ public class FixPointRewriter extends AbstractRewriter {
         boolean changed = false;
         final List<Inst> out = new ArrayList<>(code.insts().size());
         for (final Inst inst : code.insts()) {
-            if (!BRANCH_INST_TID.equals(inst.tid().basePath())
-                    || 0 == inst.args().count()) {
+            if (!BRANCH_INST_TID.equals(inst.tid().basePath()) || 0 == inst.args().count()) {
                 out.add(inst);
                 continue;
             }

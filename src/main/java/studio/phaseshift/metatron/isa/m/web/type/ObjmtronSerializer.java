@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -151,7 +152,9 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     // ── Byte I/O ─────────────────────────────────────────────────
 
-    /** The declaration's source with its absolute addresses. */
+    /**
+     * The declaration's source with its absolute addresses.
+     */
     public static String declaration(final Obj obj) {
         return ScopedValue.where(DECLARATION_WRITER, INSTANCE).call(() -> INSTANCE.write(obj));
     }
@@ -168,9 +171,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     public ByteBuffer outputBytes(final Obj obj) {
         // An instruction set read in a fresh frame must define its own addresses, even when its
         // authoring frame had a short name for them.
-        return obj instanceof InstSet
-                ? declarationBytes(obj)
-                : ByteBuffer.wrap(this.write(obj).getBytes(StandardCharsets.UTF_8));
+        return obj instanceof InstSet ? declarationBytes(obj) :
+                ByteBuffer.wrap(this.write(obj).getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
@@ -189,9 +191,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             // A VALUE IS {point}value{span} (Marko, 2026-11-10): handleTID leads a base-typed value with its point, and
             // its span trails it, so {3}5{3} writes as itself and reads back as itself (a named type writes both in its
             // tid)
-            if (!obj.tid().s().isOne()
-                    && !obj.tid().hasPoly()
-                    && Tokens.BASE_TYPES.contains(obj.tid().basePath()))
+            if (!obj.tid().s().isOne() && !obj.tid().hasPoly() && Tokens.BASE_TYPES.contains(obj.tid().basePath()))
                 sb.append('{').append(obj.tid().s()).append('}');
         }
         this.handleVID(sb, obj);
@@ -204,9 +204,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     public String writeBytes(final Bytes bytes) {
         // the full value, always: this output is data, and a truncated byte value is not the byte value
         final StringBuilder sb = new StringBuilder();
-        sb.append("0x")
-                .append(java.util.HexFormat.of()
-                        .formatHex(bytes.<Bytes>as().jvm().array()));
+        sb.append("0x").append(java.util.HexFormat.of().formatHex(bytes.<Bytes>as().jvm().array()));
         return this.handleIds(bytes, sb.toString());
     }
 
@@ -321,41 +319,28 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         for (int i = 0; !colons && i < furi.path().size(); i++)
             colons = furi.path().get(i).contains("::");
         final char startChar = uriString.charAt(0);
-        return furi.hasTemplates()
-                || furi.hasBranches()
-                ||
+        return furi.hasTemplates() || furi.hasBranches() ||
                 // a value that leads with its span: bare, a leading {n} is the obj coefficient ({2}/a/b is two
                 // /a/b), and before a vid it is the point, so only <{2}/a/b> reads back as one uri spanning 2
-                !furi.s().isOne()
-                ||
+                !furi.s().isOne() ||
                 // a value whose path carries its own point (a sum's mass: /a + /a is </a{2}>): in the notation a value
                 // is {point}value{span}, so a bare trailing {n} is a span's place, and the point is written inside the
                 // brackets, which delineate the locus of the coefficient (Marko, 2026-11-24). The parser reads a bare
                 // uri's trailing brace as its point and a span only after the brackets, so both spellings of the point
                 // read back alike, and a uri retyped onto an exact span holds its power instead (MUri.clone)
-                !furi.p().isOne()
-                || CommonUtil.isInt(uriString.substring(0, 1))
-                || uriString.contains(" ")
-                || startChar == 'T'
-                || startChar == '+'
-                || startChar == '#'
-                ||
+                !furi.p().isOne() || CommonUtil.isInt(uriString.substring(0, 1)) || uriString.contains(" ") ||
+                startChar == 'T' || startChar == '+' || startChar == '#' ||
                 // a bare uri can no longer hold an '@' (it is the vid separator — see mParser), so a value
                 // that really carries one is written wrapped, which keeps the postfix unambiguous
-                uriString.contains("@")
-                || uriString.contains(".")
-                ||
+                uriString.contains("@") || uriString.contains(".") ||
                 // A LOCATION READS BARE FROM ITS ANCHOR (::, ~::, //host::), so one led by a transport (ws://h::a) is
                 // bracketed
-                (null != furi.scheme() && furi.hasMachine())
-                || colons
-                ||
+                (null != furi.scheme() && furi.hasMachine()) || colons ||
                 // A URI THAT CARRIES A QUERY (Marko, 2026-12-01): a bare query reads on to the next delimiter, so what
                 // follows it is read into its last value, a vid (/a?b=1@t read back as the one uri </a?b=1@t>) and,
                 // after a sugar, a chain's dot (*/r/g?hop=0.sum() as the address /r/g?hop=0.sum()), and a vid reads no
                 // query at all (mParser.m_vid_postfix). Only the writer brackets: a human types the bare uri
-                furi.hasQ()
-                ||
+                furi.hasQ() ||
                 // the bare word noobj is the stream's zero (noobj{0}), so the uri of a hole, {1}noobj, is <noobj>
                 NOOBJ_STRING.equals(uriString);
     }
@@ -516,12 +501,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             if (relWrap) sb.append("(");
             // A REL HAS NO ENTRY TO DROP: when a side closes a cycle it is drawn as the absent
             // value, the one slot a path can end at
-            sb.append(firstRel ? "(" : "")
-                    .append(firstCyclic ? this.writeNoObj(noobj()) : this.write(first))
+            sb.append(firstRel ? "(" : "").append(firstCyclic ? this.writeNoObj(noobj()) : this.write(first))
                     .append(firstRel ? ")" : "");
             sb.append("=>");
-            sb.append(secondRel ? "(" : "")
-                    .append(secondCyclic ? this.writeNoObj(noobj()) : this.write(second))
+            sb.append(secondRel ? "(" : "").append(secondCyclic ? this.writeNoObj(noobj()) : this.write(second))
                     .append(secondRel ? ")" : "");
         } finally {
             this.endWrite();
@@ -601,8 +584,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // one place the parser reads it back into the tid's point (op?q{c} is not read as one). basePath() carries no
         // coefficient, so plus{3}(34) printed as plus(34), and every lane law_shard shipped with a point ran unpointed
         // on its peer: 1.plus{3}(34).plus{3}(34) answered {3}69, the lane count, for {9}69 (Marko, 2026-11-23)
-        if (null != tid.p() && !tid.p().isOne())
-            sb.append("{").append(tid.p().toString()).append("}");
+        if (null != tid.p() && !tid.p().isOne()) sb.append("{").append(tid.p().toString()).append("}");
         // the typing pair — rng<=dom — is written around its defaults.  The syntax lets either side
         // stand empty (xyz?A<=(), xyz?<=A()) and an empty side means the default typing, so a side
         // that IS the default is left empty rather than spelled out: writing #{*} or #{?} there
@@ -611,10 +593,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // of an untyped instruction carries, so plus(1,2) reads plus(1,2).  The other q params are
         // drawn whenever they are there, and take the '?' when the pair is absent.
         final StringBuilder params = new StringBuilder();
-        final String rng =
-                defaultRng(tid) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
-        final String dom =
-                defaultDom(tid) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
+        final String rng = defaultRng(tid) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
+        final String dom = defaultDom(tid) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
         if (!rng.isEmpty() || !dom.isEmpty()) params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
             if (!key.equals(Tokens.RNG) && !key.equals(Tokens.DOM)) {
@@ -652,18 +632,15 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // so an instruction carrying either ({2}*a, from{3}(a)) is written canonically, {2}from(a), where the head
         // writes both. Sugared, it read back as the bare instruction (the landing review of 6e7122f3d, Marko
         // 2026-11-23)
-        final boolean sugar = null != inst.tid()
-                && inst.tid().s().isOne()
-                && (null == inst.tid().p() || inst.tid().p().isOne());
+        final boolean sugar =
+                null != inst.tid() && inst.tid().s().isOne() && (null == inst.tid().p() || inst.tid().p().isOne());
         if (null == inst.tid()) {
             sb.append("inst");
             this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_FROM_INST_TID)) {
             sb.append("!*");
             this.renderInstArg(sb, depth + 1, inst.arg(0));
-        } else if (sugar
-                && inst.tid().basePath().equals(AUTO_AT_INST_TID)
-                && inst.arg(1).isNoObj()) {
+        } else if (sugar && inst.tid().basePath().equals(AUTO_AT_INST_TID) && inst.arg(1).isNoObj()) {
             sb.append("!@");
             this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else if (sugar && inst.tid().basePath().equals(AUTO_INST_TID)) {
@@ -689,23 +666,19 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             }
             this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else {
-            final List<Obj> args =
-                    inst.args().elements().filter(o -> !this.skipped(o)).toList();
-            final String internal = args.stream()
-                    .map(o -> {
-                        final StringBuilder temp = new StringBuilder();
-                        this.renderInstArg(temp, depth + 1, o);
-                        final String written = this.cleanEnding(temp).toString();
-                        // A POSITIONAL REL IS WRITTEN WRAPPED (Marko, 2026-11-27: "if they are a rel::T, the rel::T has
-                        // to be ( )-wrapped so as not to confuse it as a key => value rec element"). Written bare, the
-                        // start(a=>b) a cut ships its lhs in read back as a keyed call, so the peer ran on a uri
-                        return inst.args().isLst() && o.isRel() ? "(" + written + ")" : written;
-                    })
-                    .reduce(",", (a, b) -> a + b + ",");
-            sb.append(this.handleIds(
-                    inst,
-                    "(" + (args.isEmpty() ? "" : internal.substring(1, internal.length() - 1)) + ")"
-                            + (inst.f() == null || inst.f().isLambda() ? "" : "{" + inst.f() + "}")));
+            final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
+            final String internal = args.stream().map(o -> {
+                final StringBuilder temp = new StringBuilder();
+                this.renderInstArg(temp, depth + 1, o);
+                final String written = this.cleanEnding(temp).toString();
+                // A POSITIONAL REL IS WRITTEN WRAPPED (Marko, 2026-11-27: "if they are a rel::T, the rel::T has
+                // to be ( )-wrapped so as not to confuse it as a key => value rec element"). Written bare, the
+                // start(a=>b) a cut ships its lhs in read back as a keyed call, so the peer ran on a uri
+                return inst.args().isLst() && o.isRel() ? "(" + written + ")" : written;
+            }).reduce(",", (a, b) -> a + b + ",");
+            sb.append(this.handleIds(inst,
+                    "(" + (args.isEmpty() ? "" : internal.substring(1, internal.length() - 1)) + ")" +
+                            (inst.f() == null || inst.f().isLambda() ? "" : "{" + inst.f() + "}")));
         }
         return this.cleanEnding(sb);
     }
@@ -718,15 +691,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (code.jvm().isEmpty()) return this.write(code.one().c(code.c()));
         if (!this.beginWrite(code)) return this.writeNoObj(noobj());
         try {
-            final List<Inst> insts = IteratorUtil.stream(code.insts())
-                    .filter(inst -> !this.skipped(inst))
-                    .toList();
+            final List<Inst> insts = IteratorUtil.stream(code.insts()).filter(inst -> !this.skipped(inst)).toList();
             // every instruction closed a cycle: the write is the unit, as a code of no instruction is
             if (insts.isEmpty()) return this.write(code.one().c(code.c()));
-            return insts.stream()
-                    .map(this::writeInst)
-                    .reduce("", (a, b) -> a + "." + b)
-                    .substring(1);
+            return insts.stream().map(this::writeInst).reduce("", (a, b) -> a + "." + b).substring(1);
         } finally {
             this.endWrite();
         }
@@ -741,9 +709,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (objs.isNoObj()) return this.writeNoObj(noobj());
         if (!this.beginWrite(objs)) return this.writeNoObj(noobj());
         try {
-            final String internal = IteratorUtil.stream(objs.jvm())
-                    .filter(v -> !this.skipped(v))
-                    .map(this::write)
+            final String internal = IteratorUtil.stream(objs.jvm()).filter(v -> !this.skipped(v)).map(this::write)
                     .reduce("", (a, b) -> a + "," + b);
             // every member closed a cycle: a stream of no member is noobj
             if (internal.isEmpty()) return this.writeNoObj(noobj());
@@ -764,10 +730,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         try {
             // a monad is its obj and its inst, with no entry to drop: a side that closes a cycle is
             // drawn as the absent value, as a rel's side is
-            return handleIds(
-                    monad,
-                    "M[" + this.write(this.skipped(monad.obj()) ? noobj() : monad.obj()) + "<=M=>"
-                            + this.write(this.skipped(monad.inst()) ? noobj() : monad.inst()));
+            return handleIds(monad, "M[" + this.write(this.skipped(monad.obj()) ? noobj() : monad.obj()) + "<=M=>" +
+                    this.write(this.skipped(monad.inst()) ? noobj() : monad.inst()));
         } finally {
             this.endWrite();
         }
@@ -805,9 +769,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected fURI renderAddress(final fURI address) {
-        return !this.writesDeclaration() && Machine.loaded()
-                ? Machine.current().memory().redirect(address, false)
-                : address;
+        return !this.writesDeclaration() && Machine.loaded() ? Machine.current().memory().redirect(address, false) :
+                address;
     }
 
     protected StringBuilder handleVID(final StringBuilder sb, final Obj obj) {
@@ -935,13 +898,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // A LOCATED NAME IS BRACKETED, its point inside: after a location's data a ::T reads as data (ruling 6) and
         // after a part's label as a machine's (ruling 11), so a type named at a machine's location is <::mem/person>::T
         if (unpointed.hasMachine()) sb.append(this.handleIds(name.s(cInt.ONE()).toUri(), typeName(name.s(cInt.ONE()))));
-        else if (name.p().isOne() || requiresQuoting(unpointed))
-            sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));
-        else
-            sb.append(this.writeUri(unpointed.toUri()))
-                    .append('{')
-                    .append(name.p())
-                    .append('}');
+        else if (name.p().isOne() || requiresQuoting(unpointed)) sb.append(this.writeUri(name.s(cInt.ONE()).toUri()));
+        else sb.append(this.writeUri(unpointed.toUri())).append('{').append(name.p()).append('}');
         sb.append("::T");
         // the predicate and the constructor are the only places a type descends into objs, so the
         // guard belongs around them and not around a name that is written as text

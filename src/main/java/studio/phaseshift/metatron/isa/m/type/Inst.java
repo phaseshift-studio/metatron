@@ -42,6 +42,7 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
@@ -65,22 +66,21 @@ import studio.phaseshift.metatron.util.MTronException;
 
 public interface Inst extends Call {
 
-    public record ArgsFunction(Poly<?, ?> args, f f) {}
+    public record ArgsFunction(Poly<?, ?> args, f f) {
+    }
 
     enum Form {
-        initial("maps nothing to objs (dom_c = 0)"),
-        terminal("maps objs to nothing (rng_c = 0)"),
-        fork("splits objs across parallel streams"),
-        join("merges parallel streams of objs into a single stream"),
-        reducer("gathers objs and produces a single output (rng_c = 1)"),
-        gather("maps objs to objs (dom_c = {0,})"),
-        scatter("maps an obj to objs (rng_c = {0,})"),
-        catcher("intercepts fail obj for recovery"),
-        filter("conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})"),
-        mapper("one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)"),
-        flatmapper("one-to-many obj transformation (dom_c = 1, rng_c > 1)"),
-        typer("retypes the obj's type/identity, not its value"),
-        standard("an instruction with no well-defined classification");
+        initial("maps nothing to objs (dom_c = 0)"), terminal("maps objs to nothing (rng_c = 0)"), fork(
+                "splits objs across parallel streams"), join(
+                "merges parallel streams of objs into a single stream"), reducer(
+                "gathers objs and produces a single output (rng_c = 1)"), gather(
+                "maps objs to objs (dom_c = {0,})"), scatter("maps an obj to objs (rng_c = {0,})"), catcher(
+                "intercepts fail obj for recovery"), filter(
+                "conditionally passes or drops an obj (dom_c = 1, rng_c = {0,1})"), mapper(
+                "one-to-one obj transformation (dom_c = 1, rng_c = 1 or -1, a signed map)"), flatmapper(
+                "one-to-many obj transformation (dom_c = 1, rng_c > 1)"), typer(
+                "retypes the obj's type/identity, not its value"), standard(
+                "an instruction with no well-defined classification");
 
         public final String description;
 
@@ -206,12 +206,9 @@ public interface Inst extends Call {
     }
 
     default Obj arg(final int index) {
-        return this.args().isLst()
-                ? (this.args().lstValue().size() > index
-                        ? this.args().lstValue().get(index)
-                        : noobj())
-                : IteratorUtil.index(this.args().elements().iterator(), index, noobj())
-                        .orElse(rel(noobj(), noobj()))
+        return this.args().isLst() ?
+                (this.args().lstValue().size() > index ? this.args().lstValue().get(index) : noobj()) :
+                IteratorUtil.index(this.args().elements().iterator(), index, noobj()).orElse(rel(noobj(), noobj()))
                         .second();
     }
 
@@ -256,12 +253,9 @@ public interface Inst extends Call {
      */
     @Override
     default boolean containsJavaFunction() {
-        return this.isJavaFunction()
-                || this.args()
-                        .elements()
-                        .anyMatch(arg -> arg.isObjInst()
-                                ? arg.asInst().containsJavaFunction()
-                                : arg.isCode() && arg.asCode().containsJavaFunction());
+        return this.isJavaFunction() || this.args().elements().anyMatch(
+                arg -> arg.isObjInst() ? arg.asInst().containsJavaFunction() :
+                        arg.isCode() && arg.asCode().containsJavaFunction());
     }
 
     /**
@@ -284,11 +278,9 @@ public interface Inst extends Call {
         final Rec declared = Law.Helper.lawsOf(this.tid());
         final Obj body = this.getMtronFunctionObj();
         // noobj is a call too (the code ring's zero) and has no body of its own, so only a body that is there is read
-        final boolean itself = !body.isNoObj() && body.isCall()
-                ? body.<Call>as().isPure()
-                : !declared.isNoObj()
-                        ? Law.Helper.declares(declared, Law.pure)
-                        : Law.Helper.declaresAtEveryContract(this.tid(), Law.pure);
+        final boolean itself = !body.isNoObj() && body.isCall() ? body.<Call>as().isPure() :
+                !declared.isNoObj() ? Law.Helper.declares(declared, Law.pure) :
+                        Law.Helper.declaresAtEveryContract(this.tid(), Law.pure);
         return itself && this.args().elements().allMatch(Helper::isPure);
     }
 
@@ -323,9 +315,8 @@ public interface Inst extends Call {
      */
     default boolean isResolved(final boolean nested) {
         final boolean resolved = this.hasf();
-        return !nested || !resolved || this.isBlocking()
-                ? resolved
-                : this.<Inst>as().args().elements().allMatch(c -> c.isResolved(true));
+        return !nested || !resolved || this.isBlocking() ? resolved :
+                this.<Inst>as().args().elements().allMatch(c -> c.isResolved(true));
     }
 
     default boolean isBlocking() {
@@ -410,9 +401,8 @@ public interface Inst extends Call {
         }
         if (null != selected) {
             final Inst resolved = selected;
-            LOG.trace(
-                    "%s => %s is %s resolved",
-                    lhs, resolved, CommonUtil.lambda(() -> resolved.isResolved(false) ? "" : "not"));
+            LOG.trace("%s => %s is %s resolved", lhs, resolved,
+                    CommonUtil.lambda(() -> resolved.isResolved(false) ? "" : "not"));
             // Cache disabled - see comment above
             /*if (cacheKey != null) {
                 RESOLUTION_CACHE.putIfAbsent(cacheKey, resolved);
@@ -442,8 +432,7 @@ public interface Inst extends Call {
             // it never re-types a declared one to an lhs that domain refuses ("abc".band on an int band)
             if (!Helper.admitsIgnoringCoefficient(resolved2.asInst(), lhs)) return noobj();
         }
-        final List<cInt> uniqueDomains =
-                resolved2.stream().map(v -> v.tid().dom().c()).distinct().toList();
+        final List<cInt> uniqueDomains = resolved2.stream().map(v -> v.tid().dom().c()).distinct().toList();
         // ONE GRAIN, STATED (2026-12-02): a grain equal to the lhs's coefficient is hard coded as the lhs's type, as it
         // always was, and a call that states no dom now also takes the grain wherever it admits the lhs's coefficient.
         // The walk types an obj, not its stream (a filter hands on A{?} cut to A), and an unstated dom reads as one obj
@@ -454,17 +443,12 @@ public interface Inst extends Call {
         // overloads that declare {1} and {?} share the grain {1}. Read as two grains, rel's plus?rel<=rel{?} (its zero
         // on the left) left every unbound plus untyped, and an untyped ex::[o=>12].plus(45) lifted into its int fiber.
         // A lone {?} still votes itself: one declared grain is hard coded as declared, a mix has none to take
-        final cInt grain = 1 == uniqueDomains.size()
-                ? uniqueDomains.getFirst()
-                : uniqueDomains.stream().allMatch(Helper::oneAtATime) ? cInt.ONE() : null;
+        final cInt grain = 1 == uniqueDomains.size() ? uniqueDomains.getFirst() :
+                uniqueDomains.stream().allMatch(Helper::oneAtATime) ? cInt.ONE() : null;
         final cInt count = lhs.tid().c();
-        final Inst domainInst = null == grain
-                ? this
-                : grain.equals(count)
-                        ? this.dom(lhs.type())
-                        : !this.hasDom() && !count.isZero() && grain.contains(count)
-                                ? this.dom(lhs.type().c(grain).asType())
-                                : this;
+        final Inst domainInst = null == grain ? this : grain.equals(count) ? this.dom(lhs.type()) :
+                !this.hasDom() && !count.isZero() && grain.contains(count) ? this.dom(lhs.type().c(grain).asType()) :
+                        this;
         this.logger().trace("performing runtime resolution of %s => %s", lhs, domainInst);
         resolved2 = domainInst.hasDomOrRng() ? resolved2.tid(domainInst.tid()) : resolved2;
         // the call's own query rides onto the definition read here, the definition's keys winning — set on a COPY
@@ -490,15 +474,14 @@ public interface Inst extends Call {
             // declaration order — {@code [amt=>5.6]} — the same binding the selector's binder performs. Attaching
             // the caller's list verbatim would leave the definition's own parameter names unbound, so a body that
             // reads one by name ({@code *amt}) would find nothing.
-            final Poly bound = resolved2.asInst().args().isRec()
-                    ? Helper.resolveArgs(domainInst, resolved2.asInst(), lhs)
-                    : domainInst.args();
+            final Poly bound =
+                    resolved2.asInst().args().isRec() ? Helper.resolveArgs(domainInst, resolved2.asInst(), lhs) :
+                            domainInst.args();
             if (null == bound) return noobj();
             final Poly callArgs = Helper.contract(resolved2.asInst(), bound);
             // the call's span and point ride on as written: c(count) would fold a span into the point
             final Inst argued = resolved2.<Inst>as().args(callArgs);
-            final Inst resolve2 = argued.tid(
-                    argued.tid().s(domainInst.tid().s()).p(domainInst.tid().p()));
+            final Inst resolve2 = argued.tid(argued.tid().s(domainInst.tid().s()).p(domainInst.tid().p()));
             return resolve2.hasRng() ? resolve2 : resolve2.rng(T(ALL_STAR));
         }
     }
@@ -520,18 +503,15 @@ public interface Inst extends Call {
                 if (!this.rng().test(other.rng())) return false;
             }
             final Inst otherInst = other.asInst();
-            if (this.args().isLst()
-                    && otherInst.args().isLst()
-                    && otherInst.args().lstValue().stream()
-                            .anyMatch(arg -> !arg.tid().s().isOne())) {
+            if (this.args().isLst() && otherInst.args().isLst() &&
+                    otherInst.args().lstValue().stream().anyMatch(arg -> !arg.tid().s().isOne())) {
                 // AN ARG'S SPAN IS A RUN OF ARGS (Marko 11-08: plus({2}str::T) is plus(str::T,str::T)), laid over the
                 // args as a lst type's entries are, but closed: an instruction's arity is its own, so every arg is
                 // claimed
                 if (!Type.Helper.runs(this.args().lstValue(), otherInst.args().lstValue())
                         .contains(this.args().lstValue().size())) return false;
             } else {
-                final int maxArgs =
-                        (int) Math.max(this.args().count(), otherInst.args().count());
+                final int maxArgs = (int) Math.max(this.args().count(), otherInst.args().count());
                 for (int i = 0; i < maxArgs; i++) {
                     final Obj aArg = this.arg(i);
                     final Obj bArg = otherInst.arg(i);
@@ -573,16 +553,14 @@ public interface Inst extends Call {
     }
 
     default boolean isFilter() {
-        return this.rng().c().lte(this.dom().c())
-                && this.rng().c().isMaybe()
-                && this.dom().typeId().basePath().equals(this.rng().tid().basePath());
+        return this.rng().c().lte(this.dom().c()) && this.rng().c().isMaybe() &&
+                this.dom().typeId().basePath().equals(this.rng().tid().basePath());
     }
 
     default boolean isMap() {
         // A SIGNED MAP IS A MAP (Marko, 2026-12-04: neg is {-1}<={1}): one copy in, one copy out, its sign flipped, so
         // a coefficient floats past it times -1 (Thm 6) as it floats past {1}<={1}
-        return this.dom().c().isOne()
-                && (this.rng().c().isOne() || cInt.ANTIONE().equals(this.rng().c()));
+        return this.dom().c().isOne() && (this.rng().c().isOne() || cInt.ANTIONE().equals(this.rng().c()));
     }
 
     default boolean isFlatMap() {
@@ -620,51 +598,30 @@ public interface Inst extends Call {
 
     final class Helper {
 
-        public static final Set<fURI> BLOCKING_INST = new HashSet<>(List.of(
-                BLOCK_INST_TID,
+        public static final Set<fURI> BLOCKING_INST = new HashSet<>(List.of(BLOCK_INST_TID,
                 // these store thunks (callables) as args and apply them lazily in their
                 // function — they must be blocking so applyArgs does NOT eagerly apply them:
                 //   auto/auto_from/auto_at:  inst.arg(0).apply(lhs)  (lazy payload)
                 //   map:                     inst.arg(0).apply(lhs)  (x.map(f) = f(x))
                 //   select:                  rec arg whose VALUES are per-element projections
-                AUTO_INST_TID,
-                CUT_INST_TID,
-                REPLY_INST_TID,
+                AUTO_INST_TID, CUT_INST_TID, REPLY_INST_TID,
                 // the anchor stores the SHIPPED PROGRAM as arg(0) and evaluates it in its function: applying
                 // it here would evaluate the payload before the anchor could wrap its answer (and a second
                 // time after), which is the double apply the mtron frame handler documents
-                AUTO_FROM_INST_TID,
-                AUTO_AT_INST_TID,
+                AUTO_FROM_INST_TID, AUTO_AT_INST_TID,
                 // a profile's minted instruction carries the program it times as its argument and runs it itself, at
                 // home (profileTable): applied here, the program ran once more, untimed and unscoped, and a machine
                 // change in it left the caller in another machine
-                PROFILE_ANALYSIS_TID,
-                PROFILE_COLLATE_TID,
+                PROFILE_ANALYSIS_TID, PROFILE_COLLATE_TID,
                 // higher order instructions are intended to have code that operates on lhs structures.
                 // thus, their args should not pre-process the structure (their args should operate in the inst body)
-                MAP_INST_TID,
-                FILTER_INST_TID,
-                ORDER_INST_TID,
-                KMERGE_INST_TID,
-                ISA_INST_TID,
+                MAP_INST_TID, FILTER_INST_TID, ORDER_INST_TID, KMERGE_INST_TID, ISA_INST_TID,
                 // args are projections and should operate in the inst body.
-                SUP_INST_TID,
-                INF_INST_TID,
-                SELECT_INST_TID,
-                FORK_INST_TID,
-                UPDATE_INST_TID,
-                GROUP_INST_TID,
+                SUP_INST_TID, INF_INST_TID, SELECT_INST_TID, FORK_INST_TID, UPDATE_INST_TID, GROUP_INST_TID,
                 ////////////////
-                AS_INST_TID,
-                WITHIN_INST_TID,
-                SORTA_INST_TID,
-                REPEAT_INST_TID,
-                TIMEOUT_INST_TID,
-                BRANCH_INST_TID,
+                AS_INST_TID, WITHIN_INST_TID, SORTA_INST_TID, REPEAT_INST_TID, TIMEOUT_INST_TID, BRANCH_INST_TID,
                 // a partition applies its function to each member and runs its lanes itself
-                PARTITION_INST_TID,
-                ELSE_INST_TID,
-                CATCH_INST_TID));
+                PARTITION_INST_TID, ELSE_INST_TID, CATCH_INST_TID));
 
         /**
          * Two chain elements are the same operation, whatever their operands — the guard for a law that
@@ -758,9 +715,8 @@ public interface Inst extends Call {
                     // the declaration's generic types (Typer.Helper.admitted), and its own operation address is where
                     // the claim was published — the base path is the last resort for a bare declaration
                     final Obj declared = Machine.read(opTid);
-                    final fURI declOp = declared.isObjInst()
-                            ? Helper.operationTid(declared.asInst().tid())
-                            : opTid.basePath();
+                    final fURI declOp =
+                            declared.isObjInst() ? Helper.operationTid(declared.asInst().tid()) : opTid.basePath();
                     claim = Machine.read(PendingWrites.decq(declOp));
                     if (claim.isNoObj()) claim = Machine.read(PendingWrites.decq(opTid.basePath()));
                 }
@@ -769,13 +725,10 @@ public interface Inst extends Call {
                 // (Code.iterator). Its instruction is built as the parser builds one (instB): a retyping clone reads
                 // its new tid from memory, and a tid with a negative span is no address that read can take. It keeps
                 // the instruction whole, its point too, so the limbo takes the point when it runs, and only then
-                if (null == converse)
-                    limbo = objs(lhs.stream().map(o -> (Obj) MCode.of(
-                            List.of(
-                                    instB(START_INST_TID, lst(o)),
-                                    instB(inst.tid().s(cInt.of(span.min(), -nearest)), inst.args())),
-                            CODE_TID.addQ(BLOCK),
-                            null)));
+                if (null == converse) limbo = objs(lhs.stream().map(o -> (Obj) MCode.of(
+                        List.of(instB(START_INST_TID, lst(o)),
+                                instB(inst.tid().s(cInt.of(span.min(), -nearest)), inst.args())), CODE_TID.addQ(BLOCK),
+                        null)));
                 else
                     // the converse is declared as its contract (minus?int<=int(int)), and called as any call is
                     // keyed: that operation, with the call's own arguments
@@ -793,12 +746,9 @@ public interface Inst extends Call {
          * value takes the point on its own point. A point of one is the answer as it is.
          */
         public static Obj pointed(final Obj answer, final cInt point) {
-            return point.isOne()
-                    ? answer
-                    : objs(answer.stream()
-                            .map(o -> o.tid().s().isOne() || !o.isMono()
-                                    ? o.c(c -> c.mult(point))
-                                    : o.p(o.tid().p().mult(point))));
+            return point.isOne() ? answer : objs(answer.stream()
+                    .map(o -> o.tid().s().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) :
+                            o.p(o.tid().p().mult(point))));
         }
 
         /**
@@ -839,9 +789,8 @@ public interface Inst extends Call {
                     // one,
                     // and plus?int<=int() takes one obj at a time, so a flatmap's stream feeds the next step obj by obj
                     final cInt takes = step.dom().c();
-                    current = null == takes.max() || 1L < takes.max()
-                            ? admitted(current, step)
-                            : current.stream().map(o -> admitted(o, step)).reduce(noobj(), Obj::append);
+                    current = null == takes.max() || 1L < takes.max() ? admitted(current, step) :
+                            current.stream().map(o -> admitted(o, step)).reduce(noobj(), Obj::append);
                 }
             }
         }
@@ -861,18 +810,14 @@ public interface Inst extends Call {
             if (!step.hasDom() || Helper.filterOnDomainAllowUnique(one, step.dom())) return step.apply(obj);
             final Inst call = step.f(null);
             final Inst kept = Selector.Helper.resolve(one, call);
-            final Inst again = kept.hasf()
-                    ? kept
-                    : Selector.Helper.resolve(one, call.tid(call.tid().removeQ(DOM)));
+            final Inst again = kept.hasf() ? kept : Selector.Helper.resolve(one, call.tid(call.tid().removeQ(DOM)));
             return again.hasf() ? again.apply(obj) : noobj();
         }
 
         public static Inst fullSignature(final Inst inst) {
             if (null == inst || null == inst.tid() || inst.args().isNoObj()) return inst;
             final fURI keyed = MInst.signature(inst.tid(), inst.args());
-            return keyed.equals(inst.tid())
-                    ? inst
-                    : ((Inst) inst.clone()).selfTID(keyed).asInst();
+            return keyed.equals(inst.tid()) ? inst : ((Inst) inst.clone()).selfTID(keyed).asInst();
         }
 
         /**
@@ -885,12 +830,9 @@ public interface Inst extends Call {
          * @return the declaration at the call's shape, or null when no runs of its args claim the call's args
          */
         public static Inst unfold(final Inst declaration, final Inst call) {
-            if (!declaration.args().isLst()
-                    || !call.args().isLst()
-                    || declaration.args().lstValue().stream()
-                            .allMatch(arg -> arg.tid().s().isOne())) return declaration;
-            final List<Obj> unfolded = Type.Helper.unfold(
-                    call.args().lstValue(), declaration.args().lstValue());
+            if (!declaration.args().isLst() || !call.args().isLst() ||
+                    declaration.args().lstValue().stream().allMatch(arg -> arg.tid().s().isOne())) return declaration;
+            final List<Obj> unfolded = Type.Helper.unfold(call.args().lstValue(), declaration.args().lstValue());
             if (null == unfolded) return null;
             final Inst shaped = declaration.args(lst(unfolded));
             return declaration.tid().hasQ(ARGS) ? fullSignature(shaped) : shaped;
@@ -904,11 +846,9 @@ public interface Inst extends Call {
          * (?env=[...=>...]) so it is never rendered into a failure text.
          */
         public static String instContext(final Inst cinst) {
-            final String vid =
-                    Optional.ofNullable(cinst.vid()).map(Object::toString).orElse("");
+            final String vid = Optional.ofNullable(cinst.vid()).map(Object::toString).orElse("");
             if (vid.startsWith("/") && !vid.contains("?")) return vid;
-            final String tid =
-                    Optional.ofNullable(cinst.tid()).map(Object::toString).orElse("");
+            final String tid = Optional.ofNullable(cinst.tid()).map(Object::toString).orElse("");
             final int q = tid.indexOf('?');
             final String base = q < 0 ? tid : tid.substring(0, q);
             return vid.isEmpty() ? base : base + "@" + vid;
@@ -916,17 +856,13 @@ public interface Inst extends Call {
 
         public static Optional<fURI> isFromOrAtInstToUri(final Inst inst) {
             return Optional.ofNullable(
-                    (inst.tid().basePath().equals(FROM_INST_TID)
-                                            || inst.tid().basePath().equals(AT_INST_TID))
-                                    && inst.arg(0).isUri()
-                            ? inst.arg(0).uriValue()
-                            : null);
+                    (inst.tid().basePath().equals(FROM_INST_TID) || inst.tid().basePath().equals(AT_INST_TID)) &&
+                            inst.arg(0).isUri() ? inst.arg(0).uriValue() : null);
         }
 
         public static Rec rectifyLstArgs(final Lst lstArgs, final Rec recArgs) {
             final AtomicInteger counter = new AtomicInteger(0);
-            return recArgs.elements()
-                    .map(r -> rel(r.first(), lstArgs.at(counter.getAndIncrement())))
+            return recArgs.elements().map(r -> rel(r.first(), lstArgs.at(counter.getAndIncrement())))
                     .collect(new CommonUtil.RecCollector());
         }
 
@@ -937,8 +873,8 @@ public interface Inst extends Call {
          */
         public static boolean filterOnDomainAllowUnique(final Obj lhs, final Obj dom) {
             if (lhs.isNoObj()) return true; // noobj lhs means "any domain is acceptable"
-            return (lhs.testByID(dom) || lhs.test(dom))
-                    || (Helper.appliesPerObject(lhs, dom) && lhs.c(cInt.ONE()).testByID(dom));
+            return (lhs.testByID(dom) || lhs.test(dom)) ||
+                    (Helper.appliesPerObject(lhs, dom) && lhs.c(cInt.ONE()).testByID(dom));
         }
 
         /**
@@ -971,8 +907,8 @@ public interface Inst extends Call {
          * allocating.
          */
         public static boolean oneAtATime(final cInt c) {
-            return Long.valueOf(1L).equals(c.max())
-                    && (Long.valueOf(1L).equals(c.min()) || Long.valueOf(0L).equals(c.min()));
+            return Long.valueOf(1L).equals(c.max()) &&
+                    (Long.valueOf(1L).equals(c.min()) || Long.valueOf(0L).equals(c.min()));
         }
 
         /**
@@ -985,15 +921,13 @@ public interface Inst extends Call {
             if (arg.isObjInst()) return arg.asInst().isPure();
             if (arg.isCode()) return arg.asCode().isPure();
             if (arg.isLst()) return arg.asLst().lstValue().stream().allMatch(Helper::isPure);
-            if (arg.isRec())
-                return arg.asRec().jvm().entrySet().stream()
-                        .allMatch(entry -> isPure(entry.getKey()) && isPure(entry.getValue()));
+            if (arg.isRec()) return arg.asRec().jvm().entrySet().stream()
+                    .allMatch(entry -> isPure(entry.getKey()) && isPure(entry.getValue()));
             // A KEYED ARGUMENT IS A REL: a rec's elements() are its key=>value pairs, so an instruction with keyed args
             // (repeat's code=>, a branch's //0=>) hands each pair here. Read as a plain value, the code a pair holds
             // was
             // never checked, and repeat(code=>plus(1).print(_)) answered pure (Marko, 2026-11-22: repeat is pure)
-            if (arg.isRel())
-                return isPure(arg.asRel().first()) && isPure(arg.asRel().second());
+            if (arg.isRel()) return isPure(arg.asRel().first()) && isPure(arg.asRel().second());
             // A BAG OF ARGUMENTS IS ITS MEMBERS: a partition's table {k => v, …} is an objs, and read as a plain value
             // the
             // code its routes hold was never checked, so mod(2) => {<0> => plus(1), <1> => print(_)} answered pure
@@ -1015,10 +949,8 @@ public interface Inst extends Call {
         }
 
         public static <O extends Obj> O alignRHSType(final O lhs, final Obj rhs) {
-            return (O)
-                    (lhs.type().equals(rhs.type())
-                            ? rhs
-                            : lhs.baseTypeID().equals(rhs.baseTypeID()) ? rhs.as(lhs.type()) : noobj());
+            return (O) (lhs.type().equals(rhs.type()) ? rhs :
+                    lhs.baseTypeID().equals(rhs.baseTypeID()) ? rhs.as(lhs.type()) : noobj());
         }
 
         /**
@@ -1029,9 +961,7 @@ public interface Inst extends Call {
          * since the same declaration is the positional branch's contract.
          */
         public static boolean isOpenArgs(final Poly<?, ?> args) {
-            return null != args
-                    && args.isRec()
-                    && args.asRec().elements().anyMatch(kv -> kv.first().isType());
+            return null != args && args.isRec() && args.asRec().elements().anyMatch(kv -> kv.first().isType());
         }
 
         /**
@@ -1056,15 +986,14 @@ public interface Inst extends Call {
                     // and multiplies). Type compatibility checked per-branch below.
                     if (userInst.isBlocking()) {
                         resolvedArgs.add(usrArg);
-                    } else if (apiArg.isObjCall()
-                            && usrArg.isNoObj()) { // used for default args (when user arg is noobj)
+                    } else if (apiArg.isObjCall() &&
+                            usrArg.isNoObj()) { // used for default args (when user arg is noobj)
                         final Obj r = apiArg.apply(usrArg).resolve(lhs);
                         if (typeCompatibleIgnoreCoefficient(r.rng(), apiArg)) resolvedArgs.add(r);
                         else return null;
                     } else if (usrArg.isObjCall()) {
                         final Inst firstInst = usrArg.<Call>as().insts().getFirst();
-                        if (!firstInst.hasDomAndRng()
-                                && (firstInst.tid().basePath().equals(FROM_INST_TID))) {
+                        if (!firstInst.hasDomAndRng() && (firstInst.tid().basePath().equals(FROM_INST_TID))) {
                             resolvedArgs.add(usrArg.resolve(lhs));
                         } else {
                             final Obj r = usrArg.resolve(lhs);
@@ -1082,31 +1011,22 @@ public interface Inst extends Call {
                 // OPEN KEYED ARGS: a KEY THAT IS A TYPE names the shape of the caller's keys, not their names.
                 // The caller owns the key set (open world), so every entry is kept and only its value is bound.
                 if (isOpenArgs(apiInst.args())) {
-                    final Obj valueSpec = apiInst.args()
-                            .asRec()
-                            .elements()
-                            .filter(kv -> kv.first().isType())
-                            .findFirst()
-                            .map(Rel::second)
-                            .orElse(noobj());
+                    final Obj valueSpec =
+                            apiInst.args().asRec().elements().filter(kv -> kv.first().isType()).findFirst()
+                                    .map(Rel::second).orElse(noobj());
                     if (!userInst.args().isRec())
                         // AN ORDERED CALL HAS NO KEYS: it is the positional branch, resolved slot-wise against
                         // the declaration's value spec, exactly as an ordered declaration's call is resolved.
-                        return resolveArgs(
-                                userInst,
-                                apiInst.args(lst(Collections.nCopies(
-                                        (int) userInst.args().count(), valueSpec))),
-                                lhs);
-                    return rec(userInst.args()
-                            .asRec()
-                            .elements()
+                        return resolveArgs(userInst,
+                                apiInst.args(lst(Collections.nCopies((int) userInst.args().count(), valueSpec))), lhs);
+                    return rec(userInst.args().asRec().elements()
                             .map(kv -> rel(kv.first(), Helper.bindParam(kv.first(), valueSpec, kv.second()))));
                 }
                 // NAMED PARAMS: bind the declared entries and KEEP the caller's undeclared keys — a rec is
                 // open-world, so a caller may carry more than the contract names.
-                final Map<Obj, Obj> given = userInst.args().isRec()
-                        ? new LinkedHashMap<>(userInst.args().asRec().recValue())
-                        : new LinkedHashMap<>();
+                final Map<Obj, Obj> given =
+                        userInst.args().isRec() ? new LinkedHashMap<>(userInst.args().asRec().recValue()) :
+                                new LinkedHashMap<>();
                 final AtomicInteger counter = new AtomicInteger(0);
                 apiInst.args().asRec().elements().forEach(kv -> {
                     final Obj thisArg = userInst.arg(kv.first().uriValue(), counter.getAndIncrement());
@@ -1138,17 +1058,14 @@ public interface Inst extends Call {
                 final Map<Obj, Obj> bound = new LinkedHashMap<>(callArgs.asRec().recValue());
                 // a row keyed by an instruction (?>0 => …, as(uri::T) => …) keys its frame by what the key computes
                 // against the lhs, so only a row keyed by a name is a slot the call can fill
-                declared.asRec()
-                        .elements()
-                        .filter(row -> row.first().isUri() && row.second().isType())
-                        .forEach(row -> {
-                            final Uri name = uri(row.first().uriValue());
-                            final Obj value = bound.getOrDefault(name, noobj());
-                            if (value.isNoObj()) {
-                                if (!row.first().c().isZeroable()) bound.put(name, row.second());
-                            } else if (!value.isObjCall() && !value.test(row.second()))
-                                bound.put(name, fail("%s is not a %s (%s)", value, row.second(), name));
-                        });
+                declared.asRec().elements().filter(row -> row.first().isUri() && row.second().isType()).forEach(row -> {
+                    final Uri name = uri(row.first().uriValue());
+                    final Obj value = bound.getOrDefault(name, noobj());
+                    if (value.isNoObj()) {
+                        if (!row.first().c().isZeroable()) bound.put(name, row.second());
+                    } else if (!value.isObjCall() && !value.test(row.second()))
+                        bound.put(name, fail("%s is not a %s (%s)", value, row.second(), name));
+                });
                 return rec(bound);
             }
             if (!declared.isLst() || !callArgs.isLst()) return callArgs;
@@ -1175,19 +1092,16 @@ public interface Inst extends Call {
                 for (long t = 0; t < min[i] + extra; t++) {
                     if (next < given.size()) {
                         final Obj value = given.get(next++);
-                        laid.add(
-                                !slot.isType() || value.isObjCall() || value.test(type)
-                                        ? value
-                                        : fail("%s is not a %s (arg %s)", value, type, laid.size()));
+                        laid.add(!slot.isType() || value.isObjCall() || value.test(type) ? value :
+                                fail("%s is not a %s (arg %s)", value, type, laid.size()));
                     } else
                         // an empty slot: an optional type ({?}) is nothing, a type is the lhs (applyArgs applies it)
                         laid.add(!slot.isType() || type.c().isZeroable() ? noobj() : type);
                 }
             }
-            if (next < given.size())
-                return lst(List.of(fail(
-                        "%s takes at most %s args, given %s",
-                        definition.tid().basePath().name(), Arrays.stream(max).sum(), given.size())));
+            if (next < given.size()) return lst(
+                    List.of(fail("%s takes at most %s args, given %s", definition.tid().basePath().name(),
+                            Arrays.stream(max).sum(), given.size())));
             return lst(laid);
         }
 
@@ -1242,18 +1156,14 @@ public interface Inst extends Call {
         public static boolean argsFillSlots(final Inst definition, final Inst userInst) {
             // a body written in mtron lays its call against its own signature (contract): an empty slot there is the
             // lhs's
-            if (!definition.args().isLst()
-                    || !userInst.args().isLst()
-                    || (definition.hasf() && !definition.f().isLambda())) return true;
+            if (!definition.args().isLst() || !userInst.args().isLst() ||
+                    (definition.hasf() && !definition.f().isLambda())) return true;
             final List<Obj> slots = definition.args().lstValue();
             final List<Obj> given = userInst.args().lstValue();
             for (int i = 0; i < slots.size(); i++) {
                 final Obj slot = slots.get(i);
                 final Obj arg = i < given.size() ? given.get(i) : noobj();
-                if (arg.isNoObj()
-                        && !arg.isObjCall()
-                        && slot.isType()
-                        && !slot.c().isZeroable()) return false;
+                if (arg.isNoObj() && !arg.isObjCall() && slot.isType() && !slot.c().isZeroable()) return false;
             }
             return true;
         }
@@ -1285,10 +1195,8 @@ public interface Inst extends Call {
         public static boolean admitsArgs(final Inst candidate, final Inst user) {
             // hasQ first: args() PARSES the query body, and an instset minted with the flag off (the common case) has
             // no key at all, so the gate must cost one lookup, not a parse, per candidate
-            if (null == candidate
-                    || null == user
-                    || null == candidate.tid()
-                    || !candidate.tid().hasQ(ARGS)) return true;
+            if (null == candidate || null == user || null == candidate.tid() || !candidate.tid().hasQ(ARGS))
+                return true;
             // OPEN-KEYED ARGS admit any caller shape and arity: the keys are the caller's, and the declaration
             // states only their type (see {@link #isOpenArgs(Poly)}).
             if (isOpenArgs(candidate.args())) return true;
@@ -1366,9 +1274,8 @@ public interface Inst extends Call {
             // refuses to split a {1} obj into a {0} dom: x.start(1) is not a chain step.)
             if (definition.isInitial()) return true;
             final fURI lhsId = Obj.Helper.specificTypeId(lhs);
-            if (lhsId.isGeneric()
-                    || lhsId.basePath().equals(FAIL_TID)
-                    || Obj.Helper.specificTypeId(definition.dom()).isGeneric()) return true;
+            if (lhsId.isGeneric() || lhsId.basePath().equals(FAIL_TID) ||
+                    Obj.Helper.specificTypeId(definition.dom()).isGeneric()) return true;
             // coefficients aside means on BOTH sides: #{*} is the wildcard a gather hints, and # still admits it
             final Obj lhsOne = lhs.isType() ? lhs.asType().c(cInt.ONE()) : lhs.c(cInt.ONE());
             return typeCompatibleIgnoreCoefficient(lhsOne, definition.dom().c(cInt.ONE()));
@@ -1389,10 +1296,8 @@ public interface Inst extends Call {
             // typed values like nat::2.
             final fURI aId = Obj.Helper.specificTypeId(a);
             final fURI bId = Obj.Helper.specificTypeId(b);
-            if (aId.isGeneric()
-                    || bId.isGeneric()
-                    || ALL.basePath().equals(aId.basePath())
-                    || ALL.basePath().equals(bId.basePath())) return true;
+            if (aId.isGeneric() || bId.isGeneric() || ALL.basePath().equals(aId.basePath()) ||
+                    ALL.basePath().equals(bId.basePath())) return true;
             if (a.testByID(b) || b.testByID(a)) return true;
             if (a.c().within(b.c()) || b.c().within(a.c())) return a.test(b);
             final Obj aNorm = a.c(cInt.ONE());
@@ -1410,9 +1315,7 @@ public interface Inst extends Call {
          * @return the same inst with no vid ({@code candidate} itself when it has none)
          */
         public static Inst unaddressed(final Inst candidate) {
-            return null == candidate.vid()
-                    ? candidate
-                    : ((Inst) candidate.clone()).selfVID(null).as();
+            return null == candidate.vid() ? candidate : ((Inst) candidate.clone()).selfVID(null).as();
         }
 
         public static Inst bindQ(final Obj lhs, final Inst userInst, final Inst apiInst) {
@@ -1445,13 +1348,10 @@ public interface Inst extends Call {
                 if (null != name) names.add(name);
                 if (next.isObjInst()) next.asInst().args().elements().forEach(pending::push);
                 else if (next.isCode()) next.asCode().insts().forEach(pending::push);
-                else if (next.isType()
-                        && null != next.vid()
-                        && next.vid().one().isGeneric()
-                        && !next.tid().one().isGeneric()) {
+                else if (next.isType() && null != next.vid() && next.vid().one().isGeneric() &&
+                        !next.tid().one().isGeneric()) {
                     // ONE LETTER, ONE MEANING: a pattern declaring one generic as two types contradicts itself
-                    final fURI prior =
-                            generics.putIfAbsent(next.vid().one(), next.tid().one());
+                    final fURI prior = generics.putIfAbsent(next.vid().one(), next.tid().one());
                     if (null != prior && !prior.equals(next.tid().one())) return null;
                 }
             }
@@ -1466,14 +1366,8 @@ public interface Inst extends Call {
          */
         public static fURI name(final Obj element) {
             final fURI vid = element.vid();
-            return null == vid
-                            || vid.isAbsolute()
-                            || vid.hasScheme()
-                            || vid.hasHost()
-                            || vid.isGeneric()
-                            || vid.hasPattern()
-                    ? null
-                    : vid;
+            return null == vid || vid.isAbsolute() || vid.hasScheme() || vid.hasHost() || vid.isGeneric() ||
+                    vid.hasPattern() ? null : vid;
         }
 
         /**
@@ -1482,10 +1376,8 @@ public interface Inst extends Call {
          */
         public static List<fURI> slotNames(final Poly<?, ?> args) {
             // every instruction application asks, so an unnamed first argument answers before anything is allocated
-            if (null == args
-                    || !args.isLst()
-                    || args.isEmpty()
-                    || null == Helper.name(args.lstValue().getFirst())) return null;
+            if (null == args || !args.isLst() || args.isEmpty() || null == Helper.name(args.lstValue().getFirst()))
+                return null;
             final List<fURI> names = args.lstValue().stream().map(Helper::name).toList();
             return names.contains(null) ? null : names;
         }
@@ -1494,14 +1386,14 @@ public interface Inst extends Call {
          * Record what an element's value name matched, false when the name already holds another obj: a name met twice
          * must meet the same obj, as a generic met twice must meet the same type.
          */
-        private static boolean named(
-                final Map<fURI, Obj> names, final Obj element, final Obj matched, final Set<fURI> conflicts) {
+        private static boolean named(final Map<fURI, Obj> names, final Obj element, final Obj matched,
+                final Set<fURI> conflicts) {
             final fURI name = Helper.name(element);
             return null == name || bindName(names, name, matched, conflicts);
         }
 
-        private static boolean bindName(
-                final Map<fURI, Obj> names, final fURI name, final Obj matched, final Set<fURI> conflicts) {
+        private static boolean bindName(final Map<fURI, Obj> names, final fURI name, final Obj matched,
+                final Set<fURI> conflicts) {
             final Obj prior = names.putIfAbsent(name, matched);
             final boolean consistent = null == prior || prior.equals(matched);
             // A nested predicate may have a different shape from its match. A conflicting name is different:
@@ -1518,39 +1410,33 @@ public interface Inst extends Call {
          * ({@code is?int{?}<=int}) or are no point. A variable binds only an endpoint the call states, and an unresolved
          * instruction states none.
          */
-        private static boolean coefficients(
-                final Map<fURI, Obj> names, final Obj pattern, final Obj call, final Set<fURI> conflicts) {
+        private static boolean coefficients(final Map<fURI, Obj> names, final Obj pattern, final Obj call,
+                final Set<fURI> conflicts) {
             if (!pattern.isInst() || !call.isInst()) return true;
             final fURI declared = pattern.tid();
             final fURI stated = call.tid();
-            return coefficient(
-                            names,
-                            declared.hasDom() ? declared.dom().c() : null,
-                            stated.hasDom() ? stated.dom().c() : null,
-                            conflicts)
-                    && coefficient(
-                            names,
-                            declared.hasRng() ? declared.rng().c() : null,
-                            stated.hasRng() ? stated.rng().c() : null,
-                            conflicts);
+            return coefficient(names, declared.hasDom() ? declared.dom().c() : null,
+                    stated.hasDom() ? stated.dom().c() : null, conflicts) &&
+                    coefficient(names, declared.hasRng() ? declared.rng().c() : null,
+                            stated.hasRng() ? stated.rng().c() : null, conflicts);
         }
 
         /**
          * One endpoint's coefficient variable bound to the coefficient the call states there ({@link #coefficients}).
          */
-        private static boolean coefficient(
-                final Map<fURI, Obj> names, final cInt variable, final cInt stated, final Set<fURI> conflicts) {
+        private static boolean coefficient(final Map<fURI, Obj> names, final cInt variable, final cInt stated,
+                final Set<fURI> conflicts) {
             if (null == variable || !variable.isVariable()) return true;
             if (null == stated) return false;
-            final BiPredicate<String, Long> bind = (name, bound) ->
-                    bindName(names, fURI.Singleton.f(name), null == bound ? noobj() : jnt(bound), conflicts);
+            final BiPredicate<String, Long> bind =
+                    (name, bound) -> bindName(names, fURI.Singleton.f(name), null == bound ? noobj() : jnt(bound),
+                            conflicts);
             // a point names both bounds alike, and binds only a point
             if (null != variable.minName() && variable.minName().equals(variable.maxName()))
-                return null != stated.min()
-                        && stated.min().equals(stated.max())
-                        && bind.test(variable.minName(), stated.min());
-            return (null == variable.minName() || bind.test(variable.minName(), stated.min()))
-                    && (null == variable.maxName() || bind.test(variable.maxName(), stated.max()));
+                return null != stated.min() && stated.min().equals(stated.max()) &&
+                        bind.test(variable.minName(), stated.min());
+            return (null == variable.minName() || bind.test(variable.minName(), stated.min())) &&
+                    (null == variable.maxName() || bind.test(variable.maxName(), stated.max()));
         }
 
         /**
@@ -1560,9 +1446,8 @@ public interface Inst extends Call {
          * stands in the rewrite's place, listed and switched off.
          */
         public static Obj shadowed(final Inst rewrite) {
-            return 1 == rewrite.args().count() && rewrite.arg(0).isRec()
-                    ? rewrite.arg(0).asRec().<Obj>atDirect(uri(INACTIVE))
-                    : noobj();
+            return 1 == rewrite.args().count() && rewrite.arg(0).isRec() ?
+                    rewrite.arg(0).asRec().<Obj>atDirect(uri(INACTIVE)) : noobj();
         }
 
         public static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst) {
@@ -1579,174 +1464,141 @@ public interface Inst extends Call {
          *
          * @return the declaration with its generics bound, or null when the call does not bind it
          */
-        public static Inst bindGenerics(
-                final Obj lhs,
-                final Inst apiInst,
-                final Obj userInst,
-                final Map<fURI, fURI> generics,
-                final Map<fURI, Obj> names) {
+        public static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst,
+                final Map<fURI, fURI> generics, final Map<fURI, Obj> names) {
             return bindGenerics(lhs, apiInst, userInst, generics, names, null);
         }
 
-        static Inst bindGenerics(
-                final Obj lhs,
-                final Inst apiInst,
-                final Obj userInst,
-                final Map<fURI, fURI> generics,
-                final Map<fURI, Obj> names,
-                final Set<fURI> conflicts) {
+        static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst, final Map<fURI, fURI> generics,
+                final Map<fURI, Obj> names, final Set<fURI> conflicts) {
             final GraphittyLogger LOG = Graphitty.log(lhs);
-            if (!Helper.named(names, apiInst, userInst, conflicts)
-                    || !Helper.coefficients(names, apiInst, userInst, conflicts)) return null;
+            if (!Helper.named(names, apiInst, userInst, conflicts) ||
+                    !Helper.coefficients(names, apiInst, userInst, conflicts)) return null;
             Inst apiInstTemp = apiInst;
-            if (apiInstTemp.dom().typeId().one().isGeneric()
-                    && !lhs.isNoObj()
-                    && (lhs.type().c().within(apiInstTemp.dom().c())
-                            || Helper.appliesPerObject(lhs.type(), apiInstTemp.dom()))) {
+            if (apiInstTemp.dom().typeId().one().isGeneric() && !lhs.isNoObj() &&
+                    (lhs.type().c().within(apiInstTemp.dom().c()) ||
+                            Helper.appliesPerObject(lhs.type(), apiInstTemp.dom()))) {
                 // A GENERIC IS PINNED for the length of its binding: a dom naming one already bound (by this
                 // signature's
                 // other slots, or by an earlier candidate of a sequence) must be what it bound
-                final fURI prior = generics.putIfAbsent(
-                        apiInstTemp.dom().typeId().one(), lhs.type().typeId().one());
+                final fURI prior = generics.putIfAbsent(apiInstTemp.dom().typeId().one(), lhs.type().typeId().one());
                 if (null != prior && !lhs.type().typeId().one().test(prior)) return null;
-                apiInstTemp =
-                        apiInstTemp.dom(lhs.type().c(apiInstTemp.dom().c()).as());
+                apiInstTemp = apiInstTemp.dom(lhs.type().c(apiInstTemp.dom().c()).as());
             }
             // A VARIABLE A LST BRACKET NAMES binds to the type of the lhs's indices its run claims, read the way the
             // bracket tests them (Lst.LstType.bindings): merge's A{*}<=lst[{**}A{*}] over order's lst[{*}int{*}] binds
             // A to int, so the objs it unrolls are typed (Marko, 2026-11-18). A contradiction binds nothing here: the
             // domain gate is what refuses it
-            if (!lhs.isNoObj()
-                    && apiInstTemp.tid().hasDom()
-                    && apiInstTemp.tid().dom().hasPoly()) {
-                final Map<fURI, fURI> indexed =
-                        Lst.Helper.bindings(lhs, apiInstTemp.tid().dom());
+            if (!lhs.isNoObj() && apiInstTemp.tid().hasDom() && apiInstTemp.tid().dom().hasPoly()) {
+                final Map<fURI, fURI> indexed = Lst.Helper.bindings(lhs, apiInstTemp.tid().dom());
                 if (null != indexed) indexed.forEach(generics::putIfAbsent);
             }
-            if (apiInstTemp.rng().typeId().one().isGeneric()
-                    && generics.containsKey(apiInstTemp.rng().typeId().one())) {
-                apiInstTemp = apiInstTemp.rng(
-                        T(generics.get(apiInstTemp.rng().typeId().one())
-                                .c(apiInstTemp.rng().c())));
+            if (apiInstTemp.rng().typeId().one().isGeneric() &&
+                    generics.containsKey(apiInstTemp.rng().typeId().one())) {
+                apiInstTemp =
+                        apiInstTemp.rng(T(generics.get(apiInstTemp.rng().typeId().one()).c(apiInstTemp.rng().c())));
             }
-            if (!apiInst.args().isEmpty())
-                if (apiInst.args().isRec()) {
-                    final Map<Obj, Obj> newArgs = new LinkedHashMap<>();
-                    for (final Map.Entry<Obj, Obj> kv :
-                            apiInst.args().recValue().entrySet()) {
-                        Obj argD = kv.getValue();
-                        //  Obj argS = userInst.isInst() ? userInst.<Inst>as().arg(kv.getKey().uriValue()) : userInst;
-                        // if (argD.tid().one().isGeneric()) {
-                        // final fURI lastBinding = generics.get(argD.tid().one());
-                        //   if (null != lastBinding && !argS.tid().one().matches(lastBinding))
-                        //  LOG.debug("existing generic doesn't match current usage: [{{m}}generic{{/m}}] %s
-                        // [{{m}}past{{/m}}] %s [{{m}}present{{/m}}] %s", argS.tid(), lastBinding, argD.tid());
-                        // generics.computeIfAbsent(argD.tid().one(), k -> argS.tid().one()); // beware of int[0]
-                        // yielding noobj across all bindings
-                        // }
+            if (!apiInst.args().isEmpty()) if (apiInst.args().isRec()) {
+                final Map<Obj, Obj> newArgs = new LinkedHashMap<>();
+                for (final Map.Entry<Obj, Obj> kv : apiInst.args().recValue().entrySet()) {
+                    Obj argD = kv.getValue();
+                    //  Obj argS = userInst.isInst() ? userInst.<Inst>as().arg(kv.getKey().uriValue()) : userInst;
+                    // if (argD.tid().one().isGeneric()) {
+                    // final fURI lastBinding = generics.get(argD.tid().one());
+                    //   if (null != lastBinding && !argS.tid().one().matches(lastBinding))
+                    //  LOG.debug("existing generic doesn't match current usage: [{{m}}generic{{/m}}] %s
+                    // [{{m}}past{{/m}}] %s [{{m}}present{{/m}}] %s", argS.tid(), lastBinding, argD.tid());
+                    // generics.computeIfAbsent(argD.tid().one(), k -> argS.tid().one()); // beware of int[0]
+                    // yielding noobj across all bindings
+                    // }
                         /* if (argD.isInst()) {
                             argD = Helpers.bindGenerics(lhs, argD.<Inst>as(), argS);
                         } else if (argD.tid().one().isGeneric()) {
                             argD = argD.tid(generics.getOrDefault(argD.tid().one(), argS.tid())).c(argD.c());
                         }*/
-                        newArgs.put(kv.getKey(), argD);
-                    }
-                    apiInstTemp = apiInstTemp.args(rec(newArgs));
-                } else if (apiInst.args().isLst()) {
-                    final List<Obj> resolvedArgs = new ArrayList<>();
-                    for (int i = 0; i < apiInst.args().count(); i++) {
-                        Obj apiArg = apiInst.arg(i);
-                        Obj userArg = userInst.isObjInst() ? userInst.<Inst>as().arg(i) : userInst;
-                        // a name binds what the call holds in its place, and a call that is no instruction holds no
-                        // places:
-                        // mult(neg(#::T@b)) against mult(2) leaves b unbound, never bound to the 2
-                        if (userInst.isObjInst() && !Helper.named(names, apiArg, userArg, conflicts)) return null;
-                        if (apiArg.typeId().isGeneric()) {
-                            final fURI lastBinding =
-                                    generics.get(apiArg.typeId().one());
-                            if (null != lastBinding && !userArg.typeId().test(lastBinding))
-                                LOG.debug(
-                                        "existing generic doesn't match current usage: [{{m}}generic{{/m}}] %s [{{m}}past{{/m}}] %s [{{m}}present{{/m}}] %s",
-                                        userArg.tid(), lastBinding, apiArg.tid());
-                            if (!userArg
-                                    .isObjCall()) // TODO: can this be more specialized (currently necessary for when
-                                // arg is a call and we want the result of the call to be the binding,
-                                // not the call itself
-                                generics.computeIfAbsent(
-                                        apiArg.typeId().one(),
-                                        k -> userArg.typeId()
-                                                .one()); // beware of int[0] yielding noobj across all bindings
-                        }
-                        if (apiArg.isObjInst()) { // todo: isCall()?
-                            // a nested instruction is part of the same signature, so its generics and names are the
-                            // same variables
-                            apiArg = Helper.bindGenerics(lhs, apiArg.asInst(), userArg, generics, names, conflicts);
-                        } else if (apiArg.isCode() && userArg.isCall()) {
-                            // so is a code argument, instruction by instruction, walked for its names and generics;
-                            // each
-                            // instruction's lhs is the one before it, never the call's, so none binds a domain. Like a
-                            // nested instruction, it refuses nothing: a declared spec such as is's
-                            // isa(bool::T).else(false)
-                            // is walked against the caller's eq(10) and binds nothing, which is no refusal
-                            final List<Inst> userInsts = userArg.asCall().insts();
-                            for (int k = 0; k < Math.min(apiArg.asCode().insts().size(), userInsts.size()); k++)
-                                Helper.bindGenerics(
-                                        noobj(), apiArg.asCode().inst(k), userInsts.get(k), generics, names, conflicts);
-                        } else {
-                            if (apiArg.typeId().one().isGeneric()) {
-                                // A BOUND GENERIC IS ENFORCED. Its binding is written into the argument as the
-                                // declaration
-                                // int::T@A ("A is int"), but the generic NAME still matches anything, so the user's
-                                // argument
-                                // is tested against what the binding names. A call is exempt (resolveArgs compiles it
-                                // later,
-                                // so its result is not known here), and a type argument binds by its name, compared
-                                // below.
-                                final fURI binding =
-                                        generics.get(apiArg.typeId().one());
-                                if (null != binding
-                                        && !userArg.isObjCall()
-                                        && !userArg.isType()
-                                        && !userArg.typeId().one().isGeneric()
-                                        && !userArg.test(T(binding.c(apiArg.c())))) return null;
-                                apiArg = apiArg.tid(generics.getOrDefault(
-                                                apiArg.typeId().one(), userArg.typeId()))
-                                        .c(apiArg.c());
-                            }
-                            // A TYPE-NAMED ARGUMENT IS COMPARED AS A TYPE: when both the declared argument and the
-                            // caller's argument are TYPES (`as(rec::T)`), the same type NAME is the same request —
-                            // object identity is too strict, since an instset constructed a second time re-registers
-                            // its types (AbstractInstSetTest builds one per test) and the registered contracts then
-                            // hold the earlier Type objects. Otherwise the ordinary test decides.
-                            // A TYPE-NAMED ARGUMENT IS COMPARED AS A TYPE: when both the declared argument and the
-                            // caller's argument are TYPES (`as(rec::T)`), the same type NAME is the same request --
-                            // object identity is too strict, since an instset constructed a second time re-registers
-                            // its types (AbstractInstSetTest builds one per test) and the registered contracts then
-                            // hold the earlier Type objects. Otherwise the ordinary test decides.
-                            final boolean sameTypeName = apiArg.isType()
-                                    && userArg.isType()
-                                    && Obj.Helper.specificTypeId(userArg)
-                                            .basePath()
-                                            .equals(Obj.Helper.specificTypeId(apiArg)
-                                                    .basePath());
-                            if (null != apiArg
-                                    && !apiArg.isObjCall()
-                                    && !userArg.typeId().one().isGeneric()
-                                    && !sameTypeName
-                                    && !userArg.test(apiArg)) {
-                                // TODO: isClessGeneric() and cLess.isGeneric() behave differently
-                                return null;
-                            }
-                        }
-                        resolvedArgs.add(apiArg);
-                    }
-                    apiInstTemp = apiInstTemp.args(lst(resolvedArgs));
+                    newArgs.put(kv.getKey(), argD);
                 }
+                apiInstTemp = apiInstTemp.args(rec(newArgs));
+            } else if (apiInst.args().isLst()) {
+                final List<Obj> resolvedArgs = new ArrayList<>();
+                for (int i = 0; i < apiInst.args().count(); i++) {
+                    Obj apiArg = apiInst.arg(i);
+                    Obj userArg = userInst.isObjInst() ? userInst.<Inst>as().arg(i) : userInst;
+                    // a name binds what the call holds in its place, and a call that is no instruction holds no
+                    // places:
+                    // mult(neg(#::T@b)) against mult(2) leaves b unbound, never bound to the 2
+                    if (userInst.isObjInst() && !Helper.named(names, apiArg, userArg, conflicts)) return null;
+                    if (apiArg.typeId().isGeneric()) {
+                        final fURI lastBinding = generics.get(apiArg.typeId().one());
+                        if (null != lastBinding && !userArg.typeId().test(lastBinding)) LOG.debug(
+                                "existing generic doesn't match current usage: [{{m}}generic{{/m}}] %s [{{m}}past{{/m}}] %s [{{m}}present{{/m}}] %s",
+                                userArg.tid(), lastBinding, apiArg.tid());
+                        if (!userArg.isObjCall()) // TODO: can this be more specialized (currently necessary for when
+                            // arg is a call and we want the result of the call to be the binding,
+                            // not the call itself
+                            generics.computeIfAbsent(apiArg.typeId().one(),
+                                    k -> userArg.typeId().one()); // beware of int[0] yielding noobj across all bindings
+                    }
+                    if (apiArg.isObjInst()) { // todo: isCall()?
+                        // a nested instruction is part of the same signature, so its generics and names are the
+                        // same variables
+                        apiArg = Helper.bindGenerics(lhs, apiArg.asInst(), userArg, generics, names, conflicts);
+                    } else if (apiArg.isCode() && userArg.isCall()) {
+                        // so is a code argument, instruction by instruction, walked for its names and generics;
+                        // each
+                        // instruction's lhs is the one before it, never the call's, so none binds a domain. Like a
+                        // nested instruction, it refuses nothing: a declared spec such as is's
+                        // isa(bool::T).else(false)
+                        // is walked against the caller's eq(10) and binds nothing, which is no refusal
+                        final List<Inst> userInsts = userArg.asCall().insts();
+                        for (int k = 0; k < Math.min(apiArg.asCode().insts().size(), userInsts.size()); k++)
+                            Helper.bindGenerics(noobj(), apiArg.asCode().inst(k), userInsts.get(k), generics, names,
+                                    conflicts);
+                    } else {
+                        if (apiArg.typeId().one().isGeneric()) {
+                            // A BOUND GENERIC IS ENFORCED. Its binding is written into the argument as the
+                            // declaration
+                            // int::T@A ("A is int"), but the generic NAME still matches anything, so the user's
+                            // argument
+                            // is tested against what the binding names. A call is exempt (resolveArgs compiles it
+                            // later,
+                            // so its result is not known here), and a type argument binds by its name, compared
+                            // below.
+                            final fURI binding = generics.get(apiArg.typeId().one());
+                            if (null != binding && !userArg.isObjCall() && !userArg.isType() &&
+                                    !userArg.typeId().one().isGeneric() && !userArg.test(T(binding.c(apiArg.c()))))
+                                return null;
+                            apiArg = apiArg.tid(generics.getOrDefault(apiArg.typeId().one(), userArg.typeId()))
+                                    .c(apiArg.c());
+                        }
+                        // A TYPE-NAMED ARGUMENT IS COMPARED AS A TYPE: when both the declared argument and the
+                        // caller's argument are TYPES (`as(rec::T)`), the same type NAME is the same request —
+                        // object identity is too strict, since an instset constructed a second time re-registers
+                        // its types (AbstractInstSetTest builds one per test) and the registered contracts then
+                        // hold the earlier Type objects. Otherwise the ordinary test decides.
+                        // A TYPE-NAMED ARGUMENT IS COMPARED AS A TYPE: when both the declared argument and the
+                        // caller's argument are TYPES (`as(rec::T)`), the same type NAME is the same request --
+                        // object identity is too strict, since an instset constructed a second time re-registers
+                        // its types (AbstractInstSetTest builds one per test) and the registered contracts then
+                        // hold the earlier Type objects. Otherwise the ordinary test decides.
+                        final boolean sameTypeName = apiArg.isType() && userArg.isType() &&
+                                Obj.Helper.specificTypeId(userArg).basePath()
+                                        .equals(Obj.Helper.specificTypeId(apiArg).basePath());
+                        if (null != apiArg && !apiArg.isObjCall() && !userArg.typeId().one().isGeneric() &&
+                                !sameTypeName && !userArg.test(apiArg)) {
+                            // TODO: isClessGeneric() and cLess.isGeneric() behave differently
+                            return null;
+                        }
+                    }
+                    resolvedArgs.add(apiArg);
+                }
+                apiInstTemp = apiInstTemp.args(lst(resolvedArgs));
+            }
 
             if (apiInstTemp.rng().typeId().one().isGeneric()) {
-                apiInstTemp = apiInstTemp.rng(T(generics.getOrDefault(
-                                apiInstTemp.rng().typeId().one(), userInst.rng().typeId())
-                        .c(apiInstTemp.rng().c())));
+                apiInstTemp = apiInstTemp.rng(
+                        T(generics.getOrDefault(apiInstTemp.rng().typeId().one(), userInst.rng().typeId())
+                                .c(apiInstTemp.rng().c())));
             }
             // A VARIABLE INSIDE A LST RANGE is the variable outside it (Lst.LstType.bound): order's lst[{*}A{*}] over
             // an int stream answers lst[{*}int{*}], so the instruction after it reads the index type, not an open A
@@ -1755,14 +1607,11 @@ public interface Inst extends Call {
                 if (range != apiInstTemp.tid().rng()) apiInstTemp = apiInstTemp.rng(T(range));
             }
             ///  hail mary
-            if (apiInstTemp.dom().typeId().one().isGeneric()
-                    || apiInstTemp.dom().typeId().one().equals(ALL)) {
+            if (apiInstTemp.dom().typeId().one().isGeneric() || apiInstTemp.dom().typeId().one().equals(ALL)) {
                 // a zero lhs binds nothing (the first branch above refuses it too): binding here would mint a noobj
                 // type present once, which nothing inhabits, so the generic stays open for the runtime lhs to bind.
                 // the call's own ?rng<=dom hints still apply
-                if (!lhs.isNoObj())
-                    apiInstTemp =
-                            apiInstTemp.dom(lhs.type().c(apiInstTemp.dom().c()).as());
+                if (!lhs.isNoObj()) apiInstTemp = apiInstTemp.dom(lhs.type().c(apiInstTemp.dom().c()).as());
                 apiInstTemp = apiInstTemp.tid(Helper.apiOrUser(apiInstTemp.typeId(), userInst.typeId(), generics));
             }
             LOG.trace("generic specification mapped %s => %s to %s via %s", lhs, userInst, apiInstTemp, apiInst);
@@ -1772,26 +1621,23 @@ public interface Inst extends Call {
         private static fURI apiOrUser(final fURI apiInstTid, final fURI userInstTid, final Map<fURI, fURI> bindings) {
             fURI result = apiInstTid;
             if (userInstTid.hasDom()) {
-                if (apiInstTid.dom().one().isGeneric())
-                    bindings.put(apiInstTid.dom().one(), userInstTid.dom().one());
+                if (apiInstTid.dom().one().isGeneric()) bindings.put(apiInstTid.dom().one(), userInstTid.dom().one());
                 result = result.dom(userInstTid.dom());
 
             } else if (apiInstTid.dom().one().isGeneric()) {
-                result = result.dom(bindings.getOrDefault(apiInstTid.dom().one(), apiInstTid.dom())
-                        .c(apiInstTid.dom().c()));
+                result = result.dom(
+                        bindings.getOrDefault(apiInstTid.dom().one(), apiInstTid.dom()).c(apiInstTid.dom().c()));
             }
             /// /////
             if (userInstTid.hasRng()) {
-                if (apiInstTid.rng().one().isGeneric())
-                    bindings.put(apiInstTid.rng().one(), userInstTid.rng().one());
+                if (apiInstTid.rng().one().isGeneric()) bindings.put(apiInstTid.rng().one(), userInstTid.rng().one());
                 result = result.rng(userInstTid.rng());
 
             } else if (apiInstTid.rng().one().isGeneric()) {
-                result = result.rng(bindings.getOrDefault(apiInstTid.rng().one(), apiInstTid.rng())
-                        .c(apiInstTid.rng().c()));
+                result = result.rng(
+                        bindings.getOrDefault(apiInstTid.rng().one(), apiInstTid.rng()).c(apiInstTid.rng().c()));
             } else if (result.dom().one().isGeneric()) {
-                result = result.dom(bindings.getOrDefault(result.dom().one(), result.dom())
-                        .c(result.dom().c()));
+                result = result.dom(bindings.getOrDefault(result.dom().one(), result.dom()).c(result.dom().c()));
             }
             return result;
         }
@@ -1802,17 +1648,8 @@ public interface Inst extends Call {
          * agree.
          */
         public static Obj descriptor(final Obj inst) {
-            return rec(
-                    uri(DOM),
-                    inst.dom(),
-                    uri(RNG),
-                    inst.rng(),
-                    uri(ARGS),
-                    inst.asInst().args(),
-                    uri(TID),
-                    uri(inst.tid()),
-                    uri(VID),
-                    null == inst.vid() ? noobj() : uri(inst.vid()));
+            return rec(uri(DOM), inst.dom(), uri(RNG), inst.rng(), uri(ARGS), inst.asInst().args(), uri(TID),
+                    uri(inst.tid()), uri(VID), null == inst.vid() ? noobj() : uri(inst.vid()));
         }
 
         /**
@@ -1885,11 +1722,9 @@ public interface Inst extends Call {
         }
 
         public Obj apply(final Obj lhs, final Inst cinst) {
-            return lhs.isFail() && !cinst.isCatch()
-                    ? lhs
-                    : (this.bi
-                            ? ((BiFunction<Obj, Inst, Obj>) this.func).apply(lhs, cinst)
-                            : ((Function<Obj, Obj>) this.func).apply(lhs));
+            return lhs.isFail() && !cinst.isCatch() ? lhs :
+                    (this.bi ? ((BiFunction<Obj, Inst, Obj>) this.func).apply(lhs, cinst) :
+                            ((Function<Obj, Obj>) this.func).apply(lhs));
         }
 
         @Override

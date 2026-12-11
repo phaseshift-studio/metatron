@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSet;
@@ -64,39 +65,29 @@ import studio.phaseshift.metatron.util.MTronException;
 public interface InstSet extends Space, Component.Prefix {
 
     public static InstSet instset_noobj() {
-        return new AbstractInstSet(Map.of(), INSTSET_TID, null) {}.c(cInt.ZERO())
-                .as();
+        return new AbstractInstSet(Map.of(), INSTSET_TID, null) {
+        }.c(cInt.ZERO()).as();
     }
 
-    Type INSTSET_TYPE = TypeBuilder.build()
-            .tid(REC_TID)
-            .vid(INSTSET_TID)
-            .isaPredicate(rec(
-                    uri(PATTERN).maybe().asUri(), URI_TYPE,
-                    uri(CONST).maybe().asUri(), lst(T(ALL.maybe())),
-                    uri(TYPE).maybe(), lst(T(ALL_STAR)).maybe(),
-                    uri(INST).maybe(), lst(INST_TYPE).maybe(),
-                    uri(REWRITE).maybe(), lst(INST_TYPE).maybe(),
-                    uri(SUGAR).maybe(), lst(LST_TYPE).maybe(),
-                    // the union's MEMBERSHIP: the imported ISAs, by vid, IN IMPORT ORDER (earlier = higher
-                    // precedence). Declared here because it is what makes the union reflective — this is the field
-                    // that answers "what are my insts, rewrites, sugars and types" without walking the mounts.
-                    uri(REFERENCE).maybe().asUri(), T(URI_TID.maybeSome()),
-                    // THE NAMES: <short scheme> => <the vid it denotes> — what `import(/m/math, math)` binds, and the
-                    // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
-                    // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
-                    uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE)))
-            .constructor(arg -> declare(arg.asRec()))
-            .refinement(
-                    "an extension of space with structural requirements regarding obj construction",
+    Type INSTSET_TYPE = TypeBuilder.build().tid(REC_TID).vid(INSTSET_TID).isaPredicate(
+                    rec(uri(PATTERN).maybe().asUri(), URI_TYPE, uri(CONST).maybe().asUri(), lst(T(ALL.maybe())),
+                            uri(TYPE).maybe(), lst(T(ALL_STAR)).maybe(), uri(INST).maybe(), lst(INST_TYPE).maybe(),
+                            uri(REWRITE).maybe(), lst(INST_TYPE).maybe(), uri(SUGAR).maybe(), lst(LST_TYPE).maybe(),
+                            // the union's MEMBERSHIP: the imported ISAs, by vid, IN IMPORT ORDER (earlier = higher
+                            // precedence). Declared here because it is what makes the union reflective — this is the field
+                            // that answers "what are my insts, rewrites, sugars and types" without walking the mounts.
+                            uri(REFERENCE).maybe().asUri(), T(URI_TID.maybeSome()),
+                            // THE NAMES: <short scheme> => <the vid it denotes> — what `import(/m/math, math)` binds, and the
+                            // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
+                            // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
+                            uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE))).constructor(arg -> declare(arg.asRec()))
+            .refinement("an extension of space with structural requirements regarding obj construction",
                     "creates the instset and registers it with the global router")
-            .slots(mutableMap(
-                    uri(CONST).maybe(), "constants used across the instset",
-                    uri(TYPE).maybe(), "types used to structure objs of the instset",
-                    uri(INST).maybe(), "instructions associated with the types of the instset",
-                    uri(REWRITE).maybe(),
-                            "code<=code instructions that capture the algebraic equalities of the instset",
-                    uri(SUGAR).maybe(), "custom instruction syntax sugars given to the parser"))
+            .slots(mutableMap(uri(CONST).maybe(), "constants used across the instset", uri(TYPE).maybe(),
+                    "types used to structure objs of the instset", uri(INST).maybe(),
+                    "instructions associated with the types of the instset", uri(REWRITE).maybe(),
+                    "code<=code instructions that capture the algebraic equalities of the instset", uri(SUGAR).maybe(),
+                    "custom instruction syntax sugars given to the parser"))
             .desc("an aggregate of consts, types, insts, rewrites, and sugars structuring a domain of discourse")
             .create();
 
@@ -278,9 +269,7 @@ public interface InstSet extends Space, Component.Prefix {
          * the value it was built with, so the argument is the one source of its rules.
          */
         public static Inst rewriter(final fURI tid, final Rec rules, final BiFunction<Code, Rec, Code> rewrite) {
-            return instC(
-                    tid.dom(CODE_TID).rng(CODE_TID.maybe()),
-                    lst(rules),
+            return instC(tid.dom(CODE_TID).rng(CODE_TID.maybe()), lst(rules),
                     (lhs, inst) -> rewrite.apply(lhs.asCode(), inst.arg(0).asRec()));
         }
     }
@@ -298,10 +287,9 @@ public interface InstSet extends Space, Component.Prefix {
             }
 
             public static void verifyClass(final Class<?> spec, final fURI vid) throws MTronException {
-                if (!(!spec.isAnnotationPresent(JREService.class)
-                        || Helper.vid(spec).equals(vid))) {
-                    throw MTronException.of(
-                            "invalid service annotation for %s: %s (expected %s)", spec, vid, Helper.vid(spec));
+                if (!(!spec.isAnnotationPresent(JREService.class) || Helper.vid(spec).equals(vid))) {
+                    throw MTronException.of("invalid service annotation for %s: %s (expected %s)", spec, vid,
+                            Helper.vid(spec));
                 }
             }
         }
@@ -310,18 +298,17 @@ public interface InstSet extends Space, Component.Prefix {
     /// ///////////////////////////////////////////////////////////////////////////////////////
 
     static Stream<ServiceLoader.Provider<InstSet>> loadInstSetProvider(final fURI pattern) {
-        return ServiceLoader.load(InstSet.class).stream()
-                .peek(p -> {
+        return ServiceLoader.load(InstSet.class).stream().peek(p -> {
                     if (!p.type().isAnnotationPresent(JREService.class))
-                        throw MTronException.of(
-                                "an inst set without a service metadata located: %s",
+                        throw MTronException.of("an inst set without a service metadata located: %s",
                                 p.type().getCanonicalName());
-                })
-                .filter(p -> p.type().isAnnotationPresent(JREService.class))
+                }).filter(p -> p.type().isAnnotationPresent(JREService.class))
                 .filter(p -> f(p.type().getAnnotation(JREService.class).vid()).test(pattern));
     }
 
-    /** Build and mount a fresh instruction set from its declaration in the current machine. */
+    /**
+     * Build and mount a fresh instruction set from its declaration in the current machine.
+     */
     static InstSet declare(final Rec declaration) {
         Sugar.declared(declaration.atDirect(uri(SUGAR)));
         final InstSet isa = new AbstractInstSet(declaration.jvm(), declaration.tid(), declaration.vid()) {
@@ -372,9 +359,8 @@ public interface InstSet extends Space, Component.Prefix {
         if (ModuleSource.isModule(vid)) {
             final ModuleSource module = ModuleSource.read(vid);
             final Obj declared = module.metadata().atDirect(uri(INSTSET));
-            if (declared.isUri()
-                    && Machine.current().instset().members().stream()
-                            .anyMatch(isa -> declared.uriValue().equals(isa.vid()))) {
+            if (declared.isUri() && Machine.current().instset().members().stream()
+                    .anyMatch(isa -> declared.uriValue().equals(isa.vid()))) {
                 if (null != prefix) Machine.current().instset().registerPrefix(prefix, declared.uriValue());
                 return Stream.empty();
             }
@@ -394,23 +380,18 @@ public interface InstSet extends Space, Component.Prefix {
         // a reload could restore. a caller that wants a FRESH instance unmounts the old one first,
         // which removes it from scope and makes the import real. the probe walks the machine's vocabulary
         // (its instset's members, the enclosing machines' included), so a frame sees its enclosing machine's mounts.
-        final Set<fURI> mounted = Machine.current().instset().members().stream()
-                .map(PlatonicObj::vid)
-                .filter(java.util.Objects::nonNull)
-                .collect(java.util.stream.Collectors.toSet());
-        final List<ServiceLoader.Provider<InstSet>> providers =
-                loadInstSetProvider(vid).toList();
+        final Set<fURI> mounted =
+                Machine.current().instset().members().stream().map(PlatonicObj::vid).filter(java.util.Objects::nonNull)
+                        .collect(java.util.stream.Collectors.toSet());
+        final List<ServiceLoader.Provider<InstSet>> providers = loadInstSetProvider(vid).toList();
         if (null != prefix) {
             // A prefix can name an instruction set mounted from mtron as well as one supplied by Java.
             if (providers.isEmpty() && mounted.stream().noneMatch(member -> member.test(vid)))
                 throw MTronException.of("no instruction set at %s for prefix %s", vid, prefix);
             Machine.current().instset().registerPrefix(prefix, vid);
         }
-        return providers.stream()
-                .filter(p -> !mounted.contains(JREService.Helper.vid(p.type())))
-                .map(ServiceLoader.Provider::get)
-                .peek(InstSet::mount)
-                .peek(InstSet::setup); // setup
+        return providers.stream().filter(p -> !mounted.contains(JREService.Helper.vid(p.type())))
+                .map(ServiceLoader.Provider::get).peek(InstSet::mount).peek(InstSet::setup); // setup
     }
 
     static void importInstSet(final fURI vid, final fURI prefix) {

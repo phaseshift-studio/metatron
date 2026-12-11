@@ -49,6 +49,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.form.*;
@@ -152,15 +153,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI toPath() {
         fURI temp = f("");
-        temp = temp.extend(this.hasScheme() ? this.scheme().replace("[", "/").replace("]", "/") : null)
-                .asNode();
+        temp = temp.extend(this.hasScheme() ? this.scheme().replace("[", "/").replace("]", "/") : null).asNode();
         temp = temp.extend(this.hasHost() ? this.host().replace(".", "/").replace(":", "/") : null);
         if (-1 != this.port()) temp = temp.extend(this.port());
-        temp = temp.extend(this.pathString()
-                .replace(".", "/")
-                .replace(":", "/")
-                .replace("[", "/")
-                .replace("]", "/")
+        temp = temp.extend(this.pathString().replace(".", "/").replace(":", "/").replace("[", "/").replace("]", "/")
                 .replace("//", "/"));
         return temp;
     }
@@ -255,8 +251,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return this.hasScheme() && !this.hasHost();
     }
 
-    /** A named step of a single URI term. Its key is an ordinary fURI. */
-    record SegmentTag(int index, String segment, fURI key) {}
+    /**
+     * A named step of a single URI term. Its key is an ordinary fURI.
+     */
+    record SegmentTag(int index, String segment, fURI key) {
+    }
 
     default SegmentTag firstTag() {
         final List<String> path = this.path();
@@ -272,8 +271,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default boolean isGeneric() {
         if (this.hasScheme() || this.hasAuthority() || this.path().isEmpty()) return false;
-        if (this.segmentLength() == 1
-                && (this.path().getFirst().equals("#") || this.path().getFirst().equals("+"))) return false;
+        if (this.segmentLength() == 1 && (this.path().getFirst().equals("#") || this.path().getFirst().equals("+")))
+            return false;
         boolean hasCapitalGeneric = false;
         for (final String seg : this.path()) {
             // plain char loop (the chars() stream allocates a pipeline per segment)
@@ -294,17 +293,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default fURI origin(final fURI origin) {
-        return fURI.of(
-                this.s(),
-                origin.scheme(),
-                origin.host(),
-                origin.port(),
-                this.machine(),
-                this.path(),
-                this.p(),
-                this.poly(),
-                this.qMap(),
-                this.templates());
+        return fURI.of(this.s(), origin.scheme(), origin.host(), origin.port(), this.machine(), this.path(), this.p(),
+                this.poly(), this.qMap(), this.templates());
     }
 
     default boolean hasAnchor() {
@@ -366,32 +356,15 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final fURI cless = this.one();
         // Graphitty.log(this).trace("resolving generics: %s", generics);
         if (cless.isGeneric()) {
-            fURI lhs = cless.basePath().isGeneric()
-                    ? cless.basePath()
-                            .path(cless.basePath().path().stream()
-                                    .map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s))
-                                            .toString())
-                                    .reduce("", (a, b) -> a + "/" + b)
-                                    .substring(1))
-                    : cless.basePath();
-            if (cless.hasDom())
-                lhs = cless.dom().isGeneric()
-                        ? lhs.dom(cless.dom()
-                                .path(cless.dom().path().stream()
-                                        .map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s))
-                                                .toString())
-                                        .reduce("", (a, b) -> a + "/" + b)
-                                        .substring(1)))
-                        : lhs.dom(cless.dom());
-            if (cless.hasRng())
-                lhs = cless.rng().isGeneric()
-                        ? lhs.rng(cless.rng()
-                                .path(cless.rng().path().stream()
-                                        .map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s))
-                                                .toString())
-                                        .reduce("", (a, b) -> a + "/" + b)
-                                        .substring(1)))
-                        : lhs.rng(cless.rng());
+            fURI lhs = cless.basePath().isGeneric() ? cless.basePath().path(cless.basePath().path().stream()
+                    .map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s)).toString())
+                    .reduce("", (a, b) -> a + "/" + b).substring(1)) : cless.basePath();
+            if (cless.hasDom()) lhs = cless.dom().isGeneric() ? lhs.dom(cless.dom().path(cless.dom().path().stream()
+                    .map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s)).toString())
+                    .reduce("", (a, b) -> a + "/" + b).substring(1))) : lhs.dom(cless.dom());
+            if (cless.hasRng()) lhs = cless.rng().isGeneric() ? lhs.rng(cless.rng().path(cless.rng().path().stream()
+                    .map(s -> generics.computeIfAbsent(Singleton.f(s), k -> Singleton.f(s)).toString())
+                    .reduce("", (a, b) -> a + "/" + b).substring(1))) : lhs.rng(cless.rng());
             // Graphitty.log(this).trace("generics after resolution: %s", generics);
             return lhs.qString(this.hasQ() ? this.qString() : null).p(this.p());
         } else {
@@ -423,33 +396,23 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         final Machine machine = Machine.current();
         final fURI aligned =
                 this.isPrefixed() && null != machine.instset() ? Machine.Helper.align(machine, this) : this;
-        final fURI temp = aligned.hasPoly()
-                ? aligned.poly(aligned.poly().stream()
-                        .map(p -> Singleton.f(p).big())
-                        .map(fURI::toString)
-                        .toList())
-                : aligned;
+        final fURI temp = aligned.hasPoly() ?
+                aligned.poly(aligned.poly().stream().map(p -> Singleton.f(p).big()).map(fURI::toString).toList()) :
+                aligned;
         return machine.memory().redirect(temp, true);
     }
 
     default fURI small() {
         if (!Machine.loaded()) return this;
-        final fURI temp = this.hasPoly()
-                ? this.poly(this.poly().stream()
-                        .map(p -> Machine.current().memory().redirect(Singleton.f(p), false))
-                        .map(fURI::toString)
-                        .toList())
-                : this;
+        final fURI temp = this.hasPoly() ? this.poly(
+                this.poly().stream().map(p -> Machine.current().memory().redirect(Singleton.f(p), false))
+                        .map(fURI::toString).toList()) : this;
         return Machine.current().memory().redirect(temp, false);
     }
 
     default boolean isEmpty() {
-        return !this.hasScheme()
-                && !this.hasHost()
-                && !this.hasPort()
-                && !this.hasMachine()
-                && this.path().isEmpty()
-                && !this.hasQ();
+        return !this.hasScheme() && !this.hasHost() && !this.hasPort() && !this.hasMachine() && this.path().isEmpty() &&
+                !this.hasQ();
     }
 
     /**
@@ -466,23 +429,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI authority(final String authority) {
         if (null == authority && null != this.authority())
-            return fURI.of(
-                    this.s(),
-                    this.scheme(),
-                    null,
-                    -1,
-                    this.machine(),
-                    this.path(),
-                    this.p(),
-                    this.poly(),
-                    this.qMap(),
-                    this.templates());
+            return fURI.of(this.s(), this.scheme(), null, -1, this.machine(), this.path(), this.p(), this.poly(),
+                    this.qMap(), this.templates());
         // the port's colon is the first one AFTER the host: past the closing bracket of an IP-literal ([::1]:8555),
         // whose own colons are the address, not a separator
         final int colon = authority.indexOf(':', authority.startsWith("[") ? Math.max(0, authority.indexOf(']')) : 0);
-        return -1 == colon
-                ? this.host(authority)
-                : this.host(authority.substring(0, colon)).port(Integer.parseInt(authority.substring(colon + 1)));
+        return -1 == colon ? this.host(authority) :
+                this.host(authority.substring(0, colon)).port(Integer.parseInt(authority.substring(colon + 1)));
     }
 
     /**
@@ -513,40 +466,19 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // ::a:://1/x
         final List<fURI> factors = this.splitByAuthority();
         if (factors.size() > 1) {
-            final fURI rest = factors.subList(1, factors.size()).stream()
-                    .reduce(fURI::mult)
-                    .orElseThrow();
-            return !factors.getFirst().hasMachine()
-                    ? rest
-                    : Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
+            final fURI rest = factors.subList(1, factors.size()).stream().reduce(fURI::mult).orElseThrow();
+            return !factors.getFirst().hasMachine() ? rest :
+                    Singleton.empty().machine(factors.getFirst().machine()).mult(rest);
         }
         // A PREFIX PATH LOCALIZES TO THE ADDRESS IT WRITES (Marko, 2026-12-01): //host//fs:README.txt hands its machine
         // fs:README.txt, and //1//g:V/1 hands it g:V/1, the scheme its own, so a space mounted at g:# takes it. Kept as
         // a path, its first segment held the scheme (g:V), and the address equaled no g: address
         if (this.path().size() > 2 && path().get(0).isEmpty() && path().get(1).isEmpty()) {
             final fURI written = Singleton.f(String.join("/", this.path().subList(2, this.pathLength())));
-            return fURI.of(
-                    this.s(),
-                    written.scheme(),
-                    written.host(),
-                    written.port(),
-                    written.machine(),
-                    written.path(),
-                    this.p(),
-                    this.poly(),
-                    this.qMap(),
-                    this.templates());
+            return fURI.of(this.s(), written.scheme(), written.host(), written.port(), written.machine(),
+                    written.path(), this.p(), this.poly(), this.qMap(), this.templates());
         }
-        return fURI.of(
-                this.s(),
-                null,
-                null,
-                -1,
-                this.machine(),
-                this.path(),
-                this.p(),
-                this.poly(),
-                this.qMap(),
+        return fURI.of(this.s(), null, null, -1, this.machine(), this.path(), this.p(), this.poly(), this.qMap(),
                 this.templates());
     }
 
@@ -600,8 +532,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     }
 
     default String tldomain() {
-        if (this.hasHost() && this.host().contains("."))
-            return this.host().substring(this.host().lastIndexOf(".") + 1);
+        if (this.hasHost() && this.host().contains(".")) return this.host().substring(this.host().lastIndexOf(".") + 1);
         return null;
     }
 
@@ -673,40 +604,22 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default List<fURI> splitByAuthority() {
         final List<String> path = this.path();
         final int end = Helper.hopsEnd(path);
-        final List<Integer> hops =
-                IntStream.iterate(1, i -> i < end, i -> i + 2).boxed().toList();
+        final List<Integer> hops = IntStream.iterate(1, i -> i < end, i -> i + 2).boxed().toList();
         if (hops.isEmpty()) return List.of(this);
         final List<fURI> factors = new ArrayList<>();
         // the hops lead the path, so the first factor holds no data: its root, which a location of its own writes as
         // none
-        factors.add(fURI.of(
-                this.s(),
-                this.scheme(),
-                this.host(),
-                this.port(),
-                this.machine(),
-                null != this.host() || this.hasMachine() ? List.of() : List.of(""),
-                cInt.ONE(),
-                this.poly(),
-                new TreeMap<>(),
-                this.templates()));
+        factors.add(fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(),
+                null != this.host() || this.hasMachine() ? List.of() : List.of(""), cInt.ONE(), this.poly(),
+                new TreeMap<>(), this.templates()));
         for (int h = 0; h < hops.size(); h++) {
             final int at = hops.get(h);
             final boolean last = h + 1 == hops.size();
             final List<String> place = new ArrayList<>(path.subList(at + 2, last ? path.size() : hops.get(h + 1)));
             if (!place.isEmpty()) place.addFirst("");
             final fURI hop = Singleton.f("//" + path.get(at + 1));
-            factors.add(fURI.of(
-                    cInt.ONE(),
-                    null,
-                    hop.host(),
-                    hop.port(),
-                    hop.machine(),
-                    place,
-                    last ? this.p() : cInt.ONE(),
-                    List.of(),
-                    last ? this.qMap() : new TreeMap<>(),
-                    List.of()));
+            factors.add(fURI.of(cInt.ONE(), null, hop.host(), hop.port(), hop.machine(), place,
+                    last ? this.p() : cInt.ONE(), List.of(), last ? this.qMap() : new TreeMap<>(), List.of()));
         }
         return factors;
     }
@@ -748,8 +661,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     default fURI qprocLess() {
         final SortedMap<String, String> qs = this.qMap();
         if (qs.isEmpty()) return this;
-        return this.q(qs.entrySet().stream()
-                .filter(kv -> !kv.getKey().endsWith("q"))
+        return this.q(qs.entrySet().stream().filter(kv -> !kv.getKey().endsWith("q"))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, _) -> a, AbstractfURI::sortedQ)));
     }
 
@@ -771,9 +683,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             fURI running = this;
             while (!running.isEmpty() && running.segmentLength() > 0) {
                 if (running.bimatches(prefix)) return this.removePrefix(running);
-                running = running.isBranch()
-                        ? running.asNode()
-                        : running.retract(1).asBranch();
+                running = running.isBranch() ? running.asNode() : running.retract(1).asBranch();
             }
             return this;
         } else {
@@ -857,18 +767,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
     fURI poly(final List<String> poly);
 
     default fURI poly(final fURI polynomial, final fURI... polynomials) {
-        return fURI.of(
-                this.s(),
-                this.scheme(),
-                this.host(),
-                this.port(),
-                this.machine(),
-                this.path(),
-                this.p(),
-                Stream.concat(Stream.of(polynomial), Stream.of(polynomials))
-                        .map(fURI::toString)
-                        .toList(),
-                this.qMap(),
+        return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(),
+                Stream.concat(Stream.of(polynomial), Stream.of(polynomials)).map(fURI::toString).toList(), this.qMap(),
                 this.templates());
     }
 
@@ -1057,9 +957,10 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI qLess(final String... except) {
         if (!this.hasQ()) return this;
-        return this.q(this.qMap().entrySet().stream()
-                .filter(kv -> Stream.of(except).anyMatch(e -> e.equals(kv.getKey())))
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b, AbstractfURI::sortedQ)));
+        return this.q(
+                this.qMap().entrySet().stream().filter(kv -> Stream.of(except).anyMatch(e -> e.equals(kv.getKey())))
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> b,
+                                AbstractfURI::sortedQ)));
     }
 
     fURI removeQ(final String key);
@@ -1070,17 +971,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI qString(final String query) {
         if (null == query || query.isEmpty())
-            return fURI.of(
-                    this.s(),
-                    this.scheme(),
-                    this.host(),
-                    this.port(),
-                    this.machine(),
-                    this.path(),
-                    this.p(),
-                    this.poly(),
-                    Map.of(),
-                    this.templates());
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(),
+                    this.poly(), Map.of(), this.templates());
         else {
             // Extract and merge any templates from the query string
             List<Tuple.Pair<Component, String>> mergedTemplates = null;
@@ -1091,16 +983,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     mergedTemplates.add(Tuple.Pair.with(Component.QUERY, m.group(1)));
                 }
             }
-            return fURI.of(
-                    this.s(),
-                    this.scheme(),
-                    this.host(),
-                    this.port(),
-                    this.machine(),
-                    this.path(),
-                    this.p(),
-                    this.poly(),
-                    Singleton.parseQuery(query),
+            return fURI.of(this.s(), this.scheme(), this.host(), this.port(), this.machine(), this.path(), this.p(),
+                    this.poly(), Singleton.parseQuery(query),
                     mergedTemplates != null && !mergedTemplates.isEmpty() ? mergedTemplates : this.templates());
         }
     }
@@ -1206,11 +1090,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
     default fURI trim() {
         final List<String> trimmed = new ArrayList<>(this.path());
-        return trimmed.removeIf(String::isEmpty)
-                ? (this.isAbsolute()
-                        ? this.path(trimmed).asAbsolute()
-                        : this.path(trimmed).asRelative())
-                : this;
+        return trimmed.removeIf(String::isEmpty) ?
+                (this.isAbsolute() ? this.path(trimmed).asAbsolute() : this.path(trimmed).asRelative()) : this;
     }
 
     fURI asAbsolute();
@@ -1322,10 +1203,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
         // In //peer//g:V the destination reads g:V. Only the text after its scheme belongs to data.
         private static int dataOffset(final fURI address, final List<String> path, final int hops, final int index) {
-            if (index != hops + 1
-                    || !address.hasHost()
-                    || !path.get(hops).isEmpty()
-                    || path.get(index).indexOf(':') < 0) return 0;
+            if (index != hops + 1 || !address.hasHost() || !path.get(hops).isEmpty() ||
+                    path.get(index).indexOf(':') < 0) return 0;
             final String scheme = f(path.get(index)).scheme();
             return null == scheme ? 0 : scheme.length() + 1;
         }
@@ -1334,7 +1213,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // literal percent: reading x%3AA addresses x:A, and reading x%253AA addresses the key literally named x%3AA.
         private static final Pattern QUOTED_TAG = Pattern.compile(".+%(?:25)*3[aA].+", Pattern.DOTALL);
 
-        /** Quote physical keys for a public address, or unquote them for a read or write to the raw store. */
+        /**
+         * Quote physical keys for a public address, or unquote them for a read or write to the raw store.
+         */
         public static fURI literalTagPath(final fURI address, final boolean encode) {
             List<String> mapped = null;
             final List<String> path = address.path();
@@ -1346,8 +1227,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     if (!encode) continue;
                 } else {
                     String literal = segment;
-                    while (literal.indexOf('%') >= 0
-                            && QUOTED_TAG.matcher(literal).matches()) {
+                    while (literal.indexOf('%') >= 0 && QUOTED_TAG.matcher(literal).matches()) {
                         literal = percentDecode(literal);
                         if (tagColon(literal) >= 0) break;
                     }
@@ -1362,30 +1242,30 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             return null == mapped ? address : address.path(mapped);
         }
 
-        /** Encode one literal URI component as UTF-8; only RFC 3986 unreserved bytes pass through. */
+        /**
+         * Encode one literal URI component as UTF-8; only RFC 3986 unreserved bytes pass through.
+         */
         public static String percentEncode(final String component) {
             final StringBuilder encoded = new StringBuilder();
             final HexFormat hex = HexFormat.of().withUpperCase();
             for (final byte octet : component.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
                 final int c = Byte.toUnsignedInt(octet);
-                if (c >= 'a' && c <= 'z'
-                        || c >= 'A' && c <= 'Z'
-                        || c >= '0' && c <= '9'
-                        || c == '-'
-                        || c == '.'
-                        || c == '_'
-                        || c == '~') encoded.append((char) c);
+                if (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '.' ||
+                        c == '_' || c == '~') encoded.append((char) c);
                 else encoded.append('%').append(hex.toHexDigits(octet));
             }
             return encoded.toString();
         }
 
-        /** Decode one URI component once. A plus is literal and malformed percent escapes stay literal. */
+        /**
+         * Decode one URI component once. A plus is literal and malformed percent escapes stay literal.
+         */
         public static String percentDecode(final String component) {
             return AbstractfURI.decodeQueryComponent(component);
         }
 
-        private Helper() {}
+        private Helper() {
+        }
 
         /**
          * A PATH'S TEXT CUT INTO ITS SEGMENTS, as {@code String.split("/")} cuts it, but only at a {@code /} outside braces:
@@ -1437,14 +1317,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * brackets are a query VALUE (a type uri's poly, spelled inside a query string), not a second poly on this
          * one, and a {@code =>} there is data. Only the pre-query text can nest a list or spell a keyed map.
          */
-        static void validatePoly(
-                final List<String> poly,
-                final String scheme,
-                final String host,
-                final int port,
-                final List<String> path,
-                final C<?, ?> coefficient,
-                final Map<String, String> query) {
+        static void validatePoly(final List<String> poly, final String scheme, final String host, final int port,
+                final List<String> path, final C<?, ?> coefficient, final Map<String, String> query) {
             if (null == poly || poly.isEmpty()) return;
             for (final String element : poly) {
                 if (null == element) continue;
@@ -1485,32 +1359,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (path.isEmpty() || !path.getFirst().isEmpty()) return 0;
             // a path with no hop, the common one, answers without allocating: equality folds every uri through here
             if (path.size() < 3 || !path.get(1).isEmpty()) return 1;
-            return IntStream.iterate(1, at -> at + 2)
-                    .takeWhile(at -> {
-                        if (at + 1 >= path.size() || !path.get(at).isEmpty()) return false;
-                        final String next = path.get(at + 1);
-                        final int bracket = next.startsWith("[") ? Math.max(0, next.indexOf(']')) : 0;
-                        final int machine = next.indexOf("::", bracket);
-                        final String authority = -1 == machine ? next : next.substring(0, machine);
-                        final int colon =
-                                next.startsWith("[") ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
-                        return !authority.isEmpty()
-                                && !".".equals(authority)
-                                && (-1 == colon
-                                        || (colon + 1 < authority.length()
-                                                && authority
-                                                        .substring(colon + 1)
-                                                        .chars()
-                                                        .allMatch(Character::isDigit)))
-                                && (-1 == machine
-                                        || next.substring(machine)
-                                                        .replace("::", "")
-                                                        .indexOf(':')
-                                                < 0);
-                    })
-                    .map(at -> at + 2)
-                    .max()
-                    .orElse(1);
+            return IntStream.iterate(1, at -> at + 2).takeWhile(at -> {
+                if (at + 1 >= path.size() || !path.get(at).isEmpty()) return false;
+                final String next = path.get(at + 1);
+                final int bracket = next.startsWith("[") ? Math.max(0, next.indexOf(']')) : 0;
+                final int machine = next.indexOf("::", bracket);
+                final String authority = -1 == machine ? next : next.substring(0, machine);
+                final int colon = next.startsWith("[") ? authority.indexOf(':', bracket) : authority.lastIndexOf(':');
+                return !authority.isEmpty() && !".".equals(authority) && (-1 == colon ||
+                        (colon + 1 < authority.length() &&
+                                authority.substring(colon + 1).chars().allMatch(Character::isDigit))) &&
+                        (-1 == machine || next.substring(machine).replace("::", "").indexOf(':') < 0);
+            }).map(at -> at + 2).max().orElse(1);
         }
 
         /**
@@ -1518,9 +1378,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * alone {@code ::}), the closing {@code ::} of a machine an empty last label ({@code ::a::}), and nothing for none.
          */
         public static String machineText(final List<String> machine) {
-            return machine.isEmpty()
-                    ? ""
-                    : machine.getFirst() + "::" + String.join("::", machine.subList(1, machine.size()));
+            return machine.isEmpty() ? "" :
+                    machine.getFirst() + "::" + String.join("::", machine.subList(1, machine.size()));
         }
 
         /**
@@ -1537,49 +1396,37 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * it is this host's, whose data is the unlocated data (ruling 9: {@code ::/x} is {@code /x}), unless relative data
          * hangs from it ({@code //0:::c}, the root's variable, as {@code //0:c} reads a port).
          */
-        static List<String> machine(
-                final List<String> machine, final String scheme, final String host, final List<String> path) {
+        static List<String> machine(final List<String> machine, final String scheme, final String host,
+                final List<String> path) {
             if (null == machine || machine.isEmpty()) return List.of();
             final String anchor = machine.getFirst();
             if (!anchor.isEmpty() && !"~".equals(anchor))
-                throw MTronException.of(
-                        "a machine part hangs from the root (::) or from here (~::), not from %s", anchor);
+                throw MTronException.of("a machine part hangs from the root (::) or from here (~::), not from %s",
+                        anchor);
             if ((null != host && (!anchor.isEmpty() || host.isEmpty())) || (null != scheme && null == host))
-                throw MTronException.of(
-                        "%s takes no machine part %s",
+                throw MTronException.of("%s takes no machine part %s",
                         null == host ? "a scheme with no authority" : host.isEmpty() ? "an empty authority" : "a host",
                         machine);
             // an empty label is a closing, so it ends a machine part and follows a label: the anchor alone is a machine
             // already, and ["",""] would print as :: and be no ::
             for (int i = 1; i < machine.size(); i++) {
                 final String label = machine.get(i);
-                if (label.isEmpty()
-                        ? (1 == i || i < machine.size() - 1)
-                        : (label.indexOf('/') >= 0
-                                || label.indexOf(':') >= 0
-                                || (label.indexOf('{') >= 0
-                                        && ('{' != label.charAt(0) || '}' != label.charAt(label.length() - 1)))))
-                    throw MTronException.of(
-                            "'%s' is no machine label: a label is a name, or a sum of names in braces", label);
+                if (label.isEmpty() ? (1 == i || i < machine.size() - 1) :
+                        (label.indexOf('/') >= 0 || label.indexOf(':') >= 0 || (label.indexOf('{') >= 0 &&
+                                ('{' != label.charAt(0) || '}' != label.charAt(label.length() - 1)))))
+                    throw MTronException.of("'%s' is no machine label: a label is a name, or a sum of names in braces",
+                            label);
             }
-            final boolean relative =
-                    null != path && !path.isEmpty() && !path.getFirst().isEmpty();
+            final boolean relative = null != path && !path.isEmpty() && !path.getFirst().isEmpty();
             if (relative && 1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast()))
-                throw MTronException.of(
-                        "the part %s keeps no variable: a variable hangs from a machine (%s::)",
+                throw MTronException.of("the part %s keeps no variable: a variable hangs from a machine (%s::)",
                         machineText(machine), machineText(machine));
             // with no host, a hop that follows the bare root dials from this host's root (:://1/x), which //1/x, a
             // first host, does not say: the root stays written
-            final boolean hop = null == host
-                    && null != path
-                    && 1 < path.size()
-                    && path.get(0).isEmpty()
-                    && path.get(1).isEmpty();
-            if (1 == machine.size()
-                    && anchor.isEmpty()
-                    && !relative
-                    && !hop
-                    && (null != host || (null != path && !path.isEmpty()))) return List.of();
+            final boolean hop =
+                    null == host && null != path && 1 < path.size() && path.get(0).isEmpty() && path.get(1).isEmpty();
+            if (1 == machine.size() && anchor.isEmpty() && !relative && !hop &&
+                    (null != host || (null != path && !path.isEmpty()))) return List.of();
             return List.copyOf(machine);
         }
 
@@ -1588,14 +1435,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * construction funnel ({@link fURI#of(cInt, String, String, int, List, List, C, List, Map, List)}), which no longer holds
          * the original text. Only called on the failure path.
          */
-        private static String polyFuri(
-                final String scheme,
-                final String host,
-                final int port,
-                final List<String> path,
-                final List<String> poly,
-                final C<?, ?> coefficient,
-                final Map<String, String> query) {
+        private static String polyFuri(final String scheme, final String host, final int port, final List<String> path,
+                final List<String> poly, final C<?, ?> coefficient, final Map<String, String> query) {
             final StringBuilder sb = new StringBuilder();
             if (null != scheme) sb.append(scheme).append(':');
             if (null != host) {
@@ -1607,10 +1448,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 if ((null != host || null != scheme) && !pathText.startsWith("/")) sb.append('/');
                 sb.append(pathText);
             }
-            if (null != poly && !poly.isEmpty())
-                sb.append('[').append(String.join(",", poly)).append(']');
-            if (null != coefficient && !coefficient.isOne())
-                sb.append('{').append(coefficient).append('}');
+            if (null != poly && !poly.isEmpty()) sb.append('[').append(String.join(",", poly)).append(']');
+            if (null != coefficient && !coefficient.isOne()) sb.append('{').append(coefficient).append('}');
             if (null != query && !query.isEmpty()) {
                 sb.append('?');
                 boolean first = true;
@@ -1732,8 +1571,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 for (final String element : Singleton.splitBranchElements(host.substring(1, host.length() - 1))) {
                     final int end = leadingCoefficient(element);
                     final cInt point = -1 == end ? cInt.ONE() : cInt.of(element.substring(1, end));
-                    terms.addAll(branches(
-                            furi.host(element.substring(end + 1)).p(furi.p().mult(point))));
+                    terms.addAll(branches(furi.host(element.substring(end + 1)).p(furi.p().mult(point))));
                 }
                 return terms;
             }
@@ -1766,24 +1604,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             for (final Tuple.Pair<String, cInt> term : expand(text, text.startsWith("//"))) {
                 if (alone) {
                     final fURI element = Singleton.f(term.get0());
-                    branches.add(fURI.of(
-                            element.s().isOne() ? furi.s() : element.s(),
+                    branches.add(fURI.of(element.s().isOne() ? furi.s() : element.s(),
                             null == element.scheme() ? furi.scheme() : element.scheme(),
                             null == element.host() ? furi.host() : element.host(),
                             -1 == element.port() ? furi.port() : element.port(),
-                            !element.hasMachine() ? furi.machine() : element.machine(),
-                            element.path(),
+                            !element.hasMachine() ? furi.machine() : element.machine(), element.path(),
                             furi.p().mult(term.get1()).mult(element.p()),
                             element.poly().isEmpty() ? furi.poly() : element.poly(),
-                            element.qMap().isEmpty() ? furi.qMap() : element.qMap(),
-                            furi.templates()));
+                            element.qMap().isEmpty() ? furi.qMap() : element.qMap(), furi.templates()));
                 } else {
-                    final fURI placed =
-                            furi.path(Singleton.pathOf(term.get0())).p(furi.p().mult(term.get1()));
-                    branches.add(
-                            term.get0().contains("//.") || term.get0().contains("::.")
-                                    ? Singleton.f(placed.toString())
-                                    : placed);
+                    final fURI placed = furi.path(Singleton.pathOf(term.get0())).p(furi.p().mult(term.get1()));
+                    branches.add(term.get0().contains("//.") || term.get0().contains("::.") ?
+                            Singleton.f(placed.toString()) : placed);
                 }
             }
             return branches;
@@ -1818,23 +1650,18 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // brace does and as a host holds no coefficient. Only the route's own hops count: once the data starts a //
             // is data (ruling 6), and there a coefficient before an atom is still a point (/a//{2}b is /a//b, point 2)
             final boolean run = hops && Singleton.HOP_RUN_PATTERN.matcher(head).matches();
-            final boolean names = run
-                    && head.endsWith("//")
-                    && (close + 1 == text.length() || "/:?[{".indexOf(text.charAt(close + 1)) >= 0);
+            final boolean names = run && head.endsWith("//") &&
+                    (close + 1 == text.length() || "/:?[{".indexOf(text.charAt(close + 1)) >= 0);
             final List<Tuple.Pair<String, cInt>> tails = expand(text.substring(close + 1), run);
             final List<Tuple.Pair<String, cInt>> expanded = new ArrayList<>();
             if (Singleton.COEFFICIENT_BODY_PATTERN.matcher(body).matches() && !names) {
                 // a coefficient that opens a location is its span, as a uri is written ({s}::a::{p}): a sum's element
                 // {1}{-1}:: is the anti-machine at the point 1, never the root at the point -1
-                final boolean point = close + 1 < text.length()
-                        && "/{},?[]&".indexOf(text.charAt(close + 1)) < 0
-                        && !(0 == open && (text.startsWith("::", close + 1) || text.startsWith("~::", close + 1)));
+                final boolean point = close + 1 < text.length() && "/{},?[]&".indexOf(text.charAt(close + 1)) < 0 &&
+                        !(0 == open && (text.startsWith("::", close + 1) || text.startsWith("~::", close + 1)));
                 for (final Tuple.Pair<String, cInt> tail : tails)
-                    expanded.add(
-                            point
-                                    ? Tuple.Pair.with(
-                                            head + tail.get0(), cInt.of(body).mult(tail.get1()))
-                                    : Tuple.Pair.with(head + '{' + body + '}' + tail.get0(), tail.get1()));
+                    expanded.add(point ? Tuple.Pair.with(head + tail.get0(), cInt.of(body).mult(tail.get1())) :
+                            Tuple.Pair.with(head + '{' + body + '}' + tail.get0(), tail.get1()));
                 return expanded;
             }
             for (final String element : Singleton.splitBranchElements(body)) {
@@ -1842,8 +1669,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final cInt point = -1 == end ? cInt.ONE() : cInt.of(element.substring(1, end));
                 for (final Tuple.Pair<String, cInt> alternative : expand(element.substring(end + 1), false))
                     for (final Tuple.Pair<String, cInt> tail : tails)
-                        expanded.add(Tuple.Pair.with(
-                                head + alternative.get0() + tail.get0(),
+                        expanded.add(Tuple.Pair.with(head + alternative.get0() + tail.get0(),
                                 point.mult(alternative.get1()).mult(tail.get1())));
             }
             return expanded;
@@ -1873,17 +1699,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 throw MTronException.of("%s has no power at %s: the span has no positive counterpart", path, n);
             final fURI operand = Uri.Helper.withoutHoles(path);
             if (Uri.Helper.isHole(operand)) return operand;
-            final fURI base = n > 0
-                    ? operand
-                    : sum(operand.resolve().branches().map(fURI::resolve).map(term -> {
-                        if (term.path().contains(".."))
-                            throw MTronException.of(
-                                    "%s has no converse: its parent step (..) does not name the step it undoes", term);
-                        if (null == term.host()) return term.path(term.path().reversed());
-                        return term.segments().isEmpty()
-                                ? term
-                                : term.segments(term.segments().reversed());
-                    }));
+            final fURI base = n > 0 ? operand : sum(operand.resolve().branches().map(fURI::resolve).map(term -> {
+                if (term.path().contains(".."))
+                    throw MTronException.of("%s has no converse: its parent step (..) does not name the step it undoes",
+                            term);
+                if (null == term.host()) return term.path(term.path().reversed());
+                return term.segments().isEmpty() ? term : term.segments(term.segments().reversed());
+            }));
             return LongStream.range(1, Math.abs(n)).mapToObj(i -> base).reduce(base, fURI::mult);
         }
 
@@ -1901,41 +1723,28 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         public static fURI sum(final Stream<fURI> uris) {
             final Map<fURI, cInt> points = new LinkedHashMap<>();
             uris.flatMap(fURI::branches).forEach(term -> points.merge(term.p(cInt.ONE()), term.p(), cInt::plus));
-            final List<fURI> live = points.entrySet().stream()
-                    .filter(entry -> !entry.getValue().isZero())
-                    .map(entry -> entry.getKey().p(entry.getValue()))
-                    .toList();
+            final List<fURI> live = points.entrySet().stream().filter(entry -> !entry.getValue().isZero())
+                    .map(entry -> entry.getKey().p(entry.getValue())).toList();
             if (live.isEmpty())
-                return points.isEmpty()
-                        ? Singleton.NOOBJ
-                        : points.keySet().iterator().next().p(cInt.ZERO());
+                return points.isEmpty() ? Singleton.NOOBJ : points.keySet().iterator().next().p(cInt.ZERO());
             // A LOCATION WITH NO DATA BRANCHES AT THE ROOT: a path branch would hold the empty path beside the others,
             // and a location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no
             // data matches, and //2 + //2/a would read //2/{,/a}, whose /a is a hop (//2//a). A route whose path is all
             // hops has no data either (//0//1 + //0//1/x is {//0//1,//0//1/x}), while data under a route is factored as
             // data under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times {a,b} is). Any other term is
             // spelled as before ({,a} is a + <>), and a lone term is itself.
-            if (1 == live.size()
-                    || (1
-                                    == live.stream()
-                                            .map(term -> term.p(cInt.ONE()).path(List.of()))
-                                            .distinct()
-                                            .count()
-                            && live.stream()
-                                    .noneMatch(term ->
-                                            (term.path().isEmpty() && (null != term.host() || term.hasMachine()))
-                                                    || (1 < term.path().size()
-                                                            && term.path().size() == hopsEnd(term.path())))))
+            if (1 == live.size() ||
+                    (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count() &&
+                            live.stream().noneMatch(
+                                    term -> (term.path().isEmpty() && (null != term.host() || term.hasMachine())) ||
+                                            (1 < term.path().size() && term.path().size() == hopsEnd(term.path())))))
                 return pathSum(live);
             final fURI location = locationSum(live);
             if (null != location) return location;
             final boolean shared = 1 == live.stream().map(fURI::p).distinct().count();
-            return Singleton.f(live.stream()
-                            .sorted(Comparator.comparing(
-                                    term -> term.p(cInt.ONE()).toString()))
-                            .map(term -> element(term.p(cInt.ONE()).toString(), shared ? cInt.ONE() : term.p(), false))
-                            .collect(Collectors.joining(",", "{", "}")))
-                    .p(shared ? live.getFirst().p() : cInt.ONE());
+            return Singleton.f(live.stream().sorted(Comparator.comparing(term -> term.p(cInt.ONE()).toString()))
+                    .map(term -> element(term.p(cInt.ONE()).toString(), shared ? cInt.ONE() : term.p(), false))
+                    .collect(Collectors.joining(",", "{", "}"))).p(shared ? live.getFirst().p() : cInt.ONE());
         }
 
         /**
@@ -1945,55 +1754,40 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          */
         private static fURI locationSum(final List<fURI> terms) {
             final fURI first = terms.getFirst();
-            if (terms.stream()
-                    .anyMatch(term -> !term.path().equals(first.path())
-                            || !Objects.equals(term.scheme(), first.scheme())
-                            || term.port() != first.port()
-                            || term.machine().size() != first.machine().size()
-                            || !term.s().equals(first.s())
-                            || !term.poly().equals(first.poly())
-                            || !term.qMap().equals(first.qMap())
-                            || term.hasTemplates())) return null;
+            if (terms.stream().anyMatch(
+                    term -> !term.path().equals(first.path()) || !Objects.equals(term.scheme(), first.scheme()) ||
+                            term.port() != first.port() || term.machine().size() != first.machine().size() ||
+                            !term.s().equals(first.s()) || !term.poly().equals(first.poly()) ||
+                            !term.qMap().equals(first.qMap()) || term.hasTemplates())) return null;
 
             final boolean shared = terms.stream().allMatch(term -> term.p().equals(first.p()));
             // A bare host has no outer point in the grammar. Put its point on each name in the branch.
-            final boolean outerPoint = shared
-                    && (first.hasMachine() || first.hasPort() || !first.path().isEmpty());
+            final boolean outerPoint = shared && (first.hasMachine() || first.hasPort() || !first.path().isEmpty());
             final List<String> location = new ArrayList<>(1 + first.machine().size());
             int combinations = 1;
             for (int i = 0; i <= first.machine().size(); i++) {
                 final int slot = i;
-                final List<String> labels = terms.stream()
-                        .map(term -> 0 == slot ? term.host() : term.machine().get(slot - 1))
-                        .distinct()
-                        .toList();
+                final List<String> labels =
+                        terms.stream().map(term -> 0 == slot ? term.host() : term.machine().get(slot - 1)).distinct()
+                                .toList();
                 if (1 == labels.size()) {
                     location.add(labels.getFirst());
                     continue;
                 }
                 // The anchor and the closing marker are structural. IPv6 and labels containing delimiters
                 // need their whole URI, and a dot in a machine branch is a walk, not a label to factor.
-                if (1 == slot
-                        || labels.stream()
-                                .anyMatch(label -> null == label
-                                        || label.isEmpty()
-                                        || label.chars().anyMatch(c -> ",{}:[]".indexOf(c) >= 0)
-                                        || (0 < slot && (".".equals(label) || "..".equals(label))))
-                        || combinations > terms.size() / labels.size()
-                        || (!shared && labels.size() != terms.size())) return null;
+                if (1 == slot || labels.stream().anyMatch(label -> null == label || label.isEmpty() ||
+                        label.chars().anyMatch(c -> ",{}:[]".indexOf(c) >= 0) ||
+                        (0 < slot && (".".equals(label) || "..".equals(label)))) ||
+                        combinations > terms.size() / labels.size() || (!shared && labels.size() != terms.size()))
+                    return null;
                 combinations *= labels.size();
-                location.add(IntStream.range(0, labels.size())
-                        .boxed()
-                        .sorted(Comparator.comparing(labels::get))
-                        .map(index -> element(
-                                labels.get(index),
-                                outerPoint ? cInt.ONE() : terms.get(index).p(),
-                                false))
+                location.add(IntStream.range(0, labels.size()).boxed().sorted(Comparator.comparing(labels::get))
+                        .map(index -> element(labels.get(index), outerPoint ? cInt.ONE() : terms.get(index).p(), false))
                         .collect(Collectors.joining(",", "{", "}")));
             }
             if (combinations != terms.size()) return null;
-            return first.host(location.getFirst())
-                    .machine(location.subList(1, location.size()))
+            return first.host(location.getFirst()).machine(location.subList(1, location.size()))
                     .p(outerPoint ? first.p() : cInt.ONE());
         }
 
@@ -2009,49 +1803,35 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static fURI pathSum(final List<fURI> terms) {
             if (1 == terms.size()) return terms.getFirst();
             // the root's one blank is both its absolute and its directory marker: as a path among paths it is both
-            final List<List<String>> paths = terms.stream()
-                    .map(term -> List.of("").equals(term.path()) ? List.of("", "") : term.path())
-                    .toList();
+            final List<List<String>> paths =
+                    terms.stream().map(term -> List.of("").equals(term.path()) ? List.of("", "") : term.path())
+                            .toList();
             final List<String> first = paths.getFirst();
             final int prefix = sharedPrefix(paths);
             final int suffix = sharedSuffix(paths, prefix);
             final boolean shared = 1 == terms.stream().map(fURI::p).distinct().count();
-            final List<Tuple.Pair<List<String>, cInt>> middles = IntStream.range(0, terms.size())
-                    .mapToObj(i -> Tuple.Pair.with(
-                            paths.get(i).subList(prefix, paths.get(i).size() - suffix),
-                            shared ? cInt.ONE() : terms.get(i).p()))
-                    .sorted(Comparator.comparing(
-                                    (Tuple.Pair<List<String>, cInt> middle) -> String.join("/", middle.get0()))
-                            .thenComparingInt(middle -> middle.get0().size()))
-                    .toList();
+            final List<Tuple.Pair<List<String>, cInt>> middles = IntStream.range(0, terms.size()).mapToObj(
+                    i -> Tuple.Pair.with(paths.get(i).subList(prefix, paths.get(i).size() - suffix),
+                            shared ? cInt.ONE() : terms.get(i).p())).sorted(Comparator.comparing(
+                            (Tuple.Pair<List<String>, cInt> middle) -> String.join("/", middle.get0()))
+                    .thenComparingInt(middle -> middle.get0().size())).toList();
             final String head = String.join("/", first.subList(0, prefix));
             final String tail = String.join("/", first.subList(first.size() - suffix, first.size()));
-            final boolean empty =
-                    middles.stream().anyMatch(middle -> middle.get0().isEmpty());
-            final boolean numeric = Singleton.COEFFICIENT_BODY_PATTERN
-                    .matcher(middles.stream()
-                            .map(middle -> element(String.join("/", middle.get0()), middle.get1(), false))
-                            .collect(Collectors.joining(",")))
-                    .matches();
+            final boolean empty = middles.stream().anyMatch(middle -> middle.get0().isEmpty());
+            final boolean numeric = Singleton.COEFFICIENT_BODY_PATTERN.matcher(
+                    middles.stream().map(middle -> element(String.join("/", middle.get0()), middle.get1(), false))
+                            .collect(Collectors.joining(","))).matches();
             // a branch never attaches to a hop: glued to its authority, the brace would read as a host's name
             final boolean leading = (empty || numeric) && !head.isEmpty() && prefix != hopsEnd(first);
             final boolean trailing = empty && !leading && 0 < suffix;
-            final String branch = middles.stream()
-                    .map(middle -> element(
-                            middle.get0().isEmpty()
-                                    ? ""
-                                    : (leading ? "/" : "") + String.join("/", middle.get0()) + (trailing ? "/" : ""),
-                            middle.get1(),
-                            numeric && !leading && !trailing))
-                    .collect(Collectors.joining(",", "{", "}"));
-            final String path = (0 < prefix ? head + (leading ? "" : "/") : "")
-                    + branch
-                    + (0 < suffix ? (trailing ? "" : "/") + tail : "");
+            final String branch = middles.stream().map(middle -> element(middle.get0().isEmpty() ? "" :
+                            (leading ? "/" : "") + String.join("/", middle.get0()) + (trailing ? "/" : ""), middle.get1(),
+                    numeric && !leading && !trailing)).collect(Collectors.joining(",", "{", "}"));
+            final String path = (0 < prefix ? head + (leading ? "" : "/") : "") + branch +
+                    (0 < suffix ? (trailing ? "" : "/") + tail : "");
             // the path is cut from its text, never parsed as a uri: a route's hops lead it, and a uri's text reads a
             // leading //1 as an authority (//0//1/a + //0//1/b lost its hop as //0/{a,b})
-            return terms.getFirst()
-                    .path(Singleton.pathOf(path))
-                    .p(shared ? terms.getFirst().p() : cInt.ONE());
+            return terms.getFirst().path(Singleton.pathOf(path)).p(shared ? terms.getFirst().p() : cInt.ONE());
         }
 
         /**
@@ -2060,9 +1840,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          */
         public static int sharedPrefix(final List<? extends List<?>> words) {
             final List<?> first = words.getFirst();
-            return (int) IntStream.range(0, first.size())
-                    .takeWhile(i -> words.stream()
-                            .allMatch(word -> i < word.size() && Objects.equals(word.get(i), first.get(i))))
+            return (int) IntStream.range(0, first.size()).takeWhile(
+                            i -> words.stream().allMatch(word -> i < word.size() && Objects.equals(word.get(i), first.get(i))))
                     .count();
         }
 
@@ -2072,11 +1851,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          */
         public static int sharedSuffix(final List<? extends List<?>> words, final int prefix) {
             final List<?> first = words.getFirst();
-            return (int) IntStream.range(0, first.size() - prefix)
-                    .takeWhile(j -> words.stream()
-                            .allMatch(word -> j < word.size() - prefix
-                                    && Objects.equals(word.get(word.size() - 1 - j), first.get(first.size() - 1 - j))))
-                    .count();
+            return (int) IntStream.range(0, first.size() - prefix).takeWhile(j -> words.stream().allMatch(
+                    word -> j < word.size() - prefix &&
+                            Objects.equals(word.get(word.size() - 1 - j), first.get(first.size() - 1 - j)))).count();
         }
 
         /**
@@ -2092,13 +1869,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          */
         private static int leadingCoefficient(final String text) {
             final int end = text.startsWith("{") ? text.indexOf('}') : -1;
-            return 0 < end
-                            && Singleton.COEFFICIENT_BODY_PATTERN
-                                    .matcher(text)
-                                    .region(1, end)
-                                    .matches()
-                    ? end
-                    : -1;
+            return 0 < end && Singleton.COEFFICIENT_BODY_PATTERN.matcher(text).region(1, end).matches() ? end : -1;
         }
     }
 
@@ -2110,18 +1881,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * {@code fURI.hostOf} brackets it), so both spellings are here. The wildcard binds are too, IPv4's and IPv6's:
          * a dial back to one reaches this machine as a loopback does.
          */
-        private static final Set<String> LOOPBACK_HOSTS = Set.of(
-                "0.0.0.0",
-                "127.0.0.1",
-                "localhost",
-                "::1",
-                "[::1]",
-                "0:0:0:0:0:0:0:1",
-                "[0:0:0:0:0:0:0:1]",
-                "::",
-                "[::]",
-                "0:0:0:0:0:0:0:0",
-                "[0:0:0:0:0:0:0:0]");
+        private static final Set<String> LOOPBACK_HOSTS =
+                Set.of("0.0.0.0", "127.0.0.1", "localhost", "::1", "[::1]", "0:0:0:0:0:0:0:1", "[0:0:0:0:0:0:0:1]",
+                        "::", "[::]", "0:0:0:0:0:0:0:0", "[0:0:0:0:0:0:0:0]");
 
         /**
          * Whether a bare host string names loopback — the check {@link fURI#isLoopbackHost()} delegates to.
@@ -2190,17 +1952,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // name there names hosts, a numeric one too, as a first host's brace does. Once the data starts a // is data
         // (ruling 6), so a brace after it reads as data's: a point before an atom (/a//{2}b), and at the end the uri's
         // own coefficient (/a//{2})
-        public static final Pattern FURI_PATTERN = Pattern.compile(SPAN_PREFIX + "((?<scheme>(?!\\{|~::)[^:/.]+):)?"
-                + "(//((?<host>"
-                + IP_LITERAL + "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\d+))?))?"
-                + "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:"
-                + COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY
-                + ")}[^/{}?&]+)*)?" + "(\\[(?<poly>[^]]+)])?"
-                + "(\\{(?<coefficient>"
-                + COEFFICIENT_BODY + ")})?" + "(\\?"
-                + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?"
-                + "&?"
-                + "(?<query>[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?(&[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?)*)?)?");
+        public static final Pattern FURI_PATTERN = Pattern.compile(
+                SPAN_PREFIX + "((?<scheme>(?!\\{|~::)[^:/.]+):)?" + "(//((?<host>" + IP_LITERAL +
+                        "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
+                        "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" +
+                        COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY +
+                        ")}[^/{}?&]+)*)?" + "(\\[(?<poly>[^]]+)])?" + "(\\{(?<coefficient>" + COEFFICIENT_BODY +
+                        ")})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" + "&?" +
+                        "(?<query>[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?(&[^&=]+(?:=(?:\\[[^]]*]|[^&=]+))?)*)?)?");
         // Template-aware pattern: allows ${...} in scheme, host, port, path, query components
         // Key differences from FURI_PATTERN:
         // - scheme: allows ${...} via alternation
@@ -2208,17 +1967,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // - port: stops at / to not consume path, allows ${...}
         // - path: allows ${...} and captures them fully (including at end of path)
         // - coefficient: only matches {..} NOT preceded by $ (negative lookbehind)
-        public static final Pattern FURI_TEMPLATE_PATTERN =
-                Pattern.compile(SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?"
-                        + "(//((?<host>\\$\\{[^}]+}|"
-                        + IP_LITERAL + "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?"
-                        + "(?<path>([^?\\[&{]|\\$\\{[^}]+})+)?"
-                        + "(\\[(?<poly>[^]]+)])?"
-                        + "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?"
-                        + "(\\?"
-                        + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?"
-                        + "&?"
-                        + "(?<query>.+)?)?");
+        public static final Pattern FURI_TEMPLATE_PATTERN = Pattern.compile(
+                SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
+                        "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
+                        "(?<path>([^?\\[&{]|\\$\\{[^}]+})+)?" + "(\\[(?<poly>[^]]+)])?" +
+                        "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
+                        "&?" + "(?<query>.+)?)?");
         // The String -> fURI cache is not a grammar rule, so it is not here: see fURICache, whose only caller is
         // Singleton.of(String) below.
         public static final fURI ALL = new XXXPXXXfURI(List.of("#"));
@@ -2269,9 +2023,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
 
             // Quick check: does this fURI contain templates?
             final boolean hasTemplates = furiParse.contains("${");
-            final Matcher matcher = hasTemplates
-                    ? Singleton.FURI_TEMPLATE_PATTERN.matcher(furiParse)
-                    : Singleton.FURI_PATTERN.matcher(furiParse);
+            final Matcher matcher = hasTemplates ? Singleton.FURI_TEMPLATE_PATTERN.matcher(furiParse) :
+                    Singleton.FURI_PATTERN.matcher(furiParse);
 
             if (!matcher.matches()) {
                 // a closed nested list cannot be captured by the strict poly group, so report the poly rule rather
@@ -2288,20 +2041,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // https://h/docs//./x, fs:a//.//b and file:///a//./b read as RFC 3986 reads them. A leading //.. stays as
             // written: it goes back past this text's own hosts, which only a trail answers
             // (docs/design/furi-location-data.md §15)
-            final boolean locatable = (null == scheme
-                            || (null != host
-                                    && !host.isEmpty()
-                                    && null != matcher.group(PATH)
-                                    && matcher.group(PATH).startsWith("::")))
-                    && !hasTemplates
-                    && !"..".equals(host)
-                    && null != matcher.group(PATH);
+            final boolean locatable = (null == scheme ||
+                    (null != host && !host.isEmpty() && null != matcher.group(PATH) &&
+                            matcher.group(PATH).startsWith("::"))) && !hasTemplates && !"..".equals(host) &&
+                    null != matcher.group(PATH);
             if (locatable && furiParse.contains("::{") && furiParse.contains("..")) {
-                final fURI distributed = distributed(
-                        furiParse,
-                        null == host ? matcher.start(PATH) : matcher.start(HOST) - 2,
-                        matcher.start(PATH),
-                        matcher.end(PATH));
+                final fURI distributed =
+                        distributed(furiParse, null == host ? matcher.start(PATH) : matcher.start(HOST) - 2,
+                                matcher.start(PATH), matcher.end(PATH));
                 if (null != distributed) return distributed;
             }
             if (locatable && (furiParse.contains("//.") || furiParse.contains("::."))) {
@@ -2309,14 +2056,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final String location = furiParse.substring(from, matcher.end(PATH));
                 final Tuple.Pair<String, Integer> folded = crossroads(location);
                 if (null != scheme && !folded.get0().startsWith("//"))
-                    throw MTronException.of(
-                            "%s goes back past its transport's host, and a transport names a host", furiParse);
+                    throw MTronException.of("%s goes back past its transport's host, and a transport names a host",
+                            furiParse);
                 // A WALK PAST THE ROOT REACHES THE ANTI-MACHINE (Marko, 2026-12-05: "the furi level should return the
                 // negatively spanned uri"): the location carries its span -n after n steps, and only a use of the
                 // location as a machine refuses it
                 if (!folded.get0().equals(location) || 0 < folded.get1()) {
-                    final fURI parsed = parse(
-                            furiParse.substring(0, from) + folded.get0() + furiParse.substring(matcher.end(PATH)));
+                    final fURI parsed = parse(furiParse.substring(0, from) + folded.get0() +
+                            furiParse.substring(matcher.end(PATH)));
                     return 0 == folded.get1() ? parsed : parsed.s(parsed.s().mult(cInt.of(-folded.get1())));
                 }
             }
@@ -2326,13 +2073,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // a scheme with no authority names opaque data (RFC 3986), so only a location's text holds a machine part
             final String pathGroup = matcher.group(PATH);
             final Tuple.Pair<List<String>, String> located =
-                    null == pathGroup || hasTemplates || (null != scheme && null == host)
-                            ? Tuple.Pair.with(List.of(), pathGroup)
-                            : machineOf(pathGroup);
+                    null == pathGroup || hasTemplates || (null != scheme && null == host) ?
+                            Tuple.Pair.with(List.of(), pathGroup) : machineOf(pathGroup);
             final String pathStr = located.get1();
-            final List<String> path = null == pathStr
-                    ? List.of()
-                    : (hasTemplates && pathStr.contains("${")) ? List.of(pathStr) : splitPath(pathStr);
+            final List<String> path = null == pathStr ? List.of() :
+                    (hasTemplates && pathStr.contains("${")) ? List.of(pathStr) : splitPath(pathStr);
             if (null != pathStr) {
                 if (pathStr.endsWith("/")) path.add("");
                 if (path.stream().allMatch(String::isEmpty)) {
@@ -2357,14 +2102,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final List<String> labels = located.get0();
             // ... save after a host's bare root, which is written as the host itself (ruling 1), where a point would
             // read as part of the host's name (//h::{2} stays the label it is)
-            final boolean pointed = 1 < labels.size()
-                    && (null == pathStr || pathStr.isEmpty())
-                    && POINT_LABEL_PATTERN.matcher(labels.getLast()).matches()
-                    && !(null != host && 2 == labels.size());
-            final cInt coefficient = pointed
-                    ? written.mult(cInt.of(
-                            labels.getLast().substring(1, labels.getLast().length() - 1)))
-                    : written;
+            final boolean pointed = 1 < labels.size() && (null == pathStr || pathStr.isEmpty()) &&
+                    POINT_LABEL_PATTERN.matcher(labels.getLast()).matches() && !(null != host && 2 == labels.size());
+            final cInt coefficient =
+                    pointed ? written.mult(cInt.of(labels.getLast().substring(1, labels.getLast().length() - 1))) :
+                            written;
             final List<String> machine = pointed ? new ArrayList<>(labels.subList(0, labels.size() - 1)) : labels;
             if (pointed && 1 < machine.size()) machine.add("");
             final cInt span = matcher.group(SPAN) == null ? null : cInt.of(matcher.group(SPAN));
@@ -2405,45 +2147,35 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final String location = furiParse.substring(from, end);
             // THE MACHINE PART THE LOCATION LEADS WITH, read as machineOf reads it: a brace in the data is the data's,
             // where a :: is any other character (/a/Data::{x,..}), and the data's dots fold in resolve()
-            final int lead = furiParse.startsWith("::", pathStart)
-                    ? pathStart
-                    : furiParse.startsWith("~::", pathStart) ? pathStart + 1 : -1;
+            final int lead = furiParse.startsWith("::", pathStart) ? pathStart :
+                    furiParse.startsWith("~::", pathStart) ? pathStart + 1 : -1;
             if (-1 == lead || location.contains(PLACEHOLDER_LABEL)) return null;
             int machineEnd = lead;
             while (machineEnd < end && furiParse.startsWith("::", machineEnd)) {
                 machineEnd += 2;
-                for (int depth = 0;
-                        machineEnd < end
-                                && (0 != depth
-                                        || ('/' != furiParse.charAt(machineEnd)
-                                                && ':' != furiParse.charAt(machineEnd)));
-                        machineEnd++)
+                for (int depth = 0; machineEnd < end && (0 != depth ||
+                        ('/' != furiParse.charAt(machineEnd) && ':' != furiParse.charAt(machineEnd))); machineEnd++)
                     depth += '{' == furiParse.charAt(machineEnd) ? 1 : '}' == furiParse.charAt(machineEnd) ? -1 : 0;
             }
             for (int open = furiParse.indexOf("::{", lead);
-                    open >= 0 && open < machineEnd;
-                    open = furiParse.indexOf("::{", open + 1)) {
+                 open >= 0 && open < machineEnd; open = furiParse.indexOf("::{", open + 1)) {
                 // the brace whole, as a label only when it is the whole label: a / or a : ends it, or the text does
                 int close = open + 2;
                 for (int depth = 0; close < machineEnd; close++) {
                     depth += '{' == furiParse.charAt(close) ? 1 : '}' == furiParse.charAt(close) ? -1 : 0;
                     if (0 == depth) break;
                 }
-                if (close >= machineEnd
-                        || (close + 1 < end
-                                && '/' != furiParse.charAt(close + 1)
-                                && ':' != furiParse.charAt(close + 1))) continue;
+                if (close >= machineEnd ||
+                        (close + 1 < end && '/' != furiParse.charAt(close + 1) && ':' != furiParse.charAt(close + 1)))
+                    continue;
                 final String body = furiParse.substring(open + 3, close);
                 // a .. anywhere in the brace, behind a term's point or in a nested brace, is a term that walks
                 if (!DOTS_LABEL_PATTERN.matcher(body).find()) {
                     if (!location.contains("::.")) continue;
                     final boolean popped;
                     try {
-                        popped = !crossroads(furiParse.substring(from, open + 2)
-                                        + PLACEHOLDER_LABEL
-                                        + furiParse.substring(close + 1, end))
-                                .get0()
-                                .contains(PLACEHOLDER_LABEL);
+                        popped = !crossroads(furiParse.substring(from, open + 2) + PLACEHOLDER_LABEL +
+                                furiParse.substring(close + 1, end)).get0().contains(PLACEHOLDER_LABEL);
                     } catch (final MTronException refused) {
                         // what the fold refuses is refused as written, by the parse that follows
                         return null;
@@ -2456,10 +2188,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final String after = furiParse.substring(close + 1);
                 return fURI.Helper.sum(splitBranchElements(body).stream().map(term -> {
                     final int point = term.startsWith("{") ? term.indexOf('}') : -1;
-                    final boolean pointed = 0 < point
-                            && COEFFICIENT_BODY_PATTERN
-                                    .matcher(term.substring(1, point))
-                                    .matches();
+                    final boolean pointed =
+                            0 < point && COEFFICIENT_BODY_PATTERN.matcher(term.substring(1, point)).matches();
                     final String label = pointed ? term.substring(point + 1) : term;
                     final fURI parsed =
                             f(before + (!label.isEmpty() ? "::" + label : after.startsWith("::") ? "" : "::") + after);
@@ -2511,12 +2241,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     int at = i;
                     for (int depth = 0; at < text.length(); at++) {
                         depth += '{' == text.charAt(at) ? 1 : '}' == text.charAt(at) && 0 < depth ? -1 : 0;
-                        if (0 == depth
-                                && (text.startsWith("//.", at) || text.startsWith("::.", at))
-                                && (at + 3 == text.length()
-                                        || '/' == text.charAt(at + 3)
-                                        || ':' == text.charAt(at + 3)
-                                        || text.startsWith("~::", at + 3))) break;
+                        if (0 == depth && (text.startsWith("//.", at) || text.startsWith("::.", at)) &&
+                                (at + 3 == text.length() || '/' == text.charAt(at + 3) || ':' == text.charAt(at + 3) ||
+                                        text.startsWith("~::", at + 3))) break;
                     }
                     data.append(text, i, at);
                     if (at == text.length()) break;
@@ -2542,16 +2269,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     if (".".equals(authority)) moving |= 0 != dimension;
                     else if ("..".equals(authority)) {
                         if (1 == hosts.size())
-                            throw MTronException.of(
-                                    "%s goes back past its own first host, which only a trail answers", text);
+                            throw MTronException.of("%s goes back past its own first host, which only a trail answers",
+                                    text);
                         hosts.removeLast();
                         final List<String> back = machines.removeLast();
                         if (moving) machines.set(machines.size() - 1, back);
                     } else {
                         final List<String> carried = moving ? machines.set(machines.size() - 1, null) : null;
                         if (null != carried && "~".equals(carried.getFirst()))
-                            throw MTronException.of(
-                                    "%s moves a machine below here onto a host, where here is not", text);
+                            throw MTronException.of("%s moves a machine below here onto a host, where here is not",
+                                    text);
                         hosts.add(authority);
                         machines.add(carried);
                         fresh = true;
@@ -2565,27 +2292,22 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                         i++;
                         // here alone names no move: the :: after ~ is the anchor's own, never a closing (~:: after a
                         // crossroads leaves the part or machine stood on as it is)
-                        if (text.startsWith("::", i)
-                                && (i + 2 == text.length()
-                                        || '/' == text.charAt(i + 2)
-                                        || (':' == text.charAt(i + 2) && !text.startsWith("::", i + 2)))) i += 2;
+                        if (text.startsWith("::", i) && (i + 2 == text.length() || '/' == text.charAt(i + 2) ||
+                                (':' == text.charAt(i + 2) && !text.startsWith("::", i + 2)))) i += 2;
                     }
                     while (text.startsWith("::", i)) {
                         int end = i + 2;
-                        for (int brace = 0;
-                                end < text.length()
-                                        && (0 != brace || ('/' != text.charAt(end) && ':' != text.charAt(end)));
-                                end++) brace += '{' == text.charAt(end) ? 1 : '}' == text.charAt(end) ? -1 : 0;
+                        for (int brace = 0; end < text.length() &&
+                                (0 != brace || ('/' != text.charAt(end) && ':' != text.charAt(end))); end++)
+                            brace += '{' == text.charAt(end) ? 1 : '}' == text.charAt(end) ? -1 : 0;
                         final String label = text.substring(i + 2, end);
                         i = end;
                         if (".".equals(label)) {
                             // here on the machine dimension: the :: before the dot closed the label it follows, so
                             // ::a::. is ::a::, as RFC 3986 folds /a/. to /a/
                             final List<String> machine = machines.getLast();
-                            if (null != machine
-                                    && 1 < machine.size()
-                                    && !machine.getLast().isEmpty()
-                                    && !"..".equals(machine.getLast())) machine.add("");
+                            if (null != machine && 1 < machine.size() && !machine.getLast().isEmpty() &&
+                                    !"..".equals(machine.getLast())) machine.add("");
                             continue;
                         }
                         // A MACHINE CLOSES WITH :: (ruling 11): a closed machine's list ends in "", and a label left
@@ -2605,10 +2327,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                             else if ("~".equals(machine.getFirst())) machine.add(label);
                             else pastRoot++;
                             if (1 < machine.size() && !"..".equals(machine.getLast())) machine.add("");
-                        } else if (!label.isEmpty()
-                                || (1 < machine.size()
-                                        && !machine.getLast().isEmpty()
-                                        && !"..".equals(machine.getLast()))) machine.add(label);
+                        } else if (!label.isEmpty() ||
+                                (1 < machine.size() && !machine.getLast().isEmpty() && !"..".equals(machine.getLast())))
+                            machine.add(label);
                         fresh = false;
                     }
                     dimension = 1;
@@ -2616,8 +2337,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     // the data opens: from a crossroads it is set anew, and a single colon opens a variable, which
                     // hangs from a machine part, as right after a host a colon reads a port (§8)
                     if (':' == text.charAt(i) && null != hosts.getLast() && null == machines.getLast())
-                        throw MTronException.of(
-                                "%s puts a variable right after a host, where a colon reads a port", text);
+                        throw MTronException.of("%s puts a variable right after a host, where a colon reads a port",
+                                text);
                     if (moving) data.setLength(0);
                     relative = '/' != text.charAt(i);
                     i += ':' == text.charAt(i) ? 1 : 0;
@@ -2629,17 +2350,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 if (null != hosts.get(h)) normal.append("//").append(hosts.get(h));
                 // after a host its bare root is the host itself (ruling 1), written only for a variable to hang from
                 final List<String> machine = machines.get(h);
-                if (null != machine
-                        && !(null != hosts.get(h)
-                                && 1 == machine.size()
-                                && machine.getFirst().isEmpty()
-                                && !(relative && !data.isEmpty() && h == hosts.size() - 1)))
+                if (null != machine && !(null != hosts.get(h) && 1 == machine.size() && machine.getFirst().isEmpty() &&
+                        !(relative && !data.isEmpty() && h == hosts.size() - 1)))
                     normal.append(Helper.machineText(machine));
             }
             if (!data.isEmpty()) {
                 if (relative && 2 < hosts.size())
-                    throw MTronException.of(
-                            "%s gives a later hop a variable, which waits for the variables of §8", text);
+                    throw MTronException.of("%s gives a later hop a variable, which waits for the variables of §8",
+                            text);
                 normal.append(!relative ? "" : null != machines.getLast() ? ":" : null != hosts.getLast() ? ":::" : "")
                         .append(data);
             }
@@ -2663,8 +2381,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             while (text.startsWith("::", i)) {
                 final int start = i += 2;
                 for (int brace = 0;
-                        i < text.length() && (0 != brace || ('/' != text.charAt(i) && ':' != text.charAt(i)));
-                        i++) brace += '{' == text.charAt(i) ? 1 : '}' == text.charAt(i) ? -1 : 0;
+                     i < text.length() && (0 != brace || ('/' != text.charAt(i) && ':' != text.charAt(i))); i++)
+                    brace += '{' == text.charAt(i) ? 1 : '}' == text.charAt(i) ? -1 : 0;
                 final String label = text.substring(start, i);
                 if (label.isEmpty() && text.startsWith("::", i))
                     throw MTronException.of("an empty machine label in %s", text);
@@ -2732,15 +2450,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             if (segment.length() < 2 || segment.charAt(0) != '{' || segment.charAt(segment.length() - 1) != '}')
                 return List.of(segment);
             final List<String> elements = splitBranchElements(segment.substring(1, segment.length() - 1));
-            final List<String> relative = elements.stream()
-                    .map(element -> element.startsWith("/") ? element.substring(1) : element)
-                    .toList();
-            final boolean absolute = leading
-                    && elements.stream().allMatch(element -> element.startsWith("/") && !element.startsWith("//"))
-                    && (1 == elements.size()
-                            || !COEFFICIENT_BODY_PATTERN
-                                    .matcher(String.join(",", relative))
-                                    .matches());
+            final List<String> relative =
+                    elements.stream().map(element -> element.startsWith("/") ? element.substring(1) : element).toList();
+            final boolean absolute = leading &&
+                    elements.stream().allMatch(element -> element.startsWith("/") && !element.startsWith("//")) &&
+                    (1 == elements.size() || !COEFFICIENT_BODY_PATTERN.matcher(String.join(",", relative)).matches());
             final List<String> atoms = absolute ? relative : elements;
             final String branch = 1 == atoms.size() ? atoms.getFirst() : "{" + String.join(",", atoms) + "}";
             return absolute ? List.of("", branch) : List.of(branch);
@@ -2776,10 +2490,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 final String[] kv = pair.split("=", 2);
                 // `%` is the one character no other fURI token claims, so it carries the special characters a
                 // component could not spell otherwise (`+` above all). Decoding is per component, after the split.
-                parsed.merge(
-                        AbstractfURI.decodeQueryComponent(kv[0]),
-                        kv.length > 1 ? AbstractfURI.decodeQueryComponent(kv[1]) : "",
-                        (v1, v2) -> v1 + ";" + v2);
+                parsed.merge(AbstractfURI.decodeQueryComponent(kv[0]),
+                        kv.length > 1 ? AbstractfURI.decodeQueryComponent(kv[1]) : "", (v1, v2) -> v1 + ";" + v2);
             }
             return parsed;
         }
@@ -2795,8 +2507,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          **/
         private static final Pattern HOST_PATTERN =
                 Pattern.compile("((?:[^.]+\\.)+)" + // group 2: subdomain (one or more labels ending with dot)
-                        "([^.]+\\.[^.]+)"
-                        + // group 3: registered domain (e.g. example.com)
+                        "([^.]+\\.[^.]+)" + // group 3: registered domain (e.g. example.com)
                         "(?::(\\d+))?"); // group 4: optional port
 
         /**
@@ -2811,12 +2522,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          * @param queryStr  The query string (may contain ${...})
          * @return List of (Component, expression) pairs, or null if no templates found
          */
-        static List<Tuple.Pair<Component, String>> extractTemplates(
-                final String schemeStr,
-                final String hostStr,
-                final String portStr,
-                final String pathStr,
-                final String queryStr) {
+        static List<Tuple.Pair<Component, String>> extractTemplates(final String schemeStr, final String hostStr,
+                final String portStr, final String pathStr, final String queryStr) {
             final List<Tuple.Pair<Component, String>> templates = new ArrayList<>();
 
             // Extract templates from SCHEME
@@ -2875,17 +2582,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         return true;
     }
 
-    static fURI of(
-            final cInt span,
-            final String scheme,
-            final String host,
-            final int port,
-            final List<String> machine,
-            final List<String> path,
-            final C<?, ?> coefficient,
-            final List<String> poly,
-            final Map<String, String> query,
-            final List<Tuple.Pair<Component, String>> templates) {
+    static fURI of(final cInt span, final String scheme, final String host, final int port, final List<String> machine,
+            final List<String> path, final C<?, ?> coefficient, final List<String> poly,
+            final Map<String, String> query, final List<Tuple.Pair<Component, String>> templates) {
         // THE ONE POLY GATE: every poly-bearing fURI is built here — string parse, poly(List), and every form's
         // derived uri — so the parameter-position rule is enforced once, on the way in.
         Helper.validatePoly(poly, scheme, host, port, path, coefficient, query);
@@ -2893,11 +2592,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // a machine part is rare until vids are locations: with a path, and a scheme and an authority, it has a form of
         // its own, and beside anything else it takes the full form
         if (!machines.isEmpty()) {
-            if ((null != templates && !templates.isEmpty())
-                    || (null != span && !span.isOne())
-                    || (null != poly && !poly.isEmpty())
-                    || (null != coefficient && !coefficient.isOne())
-                    || (null != query && !query.isEmpty()))
+            if ((null != templates && !templates.isEmpty()) || (null != span && !span.isOne()) ||
+                    (null != poly && !poly.isEmpty()) || (null != coefficient && !coefficient.isOne()) ||
+                    (null != query && !query.isEmpty()))
                 return new SAMPPCQTfURI(span, scheme, host, port, machines, path, poly, coefficient, query, templates);
             return null == host ? new XXMPXXXfURI(machines, path) : new SAMPXXXfURI(scheme, host, port, machines, path);
         }
