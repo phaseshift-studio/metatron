@@ -625,6 +625,18 @@ case "${1-}" in
     dev)        shift; cmd_dev "$@" ;;
     build)
         shift
+        # This machine is SUDO-ONLY for builds. Agents run unprivileged, so the only way
+        # their build lands here is by accident; route them through bin/metatron-remote
+        # (METATRON_BUILD_REMOTE=1) instead. Remote build hosts set METATRON_REMOTE_ACTIVE=1
+        # and are unaffected. docs/console/lint/fmt are local-only conveniences, not fleet
+        # jobs, so they stay available.
+        if [ "${METATRON_REMOTE_ACTIVE:-0}" != 1 ] && [ "$(id -u)" != 0 ]; then
+            case "${1-}" in
+                docs|console|lint|fmt) ;;
+                *) echo 'metatron-docker: this machine is sudo-only for builds — run it with sudo, or set METATRON_BUILD_REMOTE=1 so bin/metatron-remote picks a remote host' >&2
+                   exit 2 ;;
+            esac
+        fi
         # A build is a job submission: say who is asking and what the agent is doing. The
         # values label the container and land in `metatron-remote status`. docs, console, lint
         # and fmt stay exempt: they never leave this machine and are not fleet jobs.

@@ -55,6 +55,12 @@ MAX_WAIT="${METATRON_MAX_BUILD_WAIT:-1800}"
 FALLBACK="${METATRON_BUILD_FALLBACK:-0}"
 LOCAL_BUILDS="${METATRON_BUILD_LOCAL:-1}"
 LOCAL_LABEL="${METATRON_LOCAL_LABEL:-booger}"
+# This machine is SUDO-ONLY as a build host: agents run unprivileged (in the container or
+# as their own user), so keeping them off it is what makes "no AI builds on booger" true,
+# while a human who means it can still run the job as root. There is deliberately no env
+# override: an unprivileged caller never gets this machine as a build target.
+IS_ROOT=0; [ "$(id -u)" = 0 ] && IS_ROOT=1
+local_usable() { [ "$IS_ROOT" = 1 ]; }
 LOG_FILE="${METATRON_BUILD_LOG:-$HOME/.metatron-builds.log}"
 SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=4)
 
@@ -284,6 +290,11 @@ if [ "$VERB" = status ]; then
         _mrows+=("$_row")
         _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
         [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
+    elif ! local_usable; then
+        _row="$(printf '    %s%s%s is sudo-only (agents are unprivileged; run with sudo to build here)' "$C_YEL" "$LOCAL_LABEL" "$C_OFF")"
+        _mrows+=("$_row")
+        _plain="$(printf '%s' "$_row" | sed $'s/\033\[[0-9;]*m//g')"
+        [ "${#_plain}" -gt "$_mw" ] && _mw=${#_plain}
     fi
     printf '%s\n' "${_mrows[@]}"
     printf '%s\n\n' "$(printf '\xe2\x94\x80%.0s' $(seq 1 "$_mw"))"
@@ -481,6 +492,8 @@ done
 [ -n "$PIN_HOST" ] || {
     if [ "$LOCAL_BUILDS" = 0 ]; then
         say "${LOCAL_LABEL} takes no builds   (METATRON_BUILD_LOCAL=0)"
+    elif ! local_usable; then
+        say "${LOCAL_LABEL} is sudo-only   (agents are unprivileged: run with sudo to build here)"
     else
         say "${LOCAL_LABEL} score ${LOCAL_SCORE}   (load/cores, no in-flight weight)"
     fi
@@ -493,6 +506,10 @@ elif [ "$LOCAL_BUILDS" = 0 ]; then
     # say why and stop rather than quietly falling back to work here
     [ -n "$BEST_HOST" ] || die "no usable build host and ${LOCAL_LABEL} takes no builds (METATRON_BUILD_LOCAL=0) — run 'bin/metatron-remote status' for the reason"
     WHERE=remote
+elif ! local_usable; then
+    # sudo-only host: an unprivileged caller never builds here, even as the fallback
+    [ -n "$BEST_HOST" ] || die "no usable build host and ${LOCAL_LABEL} is sudo-only (agents are unprivileged) — run this with sudo, or make a remote host available ('bin/metatron-remote status')"
+    WHERE=remote
 elif [ "${METATRON_FORCE_REMOTE:-0}" = 1 ] && [ -n "$BEST_HOST" ]; then
     WHERE=remote                      # explicit override, e.g. to warm/verify a host
 elif [ -n "$BEST_HOST" ] && awk -v g="$BEST_SCORE" -v b="$LOCAL_SCORE" 'BEGIN { exit !(g <= b) }'; then
@@ -504,6 +521,7 @@ else
 fi
 
 if [ "$WHERE" = local ]; then
+    local_usable || die "${LOCAL_LABEL} is sudo-only: re-run this command with sudo"
     if [ "$DRY" = 1 ]; then say "would run locally: $(q "${ARGS[@]}")"; say "job: ${HARNESS} — ${DESC}"; exit 0; fi
     say "running on ${LOCAL_LABEL} (local) — ${HARNESS}: ${DESC}"
     started=$(date +%s)
