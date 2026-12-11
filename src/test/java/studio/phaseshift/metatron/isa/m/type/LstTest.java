@@ -419,10 +419,12 @@ public class LstTest extends AbstractObjTest {
                 "<http://a.com/b/c>.as(lst::T).as(uri::T)                           % <http://a.com/b/c>",
                 "<http://dev.local:8080/v1/search?q=metatron&debug=true>.as(lst::T).as(uri::T)          % <http://dev.local:8080/v1/search?q=metatron&debug=true>",
                 // a brace is the choice its members stand for: the branch a path writes where the words differ, and a
-                // sum of words sums
+                // sum of words sums, a sum that is a product of branches spelled as it (issue 6 of the probe, Marko
+                // 2026-12-10: data factors as locations do)
                 "[a,{b,d},c].as(uri::T)                                             % <a/{b,d}/c>",
                 "[a,b].plus([a,c]).as(uri::T)                                       % <a/{b,c}>",
-                "[{a,b},{c,d}].as(uri::T)                                           % <{a/c,a/d,b/c,b/d}>",
+                "[{a,b},{c,d}].as(uri::T)                                           % <{a,b}/{c,d}>",
+                "[{a,b},{c,d}].as(uri::T).-<.count()                                % 4",
                 // a lst letter is the word it is, however deep it holds them: an lst is concatenative where a brace is
                 // additive
                 "[a,[b,c],d].as(uri::T)                                             % <a/b/c/d>",

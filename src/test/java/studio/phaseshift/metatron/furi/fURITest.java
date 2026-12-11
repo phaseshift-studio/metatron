@@ -3040,14 +3040,16 @@ public class fURITest extends AbstractMetatronTest {
             "<a/{b,c}> | <a/{c,d}>                               % a/{b,{2}c,d}",
             "<a/{b,c}> | <{a/b,x/y}>                             % {{2}a/b,a/c,x/y}",
             "<a/{b,c}{2}> | <a/{b,c}{-2}>                        % a/b{0}",
-            // a location with no data branches at the root, each term whole (a route whose path is all hops too), and
-            // data under a location, a route's or a prefix path's too, is factored, its path cut as the parser cuts one
+            // a location with no data branches at the root, each term whole (a route whose path is all hops too, beside
+            // data), and data under a location, a route's or a prefix path's too, is factored, its path cut as the parser
+            // cuts one; routes of as many hops branch on their stops (issue 7 of the probe, Marko 2026-12-10)
             "//2 | //2/a                                         % {//2,//2/a}",
             "//2 | //2/a | //2/a                                 % {//2,{2}//2/a}",
             "ws://h:1 | ws://h:1/x                               % {ws://h:1,ws://h:1/x}",
             "file:// | file:///a                                 % {file://,file:///a}",
             "//0//1 | //0//1/x                                   % {//0//1,//0//1/x}",
-            "//0//east | //0//west                               % {//0//east,//0//west}",
+            "//0//east | //0//west                               % //0//{east,west}",
+            "//0//1 | //0//1//2                                  % {//0//1,//0//1//2}",
             "::b:://1 | ::b:://1/x                               % {::b:://1,::b:://1/x}",
             "//0//1/a | //0//1/b                                 % //0//1/{a,b}",
             "//0//1/c | //0//1/b/c                               % //0//1/{,b/}c",
@@ -3070,6 +3072,42 @@ public class fURITest extends AbstractMetatronTest {
             "ws://left:80/x?hop=0 | ws://right:80/x?hop=0         % ws://{left,right}:80/x?hop=0",
             "ws://left:80/x | ws://right:81/x                    % {ws://left:80/x,ws://right:81/x}",
             "//left/x?hop=0 | //right/x?hop=1                    % {//left/x?hop=0,//right/x?hop=1}",
+            // A SUM THAT IS A PRODUCT OF BRANCHES IS SPELLED AS IT (issue 6 of the probe, Marko 2026-12-10: data and
+            // locations factor "consistently"): the shortest left factor first, a point every term shares the uri's own,
+            // otherwise the left factor carrying the points and the right primitive, gcd 1 and its first point positive.
+            // A sum that is no product, points of no rank one, a range and the empty word on both sides stay flat
+            "a/c | a/d | b/c | b/d                               % {a,b}/{c,d}",
+            "b/d | b/c | a/d | a/c                               % {a,b}/{c,d}",
+            "a/c{2} | a/d{6} | b/c{3} | b/d{9}                   % {{2}a,{3}b}/{c,{3}d}",
+            "a/c{2} | a/d{6} | b/c{3} | b/d{8}                   % {{2}a/c,{6}a/d,{3}b/c,{8}b/d}",
+            "a/c{2} | a/d{2} | b/c{2} | b/d{2}                   % {a,b}/{c,d}{2}",
+            "a/c{4} | a/d{2} | b/c{6} | b/d{3}                   % {{2}a,{3}b}/{{2}c,d}",
+            "a/c{-1} | a/d | b/c{-1} | b/d                       % {{-1}a,{-1}b}/{c,{-1}d}",
+            "a/c/e | a/c/f | a/d/e | a/d/f | b/c/e | b/c/f | b/d/e | b/d/f % {a,b}/{c,d}/{e,f}",
+            "x/a/c | x/a/d | x/b/c | x/b/d                       % x/{a,b}/{c,d}",
+            "a/z/c | a/z/d | b/z/c | b/z/d                       % {a,b}/z/{c,d}",
+            "a/x/c | a/x/d | b/c | b/d                           % {a/x,b}/{c,d}",
+            "/mars/orbiter | /mars/lander | /jupiter/orbiter | /jupiter/lander % /{jupiter,mars}/{lander,orbiter}",
+            "/0/c | /0/d | /1/c | /1/d                           % /{{1}0,{1}1}/{c,d}",
+            "c | d | b/c | b/d                                   % {,b/}{c,d}",
+            "a | a/c | b | b/c                                   % {a,b}{,/c}",
+            "a/c | a/d | b/c | b/d | e                           % {a/c,a/d,b/c,b/d,e}",
+            "a/c | b/c | e/c/f                                   % {a/c,b/c,e/c/f}",
+            "a/c{?} | a/d | b/c | b/d                            % {{?}a/c,a/d,b/c,b/d}",
+            "<> | c | a | a/c                                    % {,a,a/c,c}",
+            "<> | b{2} | b/b                                     % {,{2}b,b/b}",
+            "//h/a/c | //h/a/d | //h/b/c | //h/b/d               % //h/{a,b}/{c,d}",
+            // A ROUTE IS A WORD OF STOPS (issue 7 of the probe, Marko 2026-12-10): a sum of routes that is a product of
+            // stops factors into them, branching only on whole stops, a numeric hop a name; one that is no product stays
+            "//a//c/x | //a//d/x | //b//c/x | //b//d/x           % //{a,b}//{c,d}/x",
+            "//east//1/x | //east//2/x                           % //east//{1,2}/x",
+            "//a//c/x | //b//c/x                                 % //{a,b}//c/x",
+            "//a//c/x{2} | //a//d/x{4} | //b//c/x{3} | //b//d/x{6} % //{{2}a,{3}b}//{c,{2}d}/x",
+            "//a//1/x | //a//2/x | //b//1/x | //b//2/x           % //{a,b}//{1,2}/x",
+            "//a//c::m::/x | //a//d::m::/x                       % //a//{c::m::,d::m::}/x",
+            "//0::a::b::/x{2} | //0::a::c::/x{4} | //1::a::b::/x{3} | //1::a::c::/x{6} % //{{2}0,{3}1}::a::{b,{2}c}::/x",
+            "//mars//phobos/radius | //mars//deimos/radius | //earth//moon/radius % {//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}",
+            "//a//c/x | //a//d/x | //b//c/x                      % {//a//c/x,//a//d/x,//b//c/x}",
     }, delimiter = '%')
     void testSumOfUris(final String uris, final String expected) {
         final List<fURI> terms = Arrays.stream(uris.split("\\|")).map(String::trim).map(fURI.Singleton::f).toList();
@@ -3077,6 +3115,33 @@ public class fURITest extends AbstractMetatronTest {
         checkEquals(f(expected), sum);
         checkEquals(sum, idem("<" + sum + ">"));
         assertEquals(points(terms.stream().flatMap(fURI::branches)), points(sum.branches()));
+    }
+
+    /**
+     * A HOST BRANCH WHOSE MEMBERS ARE ROUTES IS A SUM OF ROUTES (issue 9 of the probe, 2026-12-10), as a data branch of
+     * words is a sum of words: each member is a route, read under the transport's scheme and behind its point, and its
+     * own braces expand in turn, so the trie of a topology reads as the routes it holds. A brace of names is a host
+     * branch as before, and a later hop's brace of routes reads alike. The sum of the terms, printed, reads back as
+     * itself. Each row: the uri % its terms. The JS port refuses the spelling, a sum of uris it does not build.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "//{earth//moon,mars//{phobos,deimos}}/radius   % //earth//moon/radius ; //mars//phobos/radius ; //mars//deimos/radius",
+            "//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius % //earth//moon/radius ; //mars//phobos/radius ; //mars//deimos/radius ; //jupiter//io/radius ; //jupiter//europa/radius ; //jupiter//ganymede/radius ; //jupiter//callisto/radius",
+            "//{a//b,c}/x                                   % //a//b/x ; //c/x",
+            "//{a//b,c}                                     % //a//b ; //c",
+            "ws://{a//b,c}/x                                % ws://a//b/x ; ws://c/x",
+            "//{{2}a//b,c}/x                                % //a//b/x{2} ; //c/x",
+            "//{a::m:://b,c}/x                              % //a::m:://b/x ; //c/x",
+            "//{earth,mars}//moon                           % //earth//moon ; //mars//moon",
+            "//east//{1//x,2}/y                             % //east//1//x/y ; //east//2/y",
+    })
+    void testAHostBranchOfRoutesIsASumOfRoutes(final String furi, final String terms) {
+        final fURI uri = idem(furi.trim());
+        assertEquals(Stream.of(terms.split(";")).map(String::trim).map(fURI.Singleton::f).toList(), uri.branches().toList());
+        final fURI sum = fURI.Helper.sum(uri.branches());
+        assertEquals(sum, idem("<" + sum + ">"), "the sum, printed, reads back as itself");
+        assertEquals(points(uri.branches()), points(sum.branches()));
     }
 
     @ParameterizedTest

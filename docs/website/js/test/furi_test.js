@@ -233,6 +233,14 @@ test('furi — a hop on the right switches machines, a product only the Java por
             uri + ' times ::c::');
 });
 
+test('furi — a host branch whose members are routes is a sum of uris, which only the Java port builds', () => {
+    /* fURITest.testAHostBranchOfRoutesIsASumOfRoutes reads these as sums of routes; a brace of names stays a host's */
+    for (const uri of ['//{earth//moon,mars//{phobos,deimos}}/radius', '//{a//b,c}', 'ws://{a//b,c}/x', '//{{2}a//b,c}/x'])
+        assert.throws(() => f(uri), /is a host branch of routes, a sum of uris, which only the Java port builds/, uri);
+    for (const uri of ['//{earth,mars}//moon', '//{a,b}/x', '//east//{1,2}/x', 'a//{b,c}'])
+        assert.equal(f(uri).toString(), uri, uri);
+});
+
 test('furi — a walk past a later hop\'s root is refused, as a route spells no anti-machine (fURITest)', () => {
     for (const [uri, other] of [['//0//1', '::..'], ['::a:://1', '::..::..']])
         assert.throws(() => f(uri).mult(f(other)), /steps past a later hop's root/, uri + ' times ' + other);

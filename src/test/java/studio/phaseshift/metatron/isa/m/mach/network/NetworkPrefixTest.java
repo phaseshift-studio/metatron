@@ -179,9 +179,11 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         Machine.current().network().registerPrefix(OTHER, OTHER_LOOP);
         assertEquals(f("<loop://{other,self}/a>"), Machine.Helper.align(Machine.current(), f("//+/a")),
                 "//+/a is every name's /a");
-        // the path's branch flattens first (//+/{a,b} is //+/a + //+/b), and each term is every name's
-        assertEquals(f("<{loop://other/a,loop://other/b,loop://self/a,loop://self/b}>"),
+        // the path's branch flattens first (//+/{a,b} is //+/a + //+/b), and each term is every name's: every name at
+        // every path, a sum the product of the names and the paths spells (issue 6 of the fURI probe, Marko 2026-12-10)
+        assertEquals(f("<loop://{other,self}/{a,b}>"),
                 Machine.Helper.align(Machine.current(), f("//+/{a,b}")), "//+/{a,b} is every name's /a and /b");
+        assertEquals(4L, Machine.Helper.align(Machine.current(), f("//+/{a,b}")).branches().count(), "four terms");
         Machine.write(f("::net/prefix"), noobj());
         assertEquals(fURI.Singleton.NOOBJ, Machine.Helper.align(Machine.current(), f("//+/a")), "no name, no term");
     }

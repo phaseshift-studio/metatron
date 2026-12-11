@@ -1904,12 +1904,28 @@ function _of(b, scheme, host, port, machine, path, d, poly, query, templates) {
     return new fURI(b, scheme, host, port, machine, path, d, poly, query, templates);
 }
 
+/* whether the text opens with a host branch some member of which is a route (//{earth//moon,mars}/radius), which the
+   Java port reads as the root branch of those routes (Singleton.routeBranch): a sum of uris, which this port does not
+   build */
+function hostBranchOfRoutes(text) {
+    const open = text.indexOf('//{');
+    if (open === -1 || (open > 0 && !/^[^:/.{}\[\]?&]+:$/.test(text.slice(0, open)))) return false;
+    let close = open + 2;
+    for (let depth = 0; close < text.length; close++) {
+        depth += text[close] === '{' ? 1 : text[close] === '}' ? -1 : 0;
+        if (depth === 0) break;
+    }
+    return close < text.length && splitBranchElements(text.slice(open + 3, close)).some((member) => member.includes('//'));
+}
+
 function _parse(raw) {
     let s = raw;
     if (s.startsWith('<') && s.endsWith('>')) s = s.slice(1, -1);
     if (s === '') return fURI.EMPTY;
     if (s === '{0}') return fURI.NOOBJ;
     if (s === '/') return _of(null, null, null, -1, [], ['', ''], cInt.ONE_, [], new Map(), null);
+    if (hostBranchOfRoutes(s))
+        throw new Error(s + ' is a host branch of routes, a sum of uris, which only the Java port builds');
 
     const hasTemplates = s.includes('${');
 
