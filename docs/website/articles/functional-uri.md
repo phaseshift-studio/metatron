@@ -1511,18 +1511,43 @@ $$
 Each shared path saves a lookup, and each shared path whose points cancel saves two: the reads above cost
 $4 + 1 - 1 - 1 = 3$ and $4 + 3 - 3 - 0 = 4$.
 
-**Patterns meet before the read.** A pattern names a family of paths, and two patterns of one length name the
-intersection of their families segment by segment: a name meets `+` at the name, and two names meet only if they are
-one. The select computes the meet, the other pattern's names as filters. Io under any planet meets any moon of Jupiter
-at Jupiter's Io, one lookup, where reading the two patterns reads five radii to keep one.
+**Patterns meet and join before the read.** A pattern names a family of paths. Two patterns name the intersection of
+their families, their *meet*, and the union, their *join*, before either is read. Walk by walk the meet keeps the lesser
+point and the join the greater, so a name meets `+` at the name, and two names meet only if they are one. Io under any
+planet meets any moon of Jupiter at Jupiter's Io, one lookup, where reading the two patterns reads five radii to keep
+one. The sum of the two patterns reads Io twice, and their join reads each moon once. Since the lesser and the greater
+of two points add to their sum, $P + Q = (P \wedge Q) + (P \vee Q)$, so the join is the sum less the meet, and the read
+subtracts the second Io before it is counted. Against the zero, the join keeps the constructive part of an interference
+and the meet its destructive part, $P = (P \vee 0) + (P \wedge 0)$.
 
 ```mtron
+mtron> anyio -> <bodies/+/moons/io/radius>
+==>bodies/+/moons/io/radius
+mtron> jovian -> <bodies/jupiter/moons/+/radius>
+==>bodies/jupiter/moons/+/radius
 [== Io under any planet, met with any moon of Jupiter ==]
-mtron> <bodies/+/moons/io/radius> ==[_,?(jupiter),_,_,_]
+mtron> *anyio.meet(*jovian)
 ==>bodies/jupiter/moons/io/radius
 [== one lookup ==]
-mtron> from(<bodies/+/moons/io/radius> ==[_,?(jupiter),_,_,_])
+mtron> from(*anyio.meet(*jovian))
 ==>1822
+[== the join, the sum less the meet ==]
+mtron> *anyio.join(*jovian)
+==><bodies/{+/moons/io,jupiter/moons/+,{-1}jupiter/moons/io}/radius>
+[== each moon once, where the sum reads Io twice ==]
+mtron> from(*anyio.join(*jovian))
+==>1822
+==>1561
+==>2631
+==>2410
+[== the sum is the meet plus the join ==]
+mtron> *anyio.plus(*jovian).eq(*anyio.meet(*jovian).plus(*anyio.join(*jovian)))
+==>true
+[== an interference split into its parts ==]
+mtron> <bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>)
+==>bodies/jupiter/moons/io/radius
+mtron> <bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)
+==><bodies/jupiter/moons/europa/radius{-1}>
 ```
 **A periodic corpus folds.** A corpus can repeat. In the Laplace resonance, idealized to periods 1 : 2 : 4, one orbit
 of Io takes Europa half way round and Ganymede a quarter, so four orbits of Io bring all three back. The configuration
@@ -1669,8 +1694,7 @@ Back](#sec-the-walk-comes-back) shows.
 GREEN FIELDS (from the notes): spaces that declare their symmetry, a period or a group acting on their addresses, so
 that the planner folds a read in the quotient ring (a typed scheme, Outlook, could carry it, as in orbit://io/…); a
 trie-ordered read that walks each shared prefix once (the 1000-step chain above); Parseval, which reads <P,S>
-spectrally; meet and join on uri::T (Marko's other session), with P + Q = (P ∧ Q) + (P ∨ Q) per walk; the Hadamard
-product as its own instruction.
+spectrally; the Hadamard product, which multiplies points where the meet takes the lesser, as its own instruction.
 -->
 
 # The Walk Comes Back

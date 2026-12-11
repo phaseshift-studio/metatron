@@ -1881,16 +1881,41 @@ paths they share, and \(Z = \{u \in I : p_u + q_u = 0\}\) the shared paths that 
 :::</p>
 <p>Each shared path saves a lookup, and each shared path whose points cancel saves two: the reads above cost
 \(4 + 1 - 1 - 1 = 3\) and \(4 + 3 - 3 - 0 = 4\).</p>
-<p><strong>Patterns meet before the read.</strong> A pattern names a family of paths, and two patterns of one length name the
-intersection of their families segment by segment: a name meets <code>+</code> at the name, and two names meet only if they are
-one. The select computes the meet, the other pattern's names as filters. Io under any planet meets any moon of Jupiter
-at Jupiter's Io, one lookup, where reading the two patterns reads five radii to keep one.</p>
-<pre><code class="language-mtron">[== Io under any planet, met with any moon of Jupiter ==]
-mtron&gt; &lt;bodies/+/moons/io/radius&gt; ==[_,?(jupiter),_,_,_]
+<p><strong>Patterns meet and join before the read.</strong> A pattern names a family of paths. Two patterns name the intersection of
+their families, their <em>meet</em>, and the union, their <em>join</em>, before either is read. Walk by walk the meet keeps the lesser
+point and the join the greater, so a name meets <code>+</code> at the name, and two names meet only if they are one. Io under any
+planet meets any moon of Jupiter at Jupiter's Io, one lookup, where reading the two patterns reads five radii to keep
+one. The sum of the two patterns reads Io twice, and their join reads each moon once. Since the lesser and the greater
+of two points add to their sum, \(P + Q = (P \wedge Q) + (P \vee Q)\), so the join is the sum less the meet, and the read
+subtracts the second Io before it is counted. Against the zero, the join keeps the constructive part of an interference
+and the meet its destructive part, \(P = (P \vee 0) + (P \wedge 0)\).</p>
+<pre><code class="language-mtron">mtron&gt; anyio -&gt; &lt;bodies/+/moons/io/radius&gt;
+==&gt;bodies/+/moons/io/radius
+mtron&gt; jovian -&gt; &lt;bodies/jupiter/moons/+/radius&gt;
+==&gt;bodies/jupiter/moons/+/radius
+[== Io under any planet, met with any moon of Jupiter ==]
+mtron&gt; *anyio.meet(*jovian)
 ==&gt;bodies/jupiter/moons/io/radius
 [== one lookup ==]
-mtron&gt; from(&lt;bodies/+/moons/io/radius&gt; ==[_,?(jupiter),_,_,_])
+mtron&gt; from(*anyio.meet(*jovian))
 ==&gt;1822
+[== the join, the sum less the meet ==]
+mtron&gt; *anyio.join(*jovian)
+==&gt;&lt;bodies/{+/moons/io,jupiter/moons/+,{-1}jupiter/moons/io}/radius&gt;
+[== each moon once, where the sum reads Io twice ==]
+mtron&gt; from(*anyio.join(*jovian))
+==&gt;1822
+==&gt;1561
+==&gt;2631
+==&gt;2410
+[== the sum is the meet plus the join ==]
+mtron&gt; *anyio.plus(*jovian).eq(*anyio.meet(*jovian).plus(*anyio.join(*jovian)))
+==&gt;true
+[== an interference split into its parts ==]
+mtron&gt; &lt;bodies/jupiter/moons/{io,{-1}europa}/radius&gt;.join(&lt;noobj&gt;)
+==&gt;bodies/jupiter/moons/io/radius
+mtron&gt; &lt;bodies/jupiter/moons/{io,{-1}europa}/radius&gt;.meet(&lt;noobj&gt;)
+==&gt;&lt;bodies/jupiter/moons/europa/radius{-1}&gt;
 </code></pre>
 <p><strong>A periodic corpus folds.</strong> A corpus can repeat. In the Laplace resonance, idealized to periods 1 : 2 : 4, one orbit
 of Io takes Europa half way round and Ganymede a quarter, so four orbits of Io bring all three back. The configuration
@@ -2021,8 +2046,7 @@ Back</a> shows.</p>
 GREEN FIELDS (from the notes): spaces that declare their symmetry, a period or a group acting on their addresses, so
 that the planner folds a read in the quotient ring (a typed scheme, Outlook, could carry it, as in orbit://io/…); a
 trie-ordered read that walks each shared prefix once (the 1000-step chain above); Parseval, which reads <P,S>
-spectrally; meet and join on uri::T (Marko's other session), with P + Q = (P ∧ Q) + (P ∨ Q) per walk; the Hadamard
-product as its own instruction.
+spectrally; the Hadamard product, which multiplies points where the meet takes the lesser, as its own instruction.
 -->
 <h2 id="sec-the-walk-comes-back">The Walk Comes Back</h2>
 <p>A read adds what it reads, and a sum forgets where its terms came from. Io and Ganymede are both in resonance with
