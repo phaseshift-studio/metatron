@@ -1529,6 +1529,67 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /*
+     * TWO SPELLINGS OF ONE SUM ARE ONE URI (Marko, 2026-12-11, of <{/a,/b,…}> against /a + /b + …: "why are the two
+     * results not the same in mtron?", reversing his 2026-11-08 "two spellings of one sum are two uris until
+     * resolve()"). Equality compares a uri that spells a sum by its normal form, the canonical sum of its terms, so
+     * two spellings of one sum, and a literal and the sum + builds of its terms, compare equal and hash alike, while
+     * each keeps its spelling, as a dotted path does (a/b/.. is a). A pattern, a span, a point, a poly and a query ride
+     * along. Each row: a spelling | the sum's normal form.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{y,x}                                       | {x,y}",
+            "{a/x,a/y}                                   | a/{x,y}",
+            "a/{c,b}/d                                   | a/{b,c}/d",
+            "{x/{a,b},c}                                 | {c,x/a,x/b}",
+            "{{2}a,a}                                    | a{3}",
+            "{/jupiter/orbiter/status,/jupiter/lander/status,/mars/orbiter/status,/mars/lander/status} | /{jupiter,mars}/{lander,orbiter}/status",
+            "//{io,europa}::lander::/quakes              | //{europa,io}::lander::/quakes",
+            "//{earth//moon,mars//{phobos,deimos}}/radius | {//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}",
+            "{3}//jupiter/moons/{io,europa}{2}           | {3}//jupiter/moons/{europa,io}{2}",
+            "ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{south,north}[real]{2}?hop=0 | ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0",
+            "/usr/{b,a}/#                                | /usr/{a,b}/#",
+    }, delimiter = '|')
+    public void testTwoSpellingsOfOneSumAreOneUri(final String spelling, final String normal) {
+        final fURI spelled = idem("<" + spelling + ">");
+        final fURI canonical = f("<" + normal + ">");
+        LOG.debug("testing two spellings of one sum {{b}}%s{{X}} == {{b}}%s{{X}}", spelled, canonical);
+        assertEquals(canonical, spelled, "two spellings of one sum are one uri");
+        assertEquals(spelled, canonical, "and symmetrically");
+        assertEquals(canonical.hashCode(), spelled.hashCode(), "equal uris must share a hashCode, the hash contract");
+        assertEquals(normal, spelled.resolve().toString(), "the normal form is the canonical sum of its terms");
+        assertEquals(spelled, spelled.branches().reduce(fURI::plus).orElseThrow(), "the sum + builds of its terms");
+    }
+
+    /**
+     * a literal keeps its spelling, a sum's as a dotted path's does
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"{y,x}", "a/{c,b}/d", "//{other}/a", "//peer{a,b}/data", "{0}a/b", "a/{1,5}d",
+            "a/{c,b}/..", "/a/Data::{x,..}", "::a::{c,b}", "a/{c,b}{0}"})
+    public void testALiteralKeepsItsSpelling(final String literal) {
+        assertEquals(literal, f("<" + literal + ">").toString());
+    }
+
+    /**
+     * the bug this closes: two spellings of one sum were two keys, and + did not commute inside a literal
+     */
+    @Test
+    public void testTwoSpellingsOfOneSumAreOneKey() {
+        assertEquals(f("{x,y}"), f("{y,x}"), "+ commutes inside a literal");
+        assertEquals(f("{a/x,a/y}"), f("a/x").plus(f("a/y")), "a literal equals the sum + builds");
+        assertEquals(f("{/jupiter/orbiter/status,/jupiter/lander/status,/mars/orbiter/status,/mars/lander/status}"),
+                f("/jupiter/orbiter/status").plus(f("/jupiter/lander/status")).plus(f("/mars/orbiter/status"))
+                        .plus(f("/mars/lander/status")), "a written family equals the family + computes");
+        final Map<fURI, String> index = new HashMap<>();
+        index.put(f("{y,x}"), "here");
+        assertEquals("here", index.get(f("{x,y}")), "one sum, one slot");
+        // a brace of one member is a grouping and a brace handed back whole names no sum: each stays its spelling
+        assertNotEquals(f("//{other}/a"), f("//other/a"), "one member is no sum");
+        assertEquals(f("//peer{a,b}/data"), f("//peer{a,b}/data"), "an unexpandable host compares as written");
+    }
+
+    /*
      * Relativity must survive the spelling, because it is what decides frame-chain vs space-index resolution
      * (Memory.isAbsolute). A leading `/` is the absolute marker; a leading `.`, `..` or `~` is a relative base.
      * Neither may be consumed while the uri is only a spelling — this is the prerequisite for `~`, `~/..`,
@@ -2994,34 +3055,37 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * THE NORMAL FORM is made only on request: two spellings of one sum are two uris until {@code resolve()} folds
-     * each into the one spelling of its terms (Marko 2026-11-08). A span never moves, and a bracket is a sequence of
-     * slots, not a sum, so those stay apart.
+     * THE NORMAL FORM is spelled only on request ({@code resolve()} folds a uri into the one spelling of its terms), but
+     * two spellings of one sum are one uri as they are read (Marko 2026-12-11, reversing 2026-11-08's "two uris until
+     * resolve()"): equality compares a sum by its normal form ({@link fURI.Helper#spellsASum}). A dot and a point marker
+     * outside a branch still wait for resolve(). A span never moves, and a bracket is a sequence of slots, not a sum,
+     * so those stay apart. Each row: the spelling % another % the normal form % one sum % one uri as read.
      */
     @ParameterizedTest
     @CsvSource(value = {
             // order, nesting, like terms and zero
-            "<a/{c,b}>                         % <a/{b,c}>              % a/{b,c}              % true",
-            "<a/{b,{c,d}}>                     % <a/{b,c,d}>            % a/{b,c,d}            % true",
-            "<a/{b,b}>                         % <a/{2}b>               % a/b{2}               % true",
-            "<a/{b,{0}c}>                      % a/b                    % a/b                  % true",
+            "<a/{c,b}>                         % <a/{b,c}>              % a/{b,c}              % true % true",
+            "<a/{b,{c,d}}>                     % <a/{b,c,d}>            % a/{b,c,d}            % true % true",
+            "<a/{b,b}>                         % <a/{2}b>               % a/b{2}               % true % false",
+            "<a/{b,{0}c}>                      % a/b                    % a/b                  % true % true",
             // a path distributes over a sum, and a shared point factors out of it
-            "<{a/b,a/c}>                       % <a/{b,c}>              % a/{b,c}              % true",
-            "<a/{b/d,c/d}>                     % <a/{b,c}/d>            % a/{b,c}/d            % true",
-            "<a/{{2}b,{2}c}>                   % <a/{b,c}{2}>           % a/{b,c}{2}           % true",
-            "<{2}a/b>                          % <a/{2}b>               % a/b{2}               % true",
-            "<a{/b,/c}>                        % <a/{b,c}>              % a/{b,c}              % true",
-            "<{http://a.com/x,http://a.com/y}> % <http://a.com/{x,y}>   % http://a.com/{x,y}   % true",
-            "<a/x/../{c,b}>                    % <a/{b,c}>              % a/{b,c}              % true",
+            "<{a/b,a/c}>                       % <a/{b,c}>              % a/{b,c}              % true % true",
+            "<a/{b/d,c/d}>                     % <a/{b,c}/d>            % a/{b,c}/d            % true % true",
+            "<a/{{2}b,{2}c}>                   % <a/{b,c}{2}>           % a/{b,c}{2}           % true % true",
+            "<{2}a/b>                          % <a/{2}b>               % a/b{2}               % true % false",
+            "<a{/b,/c}>                        % <a/{b,c}>              % a/{b,c}              % true % true",
+            "<{http://a.com/x,http://a.com/y}> % <http://a.com/{x,y}>   % http://a.com/{x,y}   % true % true",
+            "<a/x/../{c,b}>                    % <a/{b,c}>              % a/{b,c}              % true % false",
             // what the normal form keeps apart
-            "<{2}/m/int{3}>                    % /m/int{6}              % {2}/m/int{3}         % false",
-            "a/b[int,int{3},int{2}]            % a/b[int{4},int{2}]     % a/b[int,int{3},int{2}] % false",
-            "<a/{b,c}>                         % <a/{b,{2}c}>           % a/{b,c}              % false",
-            "a/b                               % b/a                    % a/b                  % false",
+            "<{2}/m/int{3}>                    % /m/int{6}              % {2}/m/int{3}         % false % false",
+            "a/b[int,int{3},int{2}]            % a/b[int{4},int{2}]     % a/b[int,int{3},int{2}] % false % false",
+            "<a/{b,c}>                         % <a/{b,{2}c}>           % a/{b,c}              % false % false",
+            "a/b                               % b/a                    % a/b                  % false % false",
     }, delimiter = '%')
-    void testResolveNormalForm(final String spelling, final String other, final String normal, final boolean same) {
-        // nothing resolves a branch for you
-        assertNotEquals(f(spelling), f(other));
+    void testResolveNormalForm(final String spelling, final String other, final String normal, final boolean same,
+            final boolean one) {
+        // two spellings of one sum are one uri as they are read; a dot or a point marker waits for resolve()
+        assertEquals(one, f(spelling).equals(f(other)));
         final fURI resolved = f(spelling).resolve();
         checkEquals(f(normal), resolved);
         assertEquals(resolved, resolved.resolve());

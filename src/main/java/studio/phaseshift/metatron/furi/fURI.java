@@ -1728,6 +1728,44 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * WHETHER A URI SPELLS A SUM that equality compares by its normal form (Marko, 2026-12-11, reversing his
+         * 2026-11-08 "two spellings of one sum are two uris until resolve()"): two spellings of one sum are one uri, as
+         * two spellings of one dotted path are ({@code a/b/..} is {@code a}), while each keeps its spelling. A uri spells
+         * a sum when it holds a branch of names or data ({@code {a,b}}, {@code //{a,b}}) and
+         * <ul>
+         *   <li>no dot in its data, a member {@code ..} included ({@code a/{b,c}/..}, {@code Data::{x,..}}): its dots
+         *       fold before its terms sum (resolve()), and equality folds them already;</li>
+         *   <li>no point marker outside a branch ({@code {0}a/b}, {@code a/{1,5}d}): {@code {0}a} is a zero span, the
+         *       identity (Marko, 2026-11-23), where the sum would read a zero point;</li>
+         *   <li>no zero point, as every zero already is the one zero;</li>
+         *   <li>no brace among its machine labels: the parse distributes those over their dots, and {@code //h::{2}}
+         *       is a label.</li>
+         * </ul>
+         * and its branches are two terms at least: a brace of one member is a grouping ({@code //{other}/a} is
+         * {@code //other/a} as written), and a brace its branches hand back whole names no sum ({@code //peer{a,b}}). So
+         * {@link fURI#resolve()} is the canonical sum of its terms, and no term of it spells a sum again: comparing and
+         * hashing a sum by its normal form cannot recurse. A uri with templates has no branches.
+         */
+        public static boolean spellsASum(final fURI uri) {
+            if (!uri.hasBranches() || uri.p().isZero()) return false;
+            for (final String label : uri.machine())
+                if (0 <= label.indexOf('{')) return false;
+            for (final String segment : uri.path()) {
+                if (DOT_MEMBER.matcher(segment).find()) return false;
+                for (int i = 0, depth = 0, open = -1; i < segment.length(); i++) {
+                    final char ch = segment.charAt(i);
+                    if ('{' == ch && 0 == depth++) open = i;
+                    else if ('}' == ch && 0 == --depth &&
+                            Singleton.COEFFICIENT_BODY_PATTERN.matcher(segment).region(open + 1, i).matches()) return false;
+                }
+            }
+            return 1 < branches(uri).size();
+        }
+
+        // a dot as a whole step of a path's text, a segment or a branch's member: a/./b, a/{b,..}, Data::{x,..}
+        private static final Pattern DOT_MEMBER = Pattern.compile("(?:^|[/{,])\\.\\.?(?:$|[/},])");
+
+        /**
          * The canonical sum of uris, so that equal sums are spelled equally and {@link fURI#branches()} gives every
          * term back with its point. Each uri counts as its terms, so a branched one (a mixed stream's tid inside
          * another's) is summed branch by branch. Like terms add their points and a zero term drops; a sum of nothing but zeros is

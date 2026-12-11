@@ -198,11 +198,13 @@ public abstract class AbstractfURI implements fURI {
      * Both fields are volatile and the computation is pure, so a race between threads recomputes the same value
      * instead of corrupting one. `canonical` is written LAST: a reader that sees it is guaranteed to see
      * `dotFound` too, and folded() can then return the cached instance without touching the path at all. `normal`
-     * is the branch normal form resolve() adds on request; equality never reads it.
+     * is the branch normal form resolve() adds on request, and equality reads it for a uri that spells a sum (`sum`,
+     * fURI.Helper.spellsASum, memoized as its test expands the branches).
      */
     private transient volatile fURI canonical;
     private transient volatile fURI normal;
     private transient volatile boolean dotFound;
+    private transient volatile Boolean sum;
 
     /*
      * The other cached-derivation slots, all pure functions of this instance's (final) fields, so a race can only
@@ -239,8 +241,20 @@ public abstract class AbstractfURI implements fURI {
     }
 
     /**
-     * This uri with its dot segments folded: the spelling equality and hashing compare. The fold is memoized with
-     * what it found, so {@link #hasDotSegments()} answers from the same pass.
+     * The spelling equality and hashing compare: a uri that spells a sum ({@link fURI.Helper#spellsASum}) by its normal
+     * form, the canonical sum of its terms ({@link #resolve()}, memoized), so two spellings of one sum are one uri
+     * (Marko, 2026-12-11); any other by its spelling with its dots folded ({@link #folded()}).
+     */
+    private fURI equalForm() {
+        Boolean sum = this.sum;
+        if (null == sum)
+            this.sum = sum = fURI.Helper.spellsASum(this);
+        return sum ? this.resolve() : this.folded();
+    }
+
+    /**
+     * This uri with its dot segments folded: the spelling equality and hashing compare for a uri that spells no sum.
+     * The fold is memoized with what it found, so {@link #hasDotSegments()} answers from the same pass.
      */
     private fURI folded() {
         final fURI cached = this.canonical;
@@ -1441,7 +1455,7 @@ public abstract class AbstractfURI implements fURI {
         if (0 != h)
             return h;
         // identical to Objects.hash(scheme, path, c, templates) without the Object[] allocation
-        final fURI thisResolved = this.folded();
+        final fURI thisResolved = this.equalForm();
         // EVERY ZERO IS THE ONE ZERO (equals), so every zero hashes alike
         if (thisResolved.p().isZero()) {
             this.hash = 1;
@@ -1468,8 +1482,8 @@ public abstract class AbstractfURI implements fURI {
             return false;
         if (this == that)
             return true;
-        final fURI thisResolved = this.folded();
-        final fURI thatResolved = ((AbstractfURI) that).folded();
+        final fURI thisResolved = this.equalForm();
+        final fURI thatResolved = ((AbstractfURI) that).equalForm();
         if (thisResolved.p().isZero())
             return thatResolved.p().isZero();
         return Objects.equals(thisResolved.scheme(), thatResolved.scheme())
