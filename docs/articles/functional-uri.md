@@ -266,33 +266,38 @@ where the derivative $\partial_\sigma p$ collects what follows $\sigma$ in the t
 to every derivative in turn, the expansion builds a trie, in which every node has one parent. Factoring from the right
 shares a suffix instead: one node is reached from several parents. A record stores a tree, and it needs a reference
 (`!*`) to share a node. A uri writes the shared node directly, because its terms are series-parallel graphs. Figure 4
-draws the last sum above both ways.
+draws the last sum above both ways, and again with points.
 
 <!-- figure source: images/functional-uri/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
-![One sum factored from both ends. From the left, the four paths /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status form a tree with four status leaves. From the right they form a series-parallel graph of four nodes, jupiter and mars in parallel, then orbiter and lander in parallel, then status. Below, two grids of points: one of rank one, which factors into a product of branches, and one of rank two, which does not.](images/functional-uri/fig-04.svg)
+![One sum factored from both ends. From the left, the four paths /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status form a tree with four status leaves. From the right they form a series-parallel graph of four nodes, jupiter and mars in parallel, then orbiter and lander in parallel, then status: the tree pinches twice. Below, the same sum with points. With two readings from each craft at Jupiter and three at Mars, the same mix under each planet, it still pinches twice, the points on the planets. With one reading from Mars' lander, a different mix, the craft stay apart under each planet and the tree pinches only at status.](images/functional-uri/fig-04.svg)
 
-**A grid factors when its points have rank one.** Claim 2 of [[7]](#sec-references) says that distinct paths of one
-length factor into a product of branches exactly when they fill a rectangle $S_1 \times \cdots \times S_m$. With points,
-the rectangle needs one more condition.
+**A tree pinches where its branches agree.** Where every path ends in the same segment, that segment factors out on
+the right whatever the points on the paths, and the tree pinches into one node, as it does at `status` in Figure 4.
+In the middle of the paths the points decide. The craft below each planet pinch into one node only when they have the
+same mix under every planet. Below, Jupiter's craft count 2 and 2 and Mars' 3 and 3, the mix 1 : 1 under both, so the
+craft pinch and the points move onto the planets. Change Mars' lander to 1, a mix of 3 : 1, and only `status` still
+pinches.
 
-**Proposition (rank-one grids).** Let $x_1, \ldots, x_r$ be distinct paths of one length, and $y_1, \ldots, y_s$
-distinct paths of one length. The sum $\sum_{i,j} c_{ij}\, x_i y_j$ factors as
-$\big(\sum_i a_i x_i\big)\big(\sum_j b_j y_j\big)$ if and only if the matrix $C = [c_{ij}]$ has rank one, that is,
-every $2\times 2$ minor $c_{ij}c_{kl} - c_{il}c_{kj}$ vanishes.
+```mtron_pre
+</jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,{3}lander}/status>   [-- one mix: two pinches --]
+</jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,lander}/status>       [-- two mixes: one pinch --]
+```
+
+The second sum prints one term per path inside its brace: no product of a planet branch and a craft branch names it.
+Claim 2 of [[7]](#sec-references) says when distinct paths of one length factor into a product of branches: exactly when
+they fill a rectangle $S_1 \times \cdots \times S_m$. With points, the rectangle needs the same mix in every row.
+
+**Proposition (the pinch).** Let $x_1, \ldots, x_r$ be distinct paths of one length, and $y_1, \ldots, y_s$ distinct
+paths of one length. The sum $\sum_{i,j} c_{ij}\, x_i y_j$ pinches between the $x$'s and the $y$'s, that is, it
+factors as $\big(\sum_i a_i x_i\big)\big(\sum_j b_j y_j\big)$, if and only if the rows of $C = [c_{ij}]$ are
+proportional: $C$ has rank one, and every $2\times 2$ minor $c_{ij}c_{kl} - c_{il}c_{kj}$ vanishes. A shared end is the
+case $s = 1$, a single $y$, which always factors out.
 
 *Proof sketch.* The product expands to $\sum_{i,j} a_i b_j\, x_i y_j$. The words $x_i y_j$ are distinct, since
 $x_i y_j = x_k y_l$ with $|x_i| = |x_k|$ forces $x_i = x_k$ and $y_j = y_l$. So the sum factors exactly when
 $c_{ij} = a_i b_j$ for all $i, j$, that is, when $C = a\,b^{\mathsf T}$ has rank one. Over the integers the rows of
 such a $C$ are multiples of one primitive row $b$, so $a$ and $b$ can be taken integral, and metatron prints the
 points on the first factor. ∎
-
-```mtron_pre
-<{2}jupiter/orbiter> + <{2}jupiter/lander> + <{3}mars/orbiter> + <{3}mars/lander>   [-- rank one --]
-<{2}jupiter/orbiter> + <{2}jupiter/lander> + <{3}mars/orbiter> + <{1}mars/lander>   [-- rank two --]
-```
-
-The first sum counts two readings from each craft at Jupiter and three at Mars, and it is a product of branches. The
-second changes one count. No product names it, so it prints one term per path.
 
 **Quotients take a factor off either end.** The right quotient $p \ll v$ removes the suffix $v$ from every term of $p$
 that ends with it, and it is zero on the rest. The left quotient $\partial_v p$ removes a prefix in the same way. The

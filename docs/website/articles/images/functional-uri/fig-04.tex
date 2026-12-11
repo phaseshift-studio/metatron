@@ -3,8 +3,10 @@
 % (Brzozowski's expansion) they form a trie: every node has one parent, and status is stored four times, 11 nodes in
 % all. From the right they share suffixes, and the whole factorization the uri prints, /{jupiter,mars}/{lander,orbiter}/
 % status, is a two-terminal series-parallel graph of 4 nodes: the nodes in the accent (a light red, #d65c5c) are the
-% ones several parents reach. Below, the rank-one test on points: a grid whose 2x2 minors vanish is a product of
-% branches, and one that changes a single count is not. No italics anywhere (Marko, 2026-12-11)
+% ones several parents reach, where the tree pinches (Marko's word, 2026-12-11). Below, the same sum with points. With
+% the same mix under each planet (2 and 2 at Jupiter, 3 and 3 at Mars) it pinches twice, the points moving onto the
+% planets. Change one count (Mars' lander to 1) and the craft no longer pinch, but status, which every path ends in,
+% still does: a shared end always factors out, a shared middle needs the same mix. No italics anywhere
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
@@ -52,30 +54,37 @@
         \draw (n2) -- node[seg, above] {status} (t);
         \node[caption, anchor=north] at (10.75, -2.45) {from the right: a graph, 4 nodes\\[1pt]
             \texttt{</\char123jupiter,mars\char125/\char123lander,orbiter\char125/status>}};
-        % (c) points on the grid: the rank-one test
-        \begin{scope}[shift={(1.2, -4.2)}]
-            \node[font=\footnotesize\ttfamily, anchor=south] at (2.05, 0.05) {orbiter};
-            \node[font=\footnotesize\ttfamily, anchor=south] at (3.35, 0.05) {lander};
-            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.31) {jupiter};
-            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.93) {mars};
-            \node[cell] at (1.4, 0) {2};
-            \node[cell] at (2.7, 0) {2};
-            \node[cell] at (1.4, -0.62) {3};
-            \node[cell] at (2.7, -0.62) {3};
-            \node[caption, anchor=north] at (2.7, -1.45) {rank one: $2\cdot 3 - 2\cdot 3 = 0$\\[1pt]
-                \textcolor{lanecolor}{$(2\,\texttt{jupiter} + 3\,\texttt{mars})(\texttt{orbiter} + \texttt{lander})$}};
+        % (c) points: the same mix under each planet, so the tree pinches twice
+        \begin{scope}[shift={(0, -5.6)}]
+            \node[dot] (cs) at (0, 0) {};
+            \node[shared] (c1) at (2.3, 0) {};
+            \node[shared] (c2) at (4.3, 0) {};
+            \node[dot] (ct) at (5.7, 0) {};
+            \draw (cs) to[bend left=40] node[seg, above] {\char123 2\char125 jupiter} (c1);
+            \draw (cs) to[bend right=40] node[seg, below] {\char123 3\char125 mars} (c1);
+            \draw (c1) to[bend left=40] node[seg, above] {lander} (c2);
+            \draw (c1) to[bend right=40] node[seg, below] {orbiter} (c2);
+            \draw (c2) -- node[seg, above] {status} (ct);
+            \node[caption, anchor=north] at (2.85, -1.25) {the same mix under each planet: it pinches twice\\[1pt]
+                \texttt{</\char123\char123 2\char125 jupiter,\char123 3\char125 mars\char125/\char123lander,orbiter\char125/status>}};
         \end{scope}
-        \begin{scope}[shift={(8.4, -4.2)}]
-            \node[font=\footnotesize\ttfamily, anchor=south] at (2.05, 0.05) {orbiter};
-            \node[font=\footnotesize\ttfamily, anchor=south] at (3.35, 0.05) {lander};
-            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.31) {jupiter};
-            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.93) {mars};
-            \node[cell] at (1.4, 0) {2};
-            \node[cell] at (2.7, 0) {2};
-            \node[cell] at (1.4, -0.62) {3};
-            \node[cell, hl] at (2.7, -0.62) {1};
-            \node[caption, anchor=north] at (2.7, -1.45) {rank two: $2\cdot 1 - 2\cdot 3 \neq 0$\\[1pt]
-                no product: one term per path};
+        % (d) points: a different mix under Mars, so the tree pinches only at status
+        \begin{scope}[shift={(7.9, -5.6)}]
+            \node[dot] (ds) at (0, 0) {};
+            \node[dot] (dj) at (1.9, 1.15) {};
+            \node[dot] (dm) at (1.9, -1.15) {};
+            \node[shared] (dx) at (4.5, 0) {};
+            \node[dot] (dt) at (5.8, 0) {};
+            \draw (ds) -- node[seg, above, sloped] {\char123 2\char125 jupiter} (dj);
+            \draw (ds) -- node[seg, below, sloped] {mars} (dm);
+            \draw (dj) to[bend left=18] node[seg, above, sloped] {lander} (dx);
+            \draw (dj) to[bend right=18] node[seg, below, sloped, pos=.3] {orbiter} (dx);
+            \draw (dm) to[bend left=18] node[seg, above, sloped, pos=.3] {lander} (dx);
+            \draw (dm) to[bend right=18] node[seg, below, sloped] {\textcolor{lanecolor}{\char123 3\char125}orbiter} (dx);
+            \draw (dx) -- node[seg, above] {status} (dt);
+            \node[caption, anchor=north] at (2.85, -1.25) {a different mix under Mars: it pinches only at status\\[1pt]
+                \texttt{</\char123\char123 2\char125 jupiter/lander,\char123 2\char125 jupiter/orbiter,}\\
+                \texttt{mars/lander,\char123 3\char125 mars/orbiter\char125/status>}};
         \end{scope}
     \end{tikzpicture}
 \end{equation*}
