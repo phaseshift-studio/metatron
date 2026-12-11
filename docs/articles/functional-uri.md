@@ -170,9 +170,10 @@ it.
 
 **The path becomes data.** Past the location every character is data, and data is a sum of paths. A brace is a branch,
 so `{north,south}` names both readings at once. `+` matches one segment and `#` any number of them, as in MQTT topic
-filters. `.` is here and `..` is one step back. RFC 3986 has these two dot-segments too, but its resolution removes them
-([§5.2.4](https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4)); in a fURI they are steps of an algebra ([Here, Back,
-and the Crossroads](#sec-here-back-and-the-crossroads)). A tag such as `io:A` binds the segment it matches.
+filters, and a `#` may only end the data. `.` is here and `..` is one step back. RFC 3986 has these two dot-segments
+too, but its resolution removes them ([§5.2.4](https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4)); in a fURI they
+are steps of an algebra ([Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads)). A tag such as `io:A`
+binds the segment it matches.
 
 **Coefficients and a type.** After the data come a poly and a point, and a span can lead the fURI. The poly, in
 brackets, is a list of types: `[real]` types the values the address names. The point counts how many at each address
@@ -226,11 +227,11 @@ In mtron the parts are values. `scheme()` reads the scheme, and `host()` and `po
 ```
 
 <!--
-OPEN (2026-12-11, raised with Marko). as(rec::T) is the RFC 3986 view (scheme, sub, host, port, authority, path, c, q;
-Uri.Helper.uriToRec): it drops the machine part, files later hops as empty path segments (<>,<>,<io::lander::>) and
-drops the poly, and the rec-to-uri converse loses ::juno:: (//jupiter::juno::/flybys/1 comes back //jupiter/flybys/1).
-as(lst::T) drops the poly too. When the rec view carries the tuple of the Definition, this section can print the anatomy
-as a rec.
+OPEN (2026-12-11; Marko: "as(rec::T) and select(rec::T) are out of date", carded as task_f16a9451). as(rec::T) is the
+RFC 3986 view (scheme, sub, host, port, authority, path, c, q; Uri.Helper.uriToRec): it drops the machine part, files
+later hops as empty path segments (<>,<>,<io::lander::>) and drops the poly, and the rec-to-uri converse loses ::juno::
+(//jupiter::juno::/flybys/1 comes back //jupiter/flybys/1). as(lst::T) and as(lst[real]::T) drop the poly too. When the
+rec view carries the tuple of the Definition, this section can print the anatomy as a rec.
 -->
 
 # Sums Factor, Products Extend

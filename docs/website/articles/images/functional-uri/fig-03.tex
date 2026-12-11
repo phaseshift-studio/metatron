@@ -1,16 +1,19 @@
 % the two grammars as syntax diagrams (Marko asked for a grammar diagram beside the anatomies). Above, RFC 3986's URI,
-% simplified from its Appendix A: the path is inlined as its segments, and the authority is its own rule. Below, the
-% fURI's: the span, scheme, location, data, poly, point and query of the Definition, the location as an optional machine
-% part and then any number of stops, a machine part as labels each closed by ::, the data as segments, and a segment as
-% a name (with an optional tag), a wildcard, a dot or a brace of data. A rounded box is written as is and a square box
-% is a rule; a track below a run skips it and a track above repeats it. The renderer loads no tikz library, so the
-% skips and repeats are polylines with rounded corners, anchored on the boxes they pass
+% simplified from its Appendix A: the path is inlined as its segments, and the authority is its own rule. Below a rule
+% in the site's red (var(--red), #970207, Marko 2026-12-11), the fURI's: the span, scheme, location, data, poly, point
+% and query of the Definition, the location as an optional machine part and then any number of stops, a machine part
+% as labels each closed by ::, the data as segments that only a # may end (Marko, 2026-12-11: "an end character only
+% (save a trailing / is allowed and ?query parameters)"), and a segment as a name (with an optional tag), a wildcard +,
+% a dot or a brace of data. A rounded box is written as is and a square box is a rule, and the text inside both is the
+% site's red; no italics anywhere (Marko: they do not render well). A track below a run skips it and a track above
+% repeats it. The renderer loads no tikz library, so the skips and repeats are polylines with rounded corners,
+% anchored on the boxes they pass
 \begin{equation*}
-    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \definecolor{sitered}{HTML}{970207}%
     \begin{tikzpicture}[
-        term/.style={draw, rounded corners=2.2mm, font=\scriptsize\ttfamily, minimum height=4.4mm, minimum width=4.4mm,
-            inner xsep=2.5pt, inner ysep=0pt, anchor=west},
-        nont/.style={draw, font=\scriptsize\itshape, minimum height=4.4mm, inner xsep=3.5pt, inner ysep=0pt,
+        term/.style={draw, rounded corners=2.2mm, font=\scriptsize\ttfamily, text=sitered, minimum height=4.4mm,
+            minimum width=4.4mm, inner xsep=2.5pt, inner ysep=0pt, anchor=west},
+        nont/.style={draw, font=\scriptsize, text=sitered, minimum height=4.4mm, inner xsep=3.5pt, inner ysep=0pt,
             anchor=west},
         rail/.style={line width=0.5pt},
         rname/.style={font=\scriptsize, anchor=base west, inner sep=0pt},
@@ -70,31 +73,31 @@
         \node[hint] at ([xshift=.15cm]k2.east) {a rule};
         \node[hint, anchor=west] at (8.15, -2.25) {a track below skips, a track above repeats};
         %
-        % fURI = [ {span} ] [ scheme ":" ] location data [ [poly] ] [ {point} ] [ "?" query ]
-        \node[rname] at (0, -2.58) {fURI};
-        \coordinate (cB) at (0, -3.2);
-        \coordinate (cS) at (.07, -3.2);
-        \node[term] (c1) at (.62, -3.2) {\char123{\rmfamily\itshape span}\char125};
+        % fURI = [ {span} ] [ scheme ":" ] location [ data ] [ [poly] ] [ {point} ] [ "?" query ]
+        \node[rname] at (0, -3.0) {fURI};
+        \coordinate (cB) at (0, -3.62);
+        \coordinate (cS) at (.07, -3.62);
+        \node[term] (c1) at (.62, -3.62) {\char123{\rmfamily span}\char125};
         \node[nont] (c2) at ([xshift=.9cm]c1.east) {scheme};
         \node[term] (c3) at ([xshift=.3cm]c2.east) {:};
         \node[nont] (c4) at ([xshift=.7cm]c3.east) {location};
-        \node[nont] (c5) at ([xshift=.3cm]c4.east) {data};
-        \node[term] (c6) at ([xshift=.7cm]c5.east) {[{\rmfamily\itshape poly}]};
-        \node[term] (c7) at ([xshift=.9cm]c6.east) {\char123{\rmfamily\itshape point}\char125};
+        \node[nont] (c5) at ([xshift=.7cm]c4.east) {data};
+        \node[term] (c6) at ([xshift=.9cm]c5.east) {[{\rmfamily poly}]};
+        \node[term] (c7) at ([xshift=.9cm]c6.east) {\char123{\rmfamily point}\char125};
         \node[term] (c8) at ([xshift=.9cm]c7.east) {?};
         \node[nont] (c9) at ([xshift=.3cm]c8.east) {query};
         \coordinate (cE) at ([xshift=.7cm]c9.east);
         \draw[rail] (cS) -- (c1.west) (c1.east) -- (c2.west) (c2.east) -- (c3.west) (c3.east) -- (c4.west)
             (c4.east) -- (c5.west) (c5.east) -- (c6.west) (c6.east) -- (c7.west) (c7.east) -- (c8.west)
             (c8.east) -- (c9.west) (c9.east) -- (cE);
-        \opt{c1}{c1}{.5} \opt{c2}{c3}{.5} \opt{c6}{c6}{.5} \opt{c7}{c7}{.5} \opt{c8}{c9}{.5}
+        \opt{c1}{c1}{.5} \opt{c2}{c3}{.5} \opt{c5}{c5}{.5} \opt{c6}{c6}{.5} \opt{c7}{c7}{.5} \opt{c8}{c9}{.5}
         \bars{cB} \bars{cE}
         %
         % location = [ machine ] { "//" host [ ":" port ] [ machine ] }
-        \node[rname] at (0, -4.08) {location};
-        \coordinate (dB) at (0, -4.7);
-        \coordinate (dS) at (.07, -4.7);
-        \node[nont] (d1) at (.62, -4.7) {machine};
+        \node[rname] at (0, -4.5) {location};
+        \coordinate (dB) at (0, -5.12);
+        \coordinate (dS) at (.07, -5.12);
+        \node[nont] (d1) at (.62, -5.12) {machine};
         \node[term] (d2) at ([xshift=1.3cm]d1.east) {//};
         \node[nont] (d3) at ([xshift=.3cm]d2.east) {host};
         \node[term] (d4) at ([xshift=.7cm]d3.east) {:};
@@ -110,10 +113,10 @@
         \bars{dB} \bars{dE}
         %
         % machine = "::" label "::" { label "::" }
-        \node[rname] at (10.6, -4.08) {machine};
-        \coordinate (mB) at (10.6, -4.7);
-        \coordinate (mS) at (10.67, -4.7);
-        \node[term] (m1) at (10.97, -4.7) {::};
+        \node[rname] at (10.6, -4.5) {machine};
+        \coordinate (mB) at (10.6, -5.12);
+        \coordinate (mS) at (10.67, -5.12);
+        \node[term] (m1) at (10.97, -5.12) {::};
         \node[nont] (m2) at ([xshift=.7cm]m1.east) {label};
         \node[term] (m3) at ([xshift=.3cm]m2.east) {::};
         \coordinate (mE) at ([xshift=.7cm]m3.east);
@@ -121,47 +124,55 @@
         \rep{m2}{m3}{.5}
         \bars{mB} \bars{mE}
         %
-        % data = [ "/" ] segment { "/" segment }
-        \node[rname] at (0, -6.08) {data};
-        \coordinate (eB) at (0, -6.7);
-        \coordinate (eS) at (.07, -6.7);
-        \node[term] (e1) at (.62, -6.7) {/};
-        \node[nont] (e2) at ([xshift=.7cm]e1.east) {segment};
-        \coordinate (eE) at ([xshift=.7cm]e2.east);
-        \draw[rail] (eS) -- (e1.west) (e1.east) -- (e2.west) (e2.east) -- (eE);
-        \opt{e1}{e1}{.5}
-        \node[term, anchor=center] (e3) at ([yshift=.62cm]e2.center) {/};
-        \draw[rail, rounded corners=3pt, ->, >=stealth] ([xshift=.3cm]e2.east) -- ([xshift=.5cm]e2.east) |- (e3.east);
-        \draw[rail, rounded corners=3pt] (e3.west) -| ([xshift=-.5cm]e2.west) -- ([xshift=-.3cm]e2.west);
+        % data = [ "/" ] { segment "/" } ( segment | "#" ) [ "/" ]: a # only ends the data
+        \node[rname] at (0, -6.55) {data};
+        \coordinate (eB) at (0, -7.17);
+        \coordinate (eS) at (.07, -7.17);
+        \node[term] (e1) at (.62, -7.17) {/};
+        \node[nont] (e2) at ([xshift=.9cm]e1.east) {segment};
+        \node[term] (e3) at ([xshift=.3cm]e2.east) {/};
+        \coordinate (eSplit) at ([xshift=.7cm]e3.east);
+        \node[nont] (e4) at ([xshift=.55cm]eSplit) {segment};
+        \node[term] (e5) at ([xshift=.55cm, yshift=-.55cm]eSplit) {\#};
+        \coordinate (eJoin) at ([xshift=.55cm]e4.east);
+        \node[term] (e6) at ([xshift=.7cm]eJoin) {/};
+        \coordinate (eE) at ([xshift=.7cm]e6.east);
+        \draw[rail] (eS) -- (e1.west) (e1.east) -- (e2.west) (e2.east) -- (e3.west) (e3.east) -- (e4.west)
+            (e4.east) -- (e6.west) (e6.east) -- (eE);
+        \draw[rail, rounded corners=3pt] (eSplit) -- ([xshift=.25cm]eSplit) |- (e5.west);
+        \draw[rail, rounded corners=3pt] (e5.east) -| ([xshift=-.25cm]eJoin) -- (eJoin);
+        \opt{e1}{e1}{.5} \opt{e2}{e3}{.5} \rep{e2}{e3}{.5} \opt{e6}{e6}{.5}
         \bars{eB} \bars{eE}
         %
-        % segment = name [ ":" TAG ] | "+" | "#" | "." | ".." | "{" data { "," data } "}"
-        \node[rname] at (5.0, -6.08) {segment};
-        \coordinate (sB) at (5.0, -6.7);
-        \coordinate (sS) at (5.07, -6.7);
-                \node[nont] (s1) at (5.62, -6.7) {name};
+        % segment = name [ ":" TAG ] | "+" | "." | ".." | "{" data { "," data } "}"
+        \node[rname] at (9.2, -6.55) {segment};
+        \coordinate (sB) at (9.2, -7.17);
+        \coordinate (sS) at (9.27, -7.17);
+        \node[nont] (s1) at (9.82, -7.17) {name};
         \node[term] (s1b) at ([xshift=.7cm]s1.east) {:};
         \node[nont] (s1c) at ([xshift=.3cm]s1b.east) {TAG};
         \coordinate (sJ) at ([xshift=.85cm]s1c.east);
         \draw[rail] (sS) -- (s1.west) (s1.east) -- (s1b.west) (s1b.east) -- (s1c.west) (s1c.east) -- (sJ);
         \optup{s1b}{s1c}{.45}
-        \node[term] (s2) at (5.62, -7.22) {+};
-        \node[term] (s3) at (5.62, -7.74) {\#};
-        \node[term] (s4) at (5.62, -8.26) {.};
-        \node[term] (s5) at (5.62, -8.78) {..};
-        \node[term] (s6a) at (5.62, -9.3) {\char123};
-        \node[nont] (s6b) at ([xshift=.7cm]s6a.east) {data};
-        \node[term] (s6c) at ([xshift=.7cm]s6b.east) {\char125};
-        \draw[rail] (s6a.east) -- (s6b.west) (s6b.east) -- (s6c.west);
-        \node[term, anchor=center] (s6d) at ([yshift=-.52cm]s6b.center) {,};
-        \draw[rail, rounded corners=3pt, ->, >=stealth] ([xshift=.3cm]s6b.east) -- ([xshift=.5cm]s6b.east) |- (s6d.east);
-        \draw[rail, rounded corners=3pt] (s6d.west) -| ([xshift=-.5cm]s6b.west) -- ([xshift=-.3cm]s6b.west);
-        \foreach \alt in {s2, s3, s4, s5, s6a} {
+        \node[term] (s2) at (9.82, -7.69) {+};
+        \node[term] (s3) at (9.82, -8.21) {.};
+        \node[term] (s4) at (9.82, -8.73) {..};
+        \node[term] (s5a) at (9.82, -9.25) {\char123};
+        \node[nont] (s5b) at ([xshift=.7cm]s5a.east) {data};
+        \node[term] (s5c) at ([xshift=.7cm]s5b.east) {\char125};
+        \draw[rail] (s5a.east) -- (s5b.west) (s5b.east) -- (s5c.west);
+        \node[term, anchor=center] (s5d) at ([yshift=-.52cm]s5b.center) {,};
+        \draw[rail, rounded corners=3pt, ->, >=stealth] ([xshift=.3cm]s5b.east) -- ([xshift=.5cm]s5b.east) |- (s5d.east);
+        \draw[rail, rounded corners=3pt] (s5d.west) -| ([xshift=-.5cm]s5b.west) -- ([xshift=-.3cm]s5b.west);
+        \foreach \alt in {s2, s3, s4, s5a} {
             \draw[rail, rounded corners=3pt] (sS) -- ([xshift=.25cm]sS) |- (\alt.west);
         }
-        \foreach \alt in {s2, s3, s4, s5, s6c} {
+        \foreach \alt in {s2, s3, s4, s5c} {
             \draw[rail, rounded corners=3pt] (\alt.east) -| ([xshift=-.25cm]sJ) -- (sJ);
         }
         \bars{sB} \bars{sJ}
+        %
+        % the two grammars, set apart by a rule in the site's red across the whole figure
+        \draw[sitered, line width=1pt] (current bounding box.west |- 0,-2.62) -- (current bounding box.east |- 0,-2.62);
     \end{tikzpicture}
 \end{equation*}

@@ -4,57 +4,59 @@
 % discoverer> is cut into cells, each latched (a light red, #d65c5c, legible in either ink) on to its site: the place,
 % the machine, the flyby's record, its target field. The dashed arrows are the !* references the walk follows inside
 % the cluster: into Io's record, whose discoverer field it reads, and from there into the archive machine's str.
-% Cells and sites keep the address's left-to-right order, so no two latches cross
+% Cells and sites keep the address's left-to-right order, so no two latches cross. Sized (Marko, 2026-12-11) to about
+% 90% of the article column: the page zooms every figure by 0.75, so about 1150 px natural shows about 864 of 960 px,
+% and the text is a size up from the first draft's
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{214,92,92}%
-    \begin{tikzpicture}[scale=0.68, transform shape,
+    \begin{tikzpicture}[scale=0.758, transform shape,
         box/.style={draw, rounded corners=3pt, thick},
         mbox/.style={draw, rounded corners=3pt},
         rbox/.style={draw, rounded corners=2pt},
-        head/.style={font=\scriptsize\ttfamily, anchor=north west},
-        fld/.style={font=\scriptsize\ttfamily, anchor=west, inner sep=1.5pt},
-        cell/.style={draw, font=\small\ttfamily, inner sep=3pt, minimum height=6mm, minimum width=2.0cm, anchor=west},
-        role/.style={font=\scriptsize, align=center, anchor=north},
+        head/.style={font=\footnotesize\ttfamily, anchor=north west},
+        fld/.style={font=\footnotesize\ttfamily, anchor=west, inner sep=1.5pt},
+        cell/.style={draw, font=\normalsize\ttfamily, inner sep=3pt, minimum height=6.5mm, minimum width=2.3cm, anchor=west},
+        role/.style={font=\footnotesize, align=center, anchor=north},
         latch/.style={thick, ->, >=stealth, color=lanecolor},
         bridge/.style={thick, ->, >=stealth, dashed, color=lanecolor}
     ]
         % the place and what it runs
-        \draw[box] (0, 2.7) rectangle (17.9, 8.7);
-        \node[font=\small\ttfamily, anchor=north west] at (0.1, 8.65) {//jupiter};
-        \node[font=\scriptsize, anchor=north east] at (17.8, 8.62) {a place, the machines it runs, and their spaces};
+        \draw[box] (0, 2.7) rectangle (18.6, 8.8);
+        \node[font=\normalsize\ttfamily, anchor=north west] at (0.1, 8.75) {//jupiter};
+        \node[font=\footnotesize, anchor=north east] at (18.5, 8.72) {a place, the machines it runs, and their spaces};
         % the machine ::juno:: and two records in its space
-        \draw[mbox] (2.2, 3.1) rectangle (12.9, 8.0);
+        \draw[mbox] (2.2, 3.1) rectangle (13.6, 8.0);
         \node[head] at (2.3, 7.95) {::juno::};
         \draw[rbox] (2.6, 3.6) rectangle (7.7, 7.3);
         \node[head] at (2.7, 7.25) {/flybys/1};
         \node[fld] at (2.8, 6.5) {moon $\Rightarrow$ 'Io'};
         \node[fld] (target) at (2.8, 5.7) {target $\Rightarrow$ !*<::juno::/moons/io>};
-        \draw[rbox] (8.1, 3.6) rectangle (12.6, 7.3);
+        \draw[rbox] (8.1, 3.6) rectangle (13.3, 7.3);
         \node[head] at (8.2, 7.25) {/moons/io};
         \node[fld] at (8.3, 6.6) {name $\Rightarrow$ 'Io'};
         \node[fld] at (8.3, 6.0) {radius $\Rightarrow$ 1822};
-        \node[fld] (disc) at (8.3, 5.2) {discoverer $\Rightarrow$ !*};
-        \node[fld] (discref) at (8.3, 4.7) {<::archive::/astronomers/galileo>};
+        \node[fld] (disc) at (8.3, 5.4) {discoverer $\Rightarrow$ !*};
+        \node[fld] (discref) at (8.3, 4.85) {<::archive::/astronomers/galileo>};
         % the machine ::archive:: and a str
-        \draw[mbox] (13.3, 3.1) rectangle (17.6, 8.0);
-        \node[head] at (13.4, 7.95) {::archive::};
-        \draw[rbox] (13.6, 4.2) rectangle (17.3, 6.2);
-        \node[head] at (13.7, 6.15) {/astronomers/galileo};
-        \node[fld] (galileo) at (13.8, 5.1) {'Galileo Galilei'};
-        \node[font=\scriptsize, anchor=south east] at (17.25, 4.25) {str::T};
+        \draw[mbox] (14.0, 3.1) rectangle (18.3, 8.0);
+        \node[head] at (14.1, 7.95) {::archive::};
+        \draw[rbox] (14.3, 4.2) rectangle (18.0, 6.2);
+        \node[head] at (14.4, 6.15) {/astronomers/galileo};
+        \node[fld] (galileo) at (14.5, 5.1) {'Galileo Galilei'};
+        \node[font=\footnotesize, anchor=south east] at (17.95, 4.25) {str::T};
         % the !* references: jumps the walk takes inside the cluster
         \draw[bridge] (target.east) to[out=0, in=180] (8.1, 6.85);
-        \draw[bridge] (discref.east) to[out=0, in=180] (13.6, 5.1);
+        \draw[bridge] (discref.east) to[out=0, in=180] (14.3, 5.1);
         % the address, part by part, and its value
-        \draw[box] (-0.2, 0.05) rectangle (17.9, 2.25);
-        \node[font=\scriptsize\ttfamily, anchor=south west] at (-0.1, 0.1) {*<//jupiter::juno::/flybys/1/target/discoverer>};
-        \node[font=\scriptsize, anchor=south east] at (17.8, 0.12) {one address, docking part by part, and the value it reads};
+        \draw[box] (-0.2, 0.05) rectangle (18.6, 2.25);
+        \node[font=\footnotesize\ttfamily, anchor=south west] at (-0.1, 0.1) {*<//jupiter::juno::/flybys/1/target/discoverer>};
+        \node[font=\footnotesize, anchor=south east] at (18.5, 0.12) {one address, docking part by part, and the value it reads};
         \node[cell] (c1) at (0.0, 1.62) {//jupiter};
         \node[cell] (c2) at (c1.east) {::juno::};
         \node[cell] (c3) at (c2.east) {/flybys/1};
         \node[cell] (c4) at (c3.east) {/target};
         \node[cell] (c5) at (c4.east) {/discoverer};
-        \node[font=\small, anchor=west] (to) at ([xshift=4pt]c5.east) {$\Rightarrow$};
+        \node[font=\normalsize, anchor=west] (to) at ([xshift=4pt]c5.east) {$\Rightarrow$};
         \node[cell, minimum width=0pt] (v) at ([xshift=4pt]to.east) {'Galileo Galilei'};
         \node[role] at (c1.south) {place};
         \node[role] at (c2.south) {machine};
@@ -63,10 +65,10 @@
         \node[role] at (c5.south) {field, a !*};
         \node[role] at (v.south) {str::T};
         % each part latches on to its site
-        \draw[latch] (c1.north) -- (1.0, 2.7);
-        \draw[latch] (c2.north) -- (3.0, 3.1);
-        \draw[latch] (c3.north) -- (5.0, 3.6);
-        \draw[latch] (c4.north) to[out=90, in=-90] (6.6, 5.45);
-        \draw[latch] (c5.north) to[out=90, in=-90] (9.3, 4.45);
+        \draw[latch] (c1.north) -- (c1.north |- 0, 2.7);
+        \draw[latch] (c2.north) -- (c2.north |- 0, 3.1);
+        \draw[latch] (c3.north) -- (c3.north |- 0, 3.6);
+        \draw[latch] (c4.north) to[out=90, in=-90] (6.6, 5.42);
+        \draw[latch] (c5.north) to[out=90, in=-90] (9.8, 4.6);
     \end{tikzpicture}
 \end{equation*}
