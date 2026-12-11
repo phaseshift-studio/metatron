@@ -416,7 +416,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                 surface.port(),
                 0,
                 0,
-                txt(surface, transport)));
+                txt(surface, transport, Network.Helper.hostName(this.owner))));
     }
 
     private fURI service() {
@@ -566,8 +566,12 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * <p>
      * WHAT IT IS AND WHAT CARRIES IT: {@code protocol=mtron} and the transport, so a hearer files the address under
      * {@code machine/<host>/<protocol>/<transport>} without guessing from a scheme that carries several.
+     * <p>
+     * AND THE NAME IT ANSWERS TO: {@code host=*<::net/host>} (Marko, 2026-12-11), the name a vid it sends is spelled
+     * by ({@link Network.Helper#networkNormalize}), which a hearer lists beside the addresses it resolved the surface
+     * at, so the name and the addresses are one machine there.
      */
-    static Map<String, String> txt(final fURI surface, final fURI transport) {
+    static Map<String, String> txt(final fURI surface, final fURI transport, final String host) {
         return Map.of(
                 ROUTE,
                 surface.basePath().localize().toString(),
@@ -577,6 +581,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
                 MTRON,
                 TRANSPORT,
                 transport.toString(),
+                HOST,
+                host,
                 VERSION,
                 METATRON_VERSION);
     }
@@ -592,7 +598,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     surface.port(),
                     0,
                     0,
-                    txt(surface, transport)));
+                    txt(surface, transport, Network.Helper.hostName(this.owner))));
         } catch (final IOException e) {
             this.LOG.warn("mdns: cannot announce %s (%s)", surface, e.getMessage());
         }
@@ -615,7 +621,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * one MACHINE, written into the roster as {@code <machine> => [<protocol> => [<transport> => uri{+}]]}. The key
      * is the SRV TARGET — the machine identity mDNS already carries — and below it are every address it answers at,
      * each under the protocol it speaks and the transport that carries it, so a machine reachable over http and ws,
-     * or on three interfaces, is ONE row rather than three that overwrite.
+     * or on three interfaces, is ONE row rather than three that overwrite. Beside them, the endpoint at the name the
+     * machine answers to ({@link #named}): one service, two spellings.
      * <p>
      * The per-surface instance NAME is deliberately not the key: DNS-SD permits the same name on two hosts, so a
      * name-keyed roster silently collapses every responder onto a single entry (measured, and the bug that
@@ -652,18 +659,15 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     this.LOG.debug("mdns: heard our own %s", address.getHostAddress());
                     continue;
                 }
-                rows.add(rec(
-                        uri(MACHINE),
-                        rec(
-                                uri(machine),
-                                rec(
-                                        uri(protocol),
-                                        rec(
-                                                uri(transport),
-                                                uri(dialable(address, info.getPort(), scheme, route)
-                                                        .basePath()
-                                                        .toString()))))));
+                rows.add(row(machine, protocol, transport, dialable(address.getHostAddress(), info.getPort(), scheme, route)));
             }
+            // THE NAME THE MACHINE ANSWERS TO IS LISTED BESIDE ITS ADDRESSES (Marko, 2026-12-11: "we aren't adding it
+            // to the value listing"): a vid it sends is spelled by its ::net/host, and the row that lists both is what
+            // tells this machine the name and the addresses are one (Network#peerOf). Only beside an address heard
+            // from another machine
+            final String named = this.named(info);
+            if (!rows.isEmpty() && null != named)
+                rows.add(row(machine, protocol, transport, dialable(named, info.getPort(), scheme, route)));
             synchronized (Network.ROOT_ROSTER) {
                 // A CLOSED HANDLER HEARS NOTHING: a resolution JmDNS queued before the close still runs after it
                 if (this.closed) return;
@@ -693,6 +697,33 @@ public class mdnsDiscovery extends MRec implements Closeable {
      */
     static fURI machine(final ServiceInfo info) {
         return f(segment(info.getServer()));
+    }
+
+    /**
+     * THE NAME A RESPONDER'S MACHINE ANSWERS TO, its TXT's {@code host} ({@code ::net/host}), or null. A responder's
+     * TXT is untrusted text, so only a host name is taken: DNS characters with a letter among them, never an address,
+     * which its A records carry. Never a loopback spelling, which would name this box, and never this machine's own
+     * name, which no other machine answers to here.
+     */
+    String named(final ServiceInfo info) {
+        final String host = info.getPropertyString(HOST);
+        return null != host
+                        && host.matches("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
+                        && Network.Helper.isHostName(host)
+                        && !fURI.Singleton.isLoopbackHost(host)
+                        && !host.equals(Network.Helper.hostName(this.owner))
+                ? host
+                : null;
+    }
+
+    /**
+     * one row of the machine table: {@code [machine=>[<machine>=>[<protocol>=>[<transport>=><address>]]]]}, the
+     * address in its base form
+     */
+    private static Obj row(final fURI machine, final fURI protocol, final fURI transport, final fURI address) {
+        return rec(
+                uri(MACHINE),
+                rec(uri(machine), rec(uri(protocol), rec(uri(transport), uri(address.basePath().toString())))));
     }
 
     /**
@@ -792,12 +823,14 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * THE ROSTER HOLDS URIs THAT ARE USABLE AS THEY STAND: a value can be handed straight to a client as its
      * host (read at an index from the roster) with nothing to take apart. Two things can corrupt
      * that — a responder's route is UNTRUSTED text, and a DNS-SD instance name is not necessarily a valid uri
-     * segment (JmDNS disambiguates a collision as {@code "name (2)"}) — so both are normalized on the way in.
+     * segment (JmDNS disambiguates a collision as {@code "name (2)"}) — so both are normalized on the way in. The host
+     * is an address a responder resolved, or the name its machine announces ({@link #named}), checked before it gets
+     * here.
      */
     static fURI dialable(
-            final InetAddress address, final int port, final String advertisedScheme, final String advertisedRoute) {
+            final String host, final int port, final String advertisedScheme, final String advertisedRoute) {
         final fURI authority = f("").scheme(scheme(advertisedScheme))
-                .host(address.getHostAddress())
+                .host(host)
                 .port(port);
         final String path = route(advertisedRoute);
         // THE ROOT ROUTE EXTENDS NOTHING. extend("/") is a path of ONE EMPTY SEGMENT, which prints the same as no

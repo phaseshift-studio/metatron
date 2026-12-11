@@ -224,17 +224,36 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * The roster is a CONTAINER, not the listing: it carries {@code discover} beside {@code machine}, so a
      * consumer that wants machines has to say so. Reading {@code roster()} as the listing walks
      * {@code {discover, machine}} and probes a discovery handler as though it were a peer.
+     * <p>
+     * A NAME IS NO SECOND ENDPOINT: discovery lists an endpoint at each address it resolved and again at the name its
+     * machine announces ({@code ::net/host}), one service under two spellings, so the view keeps the address, which
+     * any box can dial, and counts the endpoint once. The name is what {@link #peerOf} reads the listing for.
      */
     default Rec machines() {
         final Map<Obj, Obj> view = new LinkedHashMap<>();
+        this.listed().forEach((machine, addresses) -> view.put(machine, objs(addresses.stream()
+                .filter(address -> !Helper.isHostName(address.host())
+                        || addresses.stream().noneMatch(twin -> !Helper.isHostName(twin.host())
+                                && twin.equals(address.host(twin.host()))))
+                .map(address -> (Obj) uri(address))
+                .toArray(Obj[]::new))));
+        return rec(view);
+    }
+
+    /**
+     * THE ROSTER'S LISTING, every spelling kept: each machine's {@code mtron} addresses whose transport is their own
+     * scheme, by the key of the row that lists them ({@link #machines()} counts each endpoint once).
+     */
+    private Map<Obj, List<fURI>> listed() {
+        final Map<Obj, List<fURI>> listed = new LinkedHashMap<>();
         // READ INTO Obj, TESTED BEFORE IT IS A Rec: orElse(rec0()) answers a Rec, and the cast it carries throws on a
         // uri -- which is what a row in another shape holds
         final Obj table = this.roster().at(uri(MACHINE));
-        if (!table.isRec()) return rec(view);
+        if (!table.isRec()) return listed;
         table.asRec().elements().filter(row -> row.second().isRec()).forEach(row -> {
             final Obj protocol = row.second().asRec().at(uri(MTRON));
             if (!protocol.isRec()) return;
-            final List<Obj> addresses = protocol.asRec()
+            final List<fURI> addresses = protocol.asRec()
                     .elements()
                     .filter(transport -> transport.first().isUri())
                     .flatMap(transport -> objs(transport.second().stream().toList()).stream()
@@ -245,11 +264,32 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                                             .uriValue()
                                             .toString()
                                             .equals(address.uriValue().scheme()))
-                            .map(address -> (Obj) uri(address.uriValue())))
+                            .map(Obj::uriValue))
                     .toList();
-            if (!addresses.isEmpty()) view.put(row.first(), objs(addresses.toArray(Obj[]::new)));
+            if (!addresses.isEmpty()) listed.put(row.first(), addresses);
         });
-        return rec(view);
+        return listed;
+    }
+
+    /**
+     * THE NAMES ONE MACHINE IS LISTED UNDER, the machine {@code service} names: the roster row keyed by its host, or
+     * listing an address at its origin, answers its key and the host of every address it lists, the name the machine
+     * announces among them ({@code host=} in mDNS's TXT record). Empty for a service that states no port, which names
+     * no process, and for one no row lists.
+     */
+    private Set<String> namesOf(final fURI service) {
+        if (!service.hasHost() || -1 == service.port()) return Set.of();
+        final fURI origin = service.origin();
+        return this.listed().entrySet().stream()
+                .filter(row -> row.getKey().isUri())
+                .filter(row -> service.host().equals(row.getKey().uriValue().toString())
+                        || row.getValue().stream().anyMatch(address -> origin.equals(address.origin())))
+                .findFirst()
+                .map(row -> Stream.concat(
+                                Stream.of(row.getKey().uriValue().toString()),
+                                row.getValue().stream().map(fURI::host))
+                        .collect(Collectors.toSet()))
+                .orElse(Set.of());
     }
 
     /**
@@ -458,8 +498,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * The first member this level holds for a SERVICE — matched by the origin it carries, so any of its surfaces —
-     * or noobj. {@link #peer} is the exact lookup, by key.
+     * The first member this level holds for a SERVICE — matched by the origin it carries, so any of its surfaces, and
+     * after every origin by a name the roster lists its machine under — or noobj. {@link #peer} is the exact lookup,
+     * by key.
      * <p>
      * THE SERVICE IS ALIGNED FIRST: a caller may name a peer by its bound alias ({@code //ginger}) as naturally as by
      * its origin, and every membership question — this one, {@link #overrideOf}, {@link #submit}, {@link Helper#reach}
@@ -472,6 +513,23 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         return members.stream()
                 .filter(peer -> Helper.sameService(Helper.originOf(peer), name))
                 .findFirst()
+                // A MACHINE ANSWERS TO EVERY NAME ITS ROSTER ROW LISTS IT UNDER (namesOf): a vid comes home named by
+                // the peer's ::net/host, while the peer was dialed at an address or its mDNS name, and the row that
+                // lists the two is what says they are one machine, so the member dialed at either, at the scheme and
+                // port the name states, is the service. Asked only when no origin matched
+                .or(() -> {
+                    if (members.isEmpty()) return Optional.empty();
+                    final Set<String> names = this.namesOf(name);
+                    return members.stream()
+                            .filter(peer -> {
+                                final fURI origin = Helper.originOf(peer);
+                                return null != origin
+                                        && names.contains(origin.host())
+                                        && origin.port() == name.port()
+                                        && Objects.equals(origin.scheme(), name.scheme());
+                            })
+                            .findFirst();
+                })
                 // A WILDCARD ORIGIN COVERS WHAT IT MATCHES, after every exact one: http_client::[host=><http://#>] is
                 // the web's gateway, and a client built for one site answers for that site before it
                 .or(() -> members.stream()
@@ -1243,11 +1301,20 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THIS HOST'S NAME on the network: {@code ::net/host}, else {@code localhost}.
+         * THIS HOST'S NAME on the network: {@code ::net/host}, else {@code localhost}. A vid leaves by it
+         * ({@link #networkNormalize}), and mDNS announces it ({@code host=} in the TXT record).
          */
-        private static String hostName(final Machine machine) {
+        public static String hostName(final Machine machine) {
             final Obj host = machine.network().read(f(HOST));
             return (host.isUri() ? host.uriValue() : LOCALHOST).toString();
+        }
+
+        /**
+         * WHETHER A HOST IS SPELLED BY A NAME, never an address: a name has a letter in it and no colon, where an IPv4
+         * address has no letter and an IPv6 one has colons.
+         */
+        public static boolean isHostName(final String host) {
+            return null != host && host.indexOf(':') < 0 && host.chars().anyMatch(Character::isLetter);
         }
 
         /**

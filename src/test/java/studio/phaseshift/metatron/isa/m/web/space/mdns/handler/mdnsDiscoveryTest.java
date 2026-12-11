@@ -338,7 +338,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     public void testAnAdvertisedRouteBecomesAUsableAddress(
             final String route, final String expected, final String desc) {
         assertEquals(
-                expected, mdnsDiscovery.dialable(peer(), PEER_PORT, "ws", route).toString(), desc);
+                expected, mdnsDiscovery.dialable(peer().getHostAddress(), PEER_PORT, "ws", route).toString(), desc);
     }
 
     /**
@@ -347,7 +347,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     @Test
     public void testTheValueNeedsNoParsingToBeDialed() {
         // the worst advertisement seen in the wild: no scheme, and a route with the TXT welded onto it
-        final fURI value = mdnsDiscovery.dialable(peer(), PEER_PORT, null, "/,version=0.1-SNAPSHOT");
+        final fURI value = mdnsDiscovery.dialable(peer().getHostAddress(), PEER_PORT, null, "/,version=0.1-SNAPSHOT");
         assertTrue(value.hasAuthority(), "a roster value must carry an authority: " + value);
         assertEquals(PEER_HOST, value.host(), "the resolved address is the host: " + value);
         assertEquals(PEER_PORT, value.port(), "the SRV port is the port: " + value);
@@ -409,7 +409,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             return;
         }
         assertEquals(expected, surface.toString(), desc);
-        mdnsDiscovery.txt(surface, f(surface.scheme())).values().forEach(entry -> {
+        mdnsDiscovery.txt(surface, f(surface.scheme()), "booger").values().forEach(entry -> {
             assertFalse(entry.contains("?"), desc + " — no query reaches the TXT record: " + entry);
             assertFalse(entry.contains("@"), desc + " — nor any userinfo: " + entry);
         });
@@ -461,7 +461,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             mdnsDiscovery
                     .surfaces()
                     .forEach((surface, transport) -> mdnsDiscovery
-                            .txt(surface, transport)
+                            .txt(surface, transport, Network.Helper.hostName(Machine.current()))
                             .values()
                             .forEach(entry -> assertFalse(leaks(entry), "no TXT entry carries the backend: " + entry)));
             // THE ROSTER is filed after the initial sweep, and status turns true at the first responder: the own row
@@ -552,8 +552,8 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
                         desc
                                 + " — an announced address reads back as itself, or this machine's row grows on every announcement: "
                                 + surface);
-                final Map<String, String> txt = mdnsDiscovery.txt(surface, transport);
-                final fURI filed = mdnsDiscovery.dialable(peer(), port, txt.get(SCHEME), txt.get(ROUTE));
+                final Map<String, String> txt = mdnsDiscovery.txt(surface, transport, "booger");
+                final fURI filed = mdnsDiscovery.dialable(peer().getHostAddress(), port, txt.get(SCHEME), txt.get(ROUTE));
                 assertEquals(
                         List.of(scheme, PEER_HOST, port, surface.path()),
                         List.of(filed.scheme(), filed.host(), filed.port(), filed.path()),
@@ -789,6 +789,64 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
                     "the resolution files its address: " + roster());
             handler.retract(responder(1), removal("peerbox-ws-8555/mtron"));
             checkEquality(LOG, noobj(), addresses(f("peer"), f(MTRON), f(WS)), true);
+        } finally {
+            handler.close();
+        }
+    }
+
+    /**
+     * THE NAME A MACHINE ANSWERS TO IS LISTED BESIDE ITS ADDRESSES (Marko, 2026-12-11): the responder's TXT carries
+     * {@code host=*<::net/host>}, and the hearer files the endpoint at that name beside the address it resolved. The
+     * roster holds both spellings, the view lists the endpoint once, at its address, and the removal takes both back.
+     */
+    @Test
+    public void testTheNameAMachineAnswersToIsListedBesideItsAddresses() {
+        final mdnsDiscovery handler = handler();
+        try {
+            handler.admit(responder(1), announcing("peerbox-ws-8555/mtron", "peerbox", peer()));
+            assertEquals(
+                    sorted(heardAt(peer()), mdnsDiscovery.dialable("peerbox", PEER_PORT, WS, "/mtron")),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
+                    "the name is filed beside the address: " + roster());
+            assertEquals(
+                    List.of(heardAt(peer()).toString()),
+                    texts(Machine.current().network().machines().<Obj>at(uri("peer"))),
+                    "the view lists the endpoint once, at its address: " + roster());
+            handler.retract(responder(1), removal("peerbox-ws-8555/mtron"));
+            checkEquality(LOG, noobj(), addresses(f("peer"), f(MTRON), f(WS)), true);
+        } finally {
+            handler.close();
+        }
+    }
+
+    /**
+     * A NAME IS TAKEN ONLY AS A NAME: a responder's TXT is untrusted text, so a loopback spelling (which names this
+     * box), an address (its A records carry those), text that is no host name and this machine's own name file nothing
+     * beside the address.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "localhost  % a loopback spelling names this box",
+                "10.0.0.9   % an address is the A records' to carry",
+                "peer/box   % text that is no host name",
+                "-peerbox   % nor is a label that starts with a hyphen",
+                "SELF       % and this machine's own name is no other machine's",
+            },
+            delimiter = '%')
+    public void testANameIsTakenOnlyAsAName(final String host, final String desc) {
+        final mdnsDiscovery handler = handler();
+        try {
+            handler.admit(
+                    responder(1),
+                    announcing(
+                            "peerbox-ws-8555/mtron",
+                            host.replace("SELF", Network.Helper.hostName(Machine.current())),
+                            peer()));
+            assertEquals(
+                    List.of(heardAt(peer()).toString()),
+                    texts(addresses(f("peer"), f(MTRON), f(WS))),
+                    desc + ": " + roster());
         } finally {
             handler.close();
         }
@@ -1089,6 +1147,14 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     /**
+     * a resolution whose TXT record carries the name its machine answers to, {@code host}
+     */
+    private static ServiceInfo announcing(final String name, final String host, final InetAddress... addresses) {
+        return resolution(
+                name, Map.of(ROUTE, "/mtron", SCHEME, WS, PROTOCOL, MTRON, TRANSPORT, WS, HOST, host), addresses);
+    }
+
+    /**
      * a resolution built as JmDNS builds one: a {@code ServiceInfoImpl} carrying the TXT record and the addresses
      */
     private static ServiceInfo resolution(
@@ -1128,7 +1194,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
 
     /** where a hearer files a resolution's address */
     private static fURI heardAt(final InetAddress address) {
-        return mdnsDiscovery.dialable(address, PEER_PORT, WS, "/mtron");
+        return mdnsDiscovery.dialable(address.getHostAddress(), PEER_PORT, WS, "/mtron");
     }
 
     private static InetAddress other() {

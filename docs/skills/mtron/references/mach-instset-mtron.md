@@ -513,8 +513,12 @@ Dialing a surface already held closes the old connection, and the new one takes 
 A machine's authorities are its listening surfaces (`ws_server::T`, `http_server::T`). What mDNS announces, and a
 roster files, is each mtron endpoint on them: a listener's origin extended by a route whose handler speaks mtron — an
 `mtron::T`, filed under the socket's scheme (`ws://host:8555/mtron` at `mtron/ws`), or metatron's mcp server, filed under
-`mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`. A backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not
-identity: its host and credentials never leave the machine, and an address carrying userinfo is refused.
+`mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`, and `host`,
+the machine's `::net/host`. A hearer files each endpoint at the addresses it resolved and again at that name
+(`{<ws://192.168.1.37:8555/mtron>,<ws://booger:8555/mtron>}`), so a vid the machine sends, named by `::net/host`, reaches
+the peer dialed at its address. The machine table (`network.machines()`) lists the endpoint once, at its address. A
+backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not identity: its host and
+credentials never leave the machine, and an address carrying userinfo is refused.
 
 | `listener::T` field | value                                                           |
 |---------------------|-----------------------------------------------------------------|

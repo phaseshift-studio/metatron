@@ -555,9 +555,13 @@ Still open:
    `Network.Helper.sameService`): a loopback alias or this machine's `::net/host`, so the test cluster's peer, dialed
    at `ws://localhost:<port>`, is found at its network name `ws://<host>:<port>`, and a mutation through it writes
    back. Every JVM on a box shares the box's name, so the port is what tells them apart, and a name with no port (an
-   mcp tool's answer) is no service. Still open: a machine that dialed another box by its address finds no peer at
-   that box's network name. mDNS announces the name, and the roster keys the machine by it, but the name is not among
-   the addresses the roster lists for it ("the problem is that we aren't adding it to the value listing").
+   mcp tool's answer) is no service. Across boxes, a machine dialed at its address is found at its network name through
+   the roster (Marko, 2026-12-11: "the problem is that we aren't adding it to the value listing", and "the announcer
+   adds host=*<::net/host> to its TXT record"): an mDNS hearer files each endpoint at the name beside the addresses it
+   resolved, and `Network.peerOf`, when no dialed origin matches, takes every name the machine's row lists it under
+   (its key, its addresses, its announced name) at the scheme and port the name states. The machine table lists the
+   endpoint once, at its address. The roster is knowledge, not reach: a machine it lists is computed with only once
+   it is dialed as a peer and named by a prefix.
 
 ## 16. Phase 1 as built
 

@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.io.Closeable;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -199,6 +200,56 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
             assertEquals(same, Network.Helper.sameService(f(bound), f(addressed)), desc);
         } finally {
             network.write(f(HOST), named);
+        }
+    }
+
+    /**
+     * A MACHINE ANSWERS TO EVERY NAME ITS ROSTER ROW LISTS IT UNDER: a peer dialed at an address is found at the name
+     * the row lists beside it (mDNS files the name a machine announces, its {@code ::net/host}) and at the row's key
+     * (the name mDNS keys it by), at the scheme and port the name states, and at nothing else. The view lists the
+     * endpoint once, at its address.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "ws://10.0.0.1:19195/x      % true  % the address it was dialed at",
+                "ws://peerbox:19195/x       % true  % the name the machine announces",
+                "ws://peerbox.local:19195/x % true  % the row's key, the name mDNS keys it by",
+                "ws://peerbox:19196/x       % false % another port is another service",
+                "http://peerbox:19195/x     % false % and another scheme",
+                "//peerbox/x                % false % a name with no port names no process",
+                "ws://stranger:19195/x      % false % a name no row lists is nobody's",
+            },
+            delimiter = '%')
+    public void testAPeerAnswersToTheNamesItsRowLists(final String address, final boolean found, final String desc) {
+        final Network network = Machine.current().network();
+        final fURI member = f(PEER).extend(f("ws://10.0.0.1:19195/mtron").pathEncoding());
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(
+                                uri("peerbox.local"),
+                                rec(
+                                        uri(MTRON),
+                                        rec(
+                                                uri(WS),
+                                                objs(
+                                                        uri("ws://10.0.0.1:19195/mtron"),
+                                                        uri("ws://peerbox:19195/mtron")))))))));
+        network.write(
+                member, rec(mutableMap(uri(ORIGIN), uri("ws://10.0.0.1:19195"))).selfTID(machInstSet.PEER_TID));
+        try {
+            assertEquals(found, network.peerOf(f(address).origin()).isRec(), desc);
+            assertEquals(
+                    List.of("ws://10.0.0.1:19195/mtron"),
+                    network.machines().<Obj>at(uri("peerbox.local")).stream()
+                            .map(listed -> listed.uriValue().toString())
+                            .toList(),
+                    "the view lists the endpoint once, at its address: " + network.machines());
+        } finally {
+            Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
+            network.write(member, noobj());
         }
     }
 
