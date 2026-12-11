@@ -563,395 +563,831 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </script>
 <main class="container my-4 flex-grow-1">    <div class="article-doc">
         <h1 class="article-title mb-1">The Functional URI</h1>
-        <small class="article-subtitle">A functional URI can branch, carry coefficients, select a peer and a machine frame, and bind part of a walk into the answer to a read. <a href="functional-uri.md">[markdown]</a></small>
+        <small class="article-subtitle">A uri is a polynomial over three dimensions, network, machine and data. You compute with it before it names anything. Its sums factor, its products travel, its dots go back, and a read evaluates it where its terms live. <a href="functional-uri.md">[markdown]</a></small>
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
 <div class="legend-index" style="float:right;width:260px;margin-right:10px;">
 <ul>
+<li class="legend-lvl-2"><a href="#sec-the-running-example">The Running Example</a></li>
 <li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
-<li class="legend-lvl-2"><a href="#sec-the-reference-ring">The Reference Ring</a></li>
-<li class="legend-lvl-3"><a href="#sec-points">Points</a></li>
-<li class="legend-lvl-3"><a href="#sec-spans">Spans</a></li>
-<li class="legend-lvl-3"><a href="#sec-reading-the-notation">Reading the notation</a></li>
-<li class="legend-lvl-2"><a href="#sec-the-many-referents-of-the-uri-reference">The Many Referents of the URI Reference</a></li>
-<li class="legend-lvl-3"><a href="#sec-types-and-bindings">Types and bindings</a></li>
-<li class="legend-lvl-2"><a href="#sec-patterns-and-anchors">Patterns and Anchors</a></li>
-<li class="legend-lvl-3"><a href="#sec-anchored-walks">Anchored walks</a></li>
-<li class="legend-lvl-2"><a href="#sec-path-bindings">Path bindings</a></li>
-<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-anatomy-of-an-address">Anatomy of an Address</a></li>
+<li class="legend-lvl-2"><a href="#sec-sums-factor-products-extend">Sums Factor, Products Extend</a></li>
+<li class="legend-lvl-3"><a href="#sec-generated-patterns">Generated Patterns</a></li>
+<li class="legend-lvl-3"><a href="#sec-segments-as-positions">Segments as Positions</a></li>
+<li class="legend-lvl-3"><a href="#sec-points-and-spans-as-waves">Points and Spans as Waves</a></li>
+<li class="legend-lvl-2"><a href="#sec-location-and-data">Location and Data</a></li>
+<li class="legend-lvl-2"><a href="#sec-here-back-and-the-crossroads">Here, Back, and the Crossroads</a></li>
+<li class="legend-lvl-2"><a href="#sec-topologies-are-polynomials">Topologies are Polynomials</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-read-evaluates">The Read Evaluates</a></li>
+<li class="legend-lvl-2"><a href="#sec-search-before-you-read">Search Before You Read</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-walk-comes-back">The Walk Comes Back</a></li>
+<li class="legend-lvl-2"><a href="#sec-outlook">Outlook</a></li>
+<li class="legend-lvl-2"><a href="#sec-notation">Notation</a></li>
 <li class="legend-lvl-2"><a href="#sec-references">References</a></li>
 </ul>
 </div>
+<!--
+DRAFT, 2026-12-10. The Running Example and the Introduction are in article form. The sections after them are still in
+notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into prose one at a time.
+
+Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
+A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation `fix N` marks an
+output that waits on issue N of the fix session "Fix the fURI algebra gaps found probing the article" (branch
+drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints. This branch is rebased onto that branch:
+issues 1-5 and 8 are in and their notes are gone; 6, 7 and 9 are still to land, so their blocks show today's output.
+
+Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
+-->
+<blockquote>
+<p><strong>Draft, 2026-12-10.</strong> This article is currently in development. This note will be removed when the final version is
+published.</p>
+</blockquote>
+<h2 id="sec-the-running-example">The Running Example</h2>
+<p>A uniform resource identifier has a planet as its host. Traveling to a planet is a function of resolving the reference.</p>
+<p><strong>The cluster.</strong> The planets are places the reader dials by name (<code>//mercury</code> … <code>//neptune</code>). Each planet names its own
+moons, so a moon is a hop from its planet (<code>//mars//phobos</code>, <code>//jupiter//io</code>). Earth names its three Deep Space Network
+complexes, <code>//earth//{goldstone,madrid,canberra}</code>, built about 120° apart so that Earth's turn hands a spacecraft from one
+to the next. Spacecraft and landers are machines at a place and instruments are their children: <code>//jupiter::juno::jiram::</code>
+(Juno's infrared mapper), <code>//mars::perseverance::supercam::</code>, and a lander on each Galilean moon, <code>//io::lander::arm::</code>.
+An archive machine holds names and history: <code>::archive::/astronomers/galileo</code>.</p>
+<table>
+<thead>
+<tr><th>body</th><th>primary</th><th align="right">mean radius (km)</th><th align="right">orbital period (days)</th><th align="right">distance from primary (10⁶ km)</th></tr>
+</thead>
+<tbody>
+<tr><td>Mercury</td><td>Sun</td><td align="right">2440</td><td align="right">88.0</td><td align="right">57.9</td></tr>
+<tr><td>Venus</td><td>Sun</td><td align="right">6052</td><td align="right">224.7</td><td align="right">108.2</td></tr>
+<tr><td>Earth</td><td>Sun</td><td align="right">6371</td><td align="right">365.2</td><td align="right">149.6</td></tr>
+<tr><td>Mars</td><td>Sun</td><td align="right">3390</td><td align="right">687.0</td><td align="right">227.9</td></tr>
+<tr><td>Jupiter</td><td>Sun</td><td align="right">69911</td><td align="right">4331</td><td align="right">778.5</td></tr>
+<tr><td>Saturn</td><td>Sun</td><td align="right">58232</td><td align="right">10747</td><td align="right">1432.0</td></tr>
+<tr><td>Uranus</td><td>Sun</td><td align="right">25362</td><td align="right">30589</td><td align="right">2867.0</td></tr>
+<tr><td>Neptune</td><td>Sun</td><td align="right">24622</td><td align="right">59800</td><td align="right">4515.0</td></tr>
+<tr><td>Moon</td><td>Earth</td><td align="right">1737</td><td align="right">27.3</td><td align="right">0.384</td></tr>
+<tr><td>Phobos</td><td>Mars</td><td align="right">11</td><td align="right">0.319</td><td align="right">0.0094</td></tr>
+<tr><td>Deimos</td><td>Mars</td><td align="right">6</td><td align="right">1.263</td><td align="right">0.0235</td></tr>
+<tr><td>Io</td><td>Jupiter</td><td align="right">1822</td><td align="right">1.769</td><td align="right">0.422</td></tr>
+<tr><td>Europa</td><td>Jupiter</td><td align="right">1561</td><td align="right">3.551</td><td align="right">0.671</td></tr>
+<tr><td>Ganymede</td><td>Jupiter</td><td align="right">2634</td><td align="right">7.155</td><td align="right">1.070</td></tr>
+<tr><td>Callisto</td><td>Jupiter</td><td align="right">2410</td><td align="right">16.689</td><td align="right">1.883</td></tr>
+</tbody>
+</table>
+<p>(to be verified against NASA's planetary fact sheets)</p>
+<p><strong>The ratios.</strong> Io, Europa and Ganymede are locked in the Laplace resonance: while Ganymede orbits once, Europa orbits
+twice and Io four times (periods 1 : 2.007 : 4.045). Fifteen Earth years are close to eight Mars years. One-way light
+time to Mars runs from about 3 to 22 minutes, which is what a <code>//</code> hop to Mars costs.</p>
+<p><strong>The dataset</strong>, written once here and read by the blocks below:</p>
+<pre><code class="language-mtron">mtron&gt; bodies -&gt; [earth=&gt;[radius=&gt;6371,period=&gt;365.2,moons=&gt;[moon=&gt;[radius=&gt;1737,period=&gt;27.3]]],
+                   mars=&gt;[radius=&gt;3390,period=&gt;687.0,moons=&gt;[phobos=&gt;[radius=&gt;11,period=&gt;0.319],deimos=&gt;[radius=&gt;6,period=&gt;1.263]]],
+                   jupiter=&gt;[radius=&gt;69911,period=&gt;4331,moons=&gt;[io=&gt;[radius=&gt;1822,period=&gt;1.769],europa=&gt;[radius=&gt;1561,period=&gt;3.551],
+                             ganymede=&gt;[radius=&gt;2634,period=&gt;7.155],callisto=&gt;[radius=&gt;2410,period=&gt;16.689]]]]
+...
+mtron&gt; resonance -&gt; [io=&gt;{europa},europa=&gt;{io,ganymede},ganymede=&gt;{europa}]
+==&gt;[io=&gt;europa,
+    europa=&gt;{io,ganymede},
+    ganymede=&gt;europa]
+</code></pre>
 <h2 id="sec-introduction">Introduction</h2>
-<p>How much of a computation can be written in its address? Consider a request for the temperatures at two
-stations. Before either station is read, the reader can add their addresses, factor out the common path,
-or cancel one station's contribution. After the read has reduced both stations to the same number, it is
-too late to say which one to cancel.</p>
-<p>In mtron a functional URI (fURI) is a value of type <code>uri::T</code>. First consider what can be computed on this
-value alone. Then give it to a space. A wildcard now ranges over the children that actually exist, a route
-can take the read to another peer, and a binding can bring a piece of the matched address back as data.</p>
-<h2 id="sec-the-reference-ring">The Reference Ring</h2>
-<p><strong>Definition 1 (paths).</strong> Let \(\Sigma\) be a set of <em>segments</em>. A <em>path</em> is a word \(u = \sigma_1 \cdots \sigma_n\) over
-\(\Sigma\), and the empty word \(\varepsilon\) is the empty path. Paths multiply by concatenation, \(u \cdot v = uv\), so the
-paths form the free monoid \(\Sigma^*\).</p>
-<p><strong>Definition 2 (reference ring).</strong> Let \(\mathcal{C}\) be the coefficients of <a href="./stream-ring-theory.html">[1]</a>, a
-commutative ring with unity. A <em>reference</em> is a finite sum \(a = \sum_i c_i\,u_i\) of paths with coefficients, and the
-empty sum is \(0\). References add coefficientwise and multiply path by path,</p>
+<p><a href="https://www.rfc-editor.org/rfc/rfc3986">RFC 3986</a> <a href="#sec-references">[6]</a> specifies how to write a uniform resource
+identifier and how to resolve one reference against another. It says nothing about how to compute with one. Two URLs
+cannot be added. A path cannot be factored. A family of addresses has no spelling of its own, and a reference waits,
+inert, until something resolves it.</p>
+<p>In metatron a reference is a value. A functional URI (fURI) is a polynomial over three dimensions: the network, written
+<code>//</code>, which names places; the machine, written <code>::</code>, which names the machines a place runs; and the data, written <code>/</code>,
+which names addresses in a machine's spaces. Its sum is a branch, its product an extension, its coefficients count, and
+its dots step back. A fURI can be computed with before it names anything.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;/bodies/jupiter/moons/io&gt; + &lt;/bodies/jupiter/moons/europa&gt;   [-- sums factor --]
+==&gt;&lt;/bodies/jupiter/moons/{europa,io}&gt;
+mtron&gt; &lt;//jupiter/moons/io&gt; * &lt;//juno&gt;                               [-- products travel --]
+==&gt;//jupiter//juno/moons/io
+mtron&gt; &lt;//io::lander::/quakes//.//..//europa&gt;                        [-- dots go back, and cross --]
+==&gt;//europa::lander::/quakes
+mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;                                [-- the walk comes back --]
+==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
+</code></pre>
+<p>The first three lines compute with addresses alone. The sum of two moons' addresses is one address, its shared path
+factored around a branch. The product of an address and a place puts the hop to Juno in the location, and the data stays
+where it was. The third line steps back from Io and goes on to Europa, keeping the lander and the reading. Only the last
+line reads, and a tag used twice joins two walks: Europa is the one moon in resonance with both Io and Ganymede.</p>
+<p>Why compute with a reference at all? Because a read is linear. Writing \(\ast\) for the read, a reference
+\(P = \sum_u c_u\,u\) resolves term by term:</p>
 <p>\[
 \begin{equation*}
-\Big(\sum_i c_i\,u_i\Big) \cdot \Big(\sum_j d_j\,v_j\Big) = \sum_{i,j} (c_i d_j)\,(u_i v_j),
+\ast P = \sum_u c_u \ast u .
 \end{equation*}
 \]</p>
-<p>and they form the set \(\mathcal{U} = \mathcal{C}\langle\Sigma\rangle\).</p>
-<p>\(\mathcal{U}\) is the free algebra on \(\Sigma\): polynomials whose variables are segments that do not commute. Its \(+\)
-is the <em>branch</em>, \(a + b = \{a, b\}\), and its \(\cdot\) is <em>extension</em>, \(a \cdot b = a/b\), as in the tractatus
-<a href="../tractatus/uri.html">[3]</a>.</p>
-<p><strong>Proposition 1 (the reference ring).</strong> \(\langle\mathcal{U}, +, \cdot\rangle\) is a ring with zero \(0\) and unity
-\(\varepsilon\). Its \(\cdot\) distributes over \(+\) on both sides and is not commutative when \(\Sigma\) has two or more
-segments.</p>
-<p><em>Proof.</em> \(\mathcal{U}\) is the monoid ring of the free monoid \(\Sigma^*\) <a href="#sec-references">[4]</a>. ◻</p>
-<p>A branch inside a path is a factored sum: <code>a/{b,c}/d</code> stands for
-the two paths \(a\,b\,d\) and \(a\,c\,d\), written once. Paths that share a prefix and a suffix factor around what differs,
-\(a\,b\,d + a\,c\,d = a\,(b + c)\,d\); paths that share nothing stay whole; and extension distributes over a branch.</p>
+<p>Every identity applied to \(P\) before the read is work the read never does, and the answer does not change. References
+projected onto a corpus interfere. Where their coefficients add, one lookup is counted twice: constructive interference.
+Where they cancel, the lookup never happens: destructive interference. A pattern that meets another pattern refines the
+taxonomy both name before any space is asked, and a corpus that repeats lets a read fold to a single period. That is why
+periodicity and frequency belong in an article about addresses. References become objects of computation, and the search
+space shrinks before the search begins.</p>
+<p>A reference is also a route through a cluster. Figure 1 follows <code>*&lt;//jupiter::juno::/flybys/1/target/discoverer&gt;</code>. Its
+host docks at the place Jupiter and its machine part at the spacecraft Juno. Its data docks at the record of a flyby and
+then at the record's <code>target</code> field, which holds a reference, <code>!*</code>, to the moon the flyby visited. The walk continues
+there, into Io's record and its <code>discoverer</code> field, which holds a reference into another machine, an archive, where the
+walk ends at a string. Each part of the address locks into its own site, the way a folded protein's residues lock into
+theirs.</p>
+<!-- figure source: images/functional-uri/fig-00.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/functional-uri/fig-00.svg" alt="One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str." /></p>
+<p>The same walk runs in one process, with the two machines pushed beside each other. On a cluster it begins with the hop
+to <code>//jupiter</code>.</p>
+<pre><code class="language-mtron">mtron&gt; push(~::juno::)
+mtron&gt; move()
+mtron&gt; push(~::archive::)
+mtron&gt; move()
+mtron&gt; &lt;::juno::/flybys/1&gt; -&gt; [moon=&gt;'Io',target=&gt;!*&lt;::juno::/moons/io&gt;]
+==&gt;[moon=&gt;'Io',target=&gt;!*::juno::/moons/io]
+mtron&gt; &lt;::juno::/moons/io&gt; -&gt; [name=&gt;'Io',radius=&gt;1822,discoverer=&gt;!*&lt;::archive::/astronomers/galileo&gt;]
+==&gt;[name=&gt;'Io',
+    radius=&gt;1822,
+    discoverer=&gt;!*::archive::/astronomers/galileo]
+mtron&gt; &lt;::archive::/astronomers/galileo&gt; -&gt; 'Galileo Galilei'
+==&gt;'Galileo Galilei'
+mtron&gt; *&lt;::juno::/flybys/1/target/radius&gt;                            [-- one !* jump --]
+==&gt;1822
+mtron&gt; *&lt;::juno::/flybys/1/target/discoverer&gt;                        [-- two !* jumps, across machines --]
+==&gt;'Galileo Galilei'
+</code></pre>
+<p>One address reaches from a 2023 flyby back to 1610.</p>
+<p>The article follows an address through its life. Before the read, it is a term of a ring. <a href="#sec-anatomy-of-an-address">Anatomy of an
+Address</a> sets RFC 3986's URI beside the fURI, part for part. <a href="#sec-sums-factor-products-extend">Sums Factor, Products
+Extend</a> develops the arithmetic: factoring and quotients, patterns that spans and the
+converse generate, masks that act segment by segment, and the waves that points and spans make. Across places, the
+address is a pair. <a href="#sec-location-and-data">Location and Data</a> shows that location and data commute, so the uri ring is a
+tensor product, and <a href="#sec-here-back-and-the-crossroads">Here, Back, and the Crossroads</a> gives the three dimensions one
+algebra of steps back and a way to switch between them. A sum of routes is a topology, and its factorization a plan
+(<a href="#sec-topologies-are-polynomials">Topologies are Polynomials</a>). At the read, the polynomial is evaluated where its terms
+live (<a href="#sec-the-read-evaluates">The Read Evaluates</a>), and the arithmetic done beforehand pays off (<a href="#sec-search-before-you-read">Search Before You
+Read</a>). After the read, the walk comes back as data (<a href="#sec-the-walk-comes-back">The Walk Comes
+Back</a>), and an <a href="#sec-outlook">Outlook</a> closes on schemes as types.</p>
+<h2 id="sec-anatomy-of-an-address">Anatomy of an Address</h2>
+<p><strong>Intent.</strong> RFC 3986's URI and the fURI side by side, part for part (Marko: &quot;URI as it is and then fURI extension
+graphically side-by-side&quot;), then their grammars side by side. The authority grows a hierarchy and becomes the location;
+the path becomes data that branches and counts; the fragment has no counterpart. Three delimiters mark three dimensions,
+and each step along one has its own cost.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>A fURI is a tuple \((s, \sigma, \lambda, \delta, \pi, p, q)\): a span, a scheme, a location, data, a poly, a point and a
+query.</li>
+<li>The location \(\lambda\) is a word of stops. A stop is a host with an optional port and a machine part
+\(\texttt{::}\ell_1\texttt{::}\cdots\texttt{::}\ell_k\texttt{::}\).</li>
+<li>Normal form: <code>[{s}] [scheme:] ( //host[:port] [::label::…] )* [part] /data [poly] [{p}] [?query]</code>.</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li>A uri goes from a machine to its data, never back; past the location every character is data (rulings 5 and 6).</li>
+<li>A machine is a sub-authority: RFC 3986's authority grown a hierarchy, delegated level by level as DNS is.</li>
+<li>Three delimiters, three costs: a <code>//</code> hop crosses a process (to Mars, 3 to 22 minutes of light time), a <code>::</code> step
+crosses a frame inside one process, and a <code>/</code> step is a lookup in a space.</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li><code>#</code> begins RFC 3986's fragment, but in a fURI path it is the any-depth wildcard, as in MQTT topics; say where RFC 3986
+still reads a fURI (a scheme's text it does not fold) and where metatron reads it.</li>
+<li>Userinfo has no fURI counterpart; <code>@</code> binds a value to its address instead (<code>5@a</code>).</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; &lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0&gt;
+==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0&gt;
+mtron&gt; &lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0&gt;.-&lt;
+==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/north[real]{2}?hop=0&gt;
+==&gt;&lt;ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/south[real]{2}?hop=0&gt;
+</code></pre>
+<p><strong>Figure 2 (to draw): the two anatomies side by side.</strong> The ASCII drafts:</p>
+<pre><code>       userinfo     host      port
+          ┌┴─┐ ┌──────┴──────┐ ┌┴─┐
+  https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&amp;sort=newest#latest
+  └─┬─┘   └───────────┬───────────┘└─────────┬─────────┘ └────────┬────────┘ └─┬──┘
+  scheme          authority                path                 query      fragment
+
+           host     port     machine    host machine             branch
+       ┌─────┴─────┐ ┌┴─┐┌──────┴──────┐  ┌┐┌───┴────┐        ┌─────┴─────┐
+  ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0
+  └┘ └────────────────┬────────────────┘└─────┬──────┘└─────────┬─────────┘└─┬──┘└┬┘ └─┬─┘
+  scheme            hop 1                   hop 2             data         poly point
+                                                                                     query
+     └───────────────────────┬───────────────────────┘
+                         location
+</code></pre>
+<p><strong>Figure 3 (to draw): the two grammars as syntax diagrams.</strong> RFC 3986's (scheme, the optional authority, path, query,
+fragment) above the fURI's. The fURI's adds a loop of stops, a loop of machine labels inside each stop, a brace that
+can stand for any name, the wildcards <code>+</code> and <code>#</code>, the dots <code>.</code> and <code>..</code>, the tag <code>:A</code>, the poly, and the span and
+point.</p>
+<h2 id="sec-sums-factor-products-extend">Sums Factor, Products Extend</h2>
+<p><strong>Intent.</strong> The data dimension's ring: cite Definitions 1–3 and Claims 1–3 of <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed
+Structures</a> rather than restate them. Then what the fURI adds:</p>
+<ul>
+<li>a canonical sum that factors;</li>
+<li>quotients from either end;</li>
+<li>spans as powers, and the converse as a walk back that is not an inverse;</li>
+<li>the commutative islands where Fourier analysis lives.</li>
+</ul>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>The reference ring \(\mathcal U = \mathcal C\langle\Sigma\rangle\), by citation.</li>
+<li>The left derivative \(\partial_\sigma p\): the sum of what follows \(\sigma\) in the terms of \(p\) that begin with it, so that
+\(p = c_\varepsilon\,\varepsilon + \sum_{\sigma} \sigma\,\partial_\sigma p\) [Brzozowski].</li>
+<li>The right quotient \(p \ll v\), which removes a suffix \(v\) and is zero on a mismatch.</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li>The canonical sum prints a factorization: a shared prefix and suffix around one branch.</li>
+<li>Left factoring keeps a tree; right factoring makes a DAG (the Tractatus' Left vs. Right Factoring).</li>
+<li>Claim 2, upgraded: a weighted grid factors into a product of branches iff its coefficient tensor is decomposable
+(rank 1: every \(2\times2\) minor vanishes). The first pass's figure computed exactly this test, \(2\cdot3 = 6\cdot1\),
+without naming it.</li>
+<li>Inverse versus converse:
+<ul>
+<li><code>..</code> is a right inverse of a step;</li>
+<li><code>{-1}</code> is the mirror;</li>
+<li>a route followed by its converse is a round trip, not a standstill.</li>
+</ul>
+</li>
+<li>A location is no step of the path: the converse reverses the data alone. Hops, machines, a scheme and an authority
+stay where they are, and <code>.conv()</code> is the span \(-1\).</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
 <pre><code class="language-mtron">mtron&gt; &lt;/a/b/d&gt; + &lt;/a/c/d&gt;
 ==&gt;&lt;/a/{b,c}/d&gt;
-mtron&gt; &lt;/a/b&gt; + &lt;/c/d&gt;
-==&gt;&lt;/{a/b,c/d}&gt;
-mtron&gt; &lt;/a/b&gt; * &lt;/c/d&gt;
-==&gt;/a/b/c/d
-mtron&gt; &lt;/a/{b,c}/d&gt; * &lt;/e&gt;
-==&gt;&lt;/a/{b,c}/d/e&gt;
-</code></pre>
-<p>In mtron, a uri is written in angle brackets, and a branch <code>{b,c}</code> inside a path is a factored sum. <code>plus</code> and <code>mult</code>
-are \(+\) and \(\cdot\), the empty uri <code>&lt;&gt;</code> is \(\varepsilon\), and \(0\) is <code>&lt;noobj&gt;</code>, the uri of a hole (<code>{1}noobj</code>), while <code>noobj</code> itself is the zero of the stream.</p>
-<p><strong>Claim 1 (points multiply along a path).</strong> \((c\,u)(d\,v) = (cd)\,uv\), so a coefficient on any segment of a path is a
-coefficient on the whole path.</p>
-<!-- quarry: Proposition 1, with its live proof -->
-<p>A walk through a doubled segment counts twice.</p>
-<p><strong>Claim 2 (rectangular factors).</strong> Distinct paths \(u_1, \ldots, u_n\) of length \(m\) sum to a product of branches
-\(\big(\sum_{\sigma \in S_1} \sigma\big) \cdots \big(\sum_{\sigma \in S_m} \sigma\big)\) if and only if
-\(\{u_1, \ldots, u_n\} = S_1 \times \cdots \times S_m\).</p>
-<!-- quarry: Proposition 2, with its live proof -->
-<p>For instance, <code>{a,b}/{c,d}</code> denotes \(ac,ad,bc,bd\). Removing \(bd\) destroys the rectangle.
-The three remaining paths can still share prefixes.</p>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
-<p><img src="images/ring-theoretic-distributed-structures/fig-02.svg" alt="Four weighted paths in factored and expanded form" /></p>
-<p>The diagram draws the product of Definition 2. A segment is drawn with its coefficient, a sum as its terms side by side,
-and a product as its factors one after the other. On the left, the product of two sums is two branches in series, and
-a route from the left end to the right takes one term of each factor. Multiplying out lists the routes. On the right
-is the sum of the four products, and each route's coefficient is the product of the coefficients it passes, so \(2a\)
-followed by \(3d\) is \(6\,a\,d\) (Claim 1). Read from right to left, the figure factors. The four routes allow it because
-they form the grid \(\{a, b\} \times \{c, d\}\) (Claim 2) and their coefficients form a product table, one number for
-each first segment times one for each second, which the cross products confirm: \(2 \cdot 3 = 6 \cdot 1\).</p>
-<p>The empty path is a branch in its own right. Add it to a path and both walks remain available.
-Multiply by it and the path stays as it was.</p>
-<pre><code class="language-mtron">mtron&gt; a/b/c + &lt;&gt;
-==&gt;&lt;{,a/b/c}&gt;
-mtron&gt; a/b/c * &lt;&gt;
-==&gt;a/b/c
-mtron&gt; a/b/c * &lt;noobj&gt;
-==&gt;&lt;noobj&gt;
-</code></pre>
-<h3 id="sec-points">Points</h3>
-<p>Equal paths add their coefficients. An additive inverse cancels a path even if its endpoint also occurs
-on a different branch. Multiplication carries both coefficients along the joined path.</p>
-<pre><code class="language-mtron">mtron&gt; a/b/c{2}
-==&gt;&lt;a/b/c{2}&gt;
-mtron&gt; a/b/c{2} + a/b/c{-2}
-==&gt;&lt;noobj&gt;
-mtron&gt; &lt;a/b/c&gt;.neg()
-==&gt;&lt;a/b/c{-1}&gt;
-mtron&gt; a/b{2} * a/c{2}
-==&gt;&lt;a/b/a/c{4}&gt;
-</code></pre>
-<h3 id="sec-spans">Spans</h3>
-<p>A coefficient written after a uri's brackets is a <em>span</em>, and a span is a power: the path repeated, end to end. A
-negative span runs the path backward.</p>
-<p>A span on the multiplication instruction iterates an extension. Here each successive result is one
-segment longer.</p>
-<pre><code class="language-mtron">mtron&gt; a.{0,4}mult(b)
-==&gt;a
+mtron&gt; &lt;/{mars,jupiter}/{orbiter,lander}&gt;.-&lt;
+==&gt;/mars/orbiter
+==&gt;/mars/lander
+==&gt;/jupiter/orbiter
+==&gt;/jupiter/lander
+mtron&gt; &lt;/mars/orbiter&gt; + &lt;/mars/lander&gt; + &lt;/jupiter/orbiter&gt; + &lt;/jupiter/lander&gt;   [-- fix 6 prints &lt;/{jupiter,mars}/{lander,orbiter}&gt; --]
+==&gt;&lt;/{jupiter/lander,jupiter/orbiter,mars/lander,mars/orbiter}&gt;
+mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/c&gt;
 ==&gt;a/b
-==&gt;a/b/b
-==&gt;a/b/b/b
-==&gt;a/b/b/b/b
-mtron&gt; a.{4}mult(b)
-==&gt;a/b/b/b/b
-</code></pre>
-<p><strong>Definition 3 (converse and span).</strong> The <em>converse</em> of a path reverses its segments,
-\((\sigma_1 \cdots \sigma_n)^{\smile} = \sigma_n \cdots \sigma_1\), and extends to references additively, conjugating a
-complex coefficient. The <em>span</em> \(n \in \mathbb{Z}\) of a reference \(a\) is the power \(a^{n}\): the product of \(n\) copies
-of \(a\) for \(n &gt; 0\), the empty path \(\varepsilon\) for \(n = 0\), and \((a^{\smile})^{-n}\) for \(n &lt; 0\), as a negative span
-is the converse in <a href="./span-and-point-coefficient-algebra.html">[2]</a> (Definition 5).</p>
-<p><strong>Claim 3 (the reference ring is a \(*\)-ring).</strong> On the path ring the converse is an involution, \((a^{\smile})^{\smile} = a\), that
-reverses products, \((a\,b)^{\smile} = b^{\smile}\,a^{\smile}\), and preserves sums. For an ordinary word, reversal need not undo concatenation:
-\(u\,u^{\smile} \neq \varepsilon\) for every path \(u \neq \varepsilon\), so \(u^{m}\,u^{n} = u^{m+n}\) holds only when \(m\)
-and \(n\) share a sign.</p>
-<p>An engineer meets the converse as a route walked back. The walk <code>/a/b/c</code> from the root, reversed, is <code>c/b/a/</code>, which
-ends at the root, and the graph walk <code>OUT/created/IN</code>, reversed, is <code>IN/created/OUT</code>. A route followed by its reverse
-is a round trip, not a standstill: <code>a/b</code> and then <code>b/a</code> is <code>a/b/b/a</code>, just as following an edge out and back in reaches
-a vertex's siblings rather than the vertex alone (<a href="./span-and-point-coefficient-algebra.html">[2]</a>, Corollary 9).</p>
-<pre><code class="language-mtron">mtron&gt; &lt;a/b/c&gt;{2}
-==&gt;a/b/c/a/b/c
-mtron&gt; &lt;a/b/c&gt;{-1}
-==&gt;c/b/a
-mtron&gt; &lt;/a/b/c&gt;{-1}
-==&gt;c/b/a/
-mtron&gt; &lt;http://m.com/a/b/c&gt;{-1}
-==&gt;&lt;http://m.com/c/b/a&gt;
-mtron&gt; &lt;a/b&gt; * &lt;a/b&gt;{-1}
+mtron&gt; &lt;sun/earth&gt;{-1} * &lt;sun/mars&gt;              [-- Earth to Mars through the Sun, the Sun stepped twice --]
+==&gt;earth/sun/sun/mars
+mtron&gt; &lt;//jupiter//io::lander::/quakes/today&gt;{-1}      [-- the location stays, the data reverses --]
+==&gt;&lt;//jupiter//io::lander::/today/quakes&gt;
+mtron&gt; &lt;//jupiter//io::lander::/quakes/today&gt;.conv()   [-- .conv() is the span -1 --]
+==&gt;&lt;//jupiter//io::lander::/today/quakes&gt;
+mtron&gt; &lt;a/b&gt; * &lt;b/a&gt;
 ==&gt;a/b/b/a
-mtron&gt; {2}&lt;a/b&gt;{-2}
-==&gt;{2}b/a/b/a
-mtron&gt; &lt;{2}a/b&gt;{-2}
-==&gt;&lt;b/a/b/a{4}&gt;
+mtron&gt; &lt;b/a&gt; * &lt;a/b&gt;
+==&gt;b/a/a/b
 </code></pre>
-<p>The brackets mark the <em>locus</em> of a coefficient. A point before them belongs to the object and is applied once to the
-whole power, \(c\,u^{n}\): <code>{2}&lt;a/b&gt;{-2}</code> is two copies of <code>b/a/b/a</code>. A point inside them belongs to the path and runs
-with it, \((2u)^{-2}=4(u^{\smile})^2\) (<a href="./span-and-point-coefficient-algebra.html">[2]</a>, Theorem 13): <code>&lt;{2}a/b&gt;{-2}</code> is
-<code>b/a/b/a</code> four times. The locus is also a placement boundary. What sits inside the brackets is one object, stored as a
-unit at one place; a point before them counts copies of the object, which a placement may share out as described in <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a>.</p>
-<p>In mtron, the span is written after the closing bracket, <code>&lt;u&gt;{n}</code>, and the instruction <code>pow(n)</code> is the span <code>{n}</code> at
-run time, so <code>pow(-1)</code> is the converse. Inside the brackets a uri keeps the fURI's own spelling, <code>{span}path{point}</code>,
-so <code>&lt;a/b{2}&gt;</code> is the path <code>a/b</code> with its own point \(2\), and a bare <code>a/b{2}</code> reads the same way.</p>
-<p>The converse reverses the path alone. A uri's scheme and authority are not steps of its path, so they stay where they
-are: <code>http://m.com/a/b/c</code> reversed is <code>http://m.com/c/b/a</code>, still rooted at its host, and reversed again it is
-<code>http://m.com/a/b/c</code>. A path with no authority counts its root as a step, which is why <code>/a/b/c</code> reversed ends at the
-root. A parent step <code>..</code> that the path cannot fold away has no converse, since it does not name the step it undoes.
-A span is a power wherever it lands on a uri, not only where it is written: a computation that leaves a span on a uri,
-as <code>'a.b'{3}.as(uri::T)</code> does, yields <code>a.b/a.b/a.b</code>. A uri never holds a span it has not realized, so it is written as
-it reads.</p>
-<p>A diamond reverses as a whole. Repeating the converse alternates between the two orientations.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;a/{b,d}/c&gt;.conv()
-==&gt;&lt;c/{b,d}/a&gt;
-mtron&gt; &lt;a/b/c&gt;.{0,9}conv()
-==&gt;{5}a/b/c
-==&gt;{5}c/b/a
-</code></pre>
-<p>The converse reverses a path. A right quotient removes a matching suffix. Thus
-\((u\,v)\mathbin{\ll}v=u\), while a suffix that fails to match yields zero. The quotient checks each segment as it
-pops it, as in the polycyclic monoid <a href="#sec-references">[5]</a>. A read takes the quotient from the other end, yielding the subtree rooted at the matched prefix.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;a/b/b/c&gt;
+<h3 id="sec-generated-patterns">Generated Patterns</h3>
+<p><strong>Intent.</strong> Marko's machinery (2026-12-10): spans, the converse and coefficient manipulation express complex patterns
+succinctly. A span on <code>map</code> iterates any map from uris to uris. The orbit's sum names a whole family of addresses in
+one uri. A converse inside the iteration reaches past what wildcards can say.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>The orbit of a map \(f\) from \(x\) is \(x, f(x), f^2(x), \ldots\). Its sum \(S = \sum_{n \le N} f^n(x)\) satisfies the
+fixed-point equation \(S = x + f(S) - f^{N+1}(x)\).</li>
+<li><code>cc(c)</code> multiplies each copy's mass by \(c\), so <code>cc(-1)</code> negates.</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>Marko's tower.</strong> For \(f(x) = -(x\,ab)^{\smile} = -\,ba\,x^{\smile}\), the square is the wrap
+\(f^2(x) = ba\,x\,ab\). The even iterates \((ba)^k(ab)^k\) are palindromes with the shape of \(a^nb^n\), a context-free
+family that no wildcard pattern describes, and the odd iterates carry the sign \(-1\). Themed: Earth wrapped by Mars,
+<code>&lt;earth&gt;.{0,4}map(mult(mars).conv().cc(-1))</code>.</li>
+<li><strong>The grammar a map generates.</strong> An orbit sum is the solution of a linear equation, \(S = x + f(S)\) in the limit. With
+the converse inside \(f\), the solutions are context-free: palindromes, round trips \(u\,u^{\smile}\), nested returns.</li>
+<li><strong>Alternating signs are the highest frequency.</strong> An orbit weighted \((-1)^n\) is the Nyquist component of the span axis,
+and summing it evaluates the generating function at \(w = -1\).</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li>Weights other than \(\pm 1\) along an orbit, to give binomial and Fibonacci families their generating functions.</li>
+<li>Which pattern families (regular, context-free, beyond) a span-iterated map can name, and how a space can read a
+family without expanding it.</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; &lt;&gt;.{0,6}map(mult(a/b).conv().cc(-1))                       [-- Marko's tower --]
 ==&gt;&lt;&gt;
-mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/c&gt;
-==&gt;a/b
-mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/x&gt;
-mtron&gt; &lt;a/b/b/c&gt;.mult(&lt;x/y&gt;) &lt;&lt; &lt;x/y&gt;
-==&gt;a/b/b/c
+==&gt;{-1}b/a
+==&gt;b/a/a/b
+==&gt;{-1}b/a/b/a/a/b
+==&gt;b/a/b/a/a/b/a/b
+==&gt;{-1}b/a/b/a/b/a/a/b/a/b
+==&gt;b/a/b/a/b/a/a/b/a/b/a/b
+mtron&gt; &lt;&gt;.{0,3}map(mult(a/b).conv().cc(-1).mult(a/b).conv().cc(-1))   [-- its square: (ba)^k (ab)^k --]
+==&gt;&lt;&gt;
+==&gt;b/a/a/b
+==&gt;b/a/b/a/a/b/a/b
+==&gt;b/a/b/a/b/a/a/b/a/b/a/b
+mtron&gt; &lt;earth&gt;.{0,4}map(mult(mars).conv().cc(-1))                 [-- Earth wrapped by Mars --]
+==&gt;earth
+==&gt;{-1}mars/earth
+==&gt;mars/earth/mars
+==&gt;{-1}mars/mars/earth/mars
+==&gt;mars/mars/earth/mars/mars
 </code></pre>
-<h3 id="sec-reading-the-notation">Reading the notation</h3>
-<table>
-<thead>
-<tr><th>kind</th><th>spelling</th><th>example</th><th>what it amends</th><th>in the ring</th></tr>
-</thead>
-<tbody>
-<tr><td>path</td><td>concatenation</td><td><code>a/b/c</code></td><td>extends</td><td>the product, \(a\,b\,c\)</td></tr>
-<tr><td>path</td><td>branch</td><td><code>{a/b,c/d}</code></td><td>sums paths</td><td>the sum, \(a\,b + c\,d\)</td></tr>
-<tr><td>path</td><td>factored branch</td><td><code>a/{b,c}/d</code></td><td>a sum inside a path</td><td>distributivity, \(a\,(b + c)\,d\)</td></tr>
-<tr><td>path</td><td>empty uri</td><td><code>&lt;&gt;</code></td><td>no step</td><td>the unit \(\varepsilon\)</td></tr>
-<tr><td>path</td><td>the hole</td><td><code>&lt;noobj&gt;</code></td><td>nothing to reach</td><td>the zero</td></tr>
-<tr><td>path</td><td>absolute, relative</td><td><code>/a/b</code>, <code>a/b</code></td><td>the root, the variable stack</td><td>the root as a step</td></tr>
-<tr><td>path</td><td>trailing slash</td><td><code>a/b/</code></td><td>the relation <code>a/b =&gt; *a/b</code></td><td>a read of arrows</td></tr>
-<tr><td>coefficient</td><td>point inside</td><td><code>&lt;a/b{2}&gt;</code></td><td>the path's own count</td><td>the ring's scalar</td></tr>
-<tr><td>coefficient</td><td>point before</td><td><code>{2}&lt;a/b&gt;</code></td><td>the obj's mass</td><td>the stream's multiplicity</td></tr>
-<tr><td>coefficient</td><td>point on a segment</td><td><code>a/{2}b</code></td><td>a segment's count</td><td>a point on the whole path (Claim 1)</td></tr>
-<tr><td>coefficient</td><td>negative point</td><td><code>&lt;a/b{-1}&gt;</code></td><td>negation</td><td>the additive inverse</td></tr>
-<tr><td>coefficient</td><td>point on a term</td><td><code>/a/{b,{2}c}</code></td><td>one term's count</td><td>coefficientwise</td></tr>
-<tr><td>span</td><td>power</td><td><code>&lt;a/b&gt;{2}</code></td><td>repeats the path</td><td>\((a\,b)^2 = a\,b\,a\,b\)</td></tr>
-<tr><td>span</td><td>converse</td><td><code>&lt;a/b&gt;{-1}</code></td><td>reverses the path</td><td>the involution, \(b\,a\)</td></tr>
-<tr><td>span</td><td>zero span</td><td><code>&lt;a/b&gt;{0}</code></td><td>no repetition</td><td>the unit</td></tr>
-<tr><td>span</td><td>hosted converse</td><td><code>&lt;http://m.com/a/b&gt;{-1}</code></td><td>the path alone</td><td><code>http://m.com/b/a</code></td></tr>
-<tr><td>wildcard</td><td>one level</td><td><code>a/+</code></td><td>any one segment</td><td>\(a \sum_{\sigma} \sigma\)</td></tr>
-<tr><td>wildcard</td><td>any depth</td><td><code>a/#</code></td><td>any descendants</td><td>the star of <code>+</code></td></tr>
-<tr><td>quotient</td><td>go back</td><td><code>a/b/c &lt;&lt; b/c</code></td><td>cancels a matching suffix</td><td>a right quotient, the zero on a mismatch</td></tr>
-<tr><td>quotient</td><td>one step back</td><td><code>a/b/c &lt;&lt;</code>, <code>a/b/..</code></td><td>cancels the last step</td><td>the quotient that names no segment</td></tr>
-<tr><td>quotient</td><td>go forward</td><td><code>a/b &gt;&gt; c</code></td><td>extends onto a child that exists</td><td>a checked product</td></tr>
-</tbody>
-</table>
-<pre><code class="language-mtron">mtron&gt; &lt;a/b&gt; * &lt;c/d&gt;
-==&gt;a/b/c/d
-mtron&gt; &lt;/a/b&gt; + &lt;/a/c&gt;
-==&gt;&lt;/a/{b,c}&gt;
-mtron&gt; &lt;/a/{{2}b,c}&gt;.-&lt;
-==&gt;&lt;/a/b{2}&gt;
-==&gt;/a/c
-mtron&gt; &lt;a/b&gt; + &lt;a/b{-1}&gt;
+<h3 id="sec-segments-as-positions">Segments as Positions</h3>
+<p><strong>Intent.</strong> A uri term is a word, a function from positions to segments. So there are two Hadamards: one over which
+path (the outside) and one over which position (the inside). Marko's segment-wise select, <code>u ==[…]</code>, applies a mask
+slot by slot. The masks act on uris, an algebra Marko named <code>action_theory</code> (2026-12-10).</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>A mask is a list \(m = [f_1, \ldots, f_n]\), and
+\(u \mathbin{==} m = \mathrm{location}(u) \otimes f_1(\sigma_1)\cdots f_n(\sigma_n)\). The location and the query ride
+along; positions present in both survive.</li>
+<li>The slot vocabulary: <code>_</code> keeps; a literal replaces; <code>&lt;&gt;</code> deletes (the unit); code whose result is a uri or an int
+splices in; <code>?(σ)</code> matches.</li>
+<li>A failed match is the hole, which absorbs the word: a Hadamard product with a 0/1 match per slot.</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>The two Hadamards agree.</strong> On words of equal length, the path-level \(\odot\) is a mask of matches.</li>
+<li><strong>action_theory's laws.</strong>
+<ul>
+<li>\((u+v)\,m = u\,m + v\,m\) and \(u\,(m+n) = u\,m + u\,n\).</li>
+<li>\(u\,[\{*\}\_] = u\), and the hole absorbs.</li>
+<li>\((u\,m)\,n = u\,(m \circ n)\) for masks that keep the length.</li>
+<li>With the product: \((u\,v)\,(m_1 m_2) = (u\,m_1)(v\,m_2)\) when \(m_1\) has as many slots as \(u\) has segments.</li>
+<li>With the converse: \((u\,m)^{\smile} = u^{\smile}\,\mathrm{reverse}(m)\).</li>
+</ul>
+</li>
+<li><strong>A branch position is one uri, and it keeps its mass.</strong> <code>a/{b,d}/c ==[_,x,_]</code> is <code>{2}a/x/c</code>, just as
+<code>a/{b,d}/..</code> is <code>{2}a</code>.</li>
+<li><strong>Match coefficients multiply,</strong> so the signs of an interference survive a mask.</li>
+<li><strong>Integer segments index lists.</strong> <code>/flybys/1 ==[_,plus(1)]</code> is <code>/flybys/2</code>, while <code>plus(&lt;1&gt;)</code> reads the segment as
+a uri.</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li>Rotations <code>rot(k)</code> and necklaces. Lyndon words are a necklace's canonical representatives, and Chen–Fox–Lyndon
+factors every path into them. The resonance chain <code>io/europa/ganymede</code> is a necklace.</li>
+<li>The shuffle product.</li>
+<li>The path-level \(\odot\) as its own instruction.</li>
+<li>A positional DFT, which needs complex points.</li>
+</ul>
+<p><strong>Witnesses.</strong> Today, through the lst homomorphism; the direct <code>u ==[…]</code> arrives with the select card
+(task_1ee9e86c).</p>
+<pre><code class="language-mtron">mtron&gt; a/b/c.as(lst::T)==[_,&lt;&gt;,_].as(uri::T)                          [-- delete: the unit --]
+==&gt;a/c
+mtron&gt; a/b/c.as(lst::T)==[_,mult(x),_].as(uri::T)                     [-- insert --]
+==&gt;a/b/x/c
+mtron&gt; a/b/c.as(lst::T)==[_,?(x),_].as(uri::T)                        [-- a failed match is the hole --]
 ==&gt;&lt;noobj&gt;
-mtron&gt; &lt;a/b&gt;{2}
-==&gt;a/b/a/b
-mtron&gt; &lt;a/b&gt;{-1}
-==&gt;b/a
-mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/c&gt;
-==&gt;a/b
-mtron&gt; &lt;a/b/b/c&gt; &lt;&lt; &lt;b/x&gt;
+mtron&gt; &lt;bodies/jupiter/moons/io&gt;.as(lst::T)==[_,saturn,_,titan].as(uri::T)   [-- replace: Saturn's Titan --]
+==&gt;bodies/saturn/moons/titan
 </code></pre>
-<h2 id="sec-the-many-referents-of-the-uri-reference">The Many Referents of the URI Reference</h2>
-<p>Read <code>//1::a::b::/data/weather/taos/temp</code> from left to right. The authority <code>//1</code> selects the peer.
-The machine stack <code>::a::b::</code> descends from that peer’s root machine into <code>a</code> and then its child <code>b</code>.
-From the root of that frame, <code>/data/weather/taos/temp</code> names the temperature field of the Taos station.
-Changing <code>b</code> can change which space
-answers the same data path. With two peer hops, the position of the stack matters too.
-<code>//0::a::b:://1</code> dials peer 1 from machine <code>b</code> on peer 0. <code>//0//1::a::b::</code> selects machine <code>b</code> on peer 1.</p>
-<p>A query component can change the work requested at that address. For example, <code>?hop=0</code> asks for the place’s own share.
-A path binding specifies which part of a matched walk comes back from a read. In <code>*&lt;/data/weather/+/temp:T&gt;</code>, <code>+</code> matches a station,
-<code>temp</code> selects its temperature, and <code>:T</code> names that walk in the result. Two stations reporting \(18\) can therefore retain distinct keys. A terminal <code>/</code> can return the key relative to the head of the read along with the value, as in
-<a href="#sec-path-bindings">Path bindings</a>.</p>
-<table>
-<thead>
-<tr><th>kind</th><th>spelling</th><th>example</th><th>what it amends</th><th>in the ring</th></tr>
-</thead>
-<tbody>
-<tr><td>coordinate</td><td>machine</td><td><code>::a::/x</code></td><td>data at machine <code>::a::</code></td><td>the machine coordinate</td></tr>
-<tr><td>coordinate</td><td>scheme</td><td><code>g:V/1</code></td><td>the space</td><td>a fiber</td></tr>
-<tr><td>coordinate</td><td>authority</td><td><code>//1/a/b</code></td><td>the place</td><td>the place coordinate</td></tr>
-<tr><td>coordinate</td><td>endpoint</td><td><code>ws://localhost:1111/mtron</code></td><td>a transport</td><td>a place's authority</td></tr>
-<tr><td>coordinate</td><td>host branch</td><td><code>//{0,1}/a</code></td><td>a sum of places</td><td>the sum over places</td></tr>
-<tr><td>coordinate</td><td>peer hops</td><td><code>//0//1/b</code></td><td>dial 1 from 0, then read <code>/b</code></td><td>a hop, <code>//0 * //1/b</code></td></tr>
-<tr><td>coordinate</td><td>machine stack</td><td><code>//1::a::b::/data</code></td><td>frame <code>b</code> in <code>a</code> on peer 1</td><td>the location of the data path</td></tr>
-<tr><td>coordinate</td><td>a branch anywhere</td><td><code>&lt;{ws,http}://{hostA,hostB}/a/b&gt;</code></td><td>sums every coordinate</td><td>four addresses</td></tr>
-<tr><td>coordinate</td><td>host by address</td><td><code>//192.168.1.5/a</code></td><td>an IP literal</td><td>a place</td></tr>
-<tr><td>query</td><td>parameter</td><td><code>a/b?x=1</code></td><td>a named value</td><td>one canonical spelling</td></tr>
-<tr><td>query</td><td>placed mark</td><td><code>/data/g?hop=0</code></td><td>read the place's own share</td><td>\(\Delta_{\text{self}}\)</td></tr>
-<tr><td>query</td><td>tree budget</td><td><code>sum?hop=2()</code></td><td>plan two levels</td><td>the hop axis</td></tr>
-<tr><td>query</td><td>processors</td><td><code>a?docq</code>, <code>?incrq</code>, <code>?subq</code></td><td>attaches a processor</td><td> </td></tr>
-<tr><td>query</td><td>contract</td><td><code>plus?int&lt;=int</code></td><td>dom and rng</td><td><code>plus?rng=int&amp;dom=int</code></td></tr>
-<tr><td>query</td><td>arguments</td><td><code>plus?int&lt;=int(int)</code></td><td>the argument types</td><td><code>?args=</code></td></tr>
-</tbody>
-</table>
-<pre><code class="language-mtron">mtron&gt; &lt;//0&gt; * &lt;//1/b&gt;
-==&gt;//0//1/b
-mtron&gt; &lt;//0&gt;.mult(&lt;//1&gt;.plus(&lt;//2&gt;))
-==&gt;&lt;{//0//1,//0//2}&gt;
-mtron&gt; &lt;//0::a::b:://1&gt;
+<h3 id="sec-points-and-spans-as-waves">Points and Spans as Waves</h3>
+<p><strong>Intent.</strong> Marko's question: point as amplitude, span as frequency, <code>-&lt;</code> splitting a uri back into its sine forms; does
+the FFT come into play? Yes, with a precise boundary. The FFT is the fast way to multiply polynomials over a commutative
+group (convolution). The reference ring is noncommutative, so the transform cannot see a whole uri. But the ring holds
+commutative islands, and on each the Fourier picture is exact.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>The primitive root \(\rho(u)\) of a path \(u\): the shortest \(w\) with \(u = w^k\).</li>
+<li>The island of a primitive path \(w\) is the subring \(\mathcal C[w] = \{\sum_k c_k w^k\}\), a polynomial ring in one
+variable.</li>
+<li>The evaluation \(w \mapsto e^{i\theta}\) sends \(\sum_k c_k w^k\) to the trigonometric polynomial
+\(\sum_k c_k e^{ik\theta}\).</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>Pascal's triangle is the target</strong> (Marko: &quot;we are shooting for the algebra that yields Pascal's Triangle&quot;).
+<ul>
+<li>\((\varepsilon + b)^n\) has the binomial points \(\binom{n}{k}\) on \(b^k\), so the uri ring computes Pascal's triangle.</li>
+<li>A product of two span boxes gives the trapezoid.</li>
+<li>The graph-traversal article meets the same triangle as walk counts.</li>
+</ul>
+</li>
+<li><strong>Commutation (Lyndon–Schützenberger).</strong> Two paths commute iff they are powers of one primitive path.</li>
+<li><strong>Islands are one-dimensional (Bergman).</strong> The centralizer of a non-scalar element of a free algebra is a polynomial
+ring in one variable, so every commutative island has a single frequency axis.</li>
+<li><strong>Point and span as amplitude and frequency.</strong> On an island the point \(c_k\) is an amplitude and the span \(k\) a
+frequency. <code>-&lt;</code> splits the reference into its harmonics.</li>
+<li><strong>Products convolve.</strong> The product convolves the amplitudes. The FFT computes it in \(O(N\log N)\): evaluate both factors
+at the \(N\)-th roots of unity, multiply pointwise, transform back.</li>
+<li><strong>The span range is a box.</strong> The span range \(\{0,n\}\) is a box whose transform is the Dirichlet kernel, and the star
+\(\{*\}\) is the geometric series \(1/(1-w)\).</li>
+<li><strong>The converse conjugates the wave.</strong> Definition 3 conjugates coefficients and reverses the path, as complex
+conjugation does to a wave. The anomaly is that \(w\,w^{\smile}\) is a round trip, not \(\varepsilon\). The displacement
+shadow, which keeps where a walk ends and forgets the walk, sends it to zero.</li>
+<li><strong>Solar flavor.</strong>
+<ul>
+<li>The Laplace resonance is three spans of one revolution, frequencies \(1 : 2 : 4\).</li>
+<li>Ptolemy's deferent and epicycle is a two-term Fourier series [Hanson]: radii are points, speeds are spans.</li>
+</ul>
+</li>
+<li><strong>The converse is a symmetry of order two, and the 2-point transform splits every uri.</strong>
+<ul>
+<li>The even (palindromic) part is \(P + P^{\smile}\); the odd part is \(P - P^{\smile}\).</li>
+<li>These are character sums: a span iterates the symmetry, <code>cc</code> applies the character \(\pm 1\), and a sum projects.</li>
+<li>A round trip is a palindrome, so its odd part annihilates before any read. &quot;Did this route come back the way it
+went?&quot; is decided by interference.</li>
+<li>The same formula projects onto the characters of any finite group of uri symmetries,
+\(P_\chi = \frac{1}{|G|}\sum_g \chi(g)^{-1}\,g\cdot P\). For \(\mathbb Z_n\) (rotations of a ring of places) the
+characters are complex, which needs complex points (a green field).</li>
+</ul>
+</li>
+<li><strong>The boundary.</strong> A character of the free monoid sees only how often each segment occurs, never their order. The
+Fourier transform forgets exactly what makes an address an address.</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li>Two-dimensional spectra. Location letters commute with data letters (next section), so a route's power and a data
+path's power commute, and an island can be \(\mathcal C[x] \otimes \mathcal C[w]\).</li>
+<li>A ranged span after brackets is refused today (✓ <code>&lt;b&gt;{0,2}</code> is a parse error), while record spans take ranges (&quot;<code>{+}</code>
+the sum of powers&quot;). Should <code>&lt;w&gt;{0,n}</code> be the box?</li>
+<li>Wildcard matching at every offset (<code>#/x/+/z</code>) is Fischer–Paterson's FFT matching with don't-cares: a note, since paths
+are short.</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; &lt;rev&gt;{2} * &lt;rev&gt;{3}
+==&gt;rev/rev/rev/rev/rev
+mtron&gt; &lt;rev&gt;{3} * &lt;rev&gt;{2}
+==&gt;rev/rev/rev/rev/rev
+mtron&gt; &lt;earth/mars&gt;.{0,1}map(conv()).sum()                        [-- the even part --]
+==&gt;&lt;{earth/mars,mars/earth}&gt;
+mtron&gt; &lt;earth/mars&gt;.{0,1}map(conv().cc(-1)).sum()                 [-- the odd part --]
+==&gt;&lt;{earth/mars,{-1}mars/earth}&gt;
+mtron&gt; &lt;earth/mars&gt;.mult(&lt;earth/mars&gt;{-1})                        [-- out to Mars and back: a round trip --]
+==&gt;earth/mars/mars/earth
+mtron&gt; &lt;earth/mars&gt;.mult(&lt;earth/mars&gt;{-1}).{0,1}map(conv().cc(-1)).sum()   [-- a palindrome has no odd part --]
+==&gt;0
+mtron&gt; &lt;&gt;.{0,2}mult(b).sum()                                      [-- the box 1 + b + b² --]
+==&gt;&lt;{,b,b/b}&gt;
+mtron&gt; &lt;{,b}&gt;{3}                                                  [-- Pascal's 1,3,3,1 --]
+==&gt;&lt;{,{3}b,{3}b/b,b/b/b}&gt;
+mtron&gt; &lt;&gt;.{0,2}mult(b).sum().mult(&lt;&gt;.{0,3}mult(b).sum())          [-- two boxes convolve: the trapezoid 1,2,3,3,2,1 --]
+==&gt;&lt;{,{2}b,{3}b/b,{3}b/b/b,{2}b/b/b/b,b/b/b/b/b}&gt;
+</code></pre>
+<h2 id="sec-location-and-data">Location and Data</h2>
+<p><strong>Intent.</strong> A uri is a pair, its location and its data (ruling 20). Location letters commute with data letters and not
+among themselves, so the uri monoid is a trace monoid and the ring a tensor product. The lst map is the quotient and
+its section (ruling 21). Machines ride their hop.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>Alphabets: \(L\), the stops (hops with their machine parts), and \(\Sigma\), the data segments.</li>
+<li>The independence relation \(I = (L\times\Sigma)\cup(\Sigma\times L)\).</li>
+<li>The trace monoid \(\mathbb M(L\sqcup\Sigma, I) \cong L^* \times \Sigma^*\) [Cartier–Foata; Diekert].</li>
+<li>The ring \(\mathcal U \cong \mathcal C\langle L\rangle \otimes \mathcal C\langle\Sigma\rangle\), with
+\((x\otimes u)(y\otimes v) = xy\otimes uv\).</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>The lst map is the quotient.</strong> <code>as(uri::T)</code> is the quotient of the word ring \(\mathcal C\langle L\sqcup\Sigma\rangle\)
+by the ideal generated by \(h\sigma - \sigma h\). <code>as(lst::T)</code> is its section: the normal form with the hops first.</li>
+<li><strong>The product composes part by part.</strong> Locations chain and the data concatenates.</li>
+<li><strong>Machine labels are location letters.</strong> They commute with data but not with hops, which is why <code>//0::a:://1</code> and
+<code>//0//1::a::</code> differ: reach belongs to the machine that dialed.</li>
+<li><strong>Associativity.</strong> \((a\cdot\texttt{//1})\cdot\texttt{//..}\) and \(a\cdot(\texttt{//1}\cdot\texttt{//..})\) are both
+<code>a</code>, as the tensor view says. Relative data stays relative under a location, as it does under a machine
+(<code>&lt;x&gt; * &lt;::b::&gt;</code> is <code>::b:::x</code>): <code>&lt;a&gt; * &lt;//1&gt;</code> is <code>//1:::a</code>, the variable <code>a</code> at host 1's root machine (Marko's
+spelling; issue 4 of the fix session made the product associative).</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li>Relative data under a host is a variable there (<code>//1:::a</code>). What a variable on a later hop spells (<code>a * //1 * //2</code>)
+waits on the design document's §8.</li>
+<li>The trail for run-time <code>//..</code> (design document, open 5); variables on later hops (§8 of the design document).</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; [&lt;//jupiter&gt;,moons,io,&lt;//juno&gt;].as(uri::T)    [-- the hop slides left past the data --]
+==&gt;//jupiter//juno/moons/io
+mtron&gt; &lt;//a//d/b/c&gt;.as(lst::T)
+==&gt;[//a,//d,b,c]
+mtron&gt; &lt;//a/b/c&gt; * &lt;//d&gt;
+==&gt;//a//d/b/c
+mtron&gt; &lt;//0::a::b:://1&gt;                              [-- dial 1 from ::a::b:: on 0 --]
 ==&gt;//0::a::b:://1
-mtron&gt; &lt;//0//1::a::b::&gt;
+mtron&gt; &lt;//0//1::a::b::&gt;                              [-- ::a::b:: on 1 --]
 ==&gt;&lt;//0//1::a::b::&gt;
-mtron&gt; &lt;//{0,1}/a&gt;.-&lt;
+mtron&gt; &lt;x&gt; * &lt;::b::&gt;                                 [-- relative data stays relative under a machine --]
+==&gt;::b:::x
+mtron&gt; &lt;a&gt; * &lt;//1&gt;                                   [-- relative under a host too --]
+==&gt;//1:::a
+mtron&gt; &lt;a&gt;.mult(&lt;//1&gt;).mult(&lt;//..&gt;)                  [-- both groupings print a --]
+==&gt;a
+mtron&gt; &lt;a&gt;.mult(&lt;//1&gt;.mult(&lt;//..&gt;))
+==&gt;a
+</code></pre>
+<p><strong>Figure 4 (to draw): the pair as two lanes.</strong> The lst word <code>[//jupiter, moons, io, //juno]</code> above. Below it, two lanes,
+location and data, whose letters slide past each other: hops in one lane, segments in the other. Below that, the uri
+<code>//jupiter//juno/moons/io</code>. A product appends lane by lane.</p>
+<h2 id="sec-here-back-and-the-crossroads">Here, Back, and the Crossroads</h2>
+<p><strong>Intent.</strong> One algebra of dots for all three dimensions, three behaviors at the root, branches that distribute over
+dots, and the crossroads, which switches dimension: the cube in action (Marko: &quot;I want to see the crossroads grid in
+particular -- and it being used in action&quot;).</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>The dot monoid \(\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \rangle\), where \(q\) is <code>..</code>, a pop that names
+no segment. It belongs to the bicyclic and polycyclic family [Nivat–Perrot].</li>
+<li>Depth, a homomorphism onto \(\mathbb Z\): \(\sigma \mapsto +1\), \(q \mapsto -1\).</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>Normal form.</strong> Every element of \(\mathbb D(\Sigma)\) is \(q^m w\): back \(m\), then forward \(w\). That is RFC 3986's
+relative reference <code>../../w</code>.</li>
+<li><strong>Three behaviors at the root.</strong>
+<ul>
+<li>Data absorbs when resolved (<code>/..</code> is <code>/</code>).</li>
+<li>A machine goes negative: the anti-machine is negative depth.</li>
+<li>The network keeps the step pending.</li>
+</ul>
+</li>
+<li><strong>A branch distributes over the dots that meet it.</strong> Two walks up are two copies of where they land.</li>
+<li><strong>The crossroads.</strong> <code>.</code> is &quot;here&quot; on its own dimension and a switch on one already passed; each move after it goes
+along its own dimension, and the other two ride along.</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li><strong>One eager normal form.</strong>
+<ul>
+<li>Should data dots fold to \(q^m w\) when a uri is made? Today they fold only at read (✓ <code>&lt;a/b&gt; * &lt;../..&gt;</code> prints
+<code>a/b/../..</code>).</li>
+<li>Hops and machines fold eagerly.</li>
+</ul>
+</li>
+<li><strong>The trail.</strong> <code>//..</code> at run time needs the trail (design document, open 5).</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; &lt;::..::..&gt;                                    [-- the anti-machine: depth -2 --]
+==&gt;&lt;{-2}::&gt;
+mtron&gt; &lt;/x&gt; * &lt;//..&gt;                                 [-- a step back, still pending --]
+==&gt;&lt;//../x&gt;
+mtron&gt; &lt;//1&gt; * &lt;//..&gt;
+==&gt;&lt;&gt;
+mtron&gt; &lt;::a::{b,c}::..&gt;
+==&gt;&lt;::a::{2}&gt;
+mtron&gt; *&lt;bodies/jupiter/moons/{io,europa}/..&gt;        [-- two walks up, two copies of the moons --]
+==&gt;{2}[io=&gt;[radius=&gt;1822,period=&gt;1.769],
+       europa=&gt;[radius=&gt;1561,period=&gt;3.551],
+       ganymede=&gt;[radius=&gt;2634,period=&gt;7.155],
+       callisto=&gt;[radius=&gt;2410,period=&gt;16.689]]
+mtron&gt; &lt;a/b&gt; * &lt;../..&gt;                               [-- data dots fold only at read --]
+==&gt;&lt;a/b/../..&gt;
+mtron&gt; &lt;::a::b::&gt; * &lt;::..&gt;                           [-- a machine pop on the right --]
+==&gt;::a::
+</code></pre>
+<p>The crossroads in action, the walk of Figure 5:</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//io::lander::/quakes//.//..//europa&gt;                      [-- network --]
+==&gt;//europa::lander::/quakes
+mtron&gt; &lt;//europa::lander::/quakes::.::lander::arm::&gt;               [-- machine --]
+==&gt;//europa::lander::arm::/quakes
+mtron&gt; &lt;//europa::lander::arm::/quakes::./heat&gt;                    [-- data --]
+==&gt;//europa::lander::arm::/heat
+mtron&gt; &lt;//europa::lander::arm::/heat//.//..//io&gt;                   [-- network, back --]
+==&gt;//io::lander::arm::/heat
+mtron&gt; &lt;//io::lander::/quakes//.//..//europa::lander::arm::/heat&gt;  [-- three dimensions, one crossroads --]
+==&gt;//europa::lander::arm::/heat
+</code></pre>
+<p><strong>Figure 5 (drafted: images/functional-uri/fig-05.tex): the crossroads cube.</strong> A lander on each of two moons, an arm on
+each lander and two readings on each arm make eight uris, the corners of a cube. The walk takes four edges, one dimension
+per move, and the corners off the walk are drawn faint.</p>
+<!-- figure source: images/functional-uri/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
+<p><img src="images/functional-uri/fig-05.svg" alt="The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm. The walk moves along one dimension at a time while the other two ride along." /></p>
+<h2 id="sec-topologies-are-polynomials">Topologies are Polynomials</h2>
+<p><strong>Intent.</strong> Braces stand in every slot, and the same brace reads differently by dimension. There are no nested streams.
+A topology is a polynomial, and its trie is its left factorization: each place receives its derivative. On rings of
+places Fourier analysis returns.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>A topology is a polynomial in the location ring, and its trie is \(t = \sum_h h\,\partial_h t\).</li>
+<li>The landing map sends a route to the place it reaches.</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>Braces in every slot.</strong> Hosts, machine labels, data and schemes all take a brace, but a host brace is names
+(<code>//{0,1}</code> is two hosts) where a data brace of whole numbers is a coefficient (✓ <code>a/{0,1}</code> is <code>a/{?}</code>). Name branch
+members with letters.</li>
+<li><strong>No nested streams.</strong> <code>{x/{a,b},c}</code> is <code>{x/a,x/b,c}</code>: a branch nests only through a product.</li>
+<li><strong>A place receives its derivative.</strong> <code>localize()</code> is the left quotient by the first stop, and <code>?hop=n</code> bounds the
+recursion.</li>
+<li><strong>The Deep Space Network is a ring of three.</strong> Earth's turn rotates a spacecraft through \(\mathbb Z_3\). On a ring of
+places named by offset:
+<ul>
+<li>route composition is cyclic convolution in \(\mathcal C[x]/(x^n - 1)\);</li>
+<li>the characters are broadcasts with phases;</li>
+<li><code>//+</code>, the broadcast, is the zero frequency, which every hop leaves unchanged.</li>
+<li>A lens only: names are references (ruling 4), so metatron prints routes as words.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li>A sum of routes that is a product of stops folds back into its topology (fix 7). One that is no product keeps
+today's spelling, the rule Marko gave for data (issue 6). The trie is the planner's decomposition, not the printer's
+spelling, so the article writes it and the machine reads it (fix 9: a host brace of routes parses as their sum).</li>
+<li>The landing map onto \(\mathcal C[\mathbb Z_n]\); hypercubes and the Walsh–Hadamard transform.</li>
+<li>Live peers in the article: harvested peers aliased as planets (?).</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; &lt;{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius&gt;.-&lt;
+==&gt;//earth//moon/radius
+==&gt;//mars//phobos/radius
+==&gt;//mars//deimos/radius
+==&gt;//jupiter//io/radius
+==&gt;//jupiter//europa/radius
+==&gt;//jupiter//ganymede/radius
+==&gt;//jupiter//callisto/radius
+mtron&gt; &lt;//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius&gt;.-&lt;.count()   [-- fix 9 prints 7 --]
+==&gt;8
+mtron&gt; &lt;//mars//{phobos,deimos}/radius&gt; + &lt;//earth//moon/radius&gt;                  [-- no product: keeps today's spelling (issue 6's rule) --]
+==&gt;&lt;{//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}&gt;
+mtron&gt; &lt;//{io,europa}//{lander,orbiter}/status&gt;.-&lt;.sum()                          [-- fix 7 prints &lt;//{europa,io}//{lander,orbiter}/status&gt; --]
+==&gt;&lt;{//europa//lander/status,//europa//orbiter/status,//io//lander/status,//io//orbiter/status}&gt;
+mtron&gt; &lt;//earth//{goldstone,madrid,canberra}&gt;.-&lt;     [-- the Deep Space Network: a ring of three --]
+==&gt;//earth//goldstone
+==&gt;//earth//madrid
+==&gt;//earth//canberra
+mtron&gt; &lt;//{0,1}/a&gt;.-&lt;                                [-- a host brace is names --]
 ==&gt;//0/a
 ==&gt;//1/a
-mtron&gt; &lt;{ws,http}://{hostA,hostB}/a/b&gt;.-&lt;
-==&gt;ws://hostA/a/b
-==&gt;ws://hostB/a/b
-==&gt;http://hostA/a/b
-==&gt;http://hostB/a/b
+mtron&gt; &lt;a/{0,1}&gt;                                     [-- a data brace of whole numbers is a coefficient --]
+==&gt;&lt;a/{?}&gt;
+mtron&gt; &lt;{x/{a,b},c}&gt;.-&lt;                              [-- no nested streams --]
+==&gt;x/a
+==&gt;x/b
+==&gt;c
 </code></pre>
-<h3 id="sec-types-and-bindings">Types and bindings</h3>
-<table>
-<thead>
-<tr><th>kind</th><th>spelling</th><th>example</th><th>what it amends</th><th>in the ring</th></tr>
-</thead>
-<tbody>
-<tr><td>type</td><td>a uri as a type</td><td><code>int::T</code></td><td>names a type</td><td>a tid</td></tr>
-<tr><td>type</td><td>type coefficients</td><td><code>{2}str{3}::T</code></td><td>a type's span and point</td><td><code>{span}type{point}::T</code></td></tr>
-<tr><td>type</td><td>generic</td><td><code>A</code>, <code>B</code></td><td>a type variable</td><td> </td></tr>
-<tr><td>type</td><td>poly type</td><td><code>lst[{2}str]</code></td><td>a poly's slots</td><td> </td></tr>
-<tr><td>binding</td><td>path binding</td><td><code>*&lt;stations/+/temp:T&gt;</code></td><td>a named walk under its station key</td><td>a relation with a factored range</td></tr>
-<tr><td>binding</td><td>vid</td><td><code>5@a</code></td><td>an obj's address</td><td>reference meets referent</td></tr>
-<tr><td>binding</td><td>queried vid</td><td><code>5@&lt;/a?b=1&gt;</code></td><td>a vid that carries a query</td><td>written bracketed</td></tr>
-<tr><td>binding</td><td>template</td><td><code>&lt;//localhost:${_ + 1111}/${_}&gt;</code></td><td>a computed segment</td><td>evaluated where it is written</td></tr>
-<tr><td>binding</td><td>brackets</td><td><code>&lt;user@mail&gt;</code>, <code>&lt;/a?b=1&gt;</code></td><td>the locus of a coefficient</td><td>written around <code>@</code>, <code>.</code> and a query</td></tr>
-</tbody>
-</table>
-<h2 id="sec-patterns-and-anchors">Patterns and Anchors</h2>
-<p>A branch lists alternatives in the reference itself. The wildcard <code>+</code> matches one segment supplied by the
-space, and <code>#</code> can match across depths. A pattern can also be applied directly to a uri value before any
-read. For patterns considered by the sets of paths they match, one subsumes another when its set contains
-the other's set. Writing \(\mathcal L(u)\) for the paths matched by \(u\), this is \(u\leq v\) when \(\mathcal L(u)\subseteq\mathcal L(v)\). In the following filter, <code>a/b/c</code> passes <code>a/+/c</code>. It also passes <code>#</code>.</p>
-<pre><code class="language-mtron">mtron&gt; a/b/c.?(a/b/c)
-==&gt;a/b/c
-mtron&gt; a/b/c.?(a/d/c)
-mtron&gt; a/b/c.?(a/+/c)
-==&gt;a/b/c
-mtron&gt; a/b/c.?(#)
-==&gt;a/b/c
-mtron&gt; a/b/c.?(d/#)
-</code></pre>
-<h3 id="sec-anchored-walks">Anchored walks</h3>
-<p>A read with <code>*</code> returns the value. An anchor <code>@</code> carries its resolved address forward. Both walks below
-add ten to each integer. Read the original fields after each walk to see which calculation writes back.</p>
-<pre><code class="language-mtron">mtron&gt; x -&gt; [y=&gt;[a=&gt;1,b=&gt;2]]
-==&gt;[y=&gt;[a=&gt;1,b=&gt;2]]
-mtron&gt; *x/y/+
-==&gt;1
-==&gt;2
-mtron&gt; *x/y/+.plus(10)
+<p><strong>Figure 6 (to draw): the solar topology as its trie.</strong> The polynomial
+<code>//{earth//moon, mars//{phobos,deimos}, jupiter//{io,europa,ganymede,callisto}}</code> drawn as places, each planet labeled
+with the derivative it receives.</p>
+<h2 id="sec-the-read-evaluates">The Read Evaluates</h2>
+<p><strong>Intent.</strong> The read is linear: branch reads sum and branch writes fan out. Wildcards are sums the space supplies. A
+route read is a move followed by a local read. A <code>!*</code> reference re-docks the walk, and <code>@</code> keeps the address. This
+section explains the hero figure.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>The read \(*: \mathcal U \to \mathcal S\), a \(\mathcal C\)-linear map into streams.</li>
+<li>The wildcard <code>+</code> is \(\sum_{\sigma \in \mathrm{children}(here)} \sigma\), and <code>#</code> is its star.</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>Linearity.</strong> Branch reads sum and branch writes fan out (✓ <code>a/{a,b}/c -&gt; 23</code>, then <code>*a/{a,b}/c</code> is <code>{2}23</code>).</li>
+<li><strong>A route read is a move.</strong> <code>*//1::c::d::/zzz</code> is <code>move(//1::c::d::).*&lt;~/zzz&gt;</code>.</li>
+<li><strong>The data is a module.</strong> Through the cascade, the data is a right \(\mathcal U\)-module: <code>*people/marko&gt;&gt;town&gt;&gt;name</code>
+equals <code>*&lt;people/marko/town/name&gt;</code>.</li>
+<li><strong>A <code>!*</code> field re-docks the walk.</strong> The address carries on from the referent.</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li><code>!*</code> references that name hosts are resolved where they are read, relative to that place (ruling 4).</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; *&lt;bodies/+/moons/+/radius&gt;                       [-- the space supplies the + --]
+==&gt;1737
 ==&gt;11
-==&gt;12
-mtron&gt; *x/y/+
-==&gt;1
-==&gt;2
-mtron&gt; @x/y/+.plus(10)
-==&gt;11@x/y/a
-==&gt;12@x/y/b
-mtron&gt; *x/y/+
+==&gt;6
+==&gt;1822
+==&gt;1561
+==&gt;2634
+==&gt;2410
+mtron&gt; *&lt;bodies/jupiter/moons/+/radius&gt;.sum()
+==&gt;8427
+mtron&gt; *&lt;::juno::/flybys/1/target/discoverer&gt;
+==&gt;'Galileo Galilei'
+mtron&gt; probes/{voyager1,voyager2}/launched -&gt; 1977      [-- a branch write writes every term --]
+==&gt;1977
+mtron&gt; *probes/{voyager1,voyager2}/launched             [-- a branch read sums --]
+==&gt;{2}1977
+</code></pre>
+<p>On peers the same read runs where the data lives: the Quick Start's <code>*&lt;//+/x&gt; + 25</code> (to bring live with harvested
+peers aliased as planets).</p>
+<h2 id="sec-search-before-you-read">Search Before You Read</h2>
+<p><strong>Intent.</strong> The payoff of the article, and Marko's realization: references are objects of computation, and computing
+with them before resolution shrinks the search space. The read is linear, so every identity applied to the polynomial
+before the read is work the read never does, and the answer is unchanged. Two uris projected onto a corpus interfere:
+constructively, where their points add, and destructively, where they cancel. A uri's taxonomy is refined through
+its interactions with other uris. A corpus that repeats folds the read to one period.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>A corpus is a space read as a function \(S\) from paths to values. A read pairs a reference with it:
+\(\ast P = \sum_u p_u\,S(u)\), linear in \(P\).</li>
+<li>The cost of a read is the support \(\{u : p_u \neq 0\}\) of \(P\) expanded, or the trie of \(P\) factored: a shared prefix
+is resolved once.</li>
+<li>A corpus is periodic along a path \(w\) with period \(T\) when \(S(v\,w^{T}) = S(v)\). The read then factors through the
+quotient ring \(\mathcal C[w]/(w^T - 1)\).</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li><strong>Destructive interference.</strong> Signed points cancel paths before the read: subtract Europa from the Galilean moons, and
+the read never visits Europa.</li>
+<li><strong>Constructive interference.</strong> Equal paths add their points: one lookup, counted twice.</li>
+<li><strong>Factoring is a plan.</strong> The trie resolves each shared prefix once, so lookups count trie nodes rather than the sum of
+path lengths. Across places, a shared hop is traveled once (<code>//jupiter//{io,europa}</code> dials Jupiter once).</li>
+<li><strong>Periodic corpora fold.</strong>
+<ul>
+<li>On a corpus with period \(T\), reduce \(P\) modulo \(w^T - 1\) first. Terms whose spans agree modulo \(T\) merge
+(constructive) or cancel (destructive).</li>
+<li>The Galilean configuration repeats every 4 Io orbits (periods 1 : 2 : 4). A read of its first 1001 ticks folds to 4
+lookups with points 251, 250, 250, 250.</li>
+<li>The difference of two overlapping windows folds to what changed between them.</li>
+<li>On \(\mathcal C[w]/(w^T-1)\) the DFT diagonalizes the read, each frequency an independent channel: this is where
+&quot;Points and Spans as Waves&quot; pays off.</li>
+</ul>
+</li>
+<li><strong>Telescoping.</strong> An orbit minus its own shift collapses, \(S - f(S) = x - f^{N+1}(x)\). Earth's 11-term orbit under
+the Mars wrap leaves two lookups: the first uri and the twelfth. Its sign makes the subtraction an addition, so
+<code>*o.plus(*o.mult(mars).conv())</code>.</li>
+<li><strong>Beats.</strong> Two periods interfere at their difference frequency, \(T_{\text{syn}} = T_1T_2/|T_2-T_1|\).
+<ul>
+<li>Earth and Mars beat every 780 days: the 26-month launch windows and the retrograde loops.</li>
+<li><code>&lt;sun/earth&gt;{-1} * &lt;sun/mars&gt;</code> is the geocentric walk whose displacement beats at that frequency.</li>
+</ul>
+</li>
+<li><strong>Taxonomic refinement.</strong> Patterns form a lattice under \(\mathcal L(u) \subseteq \mathcal L(v)\). Their meet refines
+both before any read: <code>bodies/+/moons/io</code> meets <code>bodies/jupiter/moons/+</code> at <code>bodies/jupiter/moons/io</code>. Sums
+generalize.</li>
+<li><strong>Bindings prune.</strong> A repeated tag keeps only the walks that agree (the resonance join).</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li><strong>Spaces that declare their symmetry.</strong> A period, or a group acting on its addresses, so that the planner folds a
+read in the quotient ring. A typed scheme (Outlook) could carry the relation, as in <code>orbit://io/…</code>.</li>
+<li><strong>Proposed operation: the Hadamard product \(\odot\).</strong> Marko (2026-12-10) welcomes a new operation if it is a known
+operator with interesting algebraic properties and stays self-consistent with today's.
+<ul>
+<li>Definition: \((\sum_u p_u\,u) \odot (\sum_u q_u\,u) = \sum_u p_u q_u\,u\), the intersection with weights.</li>
+<li>Laws: commutative, associative, distributes over \(+\), the hole is its zero. The wildcard <code>#</code>, the sum of every path,
+is its unit; <code>+</code> repeated \(n\) times is its idempotent of length \(n\).</li>
+<li>With concatenation: on factors of equal length, \((P_1P_2)\odot(Q_1Q_2) = (P_1\odot Q_1)(P_2\odot Q_2)\), so grids
+intersect factor by factor and patterns meet: <code>+/moons/io</code> \(\odot\) <code>jupiter/moons/+</code> is <code>jupiter/moons/io</code>.</li>
+<li>With the converse it is an automorphism: \((P\odot Q)^{\smile} = P^{\smile}\odot Q^{\smile}\). With location
+\(\otimes\) data it is componentwise: routes intersect with routes, data with data.</li>
+<li>With the read: a pattern read already computes \(P \odot K\) (\(K\), the space's keys), and the read is the inner
+product \(\langle P, S\rangle\), the sum of \(P \odot S\).</li>
+<li>With Fourier, the convolution theorem pairs it with the product: the DFT turns \(P\cdot Q\) into
+\(\hat P\odot\hat Q\), and \(P\odot Q\) into \(\hat P \circledast \hat Q / T\). Parseval reads \(\langle P,S\rangle\)
+spectrally, where a periodic corpus is sparse.</li>
+<li>Consistency with <code>meet</code>: rec's <code>meet</code> keeps the walks both hold &quot;at the lesser mass&quot;. Extended to <code>uri::T</code>, it is
+the lattice reading, and on 0/1 points it coincides with \(\odot\). With \(+\), <code>meet</code> and <code>join</code> make the paths a
+lattice-ordered group, and \(P = P^{+} - P^{-}\) splits an interference into its constructive and destructive parts.</li>
+<li>Spelling (an instruction name, an infix symbol) is Marko's.</li>
+</ul>
+</li>
+<li><strong>A cost model.</strong> Count lookups for the expanded, factored and folded forms of one read.</li>
+<li><strong>Infix precedence.</strong> <code>&lt;u&gt; + &lt;v&gt;.neg()</code> negates the whole sum: a trailing instruction takes everything before it.
+Write <code>&lt;u&gt;.plus(&lt;v&gt;.neg())</code>.</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; &lt;bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius&gt;.plus(&lt;bodies/jupiter/moons/europa/radius&gt;.neg())   [-- Europa cancels before the read --]
+==&gt;&lt;bodies/jupiter/moons/{callisto,ganymede,io}/radius&gt;
+mtron&gt; &lt;bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius&gt;.plus(&lt;bodies/jupiter/moons/europa/radius&gt;.neg()).-&lt;.count()
+==&gt;3
+mtron&gt; from(&lt;bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius&gt;.plus(&lt;bodies/jupiter/moons/europa/radius&gt;.neg()))   [-- three lookups, not four --]
+==&gt;2410
+==&gt;2634
+==&gt;1822
+mtron&gt; o-&gt;(map(&lt;earth&gt;).{0,10}map(mult(mars).conv().cc(-1)).sum())   [-- an orbit of 11 uris, stored --]
+==&gt;&lt;{earth,{-1}mars/earth,mars/earth/mars,{-1}mars/mars/earth/mars,mars/mars/earth/mars/mars,{-1}mars/mars/mars/earth/mars/mars,mars/mars/mars/earth/mars/mars/mars,{-1}mars/mars/mars/mars/earth/mars/mars/mars,mars/mars/mars/mars/earth/mars/mars/mars/mars,{-1}mars/mars/mars/mars/mars/earth/mars/mars/mars/mars,mars/mars/mars/mars/mars/earth/mars/mars/mars/mars/mars}&gt;
+mtron&gt; *o.-&lt;.count()
 ==&gt;11
-==&gt;12
+mtron&gt; *o.plus(*o.mult(mars).conv())                              [-- minus its shift: it telescopes --]
+==&gt;&lt;{earth,mars/mars/mars/mars/mars/mars/earth/mars/mars/mars/mars/mars}&gt;
+mtron&gt; *o.plus(*o.mult(mars).conv()).-&lt;.count()                   [-- two lookups, not eleven --]
+==&gt;2
+mtron&gt; &lt;a&gt; + &lt;a&gt;                                   [-- constructive: one path, counted twice --]
+==&gt;&lt;a{2}&gt;
+mtron&gt; {{-7}abc,{5}abc,{4}abc}                     [-- interference among stream values --]
+==&gt;{2}abc
+mtron&gt; *bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))   [-- the synodic beat, in days --]
+==&gt;779.6532
+mtron&gt; &lt;sun/earth&gt;{-1} * &lt;sun/mars&gt;                [-- the geocentric walk --]
+==&gt;earth/sun/sun/mars
 </code></pre>
-<h2 id="sec-path-bindings">Path bindings</h2>
-<p>Let two stations contribute the same temperature. A plain read adds the two copies. The coefficient says <em>how
-many</em>. To ask <em>which stations</em>, keep the segment matched by <code>+</code> and name the walk to the temperature with
-<code>:T</code>. The following reads use the same two records.</p>
-<pre><code class="language-mtron">mtron&gt; stations -&gt; [mesa_ridge=&gt;[name=&gt;'Mesa Ridge',temp=&gt;18],santa_fe=&gt;[name=&gt;'Santa Fe',temp=&gt;18]]
-==&gt;[mesa_ridge=&gt;[name=&gt;'Mesa Ridge',temp=&gt;18],
-    santa_fe=&gt;[name=&gt;'Santa Fe',temp=&gt;18]]
-mtron&gt; *&lt;stations/+/temp&gt;
-==&gt;{2}18
-mtron&gt; *&lt;stations/+/temp:T&gt;
-==&gt;mesa_ridge=&gt;[&lt;T&gt;=&gt;temp=&gt;18]
-==&gt;santa_fe=&gt;[&lt;T&gt;=&gt;temp=&gt;18]
-mtron&gt; *&lt;stations/+/{name:N,temp:T}&gt;
-==&gt;mesa_ridge=&gt;[N=&gt;name=&gt;'Mesa Ridge',&lt;T&gt;=&gt;temp=&gt;18]
-==&gt;santa_fe=&gt;[N=&gt;name=&gt;'Santa Fe',&lt;T&gt;=&gt;temp=&gt;18]
+<h2 id="sec-the-walk-comes-back">The Walk Comes Back</h2>
+<p><strong>Intent.</strong> Bindings, the first pass's strongest section, kept and moved to the solar theme. A tag names a walk; arms
+share their prefix; a repeated tag joins; a trailing <code>/</code> returns the key as a uri. Part of the reference becomes a
+field of the answer.</p>
+<p><strong>Definitions.</strong></p>
+<ul>
+<li>A tagged uri is a conjunctive query. A tag is an all-uppercase name, spelled like a generic
+(<code>fURI.Helper.tagColon</code>).</li>
+</ul>
+<p><strong>Seeds.</strong></p>
+<ul>
+<li>Tags in series nest in walk order.</li>
+<li>A repeated tag is an equijoin, and distinct tags give a product.</li>
+<li>A binding is a barrier: it is decided where the values meet.</li>
+</ul>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li>Is a binding a generic instantiated at a walk? A link to <a href="./parametric-identities-in-ring-theory.html">Parametric Identities in Ring
+Theory</a>.</li>
+<li>Avoid the tag <code>T</code>: it is the type token and prints as <code>&lt;T&gt;</code>.</li>
+</ul>
+<p><strong>Witnesses.</strong></p>
+<pre><code class="language-mtron">mtron&gt; *&lt;bodies/+:P/moons/+:M/radius&gt;          [-- tags in series nest in walk order --]
+==&gt;earth=&gt;[P=&gt;moons=&gt;[M=&gt;moon=&gt;(radius=&gt;1737)]]
+==&gt;mars=&gt;[P=&gt;moons=&gt;[M=&gt;{phobos=&gt;(radius=&gt;11),deimos=&gt;(radius=&gt;6)}]]
+==&gt;jupiter=&gt;[P=&gt;moons=&gt;[M=&gt;{io=&gt;(radius=&gt;1822),europa=&gt;(radius=&gt;1561),ganymede=&gt;(radius=&gt;2634),callisto=&gt;(radius=&gt;2410)}]]
+mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;          [-- Europa, in resonance with both --]
+==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
 </code></pre>
-<p>The first read answers <code>{2}18</code>. The second gives two relations. One is <code>mesa_ridge=&gt;[T=&gt;temp=&gt;18]</code> and the
-other is <code>santa_fe=&gt;[T=&gt;temp=&gt;18]</code>. In the third, the two arms out of Mesa Ridge share their station key and
-factor to <code>mesa_ridge=&gt;[N=&gt;name=&gt;'Mesa Ridge',T=&gt;temp=&gt;18]</code>. A station missing a required arm contributes
-no match. Adding the endpoints first would discard the key needed to assemble the record.</p>
-<p>The arms may have different lengths. A person has a name and lives in a town with a name of its own.
-The shared suffix <code>/name</code> reaches both. Expanding the branch gives <code>+/town:A/name</code> and <code>+:B/name</code>
-under the same <code>people</code> root.</p>
-<pre><code class="language-mtron">mtron&gt; people -&gt; [marko=&gt;[name=&gt;'Marko',town=&gt;[name=&gt;'Santa Fe']]]
-==&gt;[marko=&gt;[name=&gt;'Marko',town=&gt;[name=&gt;'Santa Fe']]]
-mtron&gt; *&lt;people/{+/town:A,+:B}/name&gt;
-==&gt;marko=&gt;[A=&gt;town=&gt;name=&gt;'Santa Fe',
-    B=&gt;name=&gt;'Marko']
-</code></pre>
-<p>The answer is <code>marko=&gt;[A=&gt;town=&gt;name=&gt;'Santa Fe',B=&gt;name=&gt;'Marko']</code>. One occurrence of <code>marko</code> suffices for
-both walks. An application can ask for the person's name or the town's name without guessing which arm produced
-which string.</p>
-<p>For one arm we can write out the work as code. Read the person, take the town field, then take
-its name. The same three coordinates can be handed to the space in one reference.</p>
-<pre><code class="language-mtron">mtron&gt; *people/marko&gt;&gt;town&gt;&gt;name
-==&gt;'Santa Fe'
-mtron&gt; *&lt;people/marko/town/name&gt;
-==&gt;'Santa Fe'
-</code></pre>
-<p>Both ask for Santa Fe. In the first expression the two lookups follow the read of the person. In the
-second the space receives the whole walk and can use it when deciding what to fetch.</p>
-<p>Tags in series nest in walk order. In <code>*&lt;stations/+:S/temp:T&gt;</code>, Mesa Ridge contributes
-<code>mesa_ridge=&gt;[S=&gt;[T=&gt;temp=&gt;18]]</code>. A trailing slash asks for the full relation at the endpoint.
-In <code>*&lt;stations/+/temp:T/&gt;</code> the same branch contributes <code>mesa_ridge=&gt;[T=&gt;(mesa_ridge/temp=&gt;18)]</code>.
-The key <code>mesa_ridge/temp</code> was part of the reference used to find \(18\). It is now a uri held as data
-in a <code>rel::T</code>. Extend the known head <code>stations</code> by that key and it names the reading again. This round trip
-requires the head. Several stations produce the value \(18\), so the value alone cannot recover the reference.</p>
-<p>Reusing a tag constrains the walk. One example suffices to distinguish binding from labeling.</p>
-<pre><code class="language-mtron">mtron&gt; ranges -&gt; [start=&gt;{1,2},end=&gt;{2,3}]
-==&gt;[start=&gt;{1,2},end=&gt;{2,3}]
-mtron&gt; *&lt;ranges/{start:A,end:A}&gt;
-==&gt;ranges=&gt;[A=&gt;{start=&gt;2,end=&gt;2}]
-</code></pre>
-<p>Only \(2\) occurs at both sites. The result, <code>ranges=&gt;[A=&gt;{start=&gt;2,end=&gt;2}]</code>, keeps both walks that established
-the match. If one peer holds <code>start</code> and another holds <code>end</code>, neither
-can decide the equality from its own values. The paths can be read separately. The binding must be decided
-where the two sets of values meet.</p>
-<h2 id="sec-conclusion">Conclusion</h2>
-<p>A uri can compute a family of walks before the machine knows what any of them will find. A read supplies
-the missing information. In the people example, the suffix <code>/name</code> occurs once in the reference and reaches
-two names in the data. The tags preserve which walk found each name. Return the matched path as a relation
-and part of the reference has itself become a field in the answer.</p>
-<p>What must survive when those fields are placed on different peers? <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a>
-takes that question from the address into the algebra of records, lists and programs.</p>
+<h2 id="sec-outlook">Outlook</h2>
+<p><strong>Intent.</strong> Where the fURI goes next, and the closing notes.</p>
+<p><strong>Green fields.</strong></p>
+<ul>
+<li><strong>Typed schemes</strong> (Marko, not implemented). A module owns its scheme, and a scheme is a type whose constructor takes the
+authority, the machine and the data: <code>clstr://booger.local/a/b/c</code> read as <code>clstr(booger.local, /a/b/c)</code>. The precedents
+are <code>g:V/1</code> (a scheme selects a space), <code>self:/a</code> (an alias for <code>loop://self/a</code>) and <code>.as(ws_client::T)</code> (a uri
+constructed into a typed obj).</li>
+<li>NOTES bullets, written last, one per section.</li>
+</ul>
+<h2 id="sec-notation">Notation</h2>
+<!-- appendix: the first pass's three tables, merged and trimmed to what the sections use -->
 <h2 id="sec-references">References</h2>
 <ol>
 <li>Rodriguez, M.A., <a href="./stream-ring-theory.html">Stream Ring Theory</a>.</li>
@@ -959,7 +1395,20 @@ takes that question from the address into the algebra of records, lists and prog
 <li><a href="../tractatus/uri.html">Uniform Resource Identifiers</a>, the metatron tractatus.</li>
 <li>Lam, T.Y., <em>A First Course in Noncommutative Rings</em>, Graduate Texts in Mathematics 131, Springer, 1991.</li>
 <li>Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” <em>Comptes Rendus de l'Académie des Sciences de Paris</em>, Série A 271, pages 824–827, 1970.</li>
+<li>Berners-Lee, T., Fielding, R., Masinter, L., <a href="https://www.rfc-editor.org/rfc/rfc3986">“Uniform Resource Identifier (URI): Generic Syntax,”</a> RFC 3986, Internet Engineering Task Force, 2005.</li>
 </ol>
+<!-- to add as the sections are written:
+Lyndon, R.C., Schützenberger, M.-P., "The equation a^M = b^N c^P in a free group," Michigan Math. J. 9, 289–298, 1962.
+Bergman, G.M., "Centralizers in free associative algebras," Trans. AMS 137, 327–344, 1969.
+Cartier, P., Foata, D., Problèmes combinatoires de commutation et réarrangements, LNM 85, Springer, 1969.
+Diekert, V., Rozenberg, G. (eds.), The Book of Traces, World Scientific, 1995.
+Brzozowski, J.A., "Derivatives of regular expressions," JACM 11(4), 481–494, 1964.
+Cooley, J.W., Tukey, J.W., "An algorithm for the machine calculation of complex Fourier series," Math. Comp. 19, 297–301, 1965.
+Fischer, M.J., Paterson, M.S., "String-matching and other products," SIAM-AMS Proceedings 7, 113–125, 1974.
+Hanson, N.R., "The mathematical power of epicyclical astronomy," Isis 51(2), 150–158, 1960.
+NASA, planetary and satellite fact sheets (the metrics).
+Ring Theoretic Distributed Structures; Ring Theoretic Distributed Computing; An M ⊗_R N Computing Machine; Graph Traversal Rings.
+-->
 
     </div>
 </main>
