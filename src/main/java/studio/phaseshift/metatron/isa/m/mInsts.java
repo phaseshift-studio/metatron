@@ -3664,13 +3664,15 @@ public final class mInsts {
                                                 .rng(B.maybeSome())
                                                 .args(lst(URI_TYPE))
                                                 .body((lhs, inst) -> {
-                                                    final Obj readObj = Machine.read(
-                                                            inst.arg(0).isInt()
-                                                                    ? f(inst.arg(0)
-                                                                    .intValue()
-                                                                    .intValue())
-                                                                    : inst.arg(0)
-                                                                    .uriValue());
+                                                    // A READ IS LINEAR (Marko, 2026-12-12): what the arg uri names
+                                                    // comes back counted as the uri is, by its copies (*({2}<a>) is
+                                                    // {2}*a) and by an exact point of its own (*<a{2}> is {2}*a, a
+                                                    // sum's terms each by theirs: Space.Helper.readPaths)
+                                                    final Obj arg = inst.arg(0);
+                                                    final fURI uri = arg.isInt() ? f(arg.intValue().intValue()) :
+                                                            arg.uriValue();
+                                                    final Obj readObj = uri.p().isOne() ? Machine.read(uri) :
+                                                            Space.Helper.readPaths(uri, Machine::read);
                                                     // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS
                                                     // ITSELF. Types, machines
                                                     // and SPACES are exempt from the detaching copy: everything else
@@ -3689,7 +3691,7 @@ public final class mInsts {
                                                     // rec, so mtron's stop
                                                     // wrote its state into the copy, and pause and resume reached no
                                                     // thread at all.
-                                                    return Space.Helper.detach(readObj);
+                                                    return Space.Helper.detach(readObj).c(c -> c.mult(arg.c()));
                                                 })
                                                 .create(), // TODO: only resolves when explicit mono args (not code
                                         // args)

@@ -105,6 +105,8 @@ public class SpecificitySelector extends Component.Base implements Selector {
         if (!userInst.hasRng()) {
             final Optional<fURI> fromOrAt = Inst.Helper.isFromOrAtInstToUri(userInst);
             if (fromOrAt.isPresent()) {
+                // THE ADDRESS KEEPS ITS COPIES: a read counts as its uri counts (from), so *({2}<a>) reads {2}*a
+                final Obj address = fromOrAt.get().toUri().c(userInst.arg(0).c());
                 // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
                 // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
                 // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal
@@ -118,10 +120,10 @@ public class SpecificitySelector extends Component.Base implements Selector {
                     }
                     if (!fromOrAtObj.isNothing() && !fromOrAtObj.isCall()) {
                         userInst.logger().debug("fast from/at() resolution: %s", fromOrAt.get());
-                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(fromOrAt.get().toUri())).rng(T(fromOrAtObj.typeId().maybeSome())));
+                        return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(address)).rng(T(fromOrAtObj.typeId().maybeSome())));
                     }
                 }
-                return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(uri(fromOrAt.get()))).rng(T(ALL.maybeSome())));
+                return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(Machine.read(userInst.tid()).asInst()).args(lst(address)).rng(T(ALL.maybeSome())));
             }
         }
         // a cast names its target type in its own argument, and the binder rebinds the resolved

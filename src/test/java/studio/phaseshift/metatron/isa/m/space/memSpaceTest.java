@@ -253,6 +253,38 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     }
 
     /**
+     * A READ IS LINEAR (Marko, 2026-12-12): what a uri names comes back counted as the uri is, by the copies of the
+     * uri value ({2}<a>) and by a term's own exact point (<a{2}>, a branch member's {2}a), and the store is not
+     * written. Each row: the expression % its answer.
+     */
+    @ParameterizedTest()
+    @TestData(value = {"/t/br/{a,b}/c -> 23", "/t/ref -> {2}</t/br/a/c>", "/t/refs -> {2}</t/br/{{3}a,b}/c>"})
+    @CsvSource(value = {
+            // a term's own point
+            "*</t/br/a/c{2}>                       % {2}23",
+            "*</t/br/{{2}a,b}/c>                   % {3}23",
+            "*</t/br/{{-1}a,{2}b}/c>               % 23",
+            "from(</t/br/a/c> + </t/br/a/c>)       % {2}23",
+            "from(</t/br/{a,b}/c>.minus(</t/br/b/c>)) % 23",
+            // the uri value's copies, written or stored, and both together
+            "*({2}</t/br/a/c>)                     % {2}23",
+            "*({2}</t/br/{{3}a,b}/c>)              % {8}23",
+            "@({2}</t/br/a/c>).count()             % 2",
+            "**/t/ref                              % {2}23",
+            "**/t/refs                             % {8}23",
+            "from(*/t/ref)                         % {2}23",
+            // an anchored answer is counted: an expected 23@/t/br/a/c would itself be a write at /t/br/a/c
+            "@(*/t/ref).count()                    % 2",
+            "@(*/t/refs).count()                   % 8",
+            "{2}</t/br/a/c>.*_                     % {2}23",
+            // a counted read writes nothing
+            "*</t/br/a/c{2}>; */t/br/a/c           % 23",
+    }, delimiter = '%')
+    void testAReadCountsAsItsUriCounts(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A TRAILING / READS THE ARROWS BELOW A HEAD (Marko, 2026-12-05), the root's included: / as a node is the empty
      * path, so its arrows are the root's children, as /+/ reads them, never the relative + (a frame's variables).
      * Each row: the expression % its answer.

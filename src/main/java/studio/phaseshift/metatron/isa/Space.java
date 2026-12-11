@@ -802,8 +802,17 @@ public interface Space extends Addressable, Rec, Closeable {
         /** Read named arms as walks. Labels in series nest; sibling labels share their subject's rec. */
         public static Obj readPaths(final fURI uri, final Function<fURI, Obj> reader) {
             final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
+            // A READ IS LINEAR (Marko, 2026-12-12), as a named read's walks are (Inst.Helper.pointed below): a term's
+            // exact point counts what the term reads, *<{{2}a,b}> is {2}*a and *b, and a point of zero reads nothing. A
+            // ranged point ({?}) is a quantifier, read as it is written
             if (terms.stream().noneMatch(t -> t.firstTag() != null))
-                return objs(terms.stream().flatMap(t -> reader.apply(t).stream()));
+                return objs(terms.stream().flatMap(t -> {
+                    final cInt point = t.p();
+                    if (point.isOne() || point.isRange() || null == point.min() || point.isVariable())
+                        return reader.apply(t).stream();
+                    return point.isZero() ? Stream.<Obj>empty() :
+                            Inst.Helper.pointed(reader.apply(t.p(cInt.ONE())), point).stream();
+                }));
             final List<ReadArm> arms = terms.stream().map(ReadArm::of).toList();
             final List<List<String>> paths = arms.stream().map(a -> a.path.asNode().path()).toList();
             final boolean samePlace = arms.stream().map(a -> a.path.path(List.of()).p(cInt.ONE())).distinct().count() == 1;

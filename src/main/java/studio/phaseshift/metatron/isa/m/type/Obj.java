@@ -1581,14 +1581,19 @@ public interface Obj
                                 // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the
                                 // answer in place wrote the vid into the store, a ~ read's relative one included. The
                                 // address is read with ~ resolved, and a pattern answers each match at its own address,
-                                // the pattern's head extended by the key its branch read answers (Space.Helper.head)
-                                final fURI pattern =
-                                        Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
-                                if (!pattern.hasPattern()) return Space.Helper.anchor(Machine.read(pattern), pattern);
+                                // the pattern's head extended by the key its branch read answers (Space.Helper.head).
+                                // A READ IS LINEAR, as from's is: the answer counts as the arg uri does
+                                final Obj arg = inst.arg(0);
+                                final fURI pattern = Machine.Helper.locate(Machine.current().vid(), arg.uriValue());
+                                if (!pattern.hasPattern()) {
+                                    final Obj read = pattern.p().isOne() ? Machine.read(pattern) :
+                                            Space.Helper.readPaths(pattern, Machine::read);
+                                    return Space.Helper.anchor(read, pattern).c(c -> c.mult(arg.c()));
+                                }
                                 final fURI head = Space.Helper.head(pattern);
                                 return objs(Machine.read(pattern.asBranch()).stream()
                                         .map(x -> Space.Helper.anchor(x.asRel().second(),
-                                                head.extend(x.asRel().first().uriValue()))));
+                                                head.extend(x.asRel().first().uriValue())))).c(c -> c.mult(arg.c()));
                             }).create(),
                     InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
                             .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),
