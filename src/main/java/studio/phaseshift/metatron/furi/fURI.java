@@ -2359,12 +2359,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                 "(\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|~?::|[^/{}?&\\[\\]:]+(?:$|[\\[{?])))?";
         // A POINT AFTER A HOST IS THE URI'S POINT (Marko, 2026-12-11: //ginger{2} is "same as a data path", a/b{2}): a
         // host's name runs to its port, its path or its query, and stops at a coefficient that closes the uri after it,
-        // which the coefficient group takes, as mParser reads <//ginger{2}>. A brace that opens the host is the host's,
-        // as a host holds no coefficient: //{1,2} is the names 1 and 2, and //{1,2}{3} those names at the point 3. Any
-        // other brace stays in the name for the host rule (Helper.validateHost): a branch of names, a point leading a
-        // name ({2}east), or a brace that names no host
+        // which the coefficient group takes, as mParser reads <//ginger{2}>. A brace that opens the host is the host's: a
+        // brace that is the whole host is names (//{1,2} is the names 1 and 2, and //{1,2}{3} those names at the point
+        // 3), and one that leads a name is that name's point ({2}east). Any other brace stays in the name for the host
+        // rule (Helper.validateHost), which refuses the ones that name no host. The name reads in possessive runs
+        // between braces, so a long host branch costs one iteration per brace, not per character (as the path's runs)
         private static final String HOST_NAME =
-                "[^?\\[&<>:/](?:[^?\\[&<>:/{]|\\{(?!(?:" + COEFFICIENT_BODY + ")}(?:\\?|$)))*";
+                "[^?\\[&<>:/](?:[^?\\[&<>:/{]++|\\{(?!(?:" + COEFFICIENT_BODY + ")}(?:\\?|$)))*";
         // AN EMPTY AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24): file:///a/b/c is the scheme file, an empty authority
         // and the path /a/b/c (RFC 3986), so the host reads empty, not the path ///a/b/c. It reads empty only between a
         // scheme's :// and a / or the end (the lookaround), so a schemeless //// stays a path, and ws://:8555,
@@ -2555,8 +2556,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // label that is a whole number in braces, with no data after it, is the point of the location before it,
             // never a part, so a sum's ::a:: + ::a:: reads back as written
             final List<String> labels = located.get0();
-            // ... save after a host's bare root, which is written as the host itself (ruling 1), where a point would
-            // read as part of the host's name (//h::{2} stays the label it is)
+            // ... save after a host's bare root, which is written as the host itself (ruling 1): //h::{2} stays the
+            // label it is. That was so when a point after a host read as part of the host's name; since HOST_NAME
+            // (2026-12-11), //h{2} reads as //h at the point 2
             final boolean pointed = 1 < labels.size() && (null == pathStr || pathStr.isEmpty()) &&
                     POINT_LABEL_PATTERN.matcher(labels.getLast()).matches() && !(null != host && 2 == labels.size());
             final cInt coefficient =

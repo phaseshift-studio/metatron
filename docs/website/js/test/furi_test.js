@@ -193,8 +193,21 @@ test('furi — a point after a host is the uri\'s point, as the Java FURI_PATTER
         '//{1,2}{3}'].map((text) => [f(text).host(), f(text).p().toString()]);
     assert.deepEqual(got, [['ginger', '2'], ['ginger', '2,5'], ['{ginger,chibi}', '2'], ['ginger', '2'], ['{2}east', '1'],
         ['{1,2}', '1'], ['{1,2}', '3']]);
-    for (const text of ['//ginger{2}', '//{ginger,chibi}{2}', '//ginger:8555{3}', '//{1,2}{3}'])
-        assert.ok(f(f(text).toString()).equals(f(text)), text + ' reads back as it prints');
+    /* built through the printer, as fURITest.testAPointedHostReadsBackAsItPrints builds it */
+    for (const [text, point] of [['//ginger', 2], ['//{ginger,chibi}', 2], ['//ginger:8555', 3], ['//{1,2}', 3]]) {
+        const pointed = f(text).p(cInt.of(point));
+        assert.ok(f(pointed.toString()).equals(pointed), pointed.toString() + ' reads back as it prints');
+    }
+});
+
+test('furi — a host is a name, a branch of names, or a name its point leads, as the Java fURI.Helper.validateHost', () => {
+    /* fURITest.testAHostIsANameABranchOfNamesOrANameItsPointLeads */
+    for (const text of ['//ginger{2}', '//{a,b}/x', '//{{2}0,1}/a', '//east//{1,2}/x', '//{2}east/data'])
+        assert.doesNotThrow(() => f(text), text);
+    for (const [text, host] of [['//peer{a,b}/data', 'peer{a,b}'], ['//ginger{a}', 'ginger{a}'], ['//{a,b}x/y', '{a,b}x'],
+        ['//east//peer{a,b}/x', 'peer{a,b}'], ['//{peer{a,b},c}/x', 'peer{a,b}'], ['//{2}a{b}/x', '{2}a{b}'],
+        ['//ginger{2}/data', 'ginger{2}']])
+        assert.throws(() => f(text), (error) => error.message.startsWith(host + ' names no host'), text);
 });
 
 test('furi — a template\'s brace after :: is its point, as the Java FURI_TEMPLATE_PATTERN reads it', () => {

@@ -46,7 +46,7 @@ const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
  * name stops at a coefficient that closes the uri after it, which step 6 reads as the point, as the Java FURI_PATTERN's
  * HOST_NAME does. A brace that opens the host is the host's (//{1,2} is the names 1 and 2), and any other brace stays
  * in the name. */
-const HOST_NAME_RE = new RegExp('^[^?[&<>:/](?:[^?[&<>:/{]|\\{(?!(?:' + COEFFICIENT_BODY + ')\\}(?:\\?|$)))*');
+const HOST_NAME_RE = new RegExp('^[^?[&<>:/](?:[^?[&<>:/{]+|\\{(?!(?:' + COEFFICIENT_BODY + ')\\}(?:\\?|$)))*');
 
 const LOOPBACK_HOSTS = new Set([
     '0.0.0.0', '127.0.0.1', 'localhost', '::1', '[::1]',
@@ -572,6 +572,56 @@ function machineOf(text) {
    empty one takes no machine part. A bare root before data is unlocated: after a host it is that host's root
    (//0:: is //0), with none it is this host's (ruling 9: ::/x is /x), unless relative data hangs from it
    (:::c, the root's variable) or a hop follows it (:://1/x) */
+/* A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS (the Java fURI.Helper.validateHost): a brace in a host
+   is the whole host, a branch of names whose members are hosts in turn after the point each leads with, or a point
+   leading a name ({2}east). A point after a host is the uri's own and closes it, so //ginger{2}/data is no uri, and a
+   brace of names glued to a name (//peer{a,b}, //ginger{a}) names no host. A later hop's host is held to the same
+   rule. A host that holds a template is the template's */
+function hostRule(host, path) {
+    hostName(host);
+    for (let at = 1, end = path == null ? 0 : hopsEnd(path); at < end; at += 2) {
+        const hop = path[at + 1];
+        hostName(hop.slice(0, hostEnd(hop)));
+    }
+}
+
+function hostName(host) {
+    if (host == null || (!host.includes('{') && !host.includes('}')) || host.includes('${')) return;
+    const open = host.indexOf('{');
+    const close = closingBrace(host, open);
+    if (open === 0 && close === host.length - 1) {
+        for (const member of splitBranchElements(host.slice(1, close)))
+            hostName(member.slice(leadingCoefficient(member) + 1));
+        return;
+    }
+    if (open === 0 && close !== -1 && COEFFICIENT_BODY_RE.test(host.slice(1, close))) {
+        const name = host.slice(close + 1);
+        if (!name.includes('{') && !name.includes('}')) return;
+    }
+    throw new Error(host + ' names no host: a brace in a host is the whole host ({a,b}) or a point before its name '
+        + '({2}east), and a point after it closes the uri (//ginger{2})');
+}
+
+/* the brace that closes the one opening at open, or -1 when none opens there or none closes it */
+function closingBrace(text, open) {
+    for (let i = Math.max(0, open), depth = 0; open >= 0 && i < text.length; i++) {
+        if (text[i] === '{') depth++;
+        else if (text[i] === '}' && --depth === 0) return i;
+    }
+    return -1;
+}
+
+/* a hop's host ends at its port or its machine part, the first : outside a brace ({c::m::,d::m::} is stops) */
+function hostEnd(hop) {
+    for (let i = 0, depth = 0; i < hop.length; i++) {
+        const ch = hop[i];
+        if (ch === '{') depth++;
+        else if (ch === '}') depth--;
+        else if (ch === ':' && depth === 0) return i;
+    }
+    return hop.length;
+}
+
 function machineRule(machine, scheme, host, path) {
     if (machine == null || machine.length === 0) return [];
     const anchor = machine[0];
@@ -900,6 +950,7 @@ class fURI {
         this._host = host === '' && scheme == null ? null : host;   // string | null
         this._port = this._host == null || port == null ? -1 : port; // int, -1 = absent
         this._path = path == null ? [] : path;          // string[] — the data
+        hostRule(this._host, this._path);
         this._machine = machineRule(machine, scheme, host, this._path);   // string[] — the machine part, [] for none
         this._point = point == null ? cInt.ONE_ : point; // the point …{d}
         this._poly = poly == null ? [] : poly;          // string[] (the [bracket])

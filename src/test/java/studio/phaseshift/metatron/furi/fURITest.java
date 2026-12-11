@@ -39,6 +39,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -1638,7 +1639,7 @@ public class fURITest extends AbstractMetatronTest {
             "//{2}a{b}/x             % {2}a{b}",
             "//ginger{2}/data        % ginger{2}",
     }, delimiter = '%')
-    public void testAHostIsANameABranchOfNamesOrANameAndItsCoefficient(final String furi, final String refused) {
+    public void testAHostIsANameABranchOfNamesOrANameItsPointLeads(final String furi, final String refused) {
         if (null == refused)
             assertDoesNotThrow(() -> f("<" + furi.trim() + ">"));
         else {
@@ -1650,9 +1651,9 @@ public class fURITest extends AbstractMetatronTest {
     /**
      * A POINT AFTER A HOST IS THE URI'S POINT (Marko, 2026-12-11: "//ginger{2} would be on the fURI of the Uri, not the
      * Uri", and "same as a data path", a/b{2}): the name stops at it, after a host branch and a later hop's host too, so
-     * //ginger{2} is //ginger + //ginger. A point before a name stays with the name for the host rule, and a brace that
-     * opens the host is the host's, as a host holds no coefficient: //{1,2} is the names 1 and 2. Each row: a uri % its
-     * host % its point.
+     * //ginger{2} is //ginger + //ginger, a templated host's too. A point before a name stays with the name for the host
+     * rule, and a brace that is the whole host is names: //{1,2} is the names 1 and 2. Each row: a uri % its host % its
+     * point.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1664,6 +1665,8 @@ public class fURITest extends AbstractMetatronTest {
             "//{2}east/data        % {2}east          % 1",
             "//{1,2}               % {1,2}            % 1",
             "//{1,2}{3}            % {1,2}            % 3",
+            "http://api.com{2}?${q} % api.com         % 2",
+            "//h${x}{2}            % h${x}            % 2",
     }, delimiter = '%')
     public void testAPointAfterAHostIsTheUrisPoint(final String furi, final String host, final String point) {
         final fURI read = f("<" + furi.trim() + ">");
@@ -1683,8 +1686,21 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * a long host branch reads in runs, never one regex iteration per character, which overflowed the stack on a long
+     * path branch (FURI_PATTERN's possessive runs): a sum of hosts that Helper.sum spells can be read back. Each row: how
+     * many names the branch holds.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {3000, 20000})
+    public void testALongHostBranchParses(final int names) {
+        final String branch = IntStream.range(0, names).mapToObj(i -> "n" + i).collect(Collectors.joining(",", "//{", "}"));
+        assertEquals(branch.substring(2), f(branch + "/x").host());
+    }
+
+    /**
      * a uri reads back as it prints: a point on a host-only uri prints after the host (//ginger{2}), and the text must read
-     * that point, not a host named ginger{2}. Each row: a uri % the point it is given.
+     * that point, not a host named ginger{2}. An empty authority is the exception: file:// at the point 2 prints
+     * file://{2}, whose brace opens the host and reads back as the host {2}. Each row: a uri % the point it is given.
      */
     @ParameterizedTest
     @CsvSource(value = {
