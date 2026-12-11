@@ -195,7 +195,7 @@ and the span how many in a row. Both are coefficients, and the rest of this arti
 **What has no counterpart.** RFC 3986's userinfo and fragment. In mtron `@` binds a value to its address (`5@a` is the
 int 5 at `a`), and `#` is a wildcard, so a fURI has no fragment: after a query, a `#` is part of the query's value.
 
-**Definition (fURI).** A fURI is a tuple $u = (s, \sigma, \lambda, \delta, \pi, p, q)$ of
+::: **Definition 1** (fURI). A fURI is a tuple $u = (s, \sigma, \lambda, \delta, \pi, p, q)$ of
 - a scheme $\sigma$, or none;
 - a location $\lambda = h_1 h_2 \cdots h_n$, a word of stops. A stop $h = \texttt{//}\,\eta\,\mu$ is a host $\eta$, with
   an optional port, followed by a machine part $\mu = \texttt{::}\ell_1\texttt{::}\cdots\texttt{::}\ell_k\texttt{::}$
@@ -204,6 +204,7 @@ int 5 at `a`), and `#` is a wildcard, so a fURI has no fragment: after a query, 
 - a poly $\pi$, a list of types;
 - a span $s$ and a point $p$, coefficients in $\mathcal C$;
 - a query $q$, a finite map from keys to values.
+:::
 
 Figure 3 sets the two grammars side by side as syntax diagrams.
 
@@ -329,17 +330,19 @@ The second sum prints one term per path inside its brace: no product of a planet
 Claim 2 of [[7]](#sec-references) says when distinct paths of one length factor into a product of branches: exactly when
 they fill a rectangle $S_1 \times \cdots \times S_m$. With points, the rectangle needs the same mix in every row.
 
-**Proposition (the pinch).** Let $x_1, \ldots, x_r$ be distinct paths of one length, and $y_1, \ldots, y_s$ distinct
-paths of one length. The sum $\sum_{i,j} c_{ij}\, x_i y_j$ pinches between the $x$'s and the $y$'s, that is, it
-factors as $\big(\sum_i a_i x_i\big)\big(\sum_j b_j y_j\big)$, if and only if the rows of $C = [c_{ij}]$ are
+::: **Proposition 1** (The pinch). Let $x_1, \ldots, x_r$ be distinct paths of one length, and $y_1, \ldots, y_s$
+distinct paths of one length. The sum $\sum_{i,j} c_{ij}\, x_i y_j$ pinches between the $x$'s and the $y$'s, that is,
+it factors as $\big(\sum_i a_i x_i\big)\big(\sum_j b_j y_j\big)$, if and only if the rows of $C = [c_{ij}]$ are
 proportional: $C$ has rank one, and every $2\times 2$ minor $c_{ij}c_{kl} - c_{il}c_{kj}$ vanishes. A shared end is the
 case $s = 1$, a single $y$, which always factors out.
+:::
 
-*Proof sketch.* The product expands to $\sum_{i,j} a_i b_j\, x_i y_j$. The words $x_i y_j$ are distinct, since
+::: *Proof sketch.* The product expands to $\sum_{i,j} a_i b_j\, x_i y_j$. The words $x_i y_j$ are distinct, since
 $x_i y_j = x_k y_l$ with $|x_i| = |x_k|$ forces $x_i = x_k$ and $y_j = y_l$. So the sum factors exactly when
 $c_{ij} = a_i b_j$ for all $i, j$, that is, when $C = a\,b^{\mathsf T}$ has rank one. Over the integers the rows of
 such a $C$ are multiples of one primitive row $b$, so $a$ and $b$ can be taken integral, and metatron prints the
-points on the first factor. ∎
+points on the first factor. ◻
+:::
 
 **A pinch is read once.** A pinch is where many paths meet one node, and the paths multiply as the branches stack:
 each branch of two doubles them.
@@ -370,13 +373,68 @@ mtron> {5}3.plus(2)
 ```
 **Quotients take a factor off either end.** The right quotient $p \ll v$ removes the suffix $v$ from every term of $p$
 that ends with it, and it is zero on the rest. The left quotient $\partial_v p$ removes a prefix in the same way. The
-converse exchanges the two ends, so the left quotient is the right quotient seen in a mirror:
+converse exchanges the two ends, so the left quotient is the right quotient seen in a mirror (Proposition 2).
 
+::: **Definition 2** (Quotients). Let $v$ be a path. The *right quotient* $p \ll v$ and the *left quotient*
+$\partial_v\, p$ are the $\mathcal C$-linear maps of $p \in \mathcal C\langle\Sigma\rangle$ that act on a path $w$ by
 $$
 \begin{equation*}
-\partial_v\, p = \big(p^{\smile} \ll v^{\smile}\big)^{\smile} .
+w \ll v =
+\begin{cases}
+u & \text{if $w = u\,v$}, \\
+0 & \text{otherwise},
+\end{cases}
+\qquad
+\partial_v\, w =
+\begin{cases}
+u & \text{if $w = v\,u$}, \\
+0 & \text{otherwise}.
+\end{cases}
 \end{equation*}
 $$
+A path is a word, so $u$ is unique when it exists: $w$ less its last $|v|$ segments for $\ll$, and less its first $|v|$
+for $\partial_v$. On a segment $\sigma$, $\partial_\sigma$ is the derivative of Brzozowski's expansion.
+:::
+
+::: **Proposition 2** (The converse exchanges the quotients). If $p \in \mathcal C\langle\Sigma\rangle$ and $v$ is a
+path, then $\partial_v\, p = \big(p^{\smile} \ll v^{\smile}\big)^{\smile}$.
+:::
+
+::: *Proof.* By Claim 3 of [[7]](#sec-references), the converse is additive, conjugates coefficients, reverses
+products, and restores a path when applied twice. Write $\overline{c}$ for the conjugate of $c \in \mathcal C$, which is
+$c$ unless $\mathcal C$ is complex. Then $\big(\sum_i c_i\, x_i\big)^{\smile} = \sum_i \overline{c_i}\, x_i^{\smile}$ for
+references $x_i$, $0^{\smile} = 0$, and $x^{\smile\smile} = x$ for every reference $x$. First, for every path $w$,
+$$
+\begin{equation*}
+w^{\smile} \ll v^{\smile} = \big(\partial_v\, w\big)^{\smile}.
+\end{equation*}
+$$
+If $w = v\,u$, then $w^{\smile} = u^{\smile}\,v^{\smile}$, as the converse reverses products, and both sides are
+$u^{\smile}$ (Definition 2). Otherwise $\partial_v\, w = 0$, and both sides are $0$, since no path $u$ has
+$w^{\smile} = u\,v^{\smile}$. If one did, then
+$$
+\begin{equation*}
+\begin{array}{lclll} w &=& \big(w^{\smile}\big)^{\smile} && [\text{$\smile$ applied twice}] \\
+&=& \big(u\,v^{\smile}\big)^{\smile} && [w^{\smile} = u\,v^{\smile}] \\
+&=& \big(v^{\smile}\big)^{\smile}\, u^{\smile} && [\text{$\smile$ reverses products}] \\
+&=& v\,u^{\smile}, && [\text{$\smile$ applied twice}]
+\end{array}
+\end{equation*}
+$$
+and $w$ would begin with $v$. Now let $p = \sum_w p_w\, w$, a finite sum of paths with $p_w \in \mathcal C$. Then
+$$
+\begin{equation*}
+\begin{array}{lclll} \big(p^{\smile} \ll v^{\smile}\big)^{\smile} &=& \Big(\big(\sum_w \overline{p_w}\, w^{\smile}\big) \ll v^{\smile}\Big)^{\smile} && [\text{$\smile$ is additive and conjugates}] \\
+&=& \Big(\sum_w \overline{p_w}\, \big(w^{\smile} \ll v^{\smile}\big)\Big)^{\smile} && [\text{$\ll v^{\smile}$ is linear, Definition 2}] \\
+&=& \Big(\sum_w \overline{p_w}\, \big(\partial_v\, w\big)^{\smile}\Big)^{\smile} && [\text{the identity for paths}] \\
+&=& \sum_w \overline{\overline{p_w}}\, \big(\partial_v\, w\big)^{\smile\smile} && [\text{$\smile$ is additive and conjugates}] \\
+&=& \sum_w p_w\, \partial_v\, w && [\overline{\overline{c}} = c,\ x^{\smile\smile} = x] \\
+&=& \partial_v\, p && [\text{$\partial_v$ is linear, Definition 2}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
 
 In mtron, `<<` (the instruction `lshift`) is the right quotient, and the converse turns it into the left one.
 
@@ -391,9 +449,18 @@ mtron> <jupiter/rings/halo>.conv().lshift(<jupiter/moons>.conv()).conv()        
 A quotient distributes over the sum, so a single quotient strips a factor from every term at once. Both moons lose
 their shared `radius` in one step, and a term without the factor contributes nothing.
 
+<!--
+OPEN (2026-12-11): mtron's << on a uri is Definition 2 only when every term ends with the suffix. The lshift body in
+Obj.java tests the spelling (u.hasPostfix, then u.retract), so <{io/radius,europa/period}> << <radius> and
+<{a/b/c,d/b/c}> << <b/c> print nothing where Definition 2 gives io and <{a,d}>, and the two spellings <{a/b/c,d/b/c}>
+and <{a,d}/b/c> of one uri quotient differently. Each witness above ends every term with its suffix. Awaiting Marko:
+quotient term by term, and the quotient by a sum (<a/{b,c}> << <{b,c}> is a today; the bilinear quotient gives {2}a).
+-->
+
 **Products extend, and spans repeat.** The product concatenates paths in order. Points multiply along a path (Claim 1
 of [[7]](#sec-references)), and a product of branches is a grid. A span is a power: `<io/europa>{3}` is the path three
-times, a span of zero is the empty path `<>`, and a negative span repeats the converse (Definition 3).
+times, a span of zero is the empty path `<>`, and a negative span repeats the converse (Definition 3 of
+[[7]](#sec-references)).
 
 ```mtron
 mtron> </bodies/jupiter> * <moons/io>
@@ -560,7 +627,7 @@ commutative islands, and on each the Fourier picture is exact.
   at the $N$-th roots of unity, multiply pointwise, transform back.
 - **The span range is a box.** The span range $\{0,n\}$ is a box whose transform is the Dirichlet kernel, and the star
   $\{*\}$ is the geometric series $1/(1-w)$.
-- **The converse conjugates the wave.** Definition 3 conjugates coefficients and reverses the path, as complex
+- **The converse conjugates the wave.** Definition 3 of [7] conjugates coefficients and reverses the path, as complex
   conjugation does to a wave. The anomaly is that $w\,w^{\smile}$ is a round trip, not $\varepsilon$. The displacement
   shadow, which keeps where a walk ends and forgets the walk, sends it to zero.
 - **Solar flavor.**
