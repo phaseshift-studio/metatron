@@ -198,6 +198,9 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
   - `..` is a right inverse of a step;
   - `{-1}` is the mirror;
   - a route followed by its converse is a round trip, not a standstill.
+- A location is no step of the path: the converse reverses the data alone. Hops, machines, a scheme and an authority
+  stay where they are, and `.conv()` is the span $-1$. (Fixed on drstynx/furi-arithmetic, issues 1–3; until the merge
+  the block below prints today's output.)
 
 **Witnesses.**
 
@@ -207,6 +210,8 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
 </mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- fix 6 prints </{jupiter,mars}/{lander,orbiter}> --]
 <a/b/b/c> << <b/c>
 <sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
+<//jupiter//io::lander::/quakes/today>{-1}      [-- fix 1 prints <//jupiter//io::lander::/today/quakes>: the location stays --]
+<//jupiter//io::lander::/quakes/today>.conv()   [-- fix 2: .conv() is the span -1 --]
 <a/b> * <b/a>
 <b/a> * <a/b>
 ```
@@ -288,11 +293,12 @@ its section (ruling 21). Machines ride their hop.
   `//0//1::a::` differ: reach belongs to the machine that dialed.
 - **Associativity (fix 4).** Today $(a\cdot\texttt{//1})\cdot\texttt{//..}$ is `/a` while
   $a\cdot(\texttt{//1}\cdot\texttt{//..})$ is `a`. The tensor view decides for `a`: relative data stays relative under a
-  location, as the machine product already keeps it (✓ `<x> * <::b::>` is `::b:::x`).
+  location, as the machine product already keeps it (✓ `<x> * <::b::>` is `::b:::x`). Marko confirmed the spelling:
+  `<a> * <//1>` is `//1:::a`, the variable `a` at host 1's root machine (relayed by the fix session, issue 4).
 
 **Green fields.**
-- The spelling of relative data under a host (`//1:::a`, the variable at host 1's root): Marko's confirmation is pending
-  on the card.
+- Relative data under a host is a variable there (`//1:::a`). What a variable on a later hop spells (`a * //1 * //2`)
+  waits on the design document's §8.
 - The trail for run-time `//..` (design document, open 5); variables on later hops (§8 of the design document).
 
 **Witnesses.**
@@ -304,6 +310,7 @@ its section (ruling 21). Machines ride their hop.
 <//0::a::b:://1>                              [-- dial 1 from ::a::b:: on 0 --]
 <//0//1::a::b::>                              [-- ::a::b:: on 1 --]
 <x> * <::b::>                                 [-- relative data stays relative under a machine --]
+<a> * <//1>                                   [-- fix 4 prints //1:::a, relative under a host too --]
 <a>.mult(<//1>).mult(<//..>)                  [-- fix 4 prints a --]
 <a>.mult(<//1>.mult(<//..>))
 ```
