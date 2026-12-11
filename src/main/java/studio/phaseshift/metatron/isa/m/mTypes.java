@@ -305,7 +305,7 @@ public final class mTypes {
                 // through a rec is a select over uri as well
                 uri(ACTION_FORM), rec(mutableMap(
                                 uri(ACTION), auto_from_(SELECT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
-                                        .args(LST_TID.poly(URI_TID.s(cInt.MAYBESOME())))).tryToInst(),
+                                        .args(LST_TID)).tryToInst(),
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))),

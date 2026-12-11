@@ -194,14 +194,6 @@ public final class AlgebraTool {
         // is tested on arrows: a partner that meets neither end composes to noobj, and every check is noobj = noobj
         samples.put(REL_TID.basePath(), Pair.with(rel(uri("a"), jnt(1)), rel(jnt(1), uri("a"))));
         samples.put(CODE_TID.basePath(), Pair.with(null, instB(mInstSet.END_INST_TID, lst())));
-        // THE MASKS uri's ACTION TAKES (select?uri<=uri[lst], action_theory), keyed by the sort its argument declares, as
-        // the contract writes it: one replaces a segment and turns the next into a sum, the other replaces a segment and
-        // keeps the next. Both keep a term's length, so they compose slot by slot. Each leads with a uri: an instruction
-        // fills any slot of a lst type, so a mask of two instructions reads as a pair of reals, cmplx::T, and their sum
-        // ran cmplx's plus wherever /m/math was mounted
-        samples.put(LST_TID.poly(URI_TID.s(cInt.MAYBESOME())), Pair.with(
-                lst(uri("e"), instB(mInstSet.PLUS_INST_TID, lst(uri("f")))),
-                lst(uri("g"), instB(mInstSet.ID_INST_TID, lst()))));
         return samples;
     }
 
@@ -917,8 +909,8 @@ public final class AlgebraTool {
 
     /**
      * AN ACTION'S LAWS ARE TWO-SORTED (Marko, 2026-12-10: action_theory): the carrier's two elements, {@code *a} and
-     * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}
-     * ({@link #scalars}). {@code action} is {@code (x·s)·t = x·(st)}, the scalars composed ({@link #compose});
+     * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}, probed as that
+     * type is ({@link #probe}): uri's masks are lsts, so lst's elements are its scalars. {@code action} is {@code (x·s)·t = x·(st)}, the scalars composed ({@link #compose});
      * {@code absorbing} is {@code 0·s = 0}, the carrier's zero acted on; left distributivity is over the scalars' sum,
      * {@code x·(s+t) = x·s + x·t}, and right over the carrier's, {@code (x+y)·s = x·s + y·s}. The sums and the zero are
      * the ones the action's own theory names, the type's where it names none, and the scalars' sum is their carrier's.
@@ -926,7 +918,7 @@ public final class AlgebraTool {
     private static List<Result> action(final Type type, final Op op, final Roles roles, final Law law) {
         final List<fURI> args = op.inst().tid().args();
         final fURI sort = 1 == args.size() ? args.getFirst() : null;
-        final Pair<Obj, Obj> scalars = null == sort ? null : scalars(sort);
+        final Pair<Obj, Obj> scalars = null == sort ? null : probe(T(sort));
         if (null == scalars || null == scalars.get0() || null == scalars.get1())
             return List.of(Result.uncheckable(law, op.role(), "no scalar probe"));
         final String reason = degenerate(T(sort), scalars.get0(), scalars.get1());
@@ -970,16 +962,6 @@ public final class AlgebraTool {
                         apply(add, apply(act, A, "*s"), apply(act, B, "*s"))));
             }
         }
-    }
-
-    /**
-     * THE SCALARS AN ACTION IS PROBED WITH, two values of the sort its argument declares: the built-in table keys the
-     * sort as a contract writes it, brackets and all (uri's masks are {@code lst[{*}uri]}), and a sort it names not is
-     * probed as a type is ({@link #probe}).
-     */
-    private static Pair<Obj, Obj> scalars(final fURI sort) {
-        final Pair<Obj, Obj> declared = SAMPLE.get(sort);
-        return null != declared ? declared : probe(T(sort));
     }
 
     /**

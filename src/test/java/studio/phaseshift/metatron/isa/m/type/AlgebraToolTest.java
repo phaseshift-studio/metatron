@@ -816,9 +816,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     /**
      * URI'S MASKS ACT ON ITS DATA (Marko, 2026-12-10: action_theory). {@code select?uri<=uri[lst]} is the action, judged
-     * over two sorts, the carrier's two elements and two masks of the sort its argument declares: {@code [e,plus(f)]},
-     * which replaces a segment and turns the next into a sum, and {@code [g,_]}, which replaces one and keeps the next.
-     * Each law of the theory holds, {@code (x·s)·t = x·(st)} with the masks composed slot by slot to {@code [g,plus(f)]}.
+     * over two sorts, the carrier's two elements and two masks of the sort its argument declares, lst (Marko,
+     * 2026-12-11), so lst's own elements: {@code [1,2,3]} and {@code [4,5,6]}, which replace segments with ints. Each law
+     * of the theory holds, {@code (x·s)·t = x·(st)} with the masks composed slot by slot to {@code [4,5,6]}.
      * The negative controls: the sum is no action and absorbs nothing, and neither claim fails on it, as the select
      * declares both and the sum neither.
      */
@@ -847,9 +847,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 "no side of the action's laws is a fail, which would hold of a fail on both, got " + report.toRec());
         final Obj composed = acted.lstValue().getFirst().asRec().atDirect(uri(GOT));
         assertEquals(
-                List.of(f("/g/{b,f}"), f("/g/{b,f}")),
+                List.of(f("/4/5"), f("/4/5")),
                 composed.lstValue().stream().map(Obj::uriValue).toList(),
-                "(/a/b·[e,plus(f)])·[g,_] and /a/b·[g,plus(f)] are both /g/{b,f}, got " + report.toRec());
+                "(/a/b·[1,2,3])·[4,5,6] and /a/b·[4,5,6] are both /4/5, got " + report.toRec());
         final List<String> refused = report.uncheckable().lstValue().stream()
                 .filter(verdict -> verdict.asRec().atDirect(uri(LHS)).strValue().isEmpty()
                         && verdict.asRec().atDirect(uri(REASON)).strValue().startsWith("the "))

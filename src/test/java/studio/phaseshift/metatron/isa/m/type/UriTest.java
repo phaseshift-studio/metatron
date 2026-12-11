@@ -1071,6 +1071,9 @@ public class UriTest extends AbstractObjTest {
             // a sum of masks selects as its words do, and the projection through a rec is still the other select
             "<a/b/c>.select([_,x,_].plus([_,y,_]))                  % <a/{x,y}/c>",
             "<a/b/c>.select([x,_].plus([_,y]))                      % <x/b>.plus(<a/y>)",
+            // any lst is a mask (Marko, 2026-12-11): a sum of words written as it prints, and values that print as segments
+            "<a/b/c> ==[{[x,_],[_,y]}]                              % <x/b>.plus(<a/y>)",
+            "a/b/c ==[1,_,3]                                        % <1/b/3>",
             "<a/b/c>.select([path=>_])                              % a/b/c",
             // what a slot cannot answer: a segment that reads as no int, a location, a lst
             "/flybys/b ==[_,plus(1)]                                % <ERROR>",
