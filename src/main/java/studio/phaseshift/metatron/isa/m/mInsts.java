@@ -1118,9 +1118,9 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(LOCALIZE_INST_TID, "set the uri location to the current authority and machine")
+                        .tid(LOCALIZE_INST_TID, "strip location component from the uri")
                         .dom(URI_TID, "a uri to localize")
-                        .rng(URI_TID, "the uri with the current authority and machine as its location")
+                        .rng(URI_TID, "the uri with location component removed")
                         .argLst()
                         .body((lhs, inst) -> lhs.jvm(lhs.asUri().uriValue().localize()))
                         .law(Law.pure)
