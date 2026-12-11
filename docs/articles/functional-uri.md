@@ -7,9 +7,8 @@ author: |
 ---
 
 <!--
-SCAFFOLD, 2026-12-10. The skeleton of the rewrite, to be honed section by section; no proofs and little prose yet.
-Each section lists: Intent · Definitions · Seeds (claims, not yet proved) · Green fields (open questions, spin-offs) ·
-Witnesses (live examples, held in reserve) · Figures.
+DRAFT, 2026-12-10. The Running Example and the Introduction are in article form. The sections after them are still in
+notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
 A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation `fix N` marks an
@@ -22,14 +21,12 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 
 [legend?align=right&right=10px&width=260px]
 
-> **Scaffold, 2026-12-10.** This is the skeleton of the rewrite; we hone it one section at a time. Each section lists its
-> intent, its definitions, seeds (claims not yet proved), green fields (open questions and spin-offs) and witnesses (live
-> examples). The example blocks are evaluated: what follows each `mtron>` line is what the machine prints today. A note
-> `fix N` marks an output that waits on issue N of the fURI fix card and says what the fix prints.
+> **Draft, 2026-12-10.** This article is currently in development. This note will be removed when the final version is
+> published.
 
 # The Running Example
 
-<!-- not a section of the article: the shared data every section draws on, to be dissolved into the sections -->
+A uniform resource identifier has a planet as its host. Traveling to a planet is a function of resolving the reference.
 
 **The cluster.** The planets are places the reader dials by name (`//mercury` … `//neptune`). Each planet names its own
 moons, so a moon is a hop from its planet (`//mars//phobos`, `//jupiter//io`). Earth names its three Deep Space Network
@@ -37,9 +34,6 @@ complexes, `//earth//{goldstone,madrid,canberra}`, built about 120° apart so th
 to the next. Spacecraft and landers are machines at a place and instruments are their children: `//jupiter::juno::jiram::`
 (Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon, `//io::lander::arm::`.
 An archive machine holds names and history: `::archive::/astronomers/galileo`.
-
-**The metrics** (Marko: "periodicity, orbits, ratios, planet sizes"). Rounded; check against NASA's planetary fact sheets
-before publishing.
 
 | body     | primary | mean radius (km) | orbital period (days) | distance from primary (10⁶ km) |
 |----------|---------|-----------------:|----------------------:|-------------------------------:|
@@ -59,6 +53,8 @@ before publishing.
 | Ganymede | Jupiter |             2634 |                 7.155 |                          1.070 |
 | Callisto | Jupiter |             2410 |                16.689 |                          1.883 |
 
+(to be verified against NASA's planetary fact sheets)
+
 **The ratios.** Io, Europa and Ganymede are locked in the Laplace resonance: while Ganymede orbits once, Europa orbits
 twice and Io four times (periods 1 : 2.007 : 4.045). Fifteen Earth years are close to eight Mars years. One-way light
 time to Mars runs from about 3 to 22 minutes, which is what a `//` hop to Mars costs.
@@ -75,34 +71,15 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 
 # Introduction
 
-**Intent.** The provocation, the thesis and the spine (Marko: the opening paragraph "describes exactly the line it should
-take").
-- [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) tells you how to write an address and
-  how to resolve one against another. But how do you compute with it?
-- The realization to offer the reader (Marko): references can become objects of computation. Computing with uris
-  before resolution can reduce the search space dramatically.
-  - Two uris projected onto a corpus interfere, constructively or destructively, and the interference prunes the read.
-  - A uri's taxonomic characteristics are refined further through its interactions with other uris.
-  - That is why periodicity and frequency matter here: a corpus that repeats lets a read fold to one period.
-- A fURI is a polynomial over three dimensions, network `//`, machine `::` and data `/`, so you compute with it before
-  it names anything.
-- The article follows the life of an address: before the read (arithmetic on the term), across places (location and
-  data), at the read (evaluation), and after the read (the walk comes back as data).
-- Open on the hero figure; the payoff arrives in Search Before You Read.
+[RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) specifies how to write a uniform resource
+identifier and how to resolve one reference against another. It says nothing about how to compute with one. Two URLs
+cannot be added. A path cannot be factored. A family of addresses has no spelling of its own, and a reference waits,
+inert, until something resolves it.
 
-**Seeds.**
-- A URL is a string; a fURI is a polynomial, and a read evaluates it where its terms live.
-- A read pays only for what survives the arithmetic: cancellation, factoring, meets and periods all shrink the read
-  before any space is touched.
-- One address docks at many sites of a cluster: a host, a machine, a record, a field, and through `!*` references other
-  records and other machines, the way a folded protein docks its residues into their sites.
-- Every distributed operation metatron performs on an address is ring arithmetic on that polynomial.
-
-**Green fields.**
-- An opening gallery ([TABLE] renders in markdown too): one motif per row, each linking to its section, as in the Quick
-  Start.
-
-**Witnesses.**
+In metatron a reference is a value. A functional URI (fURI) is a polynomial over three dimensions: the network, written
+`//`, which names places; the machine, written `::`, which names the machines a place runs; and the data, written `/`,
+which names addresses in a machine's spaces. Its sum is a branch, its product an extension, its coefficients count, and
+its dots step back. A fURI can be computed with before it names anything.
 
 ```mtron_pre
 </bodies/jupiter/moons/io> + </bodies/jupiter/moons/europa>   [-- sums factor --]
@@ -111,11 +88,39 @@ take").
 *<resonance/{io:A,ganymede:A}>                                [-- the walk comes back --]
 ```
 
-**Figure 1 (hero, to draw): one address docking into the cluster.** `*<//jupiter::juno::/flybys/1/target/discoverer>`
-drawn as a chain whose links lock into sites: the host `//jupiter`, the machine `::juno::`, the record `/flybys/1`, the
-field `target`, then a `!*` bridge to the record `/moons/io`, its field `discoverer`, and a second `!*` bridge to the
-machine `::archive::` and the `str::T` `'Galileo Galilei'`. From a 2023 flyby to 1610 in one address. The run is verified
-in one process (✓ the docs runner: two `!*` jumps across machines); the hosted spelling needs a peer named `//jupiter` (?).
+The first three lines compute with addresses alone. The sum of two moons' addresses is one address, its shared path
+factored around a branch. The product of an address and a place puts the hop to Juno in the location, and the data stays
+where it was. The third line steps back from Io and goes on to Europa, keeping the lander and the reading. Only the last
+line reads, and a tag used twice joins two walks: Europa is the one moon in resonance with both Io and Ganymede.
+
+Why compute with a reference at all? Because a read is linear. Writing $\ast$ for the read, a reference
+$P = \sum_u c_u\,u$ resolves term by term:
+
+$$
+\begin{equation*}
+\ast P = \sum_u c_u \ast u .
+\end{equation*}
+$$
+
+Every identity applied to $P$ before the read is work the read never does, and the answer does not change. References
+projected onto a corpus interfere. Where their coefficients add, one lookup is counted twice: constructive interference.
+Where they cancel, the lookup never happens: destructive interference. A pattern that meets another pattern refines the
+taxonomy both name before any space is asked, and a corpus that repeats lets a read fold to a single period. That is why
+periodicity and frequency belong in an article about addresses. References become objects of computation, and the search
+space shrinks before the search begins.
+
+A reference is also a route through a cluster. Figure 1 follows `*<//jupiter::juno::/flybys/1/target/discoverer>`. Its
+host docks at the place Jupiter and its machine part at the spacecraft Juno. Its data docks at the record of a flyby and
+then at the record's `target` field, which holds a reference, `!*`, to the moon the flyby visited. The walk continues
+there, into Io's record and its `discoverer` field, which holds a reference into another machine, an archive, where the
+walk ends at a string. Each part of the address locks into its own site, the way a folded protein's residues lock into
+theirs.
+
+<!-- figure source: images/functional-uri/fig-00.tex (the PDF surface typesets it; the svg is its render) -->
+![One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str.](images/functional-uri/fig-00.svg)
+
+The same walk runs in one process, with the two machines pushed beside each other. On a cluster it begins with the hop
+to `//jupiter`.
 
 ```mtron_pre
 push(~::juno::)
@@ -128,6 +133,20 @@ move()
 *<::juno::/flybys/1/target/radius>                            [-- one !* jump --]
 *<::juno::/flybys/1/target/discoverer>                        [-- two !* jumps, across machines --]
 ```
+
+One address reaches from a 2023 flyby back to 1610.
+
+The article follows an address through its life. Before the read, it is a term of a ring. [Anatomy of an
+Address](#sec-anatomy-of-an-address) sets RFC 3986's URI beside the fURI, part for part. [Sums Factor, Products
+Extend](#sec-sums-factor-products-extend) develops the arithmetic: factoring and quotients, patterns that spans and the
+converse generate, masks that act segment by segment, and the waves that points and spans make. Across places, the
+address is a pair. [Location and Data](#sec-location-and-data) shows that location and data commute, so the uri ring is a
+tensor product, and [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) gives the three dimensions one
+algebra of steps back and a way to switch between them. A sum of routes is a topology, and its factorization a plan
+([Topologies are Polynomials](#sec-topologies-are-polynomials)). At the read, the polynomial is evaluated where its terms
+live ([The Read Evaluates](#sec-the-read-evaluates)), and the arithmetic done beforehand pays off ([Search Before You
+Read](#sec-search-before-you-read)). After the read, the walk comes back as data ([The Walk Comes
+Back](#sec-the-walk-comes-back)), and an [Outlook](#sec-outlook) closes on schemes as types.
 
 # Anatomy of an Address
 
