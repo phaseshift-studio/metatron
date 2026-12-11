@@ -64,8 +64,10 @@ a                   % b              % a/b
 <>                  % /x             % /x
 <>                  % /x/            % /x/
 <>                  % x              % x
+<>                  % ::b:::c        % ::b:::c
 ?q=1                % /x             % /x?q=1
 /                   % a              % /a
+/                   % /c             % /c
 # and the root alone extends nothing: a path keeps its own end, and only the empty path takes the root
 a                   % /              % a
 a/                  % /              % a/

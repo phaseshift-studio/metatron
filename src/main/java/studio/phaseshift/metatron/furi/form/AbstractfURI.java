@@ -682,7 +682,7 @@ public abstract class AbstractfURI implements fURI {
         }
         if (this.path().size() != rhs.path().size()) // && this.path().getLast().isEmpty() == rhs.path().getLast().isEmpty();
             return false;
-        // TODO: this is a later addition to the matching semantics of furi. 
+        // TODO: this is a later addition to the matching semantics of furi.
         // currently this behavior is handled specially for inst sets (dom/rng-selection).
         // by having it here, this allows any space to leverage query pattern matching.
         for (final Map.Entry<String, String> kv : rhs.qMap().entrySet()) {
@@ -723,10 +723,13 @@ public abstract class AbstractfURI implements fURI {
             newPath.removeLast();
         if (!newPath.isEmpty() && (!prefix.isEmpty() && prefix.getFirst().isEmpty()))
             prefix.removeFirst();
+        // the root alone is its one blank, which the segment's own root stands for once the root is extended (/ by /c is
+        // /c, where a second blank would make c a hop)
+        final boolean rooted = newPath.isEmpty() && !prefix.isEmpty() && prefix.getFirst().isEmpty();
         newPath.addAll(prefix);
         if (segment.endsWith("/"))
             newPath.add("");
-        if (this.path().size() == 1 && this.path().getFirst().isEmpty())
+        if (this.path().size() == 1 && this.path().getFirst().isEmpty() && !rooted)
             newPath.addFirst("");
         // a location's data is absolute (::a:: extended by x is ::a::/x), unless it is a variable, which stays one
         // (::a:::c by d is ::a:::c/d): made so before the uri is built, as a part keeps no variable (ruling 11)
@@ -790,7 +793,9 @@ public abstract class AbstractfURI implements fURI {
      * not read, so {@code http://h} times {@code a} is {@code http://h/a} and {@code /} times {@code a} is {@code /a}.
      * That holds term by term of a sum, so a sum whose terms carry a root or an authority of their own is multiplied
      * term by term and summed again: {@code z} times {@code {/x,y}} is {@code z/{x,y}}, where its text extended would
-     * hold the term {@code z//x}.
+     * hold the term {@code z//x}. So is a sum on the left whose last branch holds the empty uri, the product's unit: the
+     * unit times {@code c} is {@code c}, so {@code {,b}} times {@code c} is {@code c + b/c}, {@code {,b/}c}, where its
+     * text extended would read {@code /c + b/c}.
      * <p>
      * AN OTHER THAT NAMES AN AUTHORITY IS A HOP (Marko, 2026-11-28): {@code //} switches machines, {@code //0 * //1/b}
      * being {@code //0//1/b}, the walk from //0 to //1, and only the empty uri {@code <>} is the unit (a path-less //0
@@ -815,6 +820,10 @@ public abstract class AbstractfURI implements fURI {
     public fURI mult(final fURI other) {
         if (other.isZero())
             return Singleton.NOOBJ;
+        // the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
+        // ::b:::c is ::b:::c, where extended under the location its variable would be rooted)
+        if (this.isEmpty() && this.s().isOne())
+            return other.p(this.p().mult(other.p()));
         if (other.hasBranches() && other.branches().anyMatch(term -> term.isAbsolute() || null != term.host()))
             return fURI.Helper.sum(other.branches().map(this::mult));
         // and so is a sum on the left whose terms name authorities of their own: such terms share no path to extend,
@@ -825,6 +834,15 @@ public abstract class AbstractfURI implements fURI {
         final boolean hosted = null != other.host() && !other.host().isEmpty();
         if (this.hasBranches() && (hosted || this.branches().anyMatch(term -> null != term.host()
                 || (other.hasMachine() && !term.path().isEmpty() && term.path().getFirst().isEmpty()))))
+            return fURI.Helper.sum(this.branches().map(term -> term.mult(other)));
+        // and so is a sum on the left whose last branch holds the empty uri, the product's unit, or a term that ends at a
+        // separator (the root, a directory): the separator the other's data brings would follow it, rooting that data
+        // or making it a hop, where the unit times c is c ({,b} times c is c + b/c, {,b/}c, never /c + b/c). The empty uri
+        // alone is the unit already (<> times c is c), and a relative path's empty term under the other's location
+        // writes its data as the other wrote it (::m:::{,b}/c), so only data that the unit would root is taken apart
+        if (this.hasBranches() && !other.path().isEmpty() && !this.path().isEmpty() && !this.path().getLast().isEmpty() &&
+                this.branches().anyMatch(term -> term.path().isEmpty() ? other.isRelative() || null != this.host() ||
+                        this.hasMachine() : term.path().getLast().isEmpty()))
             return fURI.Helper.sum(this.branches().map(term -> term.mult(other)));
         // A MACHINE PART LEADING THE RIGHT JOINS THE STOP THIS URI STANDS AT, its last (Claude's reading of ruling 20's
         // locations chaining): //0//1 times ::b:: is //0//1::b::, where the machine part once joined the first stop. A

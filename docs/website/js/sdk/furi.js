@@ -1704,15 +1704,17 @@ class fURI {
        ::net is //32::net and ::a::b:: times ::net is ::a::b::net, while relative data stays the machine's variable
        (x times ::b:: is ::b:::x). A route's joins its last stop (//0//1 times ::b:: is //0//1::b::), Claude's reading
        of ruling 20 that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule. A hop on the right (//1,
-       ::b:://1) switches machines, and against a machine part a sum whose terms carry their own root is multiplied
-       term by term ({/0,/1} times ::c::): products only the Java port carries, so they are refused here, though the
-       empty uri is still the unit. Neither port's parse reads a later hop's bracketed host (//0//[::1]:8555/x is
+       ::b:://1) switches machines, against a machine part a sum whose terms carry their own root is multiplied term by
+       term ({/0,/1} times ::c::), and so is a sum holding the unit against data ({,b} times c is c + b/c): products only
+       the Java port carries, so they are refused here, though the empty uri is still the unit. Neither port's parse reads a later hop's bracketed host (//0//[::1]:8555/x is
        refused: the Java grammar reads an IP literal only after the first //), so no product here sees that hop */
     mult(other) {
         if (other.isZero()) return fURI.NOOBJ;
+        /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
+           ::b:::c is ::b:::c, where extended under the location its variable would be rooted) */
+        if (this.isEmpty() && this._span.isOne()) return other.d(this._point.mult(other.d()));
         const hop = (other.host() != null && other.host() !== '')
             || (other.machine().length !== 0 && hopsEnd(other.path()) > 1);
-        if (hop && this.isEmpty()) return other;
         if (hop)
             throw new Error('a hop on the right switches machines, a product only the Java port carries: '
                 + this + ' times ' + other);
@@ -1720,6 +1722,16 @@ class fURI {
             && this.branches().some((term) => term.path().length !== 0 && term.path()[0] === ''))
             throw new Error('a sum of rooted terms times a machine part is multiplied term by term, a product only the'
                 + ' Java port carries: ' + this + ' times ' + other);
+        /* a sum whose last branch holds the empty uri, the unit, or a term that ends at a separator is multiplied term by
+           term against data the unit would root ({,b} times c is c + b/c, {,b/}c, never /c + b/c), a product only the
+           Java port carries: this port has no sum of uris to build */
+        const last = this._path.length === 0 ? '' : this._path[this._path.length - 1];
+        if (this.hasBranches() && other.path().length !== 0 && last !== ''
+            && this.branches().some((term) => term.path().length === 0
+                ? other.isRelative() || this._host != null || this._machine.length !== 0
+                : term.path()[term.path().length - 1] === ''))
+            throw new Error('a sum holding the unit is multiplied term by term, a product only the Java port carries: '
+                + this + ' times ' + other);
         /* AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's // still without a name is an authority waiting
            for one, so the product names it with the other's first segment and reads the rest as the path (http://
            times a.com/b is http://a.com/b); a path with its own root and a bare query stay under the empty authority

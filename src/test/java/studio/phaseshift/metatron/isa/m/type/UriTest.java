@@ -427,6 +427,68 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
+     * THE EMPTY URI IS THE PRODUCT'S UNIT IN A BRANCH TOO (ruling 18, Marko 2026-12-05: the empty path is "the
+     * multiplicative identity path"): the unit times {@code c} is {@code c}, never {@code /c}, so a sum on the left
+     * whose last branch holds the unit is multiplied term by term and summed
+     * again, {@code <{,b}>} times {@code <c>} being {@code c + b/c}, which the sum spells {@code {,b/}c}. The products of
+     * such sums are convolutions: {@code (1+b)} squared and cubed are the binomial's, and
+     * {@code (1+b+b²)(1+b+b²+b³)} counts {@code b⁰} to {@code b⁵} 1, 2, 3, 3, 2 and 1 times. So does a term that ends
+     * at a separator, the root or a directory, which the separator the right's data brings would double. What was a
+     * product already stays as it was: the right's unit, the unit times data it roots ({@code /c}), and a variable
+     * under the right's location. The empty uri is the unit under a location too, its variable kept.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<{,b}>.mult(<c>)                                          % <{,b/}c>",
+            "<{,b}>.mult(<c>).as(str::T)                               % '{,b/}c'",
+            "<{,b}>.mult(<c>).eq(<c>.plus(<b/c>))                      % true",
+            "<{,b}>.mult(<c>).eq(</c>.plus(<b/c>))                     % false",
+            "<{,b}>.mult(<{,c}>)                                       % <{,b,b/c,c}>",
+            "<{,b}>.mult(<{,b}>)                                       % <{,{2}b,b/b}>",
+            "<{,b}>.mult(<{,b}>).mult(<{,b}>)                          % <{,{3}b,{3}b/b,b/b/b}>",
+            "<{,b}>.mult(<{,b}>.mult(<{,b}>))                          % <{,{3}b,{3}b/b,b/b/b}>",
+            "<{,b}>{3}                                                 % <{,{3}b,{3}b/b,b/b/b}>",
+            "<{,b}>.pow(2)                                             % <{,{2}b,b/b}>",
+            "<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())         % <{,{2}b,{3}b/b,{3}b/b/b,{2}b/b/b/b,b/b/b/b/b}>",
+            "<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum()).eq(<{,b,b/b,b/b/b,b/b/b/b,b/b/b/b/b}>) % false",
+            "<{{2},b}>.mult(<c>)                                       % <{{2},b/}c>",
+            "<{,{2}b}>.mult(<c>)                                       % <{,{2}b/}c>",
+            "<{,b/x}>.mult(<c>)                                        % <{,b/x/}c>",
+            "<{,b}>.mult(<c>{2})                                       % <{,b/}c/c>",
+            "<{,b}>.mult(<{c,d}>)                                      % <{b/c,b/d,c,d}>",
+            "<::a::/{,b}>.mult(<c>)                                    % <::a::/{,b/}c>",
+            "<::a::/{,b}>.mult(</c>)                                   % <::a::/{,b/}c>",
+            "<{,b}>.mult(<::m:::c>)                                    % <::m:::{,b/}c>",
+            "<{/,a}>.mult(<c>)                                         % <{,a}/c>",
+            "<{/,a}>.mult(</c>)                                        % <{,a}/c>",
+            "<{a/,b}>.mult(<c>)                                        % <{a,b}/c>",
+            "</{,b}>.mult(<c>)                                         % </{,b/}c>",
+            "</>.mult(</c>)                                            % </c>",
+            "<>.mult(<::b:::c>)                                        % <::b:::c>",
+            // what was a product already: the right's unit, the unit times data it roots, the unit as a whole operand,
+            // and a variable under the right's location
+            "<>.mult(<c>)                                              % c",
+            "<c>.mult(<{,b}>)                                          % <c{,/b}>",
+            "<{,b}>.mult(</c>)                                         % <{,b}/c>",
+            "<{,b}>.mult(</c/d>)                                       % <{,b}/c/d>",
+            "<{,b}/>.mult(<c>)                                         % <{,b}/c>",
+            "<{,b}/x>.mult(<c>)                                        % <{,b}/x/c>",
+            "<a{,/b}>.mult(<c>)                                        % <a{,/b}/c>",
+            "<{,a}>.mult(<::b::>)                                      % <::b:::{,a}>",
+            "<{,b}>.mult(<::m::/c>)                                    % <::m:::{,b}/c>",
+            "<//h/{,b}>.mult(<c>)                                      % <//h/{,b/}c>",
+            "<{,b}>.mult(<?x=1>)                                       % <{,b}?x=1>",
+            "<{b,a}>.mult(<c>).as(str::T)                              % '{b,a}/c'",
+            // a location's data is absolute and its variable relative, so a sum that holds both branches at the root
+            "<::m::/c>.plus(<::m:::b/c>)                               % <{::m::/c,::m:::b/c}>",
+            "<//h/c>.plus(<//h:::b/c>)                                 % <{//h/c,//h:::b/c}>",
+            "<{/,a}>.mult(<::m:::c>)                                   % <{::m::/c,::m:::a/c}>",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testTheEmptyUriIsTheUnitInABranchToo(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A URI IS NOOBJ ONLY WHEN NO TERM SURVIVES (Marko, 2026-11-26), its like terms cancelled, not when its terms'
      * points add to zero: a difference of unlike terms is two terms and flows as one uri, as a literal spelling it does
      */

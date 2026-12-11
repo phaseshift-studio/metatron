@@ -233,6 +233,18 @@ test('furi — a hop on the right switches machines, a product only the Java por
             uri + ' times ::c::');
 });
 
+test('furi — a sum holding the unit times data is a sum of uris, a product only the Java port carries', () => {
+    /* UriTest.testTheEmptyUriIsTheUnitInABranchToo: the unit times c is c, so {,b} times c is c + b/c, which this port
+       has no sum to build; the products the text already spells right are answered as before */
+    for (const [uri, other] of [['{,b}', 'c'], ['::a::/{,b}', 'c'], ['{/,a}', 'c'], ['{a/,b}', 'c'], ['{,b}', '::m:::c']])
+        assert.throws(() => f(uri).mult(f(other)), /a sum holding the unit is multiplied term by term/,
+            uri + ' times ' + other);
+    for (const [uri, other, product] of [['{,b}', '/c', '{,b}/c'], ['{,a}', '::b::', '::b:::{,a}'],
+        ['{,b}', '::m::/c', '::m:::{,b}/c'], ['{,b}/', 'c', '{,b}/c'], ['a{,/b}', 'c', 'a{,/b}/c'], ['{b,a}', 'c', '{b,a}/c'],
+        ['{,b}', '?x=1', '{,b}?x=1']])
+        assert.equal(f(uri).mult(f(other)).toString(), product, uri + ' times ' + other);
+});
+
 test('furi — a location keeps its machine part through every data operation', () => {
     assert.equal(f('::a::b::').extend('x').toString(), '::a::b::/x', 'a machine\'s data is absolute');
     assert.equal(f('::a::proc').extend('fail').toString(), '::a::proc/fail', 'a part\'s too, built absolute, never refused');

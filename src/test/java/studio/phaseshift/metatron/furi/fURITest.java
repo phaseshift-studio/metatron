@@ -1613,6 +1613,14 @@ public class fURITest extends AbstractMetatronTest {
             // pair, its location and its data); an other with no path and no authority adds its query
             , "z                    | {/x,y}                   | z/{x,y}"
             , "z                    | {http://g/x,y}           | {//g/z/x,z/y}"
+            // and so is a sum on the left whose last branch holds the empty uri, the unit: the unit times c is c, never
+            // /c (ruling 18), and the empty uri alone is the unit under a location too, its variable kept
+            , "<{,b}>               | c                        | {,b/}c"
+            , "<{,b}>               | <{,b}>                   | {,{2}b,b/b}"
+            , "<::a::/{,b}>         | c                        | ::a::/{,b/}c"
+            , "<{,b}>               | /c                       | {,b}/c"
+            , "                     | ::b:::c                  | ::b:::c"
+            , "/                    | /c                       | /c"
             , "//0                  | ws://h:1/b               | //0//h:1/b"
             , "a                    | ?x=1                     | a?x=1"
             // an open authority is a slot the other's first segment names, the rest the path (Marko, 2026-11-29):

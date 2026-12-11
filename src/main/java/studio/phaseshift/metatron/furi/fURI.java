@@ -1731,13 +1731,17 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             // and a location's data is absolute (ruling 11), so ::a::+ + ::a::+/# would read ::a::+/{,/#}, which no
             // data matches, and //2 + //2/a would read //2/{,/a}, whose /a is a hop (//2//a). A route whose path is all
             // hops has no data either (//0//1 + //0//1/x is {//0//1,//0//1/x}), while data under a route is factored as
-            // data under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times {a,b} is). Any other term is
-            // spelled as before ({,a} is a + <>), and a lone term is itself.
+            // data under a host is (//0//1/a + //0//1/b is //0//1/{a,b}, as //0//1 times {a,b} is). A location's data is
+            // absolute and its variable relative, so terms that hold both branch at the root too: under the location a
+            // path branch would root the variable and make the root a hop (::m::/c + ::m:::b/c is no ::m::/{,b}/c). Any
+            // other term is spelled as before ({,a} is a + <>), and a lone term is itself.
             if (1 == live.size() ||
                     (1 == live.stream().map(term -> term.p(cInt.ONE()).path(List.of())).distinct().count() &&
                             live.stream().noneMatch(
                                     term -> (term.path().isEmpty() && (null != term.host() || term.hasMachine())) ||
-                                            (1 < term.path().size() && term.path().size() == hopsEnd(term.path())))))
+                                            (1 < term.path().size() && term.path().size() == hopsEnd(term.path()))) &&
+                            !((null != live.getFirst().host() || live.getFirst().hasMachine()) &&
+                                    1 < live.stream().map(fURI::isRelative).distinct().count())))
                 return pathSum(live);
             final fURI location = locationSum(live);
             if (null != location) return location;
