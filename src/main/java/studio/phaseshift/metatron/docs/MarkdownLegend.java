@@ -33,9 +33,15 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 /**
  * The markdown counterpart of {@link LegendDocPreprocessor}: a standalone
  * {@code [legend]} line in a markdown document opts that document into a
- * floating {@code legend-index} table of contents, and its rendered
- * {@code h2}–{@code h6} headings gain {@code id="sec-*"} anchors for the legend
- * to link to.
+ * {@code legend-index} table of contents, and its rendered {@code h2}–{@code h6}
+ * headings gain {@code id="sec-*"} anchors for the legend to link to.
+ *
+ * <p>THE CONTENTS STAY OUT OF THE PROSE (Marko, 2026-12-11): the legend is a
+ * {@code nav} holding a {@code details} list. In a wide margin it is a sticky
+ * rail beside the text column that marks the section being read and opens only
+ * its subsections; below that, it is a closed "Contents" line above the prose.
+ * The site's script ({@code metatron.js}) opens the rail and marks the section;
+ * without it the list is a plain closed disclosure.
  *
  * <p>Where {@link LegendDocPreprocessor} rewrites adoc source before
  * Asciidoctor converts it, this runs on the HTML fragment {@link MarkdownRunner}
@@ -53,10 +59,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * [legend?align=right&amp;right=10px]
  * </pre>
  * The directive is parsed as {@code legend?…} with {@link fURI}, so a query key
- * is a legend knob. {@code align} names the float side ({@code left} /
- * {@code right}); the four edges name margins — the spacing that keeps the text
- * clear of the floated box ({@code right=10px} → {@code margin-right:10px}) — and
- * every other key is emitted verbatim as a CSS declaration.
+ * is a legend knob. {@code align} names the margin the rail sits in
+ * ({@code right}, the default, or {@code left}), {@code width} the rail's width,
+ * the four edges name margins ({@code right=10px} → {@code margin-right:10px}),
+ * and every other key is emitted verbatim as a CSS declaration.
  *
  * <p>Because flexmark emits no heading ids, every {@code h2}–{@code h6} is
  * anchored here (a heading that already carries an {@code id} — an author's raw
@@ -101,9 +107,11 @@ public final class MarkdownLegend {
     /**
      * Inject the legend into a rendered body fragment: every {@code h2}–{@code h6}
      * that lacks an {@code id} gains one (deduplicated), and a
-     * {@code legend-index} box linking them is prepended. The box carries the
-     * inline style derived from {@code params} (see {@link #style(fURI)}). Returns
-     * the body unchanged when it holds no such headings.
+     * {@code legend-index} nav linking them is prepended, its list inside a
+     * {@code details} whose summary reads "Contents". The nav carries the side
+     * class and the inline style derived from {@code params} (see
+     * {@link #style(fURI)}). Returns the body unchanged when it holds no such
+     * headings.
      */
     public static String inject(final String html, final fURI params) {
         final List<Heading> headings = new ArrayList<>();
@@ -130,31 +138,31 @@ public final class MarkdownLegend {
 
         if (headings.isEmpty()) return html;
 
+        final String side = null != params && params.hasQ("align") && "left".equals(
+                params.qValue("align", String.class)) ? "left" : "right";
         final String style = style(params);
-        final StringBuilder legend = new StringBuilder("<div class=\"legend-index\"");
+        final StringBuilder legend = new StringBuilder("<nav class=\"legend-index legend-").append(side)
+                .append("\" aria-label=\"Contents\"");
         if (!style.isEmpty()) legend.append(" style=\"").append(style).append('"');
-        legend.append(">\n<ul>\n");
+        legend.append(">\n<details>\n<summary>Contents</summary>\n<ul>\n");
         for (final Heading h : headings) {
             legend.append("<li class=\"legend-lvl-").append(h.level)
                     .append("\"><a href=\"#").append(h.anchor).append("\">")
                     .append(h.text).append("</a></li>\n");
         }
-        legend.append("</ul>\n</div>\n").append(out);
+        legend.append("</ul>\n</details>\n</nav>\n").append(out);
         return legend.toString();
     }
 
     /**
-     * The box's inline style from a flag's query. {@code align} names the float
-     * side ({@code float:left|right}); the four edges name margins — the spacing
-     * that keeps the text clear of the floated box — and every other key is a raw
-     * CSS declaration.
+     * The nav's inline style from a flag's query. {@code align} is the side class,
+     * not a declaration; {@code width} is the rail's width, {@code --legend-width},
+     * so the closed line below the rail keeps the column's width; the four edges
+     * name margins, and every other key is a raw CSS declaration.
      */
     private static String style(final fURI params) {
         if (params == null || !params.hasQ()) return "";
         final StringBuilder style = new StringBuilder();
-        if (params.hasQ("align")) {
-            style.append("float:").append(params.qValue("align", String.class)).append(';');
-        }
         for (final Map.Entry<String, String> kv : params.qMap().entrySet()) {
             if ("align".equals(kv.getKey())) continue;
             style.append(property(kv.getKey())).append(':').append(kv.getValue()).append(';');
@@ -163,14 +171,13 @@ public final class MarkdownLegend {
     }
 
     /**
-     * The CSS property a flag key names. A floated box's four edges are margins
-     * (spacing), not the positional offsets {@code right} etc. would be: a
-     * relatively-positioned offset shifts the box without reflowing the text that
-     * wraps it, so {@code right=10px} must become {@code margin-right:10px} to keep
-     * the text clear of a right-floated box.
+     * The CSS property a flag key names: {@code width} is the rail's width
+     * variable, and the four edges are margins (spacing), never the positional
+     * offsets {@code right} etc. would be.
      */
     private static String property(final String key) {
         return switch (key) {
+            case "width" -> "--legend-width";
             case "top", "right", "bottom", "left" -> "margin-" + key;
             default -> key;
         };

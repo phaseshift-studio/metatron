@@ -1907,8 +1907,8 @@ strong {
     color: #797979;
 }
 
-/* ── Legend index (inset table-of-contents box) ───────────────────── */
-.legend-index {
+/* ── Legend index (inset table-of-contents box): the adoc legend (LegendDocPreprocessor) ── */
+div.legend-index {
     float: left;
     position: relative;
     max-width: 220px;
@@ -1922,7 +1922,7 @@ strong {
     line-height: 1.35;
 }
 
-.legend-index::before {
+div.legend-index::before {
     content: "toc";
     position: absolute;
     top: -0.55em;
@@ -1934,44 +1934,191 @@ strong {
     letter-spacing: 0.04em;
 }
 
-.legend-index ul {
+div.legend-index ul {
     list-style: none;
     padding: 0.35em 0.65em 0.1em 0.65em;
     margin: 0;
 }
 
-.legend-index li {
+div.legend-index li {
     padding: 0 0;
 }
 
-.legend-index .legend-lvl-3 {
+div.legend-index .legend-lvl-3 {
     padding-left: 0.75rem;
 }
 
-.legend-index .legend-lvl-4 {
+div.legend-index .legend-lvl-4 {
     padding-left: 1.5rem;
 }
 
-.legend-index .legend-lvl-5 {
+div.legend-index .legend-lvl-5 {
     padding-left: 2.25rem;
 }
 
-.legend-index a {
+div.legend-index a {
     color: var(--white);
     text-decoration: none;
 }
 
-.legend-index a:hover {
+div.legend-index a:hover {
     color: var(--primarycolor);
 }
 
 /* ── Legend flush for narrow screens ── */
 @media (max-width: 768px) {
-    .legend-index {
+    div.legend-index {
         float: none;
         max-width: 100%;
         width: 100%;
         margin: 0.6em 0 1em 0;
+    }
+}
+
+/* ── Article contents (MarkdownLegend, Marko 2026-12-11): out of the prose ──────────
+ * Below the rail breakpoint, a closed "Contents" line above the prose (a native details).
+ * Above it, a sticky rail in the margin beside the text column: a full-height track
+ * positioned off the column's edge, its list sticky inside, the section being read
+ * marked and only its subsections open (metatron.js adds legend-spy and the marks). */
+nav.legend-index {
+    --legend-width: 220px;
+    font-family: var(--bs-font-sans-serif, system-ui, sans-serif);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin: 0 0 1.4em 0;
+}
+
+/* the site's details are floated boxes (above); the contents' details is a plain block */
+nav.legend-index details {
+    float: none;
+    display: block;
+    max-width: none;
+    border: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: auto;
+    transition: none;
+}
+
+nav.legend-index details:hover {
+    background: transparent;
+    box-shadow: none;
+}
+
+nav.legend-index summary {
+    cursor: pointer;
+    list-style: none;
+    color: var(--light);
+    font-size: inherit;
+    font-weight: normal;
+    padding: 0.15em 0 0.45em 0;
+    border-bottom: 1px solid #2c2c30;
+}
+
+nav.legend-index summary::-webkit-details-marker {
+    display: none;
+}
+
+nav.legend-index summary::before {
+    content: "▸";
+    display: inline-block;
+    width: 1.1em;
+    margin-right: 0;
+    font-size: inherit;
+    color: var(--primarycolor);
+}
+
+nav.legend-index details[open] > summary::before {
+    content: "▾";
+}
+
+nav.legend-index ul {
+    list-style: none;
+    margin: 0.5em 0 0 0;
+    padding: 0;
+}
+
+nav.legend-index li a {
+    display: block;
+    color: var(--light);
+    text-decoration: none;
+    padding: 0.08em 0 0.08em 0.7em;
+    border-left: 2px solid transparent;
+}
+
+nav.legend-index li a:hover {
+    color: var(--white);
+}
+
+nav.legend-index li.legend-lvl-3 a {
+    padding-left: 1.6em;
+    font-size: 0.95em;
+}
+
+nav.legend-index li.legend-lvl-4 a,
+nav.legend-index li.legend-lvl-5 a {
+    padding-left: 2.5em;
+    font-size: 0.95em;
+}
+
+nav.legend-index li.legend-active > a {
+    color: var(--white);
+    border-left-color: var(--primarycolor);
+}
+
+@media (min-width: 1400px) {
+    .article-body {
+        position: relative;
+    }
+
+    nav.legend-index {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        /* never wider than the margin it sits in */
+        width: min(var(--legend-width), calc((100vw - 100%) / 2 - 3.5rem));
+        margin: 0;
+    }
+
+    nav.legend-index.legend-right {
+        left: calc(100% + 2.5rem);
+    }
+
+    nav.legend-index.legend-left {
+        right: calc(100% + 2.5rem);
+    }
+
+    nav.legend-index details {
+        position: sticky;
+        top: 5.5rem;
+        max-height: calc(100vh - 7rem);
+        overflow-y: auto;
+    }
+
+    nav.legend-index summary {
+        pointer-events: none;
+        border-bottom: none;
+        font-size: 0.72rem;
+        letter-spacing: 0.06em;
+        padding-bottom: 0.2em;
+    }
+
+    nav.legend-index summary::before {
+        content: none;
+    }
+
+    nav.legend-index ul {
+        margin-top: 0.2em;
+        border-left: 1px solid #2c2c30;
+    }
+
+    nav.legend-index li a {
+        margin-left: -1px;
+    }
+
+    nav.legend-index.legend-spy li:not(.legend-lvl-2):not(.legend-open) {
+        display: none;
     }
 }
 

@@ -33,7 +33,9 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 /*
  * The markdown legend: a standalone [legend] line (optionally [legend?query])
  * opts a document into a legend-index toc, and inject() anchors the rendered
- * h2..h6 headings and prepends the box. Pure string probes — no VM, no temp files.
+ * h2..h6 headings and prepends the contents, a nav holding a details list (a rail
+ * in a wide margin, a closed Contents line below it). Pure string probes — no VM,
+ * no temp files.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
@@ -77,7 +79,10 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
     @Test
     public void testInjectAnchorsHeadingsAndPrependsLegend() {
         final String out = MarkdownLegend.inject("<h2>First</h2><p>x</p><h3>Second Thing</h3>", NO_PARAMS);
-        assertTrue(out.startsWith("<div class=\"legend-index\">"), out);
+        assertTrue(out.startsWith("<nav class=\"legend-index legend-right\" aria-label=\"Contents\">"), out);
+        assertTrue(out.contains("<details>\n<summary>Contents</summary>\n<ul>\n"), out);
+        assertTrue(out.contains("<li class=\"legend-lvl-2\"><a href=\"#sec-first\">First</a></li>"), out);
+        assertTrue(out.contains("</ul>\n</details>\n</nav>\n<h2 id=\"sec-first\">"), out);
         assertTrue(out.contains("<h2 id=\"sec-first\">First</h2>"), out);
         assertTrue(out.contains("<h3 id=\"sec-second-thing\">Second Thing</h3>"), out);
         assertTrue(out.contains("<a href=\"#sec-first\">First</a>"), out);
@@ -106,18 +111,19 @@ public class MarkdownLegendTest extends AbstractMetatronTest {
         assertTrue(out.contains("id=\"sec-a-thing-here\""), out);
     }
 
-    @Test
-    public void testInjectHonorsLegendParams() {
-        final String out = MarkdownLegend.inject("<h2>One</h2>", f("legend?align=right&right=10px"));
-        assertTrue(out.contains("<div class=\"legend-index\" style=\"float:right;margin-right:10px;\">"), out);
-    }
-
-    @Test
-    public void testInjectMapsEdgesToMargins() {
-        // a right-floated box's `left` is the gap between the box and the wrapped text,
-        // not the positional offset `left` — an offset would not reflow the wrapping text.
-        final String out = MarkdownLegend.inject("<h2>One</h2>", f("legend?align=right&left=1.8em"));
-        assertTrue(out.contains("style=\"float:right;margin-left:1.8em;\""), out);
+    @ParameterizedTest
+    @CsvSource(value = {
+            // align names the margin the rail sits in, a class rather than a declaration
+            "legend?align=right&right=10px%<nav class=\"legend-index legend-right\" aria-label=\"Contents\" style=\"margin-right:10px;\">",
+            "legend?align=left%<nav class=\"legend-index legend-left\" aria-label=\"Contents\">",
+            // width is the rail's width, so the closed line below the rail keeps the column's
+            "legend?width=260px%<nav class=\"legend-index legend-right\" aria-label=\"Contents\" style=\"--legend-width:260px;\">",
+            // an edge is a margin, never a positional offset
+            "legend?left=1.8em%<nav class=\"legend-index legend-right\" aria-label=\"Contents\" style=\"margin-left:1.8em;\">",
+    }, delimiter = '%')
+    public void testInjectHonorsLegendParams(final String flag, final String nav) {
+        final String out = MarkdownLegend.inject("<h2>One</h2>", f(flag));
+        assertTrue(out.startsWith(nav), out);
     }
 
     @Test

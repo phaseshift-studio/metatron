@@ -463,3 +463,58 @@ function featurePanel(id) {
 `;
     el.replaceWith(wrapper.firstElementChild);
 }
+
+// THE ARTICLE CONTENTS (MarkdownLegend, Marko 2026-12-11): the legend's details list opens as a rail where the margin
+// is wide (metatron.css draws it beside the text column), and the rail marks the section being read, opening its
+// subsections only. Narrower, it stays the closed "Contents" line above the prose.
+(function () {
+    "use strict";
+    var contents = function () {
+        var nav = document.querySelector('nav.legend-index');
+        if (!nav) return;
+        var details = nav.querySelector('details');
+        var wide = window.matchMedia('(min-width: 1400px)');
+        var fit = function () { details.open = wide.matches; };
+        fit();
+        if (wide.addEventListener) wide.addEventListener('change', fit);
+        var items = Array.prototype.slice.call(nav.querySelectorAll('li'));
+        var heads = items.map(function (li) {
+            var a = li.querySelector('a');
+            return a ? document.getElementById(decodeURIComponent(a.hash.slice(1))) : null;
+        });
+        // each entry's top-level entry, so a section opens with its subsections
+        var owner = [];
+        items.forEach(function (li, i) {
+            owner.push(0 === i || li.classList.contains('legend-lvl-2') ? i : owner[i - 1]);
+        });
+        nav.classList.add('legend-spy');
+        var current = -1;
+        var mark = function () {
+            var at = 0;
+            heads.forEach(function (h, i) {
+                if (h && h.getBoundingClientRect().top < 140) at = i;
+            });
+            if (at === current) return;
+            current = at;
+            items.forEach(function (li, i) {
+                li.classList.toggle('legend-active', i === at);
+                li.classList.toggle('legend-open', owner[i] === owner[at]);
+            });
+        };
+        var queued = false;
+        // capture: the page may scroll in an inner element rather than the window; a short timer, not a frame, so a
+        // page that paints no frames (a hidden pane) still marks
+        document.addEventListener('scroll', function () {
+            if (queued) return;
+            queued = true;
+            setTimeout(function () {
+                queued = false;
+                mark();
+            }, 60);
+        }, {capture: true, passive: true});
+        mark();
+    };
+    // this file loads in the page's head, before the article it reads
+    if ('loading' === document.readyState) document.addEventListener('DOMContentLoaded', contents);
+    else contents();
+})();
