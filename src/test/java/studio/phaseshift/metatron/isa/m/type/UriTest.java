@@ -107,8 +107,9 @@ public class UriTest extends AbstractObjTest {
             "<//a/b/c>.as(lst::T).mult(<//d>.as(lst::T))       % [<//a>,b,c,<//d>]",
             "[<//a>,b,c,<//d>].as(uri::T)                      % <//a//d/b/c>",
             "<//a/b/c>.as(lst::T).mult(<//d/e>.as(lst::T)).as(uri::T) % <//a/b/c>.mult(<//d/e>)",
-            "[a,<//1>,b].as(uri::T)                            % <//1/a/b>",
-            "[<fs:>,a,<//1>].as(uri::T)                        % [<fs:>,<//1>,a].as(uri::T)",
+            "[a,<//1>,b].as(uri::T)                            % <//1:::a/b>",
+            "[<fs:>,a,<//1>].as(uri::T)                        % <//1:::a>",
+            "[<fs:>,<//1>,a].as(uri::T)                        % <//1/a>",
             // an empty segment of the data has no letter of its own: its letter is the product's unit
             "<a//b>.as(lst::T).as(uri::T)                      % <a/b>",
             "<a>.mult(</b>).as(lst::T)                         % [a,b]",
@@ -273,15 +274,15 @@ public class UriTest extends AbstractObjTest {
             "</>.mult(</>)                               % </>",
             "<a/>.mult(<b>)                              % <a/b>",
             "<a>.mult(</b>)                              % <a/b>",
-            "<a>.mult(<http://g/b>)                      % <//g/a/b>",
+            "<a>.mult(<http://g/b>)                      % <//g:::a/b>",
             "<http://h/x>.mult(<http://g/b>)             % <http://h//g/x/b>",
             "<a>.mult(<b/../c>).as(str::T)               % 'a/b/../c'",
             // a sum whose terms carry a root or an authority of their own is multiplied term by term, so a product
             // distributes over it: z//x is no term of these products, and //g is a hop
             "<z>.mult(</x>.plus(<y>))                    % <z/{x,y}>",
             "<z>.mult(</x>).plus(<z>.mult(<y>))          % <z/{x,y}>",
-            "<z>.mult(<http://g/x>)                      % <//g/z/x>",
-            "<z>.mult(<http://g/x>.plus(<y>))            % <//g/z/x>.plus(<z/y>)",
+            "<z>.mult(<http://g/x>)                      % <//g:::z/x>",
+            "<z>.mult(<http://g/x>.plus(<y>))            % <//g:::z/x>.plus(<z/y>)",
             // the unit on the left answers the argument whole, its authority too, so <> is a unit on both sides. The
             // unit is computed (one()), as the rewriter removes a literal <> before the product runs
             "<a>.one().mult(<http://g/b>)                % <http://g/b>",
@@ -301,9 +302,10 @@ public class UriTest extends AbstractObjTest {
             "<//h/x>.mult(<//..>)                        % </x>",
             "<::a::/x>.mult(<//1>)                       % <::a:://1/x>",
             "<//0::a::>.mult(<//1::b::/x>)               % <//0::a:://1::b::/x>",
-            "<a>.mult(<//1/b>)                           % <//1/a/b>",
+            "<a>.mult(<//1/b>)                           % <//1:::a/b>",
             "</a>.mult(<//1>)                            % <//1/a>",
-            "<a>.mult(<//1>.mult(<//2>))                 % <a>.mult(<//1>).mult(<//2>)",
+            "<a>.mult(<//1>.mult(<//2>))                 % <ERROR>",
+            "<a>.mult(<//1>).mult(<//2>)                 % <ERROR>",
             // a .. drops the stop before it, the left's own authority too, which goes with its scheme, and a machine
             // stood on here, and a step back with nothing to drop is kept, as is one after a step back
             "<//a/b/>.mult(<//d/e>)                      % <//a//d/b/e>",
@@ -333,7 +335,7 @@ public class UriTest extends AbstractObjTest {
             // a sum on the left whose terms carry roots of their own distributes against a location: the data follows
             // the location's root, where a term's root would spell a hop (//2/{/0,/1} holds the routes //2//0 and //2//1)
             "<{/0,/1}>.mult(<//2>)                       % <//2/0>.plus(<//2/1>)",
-            "</x>.plus(<y>).mult(<//2>)                  % <//2/x>.plus(<//2/y>)",
+            "</x>.plus(<y>).mult(<//2>)                  % <//2/x>.plus(<//2:::y>)",
             "<{,/a}>.mult(<//2>)                         % <//2>.plus(<//2/a>)",
             "<{/0,/1}>.mult(<::b::>)                     % <::b::/0>.plus(<::b::/1>)",
             // an empty authority on the right is no hop: its path is data, as a path-less authority's is
@@ -348,11 +350,19 @@ public class UriTest extends AbstractObjTest {
             "</x>.mult(<::b:://1>)                       % <::b:://1/x>",
             "</x>.mult(<::b::>.mult(<//1>))              % </x>.mult(<::b::>).mult(<//1>)",
             "<//0>.mult(<::b:://1/y>)                    % <//0::b:://1/y>",
-            // data under a location is rooted there, as its text reads, and keeps its root when a .. drops the location
-            // again, so that product depends on its grouping: open for Marko (design doc §19 (c))
-            "<a>.mult(<//1>)                             % <//1/a>",
-            "<a>.mult(<//1>).mult(<//..>)                % </a>",
+            // relative data stays relative under a location, its variable (Marko, 2026-12-10), so a .. that drops the
+            // location leaves it as it was, however the product is grouped, and data on the right is the location's own
+            "<a>.mult(<//1>)                             % <//1:::a>",
+            "<a>.mult(<//1>).mult(<//..>)                % <a>",
             "<a>.mult(<//1>.mult(<//..>))                % <a>",
+            "<a>.mult(<//1>).mult(<//..>).eq(</a>)       % false",
+            "<a>.mult(<//1::m::>)                        % <//1::m:::a>",
+            "<{a,b}>.mult(<//1>)                         % <//1:::{a,b}>",
+            "<::m:::x>.mult(<//..>)                      % <x>",
+            "<//1>.mult(<a>)                             % <//1/a>",
+            "<a>.mult(<//1::proc>)                       % <ERROR>",
+            "<//1:::a>.mult(<//2>)                       % <ERROR>",
+            "<a>.mult(<//1//2>)                          % <ERROR>",
             // a route's dots fold in its data, never across its hops, so a .. never pops a hop, in equality as in resolve()
             "<//1/../x>.mult(<//2>).eq(<//1//x>)                    % false",
             "</x>.mult(<//..>.mult(<//..>)).eq(</x>.mult(<//..>))   % false",
@@ -1044,7 +1054,8 @@ public class UriTest extends AbstractObjTest {
             "<//0//1/a>.plus(<//0//1/b>)                 % <//0//1/{a,b}>",
             "<//0//1/a>.plus(<//0//1/b>).-<              % {<//0//1/a>,<//0//1/b>}",
             "<//0//1/a>.plus(<//0//1/b>).eq(<//0//1>.mult(<a>.plus(<b>)))   % true",
-            "<//2>.plus(<//2/a>).eq(<{,a}>.mult(<//2>))                      % true",
+            "<//2>.plus(<//2:::a>).eq(<{,a}>.mult(<//2>))                    % true",
+            "<//2>.plus(<//2/a>).eq(<{,a}>.mult(<//2>))                      % false",
             "<//2>.plus(<//2/a>).eq(<//2>.mult(<{,a}>))                      % true",
             "<//0/a>.plus(<//0//1/b>).-<                 % {<//0//1/b>,<//0/a>}",
             "<//0//1/c>.plus(<//0//1/b/c>).-<            % {<//0//1/c>,<//0//1/b/c>}",

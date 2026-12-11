@@ -1617,7 +1617,7 @@ public class fURITest extends AbstractMetatronTest {
             // (Marko, 2026-11-28), its scheme left to the prefix table, which leads the data (ruling 20: a uri is a
             // pair, its location and its data); an other with no path and no authority adds its query
             , "z                    | {/x,y}                   | z/{x,y}"
-            , "z                    | {http://g/x,y}           | {//g/z/x,z/y}"
+            , "z                    | {http://g/x,y}           | {//g:::z/x,z/y}"
             // and so is a sum on the left whose last branch holds the empty uri, the unit: the unit times c is c, never
             // /c (ruling 18), and the empty uri alone is the unit under a location too, its variable kept
             , "<{,b}>               | c                        | {,b/}c"

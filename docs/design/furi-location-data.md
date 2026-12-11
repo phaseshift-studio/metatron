@@ -505,9 +505,9 @@ label: read their `::a/x` as `::a::/x`.
     `[<//a>,b,c,<//d>]`. Turned back into a uri, a lst sorts each letter into its part, a hop into the location and a
     segment into the data, so that lst is `//a//d/b/c`, the product of the two uris. Claude's reading: lst → uri is the
     homomorphism (the quotient in which a hop commutes past a segment), and uri → lst is its section, the normal form
-    with the hops first. It is one wherever the product is associative: a word whose relative data meets a stop that a
-    `..` drops again reads back by its grouping (§19 (c)), so `[a,<//1>,<//..>]` is `/a`, where `<a>` times
-    `[<//1>,<//..>]` read back is `a`.
+    with the hops first. It is one wherever the product is associative, and since 2026-12-10 relative data stays
+    relative under a stop it meets (§19 (c)), so `[a,<//1>,<//..>]` is `a`, as `<a>` times `[<//1>,<//..>]` read back
+    is, and `[a,<//1>,b]` is `//1:::a/b`.
 22. **`//local` is the current authority** (Marko, 2026-12-10): "//local as the sentinal meaning, the current
     authority", to be treated "like ~": "bare local is the current host and the current machine. push(::a::) puts as
     at ::a:: ... then //local is ::a::", and "push(//local::a::) is okay". So `//local` is to the authority what `~`
@@ -721,12 +721,16 @@ sets their names there, in the same slice, as every spelling moves anyway.
   - A machine part on the right joins the stop the left stands at, its last (`<//0//1> * <::b::>` is `//0//1::b::`,
     where it joined the first, `//0::b:://1`), and a right that a machine part leads into hops follows it there
     (`</x> * <::b:://1>` is `::b:://1/x`).
-  - Data under a location is rooted there, as its text reads (`<a> * <//1>` is `//1/a`), and keeps its root when a
-    `..` drops the location again. So such a product depends on its grouping: `(<a> * <//1>) * <//..>` is `/a`,
-    `<a> * (<//1> * <//..>)` is `a`, and `<//h> * <//..> * <x>` is `x` or `/x`. The open authority's slot (Marko,
-    2026-11-29) reads as a name what the pair reads as data: `(<http://> * <a.com>) * <//1>` is `http://a.com//1`,
-    `<http://> * (<a.com> * <//1>)` is `http:////1/a.com`. Relative data under a host is not spelled before §8, so
-    which grouping holds is Marko's. The product is associative otherwise, through every `..` that meets rooted data.
+  - Relative data stays relative under a location it meets (Marko, 2026-12-10, ruling on the proposal): `<a> * <//1>`
+    is `//1:::a`, the variable `a` of host 1's root machine, as `<x> * <::b::>` is `::b:::x`, so
+    `(<a> * <//1>) * <//..>` and `<a> * (<//1> * <//..>)` are both `a`. Data the right brings is the location's own
+    and rooted (`<//1> * <a>` is `//1/a`). A later hop's variable waits for §8, so relative data that lands past a
+    route's first stop is refused (Marko, 2026-12-10): `<a> * <//1> * <//2>` in either grouping, and
+    `<x> * <::b:://1>`. Until then data under a location was rooted (`//1/a`), and the product depended on its
+    grouping (`/a` or `a`). Still open: `<//h> * <//..> * <x>` is `x` or `/x`, as `<//..> * <x>` roots its data, and
+    the open authority's slot (Marko, 2026-11-29) reads as a name what the pair reads as data:
+    `(<http://> * <a.com>) * <//1>` is `http://a.com//1`, while `<http://> * (<a.com> * <//1>)` lands the variable
+    `a.com` at a later hop and is refused. The product is associative otherwise, through every `..` that meets data.
 - **(d) The component accessor** `Machine.current().xxx(fURI)` (ruling 8), through which a child reaches its
   ancestors' peers: `peer(f("::..::.././+"))`.
 

@@ -807,10 +807,11 @@ public abstract class AbstractfURI implements fURI {
      * A machine part on the right joins the stop this uri stands at, its last ({@code //0//1 * ::b::} is
      * {@code //0//1::b::}), and its hops follow that stop. One that steps up walks from there (ruling 18):
      * {@code ::a::b:: * ::..} is {@code ::a::}, and past the root it reaches the anti-machine ({@code :: * ::..} is
-     * {@code {-1}::}), which a route's later hop cannot spell. Data under a location is rooted there, as its text reads
-     * ({@code a * //1} is {@code //1/a}), and keeps its root when a {@code ..} drops the location, so a product of
-     * relative data and a location that a {@code ..} drops again depends on the grouping
-     * ({@code (a * //1) * //..} is {@code /a}, {@code a * (//1 * //..)} is {@code a}): open for Marko.
+     * {@code {-1}::}), which a route's later hop cannot spell. Relative data stays relative under a location it meets,
+     * that location's variable (Marko, 2026-12-10), as it is under a machine ({@code x * ::b::} is {@code ::b:::x}):
+     * {@code a * //1} is {@code //1:::a}, and a {@code ..} that drops the location again leaves {@code a}, however the
+     * product is grouped. A later hop's variable waits for the variables of the design's §8, so
+     * {@code a * //1 * //2} is refused.
      * <p>
      * AN OPEN AUTHORITY IS A SLOT (Marko, 2026-11-29): a scheme's {@code //} still without a name is an authority
      * waiting for one (an empty authority is an authority, {@code file:///a/b/c}), so the product names it with the
@@ -909,6 +910,18 @@ public abstract class AbstractfURI implements fURI {
             if (!more.isEmpty() && !data.isEmpty() && data.getLast().isEmpty())
                 data.removeLast();
             data.addAll(more);
+            // RELATIVE DATA STAYS RELATIVE UNDER A LOCATION (Marko, 2026-12-10): the variable hangs from the machine of the
+            // stop it lands at, its root where the stop names none (a times //1 is //1:::a, as x times ::b:: is ::b:::x),
+            // so a .. that drops that stop leaves a, however the product is grouped. A later hop's variable waits for the
+            // variables of docs/design/furi-location-data.md §8, so relative data that lands past the first stop is refused
+            if (!left.isEmpty() && !left.getFirst().isEmpty()) {
+                if (!stops.isEmpty())
+                    throw MTronException.of("%s times %s lands relative data at a route's later hop, whose variable waits for the variables of §8", this, other);
+                final fURI stop = kept ? this : head;
+                return null == stop ? fURI.of(this.s(), null, null, -1, List.of(), data, this.p().mult(other.p()), this.poly(), qs, this.templates())
+                        : fURI.of(this.s(), kept ? this.scheme() : null, stop.host(), stop.port(), stop.hasMachine() ? stop.machine() : List.of(""), data,
+                                this.p().mult(other.p()), this.poly(), qs, this.templates());
+            }
             final List<String> path = new ArrayList<>(List.of(""));
             stops.forEach(stop -> {
                 path.add("");
