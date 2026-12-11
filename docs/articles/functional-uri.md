@@ -508,8 +508,24 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
 **Green fields.**
 - **Spaces that declare their symmetry.** A period, or a group acting on its addresses, so that the planner folds a
   read in the quotient ring. A typed scheme (Outlook) could carry the relation, as in `orbit://io/…`.
-- **A meet instruction on uri patterns, and the Hadamard product.** The pointwise product of two uri polynomials is
-  their intersection with weights; under the DFT it is dual to the convolution of "Points and Spans as Waves".
+- **Proposed operation: the Hadamard product $\odot$.** Marko (2026-12-10) welcomes a new operation if it is a known
+  operator with interesting algebraic properties and stays self-consistent with today's.
+  - Definition: $(\sum_u p_u\,u) \odot (\sum_u q_u\,u) = \sum_u p_u q_u\,u$, the intersection with weights.
+  - Laws: commutative, associative, distributes over $+$, the hole is its zero. The wildcard `#`, the sum of every path,
+    is its unit; `+` repeated $n$ times is its idempotent of length $n$.
+  - With concatenation: on factors of equal length, $(P_1P_2)\odot(Q_1Q_2) = (P_1\odot Q_1)(P_2\odot Q_2)$, so grids
+    intersect factor by factor and patterns meet: `+/moons/io` $\odot$ `jupiter/moons/+` is `jupiter/moons/io`.
+  - With the converse it is an automorphism: $(P\odot Q)^{\smile} = P^{\smile}\odot Q^{\smile}$. With location
+    $\otimes$ data it is componentwise: routes intersect with routes, data with data.
+  - With the read: a pattern read already computes $P \odot K$ ($K$, the space's keys), and the read is the inner
+    product $\langle P, S\rangle$, the sum of $P \odot S$.
+  - With Fourier, the convolution theorem pairs it with the product: the DFT turns $P\cdot Q$ into
+    $\hat P\odot\hat Q$, and $P\odot Q$ into $\hat P \circledast \hat Q / T$. Parseval reads $\langle P,S\rangle$
+    spectrally, where a periodic corpus is sparse.
+  - Consistency with `meet`: rec's `meet` keeps the walks both hold "at the lesser mass". Extended to `uri::T`, it is
+    the lattice reading, and on 0/1 points it coincides with $\odot$. With $+$, `meet` and `join` make the paths a
+    lattice-ordered group, and $P = P^{+} - P^{-}$ splits an interference into its constructive and destructive parts.
+  - Spelling (an instruction name, an infix symbol) is Marko's.
 - **A cost model.** Count lookups for the expanded, factored and folded forms of one read.
 - **Infix precedence.** `<u> + <v>.neg()` negates the whole sum: a trailing instruction takes everything before it.
   Write `<u>.plus(<v>.neg())`.
