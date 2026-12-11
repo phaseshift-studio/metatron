@@ -7,14 +7,14 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-10. The Running Example and the Introduction are in article form. The sections after them are still in
-notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into prose one at a time.
+DRAFT, 2026-12-11. The Running Example, the Introduction and Anatomy of an Address are in article form. The sections
+after them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned
+into prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
-A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation `fix N` marks an
-output that waits on issue N of the fix session "Fix the fURI algebra gaps found probing the article" (branch
-drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints. This branch is rebased onto that branch:
-issues 1-5 and 8 are in and their notes are gone; 6, 7 and 9 are still to land, so their blocks show today's output.
+A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. The fix session "Fix
+the fURI algebra gaps found probing the article" (branch drstynx/furi-arithmetic) closed issues 1-9, so every block
+shows what the machine prints today and no annotation waits on a fix.
 
 Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
 -->
@@ -162,61 +162,98 @@ Back](#sec-the-walk-comes-back)), and an [Outlook](#sec-outlook) closes on schem
 
 # Anatomy of an Address
 
-**Intent.** RFC 3986's URI and the fURI side by side, part for part (Marko: "URI as it is and then fURI extension
-graphically side-by-side"), then their grammars side by side. The authority grows a hierarchy and becomes the location;
-the path becomes data that branches and counts; the fragment has no counterpart. Three delimiters mark three dimensions,
-and each step along one has its own cost.
+RFC 3986 cuts a URI into five parts [[6]](#sec-references): a scheme, an authority, a path, a query and a fragment
+([§3](https://www.rfc-editor.org/rfc/rfc3986#section-3)). The authority names one host, with an optional port and an
+optional userinfo. The path, with the query, identifies a resource within the scope of that scheme and authority, one
+segment at a time. Figure 2 cuts a URL from the running example that way and sets a fURI beneath it, part for part. The
+fURI keeps the scheme and the query. Its authority grows a hierarchy, its path becomes a polynomial, and the fragment
+has no counterpart.
 
-**Definitions.**
-- A fURI is a tuple $(s, \sigma, \lambda, \delta, \pi, p, q)$: a span, a scheme, a location, data, a poly, a point and a
-  query.
-- The location $\lambda$ is a word of stops. A stop is a host with an optional port and a machine part
-  $\texttt{::}\ell_1\texttt{::}\cdots\texttt{::}\ell_k\texttt{::}$.
-- Normal form: `[{s}] [scheme:] ( //host[:port] [::label::…] )* [part] /data [poly] [{p}] [?query]`.
+<!-- figure source: images/functional-uri/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
+![Two anatomies, part for part. Above, the URL https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest cut into RFC 3986's scheme, authority (userinfo, host, port), path, query and fragment. Below, the fURI ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0 cut into its scheme, location (two stops, each a host with a machine part), data, poly, point and query. Arrows show the scheme and query kept, the authority growing a hierarchy, and the path becoming a polynomial; the fragment has none.](images/functional-uri/fig-02.svg)
 
-**Seeds.**
-- A uri goes from a machine to its data, never back; past the location every character is data (rulings 5 and 6).
-- A machine is a sub-authority: RFC 3986's authority grown a hierarchy, delegated level by level as DNS is.
-- Three delimiters, three costs: a `//` hop crosses a process (to Mars, 3 to 22 minutes of light time), a `::` step
-  crosses a frame inside one process, and a `/` step is a lookup in a space.
+**The authority grows a hierarchy.** A fURI's authority is its **location**, a word of stops. A stop is a host with an
+optional port, followed by an optional **machine part**: the labels of the machines the host runs, each label a child of
+the one before it. `::juno::jiram::` names Juno's infrared mapper, a machine the spacecraft runs, the way
+`jpl.example.org` names a host that `example.org` delegates. A machine is a sub-authority, delegated one level at a
+time. Stops chain with `//`, so `//jupiter.local:8555::juno::jiram:://io::lander::` dials Jupiter, enters the mapper,
+and from there dials the lander on Io. The order of the stops matters, because a hop belongs to the machine that dials
+it.
 
-**Green fields.**
-- `#` begins RFC 3986's fragment, but in a fURI path it is the any-depth wildcard, as in MQTT topics; say where RFC 3986
-  still reads a fURI (a scheme's text it does not fold) and where metatron reads it.
-- Userinfo has no fURI counterpart; `@` binds a value to its address instead (`5@a`).
+**The path becomes data.** Past the location every character is data, and data is a sum of paths. A brace is a branch,
+so `{north,south}` names both readings at once. `+` matches one segment and `#` any number of them, as in MQTT topic
+filters, and a `#` may only end the data. `.` is here and `..` is one step back. RFC 3986 has these two dot-segments
+too, but its resolution removes them ([§5.2.4](https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4)); in a fURI they
+are steps of an algebra ([Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads)). A tag such as `io:A`
+binds the segment it matches.
 
-**Witnesses.**
+**Coefficients and a type.** After the data come a poly and a point, and a span can lead the fURI. The poly, in
+brackets, is a list of types: `[real]` types the values the address names. The point counts how many at each address
+and the span how many in a row. Both are coefficients, and the rest of this article computes with them.
+
+**What has no counterpart.** RFC 3986's userinfo and fragment. In mtron `@` binds a value to its address (`5@a` is the
+int 5 at `a`), and `#` is a wildcard, so a fURI has no fragment: after a query, a `#` is part of the query's value.
+
+**Definition (fURI).** A fURI is a tuple $u = (s, \sigma, \lambda, \delta, \pi, p, q)$ of
+- a scheme $\sigma$, or none;
+- a location $\lambda = h_1 h_2 \cdots h_n$, a word of stops. A stop $h = \texttt{//}\,\eta\,\mu$ is a host $\eta$, with
+  an optional port, followed by a machine part $\mu = \texttt{::}\ell_1\texttt{::}\cdots\texttt{::}\ell_k\texttt{::}$
+  with $k \ge 0$. The first stop may be a machine part alone, a machine at the place where the address is read;
+- data $\delta \in \mathcal C\langle\Sigma\rangle$, a polynomial over the segments $\Sigma$;
+- a poly $\pi$, a list of types;
+- a span $s$ and a point $p$, coefficients in $\mathcal C$;
+- a query $q$, a finite map from keys to values.
+
+Figure 3 sets the two grammars side by side as syntax diagrams.
+
+<!-- figure source: images/functional-uri/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
+![Syntax diagrams. RFC 3986: a URI is a scheme, a colon, an optional // and authority, any number of / segments, an optional ? query and an optional # fragment, and an authority is an optional userinfo @, a host and an optional : port. fURI: an optional span, an optional scheme and colon, a location, data, an optional poly, an optional point and an optional ? query. A location is an optional machine part and any number of stops, each // host, an optional : port and an optional machine part. A machine part is :: followed by labels each closed by ::. Data is an optional / and segments separated by /. A segment is a name with an optional tag, +, #, ., .., or a brace of data separated by commas.](images/functional-uri/fig-03.svg)
+
+**RFC 3986's URIs are fURIs.** A URI with neither userinfo nor fragment is a fURI with at most one stop, no machine
+part, data of one term, no poly, and span and point 1. So metatron reads the addresses the web already has, and the
+arithmetic of the sections that follow applies to them. Multiplying JPL's URL by a route moves the request on to Juno:
+the URL's own stop comes first, and the data stays where it was.
 
 ```mtron
-mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>
-==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>
+mtron> <https://jpl.example.org:8443/missions/juno/flybys?moon=io> * <//jupiter::juno::>   [-- a URL is a fURI, and it travels --]
+==><https://jpl.example.org:8443//jupiter::juno::/missions/juno/flybys?moon=io>
+```
+**Three delimiters, three dimensions.** `//` separates stops, `::` separates the labels of a machine part, and `/`
+separates segments. They are the network, machine and data dimensions of the Introduction, and a step along each has
+its own cost. A `//` hop crosses between processes, and to Mars it costs 3 to 22 minutes of light. A `::` step changes
+frames inside one process. A `/` step is a lookup in a space. By its delimiters alone, a fURI says how far each part of
+a reference reaches before anything reads it.
+
+In mtron the parts are values. `scheme()` reads the scheme, and `host()` and `port()` read the first stop's. A split
+(`-<`) expands the data's sum into its terms, and every term keeps the location, the poly, the point and the query.
+`as(lst::T)` reads a fURI as the word of its letters, its stops first and then its segments, a homomorphism that
+[Location and Data](#sec-location-and-data) develops.
+
+```mtron
+mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.scheme()
+==>ws
+mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.host()
+==><jupiter.local>
+mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.port()
+==>8555
 mtron> <ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.-<
 ==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/north[real]{2}?hop=0>
 ==><ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/south[real]{2}?hop=0>
+mtron> <https://jpl.example.org:8443/missions/juno/flybys?moon=io>.as(lst::T)
+==>[<https://jpl.example.org:8443>,
+    missions,
+    juno,
+    <flybys?moon=io>]
+mtron> <//jupiter::juno::/flybys/1>.as(lst::T)
+==>[//jupiter::juno::,flybys,<1>]
 ```
-**Figure 2 (to draw): the two anatomies side by side.** The ASCII drafts:
-
-```
-       userinfo     host      port
-          ┌┴─┐ ┌──────┴──────┐ ┌┴─┐
-  https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest
-  └─┬─┘   └───────────┬───────────┘└─────────┬─────────┘ └────────┬────────┘ └─┬──┘
-  scheme          authority                path                 query      fragment
-
-           host     port     machine    host machine             branch
-       ┌─────┴─────┐ ┌┴─┐┌──────┴──────┐  ┌┐┌───┴────┐        ┌─────┴─────┐
-  ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0
-  └┘ └────────────────┬────────────────┘└─────┬──────┘└─────────┬─────────┘└─┬──┘└┬┘ └─┬─┘
-  scheme            hop 1                   hop 2             data         poly point
-                                                                                     query
-     └───────────────────────┬───────────────────────┘
-                         location
-```
-
-**Figure 3 (to draw): the two grammars as syntax diagrams.** RFC 3986's (scheme, the optional authority, path, query,
-fragment) above the fURI's. The fURI's adds a loop of stops, a loop of machine labels inside each stop, a brace that
-can stand for any name, the wildcards `+` and `#`, the dots `.` and `..`, the tag `:A`, the poly, and the span and
-point.
+<!--
+OPEN (2026-12-11; Marko: "as(rec::T) and select(rec::T) are out of date", carded as task_f16a9451). as(rec::T) is the
+RFC 3986 view (scheme, sub, host, port, authority, path, c, q; Uri.Helper.uriToRec): it drops the machine part, files
+later hops as empty path segments (<>,<>,<io::lander::>) and drops the poly, and the rec-to-uri converse loses ::juno::
+(//jupiter::juno::/flybys/1 comes back //jupiter/flybys/1). as(lst::T) and as(lst[real]::T) drop the poly too. When the
+rec view carries the tuple of the Definition, this section can print the anatomy as a rec.
+-->
 
 # Sums Factor, Products Extend
 
@@ -256,8 +293,8 @@ mtron> </{mars,jupiter}/{orbiter,lander}>.-<
 ==>/mars/lander
 ==>/jupiter/orbiter
 ==>/jupiter/lander
-mtron> </mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- fix 6 prints </{jupiter,mars}/{lander,orbiter}> --]
-==></{jupiter/lander,jupiter/orbiter,mars/lander,mars/orbiter}>
+mtron> </mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- a grid of rank 1 folds into its product --]
+==></{jupiter,mars}/{lander,orbiter}>
 mtron> <a/b/b/c> << <b/c>
 ==>a/b
 mtron> <sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
@@ -592,11 +629,11 @@ places Fourier analysis returns.
   - the characters are broadcasts with phases;
   - `//+`, the broadcast, is the zero frequency, which every hop leaves unchanged.
   - A lens only: names are references (ruling 4), so metatron prints routes as words.
+- **A sum that is a product folds.** A sum of routes that is a product of stops is spelled as that product, and one that
+  is no product keeps a term per route, the rule data already follows. The trie is the planner's decomposition, not the
+  printer's spelling: the article writes it and the machine reads it, since a host brace of routes parses as their sum.
 
 **Green fields.**
-- A sum of routes that is a product of stops folds back into its topology (fix 7). One that is no product keeps
-  today's spelling, the rule Marko gave for data (issue 6). The trie is the planner's decomposition, not the printer's
-  spelling, so the article writes it and the machine reads it (fix 9: a host brace of routes parses as their sum).
 - The landing map onto $\mathcal C[\mathbb Z_n]$; hypercubes and the Walsh–Hadamard transform.
 - Live peers in the article: harvested peers aliased as planets (?).
 
@@ -611,12 +648,12 @@ mtron> <{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,ca
 ==>//jupiter//europa/radius
 ==>//jupiter//ganymede/radius
 ==>//jupiter//callisto/radius
-mtron> <//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- fix 9 prints 7 --]
-==>8
-mtron> <//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- no product: keeps today's spelling (issue 6's rule) --]
+mtron> <//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- the trie parses as its sum: seven moons --]
+==>7
+mtron> <//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- no product: a term per route --]
 ==><{//earth//moon/radius,//mars//deimos/radius,//mars//phobos/radius}>
-mtron> <//{io,europa}//{lander,orbiter}/status>.-<.sum()                          [-- fix 7 prints <//{europa,io}//{lander,orbiter}/status> --]
-==><{//europa//lander/status,//europa//orbiter/status,//io//lander/status,//io//orbiter/status}>
+mtron> <//{io,europa}//{lander,orbiter}/status>.-<.sum()                          [-- a product of stops folds back into it --]
+==><//{europa,io}//{lander,orbiter}/status>
 mtron> <//earth//{goldstone,madrid,canberra}>.-<     [-- the Deep Space Network: a ring of three --]
 ==>//earth//goldstone
 ==>//earth//madrid
