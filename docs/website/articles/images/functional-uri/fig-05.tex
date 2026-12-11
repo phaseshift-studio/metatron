@@ -1,0 +1,77 @@
+% the crossroads cube: a uri is a point on a grid of three dimensions, network (//), machine (::) and data (/), and a
+% crossroads (.) moves it along one dimension while the other two ride along. A lander on each of two moons, an arm on
+% each lander, two readings on each arm: eight uris, the cube's corners. The walk (the site's --mred, #7a2518) takes
+% four edges, each move the text a docs run folds: <//io::lander::/quakes//.//..//europa> is //europa::lander::/quakes,
+% then ::.::lander::arm:: moves the machine, ::./heat the data, and //.//..//io goes back to Io. The corners off the
+% walk are drawn faint: the grid holds them whether or not a walk stands on them
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        vtx/.style={circle, fill, inner sep=1.4pt},
+        ghost/.style={circle, draw, fill=none, inner sep=1.2pt, opacity=0.5},
+        lbl/.style={font=\scriptsize\ttfamily},
+        glbl/.style={font=\scriptsize\ttfamily, text opacity=0.55},
+        cube/.style={opacity=0.45},
+        hid/.style={dashed, opacity=0.3},
+        walk/.style={line width=1.6pt, ->, >=stealth, color=lanecolor, shorten >=3pt, shorten <=3pt},
+        move/.style={font=\scriptsize\ttfamily, text=lanecolor},
+        dim/.style={font=\scriptsize\itshape, text=lanecolor}
+    ]
+        % the corners: (network, machine, data), each coordinate one of two values
+        \coordinate (000) at (0, 0);
+        \coordinate (100) at (7.6, 0);
+        \coordinate (010) at (0, 3.8);
+        \coordinate (110) at (7.6, 3.8);
+        \coordinate (001) at (3.4, 2.0);
+        \coordinate (101) at (11.0, 2.0);
+        \coordinate (011) at (3.4, 5.8);
+        \coordinate (111) at (11.0, 5.8);
+        % the grid: every combination of the three coordinates
+        \draw[hid] (000) -- (001) -- (101);
+        \draw[hid] (001) -- (011);
+        \draw[cube] (000) -- (100) -- (110) -- (010) -- cycle;
+        \draw[cube] (100) -- (101) -- (111) -- (110);
+        \draw[cube] (010) -- (011) -- (111);
+        % the walk: one dimension per move, the other two ride along
+        \draw[walk] (000) -- (100);
+        \draw[walk] (100) -- (110);
+        \draw[walk] (110) -- (111);
+        \draw[walk] (111) -- (011);
+        % the moves, each the crossroads text that makes it
+        \node[move, anchor=north] at (3.8, -0.12) {//.//..//europa};
+        \node[dim, anchor=north] at (3.8, -0.5) {network};
+        \node[move, anchor=east] at (7.45, 1.6) {::.::lander::arm::};
+        \node[dim, anchor=east] at (7.45, 1.22) {machine};
+        \node[move, anchor=south east] at (9.37, 5.0) {::./heat};
+        \node[dim, anchor=south east] at (9.37, 5.35) {data};
+        \node[move, anchor=south] at (7.2, 5.92) {//.//..//io};
+        \node[dim, anchor=south] at (7.2, 6.28) {network, back};
+        % the points the walk stands on
+        \node[vtx] at (000) {};
+        \node[lbl, anchor=north east] at (0.12, -0.08) {//io::lander::/quakes};
+        \node[vtx] at (100) {};
+        \node[lbl, anchor=north west] at (7.48, -0.08) {//europa::lander::/quakes};
+        \node[vtx] at (110) {};
+        \node[lbl, anchor=north east] at (7.5, 3.68) {//europa::lander::arm::/quakes};
+        \node[vtx] at (111) {};
+        \node[lbl, anchor=south west] at (10.95, 5.88) {//europa::lander::arm::/heat};
+        \node[vtx] at (011) {};
+        \node[lbl, anchor=south east] at (3.45, 5.88) {//io::lander::arm::/heat};
+        % the rest of the grid
+        \node[ghost] at (010) {};
+        \node[glbl, anchor=east] at (-0.12, 3.8) {//io::lander::arm::/quakes};
+        \node[ghost] at (001) {};
+        \node[glbl, anchor=south west] at (3.48, 2.06) {//io::lander::/heat};
+        \node[ghost] at (101) {};
+        \node[glbl, anchor=west] at (11.12, 2.0) {//europa::lander::/heat};
+        % the three dimensions
+        \begin{scope}[shift={(12.2, -1.1)}]
+            \draw[->, >=stealth, thick] (0, 0) -- (1.0, 0);
+            \node[font=\scriptsize, anchor=west] at (1.05, 0) {\texttt{//} network};
+            \draw[->, >=stealth, thick] (0, 0) -- (0, 0.8);
+            \node[font=\scriptsize, anchor=south] at (0, 0.85) {\texttt{::} machine};
+            \draw[->, >=stealth, thick] (0, 0) -- (0.55, 0.33);
+            \node[font=\scriptsize, anchor=south west] at (0.5, 0.3) {\texttt{/} data};
+        \end{scope}
+    \end{tikzpicture}
+\end{equation*}
