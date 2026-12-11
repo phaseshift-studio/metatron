@@ -207,6 +207,18 @@ the URL's own stop comes first, and the data stays where it was.
 <https://jpl.example.org:8443/missions/juno/flybys?moon=io> * <//jupiter::juno::>   [-- a URL is a fURI, and it travels --]
 ```
 
+A family of URLs is one fURI too. Picture a web browser that reads fURIs: clicking
+`https://jpl.example.org:8443/{missions,plans}/{landings,flybys}` opens four tabs. The split names them, and the four
+links added back, in any order, are the one link again.
+
+```mtron_pre
+<https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.-<   [-- four tabs --]
+<https://jpl.example.org:8443/missions/landings> +  /
+  <https://jpl.example.org:8443/plans/landings> +   /
+  <https://jpl.example.org:8443/plans/flybys> +     /
+  <https://jpl.example.org:8443/missions/flybys>
+```
+
 **Three delimiters, three dimensions.** `//` separates stops, `::` separates the labels of a machine part, and `/`
 separates segments. They are the network, machine and data dimensions of the Introduction, and a step along each has
 its own cost. A `//` hop crosses between processes, and to Mars it costs 3 to 22 minutes of light. A `::` step changes
