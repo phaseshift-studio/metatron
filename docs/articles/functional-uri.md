@@ -11,10 +11,9 @@ DRAFT, 2026-12-10. The Running Example and the Introduction are in article form.
 notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
-A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation `fix N` marks an
-output that waits on issue N of the fix session "Fix the fURI algebra gaps found probing the article" (branch
-drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints. This branch is rebased onto that branch:
-issues 1-5 and 8 are in and their notes are gone; 6, 7 and 9 are still to land, so their blocks show today's output.
+A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. The fix session "Fix
+the fURI algebra gaps found probing the article" (branch drstynx/furi-arithmetic) closed issues 1-9, so every block
+shows what the machine prints today and no annotation waits on a fix.
 
 Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
 -->
@@ -237,7 +236,7 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
 ```mtron_pre
 </a/b/d> + </a/c/d>
 </{mars,jupiter}/{orbiter,lander}>.-<
-</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- fix 6 prints </{jupiter,mars}/{lander,orbiter}> --]
+</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- a grid of rank 1 folds into its product --]
 <a/b/b/c> << <b/c>
 <sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
 <//jupiter//io::lander::/quakes/today>{-1}      [-- the location stays, the data reverses --]
@@ -520,11 +519,11 @@ places Fourier analysis returns.
   - the characters are broadcasts with phases;
   - `//+`, the broadcast, is the zero frequency, which every hop leaves unchanged.
   - A lens only: names are references (ruling 4), so metatron prints routes as words.
+- **A sum that is a product folds.** A sum of routes that is a product of stops is spelled as that product, and one that
+  is no product keeps a term per route, the rule data already follows. The trie is the planner's decomposition, not the
+  printer's spelling: the article writes it and the machine reads it, since a host brace of routes parses as their sum.
 
 **Green fields.**
-- A sum of routes that is a product of stops folds back into its topology (fix 7). One that is no product keeps
-  today's spelling, the rule Marko gave for data (issue 6). The trie is the planner's decomposition, not the printer's
-  spelling, so the article writes it and the machine reads it (fix 9: a host brace of routes parses as their sum).
 - The landing map onto $\mathcal C[\mathbb Z_n]$; hypercubes and the Walsh–Hadamard transform.
 - Live peers in the article: harvested peers aliased as planets (?).
 
@@ -532,9 +531,9 @@ places Fourier analysis returns.
 
 ```mtron_pre
 <{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<
-<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- fix 9 prints 7 --]
-<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- no product: keeps today's spelling (issue 6's rule) --]
-<//{io,europa}//{lander,orbiter}/status>.-<.sum()                          [-- fix 7 prints <//{europa,io}//{lander,orbiter}/status> --]
+<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- the trie parses as its sum: seven moons --]
+<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- no product: a term per route --]
+<//{io,europa}//{lander,orbiter}/status>.-<.sum()                          [-- a product of stops folds back into it --]
 <//earth//{goldstone,madrid,canberra}>.-<     [-- the Deep Space Network: a ring of three --]
 <//{0,1}/a>.-<                                [-- a host brace is names --]
 <a/{0,1}>                                     [-- a data brace of whole numbers is a coefficient --]
