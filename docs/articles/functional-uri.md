@@ -12,7 +12,7 @@ Each section lists: Intent · Definitions · Seeds (claims, not yet proved) · G
 Witnesses (live examples, held in reserve) · Figures.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
-A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation ⧗N marks an
+A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation `fix N` marks an
 output that waits on issue N of the fix session "Fix the fURI algebra gaps found probing the article" (branch
 drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints; until that merge, the block shows today's.
 
@@ -24,7 +24,7 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 > **Scaffold, 2026-12-10.** This is the skeleton of the rewrite; we hone it one section at a time. Each section lists its
 > intent, its definitions, seeds (claims not yet proved), green fields (open questions and spin-offs) and witnesses (live
 > examples). The example blocks are evaluated: what follows each `mtron>` line is what the machine prints today. A note
-> ⧗N marks an output that waits on issue N of the fURI fix card and says what the fix prints.
+> `fix N` marks an output that waits on issue N of the fURI fix card and says what the fix prints.
 
 # The Running Example
 
@@ -204,7 +204,7 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
 ```mtron_pre
 </a/b/d> + </a/c/d>
 </{mars,jupiter}/{orbiter,lander}>.-<
-</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- ⧗6 the fix prints </{jupiter,mars}/{lander,orbiter}> --]
+</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- fix 6 prints </{jupiter,mars}/{lander,orbiter}> --]
 <a/b/b/c> << <b/c>
 <sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
 <a/b> * <b/a>
@@ -263,8 +263,8 @@ commutative islands, and on each the Fourier picture is exact.
 <rev>{2} * <rev>{3}
 <rev>{3} * <rev>{2}
 <>.{0,2}mult(b).sum()                                      [-- the box 1 + b + b² --]
-<{,b}>{3}                                                  [-- ⧗8 the fix prints <{,{3}b,{3}b/b,b/b/b}>: Pascal's 1,3,3,1 --]
-<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- ⧗8 the fix prints the trapezoid 1,2,3,3,2,1 --]
+<{,b}>{3}                                                  [-- fix 8 prints <{,{3}b,{3}b/b,b/b/b}>: Pascal's 1,3,3,1 --]
+<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- fix 8 prints the trapezoid 1,2,3,3,2,1 --]
 ```
 
 # Location and Data
@@ -286,7 +286,7 @@ its section (ruling 21). Machines ride their hop.
 - **The product composes part by part.** Locations chain and the data concatenates.
 - **Machine labels are location letters.** They commute with data but not with hops, which is why `//0::a:://1` and
   `//0//1::a::` differ: reach belongs to the machine that dialed.
-- **Associativity (⧗4).** Today $(a\cdot\texttt{//1})\cdot\texttt{//..}$ is `/a` while
+- **Associativity (fix 4).** Today $(a\cdot\texttt{//1})\cdot\texttt{//..}$ is `/a` while
   $a\cdot(\texttt{//1}\cdot\texttt{//..})$ is `a`. The tensor view decides for `a`: relative data stays relative under a
   location, as the machine product already keeps it (✓ `<x> * <::b::>` is `::b:::x`).
 
@@ -304,7 +304,7 @@ its section (ruling 21). Machines ride their hop.
 <//0::a::b:://1>                              [-- dial 1 from ::a::b:: on 0 --]
 <//0//1::a::b::>                              [-- ::a::b:: on 1 --]
 <x> * <::b::>                                 [-- relative data stays relative under a machine --]
-<a>.mult(<//1>).mult(<//..>)                  [-- ⧗4 the fix prints a --]
+<a>.mult(<//1>).mult(<//..>)                  [-- fix 4 prints a --]
 <a>.mult(<//1>.mult(<//..>))
 ```
 
@@ -339,7 +339,7 @@ particular -- and it being used in action").
   - Should data dots fold to $q^m w$ when a uri is made? Today they fold only at read (✓ `<a/b> * <../..>` prints
     `a/b/../..`).
   - Hops and machines fold eagerly.
-  - The anti-machine as a right factor (⧗5).
+  - The anti-machine as a right factor (fix 5).
 - **The trail.** `//..` at run time needs the trail (design document, open 5).
 
 **Witnesses.**
@@ -351,7 +351,7 @@ particular -- and it being used in action").
 <::a::{b,c}::..>
 *<bodies/jupiter/moons/{io,europa}/..>        [-- two walks up, two copies of the moons --]
 <a/b> * <../..>                               [-- data dots fold only at read --]
-<::a::b::> * <::..>                           [-- ⧗5 the fix prints ::a:: --]
+<::a::b::> * <::..>                           [-- fix 5 prints ::a:: --]
 ```
 
 The crossroads in action, the walk of Figure 5:
@@ -396,7 +396,7 @@ places Fourier analysis returns.
   - A lens only: names are references (ruling 4), so metatron prints routes as words.
 
 **Green fields.**
-- Route sums that print their trie (⧗7), and the trie spelling as a host brace (⧗9).
+- Route sums that print their trie (fix 7), and the trie spelling as a host brace (fix 9).
 - The landing map onto $\mathcal C[\mathbb Z_n]$; hypercubes and the Walsh–Hadamard transform.
 - Live peers in the article: harvested peers aliased as planets (?).
 
@@ -404,8 +404,8 @@ places Fourier analysis returns.
 
 ```mtron_pre
 <{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<
-<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- ⧗9 the fix prints 7 --]
-<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- ⧗7 the fix prints <//{earth//moon,mars//{deimos,phobos}}/radius> --]
+<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- fix 9 prints 7 --]
+<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- fix 7 prints <//{earth//moon,mars//{deimos,phobos}}/radius> --]
 <//earth//{goldstone,madrid,canberra}>.-<     [-- the Deep Space Network: a ring of three --]
 <//{0,1}/a>.-<                                [-- a host brace is names --]
 <a/{0,1}>                                     [-- a data brace of whole numbers is a coefficient --]
