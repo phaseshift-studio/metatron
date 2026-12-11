@@ -1474,6 +1474,50 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * TWO TERMS MET (2026-12-11; the article session, at Marko's delegation): the pattern of the walks both match, at
+         * point one, or null where they share none. Their places, all but their data (the location, the root, the
+         * query, the bracket, the span and the branch marker), are compared exactly, a wildcard there as a letter, and
+         * their data position by position as a read matches it ({@link fURI#test}): {@code +} meets a segment at that
+         * segment, {@code #} meets any tail, the empty one too ({@code a/#} meets {@code a} at {@code a}), and two
+         * other segments meet nowhere, so {@code a/+} and {@code +/b} meet at {@code a/b}: both terms respelled with
+         * that data ({@link #respelled}) must be one uri. A dot left after folding is no segment of a walk, and a
+         * {@code #} before the last position would match nothing past it, so a term that holds either is refused. The meet and the join of two uris, their sums and their points, are
+         * {@code Uri.Helper.meet}'s and {@code Uri.Helper.join}'s.
+         */
+        public static fURI meet(final fURI first, final fURI second) {
+            final List<String> u = positions(first);
+            final List<String> v = positions(second);
+            if (first.hasDotSegments() || second.hasDotSegments() || Stream.of(u, v)
+                    .anyMatch(data -> data.contains("#") && data.indexOf("#") != data.size() - 1))
+                throw MTronException.of("a meet compares walks, and %s or %s holds a dot or a # before its end", first,
+                        second);
+            final List<String> data = new ArrayList<>();
+            for (int i = 0; ; i++) {
+                if (i < u.size() && "#".equals(u.get(i))) {
+                    data.addAll(v.subList(i, v.size()));
+                    break;
+                }
+                if (i < v.size() && "#".equals(v.get(i))) {
+                    data.addAll(u.subList(i, u.size()));
+                    break;
+                }
+                if (i == u.size() || i == v.size()) {
+                    if (u.size() != v.size())
+                        return null;
+                    break;
+                }
+                if ("+".equals(u.get(i)))
+                    data.add(v.get(i));
+                else if ("+".equals(v.get(i)) || u.get(i).equals(v.get(i)))
+                    data.add(u.get(i));
+                else
+                    return null;
+            }
+            final fURI met = respelled(first.p(cInt.ONE()), data);
+            return met.equals(respelled(second.p(cInt.ONE()), data)) ? met : null;
+        }
+
+        /**
          * THE MOST WORDS A SHUFFLE SPELLS: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
          * would spell about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
          */

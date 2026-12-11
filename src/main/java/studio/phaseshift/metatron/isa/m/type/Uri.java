@@ -542,6 +542,121 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
+         * THE MEET OF TWO URIS (2026-12-11), {@code meet?uri<=uri[uri]}: each walk at the lesser of the points the two
+         * uris give it ({@link #bound}). {@code (a/+ + a/b) ∧ a/b} is {@code a/b}, two names meet at the zero, and
+         * {@code x ∧ <noobj>} is x's negative part.
+         */
+        public static fURI meet(final fURI left, final fURI right) {
+            return bound(left, right, true);
+        }
+
+        /**
+         * THE JOIN OF TWO URIS (2026-12-11), {@code join?uri<=uri[uri]}: each walk at the greater of the points the two
+         * uris give it ({@link #bound}), so {@code x + y} is {@code (x ∧ y) + (x ∨ y)}: {@code a/+ ∨ +/b} is
+         * {@code a/+ + +/b - a/b}, the walk both match read once, and {@code x ∨ <noobj>} is x's positive part.
+         */
+        public static fURI join(final fURI left, final fURI right) {
+            return bound(left, right, false);
+        }
+
+        /**
+         * THE MOST PATTERNS A MEET OR A JOIN READS, its terms' and their meets: its order is quadratic in them, so a
+         * bound of more than 2^10 is refused.
+         */
+        private static final int MOST_PATTERNS = 1 << 10;
+
+        /**
+         * THE LATTICE OF WALKS ON THE PATH RING (2026-12-11; the article session, at Marko's delegation), rec's
+         * ({@link Rec.Helper#bound}) read through patterns: a uri is a sum of patterns over walks, and the point it gives
+         * a walk is the sum of the points of the terms that match it, so the meet keeps each walk at the lesser of its
+         * two points and the join at the greater, never term by term. The terms' patterns, closed under the meet of two
+         * terms ({@link fURI.Helper#meet}), cut the walks into cells, each matched by the same patterns. The bound is
+         * taken cell by cell and read back as a sum of those patterns, each at its cell's bound less the points of the
+         * patterns above it (a Möbius inversion). With no wildcard each cell is a walk, and the bound is rec's; as the
+         * lesser plus the greater is the sum, {@code (x ∧ y) + (x ∨ y)} is {@code x + y}. The hole is the zero point
+         * and no bottom: a point may be negative, so {@code x ∨ <noobj>} is x's positive part and {@code x ∧ <noobj>}
+         * its negative part, which add to x. A ranged point is refused.
+         */
+        private static fURI bound(final fURI left, final fURI right, final boolean meet) {
+            final Map<fURI, Long> lhs = points(left);
+            final Map<fURI, Long> rhs = points(right);
+            final List<fURI> patterns = new ArrayList<>(lhs.keySet());
+            rhs.keySet().stream().filter(pattern -> !lhs.containsKey(pattern)).forEach(patterns::add);
+            final Map<fURI, Integer> index = new HashMap<>();
+            final List<Set<Integer>> above = new ArrayList<>();
+            for (final fURI pattern : patterns) {
+                index.put(pattern, above.size());
+                above.add(new HashSet<>());
+            }
+            // the closure under the meet, every pair met once, each meet that is one of the pair stating their order:
+            // above.get(k) holds the patterns strictly wider than pattern k
+            for (int i = 1; i < patterns.size(); i++)
+                for (int j = 0; j < i; j++) {
+                    final fURI met = fURI.Helper.meet(patterns.get(i), patterns.get(j));
+                    if (null == met)
+                        continue;
+                    if (met.equals(patterns.get(i)))
+                        above.get(i).add(j);
+                    else if (met.equals(patterns.get(j)))
+                        above.get(j).add(i);
+                    else if (!index.containsKey(met)) {
+                        if (patterns.size() == MOST_PATTERNS)
+                            throw MTronException.of("a meet or a join of %s and %s reads more than %s patterns", left,
+                                    right, MOST_PATTERNS);
+                        index.put(met, patterns.size());
+                        patterns.add(met);
+                        above.add(new HashSet<>());
+                    }
+                }
+            final int size = patterns.size();
+            final long[] bounds = new long[size];
+            for (int k = 0; k < size; k++) {
+                long x = lhs.getOrDefault(patterns.get(k), 0L);
+                long y = rhs.getOrDefault(patterns.get(k), 0L);
+                for (final int wider : above.get(k)) {
+                    x += lhs.getOrDefault(patterns.get(wider), 0L);
+                    y += rhs.getOrDefault(patterns.get(wider), 0L);
+                }
+                bounds[k] = meet ? Math.min(x, y) : Math.max(x, y);
+            }
+            // read back the widest first: a pattern below another has every pattern above that one above it too
+            final List<Integer> order = new ArrayList<>(index.values());
+            order.sort(Comparator.comparingInt(k -> above.get(k).size()));
+            final long[] written = new long[size];
+            final List<fURI> terms = new ArrayList<>();
+            for (final int k : order) {
+                written[k] = bounds[k];
+                for (final int wider : above.get(k))
+                    written[k] -= written[wider];
+                if (0L != written[k])
+                    terms.add(patterns.get(k).p(cInt.of(written[k])));
+            }
+            return sum(terms.stream());
+        }
+
+        /**
+         * A uri's terms at point one, each with its point, the hole's none: the points of a term written twice add,
+         * and a term whose points cancel is dropped. Each term is its meet with itself ({@link fURI.Helper#meet}), which
+         * refuses a dot left after folding and a # before the end, as a meet of two terms does, so a uri met with
+         * itself is refused where it is with another. A ranged point is refused, as no walk is at the lesser of two
+         * ranges.
+         */
+        private static Map<fURI, Long> points(final fURI uri) {
+            final fURI terms = withoutHoles(uri);
+            final Map<fURI, Long> points = new LinkedHashMap<>();
+            if (isHole(terms))
+                return points;
+            terms.resolve().branches().map(fURI::resolve).forEach(term -> {
+                final cInt point = term.p();
+                if (!point.isExact() || null == point.min() || point.isVariable())
+                    throw MTronException.of("a meet and a join compare points, and %s holds a range", term);
+                points.merge(fURI.Helper.meet(term.p(cInt.ONE()), term.p(cInt.ONE())), point.min(), Long::sum);
+            });
+            points.values().removeIf(point -> 0L == point);
+            return points;
+        }
+
+        /**
          * One term of a uri met by one word of a mask: the term's location, then each position's answer in turn, then
          * its query and its branch marker, at the term's point times the word's. It spells the terms its answers
          * multiply out to, and none when an answer is nothing.

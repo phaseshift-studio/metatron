@@ -334,7 +334,16 @@ public final class mTypes {
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), id_().tryToInst(),
                                 uri(MONOID), uri(ADD_MONOID_FORM)),
-                        MONOID_ACTION_THEORY_TID, null)/*,
+                        MONOID_ACTION_THEORY_TID, null),
+                // THE LATTICE OF WALKS (2026-12-11): meet keeps each walk at the lesser of its two points and join at the
+                // greater, rec's lattice read through a uri's patterns (Uri.Helper.bound). A point may be negative, so no
+                // uri is below or above every uri, and the lattice names no bottom and no top: the hole is the zero point,
+                // and x ∨ <noobj> and x ∧ <noobj> are x's positive and negative parts. It is declared after the rig,
+                // whose sum and product AlgebraTool reads as the type's
+                uri(LATTICE_FORM), rec(mutableMap(
+                                uri(MEET), auto_from_(MEET_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst()),
+                        LATTICE_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null)*/)));

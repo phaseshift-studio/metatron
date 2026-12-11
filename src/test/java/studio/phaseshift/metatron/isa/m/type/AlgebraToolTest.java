@@ -60,7 +60,9 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -887,11 +889,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11): with the action, the shuffle ring and the rotation
-     * declared beside uri's ring, its group and its monoids, every claim of theirs reads the sum, the product and the
-     * negation as before,
+     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11): with the action, the shuffle ring, the rotation
+     * and the lattice declared beside uri's ring, its group and its monoids, every claim of theirs reads the sum, the
+     * product and the negation as before,
      * and the select answers only the laws an action shares with them (its unit, its distributivity on both sides). The
-     * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}).
+     * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}), and so do the
+     * meet and the join ({@link #uriMeetAndJoinAreALatticeOfWalks}).
      */
     @Test
     public void uriRingVerdictsAreUnchangedBesideItsOtherAlgebras() {
@@ -900,7 +903,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 Law.commutative, Law.left_distributive, Law.right_distributive, Law.involution));
         assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
         final List<String> ring = equations(report.holds()).stream()
-                .filter(e -> !e.contains(".select(") && !e.contains(".shuffle(") && !e.contains(".rot("))
+                .filter(e -> !e.contains(".select(") && !e.contains(".shuffle(") && !e.contains(".rot(")
+                        && !e.contains(".meet(") && !e.contains(".join("))
                 .toList();
         assertEquals(
                 List.of(
@@ -956,6 +960,44 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
                         .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || Uri.Helper.isHole(side.uriValue())),
                 "no side of the shuffle's laws is a fail or the zero, got " + report.toRec());
+    }
+
+    /**
+     * URI'S MEET AND JOIN ARE A LATTICE OF WALKS (2026-12-11): its lattice block declares them with no bottom and no
+     * top, and each holds the laws it declares, associative, commutative and idempotent: on two patterns that share a
+     * walk (/a/+ and /+/b, at /a/b), on a pattern and a walk below it, on two points of one walk, one negative, and on
+     * two walks at two places, where the meet is the zero. Its unit is no law of it, as no uri is below or above every
+     * uri, and the ring's distributivity is about mult: both are uncheckable for the meet and the join, never failed.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"/a/+ % /+/b", "/a/+ % /a/b", "/a/b{-1} % /a/b{2}", "/a/b % //0/a/b"}, delimiter = '%')
+    public void uriMeetAndJoinAreALatticeOfWalks(final String first, final String second) {
+        AlgebraTool.registerSample(URI_TID, uri(f(first.strip())), uri(f(second.strip())));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE,
+                List.of(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.left_distributive));
+        assertTrue(report.ok(), "uri's lattice holds, got " + report.toRec());
+        assertEquals(
+                Set.of(
+                        "*a.meet(*b).meet(*a) = *a.meet(*b.meet(*a))",
+                        "*a.meet(*b) = *b.meet(*a)",
+                        "*a.meet(*a) = *a",
+                        "*a.join(*b).join(*a) = *a.join(*b.join(*a))",
+                        "*a.join(*b) = *b.join(*a)",
+                        "*a.join(*a) = *a"),
+                equations(report.holds()).stream()
+                        .filter(e -> e.contains(".meet(") || e.contains(".join("))
+                        .collect(Collectors.toSet()),
+                "the meet and the join hold their three laws, got " + report.toRec());
+        assertEquals(
+                List.of(Law.left_distributive.name(), Law.left_distributive.name(), Law.unit.name(), Law.unit.name()),
+                report.uncheckable().lstValue().stream()
+                        .map(Obj::asRec)
+                        .filter(verdict -> verdict.atDirect(uri(ROLE)).isUri()
+                                && Set.of(MEET, JOIN).contains(verdict.atDirect(uri(ROLE)).uriValue().toString()))
+                        .map(verdict -> verdict.atDirect(uri(LAW)).uriValue().name())
+                        .sorted()
+                        .toList(),
+                "the unit and the ring's distributivity are no laws of the lattice, got " + report.toRec());
     }
 
     /**

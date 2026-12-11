@@ -1278,6 +1278,89 @@ public class UriTest extends AbstractObjTest {
                 LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
     }
 
+    /**
+     * THE LATTICE OF WALKS (2026-12-11; the article session, at Marko's delegation): meet keeps each walk at the lesser
+     * of the points two uris give it and join at the greater, rec's rule read through a uri's patterns, + one segment
+     * and # a tail. A walk's point is the sum of the points of the terms that match it, so the bound is walk by walk,
+     * never term by term ((a/+ + a/b) ∧ a/b is a/b), a join of overlapping patterns reads their common walk once
+     * (P + Q - P ∧ Q), and P + Q is (P ∧ Q) + (P ∨ Q). A walk is at one place: two locations, a root and none, or a
+     * query and none meet at the zero. The hole is the zero point and no bottom: {@code P ∨ <noobj>} and
+     * {@code P ∧ <noobj>} are P's positive and negative parts, which add to P. The fURI article's rows come first. The lattice is distributive, plus
+     * distributes over it ((P + R) ∧ (Q + R) is (P ∧ Q) + R), and a ranged point, a dot and a # before the end are
+     * refused. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // the article's rows
+            "<bodies/+/moons/io/radius>.meet(<bodies/jupiter/moons/+/radius>)  % <bodies/jupiter/moons/io/radius>",
+            "<bodies/+/moons/io/radius>.join(<bodies/jupiter/moons/+/radius>)  % <bodies/+/moons/io/radius>.plus(<bodies/jupiter/moons/+/radius>).plus(<bodies/jupiter/moons/io/radius>.neg())",
+            "<bodies/+/moons/io/radius>.plus(<bodies/jupiter/moons/+/radius>).eq(<bodies/+/moons/io/radius>.meet(<bodies/jupiter/moons/+/radius>).plus(<bodies/+/moons/io/radius>.join(<bodies/jupiter/moons/+/radius>)))  % true",
+            "<bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>)  % <bodies/jupiter/moons/io/radius>",
+            "<bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)  % <bodies/jupiter/moons/europa/radius{-1}>",
+            "<bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>).plus(<bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)).eq(<bodies/jupiter/moons/{io,{-1}europa}/radius>)  % true",
+            "<bodies/jupiter/moons/io/radius>.meet(<bodies/jupiter/moons/europa/radius>)  % <noobj>",
+            "<a/+>.plus(<a/b>).meet(<a/b>)               % <a/b>",
+            // with no wildcard, rec's rule: each walk at the lesser (the greater) of its two points
+            "<a/{{3}b,c}>.meet(<a/{b,{2}d}>)             % <a/b>",
+            "<a/{{3}b,c}>.join(<a/{b,{2}d}>)             % <a/b{3}>.plus(<a/c>).plus(<a/d{2}>)",
+            "<a{-1}>.meet(<a{2}>)                        % <a{-1}>",
+            "<a{-1}>.join(<a{2}>)                        % <a{2}>",
+            "<a>.join({2}<a>)                            % <a{2}>",
+            // + meets a segment at that segment, # a tail, the empty one too
+            "<a/+>.meet(<+/b>)                           % <a/b>",
+            "<+/b>.meet(<a/+>)                           % <a/b>",
+            "<a/+>.join(<+/b>)                           % <a/+>.plus(<+/b>).plus(<a/b{-1}>)",
+            "<a/+>.meet(<a/+/c>)                         % <noobj>",
+            "<a/#>.meet(<a/b/c>)                         % <a/b/c>",
+            "<a/#>.meet(<a>)                             % <a>",
+            "<a/#>.meet(<+/b/#>)                         % <a/b/#>",
+            "<a/#>.meet(<b/#>)                           % <noobj>",
+            "<a/#>.join(<a/b>)                           % <a/#>",
+            // a walk is at one place
+            "<//jupiter/io>.meet(<io>)                   % <noobj>",
+            "</a/b>.meet(<a/b>)                          % <noobj>",
+            "<//jupiter/+>.meet(<//jupiter/io>)          % <//jupiter/io>",
+            "<//jupiter/+>.meet(<//saturn/io>)           % <noobj>",
+            "<a/b?x=1>.meet(<a/+>)                       % <noobj>",
+            // the hole is the zero point
+            "<noobj>.meet(<a>)                           % <noobj>",
+            "<noobj>.join(<a>)                           % <a>",
+            "<noobj>.join(<a{-1}>)                       % <noobj>",
+            "<noobj>.meet(<noobj>)                       % <noobj>",
+            // a distributive lattice, which plus distributes over
+            "<a/+>.plus(<+/b>).meet(<a/+>.plus(<+/b>))   % <a/+>.plus(<+/b>)",
+            "<a/+>.meet(<+/b>).meet(<a/b>)               % <a/+>.meet(<+/b>.meet(<a/b>))",
+            "<a/+>.meet(<a/+>.join(<+/b>))               % <a/+>",
+            "<a/+>.join(<a/+>.meet(<+/b>))               % <a/+>",
+            "<a/+>.meet(<+/b>.join(<a/c>))               % <a/+>.meet(<+/b>).join(<a/+>.meet(<a/c>))",
+            "<a/+>.plus(<a/b>).meet(<+/b>.plus(<a/b>))   % <a/b{2}>",
+            // a ranged point, a dot and a # before the end are refused
+            "<a{2,5}>.meet(<a>)                          % <ERROR>",
+            "<../a>.meet(<../a>)                         % <ERROR>",
+            "<../a>.meet(<../b>)                         % <ERROR>",
+            "<a/#/b>.meet(<a/c/b>)                       % <ERROR>",
+    }, delimiter = '%')
+    public void testTheMeetAndTheJoinGoWalkByWalk(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE LATTICE'S NEGATIVE CONTROLS: each row is an answer the meet or the join must not give. A meet is no term-by-
+     * term min, which counts a/b twice, a bare walk meets no located one, a join of overlapping patterns is no plain
+     * sum, and two names do not meet. Each row: the expression % the answer it is not.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/+>.plus(<a/b>).meet(<a/b>)   % <a/b{2}>",
+            "<//jupiter/io>.meet(<io>)       % <//jupiter/io>",
+            "<a/+>.join(<+/b>)               % <a/+>.plus(<+/b>)",
+            "<a/b>.meet(<a/c>)               % <a/b>",
+    }, delimiter = '%')
+    public void testTheMeetAndTheJoinAnswerNoOtherBound(final String code, final String not) {
+        AbstractMetatronTest.checkEquality(
+                LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
+    }
+
     // a/b/c.~rec~>
     @ParameterizedTest
     @CsvSource(value = {

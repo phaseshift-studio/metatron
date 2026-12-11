@@ -717,6 +717,26 @@ after `rot(k)` is `rot(-k)` after `conv`.
 <a/b/c>.conv().rot(1)              [-- the same as <a/b/c>.rot(-1).conv() --]
 ```
 
+### meet and join (the lattice of walks)
+
+`u.meet(v)` keeps each walk at the lesser of the points the two uris give it, and `u.join(v)` at the greater, as rec's
+meet and join do. A uri is a sum of patterns, `+` matching one segment and `#` a tail, and the point it gives a walk is
+the sum of the points of the terms that match it, so the bound is taken walk by walk, never term by term:
+`(a/+ + a/b) ∧ a/b` is `a/b`, not `{2}a/b`. A join of overlapping patterns reads their common walk once, so
+`u + v = (u ∧ v) + (u ∨ v)`, and it prints as `u + v - (u ∧ v)`. A walk is at one place: two locations, a root and
+none, or two queries meet at the zero. uri declares the pair as its `lattice`, with no bottom and no top, as a point
+may be negative. The zero, `<noobj>`, is the zero point, so `u ∨ <noobj>` and `u ∧ <noobj>` are u's positive and
+negative parts. A ranged point is refused.
+
+```mtron_pre
+<bodies/+/moons/io>.meet(<bodies/jupiter/moons/+>)  [-- the one walk both match --]
+<bodies/+/moons/io>.join(<bodies/jupiter/moons/+>)  [-- both, their common walk read once --]
+<a/+>.plus(<a/b>).meet(<a/b>)                       [-- walk by walk: a/b, not {2}a/b --]
+<a/b>.meet(<a/c>)                                   [-- two names meet at the zero --]
+<a/{b,{-1}c}>.join(<noobj>)                         [-- the positive part --]
+<a/{b,{-1}c}>.meet(<noobj>)                         [-- the negative part --]
+```
+
 ---
 
 ## 18. failure & error handling
