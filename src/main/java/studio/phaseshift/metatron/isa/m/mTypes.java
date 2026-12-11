@@ -322,7 +322,18 @@ public final class mTypes {
                 uri(SHUFFLE_COMMUTATIVE_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(SHUFFLE_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri()),
-                        COMMUTATIVE_MONOID_THEORY_TID, null)/*,
+                        COMMUTATIVE_MONOID_THEORY_TID, null),
+                // THE INTEGERS ACT BY ROTATION (2026-12-11): rot?uri<=uri[int] pushes the data forward, the integers
+                // acting through their add_monoid (plus adds two shifts) and 0 the shift that leaves it, a monoid action
+                // with no sum of scalars
+                uri(MONOID_ACTION_FORM), rec(mutableMap(
+                                uri(ACTION), auto_from_(ROT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
+                                        .args(INT_TID)).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(Tokens.ZERO), Uri.ZERO,
+                                uri(Tokens.ONE), jnt(0),
+                                uri(MONOID), uri(ADD_MONOID_FORM)),
+                        MONOID_ACTION_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null)*/)));

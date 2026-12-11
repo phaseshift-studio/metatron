@@ -700,6 +700,22 @@ branch marker are kept if either has one, and two places (two hosts, two machine
 <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
 ```
 
+### rot (rotation)
+
+`u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a
+negative `k` turns the other way. The location, the query and the branch marker ride along, a sum turns term by term,
+each by its own length, and a mass on `k` scales the answer. The integers act on uris through it, `rot(j)` then
+`rot(k)` being `rot(j+k)`, and with the converse it generates the dihedral group: `conv` after `rot(k)` is `rot(-k)`
+after `conv`.
+
+```mtron_pre
+<a/b/c>.rot(1)                     [-- the last segment to the front --]
+<a/b/c>.rot(-1)                    [-- the first segment to the back --]
+<a/b/c>.rot(3)                     [-- a full turn --]
+</bodies/jupiter/moons/io>.rot(1)  [-- the root rides along --]
+<a/b/c>.conv().rot(1)              [-- the same as <a/b/c>.rot(-1).conv() --]
+```
+
 ---
 
 ## 18. failure & error handling

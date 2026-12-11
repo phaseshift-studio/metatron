@@ -167,6 +167,7 @@ public final class Tokens {
     public static final String PROJ = "proj";
     public static final String STRUCTURAL = "structural";
     public static final String COMPOSE = "compose";
+    public static final String MONOID = "monoid";
     public static final String TOTAL = "total";
     public static final String COUNT = "count";
     public static final String CONTEXT = "context";

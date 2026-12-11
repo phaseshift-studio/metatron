@@ -1213,6 +1213,58 @@ public class UriTest extends AbstractObjTest {
                 LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
     }
 
+    /**
+     * THE ROTATION (Marko, 2026-12-11): rot(k) pushes each term's data forward k positions, cyclically, the last wrapping
+     * to the front (a/b/c.rot(1) is c/a/b), while its location, query and branch marker ride along. The integers act
+     * through it: rot(j) then rot(k) is rot(j+k), rot(0) and a full turn leave it, and a negative k turns back. It is
+     * linear (a sum turns term by term, each by its own length, a point rides, the hole absorbs), and with the converse
+     * it generates the dihedral group: conv after rot(k) is rot(-k) after conv. Dot segments fold first; a dot left
+     * after the fold is no letter, and is refused. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b/c>.rot(1)                    % <c/a/b>",
+            "<a/b/c>.rot(2)                    % <b/c/a>",
+            "<a/b/c>.rot(-1)                   % <b/c/a>",
+            "<a/b/c>.rot(0)                    % <a/b/c>",
+            "<a/b/c>.rot(3)                    % <a/b/c>",
+            "<a/b/c>.rot(7)                    % <c/a/b>",
+            "<a/b/c>.rot(1).rot(1)             % <a/b/c>.rot(2)",
+            "<a/b/c>.rot(1).rot(-1)            % <a/b/c>",
+            "</bodies/jupiter/moons/io>.rot(1) % </io/bodies/jupiter/moons>",
+            "<//jupiter//io::lander::/quakes/today>.rot(1) % <//jupiter//io::lander::/today/quakes>",
+            "<a/b/>.rot(1)                     % <b/a/>",
+            "<a/b?q=1>.rot(1)                  % <b/a?q=1>",
+            "<a/{b,d}/c>.rot(1)                % <c/a/b>.plus(<c/a/d>)",
+            "<a/b>.plus(<c/d/e>).rot(1)        % <b/a>.plus(<e/c/d>)",
+            "<a/b/c{-1}>.rot(1)                % <c/a/b{-1}>",
+            "<a/b>.rot({2}1)                   % <b/a{2}>",
+            "<a>.zero().rot(1)                 % <a>.zero()",
+            "<>.rot(5)                         % <>",
+            "</a/b/c>.conv().rot(1)            % </a/b/c>.rot(-1).conv()",
+            "<a/b/..>.rot(1)                   % <a>",
+            "<../a/b>.rot(1)                   % <ERROR>",
+    }, delimiter = '%')
+    public void testARotationPushesTheDataForward(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE ROTATION'S NEGATIVE CONTROLS: each row is an answer rot must not give. rot(1) pushes forward and never pulls
+     * back, it is no reversal (the converse is conv's), and the root rides along. Each row: the expression % the answer
+     * it is not.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b/c>.rot(1)           % <b/c/a>",
+            "<a/b/c>.rot(1)           % <c/b/a>",
+            "</a/b/c>.rot(1)          % <c/a/b>",
+    }, delimiter = '%')
+    public void testARotationAnswersNoOtherTurn(final String code, final String not) {
+        AbstractMetatronTest.checkEquality(
+                LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
+    }
+
     // a/b/c.~rec~>
     @ParameterizedTest
     @CsvSource(value = {

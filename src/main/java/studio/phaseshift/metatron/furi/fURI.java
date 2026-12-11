@@ -1455,6 +1455,22 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * A TERM ROTATED (Marko, 2026-12-11): its data pushed forward k positions, cyclically ({@code rot(k)}), its
+         * location, query, point and branch marker kept ({@link #respelled}): {@code a/b/c} pushed by 1 is
+         * {@code c/a/b}, by -1 {@code b/c/a}, and by its length itself. A dot left after folding ({@code ../b}) is no
+         * letter of a word, and is refused. The rotation of a uri, its sums and its zero, is {@code Uri.Helper.rot}'s.
+         */
+        public static fURI rotated(final fURI term, final long k) {
+            if (term.hasDotSegments())
+                throw MTronException.of("a rotation turns words, and a dot left after folding (%s) is no letter", term);
+            final List<String> data = new ArrayList<>(positions(term));
+            if (data.isEmpty())
+                return term;
+            Collections.rotate(data, Math.floorMod(k, data.size()));
+            return respelled(term, data);
+        }
+
+        /**
          * THE MOST WORDS A SHUFFLE SPELLS: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
          * would spell about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
          */

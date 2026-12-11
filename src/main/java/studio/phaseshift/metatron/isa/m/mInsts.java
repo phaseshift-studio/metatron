@@ -1501,6 +1501,25 @@ public final class mInsts {
                                         lhs.uriValue().toString()))
                                 .map(MUri::uri)))
                         .create(),
+                // THE ROTATION (Marko, 2026-12-11): rot(k) pushes the data forward k positions, cyclically, so
+                // a/b/c.rot(1) is c/a/b, the integers acting through it (Uri.Helper.rot). uri declares it a monoid
+                // action (mTypes): the integers act through their add_monoid, plus adding two shifts and 0 the one. The
+                // shift's mass scales the answer
+                InstBuilder.build()
+                        .tid(ROT_INST_TID, "push the data segments of the lhs uri forward by the argument int, cyclically")
+                        .dom(URI_TID, "a uri")
+                        .rng(URI_TID.maybe(), "the uri with its data rotated")
+                        .argLst(INT_TYPE, "how many positions each segment moves forward, back where negative")
+                        .body((lhs, inst) -> lhs.asUri()
+                                .jvm(Uri.Helper.rot(lhs.uriValue(), inst.arg(0).intValue(), inst.arg(0).c())))
+                        .desc(
+                                "a rotation \\(x \\cdot k\\) of a uri's data by an integer: each term's segments move \\(k\\) positions forward, the last wrapping to the front, its location, query and branch marker kept. It is linear in \\(x\\), and the integers act through it: \\(x \\cdot 0 = x\\), \\((x \\cdot j) \\cdot k = x \\cdot (j + k)\\), \\((x + y) \\cdot k = x \\cdot k + y \\cdot k\\) and \\(0 \\cdot k = 0\\)")
+                        .example(
+                                "<a/b/c>.rot(1)            [-- <c/a/b> --]",
+                                "<a/b/c>.rot(-1)           [-- <b/c/a> --]",
+                                "</bodies/io>.rot(1)       [-- </io/bodies> --]")
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
+                        .create(),
                 InstBuilder.build()
                         .tid(CONV_INST_TID, "the converse of the lhs uri, its span {-1}: the data reversed and a location kept")
                         .dom(URI_TID, "a uri")

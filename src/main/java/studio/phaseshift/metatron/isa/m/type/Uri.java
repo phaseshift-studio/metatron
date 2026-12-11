@@ -524,6 +524,22 @@ public interface Uri extends Mono, Comparable<Uri> {
         }
 
         /**
+         * THE ROTATION (Marko, 2026-12-11), {@code rot?uri<=uri[int]}: each term's data pushed forward k positions,
+         * cyclically, its location, query and branch marker riding along ({@link fURI.Helper#rotated}): {@code a/b/c}
+         * rotated by 1 is {@code c/a/b}, by -1 it turns back, and by 0 or 3 it stays. The integers act through it, rot(j)
+         * then rot(k) being rot(j+k), and it is linear: a sum turns term by term, each by its own length, and the hole
+         * absorbs. The shift's mass scales the answer, as a sum of shifts would (the article session, 2026-12-11):
+         * rot({2}1) is twice rot(1).
+         */
+        public static fURI rot(final fURI uri, final long k, final cInt mass) {
+            final fURI terms = withoutHoles(uri);
+            if (isHole(terms))
+                return ZERO.uriValue();
+            return sum(terms.resolve().branches().map(fURI::resolve).map(term -> fURI.Helper.rotated(term, k))
+                    .map(term -> term.p(term.p().mult(mass))));
+        }
+
+        /**
          * One term of a uri met by one word of a mask: the term's location, then each position's answer in turn, then
          * its query and its branch marker, at the term's point times the word's. It spells the terms its answers
          * multiply out to, and none when an answer is nothing.

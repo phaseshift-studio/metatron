@@ -943,7 +943,9 @@ public final class AlgebraTool {
      * AN ACTION'S LAWS ARE TWO-SORTED (Marko, 2026-12-10: action_theory): the carrier's two elements, {@code *a} and
      * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}, the ones held
      * for its carrier and sort ({@link #SCALARS}), else probed as that type is ({@link #probe}). {@code action} is
-     * {@code (x·s)·t = x·(st)}, the scalars composed ({@link #compose}); {@code absorbing} is {@code 0·s = 0}, the
+     * {@code (x·s)·t = x·(st)}, the scalars' product the op of the monoid a monoid action names by its form (uri's
+     * rotation: int's add_monoid, whose op is plus, 2026-12-11), else as masks compose ({@link #compose});
+     * {@code absorbing} is {@code 0·s = 0}, the
      * carrier's zero acted on; left distributivity is over the scalars' sum,
      * {@code x·(s+t) = x·s + x·t}, and right over the carrier's, {@code (x+y)·s = x·s + y·s}. The sums and the zero are
      * the ones the action's own theory names, the type's where it names none, and the scalars' sum is their carrier's.
@@ -966,6 +968,17 @@ public final class AlgebraTool {
         final fURI sum = null != own ? own : roles.add();
         switch (law) {
             case action: {
+                // a monoid action names the monoid its scalars act through by its form (uri's rotation: int's
+                // add_monoid), and the law reads that monoid's op from the scalars' own algebra (plus); masks have no
+                // instruction for their product, and compose() spells it
+                final Obj monoid = value(type, op.block(), MONOID);
+                if (null != monoid && monoid.isUri()) {
+                    final Inst operation = TheoryHelper.inst(T(sort.basePath()), monoid.uriValue(), OP);
+                    if (null == operation || operation.isNoObj())
+                        return List.of(Result.unchecked(law, MONOID, "the scalars' " + monoid + " names no operation"));
+                    return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"),
+                            apply(act, A, apply(operation.tid().basePath().name(), "*s", "*t"))));
+                }
                 final Obj product = compose(scalars.get0(), scalars.get1());
                 if (null == product)
                     return List.of(Result.uncheckable(law, op.role(),
@@ -982,6 +995,11 @@ public final class AlgebraTool {
                 return List.of(evaluate(law, op.role(), apply(act, hole, "*s"), hole));
             }
             case left_distributive: {
+                // a monoid action names the monoid its scalars act through, and no sum of scalars stands beside it:
+                // the law reads that sum, and is no law of it (uri's rotation, where int's plus adds two shifts)
+                if (null != value(type, op.block(), MONOID))
+                    return List.of(Result.uncheckable(law, op.role(),
+                            "the law is about a sum of scalars, and a monoid action has none"));
                 final fURI scaled = roles(T(sort.basePath())).add();
                 if (null == scaled || null == sum)
                     return List.of(Result.unchecked(law, ADD, null == sum ? "the type declares no additive operation"

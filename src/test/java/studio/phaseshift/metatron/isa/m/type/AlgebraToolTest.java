@@ -839,7 +839,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 URI_TYPE, List.of(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive));
         assertTrue(report.ok(), "uri's action holds its theory's laws, got " + report.toRec());
         final Lst acted = lst(report.holds().lstValue().stream()
-                .filter(verdict -> ACTION.equals(verdict.asRec().atDirect(uri(ROLE)).uriValue().name()))
+                .filter(verdict -> ACTION.equals(verdict.asRec().atDirect(uri(ROLE)).uriValue().name())
+                        && verdict.asRec().atDirect(uri(LHS)).strValue().contains(".select("))
                 .toList());
         assertEquals(
                 List.of(
@@ -881,8 +882,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11): with the action and the shuffle ring declared beside
-     * uri's ring, its group and its monoids, every claim of theirs reads the sum, the product and the negation as before,
+     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11): with the action, the shuffle ring and the rotation
+     * declared beside uri's ring, its group and its monoids, every claim of theirs reads the sum, the product and the
+     * negation as before,
      * and the select answers only the laws an action shares with them (its unit, its distributivity on both sides). The
      * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}).
      */
@@ -893,7 +895,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 Law.commutative, Law.left_distributive, Law.right_distributive, Law.involution));
         assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
         final List<String> ring = equations(report.holds()).stream()
-                .filter(e -> !e.contains(".select(") && !e.contains(".shuffle("))
+                .filter(e -> !e.contains(".select(") && !e.contains(".shuffle(") && !e.contains(".rot("))
                 .toList();
         assertEquals(
                 List.of(
@@ -949,6 +951,48 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
                         .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || Uri.Helper.isHole(side.uriValue())),
                 "no side of the shuffle's laws is a fail or the zero, got " + report.toRec());
+    }
+
+    /**
+     * THE INTEGERS ACT ON URI BY ROTATION (2026-12-11): rot?uri<=uri[int] is a monoid action (monoid_action_theory), the
+     * integers acting through their add_monoid (its monoid role), plus adding two shifts and 0 its one. Over int's two
+     * samples, 23 and 12, which on a
+     * term of two segments swap it and leave it, its four laws hold on every carrier the shuffle is judged on, and a
+     * product read as mult would read it (23·12, which leaves a term) would fail the action law. No side but
+     * absorbing's is the zero. Left distributivity is no law of it, as its scalars have no sum: the type's claim of it
+     * answers uncheckable for the rotation, never failed.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"/a/b", "//0//1/a/b", "a/b", "::m:::a/b"}, delimiter = '%')
+    public void uriRotationIsAMonoidActionOfTheIntegers(final String carrier) {
+        AlgebraTool.registerSample(URI_TID, uri(f(carrier)), uri(f("/c/d")));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(
+                URI_TYPE, List.of(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive));
+        assertTrue(report.ok(), "uri's rotation holds its theory's laws, got " + report.toRec());
+        final Lst turned = lst(report.holds().lstValue().stream()
+                .filter(verdict -> verdict.asRec().atDirect(uri(LHS)).strValue().contains(".rot("))
+                .toList());
+        assertEquals(
+                List.of(
+                        "*a.rot(*s).rot(*t) = *a.rot(*s.plus(*t))",
+                        "*a.rot(*d) = *a",
+                        "*a.plus(*b).rot(*s) = *a.rot(*s).plus(*b.rot(*s))",
+                        "*z.rot(*s) = *z"),
+                equations(turned),
+                "the rotation's four laws hold, got " + report.toRec());
+        assertTrue(
+                turned.lstValue().stream()
+                        .filter(verdict -> !Law.absorbing.name()
+                                .equals(verdict.asRec().atDirect(uri(LAW)).uriValue().name()))
+                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                        .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || Uri.Helper.isHole(side.uriValue())),
+                "no side of the rotation's laws but absorbing's is a fail or the zero, got " + report.toRec());
+        assertTrue(
+                report.uncheckable().lstValue().stream()
+                        .map(verdict -> verdict.asRec().atDirect(uri(LAW)).uriValue().name() + ": "
+                                + verdict.asRec().atDirect(uri(REASON)).strValue())
+                        .anyMatch("left_distributive: the law is about a sum of scalars, and a monoid action has none"::equals),
+                "the rotation's scalars have no sum, so left distributivity is no law of it, got " + report.toRec());
     }
 
     /**
