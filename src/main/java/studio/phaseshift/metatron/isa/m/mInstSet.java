@@ -111,7 +111,9 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
     // THE THEORY FORMS (theory_form::T), the keys of a type's theory block: a theory's own name, or add_/mul_ and a
-    // one-op theory's name. Every declaration and every reader keys by these, never by a string literal
+    // one-op theory's name. A second structure over the same sum is keyed by its operation's family and its theory's
+    // name (Marko, 2026-12-11): uri's shuffle is a second product beside mult, its rig shuffle_rig. Every declaration
+    // and every reader keys by these, never by a string literal
     public static final fURI RING_FORM = f("ring");
     public static final fURI FIELD_FORM = f("field");
     public static final fURI RIG_FORM = f("rig");
@@ -131,6 +133,8 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI GRAPH_FORM = f("graph");
     public static final fURI TENSOR_FORM = f("tensor");
     public static final fURI ACTION_FORM = f("action");
+    public static final fURI SHUFFLE_RIG_FORM = f("shuffle_rig");
+    public static final fURI SHUFFLE_COMMUTATIVE_MONOID_FORM = f("shuffle_commutative_monoid");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
 
@@ -191,6 +195,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI REASSOC_INST_TID = M_ISA_INST_TID.extend("reassoc");
     public static final fURI CYCLE_INST_TID = M_ISA_INST_TID.extend("cycle");
     public static final fURI MULT_INST_TID = M_ISA_INST_TID.extend("mult");
+    public static final fURI SHUFFLE_INST_TID = M_ISA_INST_TID.extend("shuffle");
     public static final fURI DIV_INST_TID = M_ISA_INST_TID.extend("div");
     public static final fURI INV_INST_TID = M_ISA_INST_TID.extend("inv");
     public static final fURI ZERO_INST_TID = M_ISA_INST_TID.extend("zero");
@@ -622,15 +627,20 @@ public class mInstSet extends AbstractInstSet {
      * keyed by its own name ({@code ring}); a theory with one {@code op} role by the instruction family that op binds,
      * {@code add} for {@code plus} and {@code mul} for {@code mult} ({@code add_group}, {@code mul_monoid}). The key is
      * the only thing that tells two instances of one theory apart (int's {@code add_monoid} and {@code mul_monoid}), so
-     * it is stated in the theory's vocabulary, never in what an instruction does on a carrier. {@code free_groupoid} is
-     * the machine's frame groupoid, until the category instruction set has a groupoid theory. The union IS the
-     * predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else is refused.
+     * it is stated in the theory's vocabulary, never in what an instruction does on a carrier. A second structure over
+     * the same sum is keyed by its operation's family and its theory's name (Marko, 2026-12-11): uri's shuffle product
+     * is a second rig beside mult's, {@code shuffle_rig}, and a commutative monoid, {@code shuffle_commutative_monoid}.
+     * Each is judged in its own block ({@code AlgebraTool}), so the first structure's verdicts do not move.
+     * {@code free_groupoid} is the machine's frame groupoid, until the category instruction set has a groupoid
+     * theory. The union IS the predicate, as it is {@code law::T}'s, and a {@code ?decq} write keyed by anything else
+     * is refused.
      */
     public static final Type THEORY_FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(THEORY_FORM_TID).predicate(
             union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
                     ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                     MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                    GRAPH_FORM, TENSOR_FORM, ACTION_FORM).map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
+                    GRAPH_FORM, TENSOR_FORM, ACTION_FORM, SHUFFLE_RIG_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
+                    .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),

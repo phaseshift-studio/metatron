@@ -1098,6 +1098,7 @@ public class UriTest extends AbstractObjTest {
             // any lst is a mask (Marko, 2026-12-11): a sum of words written as it prints, and values that print as segments
             "<a/b/c> ==[{[x,_],[_,y]}]                              % <x/b>.plus(<a/y>)",
             "a/b/c ==[1,_,3]                                        % <1/b/3>",
+            "<{noobj,noobj}> ==[x]                                  % <a>.zero()",
             "a/b/c ==['x',_,_]                                      % <x/b/c>",
             "a/b/c ==['',_,_]                                       % <b/c>",
             "a/b/c ==[_,1.5,_]                                      % <a/1.5/c>",
@@ -1134,6 +1135,80 @@ public class UriTest extends AbstractObjTest {
             "/bodies/jupiter/moons/io ==[{2}_,<>,_]    % /bodies/moons",
     }, delimiter = '%')
     public void testASelectAnswersNoReadingMarkoRuledOut(final String code, final String not) {
+        AbstractMetatronTest.checkEquality(
+                LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
+    }
+
+    /**
+     * THE SHUFFLE PRODUCT (Marko, 2026-12-11): every interleaving of two uris' data, each keeping the order of its own
+     * segments, summed, at one place: a side at no place (none, or the root alone) takes the other's (a route rides
+     * along), the root and the branch marker are kept if either has one, and two places (two schemes, hosts, ports,
+     * machines or queries) interleave nothing. The root is no part of a place, so a location meets its own data and
+     * the grouping never decides the zero, and each word is spelled from the term whose place it takes, so a variable
+     * stays relative. It is bilinear (a sum shuffles term by term, a sign or a mass scales, the hole absorbs),
+     * commutative and associative, and {@code <>} is its one. Dot segments fold first; a dot left after the fold is no
+     * letter, and is refused. Each row: the expression % its answer.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a>.shuffle(<b>)                  % <a/b>.plus(<b/a>)",
+            "<a/b>.shuffle(<c>)                % <a/b/c>.plus(<a/c/b>).plus(<c/a/b>)",
+            "<a/b>.shuffle(<c/d>)              % <a/b/c/d>.plus(<a/c/b/d>).plus(<a/c/d/b>).plus(<c/a/b/d>).plus(<c/a/d/b>).plus(<c/d/a/b>)",
+            "<a>.shuffle(<a>)                  % <a/a>.plus(<a/a>)",
+            "<a/b>.shuffle(<c>)                % <c>.shuffle(<a/b>)",
+            "<a>.shuffle(<b>).shuffle(<c>)     % <a>.shuffle(<b>.shuffle(<c>))",
+            "</a/b>.shuffle(<>)                % </a/b>",
+            "<>.shuffle(</a/b>)                % </a/b>",
+            // the data interleaves at one place: a bare side takes the other's, the root kept if either has one, and two
+            // places interleave nothing (Marko, 2026-12-11)
+            "</a>.shuffle(<b>)                 % </a/b>.plus(</b/a>)",
+            "<b>.shuffle(</a>)                 % </a/b>.plus(</b/a>)",
+            "<//jupiter//io::lander::/quakes>.shuffle(<today>) % <//jupiter//io::lander::/quakes/today>.plus(<//jupiter//io::lander::/today/quakes>)",
+            "<//0/a>.shuffle(<//0/b>)          % <//0/a/b>.plus(<//0/b/a>)",
+            "<//0/a>.shuffle(<//1/b>)          % <a>.zero()",
+            "<a/>.shuffle(<b>)                 % <a/b/>.plus(<b/a/>)",
+            "<a?q=1>.shuffle(<b>)              % <a/b?q=1>.plus(<b/a?q=1>)",
+            "<a?q=1>.shuffle(<b?q=2>)          % <a>.zero()",
+            "<fs:a>.shuffle(<http://h/b>)      % <a>.zero()",
+            "<::a::/x>.shuffle(<::b::/y>)      % <a>.zero()",
+            "<//h:1/a>.shuffle(<//h/b>)        % <a>.zero()",
+            "<//0/a>.plus(<b>).shuffle(<//1/c>) % <//1/b/c>.plus(<//1/c/b>)",
+            // the root is no part of a place: a location meets its own data, and the grouping never decides the zero
+            "<//0>.shuffle(<//0/b>)            % <//0/b>",
+            "<//0>.shuffle(<c>).shuffle(<//0/b>) % <//0>.shuffle(<c>.shuffle(<//0/b>))",
+            "<a?q=1>.shuffle(<b?q=1>).shuffle(</c>) % <a?q=1>.shuffle(<b?q=1>.shuffle(</c>))",
+            // a word is spelled from the term whose place it takes: a variable stays relative, a route keeps its marker
+            "<a>.mult(<//1>).shuffle(<>)       % <//1:::a>",
+            "<::m:::b>.shuffle(<>)             % <::m:::b>",
+            "<a>.mult(<//1>).shuffle(<b>.mult(<//1>)) % <a/b>.mult(<//1>).plus(<b/a>.mult(<//1>))",
+            "<//0//1/>.shuffle(<>)             % <//0//1/>",
+            // the hole absorbs on either side, a sum of holes too, and a mass on either side rides, as mult's does
+            "<a>.zero().shuffle(<a>)           % <a>.zero()",
+            "<{noobj,noobj}>.shuffle(<a>)      % <a>.zero()",
+            "<a>.shuffle({3}<b>)               % <a/b{3}>.plus(<b/a{3}>)",
+            "{2}<a>.shuffle(<b>)               % {2}<a/b>.plus(<b/a>)",
+            "<a>.plus(<b>).shuffle(<c>)        % <a/c>.plus(<c/a>).plus(<b/c>).plus(<c/b>)",
+            "<a>.shuffle(<b>.neg())            % <a/b>.plus(<b/a>).neg()",
+            "<a>.shuffle(<a>.zero())           % <a>.zero()",
+            "<a/b/..>.shuffle(<c>)             % <a/c>.plus(<c/a>)",
+            "<a>.shuffle(<../b>)               % <ERROR>",
+    }, delimiter = '%')
+    public void testAShuffleSumsEveryInterleaving(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE SHUFFLE'S NEGATIVE CONTROLS: each row is an answer the shuffle must not give. The concatenation alone is one
+     * interleaving of many, a word two interleavings spell counts twice, and no interleaving reorders one uri's own
+     * segments. Each row: the expression % the answer it is not.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a>.shuffle(<b>)         % <a/b>",
+            "<a>.shuffle(<a>)         % <a/a>",
+            "<a/b>.shuffle(<c>)       % <a/b/c>.plus(<a/c/b>).plus(<c/a/b>).plus(<b/a/c>)",
+    }, delimiter = '%')
+    public void testAShuffleAnswersNoNarrowerProduct(final String code, final String not) {
         AbstractMetatronTest.checkEquality(
                 LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
     }

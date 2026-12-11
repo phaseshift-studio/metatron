@@ -881,17 +881,20 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10): with the action declared beside uri's ring, its group and its
-     * monoids, every claim of theirs reads the sum, the product and the negation as before, and the select answers only
-     * the laws an action shares with them (its unit, its distributivity on both sides). The rest are no laws of it.
+     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10, 2026-12-11): with the action and the shuffle ring declared beside
+     * uri's ring, its group and its monoids, every claim of theirs reads the sum, the product and the negation as before,
+     * and the select answers only the laws an action shares with them (its unit, its distributivity on both sides). The
+     * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}).
      */
     @Test
-    public void uriRingVerdictsAreUnchangedBesideTheAction() {
+    public void uriRingVerdictsAreUnchangedBesideTheActionAndTheShuffle() {
         AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.monoidic, Law.unit,
                 Law.commutative, Law.left_distributive, Law.right_distributive, Law.involution));
         assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
-        final List<String> ring = equations(report.holds()).stream().filter(e -> !e.contains(".select(")).toList();
+        final List<String> ring = equations(report.holds()).stream()
+                .filter(e -> !e.contains(".select(") && !e.contains(".shuffle("))
+                .toList();
         assertEquals(
                 List.of(
                         "*a.plus(*b).plus(*a) = *a.plus(*b.plus(*a))",
@@ -912,6 +915,40 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         "*a.plus(*b).select(*s) = *a.select(*s).plus(*b.select(*s))"),
                 equations(report.holds()).stream().filter(e -> e.contains(".select(")).toList(),
                 "the select holds an action's unit and distributivity alone, got " + report.toRec());
+    }
+
+    /**
+     * URI'S SHUFFLE IS A SECOND RING OVER ITS SUM (Marko, 2026-12-11): shuffle_rig and shuffle_commutative_monoid declare
+     * it beside mult's rig, and each of its laws is judged in its own block, its distributivity over the sum its
+     * shuffle_rig names. It associates, has the path ring's one, distributes on both sides and commutes, against the
+     * rooted /c/d: on /a/b, on the route form mInstSetTest registers, whose data interleaves at the route, on the
+     * relative a/b, whose place is bare and takes the root, and on a variable under a machine, ::m:::a/b, which the root
+     * makes rooted data. No side of its laws is a fail or the zero, either of which would hold of itself.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"/a/b", "//0//1/a/b", "a/b", "::m:::a/b"}, delimiter = '%')
+    public void uriShuffleIsASecondRingOverTheSum(final String carrier) {
+        AlgebraTool.registerSample(URI_TID, uri(f(carrier)), uri(f("/c/d")));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE,
+                List.of(Law.monoidic, Law.unit, Law.commutative, Law.left_distributive, Law.right_distributive));
+        assertTrue(report.ok(), "uri's shuffle ring holds, got " + report.toRec());
+        final Lst shuffled = lst(report.holds().lstValue().stream()
+                .filter(verdict -> verdict.asRec().atDirect(uri(LHS)).strValue().contains(".shuffle("))
+                .toList());
+        assertEquals(
+                List.of(
+                        "*a.shuffle(*b).shuffle(*a) = *a.shuffle(*b.shuffle(*a))",
+                        "*a.shuffle(*d) = *a",
+                        "*a.shuffle(*b.plus(*a)) = *a.shuffle(*b).plus(*a.shuffle(*a))",
+                        "*a.plus(*b).shuffle(*a) = *a.shuffle(*a).plus(*b.shuffle(*a))",
+                        "*a.shuffle(*b) = *b.shuffle(*a)"),
+                equations(shuffled),
+                "the shuffle's five laws hold, got " + report.toRec());
+        assertTrue(
+                shuffled.lstValue().stream()
+                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                        .noneMatch(side -> side.stream().anyMatch(Obj::isFail) || Uri.Helper.isHole(side.uriValue())),
+                "no side of the shuffle's laws is a fail or the zero, got " + report.toRec());
     }
 
     /**

@@ -1181,6 +1181,25 @@ public final class mInsts {
                                 "a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. A uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d")
                         .law(Law.monoidic, Law.pure)
                         .create(),
+                // THE SHUFFLE PRODUCT (Marko, 2026-12-11): a second product over the path ring's sum, the sum of every
+                // interleaving of the two uris' data at one place (Uri.Helper.shuffle). uri declares it beside mult's
+                // rig, as shuffle_rig and as a commutative monoid (mTypes), and each law of it is judged in those
+                // blocks. The argument's point is the ring's scalar, as mult's is
+                InstBuilder.build()
+                        .tid(SHUFFLE_INST_TID, "interleave the data of the argument uri with the data of the lhs uri, every way at once")
+                        .dom(URI_TID, "a uri")
+                        .rng(URI_TID.maybe(), "the sum of the interleavings")
+                        .argLst(T(URI_TID.any()), "the rhs uri, of any point")
+                        .body((lhs, inst) -> lhs.asUri().jvm(Uri.Helper.shuffle(lhs.uriValue(), inst.arg(0).uriValue()
+                                .p(inst.arg(0).uriValue().p().mult(inst.arg(0).c())))))
+                        .desc(
+                                "the shuffle product \\(f(x, y) \\mapsto x \\sqcup\\!\\sqcup\\, y\\): the sum of the interleavings of the lhs and rhs uris' data, each keeping the order of its own segments, at one place: a uri at no place (none, or the root alone) takes the other's, the root and the branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing (the zero). It is commutative and associative, \\(<>\\) is its one, and it distributes over the sum, a second ring on the path ring's sum")
+                        .example(
+                                "<a>.shuffle(<b>)        [-- <{a/b,b/a}> --]",
+                                "<a>.shuffle(<a>)        [-- <a/a{2}> --]",
+                                "</a/b>.shuffle(<>)      [-- </a/b> --]")
+                        .law(Law.monoidic, Law.commutative, Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(ONE_INST_TID, "the one of the uri monoid")
                         .dom(URI_TID, "a uri")

@@ -494,11 +494,33 @@ public interface Uri extends Mono, Comparable<Uri> {
          * {@code a/b}, and {@code a/b ==[_,_,x]} is {@code a/b}.
          */
         public static fURI select(final fURI uri, final Lst mask) {
-            if (isHole(uri))
+            final fURI terms = withoutHoles(uri);
+            if (isHole(terms))
                 return ZERO.uriValue();
             final Map<List<Obj>, cInt> words = Lst.Helper.words(mask.lstValue(), mask.tid().p());
-            return sum(withoutHoles(uri).resolve().branches().map(fURI::resolve).flatMap(term -> words.entrySet()
+            return sum(terms.resolve().branches().map(fURI::resolve).flatMap(term -> words.entrySet()
                     .stream().flatMap(word -> act(term, word.getKey(), word.getValue()))));
+        }
+
+        /**
+         * THE SHUFFLE PRODUCT (Marko, 2026-12-11), {@code shuffle?uri<=uri[uri]}: the sum of every interleaving of two
+         * terms' data, each keeping the order of its own segments, a second product over the same sum as the
+         * concatenation. The data interleaves at ONE PLACE (Marko, 2026-12-11; {@link fURI.Helper#shuffle}): a term at
+         * no place (none, or the root alone) takes the other's place, the root and the branch marker are kept if either
+         * has one, and two places (two hosts, two machines, two queries) interleave nothing, the zero. The point is theirs
+         * multiplied. So it commutes and associates, {@code <>} is its one, and it is bilinear: a sum shuffles term by
+         * term and the hole absorbs. {@code a/b} shuffled with {@code c} is {@code a/b/c + a/c/b + c/a/b}, {@code a} with
+         * itself is {@code <a/a{2}>}, and {@code //0/a} with {@code //1/b} is the zero. Dot segments fold first, and a dot
+         * left after the fold ({@code ../b}) is no letter of a word, so a term that holds one is refused.
+         */
+        public static fURI shuffle(final fURI left, final fURI right) {
+            final fURI lhs = withoutHoles(left);
+            final fURI rhs = withoutHoles(right);
+            if (isHole(lhs) || isHole(rhs))
+                return ZERO.uriValue();
+            final List<fURI> rights = rhs.resolve().branches().map(fURI::resolve).toList();
+            return sum(lhs.resolve().branches().map(fURI::resolve)
+                    .flatMap(first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second))));
         }
 
         /**
@@ -507,11 +529,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * multiply out to, and none when an answer is nothing.
          */
         private static Stream<fURI> act(final fURI term, final List<Obj> word, final cInt coefficient) {
-            final List<String> path = term.path();
-            final int hops = fURI.Helper.hopsEnd(path);
-            // a branch's trailing marker (a/b/) rides along as the root does: no position is it
-            final boolean marked = path.size() > hops && path.getLast().isEmpty();
-            final List<String> data = path.subList(hops, marked ? path.size() - 1 : path.size());
+            final List<String> data = fURI.Helper.positions(term);
             final List<Obj> slots = lay(Lst.Helper.laid(word), data.size());
             List<Spelled> spelled = List.of(new Spelled(List.of(), cInt.ONE(), Map.of()));
             for (int i = 0; i < slots.size(); i++) {
@@ -528,13 +546,8 @@ public interface Uri extends Mono, Comparable<Uri> {
                 spelled = spelled.stream().flatMap(prefix -> terms.stream()
                         .map(each -> prefix.then(data(each), each.p(), each.qMap()))).toList();
             }
-            return spelled.stream().map(spelling -> {
-                final List<String> full = new ArrayList<>(path.subList(0, hops));
-                full.addAll(spelling.data());
-                if (marked && !spelling.data().isEmpty())
-                    full.add("");
-                return term.path(full).p(term.p().mult(coefficient).mult(spelling.point())).addQ(spelling.query());
-            });
+            return spelled.stream().map(spelling -> fURI.Helper.respelled(term, spelling.data())
+                    .p(term.p().mult(coefficient).mult(spelling.point())).addQ(spelling.query()));
         }
 
         /**

@@ -66,8 +66,11 @@ int::T.as(object::T)
 An object can model several algebraic structures. `object::T>>theory` is a rec keyed by the name given to each
 instance at declaration, a `theory_form::T`: a theory with several op roles is keyed by its own name (`ring`), and a
 theory with one `op` role by the instruction family that op binds, `add_` for `plus` and `mul_` for `mult`
-(`add_group`, `mul_monoid`). A theory refines no other, so a carrier declares each structure it models, and a
-`?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
+(`add_group`, `mul_monoid`). A second structure over the same sum is keyed by its operation's family and its
+theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
+places) is a second rig beside `mult`'s, `shuffle_rig`, and a commutative monoid, `shuffle_commutative_monoid`, and
+each is judged in its own block. A theory refines no other, so a carrier declares
+each structure it models, and a `?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on `>>` (`...>>theory>>ring>>add` yields the
 inst). The first example above is the `int` case in full: its theory rec declares a `ring` and the three constituent
 group/monoid instances. `theory::T` is the nominal super-type grouping them. The theories are `/m`'s own types

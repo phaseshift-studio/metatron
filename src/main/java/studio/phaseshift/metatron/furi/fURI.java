@@ -1432,6 +1432,118 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * A TERM'S DATA, its positions: its path past its location ({@link #hopsEnd}), the word a mask lays its slots over
+         * ({@code Uri.Helper.select}) and a shuffle interleaves ({@link #shuffle}). A branch's trailing marker
+         * ({@code a/b/}) rides along as the root does, so no position is it.
+         */
+        public static List<String> positions(final fURI term) {
+            final List<String> path = term.path();
+            return path.subList(hopsEnd(path), isMarked(path) ? path.size() - 1 : path.size());
+        }
+
+        /**
+         * A term whose positions spell the data given ({@link #positions}): its location, its point, its query and its
+         * branch marker kept, the marker only where some data follows the location.
+         */
+        public static fURI respelled(final fURI term, final List<String> data) {
+            final List<String> path = term.path();
+            final List<String> full = new ArrayList<>(path.subList(0, hopsEnd(path)));
+            full.addAll(data);
+            if (isMarked(path) && !data.isEmpty())
+                full.add("");
+            return term.path(full);
+        }
+
+        /**
+         * THE MOST WORDS A SHUFFLE SPELLS: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
+         * would spell about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
+         */
+        private static final long MOST_INTERLEAVINGS = 1L << 20;
+
+        /**
+         * TWO TERMS SHUFFLED (Marko, 2026-12-11): every interleaving of their data, each keeping the order of its own
+         * segments, at ONE PLACE ({@link #place}): a term whose place is bare, the empty uri's, takes the other's, and two
+         * places interleave nothing. The root, which is no part of a place, is kept if either term has one, and so is the
+         * branch marker, even past no data, while the point is theirs multiplied. Each word is spelled from the term whose
+         * place it takes, so a variable under a machine stays relative ({@code //1:::a}) unless the root is kept. A dot
+         * left after folding ({@code ../b}) is no letter of a word, and is refused, as is a shuffle of more than 2^20
+         * words. The shuffle of two uris, its sums and its zero, is {@code Uri.Helper.shuffle}'s.
+         */
+        public static Stream<fURI> shuffle(final fURI first, final fURI second) {
+            if (first.hasDotSegments() || second.hasDotSegments())
+                throw MTronException.of("a shuffle interleaves words, and a dot left after folding (%s, %s) is no letter",
+                        first, second);
+            final fURI here = place(first);
+            final fURI there = place(second);
+            final fURI bare = place(f(""));
+            final fURI supplier = here.equals(there) || bare.equals(there) ? first : bare.equals(here) ? second : null;
+            if (null == supplier)
+                return Stream.empty();
+            final List<String> path = supplier.path();
+            final List<String> location = new ArrayList<>(path.subList(0, hopsEnd(path)));
+            if (location.isEmpty() && Stream.of(first, second)
+                    .anyMatch(term -> !term.path().isEmpty() && term.path().getFirst().isEmpty()))
+                location.add("");
+            final boolean marked = isMarked(first.path()) || isMarked(second.path());
+            final cInt point = first.p().mult(second.p());
+            final List<String> u = positions(first);
+            final List<String> v = positions(second);
+            long count = 1L;
+            for (int i = 1; i <= u.size(); i++) {
+                count = count * (v.size() + i) / i;
+                if (count > MOST_INTERLEAVINGS)
+                    throw MTronException.of("a shuffle of %s and %s segments spells more than %s words", u.size(),
+                            v.size(), MOST_INTERLEAVINGS);
+            }
+            final List<List<String>> words = new ArrayList<>();
+            interleave(u, v, new ArrayList<>(), words);
+            return words.stream().map(word -> {
+                final List<String> spelled = new ArrayList<>(location);
+                spelled.addAll(word);
+                if (marked)
+                    spelled.add("");
+                return supplier.path(spelled).p(point);
+            });
+        }
+
+        /**
+         * A term's place, what two terms share for their data to interleave: its location (the scheme, the authority,
+         * the hops and the machine), its query, its bracket and its span, at point one. Its data, its branch marker and a
+         * lone root are no part of it, so a rooted and an unrooted term at one location meet.
+         */
+        private static fURI place(final fURI term) {
+            final List<String> path = term.path();
+            final int hops = hopsEnd(path);
+            return term.path(1 == hops ? List.of() : path.subList(0, hops)).p(cInt.ONE());
+        }
+
+        /**
+         * A path closed by a branch's trailing marker ({@code a/b/}): an empty last segment past its location.
+         */
+        private static boolean isMarked(final List<String> path) {
+            return path.size() > hopsEnd(path) && path.getLast().isEmpty();
+        }
+
+        /**
+         * Every word that keeps the order of u's segments and of v's, after the prefix: C(|u|+|v|, |u|) of them.
+         */
+        private static void interleave(final List<String> u, final List<String> v, final List<String> prefix,
+                                       final List<List<String>> words) {
+            if (u.isEmpty() || v.isEmpty()) {
+                final List<String> word = new ArrayList<>(prefix);
+                word.addAll(u);
+                word.addAll(v);
+                words.add(word);
+                return;
+            }
+            prefix.add(u.getFirst());
+            interleave(u.subList(1, u.size()), v, prefix, words);
+            prefix.set(prefix.size() - 1, v.getFirst());
+            interleave(u, v.subList(1, v.size()), prefix, words);
+            prefix.removeLast();
+        }
+
+        /**
          * A machine part as written: the anchor, then {@code ::} before each label ({@code ::a::b}, {@code ~::c}, the root
          * alone {@code ::}), the closing {@code ::} of a machine an empty last label ({@code ::a::}), and nothing for none.
          */

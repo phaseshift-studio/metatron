@@ -828,7 +828,7 @@ public final class AlgebraTool {
             case left_distributive:
             case right_distributive:
             case semi_right_distributive:
-                return distributive(op, roles, law);
+                return distributive(type, op, roles, law);
             case anti_distributive:
             case modular:
                 return converse(type, op, law);
@@ -903,17 +903,29 @@ public final class AlgebraTool {
 
     /**
      * The three distributivity laws are about the MULTIPLICATIVE operation distributing over the additive one, so
-     * both roles must resolve and the analyzed operation must be the multiplicative one. {@code semi_right} is the
-     * reducer's law (Thm 19): the right side re-applies the operation.
+     * both roles must resolve and the analyzed operation must be the multiplicative one. A block that names the
+     * operation its {@code mul} states the sum it distributes over (Marko, 2026-12-11: uri's shuffle is a second
+     * product over the path ring's sum, in {@code shuffle_rig}); an operation no block names so is held to the
+     * type's. {@code semi_right} is the reducer's law (Thm 19): the right side re-applies the operation.
      */
-    private static List<Result> distributive(final Op op, final Roles roles, final Law law) {
-        if (null == roles.add())
+    private static List<Result> distributive(final Type type, final Op op, final Roles roles, final Law law) {
+        final fURI own = algebra(type).jvm().values().stream()
+                .filter(Obj::isRec)
+                .map(Obj::asRec)
+                .filter(block -> null != TheoryHelper.roleAddress(block, MUL)
+                        && op.address().basePath().equals(TheoryHelper.roleAddress(block, MUL).basePath()))
+                .map(block -> first(block, ADD_ROLES))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        final fURI sum = null != own ? own : roles.add();
+        if (null == sum)
             return List.of(Result.unchecked(law, ADD, "the type declares no additive operation"));
-        if (null == roles.mul())
+        if (null == own && null == roles.mul())
             return List.of(Result.unchecked(law, MUL, "the type declares no multiplicative operation"));
-        if (!roles.mul().basePath().equals(op.address().basePath()))
+        if (null == own && !roles.mul().basePath().equals(op.address().basePath()))
             return List.of(Result.uncheckable(law, op.role(), "the law is about the multiplicative operation"));
-        final String add = roles.add().basePath().name();
+        final String add = sum.basePath().name();
         final String times = op.name();
         final String lhs = switch (law) {
             case left_distributive -> apply(times, A, apply(add, B, A));                  // a·(b+a)
