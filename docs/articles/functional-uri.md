@@ -227,6 +227,40 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
 <b/a> * <a/b>
 ```
 
+## Generated Patterns
+
+**Intent.** Marko's machinery (2026-12-10): spans, the converse and coefficient manipulation express complex patterns
+succinctly. A span on `map` iterates any map from uris to uris. The orbit's sum names a whole family of addresses in
+one uri. A converse inside the iteration reaches past what wildcards can say.
+
+**Definitions.**
+- The orbit of a map $f$ from $x$ is $x, f(x), f^2(x), \ldots$. Its sum $S = \sum_{n \le N} f^n(x)$ satisfies the
+  fixed-point equation $S = x + f(S) - f^{N+1}(x)$.
+- `cc(c)` multiplies each copy's mass by $c$, so `cc(-1)` negates.
+
+**Seeds.**
+- **Marko's tower.** For $f(x) = -(x\,ab)^{\smile} = -\,ba\,x^{\smile}$, the square is the wrap
+  $f^2(x) = ba\,x\,ab$. The even iterates $(ba)^k(ab)^k$ are palindromes with the shape of $a^nb^n$, a context-free
+  family that no wildcard pattern describes, and the odd iterates carry the sign $-1$. Themed: Earth wrapped by Mars,
+  `<earth>.{0,4}map(mult(mars).conv().cc(-1))`.
+- **The grammar a map generates.** An orbit sum is the solution of a linear equation, $S = x + f(S)$ in the limit. With
+  the converse inside $f$, the solutions are context-free: palindromes, round trips $u\,u^{\smile}$, nested returns.
+- **Alternating signs are the highest frequency.** An orbit weighted $(-1)^n$ is the Nyquist component of the span axis,
+  and summing it evaluates the generating function at $w = -1$.
+
+**Green fields.**
+- Weights other than $\pm 1$ along an orbit, to give binomial and Fibonacci families their generating functions.
+- Which pattern families (regular, context-free, beyond) a span-iterated map can name, and how a space can read a
+  family without expanding it.
+
+**Witnesses.**
+
+```mtron_pre
+<>.{0,6}map(mult(a/b).conv().cc(-1))                       [-- Marko's tower --]
+<>.{0,3}map(mult(a/b).conv().cc(-1).mult(a/b).conv().cc(-1))   [-- its square: (ba)^k (ab)^k --]
+<earth>.{0,4}map(mult(mars).conv().cc(-1))                 [-- Earth wrapped by Mars --]
+```
+
 ## Points and Spans as Waves
 
 **Intent.** Marko's question: point as amplitude, span as frequency, `-<` splitting a uri back into its sine forms; does
@@ -262,6 +296,14 @@ commutative islands, and on each the Fourier picture is exact.
 - **Solar flavor.**
   - The Laplace resonance is three spans of one revolution, frequencies $1 : 2 : 4$.
   - Ptolemy's deferent and epicycle is a two-term Fourier series [Hanson]: radii are points, speeds are spans.
+- **The converse is a symmetry of order two, and the 2-point transform splits every uri.**
+  - The even (palindromic) part is $P + P^{\smile}$; the odd part is $P - P^{\smile}$.
+  - These are character sums: a span iterates the symmetry, `cc` applies the character $\pm 1$, and a sum projects.
+  - A round trip is a palindrome, so its odd part annihilates before any read. "Did this route come back the way it
+    went?" is decided by interference.
+  - The same formula projects onto the characters of any finite group of uri symmetries,
+    $P_\chi = \frac{1}{|G|}\sum_g \chi(g)^{-1}\,g\cdot P$. For $\mathbb Z_n$ (rotations of a ring of places) the
+    characters are complex, which needs complex points (a green field).
 - **The boundary.** A character of the free monoid sees only how often each segment occurs, never their order. The
   Fourier transform forgets exactly what makes an address an address.
 
@@ -278,6 +320,10 @@ commutative islands, and on each the Fourier picture is exact.
 ```mtron_pre
 <rev>{2} * <rev>{3}
 <rev>{3} * <rev>{2}
+<earth/mars>.{0,1}map(conv()).sum()                        [-- the even part --]
+<earth/mars>.{0,1}map(conv().cc(-1)).sum()                 [-- the odd part --]
+<earth/mars>.mult(<earth/mars>{-1})                        [-- out to Mars and back: a round trip --]
+<earth/mars>.mult(<earth/mars>{-1}).{0,1}map(conv().cc(-1)).sum()   [-- a palindrome has no odd part --]
 <>.{0,2}mult(b).sum()                                      [-- the box 1 + b + b² --]
 <{,b}>{3}                                                  [-- fix 8 prints <{,{3}b,{3}b/b,b/b/b}>: Pascal's 1,3,3,1 --]
 <>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- fix 8 prints the trapezoid 1,2,3,3,2,1 --]
@@ -497,6 +543,9 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
   - The difference of two overlapping windows folds to what changed between them.
   - On $\mathcal C[w]/(w^T-1)$ the DFT diagonalizes the read, each frequency an independent channel: this is where
     "Points and Spans as Waves" pays off.
+- **Telescoping.** An orbit minus its own shift collapses, $S - f(S) = x - f^{N+1}(x)$. Earth's 11-term orbit under
+  the Mars wrap leaves two lookups: the first uri and the twelfth. Its sign makes the subtraction an addition, so
+  `*o.plus(*o.mult(mars).pow(-1))`.
 - **Beats.** Two periods interfere at their difference frequency, $T_{\text{syn}} = T_1T_2/|T_2-T_1|$.
   - Earth and Mars beat every 780 days: the 26-month launch windows and the retrograde loops.
   - `<sun/earth>{-1} * <sun/mars>` is the geocentric walk whose displacement beats at that frequency.
@@ -536,6 +585,10 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
 <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg())   [-- Europa cancels before the read --]
 <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()).-<.count()
 from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))   [-- three lookups, not four --]
+<earth>.{0,10}map(mult(mars).conv().cc(-1)).sum().to(o)   [-- an orbit of 11 uris, stored --]
+*o.-<.count()
+*o.plus(*o.mult(mars).pow(-1))                             [-- minus its shift: it telescopes --]
+*o.plus(*o.mult(mars).pow(-1)).-<.count()                  [-- two lookups, not eleven --]
 <a> + <a>                                   [-- constructive: one path, counted twice --]
 {{-7}abc,{5}abc,{4}abc}                     [-- interference among stream values --]
 *bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))   [-- the synodic beat, in days --]
