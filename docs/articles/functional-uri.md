@@ -11,10 +11,10 @@ SCAFFOLD, 2026-12-10. The skeleton of the rewrite, to be honed section by sectio
 Each section lists: Intent · Definitions · Seeds (claims, not yet proved) · Green fields (open questions, spin-offs) ·
 Witnesses (live examples, held in reserve) · Figures.
 
-Witness marks: ✓ the docs runner printed it (2026-12-10, main 9acdfffae / 3dd9a9e2e) · ⧗N waits on issue N of the card
-"Fix the fURI algebra gaps found probing the article" (task_78ba8c9a) · ⧗9 waits on the card "Read a host branch of routes
-as a sum of routes" (task_79a20f49) · ? to probe. Witness blocks are static (```mtron) until a section is honed; they
-become ```mtron_pre then.
+Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
+A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation ⧗N marks an
+output that waits on issue N of the fix session "Fix the fURI algebra gaps found probing the article" (branch
+drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints; until that merge, the block shows today's.
 
 Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
 -->
@@ -23,8 +23,8 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 
 > **Scaffold, 2026-12-10.** This is the skeleton of the rewrite; we hone it one section at a time. Each section lists its
 > intent, its definitions, seeds (claims not yet proved), green fields (open questions and spin-offs) and witnesses (live
-> examples held in reserve). Witness marks: ✓ printed by the docs runner · ⧗N waits on issue N of the fURI fix card ·
-> ? still to probe.
+> examples). The example blocks are evaluated: what follows each `mtron>` line is what the machine prints today. A note
+> ⧗N marks an output that waits on issue N of the fURI fix card and says what the fix prints.
 
 # The Running Example
 
@@ -62,6 +62,16 @@ before publishing.
 twice and Io four times (periods 1 : 2.007 : 4.045). Fifteen Earth years are close to eight Mars years. One-way light
 time to Mars runs from about 3 to 22 minutes, which is what a `//` hop to Mars costs.
 
+**The dataset**, written once here and read by the blocks below:
+
+```mtron_pre
+[NO_OUTPUT] bodies -> [earth=>[radius=>6371,period=>365.2,moons=>[moon=>[radius=>1737,period=>27.3]]],  /
+            mars=>[radius=>3390,period=>687.0,moons=>[phobos=>[radius=>11,period=>0.319],deimos=>[radius=>6,period=>1.263]]],  /
+            jupiter=>[radius=>69911,period=>4331,moons=>[io=>[radius=>1822,period=>1.769],europa=>[radius=>1561,period=>3.551],  /
+                      ganymede=>[radius=>2634,period=>7.155],callisto=>[radius=>2410,period=>16.689]]]]
+resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
+```
+
 # Introduction
 
 **Intent.** The provocation, the thesis and the spine. RFC 3986 tells you how to write an address and how to resolve one
@@ -82,12 +92,11 @@ before the read (arithmetic on the term), across places (location and data), at 
 
 **Witnesses.**
 
-```mtron
-</bodies/jupiter/moons/io> + </bodies/jupiter/moons/europa>   [-- ✓ </bodies/jupiter/moons/{europa,io}> --]
-<//jupiter/moons/io> * <//juno>                               [-- ✓ //jupiter//juno/moons/io --]
-<//io::lander::/quakes//.//..//europa>                        [-- ✓ //europa::lander::/quakes --]
-*<resonance/{io:A,ganymede:A}>                                [-- ✓ resonance=>[A=>{io=>europa,ganymede=>europa}] --]
-*<::juno::/flybys/1/target/discoverer>                        [-- ✓ 'Galileo Galilei' (the hero's single-process run) --]
+```mtron_pre
+</bodies/jupiter/moons/io> + </bodies/jupiter/moons/europa>   [-- sums factor --]
+<//jupiter/moons/io> * <//juno>                               [-- products travel --]
+<//io::lander::/quakes//.//..//europa>                        [-- dots go back, and cross --]
+*<resonance/{io:A,ganymede:A}>                                [-- the walk comes back --]
 ```
 
 **Figure 1 (hero, to draw): one address docking into the cluster.** `*<//jupiter::juno::/flybys/1/target/discoverer>`
@@ -96,7 +105,7 @@ field `target`, then a `!*` bridge to the record `/moons/io`, its field `discove
 machine `::archive::` and the `str::T` `'Galileo Galilei'`. From a 2023 flyby to 1610 in one address. The run is verified
 in one process (✓ the docs runner: two `!*` jumps across machines); the hosted spelling needs a peer named `//jupiter` (?).
 
-```mtron
+```mtron_pre
 push(~::juno::)
 move()
 push(~::archive::)
@@ -104,8 +113,8 @@ move()
 <::juno::/flybys/1> -> [moon=>'Io',target=>!*<::juno::/moons/io>]
 <::juno::/moons/io> -> [name=>'Io',radius=>1822,discoverer=>!*<::archive::/astronomers/galileo>]
 <::archive::/astronomers/galileo> -> 'Galileo Galilei'
-*<::juno::/flybys/1/target/radius>                            [-- ✓ 1822 --]
-*<::juno::/flybys/1/target/discoverer>                        [-- ✓ 'Galileo Galilei' --]
+*<::juno::/flybys/1/target/radius>                            [-- one !* jump --]
+*<::juno::/flybys/1/target/discoverer>                        [-- two !* jumps, across machines --]
 ```
 
 # Anatomy of an Address
@@ -135,9 +144,9 @@ and each step along one has its own cost.
 
 **Witnesses.**
 
-```mtron
-<ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>       [-- ✓ prints as written --]
-<ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.-<   [-- ✓ two terms, …/north…, …/south… --]
+```mtron_pre
+<ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>
+<ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0>.-<
 ```
 
 **Figure 2 (to draw): the two anatomies side by side.** The ASCII drafts:
@@ -192,13 +201,14 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
 
 **Witnesses.**
 
-```mtron
-</a/b/d> + </a/c/d>                       [-- ✓ </a/{b,c}/d> --]
-</{mars,jupiter}/{orbiter,lander}>.-<     [-- ✓ four terms --]
-</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- ⧗6 should print </{jupiter,mars}/{lander,orbiter}> --]
-<a/b/b/c> << <b/c>                        [-- ✓ a/b --]
-<sun/earth>{-1} * <sun/mars>              [-- ✓ earth/sun/sun/mars: Earth to Mars through the Sun, the Sun stepped twice --]
-<a/b> * <b/a>                             [-- ✓ a/b/b/a, while <b/a> * <a/b> is b/a/a/b --]
+```mtron_pre
+</a/b/d> + </a/c/d>
+</{mars,jupiter}/{orbiter,lander}>.-<
+</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- ⧗6 the fix prints </{jupiter,mars}/{lander,orbiter}> --]
+<a/b/b/c> << <b/c>
+<sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
+<a/b> * <b/a>
+<b/a> * <a/b>
 ```
 
 ## Points and Spans as Waves
@@ -249,11 +259,12 @@ commutative islands, and on each the Fourier picture is exact.
 
 **Witnesses.**
 
-```mtron
-<rev>{2} * <rev>{3}                                        [-- ✓ rev/rev/rev/rev/rev, and <rev>{3} * <rev>{2} is the same --]
-<>.{0,2}mult(b).sum()                                      [-- ✓ <{,b,b/b}>, the box 1 + b + b² --]
-<{,b}>{3}                                                  [-- ✓ fix branch: <{,{3}b,{3}b/b,b/b/b}>, the binomial 1,3,3,1, Pascal's triangle --]
-<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- ✓ fix branch: <{,{2}b,{3}b/b,{3}b/b/b,{2}b/b/b/b,b/b/b/b/b}>, the trapezoid 1,2,3,3,2,1 --]
+```mtron_pre
+<rev>{2} * <rev>{3}
+<rev>{3} * <rev>{2}
+<>.{0,2}mult(b).sum()                                      [-- the box 1 + b + b² --]
+<{,b}>{3}                                                  [-- ⧗8 the fix prints <{,{3}b,{3}b/b,b/b/b}>: Pascal's 1,3,3,1 --]
+<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- ⧗8 the fix prints the trapezoid 1,2,3,3,2,1 --]
 ```
 
 # Location and Data
@@ -286,14 +297,15 @@ its section (ruling 21). Machines ride their hop.
 
 **Witnesses.**
 
-```mtron
-[<//jupiter>,moons,io,<//juno>].as(uri::T)    [-- ✓ //jupiter//juno/moons/io: the hop slides left past the data --]
-<//a//d/b/c>.as(lst::T)                       [-- ✓ [//a,//d,b,c] --]
-<//a/b/c> * <//d>                             [-- ✓ //a//d/b/c --]
-<//0::a::b:://1>                              [-- ✓ dial 1 from ::a::b:: on 0 --]
-<//0//1::a::b::>                              [-- ✓ ::a::b:: on 1 --]
-<a>.mult(<//1>).mult(<//..>)                  [-- ⧗4 today /a --]
-<a>.mult(<//1>.mult(<//..>))                  [-- ✓ a --]
+```mtron_pre
+[<//jupiter>,moons,io,<//juno>].as(uri::T)    [-- the hop slides left past the data --]
+<//a//d/b/c>.as(lst::T)
+<//a/b/c> * <//d>
+<//0::a::b:://1>                              [-- dial 1 from ::a::b:: on 0 --]
+<//0//1::a::b::>                              [-- ::a::b:: on 1 --]
+<x> * <::b::>                                 [-- relative data stays relative under a machine --]
+<a>.mult(<//1>).mult(<//..>)                  [-- ⧗4 the fix prints a --]
+<a>.mult(<//1>.mult(<//..>))
 ```
 
 **Figure 4 (to draw): the pair as two lanes.** The lst word `[//jupiter, moons, io, //juno]` above. Below it, two lanes,
@@ -332,18 +344,24 @@ particular -- and it being used in action").
 
 **Witnesses.**
 
-```mtron
-<::..::..>                                                  [-- ✓ {-2}:: --]
-</x> * <//..>                                               [-- ✓ //../x --]
-<//1> * <//..>                                              [-- ✓ <> --]
-<::a::{b,c}::..>                                            [-- ✓ ::a::{2} --]
-*<bodies/jupiter/moons/{io,europa}/..>                      [-- ✓ {2}[io=>[radius=>1822],europa=>[radius=>1561]] --]
-<::a::b::> * <::..>                                         [-- ⧗5 should be ::a:: --]
-<//io::lander::/quakes//.//..//europa>                      [-- ✓ //europa::lander::/quakes                  network --]
-<//europa::lander::/quakes::.::lander::arm::>               [-- ✓ //europa::lander::arm::/quakes             machine --]
-<//europa::lander::arm::/quakes::./heat>                    [-- ✓ //europa::lander::arm::/heat               data    --]
-<//europa::lander::arm::/heat//.//..//io>                   [-- ✓ //io::lander::arm::/heat                   network, back --]
-<//io::lander::/quakes//.//..//europa::lander::arm::/heat>  [-- ✓ //europa::lander::arm::/heat: three dimensions, one crossroads --]
+```mtron_pre
+<::..::..>                                    [-- the anti-machine: depth -2 --]
+</x> * <//..>                                 [-- a step back, still pending --]
+<//1> * <//..>
+<::a::{b,c}::..>
+*<bodies/jupiter/moons/{io,europa}/..>        [-- two walks up, two copies of the moons --]
+<a/b> * <../..>                               [-- data dots fold only at read --]
+<::a::b::> * <::..>                           [-- ⧗5 the fix prints ::a:: --]
+```
+
+The crossroads in action, the walk of Figure 5:
+
+```mtron_pre
+<//io::lander::/quakes//.//..//europa>                      [-- network --]
+<//europa::lander::/quakes::.::lander::arm::>               [-- machine --]
+<//europa::lander::arm::/quakes::./heat>                    [-- data --]
+<//europa::lander::arm::/heat//.//..//io>                   [-- network, back --]
+<//io::lander::/quakes//.//..//europa::lander::arm::/heat>  [-- three dimensions, one crossroads --]
 ```
 
 **Figure 5 (drafted: images/functional-uri/fig-05.tex): the crossroads cube.** A lander on each of two moons, an arm on
@@ -384,14 +402,14 @@ places Fourier analysis returns.
 
 **Witnesses.**
 
-```mtron
-<{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- ✓ 7 --]
-<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<              [-- ⧗9 today 8 garbled terms --]
-<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                                             [-- ⧗7 today a flat root branch --]
-<//earth//{goldstone,madrid,canberra}>.-<                                                             [-- ✓ three routes --]
-<//{0,1}/a>.-<                                                                                        [-- ✓ //0/a, //1/a --]
-<a/{0,1}>                                                                                             [-- ✓ <a/{?}> --]
-<{x/{a,b},c}>.-<                                                                                      [-- ✓ x/a, x/b, c --]
+```mtron_pre
+<{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<
+<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()   [-- ⧗9 the fix prints 7 --]
+<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>                  [-- ⧗7 the fix prints <//{earth//moon,mars//{deimos,phobos}}/radius> --]
+<//earth//{goldstone,madrid,canberra}>.-<     [-- the Deep Space Network: a ring of three --]
+<//{0,1}/a>.-<                                [-- a host brace is names --]
+<a/{0,1}>                                     [-- a data brace of whole numbers is a coefficient --]
+<{x/{a,b},c}>.-<                              [-- no nested streams --]
 ```
 
 **Figure 6 (to draw): the solar topology as its trie.** The polynomial
@@ -420,12 +438,16 @@ section explains the hero figure.
 
 **Witnesses.**
 
-```mtron
-*<bodies/+/moons/+/radius>                       [-- ✓ 1822, 1561, 11, 6 --]
-*<bodies/jupiter/moons/+/radius>.sum()           [-- ✓ 3383 --]
-*<::juno::/flybys/1/target/discoverer>           [-- ✓ 'Galileo Galilei' --]
-*<//+/x> + 25                                    [-- ✓ on harvested peers (the Quick Start) --]
+```mtron_pre
+*<bodies/+/moons/+/radius>                       [-- the space supplies the + --]
+*<bodies/jupiter/moons/+/radius>.sum()
+*<::juno::/flybys/1/target/discoverer>
+probes/{voyager1,voyager2}/launched -> 1977      [-- a branch write writes every term --]
+*probes/{voyager1,voyager2}/launched             [-- a branch read sums --]
 ```
+
+On peers the same read runs where the data lives: the Quick Start's `*<//+/x> + 25` (to bring live with harvested
+peers aliased as planets).
 
 # The Walk Comes Back
 
@@ -449,11 +471,9 @@ field of the answer.
 
 **Witnesses.**
 
-```mtron
-bodies -> [jupiter=>[moons=>[io=>[radius=>1822],europa=>[radius=>1561]]],mars=>[moons=>[phobos=>[radius=>11],deimos=>[radius=>6]]]]
-*<bodies/+:P/moons/+:M/radius>          [-- ✓ jupiter=>[P=>moons=>[M=>{io=>(radius=>1822),europa=>(radius=>1561)}]], mars=>… --]
-resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
-*<resonance/{io:A,ganymede:A}>          [-- ✓ resonance=>[A=>{io=>europa,ganymede=>europa}]: Europa, in resonance with both --]
+```mtron_pre
+*<bodies/+:P/moons/+:M/radius>          [-- tags in series nest in walk order --]
+*<resonance/{io:A,ganymede:A}>          [-- Europa, in resonance with both --]
 ```
 
 # Outlook
