@@ -97,15 +97,36 @@ mtron> *~::mem/space/tbledoc.sql('SELECT table_name, column_name, base_vid, obj_
     base_vid=>'/m/rec',
     obj_tid=>'/m/rec']
 ==>[table_name=>'person',
-    column_name=>'name',
+    column_name=>'skill',
     base_vid=>'/m/str',
     obj_tid=>'/m/str']
+==>[table_name=>'award',
+    column_name=>'$table',
+    base_vid=>'/m/rec',
+    obj_tid=>'/m/rec']
+==>[table_name=>'award',
+    column_name=>'trophy',
+    base_vid=>'/m/str',
+    obj_tid=>'/m/str']
+==>[table_name=>'award',
+    column_name=>'recipient',
+    base_vid=>'/m/inst',
+    obj_tid=>'/m/inst/auto_from?args=[/m/uri]',
+    ref_table=>'person']
 ==>[table_name=>'person',
     column_name=>'age',
     base_vid=>'/m/int',
     obj_tid=>'/m/int']
 ==>[table_name=>'person',
-    column_name=>'skill',
+    column_name=>'name',
+    base_vid=>'/m/str',
+    obj_tid=>'/m/str']
+==>[table_name=>'note',
+    column_name=>'$table',
+    base_vid=>'/m/rec',
+    obj_tid=>'/m/rec']
+==>[table_name=>'note',
+    column_name=>'body',
     base_vid=>'/m/str',
     obj_tid=>'/m/str']
 ```
@@ -120,6 +141,7 @@ mtron> *tbledoc:person/+              [-- every row as a rec --]
 ==>[name=>'grant',age=>25]
 ==>[name=>'metis',age=>41]
 ==>[name=>'xilo',age=>33,skill=>'graph']
+==>[name=>'vela',age=>53]
 mtron> *tbledoc:person/1              [-- one row --]
 ==>[name=>'marko',age=>29]
 mtron> *tbledoc:person/+/             [-- id => row, keyed below the table --]
@@ -127,11 +149,13 @@ mtron> *tbledoc:person/+/             [-- id => row, keyed below the table --]
 ==><2>=>[name=>'grant',age=>25]
 ==><3>=>[name=>'metis',age=>41]
 ==><4>=>[name=>'xilo',age=>33,skill=>'graph']
+==><5>=>[name=>'vela',age=>53]
 mtron> *tbledoc:person/+/name         [-- one column, across rows --]
 ==>'marko'
 ==>'grant'
 ==>'metis'
 ==>'xilo'
+==>'vela'
 mtron> *tbledoc:person/1/name         [-- one field: the row is unrolled --]
 ==>'marko'
 mtron> *tbledoc:person/+/id           [-- the keys: they live in the vid, not in the body --]
@@ -139,6 +163,7 @@ mtron> *tbledoc:person/+/id           [-- the keys: they live in the vid, not in
 ==>2
 ==>3
 ==>4
+==>5
 ```
 Rows come back in whatever order the backend chose — say so in the expression (`.order(select(col))`) when position
 matters.
@@ -159,6 +184,8 @@ mtron> *tbledoc:person/+/+      [-- clone: fields detached from their rows --]
 ==>'xilo'
 ==>33
 ==>'graph'
+==>'vela'
+==>53
 mtron> @tbledoc:person/+/+      [-- anchor: the same fields, each still addressed to its row --]
 ==>'marko'@tbledoc:person/1/name
 ==>29@tbledoc:person/1/age
@@ -169,6 +196,8 @@ mtron> @tbledoc:person/+/+      [-- anchor: the same fields, each still addresse
 ==>'xilo'@tbledoc:person/4/name
 ==>33@tbledoc:person/4/age
 ==>'graph'@tbledoc:person/4/skill
+==>'vela'@tbledoc:person/5/name
+==>53@tbledoc:person/5/age
 ```
 The same holds for a rewrite's result: the SQL a `*` becomes hands its rows back as values, with no vid, and the SQL an
 `@` becomes keeps each whole row's address (a projection's SQL answers its columns as values), which is why the
@@ -197,26 +226,29 @@ mtron> *tbledoc:person/+.?[age=>?<30]        [-- SELECT * FROM person WHERE age 
 ==>[name=>'marko',age=>29]
 ==>[name=>'grant',age=>25]
 mtron> *tbledoc:person/+.count()               [-- SELECT COUNT(*) FROM person --]
-==>4
+==>5
 mtron> *tbledoc:person/+/age.sum()             [-- SELECT SUM(age) FROM person --]
-==>128
+==>181
 mtron> *tbledoc:person/+/age.mean()            [-- SELECT AVG(age) FROM person --]
-==>32.0
+==>36.2
 mtron> *tbledoc:person/+.==[name=>_]           [-- SELECT name FROM person --]
 ==>[name=>'marko']
 ==>[name=>'grant']
 ==>[name=>'metis']
 ==>[name=>'xilo']
+==>[name=>'vela']
 mtron> *tbledoc:person/+.order(select(age))    [-- ... ORDER BY age --]
 ==>[[name=>'grant',age=>25],
     [name=>'marko',age=>29],
     [name=>'xilo',age=>33,skill=>'graph'],
-    [name=>'metis',age=>41]]
+    [name=>'metis',age=>41],
+    [name=>'vela',age=>53]]
 mtron> *tbledoc:person/+.dedup(select(name))   [-- SELECT DISTINCT name FROM person --]
 ==>'marko'
 ==>'grant'
 ==>'metis'
 ==>'xilo'
+==>'vela'
 mtron> *tbledoc:person/+.take(2)               [-- ... LIMIT 2 --]
 ==>tbledoc:person?typeq::[name=>'marko',
                           age=>29]
@@ -230,6 +262,8 @@ mtron> *tbledoc:person/+.skip(1)               [-- ... OFFSET 1 --]
 ==>tbledoc:person?typeq::[name=>'xilo',
                           age=>33,
                           skill=>'graph']
+==>tbledoc:person?typeq::[name=>'vela',
+                          age=>53]
 ```
 | rewrite                  | mtron                                 | sql                                                 |
 |--------------------------|---------------------------------------|-----------------------------------------------------|
@@ -379,8 +413,9 @@ level, which is nothing here:
 
 ```mtron
 mtron> *tbledoc:+/?typeq            [-- every table's type, by table --]
+==>note=>{2}rec{*}::T[?[body=>str::T,uri{?}::T=><#>::T]]@<tbledoc:note?typeq>
 ==>award=>{2}rec{*}::T[?[trophy=>str::T,
-                  recipient=><auto_from?args=[/m/uri]>::T,
+                  recipient=>isa(person/+/id).!*id(),
                   uri{?}::T=><#>::T]]@<tbledoc:award?typeq>
 ==>person=>{2}rec{*}::T[?[name=>str::T,
                   age=>int::T,
@@ -447,12 +482,14 @@ processor (`q => [incrq::[=>]]`, in the setup block above), and the write must a
 
 ```mtron
 mtron> tbledoc:note/_?incrq -> [body=>'a note with a database-assigned key']
-==>[body=>'a note with a database-assigned key']@tbledoc:note/1
+==>[body=>'a note with a database-assigned key']@tbledoc:note/3
 mtron> tbledoc:note/_?incrq -> [body=>'another one']
-==>[body=>'another one']@tbledoc:note/2
+==>[body=>'another one']@tbledoc:note/4
 mtron> *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==>1
 ==>2
+==>3
+==>4
 ```
 ## taking the space down
 

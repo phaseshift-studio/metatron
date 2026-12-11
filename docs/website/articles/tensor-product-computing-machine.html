@@ -567,7 +567,27 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
-<h2>Introduction</h2>
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
+<li class="legend-lvl-2"><a href="#sec-modules-and-tensor-products">Modules and Tensor Products</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-machines-modules">The Machine's Modules</a></li>
+<li class="legend-lvl-2"><a href="#sec-monads-and-their-states">Monads and Their States</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-step">The Step</a></li>
+<li class="legend-lvl-2"><a href="#sec-evaluation">Evaluation</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-result">The Result</a></li>
+<li class="legend-lvl-2"><a href="#sec-species-of-monads">Species of Monads</a></li>
+<li class="legend-lvl-2"><a href="#sec-barriers">Barriers</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-machine">The Machine</a></li>
+<li class="legend-lvl-2"><a href="#sec-a-rosetta-stone">A Rosetta Stone</a></li>
+<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-references">References</a></li>
+</ul>
+</details>
+</nav>
+<h2 id="sec-introduction">Introduction</h2>
 <p>metatron evaluates a program with a swarm of <em>monads</em>. A monad holds two references: one to an object, its <em>data
 counter</em>, and one to an instruction, its <em>program counter</em>. The instruction a monad points at decides where the data
 counter goes next, and the structure of the code decides where the program counter goes next. A computation starts
@@ -590,7 +610,7 @@ something from nothing lies outside the module, and the machine applies it by a 
 <p>The definitions follow metatron's swarm processor, <code>BasicSwarmComputer</code>. Where the text says the machine does
 something, the code does it, and the <em>In metatron</em> paragraphs name where. mtron is the language in which one writes
 the elements of this space: data and the programs applied to it.</p>
-<h2>Modules and Tensor Products</h2>
+<h2 id="sec-modules-and-tensor-products">Modules and Tensor Products</h2>
 <p>The machine needs four constructions from algebra <a href="#references">[7,8]</a>. This section states them for a reader who has
 not met them.</p>
 <p>::: <strong>Definition 1</strong> (Module). Let \(R\) be a commutative ring. An <em>\(R\)-module</em> is an abelian group \(M\) with a scalar
@@ -629,7 +649,7 @@ A scalar of \(F\) may move across the tensor sign.
 <p>When \(N\) is the ring \(F\) itself, the map \(m \otimes f \mapsto m \cdot f\) is an isomorphism \(M \otimes_F F \cong M\)
 <a href="#references">[8]</a>. Every element \(m \otimes f\) equals \((m \cdot f) \otimes 1\), the scalar moved entirely onto \(M\).
 That isomorphism is what the machine computes (Theorem 2).</p>
-<h2>The Machine's Modules</h2>
+<h2 id="sec-the-machines-modules">The Machine's Modules</h2>
 <p>::: <strong>Definition 5</strong> (Data module). Let \(X\) be the objects of <a href="./stream-ring-theory.html">[1]</a>, among them <code>noobj</code>, the
 empty stream, and let \(R\) be the point coefficients of <a href="#references">[1,2]</a>, taken commutative here: the integers, in
 metatron. The <em>data module</em> is \(M = R[X]/(\mathtt{noobj})\), the free module on the objects other than <code>noobj</code>, in which
@@ -674,7 +694,7 @@ batching, and the machine splits a monad into one monad per object before it. Th
 <code>isFlatMap</code> and <code>isScatter</code> classify only a per-object instruction's form (<code>Inst.Form</code>). The end \(\dashv\) is marked by
 the <code>noobj</code> instruction, which the machine never applies. Another instruction of range \(\{0\}\), such as <code>sys/close</code>,
 is applied like any other.</p>
-<h2>Monads and Their States</h2>
+<h2 id="sec-monads-and-their-states">Monads and Their States</h2>
 <p>::: <strong>Definition 9</strong> (States). A monad \(x \otimes j\) is <em>halted</em> when \(j = \dashv\), <em>waiting</em> when the instruction at
 \(j\) is a gather, and <em>running</em> otherwise. A monad whose data counter is <code>noobj</code> is <em>dead</em>.
 :::</p>
@@ -722,7 +742,7 @@ members on the object with its point set to one, a spanned object keeping its sp
 Proposition 2. The machine collects like terms when it builds a stream with <code>objs(...)</code>, and the halted result is
 built that way. Its running list (<code>ListMonad</code>) and a barrier's slice, which grows by <code>append</code> and is not bulked as it
 grows, may hold like terms uncollected, and that is the same frontier.</p>
-<h2>The Step</h2>
+<h2 id="sec-the-step">The Step</h2>
 <p>::: <strong>Definition 10</strong> (Step). Let every instruction of a code \(p = i_1 \cdots i_k\) other than its gathers be
 per-object. The <em>step</em> of \(p\) sends a running monad \(x \otimes j\) to
 \[
@@ -758,7 +778,7 @@ instruction's output, and the program counter set to the code's next instruction
 bulked monad to its instruction unsplit when its object is one repeated value and the instruction takes one object at
 a time. <code>Processor.Helper.invoke</code> then applies the instruction to one copy and multiplies the count back, so the step is
 taken once, as Proposition 3 permits. A monad that holds a stream of distinct objects is split first.</p>
-<h2>Evaluation</h2>
+<h2 id="sec-evaluation">Evaluation</h2>
 <p>A step moves one instruction from the code onto the data. To say so exactly, read the code as an element of a ring.</p>
 <p>::: <strong>Definition 11</strong> (Code ring). Let \(I_1\) be the per-object instructions. The <em>code ring</em> \(F = R\langle I_1 \rangle\)
 is the free algebra on them: sums of instruction words with coefficients, multiplied by concatenation. Its unity \(1\) is
@@ -851,7 +871,7 @@ every remainder is \(1\), and \(m \otimes 1\) is the image of \(m\). ◻
 :::</p>
 <p>The machine computes nothing the algebra does not already say. It moves instructions across the tensor sign, one per
 step, until every remainder is the unity, and then the data is the answer.</p>
-<h2>The Result</h2>
+<h2 id="sec-the-result">The Result</h2>
 <p>::: <strong>Definition 13</strong> (Result). The <em>result</em> of a halted frontier \(\sum c\,(x \otimes \dashv)\) is its data,
 \(\sum c\,x \in M\), the image under the isomorphism \(M \otimes_R R\dashv \cong M\) that sends \(x \otimes \dashv\) to \(x\).
 :::</p>
@@ -867,7 +887,7 @@ and two monads that reach the same object bulk however they got there. A barrier
 </code></pre>
 <p>In metatron, a halted monad's objects are handed to the computer's halt hook (<code>BasicSwarmComputer.makeOnHalt</code>), which
 appends them to the halted pool. The result is <code>objs(halted)</code>, which bulks as it is built.</p>
-<h2>Species of Monads</h2>
+<h2 id="sec-species-of-monads">Species of Monads</h2>
 <p>A monad may carry more than its two counters: a record of its walk, or a loop counter. Each adds a factor to the monad
 space, and with it a coordinate that two monads must share to bulk.</p>
 <p>::: <strong>Definition 14</strong> (State). A <em>state space</em> is a set \(S\), and a <em>stateful</em> monad is a basis element
@@ -902,7 +922,7 @@ monads bulk. Their walks, \(1\,2\,0\) and \(3\,4\,0\), differ, so two path-track
 <p>[To be shown: the path-tracking run, once <code>path()</code> carries the walk of Definition 15.]</p>
 <p>In metatron, a monad's state is a record, <code>StatefulMonad.state()</code>, and a loop counter is <code>state/loop</code>. Path tracking,
 <code>state/path</code>, does not yet carry the walk of Definition 15.</p>
-<h2>Barriers</h2>
+<h2 id="sec-barriers">Barriers</h2>
 <p>A per-object instruction never needs to see more than one monad. A gather needs every monad that reaches it, and the
 machine makes that possible by treating a stream as an object.</p>
 <p>::: <strong>Definition 16</strong> (Streams are objects). A stream is itself an object: there is a map \(\alpha : M \to X\), with
@@ -991,7 +1011,7 @@ stream. An arriving monad appends its object to the first barrier's stream, and 
 changes nothing. When the running list is empty, the first barrier is taken and its instruction applied to its stream,
 empty or not. The output goes to the next barrier, into one monad, or scattered, by <code>Inst.isGather</code> and
 <code>Inst.isBatching</code>.</p>
-<h2>The Machine</h2>
+<h2 id="sec-the-machine">The Machine</h2>
 <p>The four parts assemble into the loop <code>BasicSwarmComputer</code> runs.</p>
 <ol>
 <li><strong>Start.</strong> Make an empty slice at every gather, and a dead monad at every initial instruction, which that
@@ -1009,7 +1029,7 @@ the loop's frontier empties, as the walk of a span halts where its run leaves th
 <a href="./span-and-point-coefficient-algebra.html">[2]</a>.</p>
 <p>In metatron, the loop is <code>BasicSwarmComputer.runMonads</code>. It also counts failed monads and stops after ten, an
 engineering bound that lies outside this algebra.</p>
-<h2>A Rosetta Stone</h2>
+<h2 id="sec-a-rosetta-stone">A Rosetta Stone</h2>
 <p>The machine restates the stream ring theory of <a href="./stream-ring-theory.html">[1]</a> in the language of modules, and metatron
 runs both. The table sets the three scripts side by side: an axiom or theorem of stream ring theory, the definition or
 result of this article that states it for the machine, and the name metatron gives it.</p>
@@ -1048,7 +1068,7 @@ result of this article that states it for the machine, and the name metatron giv
 <tr><td>Turing completeness (Theorem 25)</td><td>the machine with loops and state</td><td>—</td></tr>
 </tbody>
 </table>
-<h2>Conclusion</h2>
+<h2 id="sec-conclusion">Conclusion</h2>
 <p><strong>NOTES</strong>:</p>
 <ul>
 <li>A monad is a basis element of \(M \otimes_R N\): an object tensored with an instruction position. Bulking adds the
@@ -1079,7 +1099,7 @@ keeping its coefficient apart from its sack. That is no tensor factor: in \(M \o
 the state, \(c\,(x \otimes j \otimes \sigma) = x \otimes j \otimes (c\sigma)\), which is right for a coin's amplitudes
 and wrong for a sack. A sack merge keeps the count and the state apart: a species still to be stated.</li>
 </ul>
-<h2>References</h2>
+<h2 id="sec-references">References</h2>
 <ol>
 <li>Rodriguez, M.A., &quot;<a href="./stream-ring-theory.html">Stream Ring Theory</a>,&quot; S/V Red Herring's Ship's Log: Chronicles in the Sea
 of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.</li>

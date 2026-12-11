@@ -6,7 +6,15 @@
 | ==]
 /m/instset::[
   pattern=>clstr:#,
+  type=>[
+    rec::T[?[{?}name    => str::T,
+             prefix     => [uri::T => uri::T],
+             {?}machine => uri::T]]@clstr:cluster
+  ],
   inst=>[
+    clstr:inst/wire?cluster<=cluster(pattern=>uri::T) {
+        print('connect the nodes together by prefix ${*pattern}')
+    },
     clstr:inst/harvest?rec<=int{*}(uri{?}::T){
       -<[prefix=><//${_}>,
          listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).

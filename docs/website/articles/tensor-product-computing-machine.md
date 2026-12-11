@@ -6,6 +6,8 @@ author: |
   Dr. Stynx
 ---
 
+[legend]
+
 # Introduction
 
 metatron evaluates a program with a swarm of *monads*. A monad holds two references: one to an object, its *data

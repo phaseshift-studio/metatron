@@ -568,7 +568,59 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="article-citation">Rodriguez, M.A., “Stream Ring Theory,” S/V Red Herring’s Ship’s Log: Chronicles in the Sea of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.</div>
     </div>
     <div class="article-body">
-<h2>Introduction</h2>
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-definition-of-a-ring">The Definition of a Ring</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-definition-of-a-stream-ring">The Definition of a Stream Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-coefficient-ring">The Coefficient Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-function-ring">The Function Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-stream-ring">The Stream Ring</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-function-subrings">The Function Subrings</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-map-ring">The Map Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-filter-ring">The Filter Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-flatmap-ring">The Flatmap Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-reduce-near-ring">The Reduce Near-Ring</a></li>
+<li class="legend-lvl-3"><a href="#sec-center">::: center</a></li>
+<li class="legend-lvl-3"><a href="#sec-summary-of-functional-closuressecclosure-labelquotsecclosurequot">Summary of Functional Closures[]{#sec:closure label=&quot;sec:closure&quot;}</a></li>
+<li class="legend-lvl-2"><a href="#sec-stream-ring-patterns">Stream Ring Patterns</a></li>
+<li class="legend-lvl-3"><a href="#sec-nested-stream-functionssecnestedfunctions-labelquotsecnestedfunctionsquot">Nested Stream Functions[]{#sec:nestedfunctions label=&quot;sec:nestedfunctions&quot;}</a></li>
+<li class="legend-lvl-4"><a href="#sec-lambda-mapsseclambdamaps-labelquotseclambdamapsquot">Lambda Maps[]{#sec:lambdamaps label=&quot;sec:lambdamaps&quot;}</a></li>
+<li class="legend-lvl-4"><a href="#sec-lambda-filtersseclambdafilters-labelquotseclambdafiltersquot">Lambda Filters[]{#sec:lambdafilters label=&quot;sec:lambdafilters&quot;}</a></li>
+<li class="legend-lvl-4"><a href="#sec-lambda-flatmaps">Lambda Flatmaps</a></li>
+<li class="legend-lvl-4"><a href="#sec-the-non-existent-lambda-reducers">The Non-Existent Lambda Reducers</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-filter-ring-total-preorder">A Filter Ring Total Preorder</a></li>
+<li class="legend-lvl-3"><a href="#sec-set-operations">Set Operations</a></li>
+<li class="legend-lvl-4"><a href="#sec-set-union">Set Union</a></li>
+<li class="legend-lvl-4"><a href="#sec-set-difference">Set Difference</a></li>
+<li class="legend-lvl-4"><a href="#sec-set-symmetric-difference">Set Symmetric Difference</a></li>
+<li class="legend-lvl-4"><a href="#sec-set-intersection">Set Intersection</a></li>
+<li class="legend-lvl-3"><a href="#sec-logical-predicates">Logical Predicates</a></li>
+<li class="legend-lvl-3"><a href="#sec-conditional-branching">Conditional Branching</a></li>
+<li class="legend-lvl-3"><a href="#sec-looping">Looping</a></li>
+<li class="legend-lvl-4"><a href="#sec-repetition-based-loopingsecrepetition-labelquotsecrepetitionquot">Repetition-Based Looping[]{#sec:repetition label=&quot;sec:repetition&quot;}</a></li>
+<li class="legend-lvl-4"><a href="#sec-recursion-based-looping">Recursion-Based Looping</a></li>
+<li class="legend-lvl-3"><a href="#sec-thread-metadatasecthread-metadata-labelquotsecthread-metadataquot">Thread Metadata[]{#sec:thread-metadata label=&quot;sec:thread-metadata&quot;}</a></li>
+<li class="legend-lvl-4"><a href="#sec-mutation-histories">Mutation Histories</a></li>
+<li class="legend-lvl-4"><a href="#sec-loop-counters">Loop Counters</a></li>
+<li class="legend-lvl-4"><a href="#sec-sacks">Sacks</a></li>
+<li class="legend-lvl-4"><a href="#sec-metadata-based-lambda-filterssecmetadatafilters-labelquotsecmetadatafiltersquot">Metadata-Based Lambda Filters[]{#sec:metadatafilters label=&quot;sec:metadatafilters&quot;}</a></li>
+<li class="legend-lvl-3"><a href="#sec-matrix-coefficients-and-wave-computing">Matrix Coefficients and Wave Computing</a></li>
+<li class="legend-lvl-4"><a href="#sec-quantum-computing">Quantum Computing</a></li>
+<li class="legend-lvl-4"><a href="#sec-serial-vs-parallel-diffusion">Serial vs. Parallel Diffusion</a></li>
+<li class="legend-lvl-3"><a href="#sec-center-2">::: center</a></li>
+<li class="legend-lvl-4"><a href="#sec-wave-reduction-and-inversionsecquantum-inverse-labelquotsecquantum-inversequot">Wave Reduction and Inversion[]{#sec:quantum-inverse label=&quot;sec:quantum-inverse&quot;}</a></li>
+<li class="legend-lvl-3"><a href="#sec-domain-specific-theorems">Domain Specific Theorems</a></li>
+<li class="legend-lvl-2"><a href="#sec-turing-completeness">Turing Completeness</a></li>
+<li class="legend-lvl-3"><a href="#sec-defining-a-turing-machine">Defining a Turing Machine</a></li>
+<li class="legend-lvl-3"><a href="#sec-stream-ring-turing-machinessecstream-turing-labelquotsecstream-turingquot">Stream Ring Turing Machines[]{#sec:stream-turing label=&quot;sec:stream-turing&quot;}</a></li>
+<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+</ul>
+</details>
+</nav>
+<h2 id="sec-introduction">Introduction</h2>
 <p>A stream is an unordered list of objects. A stream can have objects
 inserted into it and it can have objects removed from it. A stream
 function \(f\) has both an incoming stream and an outgoing stream. The
@@ -588,7 +640,7 @@ streams.</p>
 structure as a ring, demonstrate common stream ring patterns, and then
 use the axioms and theorems of stream ring theory to prove that the
 developed algebra is Turing Complete.</p>
-<h2>The Definition of a Ring</h2>
+<h2 id="sec-the-definition-of-a-ring">The Definition of a Ring</h2>
 <p>A ring is a set \(A\) with two binary operators \(+\) and \(\cdot\) called
 &quot;addition&quot; and &quot;multiplication&quot; respectively and is denoted
 \(\langle A, +, \cdot \rangle\) [@algebra:gallian2002]. The substructure
@@ -767,7 +819,7 @@ A similar deduction yields \(-a (b) = - (ab)\).</p>
 </ol>
 <p> ◻
 :::</p>
-<h2>The Definition of a Stream Ring</h2>
+<h2 id="sec-the-definition-of-a-stream-ring">The Definition of a Stream Ring</h2>
 <p>A stream expression is composed of streams, functions, and objects. An
 intuitive definition of these components will be presented first and
 then a formal specification containing axioms and theorems will be
@@ -800,7 +852,7 @@ unity \(\langle\mathcal{F}, +, \cdot \rangle\).
 rings will be
 discussed, proved, and then unified into the ultimate focal structure of
 this article, namely, the stream ring.</p>
-<h3>The Coefficient Ring</h3>
+<h3 id="sec-the-coefficient-ring">The Coefficient Ring</h3>
 <p>The coefficient ring \(\langle\mathcal{C}, +, \cdot \rangle\) is any ring
 with unity. For most of the examples to follow, \(\mathcal{C}\) is the set
 of integers \(\mathbb{Z}\) with \(+\) being numeric addition and \(\cdot\)
@@ -842,7 +894,7 @@ in two (\(\mathbb{R}\times \mathbb{R}\)), three (\(\mathbb{R}\times \mathbb{R}\t
 Ring theory is rife with example rings and depending on the the domain
 of application of stream ring theory, a suitable coefficient ring can be
 chosen.</p>
-<h3>The Function Ring</h3>
+<h3 id="sec-the-function-ring">The Function Ring</h3>
 <p>\(\mathcal{F}\) is the set of all stream functions. The structure
 \(\langle\mathcal{F}, +, \cdot \rangle\) is a ring with unity. The
 additive binary operator
@@ -1008,7 +1060,7 @@ In the lexicon of the developed function ring, the
 concatenation of two 2-way branches can be expanded into an equivalent
 single 4-way branch. Diagrammatically,</p>
 <p><img src="images/stream-ring-theory/fig-14.svg" alt="figure 14" /></p>
-<h3>The Stream Ring</h3>
+<h3 id="sec-the-stream-ring">The Stream Ring</h3>
 <p>The product of a coefficient ring \(\langle\mathcal{C}, +, \cdot \rangle\)
 and a function ring \(\langle\mathcal{F}, +, \cdot \rangle\) forms a
 stream ring \(\langle\mathcal{C}\mathcal{F}, +, \cdot \rangle\).[^8] The
@@ -1492,7 +1544,7 @@ ca + (dc)b &amp;=&amp; (a + db)c &amp;&amp; \\ (c1 \cdot 1a) + ((dc)1 \cdot 1b) 
 \]
 ◻
 :::</p>
-<h2>The Function Subrings</h2>
+<h2 id="sec-the-function-subrings">The Function Subrings</h2>
 <p>In every function ring \(\langle\mathcal{F}, +, \cdot \rangle\), there are
 three logical subsets of the functions in \(\mathcal{F}\): map, filter,
 and flatmap functions [@functional:hudak1989]. Each of these three
@@ -1577,7 +1629,7 @@ and \(a,b,c \in A\), then
    \end{equation*}
    \]
 :::</p>
-<h3>The Map Ring</h3>
+<h3 id="sec-the-map-ring">The Map Ring</h3>
 <p>The map ring \(\langle\mathcal{F}_m,+,\cdot \rangle\) contains the set of
 all map functions \(a: X \rightarrow Y\) where, for each incoming object
 of type \(X\), \(a\) will map it to one and only one outgoing object of type
@@ -1615,7 +1667,7 @@ information. The set of all bijective functions in
 \(\mathcal{F}_{bm} \subset \mathcal{F}_m\) form the group
 \(\langle\mathcal{F}_{bm}, \cdot \rangle\) and can leverage the axioms and
 theorems provided by multiplicative inverses.</p>
-<h3>The Filter Ring</h3>
+<h3 id="sec-the-filter-ring">The Filter Ring</h3>
 <p>The filter ring \(\langle\mathcal{F}_f, +, \cdot \rangle\) contains the
 set of all filter functions \(a: X \rightarrow X \cup \emptyset\). The
 predicate
@@ -1792,7 +1844,7 @@ is not functionally closed. ◻
 \(ab: X \rightarrow X \cup \emptyset\), \(ab \in \mathcal{F}_f\), and
 \(\langle\mathcal{F}_f, \cdot \rangle\) is functionally closed. ◻
 :::</p>
-<h3>The Flatmap Ring</h3>
+<h3 id="sec-the-flatmap-ring">The Flatmap Ring</h3>
 <p>The flatmap ring \(\langle\mathcal{F}_{fm}, +, \cdot \rangle\) contains
 the set of all flatmap functions \(a: X \rightarrow Y^*\) where, for each
 incoming object of type \(X\), \(a\) will emit zero or more outgoing objects
@@ -1831,7 +1883,7 @@ closed. ◻
 Thus, \(ab: X \rightarrow Z^*\), \(ab \in \mathcal{F}_{fm}\), and
 \(\langle\mathcal{F}_{fm}, \cdot \rangle\) is functionally closed. ◻
 :::</p>
-<h3>The Reduce Near-Ring</h3>
+<h3 id="sec-the-reduce-near-ring">The Reduce Near-Ring</h3>
 <p>The reduce near-ring \(\langle\mathcal{F}_r, +, \cdot \rangle\) contains
 the set of all reduce functions \(a: X^* \rightarrow Y\) with a
 multiplication operator that is not right distributive over addition.
@@ -1948,7 +2000,7 @@ typically, in most coefficient rings, \(1 + 1 \neq 1\) and thus, if
 \(c + d \neq 1\), then no further reduction of the expression is possible
 and \(ca + da = ca + da\). This relates to the following lemma proving
 that reduce functions are not right distributive.</p>
-<h3>::: center</h3>
+<h3 id="sec-center">::: center</h3>
 <p>:::</p>
 <p>::: lemma <strong>Lemma 1</strong>. The structure \(\langle\mathcal{F}_r, +, \cdot \rangle\) is
 not a ring.
@@ -2049,7 +2101,7 @@ is functionally closed.
 \(ab: X^* \rightarrow Z\), \(ab \in \mathcal{F}_r\) and
 \(\langle\mathcal{F}_r, \cdot \rangle\) is functionally closed. ◻
 :::</p>
-<h3>Summary of Functional Closures[]{#sec:closure label=&quot;sec:closure&quot;}</h3>
+<h3 id="sec-summary-of-functional-closuressecclosure-labelquotsecclosurequot">Summary of Functional Closures[]{#sec:closure label=&quot;sec:closure&quot;}</h3>
 <p>All the function rings are functionally closed under multiplication.
 This means that when two functions in \(\mathcal{F}\) of the same ring are
 composed, their composite is in the same ring. However, when two
@@ -2092,10 +2144,10 @@ associated coefficient ring \(\langle\mathcal{C}, +, \cdot \rangle\) is
 also closed, then the stream ring
 \(\langle\mathcal{C}\mathcal{F}, +, \cdot \rangle\) is functionally closed
 under both addition and multiplication.</p>
-<h2>Stream Ring Patterns</h2>
+<h2 id="sec-stream-ring-patterns">Stream Ring Patterns</h2>
 <p>This section will present a collection of stream ring patterns that are
 useful when expressing complex computations.</p>
-<h3>Nested Stream Functions[]{#sec:nestedfunctions label=&quot;sec:nestedfunctions&quot;}</h3>
+<h3 id="sec-nested-stream-functionssecnestedfunctions-labelquotsecnestedfunctionsquot">Nested Stream Functions[]{#sec:nestedfunctions label=&quot;sec:nestedfunctions&quot;}</h3>
 <p>A stream expression can be used in the definition of a stream function.
 Such functions are called <em>nested stream functions</em>. The unary operator
 \([\,]: \mathcal{F}\rightarrow\mathcal{F}\) maps any stream function
@@ -2155,7 +2207,7 @@ preceding function to the anonymous nested stream function \([a]\). The
 notation convention for the latter is \(f \cdot [a]\).</p>
 <p>For all the examples to follow, \(a (b+c) \in \mathcal{F}_{fm}\) will be
 used as the nested expression.</p>
-<h4>Lambda Maps[]{#sec:lambdamaps label=&quot;sec:lambdamaps&quot;}</h4>
+<h4 id="sec-lambda-mapsseclambdamaps-labelquotseclambdamapsquot">Lambda Maps[]{#sec:lambdamaps label=&quot;sec:lambdamaps&quot;}</h4>
 <p>The expression \(a (b+c)\) is a one-to-many flatmap function. In order to
 leverage this expression in a one-to-one map capacity, it can be placed
 into a nested map function. Assume the monoidic reduce function
@@ -2193,7 +2245,7 @@ representing the nested map function is \([a (b+c)]_m\). The actual
 be leveraged. The important aspect is that \(a (b+c)\) is the nested
 expression of the one-to-one map function
 \([a (b+c)]_m \in \mathcal{F}_m\).</p>
-<h4>Lambda Filters[]{#sec:lambdafilters label=&quot;sec:lambdafilters&quot;}</h4>
+<h4 id="sec-lambda-filtersseclambdafilters-labelquotseclambdafiltersquot">Lambda Filters[]{#sec:lambdafilters label=&quot;sec:lambdafilters&quot;}</h4>
 <p>Every filter function is founded on some predicate
 \(p: X \rightarrow\{\texttt{true}, \texttt{false}\}\), where \(p (x)\) tests
 whether \(x \in X\) has a &quot;\(p\)&quot;-like property or not. A nested filter
@@ -2277,7 +2329,7 @@ predicate to the lambda filter function. Like nested map functions, the
 short hand for the nested filter function
 \([((a (b+c)\alpha) + 1)\beta\theta]\) is \([a (b+c)]_f \in \mathcal{F}_f\).
 The internal &quot;plumbing&quot; is not always necessary to expose.</p>
-<h4>Lambda Flatmaps</h4>
+<h4 id="sec-lambda-flatmaps">Lambda Flatmaps</h4>
 <p>The flatmap function \(f: X \rightarrow Y^*\) is a one-to-many function.
 For every incoming object, there are zero or more outgoing objects.
 Unlike nested map and nested filter functions, a nested flatmap step
@@ -2287,7 +2339,7 @@ requirement as that property is guaranteed by the \([\,]\) operator. If
 as \([a (b+c)]\).[^27] The function can be used in the larger example
 composition \(d[a (b+c)]e\) which has the diagram</p>
 <p><img src="images/stream-ring-theory/fig-18.svg" alt="figure 18" /></p>
-<h4>The Non-Existent Lambda Reducers</h4>
+<h4 id="sec-the-non-existent-lambda-reducers">The Non-Existent Lambda Reducers</h4>
 <p>::: <strong>Proposition 1</strong>. There is no such thing as a nested reduce function.
 :::</p>
 <p>::: <em>Proof.</em> There is no known guaranteed way to reduce a stream of zero or
@@ -2307,7 +2359,7 @@ non-nested form \(\langle x,y \rangle a (b+c)d\) as \(d\) will emit a single
 outgoing object for the entire proceeding stream. Thus, there is no such
 thing as a nested reduce function. ◻
 :::</p>
-<h3>A Filter Ring Total Preorder</h3>
+<h3 id="sec-a-filter-ring-total-preorder">A Filter Ring Total Preorder</h3>
 <p>No two filters will have the same space/time performance characteristics
 when implemented in a real-world system. Some filters may use less
 memory, require fewer clock cycles, or have a greater stream reduction
@@ -2418,7 +2470,7 @@ a (b+1)cd \simeq a[b+1]_fcd = acd,
 \]
 Diagrammatically,</p>
 <p><img src="images/stream-ring-theory/fig-23.svg" alt="figure 23" /></p>
-<h3>Set Operations</h3>
+<h3 id="sec-set-operations">Set Operations</h3>
 <p>Set theory defines a collection of operators for creating new sets from
 existing sets. The typical operations are union, difference, symmetric
 difference, and intersection. These operations will be defined for sets
@@ -2440,7 +2492,7 @@ The function \(b\) is defined analogously. If
 ${\bf x} = \langle x_1, x_2, x_3 \rangle$, then
 ${\bf x} a = \langle x_1,x_2 \rangle$ and
 ${\bf x} b = \langle x_2, x_3 \rangle$.</p>
-<h4>Set Union</h4>
+<h4 id="sec-set-union">Set Union</h4>
 <p>Set union is defined as
 \[
 \begin{equation*}
@@ -2489,7 +2541,7 @@ derivation</p>
 \end{array}
 \end{equation*}
 \]</p>
-<h4>Set Difference</h4>
+<h4 id="sec-set-difference">Set Difference</h4>
 <p>Set difference is defined as
 \[
 \begin{equation*}
@@ -2522,7 +2574,7 @@ Diagrammatically, set difference is</p>
 \end{array}
 \end{equation*}
 \]</p>
-<h4>Set Symmetric Difference</h4>
+<h4 id="sec-set-symmetric-difference">Set Symmetric Difference</h4>
 <p>Symmetric difference is defined as
 \[
 \begin{equation*} (A - B) \cup (B - A),
@@ -2588,7 +2640,7 @@ For stream objects, if \(2 \notin \mathcal{C}\), then
 general, for every coefficient ring
 \(\langle\mathcal{C}, +, \cdot \rangle\), every integer in \(\mathbb{Z}\)
 has a corresponding \(\mathcal{C}\) representation.</p>
-<h4>Set Intersection</h4>
+<h4 id="sec-set-intersection">Set Intersection</h4>
 <p>Set intersection is defined as
 \[
 \begin{equation*}
@@ -2625,7 +2677,7 @@ stream notation,
 \end{array}
 \end{equation*}
 \]</p>
-<h3>Logical Predicates</h3>
+<h3 id="sec-logical-predicates">Logical Predicates</h3>
 <p>In logic, complex predicates can be built from the composition of
 simpler predicates using the \(\wedge\) (&quot;and&quot;) and \(\vee\) (&quot;or&quot;)
 commutative, associative binary operators. The unary \(\neg\) (&quot;not&quot;)
@@ -2717,7 +2769,7 @@ Similarly,
 \]
 ◻
 :::</p>
-<h3>Conditional Branching</h3>
+<h3 id="sec-conditional-branching">Conditional Branching</h3>
 <p>Flow control is a necessary aspect of any complex computation. The
 monoid \(\langle\mathcal{F}, \cdot \rangle\) enables the creation of
 linear computations that can only mutate or filter a propagating object.
@@ -2780,10 +2832,10 @@ where
 \]
 Diagrammatically,</p>
 <p><img src="images/stream-ring-theory/fig-29.svg" alt="figure 29" /></p>
-<h3>Looping</h3>
+<h3 id="sec-looping">Looping</h3>
 <p>Looping is another type of flow control. There are two general looping
 techniques: <em>repetition</em> and <em>recursion</em>.</p>
-<h4>Repetition-Based Looping[]{#sec:repetition label=&quot;sec:repetition&quot;}</h4>
+<h4 id="sec-repetition-based-loopingsecrepetition-labelquotsecrepetitionquot">Repetition-Based Looping[]{#sec:repetition label=&quot;sec:repetition&quot;}</h4>
 <p>If the number of loops through a particular expression is known <em>a
 priori</em>, then looping can be accomplished by repeating the expression
 \(n\)-times using exponents. For the expression \(abc\),
@@ -2954,7 +3006,7 @@ expression has the following expansion:
 b (\bar{a} + ab)^{n-1} = b\sum_{k=0}^{n-1} \binom{n}{k} \bar{a}^{n-k} (ab)^k.
 \end{equation*}
 \]</p>
-<h4>Recursion-Based Looping</h4>
+<h4 id="sec-recursion-based-looping">Recursion-Based Looping</h4>
 <p>Repetition-based looping repeats an expression using exponents.
 Recursion-based looping, on the other hand, makes use of nested streams
 and the production rules of a <em>regular grammar</em>. If the annihilator pair
@@ -3025,7 +3077,7 @@ b\bar{a} + bab\bar{a} + babab &amp;&amp; [\text{$\cdot$ is left distributive}].
 \end{array}
 \end{equation*}
 \]</p>
-<h3>Thread Metadata[]{#sec:thread-metadata label=&quot;sec:thread-metadata&quot;}</h3>
+<h3 id="sec-thread-metadatasecthread-metadata-labelquotsecthread-metadataquot">Thread Metadata[]{#sec:thread-metadata label=&quot;sec:thread-metadata&quot;}</h3>
 <p>::: <strong>Definition 7</strong> (An Object Thread). Every outgoing object of a function
 is related to the respective incoming object of the function all the way
 back to the stream expression's original input object. This chain of
@@ -3053,7 +3105,7 @@ potential uses. Finally, this section concludes with a thread
 metadata-based implementation of the lambda filter concept introduced in
 §<a href="#sec:lambdafilters">\[sec:lambdafilters\]</a>{reference-type=&quot;ref&quot;
 reference=&quot;sec:lambdafilters&quot;}.</p>
-<h4>Mutation Histories</h4>
+<h4 id="sec-mutation-histories">Mutation Histories</h4>
 <p>Every time an object is mapped to a new range object, the domain object
 is &quot;forgotten.&quot; It is possible to remember the domain object by
 appending it to a metadata component called <em>mutation history</em>. If
@@ -3142,7 +3194,7 @@ is a filter function, then
 \end{cases}
 \end{equation*}
 \]</p>
-<h4>Loop Counters</h4>
+<h4 id="sec-loop-counters">Loop Counters</h4>
 <p>There are situations when it is important to know how many times a
 thread has gone through a loop. To record this information, a loop
 counter \(i \in \mathbb{N}\) can be added as a metadata component. Assume
@@ -3187,7 +3239,7 @@ as
 \alpha (\bar{a'} + a'b'\beta)^\infty.
 \end{equation*}
 \]</p>
-<h4>Sacks</h4>
+<h4 id="sec-sacks">Sacks</h4>
 <p>A flatmap function typically maps an object to zero or more different
 objects. If it is necessary to save data between object mutations, then
 metadata <em>sacks</em> can be used. As an example, assume a graph
@@ -3268,7 +3320,7 @@ generalization of \(x \sim y\) and a &quot;sack merge operator&quot; for
 combining sacks from two &quot;equal&quot; objects.</p>
 </li>
 </ul>
-<h4>Metadata-Based Lambda Filters[]{#sec:metadatafilters label=&quot;sec:metadatafilters&quot;}</h4>
+<h4 id="sec-metadata-based-lambda-filterssecmetadatafilters-labelquotsecmetadatafiltersquot">Metadata-Based Lambda Filters[]{#sec:metadatafilters label=&quot;sec:metadatafilters&quot;}</h4>
 <p>Anonymous (lambda) stream functions were presented in
 §<a href="#sec:nestedfunctions">\[sec:nestedfunctions\]</a>{reference-type=&quot;ref&quot;
 reference=&quot;sec:nestedfunctions&quot;}. The lambda filter specification in
@@ -3341,7 +3393,7 @@ and is diagrammed as</p>
 satisfies the \(a (b+c)\) &quot;predicate&quot; and is emitted from the lambda
 filter. Thus, \([a (b+c)]_f : X \rightarrow X \cup \emptyset\) is a filter
 function.</p>
-<h3>Matrix Coefficients and Wave Computing</h3>
+<h3 id="sec-matrix-coefficients-and-wave-computing">Matrix Coefficients and Wave Computing</h3>
 <p>The coefficients of the functions and objects of a stream ring are
 elements from any ring with unity
 \(\langle\mathcal{C}, +, \cdot \rangle\). All the examples thus far have
@@ -3364,7 +3416,7 @@ computations in a one-dimensional space is
 \langle\mathbb{C}^{2 \times 2} \mathcal{F}, +, \cdot \rangle.
 \end{equation*}
 \]</p>
-<h4>Quantum Computing</h4>
+<h4 id="sec-quantum-computing">Quantum Computing</h4>
 <p>In classical physics, a particle is at a discrete point in space. If the
 space is a one-dimensional line, then the particle is
 \(x \in \mathbb{N}\). In quantum physics, a classical particle is only
@@ -3532,7 +3584,7 @@ and
 U = Y_L\alpha + Y_R\beta.
 \end{equation*}
 \]</p>
-<h4>Serial vs. Parallel Diffusion</h4>
+<h4 id="sec-serial-vs-parallel-diffusion">Serial vs. Parallel Diffusion</h4>
 <p>The expression \(U^\infty\) diffuses a quantum wave indefinitely and is
 diagrammed as</p>
 <p><img src="images/stream-ring-theory/fig-36.svg" alt="figure 36" /></p>
@@ -3558,7 +3610,7 @@ the first line is step 0 when the particle is classical.
 At step 2, the two quantum particles at point-\(50\) can
 be bulked to \([-\frac{1}{2},\frac{i}{2}]50\). This is constructive
 interference.</p>
-<h3>::: center</h3>
+<h3 id="sec-center-2">::: center</h3>
 <p>:::</p>
 <p>The stream expression \(U^n = U_1 \cdot U_2 \cdot \ldots \cdot U_n\)
 provides an iterative solution to the problem of determining the shape
@@ -3613,7 +3665,7 @@ This is the same result as previous. However, the
 difference is that this formulation lends itself better to
 parallelization, pre-computed bulks, and the removal of inverted
 functions and unnecessary computations.[^34]</p>
-<h4>Wave Reduction and Inversion[]{#sec:quantum-inverse label=&quot;sec:quantum-inverse&quot;}</h4>
+<h4 id="sec-wave-reduction-and-inversionsecquantum-inverse-labelquotsecquantum-inversequot">Wave Reduction and Inversion[]{#sec:quantum-inverse label=&quot;sec:quantum-inverse&quot;}</h4>
 <p>The result of \(\langle[1,0]50 \rangle U^{50}\) will have quantum
 particles spanning a one-dimensional space from point-\(0\) to
 point-\(100\). If the quantum system is measured to determine where the
@@ -3752,7 +3804,7 @@ Thus, diagrammatically,</p>
 <p><img src="images/stream-ring-theory/fig-38.svg" alt="figure 38" /></p>
 <p>◻
 :::</p>
-<h3>Domain Specific Theorems</h3>
+<h3 id="sec-domain-specific-theorems">Domain Specific Theorems</h3>
 <p>Stream ring theory is domain agnostic. Actually, it is more precise to
 state that the domain of stream ring theory consists solely of streams,
 functions, objects, and coefficients, where most phenomena can be
@@ -3778,7 +3830,7 @@ filter, flatmap, and reduce functions. Every application domain of
 stream ring theory is a <em>theory</em> in and of itself, and it will contain
 yet more theorems that can be leveraged in the algebraic manipulation of
 domain-specific expressions.</p>
-<h2>Turing Completeness</h2>
+<h2 id="sec-turing-completeness">Turing Completeness</h2>
 <p>A Turing machine is an abstract machine that has a mathematical
 description and can be used to compute a function [@compute:turing1937].
 Every Turing machine is composed of a tape (input/output), a head (reader/writer), and a body (states/instructions).
@@ -3793,7 +3845,7 @@ any computable function and is called <em>Turing Complete</em>. This section
 will demonstrate how to create every known Turing machine using a stream
 ring. This will prove that stream ring theory is Turing Complete and can
 be used for universal computing.</p>
-<h3>Defining a Turing Machine</h3>
+<h3 id="sec-defining-a-turing-machine">Defining a Turing Machine</h3>
 <p>A Turing machine is defined by the 6-tuple
 \[
 \begin{equation*}
@@ -3809,7 +3861,7 @@ is the transition function mapping the machine's current state and tape
 cell symbol to a new machine state, a new symbol for the current tape
 cell, and a new tape location that is either to the left or right of the
 current tape cell [@hopcroft:automata1979].</p>
-<h3>Stream Ring Turing Machines[]{#sec:stream-turing label=&quot;sec:stream-turing&quot;}</h3>
+<h3 id="sec-stream-ring-turing-machinessecstream-turing-labelquotsecstream-turingquot">Stream Ring Turing Machines[]{#sec:stream-turing label=&quot;sec:stream-turing&quot;}</h3>
 <p>A system of computation is Turing Complete if it can implement any
 Turing machine.</p>
 <p>::: <strong>Theorem 25</strong>. The stream ring
@@ -3914,7 +3966,7 @@ to execute any domain-specific computation. Moreover, these expressions
 can be subjected to the axioms and theorems of stream ring theory to
 ensure the most optimal representation for the underlying execution
 engine.</p>
-<h2>Conclusion</h2>
+<h2 id="sec-conclusion">Conclusion</h2>
 <p>Expressions derived from any stream ring
 \(\langle\mathcal{C}\mathcal{F}, +, \cdot \rangle\) can be diagrammed as a
 set of \(\mathcal{F}\)-functions with \(\mathcal{C}\)-coefficients connected

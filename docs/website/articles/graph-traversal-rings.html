@@ -567,6 +567,40 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
+<li class="legend-lvl-3"><a href="#sec-rings-and-distributivity">Rings and distributivity</a></li>
+<li class="legend-lvl-2"><a href="#sec-fundamental-types-and-their-algebras">Fundamental Types and their Algebras</a></li>
+<li class="legend-lvl-3"><a href="#sec-urit-paths">uri::T: paths</a></li>
+<li class="legend-lvl-3"><a href="#sec-rect-walks">rec::T: walks</a></li>
+<li class="legend-lvl-3"><a href="#sec-relt-relations">rel::T: relations</a></li>
+<li class="legend-lvl-3"><a href="#sec-from-walks-to-matrices">From walks to matrices</a></li>
+<li class="legend-lvl-2"><a href="#sec-core-traversals">Core Traversals</a></li>
+<li class="legend-lvl-3"><a href="#sec-an-edge-list-is-an-adjacency-list">An edge list is an adjacency list</a></li>
+<li class="legend-lvl-3"><a href="#sec-powers-are-walks-of-a-length">Powers are walks of a length</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-traversal-is-a-vector">A traversal is a vector</a></li>
+<li class="legend-lvl-3"><a href="#sec-transpose-and-degree">Transpose and degree</a></li>
+<li class="legend-lvl-3"><a href="#sec-multi-relational-graphs">Multi-relational graphs</a></li>
+<li class="legend-lvl-3"><a href="#sec-graph-motifs-two-ways">Graph motifs, two ways</a></li>
+<li class="legend-lvl-3"><a href="#sec-walks-or-counts-pascals-triangle">Walks or counts: Pascal's triangle</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-traversal-and-its-plan">A traversal and its plan</a></li>
+<li class="legend-lvl-2"><a href="#sec-distributed-traversals">Distributed Traversals</a></li>
+<li class="legend-lvl-3"><a href="#sec-two-places">Two places</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-graph-partitioned-by-its-rows">A graph partitioned by its rows</a></li>
+<li class="legend-lvl-3"><a href="#sec-rows-stay-where-they-are-deltapmathbfamathbfa">Rows stay where they are: \((\Delta_{p}\mathbf{A})\,\mathbf{A}\)</a></li>
+<li class="legend-lvl-3"><a href="#sec-walks-through-a-place-mathbfadeltapmathbfa">Walks through a place: \(\mathbf{A}\,(\Delta_{p}\mathbf{A})\)</a></li>
+<li class="legend-lvl-3"><a href="#sec-home-as-the-shuffle-mathbfadeltapdeltapmathbfa">Home as the shuffle: \((\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})\)</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-shuffle-between-places">The shuffle between places</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-path-algebra-under-a-row-partition">The path algebra under a row partition</a></li>
+<li class="legend-lvl-3"><a href="#sec-counting-walks-across-places">Counting walks across places</a></li>
+<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-references">References</a></li>
+</ul>
+</details>
+</nav>
 <p><strong>DRAFT</strong>: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
 distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
 others is to be written. The matrix notation follows the path algebra of <a href="#references">[8]</a> and the distribution
@@ -574,7 +608,7 @@ notation
 follows <a href="./stream-ring-theory.html">[1]</a> and <a href="./ring-theoretic-distributed-computing.html">[2]</a>, so a reader can move
 between
 them.</p>
-<h2>Introduction</h2>
+<h2 id="sec-introduction">Introduction</h2>
 <p>[To be written: property graphs (TinkerPop's modern graph <a href="#references">[5]</a>), traversals on one machine and across
 many, and the correspondence between a graph and its adjacency matrix that the rest of the article makes exact.]</p>
 <p>A graph \(G = (V, E)\), \(E \subseteq (V \times V)\), with \(n = |V|\), is its adjacency matrix
@@ -596,7 +630,7 @@ and the product sums over the join vertex,
 \(\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\, \mathcal{A}^{\texttt{created}}_{l,j}\), so it keeps how
 many walks join each pair and forgets which. \(\varphi\), defined
 below, maps the one onto the other.</p>
-<h3>Rings and distributivity</h3>
+<h3 id="sec-rings-and-distributivity">Rings and distributivity</h3>
 <p>A ring \(\langle R, +, \cdot, 0, 1 \rangle\) is an abelian group under \(+\) and a monoid under \(\cdot\), tied by the two
 distributive laws</p>
 <p>\[
@@ -623,7 +657,7 @@ owns, \(\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}\). So
 <a href="./parametric-identities-in-ring-theory.html">[9]</a>.</p>
 <p>[To be written: semirings (walk counting lives in \(\mathbb{N}\), which has no additive inverses) against metatron's
 rings (the uri and rec rings declare <code>neg</code>), and why traversal only needs the semiring.]</p>
-<h2>Fundamental Types and their Algebras</h2>
+<h2 id="sec-fundamental-types-and-their-algebras">Fundamental Types and their Algebras</h2>
 <p>Every type declares its algebra in its declarations, read at <code>?decq</code>: which instruction is its sum, which is its
 product,
 and what its zero and one are.</p>
@@ -647,7 +681,7 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
 <tr><td><code>rel::T</code></td><td><code>zero()</code></td><td><code>id()=&gt;id()</code></td><td><code>(a=&gt;b).neg()</code>, <code>{-1}(a=&gt;b)</code></td><td><code>(a=&gt;b).conv()</code>, <code>b=&gt;a</code></td></tr>
 </tbody>
 </table>
-<h3>uri::T: paths</h3>
+<h3 id="sec-urit-paths">uri::T: paths</h3>
 <pre><code class="language-mtron">mtron&gt; *uri?decq
 ==&gt;decs::[obj=&gt;uri::T,
           theory=&gt;[
@@ -679,7 +713,7 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
             mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
             zero=&gt;&lt;noobj&gt;,
             one=&gt;&lt;&gt;],
-           ...(2 more)]]
+           ...(3 more)]]
 </code></pre>
 <p>The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:</p>
@@ -706,7 +740,7 @@ mtron&gt; /a/b.neg()
 mtron&gt; &lt;/a/b&gt;{-1}
 ==&gt;b/a/
 </code></pre>
-<h3>rec::T: walks</h3>
+<h3 id="sec-rect-walks">rec::T: walks</h3>
 <pre><code class="language-mtron">mtron&gt; *rec?decq
 ==&gt;decs::[obj=&gt;rec::T,
           theory=&gt;[
@@ -758,7 +792,7 @@ mtron&gt; [a=&gt;b].neg()
 mtron&gt; [a=&gt;{b,c}].conv()
 ==&gt;[b=&gt;a,c=&gt;a]
 </code></pre>
-<h3>rel::T: relations</h3>
+<h3 id="sec-relt-relations">rel::T: relations</h3>
 <pre><code class="language-mtron">mtron&gt; *rel?decq
 ==&gt;decs::[obj=&gt;rel::T,
           theory=&gt;[
@@ -861,7 +895,7 @@ mtron&gt; {(a=&gt;b),(a=&gt;c),(b=&gt;c)}&gt;-[#=&gt;_]
 <p>These answer the biclique's four edges; the block from \(\{a, b\}\) to \(\{d, e\}\) through the hub \(c\), written as the two
 factored arrows <code>{a,b}=&gt;d</code> and <code>{a,b}=&gt;e</code>; <code>0</code>, since \(b\) is not \(c\) and the walk ends; the adjacency list
 <code>[a=&gt;{b,c},b=&gt;c]</code>; and the same graph keyed by head, each head under the branch of its tails, <code>[a=&gt;b,{a,b}=&gt;c]</code>.</p>
-<h3>From walks to matrices</h3>
+<h3 id="sec-from-walks-to-matrices">From walks to matrices</h3>
 <p>Forgetting a walk's interior, keeping its first and last vertex, maps the walk algebra onto the matrix algebra:</p>
 <p>\[
 \varphi(i \Rightarrow l_{1} \Rightarrow \cdots \Rightarrow j) = \mathbf{E}_{i,j} \qquad
@@ -884,9 +918,9 @@ its last vertex is the next entry's key.</p>
 </table>
 <p>[To be written: \(\varphi\) as the homomorphism from rec::T's walks to the rel bags, and a figure of one graph seen three
 ways (paths, walks, matrix).]</p>
-<h2>Core Traversals</h2>
+<h2 id="sec-core-traversals">Core Traversals</h2>
 <p>[To be written: a rundown of what the three algebras express on one machine, before any distribution.]</p>
-<h3>An edge list is an adjacency list</h3>
+<h3 id="sec-an-edge-list-is-an-adjacency-list">An edge list is an adjacency list</h3>
 <p>A rec gathers the entries that share a key, so an edge list written as a rec is its adjacency list. The same edges as a
 bag of rels are the matrix, and the barrier <code>?rel{*}&lt;=rel{*}</code> writes the whole bag at one address:</p>
 <pre><code class="language-mtron">mtron&gt; [a=&gt;b,a=&gt;c,a=&gt;d,b=&gt;c,b=&gt;d,c=&gt;a,c=&gt;d]@g
@@ -908,7 +942,7 @@ rows of \(\mathbf{A}\), which are the unit a row partition places (<em>A graph p
 mtron&gt; *k&gt;-[#=&gt;_]
 ==&gt;[a=&gt;b,{a,b}=&gt;c,{a,b,c}=&gt;d,c=&gt;a]
 </code></pre>
-<h3>Powers are walks of a length</h3>
+<h3 id="sec-powers-are-walks-of-a-length">Powers are walks of a length</h3>
 <pre><code class="language-mtron">mtron&gt; *g * *g
 ==&gt;[a=&gt;{b=&gt;{c,d},c=&gt;{a,d}},
     b=&gt;c=&gt;{a,d},
@@ -930,7 +964,7 @@ mtron&gt; *k * *k
 <p>\(\mathbf{A}^{(2)}\) three ways: the rec keeps every walk of length two, and the bag keeps only \(\mathbf{A}^{(2)}_{i,j}\),
 as a coefficient. A span after a read binds to the address, so a stored graph is powered by a span on the product's
 instruction: <code>.{1}mult(*g)</code> multiplies by \(\mathbf{A}\) once more, and \(\mathbf{A}^{(t)}\) is <code>*g.{t-1}mult(*g)</code>.</p>
-<h3>A traversal is a vector</h3>
+<h3 id="sec-a-traversal-is-a-vector">A traversal is a vector</h3>
 <p>A one-row matrix is a traversal's frontier, the energy vector \(\pi\) of <a href="#references">[8]</a>, and a step is
 \(\pi^{(t)} = \pi^{(t-1)}\,\mathbf{A}\):</p>
 <pre><code class="language-mtron">mtron&gt; [s=&gt;a] * *g
@@ -947,7 +981,7 @@ mtron&gt; {{2}(s=&gt;a),{3}(s=&gt;b)} * *k
 <p>The coefficients are weights: \(\pi_{a} = 2\) and \(\pi_{b} = 3\) put \((\pi\mathbf{A})_{c} = 5\) at \(c\).</p>
 <p>[To be written: closure <code>{+}</code> and range sums <code>{0,n}</code>; this graph is cyclic (\(a \to c \to a\)), so its closure does not
 terminate and a breadth-first search needs a bound or a visited set.]</p>
-<h3>Transpose and degree</h3>
+<h3 id="sec-transpose-and-degree">Transpose and degree</h3>
 <p>The converse is the transpose \(\mathbf{A}^{\top}\), and <code>conv()</code> takes it from a read, of the rec and of the bag
 alike:</p>
 <pre><code class="language-mtron">mtron&gt; *g.conv()
@@ -977,7 +1011,7 @@ mtron&gt; *g.plus(*g.conv())
 direction, with \(\{2\}\) where an edge runs both ways (\(a \to c\) and \(c \to a\)).</p>
 <p>[To be written: \(|V|\) as the keys of \(\mathbf{A} + \mathbf{A}^{\top}\) (an isolated vertex has none) and \(v^{\pm}\) of
 <a href="#references">[8]</a>; bfs.]</p>
-<h3>Multi-relational graphs</h3>
+<h3 id="sec-multi-relational-graphs">Multi-relational graphs</h3>
 <p>A label is a slice of its own, and a path pattern is a word in the slices <a href="#references">[4]</a>, <a href="#references">[8]</a>. In the
 modern graph, what marko's friends created:</p>
 <pre><code class="language-mtron">mtron&gt; [marko=&gt;{vadas,josh}]@knows
@@ -1026,7 +1060,7 @@ mtron&gt; *created.mult(*created.conv())
 the rec keeps, so a path matrix \(\mathbf{Z}\) is \(\varphi\) of a rec program. The tensor's third index can be a path
 segment, slices at <code>/g/knows</code> and <code>/g/created</code>, so a merge of labels is an address sum read once, <code>*/g/{knows,created}</code>.
 And the weights of <a href="#references">[8]</a> are real, \(\mathbb{R}_{+}\), where a rel's coefficient is a natural number.]</p>
-<h3>Graph motifs, two ways</h3>
+<h3 id="sec-graph-motifs-two-ways">Graph motifs, two ways</h3>
 <p>The steps of a graph traversal language <a href="#references">[5]</a> are products in the matrix algebra <a href="#references">[8]</a>. A
 traverser at \(v\) is a one-row matrix, the arrow \(s \Rightarrow v\) from wherever it started, and a step multiplies it.
 <code>out</code> multiplies by a slice, <code>in</code> by the slice's transpose, and <code>both</code> by their sum. The <code>E</code> steps keep the arrows
@@ -1100,7 +1134,7 @@ mtron&gt; (s=&gt;marko) * *createdR * *knowsR
 <p>[To be written: <code>path()</code> over <code>g:</code> answers the walk's last vertices, not the walk, while path tracking's design is
 open; the rec algebra keeps the walk already. An edge over <code>g:</code> is a record with its properties (its weight) and its
 own address, <code>g:E/8</code>, where an arrow is its two ends.]</p>
-<h3>Walks or counts: Pascal's triangle</h3>
+<h3 id="sec-walks-or-counts-pascals-triangle">Walks or counts: Pascal's triangle</h3>
 <p>Two walks from \(a\) reach \(d\), one through \(b\) and one through \(c\), so \(\mathbf{A}^{(2)}_{a,d} = 2\). The bag says \(2\);
 the rec says which:</p>
 <pre><code class="language-mtron">mtron&gt; {a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d} * {a=&gt;b,a=&gt;c,b=&gt;d,c=&gt;d}
@@ -1131,9 +1165,9 @@ mtron&gt; [0=&gt;0] * *pr * *pr * *pr
 </code></pre>
 <p>The bag computes a row of Pascal's triangle. The rec enumerates the \(2^{t}\) walks whose count, under \(\varphi\), is that
 row.</p>
-<h3>A traversal and its plan</h3>
+<h3 id="sec-a-traversal-and-its-plan">A traversal and its plan</h3>
 <p>[To be written: one complex traversal over the labels, and its plan with <code>.explain()&gt;&gt;format</code>.]</p>
-<h2>Distributed Traversals</h2>
+<h2 id="sec-distributed-traversals">Distributed Traversals</h2>
 <p>A graph split across places multiplies in three ways, one for each way to put the unity between its factors. Let each
 place \(p\) own the vertices \(V_{p}\) and write \(\Delta_{p} = \sum_{i \in V_{p}} \mathbf{E}_{i,i}\) for its part of the
 diagonal. The parts sum to the unity and multiply as projections:</p>
@@ -1163,7 +1197,7 @@ is a placement: what a place needs, what it computes, and where its result lands
 </tbody>
 </table>
 <p>The sections below run each one on two places.</p>
-<h3>Two places</h3>
+<h3 id="sec-two-places">Two places</h3>
 <p><code>harvest</code>, an instruction from Dr. Stynx's boot file
 <a href="../skills/drstynx/assets/drstynx.boot.mtron"><code>drstynx.boot.mtron</code></a>, spawns a sibling JVM on this machine for each
 integer it is given, boots it from the file it is handed, and dials each one as a <code>ws_client</code> peer.</p>
@@ -1186,7 +1220,7 @@ mtron&gt; {0,1}.move(//1).harvest()
 ==&gt;[0=&gt;ws://localhost:1111/mtron,
     1=&gt;ws://localhost:1112/mtron]
 </code></pre>
-<h3>A graph partitioned by its rows</h3>
+<h3 id="sec-a-graph-partitioned-by-its-rows">A graph partitioned by its rows</h3>
 <p>Each place holds the rows of the vertices it owns, and which place owns a vertex is the graph's placement, stored in
 the route of the space that holds it. A route maps a prefix to new prefixes, one at each place, and every data set below
 <code>/data</code> is placed by <code>hash(&lt;//{0,1}/data/+&gt;)</code>, which sends a row to the one new prefix its key hashes to:
@@ -1243,7 +1277,7 @@ square are the empty rec, the zero of the rec's sum:</p>
 ==&gt;[=&gt;]
 </code></pre>
 <p>The placements below split the whole product three ways, and each keeps the blocks where they are.</p>
-<h3>Rows stay where they are: \((\Delta_{p}\mathbf{A})\,\mathbf{A}\)</h3>
+<h3 id="sec-rows-stay-where-they-are-deltapmathbfamathbfa">Rows stay where they are: \((\Delta_{p}\mathbf{A})\,\mathbf{A}\)</h3>
 <p>The product is associative, so a place's rows of the next power are its rows of this one times the whole graph:</p>
 <p>\[
 \Delta_{p}\,\mathbf{A}^{(t+1)} = (\Delta_{p}\,\mathbf{A}^{(t)})\,\mathbf{A}
@@ -1401,7 +1435,7 @@ mtron&gt; *modern.mult(*modern).mult(*modern.conv())
 ==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 </code></pre>
 <p>Each copy costs \(|E|\) at every place, once, and no step after ships it.</p>
-<h3>Walks through a place: \(\mathbf{A}\,(\Delta_{p}\mathbf{A})\)</h3>
+<h3 id="sec-walks-through-a-place-mathbfadeltapmathbfa">Walks through a place: \(\mathbf{A}\,(\Delta_{p}\mathbf{A})\)</h3>
 <p>Left distributivity splits the other factor. Each place composes the whole graph with its own rows, which gives the
 walks whose middle vertex it owns. The whole graph is one rec, <code>*g.sum()</code>, and multiplying it by the graph's read is
 this placement, again with no branch written: the planner copies the rec to every place that holds a part of the right
@@ -1444,7 +1478,7 @@ and misses the walks that stay on one place, \((\Delta_{0}\mathbf{A})(\Delta_{0}
 \(\mathbf{A}^{(3)} = \mathbf{A}^{(2)}\mathbf{A}\) wants each walk at the place that owns its last vertex, and
 \(\mathbf{A}\,\mathbf{A}^{(2)}\) at the place that owns its first. The row split never moves its results; this split moves
 them at every step.</p>
-<h3>Home as the shuffle: \((\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})\)</h3>
+<h3 id="sec-home-as-the-shuffle-mathbfadeltapdeltapmathbfa">Home as the shuffle: \((\mathbf{A}\Delta_{p})\,(\Delta_{p}\mathbf{A})\)</h3>
 <p>The third split sends each edge \(i \Rightarrow l\) to the place that owns \(l\), which composes it with its own rows. The
 edges are a stream, each a walk of length one written as a rec, <code>[i=&gt;l]</code>, a frontier of the traversal vector of
 <a href="#references">[8]</a>, kept at home:</p>
@@ -1479,7 +1513,7 @@ a uri by its name, and each place joins the edges it is sent with the rows it ow
 answers at home. An edge whose tail has no row, here every edge into software, joins nothing where it lands. Home keys
 every edge and receives every lane's answer, so home is the shuffle at every step, and every edge crosses the wire
 twice: out to the place that owns its tail, and back as walks.</p>
-<h3>The shuffle between places</h3>
+<h3 id="sec-the-shuffle-between-places">The shuffle between places</h3>
 <p>Capped with <code>;</code>, a step's walks stay at the places that answer them, and the next step starts where they are. A walk is
 extended at its last vertex, so the place that extends it is the owner of its end, while a route places a walk by its
 start. The converse exchanges the two. A rec's span \(\{-1\}\) reverses each of its walks and keys it by the vertex it
@@ -1565,7 +1599,7 @@ place serves from its own store, keeping what hashes to it. The value is the wal
 past its sender.</p>
 <!-- figure source: images/graph-traversal-rings/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-07.svg" alt="figure 7" /></p>
-<h3>The path algebra under a row partition</h3>
+<h3 id="sec-the-path-algebra-under-a-row-partition">The path algebra under a row partition</h3>
 <p>Each operation of <a href="#references">[8]</a> either stays where the rows are or says what must move:</p>
 <table>
 <thead>
@@ -1582,7 +1616,7 @@ past its sender.</p>
 <tr><td>energy, \(\pi\,\mathbf{A}\)</td><td>sums by column</td><td>\(\pi\mathbf{A} = \sum_{p} (\pi\Delta_{p})(\Delta_{p}\mathbf{A})\): each place's partial, then a sum, PageRank's messages <a href="#references">[7]</a></td></tr>
 </tbody>
 </table>
-<h3>Counting walks across places</h3>
+<h3 id="sec-counting-walks-across-places">Counting walks across places</h3>
 <p>The rel split carries counts. \(\varphi\) keeps a walk's first vertex, and \(\Delta_{p}\) keeps the walks whose first
 vertex \(p\) owns, so the two commute,</p>
 <p>\[
@@ -1633,7 +1667,7 @@ mtron&gt; *modernR.mult(*modernR).mult(*modernR.conv())
 </code></pre>
 <p>Place 1 answers marko's row of the count matrix, the arrow to josh counted twice, and place 0's rows have no walks of
 length three. The rows are the counts home computes from the whole bag.</p>
-<h2>Conclusion</h2>
+<h2 id="sec-conclusion">Conclusion</h2>
 <p><strong>NOTES</strong>:</p>
 <ul>
 <li>A graph is a sum of its edges and a traversal is a product. uri::T layers paths into one, rec::T keeps walks, and a
@@ -1657,7 +1691,7 @@ end and the vertex that sent it, so no two places write one address, and a count
 count. Both are plain products the planner places: the converse of rows placed as the inbox is joined where the rows
 are, and a bag of rels is placed by its arrows' tails, as a rec is by its keys.</li>
 </ul>
-<h2>References</h2>
+<h2 id="sec-references">References</h2>
 <ol>
 <li>Rodriguez, M.A., &quot;<a href="./stream-ring-theory.html">Stream Ring Theory</a>,&quot; S/V Red Herring's Ship's Log: Chronicles in the Sea
 of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.</li>

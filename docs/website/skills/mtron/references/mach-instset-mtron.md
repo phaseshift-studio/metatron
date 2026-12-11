@@ -160,11 +160,11 @@ mtron> */m/mach/component/compiler?docq
       {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
       {?}validator=>component::T[?[{?}apply=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
-           {?}rewriter=>'the second stage — the code::T to ...',
-           {?}structure=>'the structure branch, whose stages...',
            {?}resolver=>'the third stage — the walk that th...',
-           {?}typer=>'the fourth stage — the per-machine...',
-           {?}parser=>'the first stage — source text to o...'],
+           {?}structure=>'the structure branch, whose stages...',
+           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}parser=>'the first stage — source text to o...',
+           {?}typer=>'the fourth stage — the per-machine...'],
           desc=>'the compiler contract of machine::...',
           example=>[
            'compiler::[rewriter=>fixpoint_rewr...',
@@ -343,8 +343,8 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyz...",
            {?}tracer=>"the processor's diagnostics (trace...",
+           {?}analyzer=>"the processor's statistics (analyz...",
            comp=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -450,10 +450,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           code=>"the thread's executing code",
-           {?}time=>'the datetime::T when the thread wa...',
+           {?}rhs=>'the right-hand side: the last resu...',
            {?}loop=>'delay to repeat code evaluation (d...',
-           {?}rhs=>'the right-hand side: the last resu...'],
+           {?}time=>'the datetime::T when the thread wa...',
+           code=>"the thread's executing code"],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -521,13 +521,13 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}roster=>'what the system knows, connectionl...',
-           {?}status=>'the health method — an auto inst c...',
-           {?}pattern=>'the branch this network answers as...',
-           {?}analyzer=>"the network's statistics (analyzer...",
            {?}listener=>'the sockets this machine serves th...',
-           {?}peer=>"machine's own connections, one per...",
-           {?}topology=>'the directed topology visible from...'],
+           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}pattern=>'the branch this network answers as...',
+           {?}status=>'the health method — an auto inst c...',
+           {?}roster=>'what the system knows, connectionl...',
+           {?}topology=>'the directed topology visible from...',
+           {?}peer=>"machine's own connections, one per..."],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',

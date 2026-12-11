@@ -6,7 +6,7 @@ author: |
   Dr. Stynx
 ---
 
-<!--[legend?align=right&right=10px&width=260px]-->
+[legend]
 
 # Introduction
 
@@ -183,9 +183,15 @@ mtron> *::net/prefix
 ==>[//0=>ws://localhost:1111/mtron,
     //1=>ws://localhost:1112/mtron]
 mtron> *//0::net/prefix
-==>[=>]
+==>[//0=>ws://localhost:1111,
+    //1=>ws://localhost:1112,
+    //2=>ws://localhost:1113,
+    //3=>ws://localhost:1114]
 mtron> *//1::net/prefix
-==>[=>]
+==>[//0=>ws://localhost:1111,
+    //1=>ws://localhost:1112,
+    //4=>ws://localhost:1115,
+    //5=>ws://localhost:1116]
 ```
 Both peer tables are empty, written as `[=>]`. To each peer, the coordinator is simply a client that connects to read
 and write data.
@@ -304,16 +310,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[7992,//1/data/weather]
-==>[6278,//0/data/weather]
-==>[5928,//0/data/weather]
-==>[6521,//0/data/weather]
-==>[6020,//0/data/weather]
-==>[5196,//0/data/weather]
-==>[3301,//1/data/weather]
-==>[9993,//0/data/weather]
-==>[4591,//0/data/weather]
-==>[6225,//0/data/weather]
+==>[8861,//1/data/weather]
+==>[2951,//0/data/weather]
+==>[3961,//1/data/weather]
+==>[8296,//1/data/weather]
+==>[4915,//0/data/weather]
+==>[1626,//0/data/weather]
+==>[9158,//0/data/weather]
+==>[6769,//1/data/weather]
+==>[8765,//1/data/weather]
+==>[5245,//1/data/weather]
 ```
 </aside>
 
@@ -342,7 +348,8 @@ mtron> *</data/weather/+/{name:B,temp:A}>
 The temperature read includes `{2}18`. The final read pairs each temperature with its station name,
 including distinct relations for Mesa Ridge and Santa Fe. Name and temperature can now
 come from different peers if their common station key survives the trip.
-[The Functional URI](./functional-uri.md#sec-the-walk-comes-back) follows the binding through unequal branches and repeated
+[The Functional URI](./functional-uri.md#sec-the-walk-comes-back) follows the binding through unequal branches and
+repeated
 tags.
 
 ## On Lossy Reads
@@ -737,13 +744,13 @@ one read. Compare that total with the ordinary routed read at the coordinator.
 
 ```mtron
 mtron> *//0/data/weather/+/temp.sum()
-==>0
+==>18
 mtron> *//1/data/weather/+/temp.sum()
-==>0
+==>73
 mtron> *//{0,1}/data/weather/+/temp.sum()
-==>0
+==>91
 mtron> */data/weather/+/temp.sum()
-==>0
+==>91
 ```
 The peer sums are `18` and `73`. Both ways of reading the whole column give `91`. Run the same
 reads at `/data/new` after the split.

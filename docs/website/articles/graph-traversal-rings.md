@@ -6,6 +6,8 @@ author: |
   Dr. Stynx
 ---
 
+[legend]
+
 **DRAFT**: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
 distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
 others is to be written. The matrix notation follows the path algebra of [[8]](#references) and the distribution
@@ -137,7 +139,7 @@ mtron> *uri?decq
             mul=>!*</m/inst/shuffle?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
             one=><>],
-           ...(2 more)]]
+           ...(3 more)]]
 ```
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:

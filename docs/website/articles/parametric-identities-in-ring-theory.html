@@ -567,7 +567,21 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
-<h2>Introduction</h2>
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
+<li class="legend-lvl-2"><a href="#sec-the-relation-ring">The Relation Ring</a></li>
+<li class="legend-lvl-2"><a href="#sec-parametric-identities">Parametric Identities</a></li>
+<li class="legend-lvl-2"><a href="#sec-parametricity">Parametricity</a></li>
+<li class="legend-lvl-2"><a href="#sec-a-unit-parametric-in-its-operand">A Unit Parametric in its Operand</a></li>
+<li class="legend-lvl-2"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-references">References</a></li>
+</ul>
+</details>
+</nav>
+<h2 id="sec-introduction">Introduction</h2>
 <p>The identities of a classical ring are values. The zero \(0\) and the unity \(1\) are elements of the ring's set, and
 \(0 + a = a\) and \(1 \cdot a = a\) hold by their place in the algebra. Stream Ring Theory
 <a href="./stream-ring-theory.html">[1]</a> made the identities functions. Its function ring \(\langle\mathcal{F}, +, \cdot \rangle\)
@@ -596,7 +610,7 @@ mtron&gt; (2=&gt;3).one()
 mtron&gt; (2=&gt;3).one() * (2=&gt;3)
 ==&gt;2=&gt;3
 </code></pre>
-<h2>The Relation Ring</h2>
+<h2 id="sec-the-relation-ring">The Relation Ring</h2>
 <p>The objects, coefficients and functions are those of [1]: \(x, y, z \in X\) are objects, \(c, d \in \mathcal{C}\) are
 coefficients of a ring with unity, and \(a, b \in \mathcal{F}\) are stream functions.</p>
 <p>::: <strong>Definition 1</strong> (Relation). If \(x, y \in X\), then the <em>arrow</em> \(x \Rightarrow y\) relates \(x\) to \(y\). Arrows
@@ -660,7 +674,7 @@ It is the identity matrix. In \((x \Rightarrow y) \cdot \Delta_X\), the one term
 in \(\Delta_X \cdot (x \Rightarrow y)\), it is \(x \Rightarrow x\), so both products are \(x \Rightarrow y\). Over an
 infinite \(X\), \(\Delta_X\) is an infinite sum, which is why Theorem 1 finds no relation that is a unity: \(\mathcal{R}\)
 needs a unity that no value can hold.</p>
-<h2>Parametric Identities</h2>
+<h2 id="sec-parametric-identities">Parametric Identities</h2>
 <p>::: <strong>Definition 2</strong> (Parametric identities). The <em>parametric unity</em> of \(\mathcal{R}\) is the arrow \(1 \Rightarrow 1\)
 with the unity \(1 \in \mathcal{F}\) at both ends, and the <em>parametric zero</em> is the arrow \(0 \Rightarrow 0\) with the zero
 \(0 \in \mathcal{F}\) at both ends. Each stands for the arrows between the outputs of its function on every object
@@ -715,7 +729,8 @@ mtron&gt; (2=&gt;3).mult((noobj=&gt;noobj)).count()
 ==&gt;0
 </code></pre>
 <p>The record ring borrows the same unity, and for a sharper reason. A record is a sum of arrows, and records compose
-by the <em>walk join</em>, which keeps the middle: \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\).
+by the <em>walk join</em>, which keeps the
+middle: \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\).
 The record whose one arrow is the parametric unity, \([1 \Rightarrow 1]\), is then the unity of the record ring,
 \([a \Rightarrow b] \cdot [1 \Rightarrow 1] = [1 \Rightarrow 1] \cdot [a \Rightarrow b] = [a \Rightarrow b]\). A relation
 needs a parametric unity because its diagonal is infinite (Theorem 1). A record needs one for a sharper reason: because
@@ -731,7 +746,7 @@ mtron&gt; [id()=&gt;id()].mult([a=&gt;b])
 mtron&gt; [a=&gt;1].mult([1=&gt;1])
 ==&gt;[a=&gt;1=&gt;1]
 </code></pre>
-<h2>Parametricity</h2>
+<h2 id="sec-parametricity">Parametricity</h2>
 <p>The diagonal is large in two ways: a type may have infinitely many objects, and there are infinitely many types. The
 parametric unity compresses it twice. The first compression is the function. The diagonal of a type \(A\) is the graph
 of the identity on \(A\), \(\lambda x{:}A.\, x\), one finite rule for every arrow of the diagonal. The second compression
@@ -802,7 +817,7 @@ mtron&gt; ('a'=&gt;'b').one() * (2=&gt;3)
 mtron&gt; ('a'=&gt;'b').zero().count()
 ==&gt;0
 </code></pre>
-<h2>A Unit Parametric in its Operand</h2>
+<h2 id="sec-a-unit-parametric-in-its-operand">A Unit Parametric in its Operand</h2>
 <p>A lst is a word of objects, and the lsts of a type form a ring of their own: the <em>word ring</em>. Its product is
 concatenation,
 \[
@@ -867,7 +882,7 @@ mtron&gt; [a=&gt;b].one()
 mtron&gt; ['a','b'].one()
 ==&gt;[,]
 </code></pre>
-<h2>Conclusion</h2>
+<h2 id="sec-conclusion">Conclusion</h2>
 <p>A ring of data need not hold its identities as values. When the unity a ring needs is an infinite value, such as the
 diagonal relation, the unity of the function ring stands for it. The arrow \(1 \Rightarrow 1\) is the diagonal written as
 one finite term, and composition evaluates it at one object per arrow, where it is needed (Theorem 2). The unity is
@@ -893,7 +908,7 @@ gives \(f_A (x) = \langle x, \ldots, x \rangle\), with the same number \(n\) of 
 stream functions are the points \(n1\) of the unity [2]. The zero is \(n = 0\), so both identities of the function ring
 are points of its unity.</li>
 </ul>
-<h2>References</h2>
+<h2 id="sec-references">References</h2>
 <ol>
 <li>Rodriguez, M.A., &quot;<a href="./stream-ring-theory.html">Stream Ring Theory</a>,&quot; S/V Red Herring's Ship's Log: Chronicles in the Sea
 of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.</li>

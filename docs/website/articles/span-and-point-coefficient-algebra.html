@@ -567,9 +567,28 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
     </div>
     <div class="article-body">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-introduction">Introduction</a></li>
+<li class="legend-lvl-3"><a href="#sec-two-coefficients">Two Coefficients</a></li>
+<li class="legend-lvl-4"><a href="#sec-the-point-coefficient">The Point Coefficient</a></li>
+<li class="legend-lvl-4"><a href="#sec-the-span-coefficient">The Span Coefficient</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-algebra-relating-point-and-span-coefficients">The Algebra Relating Point and Span Coefficients</a></li>
+<li class="legend-lvl-3"><a href="#sec-coefficient-ranges">Coefficient Ranges</a></li>
+<li class="legend-lvl-3"><a href="#sec-evaluating-a-span">Evaluating a Span</a></li>
+<li class="legend-lvl-3"><a href="#sec-negative-spans-the-converse">Negative Spans: the Converse</a></li>
+<li class="legend-lvl-4"><a href="#sec-wheel-theory-side-by-side">Wheel Theory, Side by Side</a></li>
+<li class="legend-lvl-3"><a href="#sec-point-and-span-coefficients-in-type-systems">Point and Span Coefficients in Type Systems</a></li>
+<li class="legend-lvl-3"><a href="#sec-conclusion">Conclusion</a></li>
+<li class="legend-lvl-2"><a href="#sec-references">References</a></li>
+</ul>
+</details>
+</nav>
 <p><strong>DRAFT</strong>: This article is currently being developed. As of November 10, 2026, the algebra has been fully specified, but
 the entailments of the presented theory have yet to be sufficiently explored.</p>
-<h2>Introduction</h2>
+<h2 id="sec-introduction">Introduction</h2>
 <p>Stream Ring Theory <a href="./stream-ring-theory.html">[1]</a> gave every function a
 coefficient. A term \(ca\) of the stream ring
 \(\langle\mathcal{C}\mathcal{F}, +, \cdot \rangle\) pairs a coefficient
@@ -621,7 +640,7 @@ can be derived solely from the stream ring axioms of [1] as well as to demonstra
 consequences of the interplay of these two coefficients with respect to data compression,
 process compression, co-located vs. distributed data structures, implications for compiler rewrite engines, and their
 role in mechanical induction.</p>
-<h3>Two Coefficients</h3>
+<h3 id="sec-two-coefficients">Two Coefficients</h3>
 <!-- figure source: images/span-and-point-coefficient-algebra/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/span-and-point-coefficient-algebra/fig-01.svg" alt="figure 1" /></p>
 <p>The objects, coefficients and functions are those of [1]: \(x, y, z \in X\) are
@@ -726,7 +745,7 @@ one slot and <code>lst[int{2}]</code> is two slots (Marko, 2026-11-18). A type w
 <li>Caution: the stream notation \(\langle x \rangle\) above is a stream, so the
 positions <code>&lt;0&gt;</code>, <code>&lt;1&gt;</code> stay in code font here, never in math.]</li>
 </ul>
-<h4>The Point Coefficient</h4>
+<h4 id="sec-the-point-coefficient">The Point Coefficient</h4>
 <p>::: <strong>Theorem 1</strong> (Points add across a branch). If \(a \in \mathcal{F}\)
 and \(c,d \in \mathcal{C}\), then \(ca + da = (c+d)a\).
 :::</p>
@@ -826,7 +845,7 @@ mtron&gt; 5.branch(id{0}(),id())
 mtron&gt; 5.id{0}().count()
 ==&gt;0
 </code></pre>
-<h4>The Span Coefficient</h4>
+<h4 id="sec-the-span-coefficient">The Span Coefficient</h4>
 <p>::: <strong>Theorem 5</strong> (Spans add along a chain). If \(a \in \mathcal{F}\) and
 \(m,n \in \mathbb{N}\), then \(a^m \cdot a^n = a^{m+n}\).
 :::</p>
@@ -929,7 +948,7 @@ mtron&gt; 5.branch(6{2})
 <code>[2,2,2]</code>, and only a space with an axis unrolls it (<code>5{3}@xyz</code> at <code>xyz/0..2</code>, still to come). A ranged value span,
 <code>2{?}</code>, has no layout yet and does not parse. Would <code>2{2,3}</code> be the sum of its layouts, as a span range on an
 instruction is?</p>
-<h3>The Algebra Relating Point and Span Coefficients</h3>
+<h3 id="sec-the-algebra-relating-point-and-span-coefficients">The Algebra Relating Point and Span Coefficients</h3>
 <p>::: <strong>Theorem 7</strong> (The span exponentiates the point). If
 \(a \in \mathcal{F}\), \(c \in \mathcal{C}\) and \(n \in \mathbb{N}\), then
 \((ca)^n = c^n a^n\).
@@ -1111,7 +1130,7 @@ intended \(+\)? The rewrites agree with the branch as it runs: <code>branch_fact
 shares only a map, filter or flatmap. A distribution rewrite may state <code>{*}</code> on
 the branch it emits (the whole stream per member); the instruction's own
 default stays per-object.</p>
-<h3>Coefficient Ranges</h3>
+<h3 id="sec-coefficient-ranges">Coefficient Ranges</h3>
 <p>A coefficient may be a range \([m,n]\) with \(m \leq n\). In mtron it is written
 <code>{m,n}</code>, and <code>{?}</code> is \([0,1]\), <code>{+}</code> is \([1,\infty)\) and <code>{*}</code> is \([0,\infty)\).</p>
 <p>::: <strong>Definition 3</strong> (Span range). If \(m \leq n\), then
@@ -1226,7 +1245,7 @@ domain of \(a\) (Corollary 8). <code>0.{*}plus(1)</code> never does.</p>
 <p><strong>NOTES</strong>: to settle here: how a point range such as <code>{?}3</code> reads now that a
 range is no uncertainty, the type of a generator, and a lazy reader that takes
 a prefix of <code>0.{*}plus(1)</code> without walking all of it.</p>
-<h3>Evaluating a Span</h3>
+<h3 id="sec-evaluating-a-span">Evaluating a Span</h3>
 <p>Definition 3 sums independent unrolls, and the plain way to compute the sum takes them one at a time: the unroll
 \(a^k\) applies \(a\) to the input \(k\) times, so \(a^{[m,n]}\) costs \(\sum_{k=m}^{n} k\) applications, and an exact span
 written out as its compose chain \(a \cdot \cdots \cdot a\) is a term \(n\) functions long. The unrolls share their
@@ -1417,7 +1436,7 @@ mtron&gt; 5.{2}plus(0).explain()&gt;&gt;desc&gt;&gt;insts
 mtron&gt; 5.{2}plus(0)
 ==&gt;5
 </code></pre>
-<h3>Negative Spans: the Converse</h3>
+<h3 id="sec-negative-spans-the-converse">Negative Spans: the Converse</h3>
 <p>A span counts the steps of a run, and a negative span counts them backward. The backward step is not an inverse that
 cancels the forward one, as a function that sends two objects to one place cannot be undone. It is the function's
 <em>converse</em>: the relation the function states, read from its other end [4].</p>
@@ -1602,7 +1621,7 @@ mtron&gt; 1.{-2}isa{3}(int::T)
 ==&gt;{3}1
 </code></pre>
 <aside class="deep-dive">
-<h4>Wheel Theory, Side by Side</h4>
+<h4 id="sec-wheel-theory-side-by-side">Wheel Theory, Side by Side</h4>
 <p>A <em>wheel</em> <a href="#references">[5]</a> is what a ring becomes when division is made total, and it answers a question a negative
 span answers too: what is a function composed with its own backward direction? A ring says the identity, and only for a
 unit. A wheel gives every element a reciprocal <code>/</code>, keeps \(/(/x) = x\) and \(/(xy) = /x/y\), and admits that the product
@@ -1701,7 +1720,7 @@ of \(-1\). A run of like slots read backward is the
 same run, so a value's
 negative span could lay its length, but a value's span is never negative: <code>3{-1}</code> does not parse.</li>
 </ul>
-<h3>Point and Span Coefficients in Type Systems</h3>
+<h3 id="sec-point-and-span-coefficients-in-type-systems">Point and Span Coefficients in Type Systems</h3>
 <p>A type is an object too, and it answers the two coefficients its own way. The point counts copies of the object the
 type describes; the span counts repetitions of the type's own description. Off an axis — a step, a branch — the type is
 a predicate and repetition collapses; on an axis — a lst, an argument list, a bracket — the type is a token and
@@ -1790,7 +1809,7 @@ answering
 and a closed range over a one-object step carries \(c\,(n - m + 1)\) — <code>1.{2,3}plus{3}(1).type()</code> is <code>int{6}::T</code>,
 <code>1.{2,3}plus{2,3}(1).type()</code> is <code>int{4,6}::T</code>. The span never raises the point — its exponent is the run's — and an
 open range has no last unroll to sum: the generator's case.</p>
-<h3>Conclusion</h3>
+<h3 id="sec-conclusion">Conclusion</h3>
 <p><strong>NOTES</strong>:</p>
 <ul>
 <li>Two coefficients, one per ring operation: the point iterates \(+\), the span
@@ -1812,7 +1831,7 @@ generator that halts where its runs leave the domain (Corollary 8); layouts
 in space once a vid can be branched; and code as paths that sum like branched
 uris.]</li>
 </ul>
-<h2>References</h2>
+<h2 id="sec-references">References</h2>
 <ol>
 <li>Rodriguez, M.A., &quot;<a href="./stream-ring-theory.html">Stream Ring Theory</a>,&quot; S/V Red Herring's Ship's Log: Chronicles in the Sea
 of Cortez, pages 10–40, Mulegé, Baja California Sur, México, February 2019.</li>
