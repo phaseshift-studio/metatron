@@ -138,6 +138,10 @@ public interface Tracer extends Component {
         return Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE)).orElse(real(5000.0, MATH_MILLIS_TID, null)).tid(MATH_MILLIS_TID).asReal().realValue().intValue();
     }
 
+    default void futureTimeoutMillis(final int timeout) {
+        Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE), real(Integer.valueOf(timeout).doubleValue(), MATH_MILLIS_TID, null), MUTABLE);
+    }
+
     final class Helper {
 
         private Helper() {

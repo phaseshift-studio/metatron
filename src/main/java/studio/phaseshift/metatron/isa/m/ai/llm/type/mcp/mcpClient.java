@@ -30,18 +30,19 @@ import dev.langchain4j.mcp.client.transport.websocket.WebSocketMcpTransport;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.service.tool.ToolExecutionResult;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
+import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Str;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjPlainTextSerializer;
-import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder;
@@ -57,9 +58,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.ai.llm.llmInstSet.LLM_TOOL_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
@@ -108,7 +107,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                 .cacheToolList(true)
                 .build();
         // THE STATUS — the mcp server's own health check, asked each time the field is read
-        this.jvm().put(uri(STATUS), studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.statusOf(() -> {
+        this.jvm().put(uri(STATUS), Network.Helper.statusOf(() -> {
             try {
                 this.client.checkHealth();
                 return true;
@@ -184,7 +183,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                 if (tool.isRec() && kv.first().isUri()) {
                     final Obj body = tool.asRec().at(uri(INST));
                     if (body.isObjInst()) {
-                        final Obj override = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(kv.first().uriValue(), body.asInst().f());
+                        final Obj override = Network.Helper.override(kv.first().uriValue(), body.asInst().f());
                         if (override.isObjInst())
                             overrides.jvm().put(kv.first(), override);
                     }
@@ -204,14 +203,14 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         final String evalName = mTool.toolName(mcpMetatronBuilder.EVAL_MTRON_TID);
         this.evalName = tools.at(f(evalName)).orElse(rec0()).at(uri(INST)).isObjInst() ? evalName : null;
         if (null != this.evalName) {
-            final Obj eval = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(EVAL_INST_TID,
+            final Obj eval = Network.Helper.override(EVAL_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName, lhs));
-            final Obj from = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(FROM_INST_TID,
+            final Obj from = Network.Helper.override(FROM_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName,
                             from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
-            final Obj to = studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.override(TO_INST_TID,
+            final Obj to = Network.Helper.override(TO_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName,
-                            studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
+                            Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));
             if (eval.isObjInst())
                 overrides.jvm().putIfAbsent(uri(EVAL_INST_TID), eval);
             if (from.isObjInst())
@@ -224,7 +223,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         // indexing is a BACKGROUND behavior upon successful construction: the connected client writes itself into
         // the network's index, as a space's constructor indexes into Memory. It runs AFTER the mini-instset is
         // declared, so the peer indexes the client's instruction overrides rather than an empty capability set.
-        // studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.index(this);
+        // Network.Helper.index(this);
     }
 
     @Override
@@ -322,7 +321,7 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
             LOG.warn("error closing mcp client: %s", e.getMessage() == null ? e.getClass().getName() : e.getMessage());
         }
         if (first)
-            studio.phaseshift.metatron.isa.m.mach.type.Network.Helper.retract(this);
+            Network.Helper.retract(this);
     }
 
     protected static McpTransport createTransport(final Obj transport, final Map<Obj, Obj> headers, final Obj host, final List<Obj> command) {

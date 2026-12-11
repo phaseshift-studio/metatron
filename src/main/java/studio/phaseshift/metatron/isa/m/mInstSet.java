@@ -18,32 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m;
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.algebra.Law.LAW_TID;
-import static studio.phaseshift.metatron.furi.QProc.QPROC_TID;
-import static studio.phaseshift.metatron.furi.QProc.QPROC_TYPE;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.*;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
-import static studio.phaseshift.metatron.isa.m.type.Fail.FAIL_TYPE;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.*;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
-
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
@@ -76,6 +50,32 @@ import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.*;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.algebra.Law.LAW_TID;
+import static studio.phaseshift.metatron.furi.QProc.QPROC_TID;
+import static studio.phaseshift.metatron.furi.QProc.QPROC_TYPE;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.*;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
+import static studio.phaseshift.metatron.isa.m.type.Fail.FAIL_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 @InstSet.JREService(vid = "/m")
 public class mInstSet extends AbstractInstSet {
@@ -215,6 +215,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI PURE_FROM_INST_TID = M_ISA_INST_TID.extend("pure_from");
     public static final fURI HASH_INST_TID = M_ISA_INST_TID.extend(HASH);
     public static final fURI REF_INST_TID = M_ISA_INST_TID.extend("ref");
+    public static final fURI LOCALIZE_INST_TID = M_ISA_INST_TID.extend("localize"); // -<
     public static final fURI BRANCH_INST_TID = M_ISA_INST_TID.extend("branch"); // -<[]>-
     public static final fURI PARTITION_INST_TID = M_ISA_INST_TID.extend("partition");
     public static final fURI SPLIT_INST_TID = M_ISA_INST_TID.extend("split"); // -<
@@ -656,10 +657,10 @@ public class mInstSet extends AbstractInstSet {
      */
     public static final Type THEORY_FORM_TYPE = TypeBuilder.build().tid(URI_TID).vid(THEORY_FORM_TID).predicate(
             union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
-                    ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
-                    MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                    GRAPH_FORM, TENSOR_FORM, ACTION_FORM, MONOID_ACTION_FORM, SHUFFLE_RIG_FORM,
-                    SHUFFLE_COMMUTATIVE_MONOID_FORM)
+                            ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
+                            MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
+                            GRAPH_FORM, TENSOR_FORM, ACTION_FORM, MONOID_ACTION_FORM, SHUFFLE_RIG_FORM,
+                            SHUFFLE_COMMUTATIVE_MONOID_FORM)
                     .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
@@ -915,7 +916,7 @@ public class mInstSet extends AbstractInstSet {
                                 qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                 not all spaces have the same set of attached qprocs.
                                 qprocs must be attached to a space before use. a space's qprocs are accessible at
-
+                                
                                      *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                 """),
                         /// ///////////////////////////////////
