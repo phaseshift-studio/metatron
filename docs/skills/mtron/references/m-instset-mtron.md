@@ -428,8 +428,8 @@ posint::2                    [-- posint::2  (admitted: the predicate lets it thr
 ```
 
 A uri selects with a lst of slots, a mask, one slot per data segment: `_` keeps a segment, a uri replaces it (`<>`
-deletes it, `x/y` inserts), `?(u)` keeps what the segment shares with `u`, and code computes it, an int answer being a
-segment. The location (the scheme, the authority, the hops, the machine, the root) and the query ride along, and the
+deletes it, `x/y` inserts), a value replaces it with the text it prints (`''` deletes it), `?(u)` keeps what the
+segment shares with `u`, and code computes it, an int answer being a segment. The location (the scheme, the authority, the hops, the machine, the root) and the query ride along, and the
 positions present in both survive. The select is linear: a branched position keeps its mass, a sum of uris selects as
 its terms do and a sum of masks as its words do. uri declares it as the action of its `action_theory` (see the
 category graph's theories), the mask `[{*}_]` its one:
@@ -439,6 +439,7 @@ a/b/c ==[_,<>,_]                                       [-- a/c --]
 /bodies/jupiter/moons/io ==[_,saturn,_,titan]          [-- /bodies/saturn/moons/titan (the root rides along) --]
 <//jupiter//io::lander::/quakes/today> ==[_,yesterday] [-- the route rides along --]
 a/b/c ==[_,_]                                          [-- a/b (the positions present in both) --]
+a/b/c ==[1,_,3]                                        [-- <1/b/3> (a value replaces with the text it prints) --]
 <a/{b,d}/c> ==[_,x,_]                                  [-- <a/x/c{2}> (a branched position keeps its mass) --]
 </bodies/+/moons/+> ==[_,?(jupiter),_,_]               [-- /bodies/jupiter/moons/+ (what both share) --]
 /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps every segment but the last --]

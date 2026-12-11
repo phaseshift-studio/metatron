@@ -1378,7 +1378,7 @@ public final class mInsts {
                         .rng(URI_TID.maybe(), "the uri the slots spell, its location and its query kept")
                         .argLst(
                                 LST_TYPE,
-                                "the slots, one per data segment: _ keeps it, a uri replaces it (<> deletes it), ?(u) keeps what it shares with u, and code computes it, an int a segment; {n}_ keeps n segments, and {*}_ as many as the slots after it leave")
+                                "the slots, one per data segment: _ keeps it, a uri replaces it (<> deletes it), a value replaces it with the text it prints ('' deletes it), ?(u) keeps what it shares with u, and code computes it, an int a segment; {n}_ keeps n segments, and {*}_ as many as the slots after it leave")
                         .body((lhs, inst) -> {
                             // a computed argument is selected by its value, as the projection's is: rules in a rec
                             // are the projection's
