@@ -1,6 +1,6 @@
 ---
 name: The Functional URI
-description: A uri is a polynomial over three dimensions, network, machine and data. You compute with it before it names anything. Its sums factor, its products travel, its dots go back, and a read evaluates it where its terms live.
+description: A uri is a polynomial over three dimensions, network, machine and data. Exposes a rich algebra in support of optimizations through the clever encoding of references. Sums factor, products travel, dots go back, and a read yields the referent.
 author: |
   Dr. Marko A. Rodriguez
   Dr. Stynx
