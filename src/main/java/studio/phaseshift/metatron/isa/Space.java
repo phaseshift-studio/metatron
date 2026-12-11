@@ -800,17 +800,23 @@ public interface Space extends Addressable, Rec, Closeable {
         private record Walk(Obj subject, Map<Object, Obj> bindings, Obj result) {}
 
         /**
-         * A READ COUNTS AS ITS URI COUNTS (Marko, 2026-12-11): what {@code address} names through {@code reader},
-         * counted by its exact points ({@code *<a{2}>} is {@code {2}*a}, a sum's terms each by theirs:
-         * {@link #readPaths}) and by {@code copies}, the copies of the uri value read ({@code *({2}<a>)} is
-         * {@code {2}*a}), always on the tid. from, at and pure_from read through here. The door itself (Machine.read)
-         * counts a point only inside a sum: a lone address reaches memory, which reads it at one copy
-         * ({@code vid.one()}), so a read the planner rebuilds into lanes or a peer answers by its own override is not
-         * counted yet.
+         * A READ COUNTS AS ITS URI COUNTS, AND THE COUNT IS THE READING OBJ'S (Marko, 2026-12-11: "the {c} is relative
+         * to the reading obj. Machine.read() doesn't have a reading obj. Only from() and at(). (and pure-from())"):
+         * what {@code address} names through {@code reader}, each term counted by its exact point ({@link #term}:
+         * {@code *<a{2}>} is {@code {2}*a}, {@code *<{{2}a,b}>} is {@code {2}*a} and {@code *b}) and the whole by
+         * {@code copies}, the copies of the uri value read ({@code *({2}<a>)} is {@code {2}*a}), always on the tid.
+         * from, at and pure_from read through here, and so does whatever reads in their place (a lane the planner
+         * rebuilds, a peer's override); the door, Machine.read, counts nothing. Named arms are read as walks
+         * ({@link #readPaths}), each carrying its arm's point.
          */
         public static Obj counted(final fURI address, final cInt copies, final Function<fURI, Obj> reader) {
-            final Obj read = address.p().isOne() ? reader.apply(address) : readPaths(address, reader);
-            return copies.isOne() ? read : read.c(c -> c.mult(copies));
+            final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
+            // a sum no term of which counts is read whole, one read (one request to a peer)
+            final Obj read = terms.stream().anyMatch(t -> t.firstTag() != null) ? readPaths(address, reader)
+                    : terms.stream().noneMatch(t -> counts(t.p())) ? reader.apply(address)
+                    : objs(terms.stream().flatMap(t -> term(t, reader).stream()));
+            // member by member: a bag from the wire is no MObjs, and a count on its own tid is one no member carries
+            return copies.isOne() ? read : objs(read.stream().map(one -> one.c(c -> c.mult(copies))));
         }
 
         /**
@@ -831,14 +837,14 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * Read the terms of {@code uri}, each counted by its exact point ({@link #term}: {@code *<{{2}a,b}>} is
-         * {@code {2}*a} and {@code *b}). Named arms are read as walks: labels in series nest, sibling labels share
-         * their subject's rec, and a walk carries its arm's point, a ranged one too.
+         * Read the terms of {@code uri}, the door's split of a sum: each term as written, since the door has no reading
+         * obj to count by ({@link #counted} counts). Named arms are read as walks: labels in series nest, sibling
+         * labels share their subject's rec, and a walk carries its arm's point, a ranged one too.
          */
         public static Obj readPaths(final fURI uri, final Function<fURI, Obj> reader) {
             final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
             if (terms.stream().noneMatch(t -> t.firstTag() != null))
-                return objs(terms.stream().flatMap(t -> term(t, reader).stream()));
+                return objs(terms.stream().flatMap(t -> reader.apply(t).stream()));
             final List<ReadArm> arms = terms.stream().map(ReadArm::of).toList();
             final List<List<String>> paths = arms.stream().map(a -> a.path.asNode().path()).toList();
             final boolean samePlace = arms.stream().map(a -> a.path.path(List.of()).p(cInt.ONE())).distinct().count() == 1;

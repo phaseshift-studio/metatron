@@ -436,7 +436,8 @@ public final class Shard {
             if (literal)
                 lane.add(instB(START_INST_TID, lst(arranged.<Obj>atDirect(START))));
             if (addressed)
-                lane.add(instB(FROM_INST_TID, lst(arranged.<Obj>atDirect(FROM))));
+                // a lane reads in the seed's place, so it carries the seed's reading obj's copies (Space.Helper.counted)
+                lane.add(instB(FROM_INST_TID, lst(arranged.<Obj>atDirect(FROM).c(head.arg(0).c()))));
             final List<Obj> share = runAxis ? arranged.atDirect(SPAN).lstValue() : List.of();
             for (int i = runIndex; i < stop; i++) {
                 final Inst written = stated(insts.get(i), chain.contracts().get(i));

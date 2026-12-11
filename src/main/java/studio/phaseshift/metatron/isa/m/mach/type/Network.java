@@ -772,7 +772,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 // a literal address ships as the run-time door ships one (Space.Helper.placed), the layer still
                 // handed the address as written
                 final fURI placed = Space.Helper.placed(vid);
-                final Inst call = placed.equals(vid) ? inst : inst.args(lst(placed.toUri()));
+                // ... keeping the reading obj's copies, which the peer's body counts by (Space.Helper.counted)
+                final Inst call = placed.equals(vid) ? inst : inst.args(lst(placed.toUri().c(inst.arg(0).c())));
                 // ... and what a write ships is STRIPPED, as the run-time door strips it (Machine.write): a vid of ours
                 // in
                 // the value would be built on the far side as a construction, which writes itself to that vid there

@@ -30,6 +30,7 @@ import dev.langchain4j.mcp.client.transport.websocket.WebSocketMcpTransport;
 import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import dev.langchain4j.service.tool.ToolExecutionResult;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
@@ -205,9 +206,10 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         if (null != this.evalName) {
             final Obj eval = Network.Helper.override(EVAL_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName, lhs));
+            // the read counts as its reading obj counts (Space.Helper.counted): a counted term ships at point one
             final Obj from = Network.Helper.override(FROM_INST_TID,
-                    (lhs, inst) -> this.evalMtron(evalName,
-                            from_(inst.arg(0).uriValue().localize().toUri()).tryToInst()));
+                    (lhs, inst) -> Space.Helper.counted(inst.arg(0).uriValue(), inst.arg(0).c(),
+                            address -> this.evalMtron(evalName, from_(address.localize().toUri()).tryToInst())));
             final Obj to = Network.Helper.override(TO_INST_TID,
                     (lhs, inst) -> this.evalMtron(evalName,
                             Network.Helper.written(lhs, inst.arg(0).uriValue().localize())));

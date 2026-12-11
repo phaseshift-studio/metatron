@@ -1260,14 +1260,10 @@ public class machInstSet extends AbstractInstSet {
                                                                                             Network.Helper.override(
                                                                                                     FROM_INST_TID,
                                                                                                     (lhs, inst) ->
-                                                                                                            Space.Helper
-                                                                                                                    .detach(
-                                                                                                                            Machine
-                                                                                                                                    .read(
-                                                                                                                                            inst.arg(
-                                                                                                                                                            0)
-                                                                                                                                                    .uriValue()
-                                                                                                                                                    .localize()))),
+                                                                                                            Space.Helper.detach(Space.Helper.counted(
+                                                                                                                    inst.arg(0).uriValue().localize(),
+                                                                                                                    inst.arg(0).c(),
+                                                                                                                    Machine::read))),
                                                                                     uri(TO_INST_TID),
                                                                                             Network.Helper.override(
                                                                                                     TO_INST_TID,
@@ -2591,7 +2587,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         return Inst.Helper.pointed(
                                                                                 FROM_INST_TID.equals(only.tid()
                                                                                                 .basePath())
-                                                                                        ? Machine.read(address)
+                                                                                        ? Space.Helper.counted(address, only.arg(0).c(), Machine::read)
                                                                                         : Machine.write(
                                                                                                 address,
                                                                                                 one.isNoObj()

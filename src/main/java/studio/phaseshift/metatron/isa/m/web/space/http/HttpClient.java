@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.web.space.http;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -45,7 +46,8 @@ public final class HttpClient extends MRec implements Client {
         super(mutableMap(
                         uri(HOST), host,
                         uri(INST), rec(
-                                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) -> httpClient.get(inst.arg(0).uriValue())),
+                                uri(FROM_INST_TID), Network.Helper.override(FROM_INST_TID, (lhs, inst) ->
+                                        Space.Helper.counted(inst.arg(0).uriValue(), inst.arg(0).c(), httpClient::get)),
                                 uri(TO_INST_TID), Network.Helper.override(TO_INST_TID, (lhs, inst) -> httpClient.post(lhs, inst.arg(0).uriValue()))),
                         uri(STATUS), Network.Helper.statusOf(() -> host.isUri() && (host.uriValue().hasPattern() || httpClient.head(host.uriValue())))),
                 REC_TID, null);

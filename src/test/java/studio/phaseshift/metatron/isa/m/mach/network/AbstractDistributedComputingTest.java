@@ -1088,6 +1088,12 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // a floated read keeps its count, by the address's point or the uri value's copies (Space.Helper.counted)
             "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum()                                                % 898",
             "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum().explain()>>format.has('pure_from').count()      % 1",
+            // THE COUNT IS THE READING OBJ'S (Marko, 2026-12-11), wherever the read runs: a peer's override, and the
+            // lanes an addressed seed is read in (peer 1's /n/data sums to 111 and peer 2's to 222)
+            "*({2}<//1/n/data>).sum()                                                                    % 222",
+            "*<//1/n/data{2}>.sum()                                                                      % 222",
+            "*({2}<//{1,2}/n/data>).sum()                                                                % 666",
+            "*<//{1,2}/n/data{2}>.sum()                                                                  % 666",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum()                                              % 898",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum().explain()>>format.has('pure_from').count()    % 1",
             "{1,2,3,4}.plus(*/n/data.sum()).sum()                                                        % 70",
@@ -1706,6 +1712,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // rows another hash deals (/q weighs //1 a hundred times //2) are not joined where they are: a vertex's row
             // and its inbox entry part ways, so the product is planned as a copy and answers what home computes
             "*/q/c.conv() * */i/w1                                                           % *cl.conv().mult(*cl.conv())",
+            // a lane reads in its read's place, so it carries the read's copies (Marko, 2026-12-11)
+            // twice the record is the record plus itself: the count lands on its arrows
+            "*({2}</d/g>) * */d/g.sum()                                   % *de.sum().mult(*de.sum()).plus(*de.sum().mult(*de.sum()))",
+            "*({2}</q/c>).conv() * */i/w1                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
