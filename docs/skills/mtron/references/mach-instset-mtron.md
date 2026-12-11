@@ -516,7 +516,7 @@ roster files, is each mtron endpoint on them: a listener's origin extended by a 
 `mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`, and `host`,
 the machine's `::net/host`. A hearer files each endpoint at the addresses it resolved and again at that name
 (`{<ws://192.168.1.37:8555/mtron>,<ws://booger:8555/mtron>}`), so a vid the machine sends, named by `::net/host`, reaches
-the peer dialed at its address. A place counts the endpoint once, at its address. A
+the peer dialed at its address. A place counts the endpoint once, at its address. A machine that announces this machine's own name is filed too, with a warning: two machines answer to one name, so nothing leaves this machine named by it (a fail is shipped instead) until one of them is given a distinct `::net/host`. A
 backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not identity: its host and
 credentials never leave the machine, and an address carrying userinfo is refused.
 
@@ -615,8 +615,9 @@ is this host and the machine the code stands in (`~`, so `::a::` after `push(::a
 one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client. An obj
 that leaves this host names its place by the network: a data obj's vid written from `~` or `//local`, or rooted with
 no host, is sent as `::net/host` over the transport it leaves by (`ws://<host>:8555/x`), so the far side's `@` keeps an
-anchor to where the obj lives and its `*` strips the vid. A type's, an instruction set's or a call's vid is its name and
-travels as written. On one box, `::net/host` at a port is the service the loopback reaches there, so
+anchor to where the obj lives and its `*` strips the vid. A data obj's vid spelled by a loopback host takes the name
+too, at its own scheme and port (`ws://localhost:1111/x` leaves as `ws://<host>:1111/x`). A type's, an instruction set's or
+a call's vid is its name and travels as written. On one box, `::net/host` at a port is the service the loopback reaches there, so
 `ws://<host>:1111` is the peer dialed at `ws://localhost:1111`, and a mutation through the anchor writes back. A name
 with no port names no process, as every JVM on a box shares the name.
 

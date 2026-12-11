@@ -688,7 +688,17 @@ public class mdnsDiscovery extends MRec implements Closeable {
                         responders.values().stream()
                                 .flatMap(List::stream)
                                 .toList())
-                        > 0) LOG.status(DEBUG, "mdns: discovered %s: %s", machine, rows);
+                        > 0) {
+                    LOG.status(DEBUG, "mdns: discovered %s: %s", machine, rows);
+                    // TWO MACHINES ANSWER TO ONE NAME (Marko, 2026-12-11): the row that says so is filed, and from then
+                    // on nothing leaves this machine named by it (Network.Helper.contested)
+                    if (null != named && named.equals(Network.Helper.hostName(this.owner)))
+                        LOG.warn(
+                                "mdns: %s announces %s, this machine's own ::net/host: nothing leaves named by it until"
+                                        + " one of them is given a distinct name",
+                                machine,
+                                named);
+                }
             }
         } finally {
             Machine.current(current);
@@ -711,8 +721,9 @@ public class mdnsDiscovery extends MRec implements Closeable {
     /**
      * THE NAME A RESPONDER'S MACHINE ANSWERS TO, its TXT's {@code host} ({@code ::net/host}), or null. A responder's
      * TXT is untrusted text, so only a host name is taken: DNS characters with a letter among them, never an address,
-     * which its A records carry. Never a loopback spelling, which would name this box, and never this machine's own
-     * name, which no other machine answers to here.
+     * which its A records carry, and never a loopback spelling, which would name this box. This machine's own name is
+     * taken too: another machine that answers to it is a collision the roster must show ({@link #admit} warns of it,
+     * and Network.Helper.contested keeps the name off what this machine ships).
      */
     String named(final ServiceInfo info) {
         final String host = info.getPropertyString(HOST);
@@ -720,7 +731,6 @@ public class mdnsDiscovery extends MRec implements Closeable {
                         && host.matches("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?")
                         && Network.Helper.isHostName(host)
                         && !fURI.Singleton.isLoopbackHost(host)
-                        && !host.equals(Network.Helper.hostName(this.owner))
                 ? host
                 : null;
     }

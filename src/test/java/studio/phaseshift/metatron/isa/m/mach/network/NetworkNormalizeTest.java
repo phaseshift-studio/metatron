@@ -31,13 +31,14 @@ import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.io.Closeable;
 
-import static studio.phaseshift.metatron.Tokens.HOST;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * AN OBJ LEAVING THIS HOST NAMES ITS PLACE BY THE NETWORK (open 7 of the location/data rulings, Marko 2026-12-10):
@@ -64,8 +65,13 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
             "::a::/x           % //HOST::a::/x",
             "/x                % //HOST/x",
             "::proc/fail/3     % //HOST::proc/fail/3",
-            // any other vid stays: a host's, a vocabulary's, and a relative one, as a reply's trip tag is
+            // a loopback spelling names this box: its scheme, port and path stay (Marko, 2026-12-11)
+            "ws://localhost:1111/x % ws://HOST:1111/x",
+            "ws://127.0.0.1:1111/x % ws://HOST:1111/x",
+            // any other vid stays: a host's, a vocabulary's, and a relative one, as a reply's trip tag is, and the loop
+            // client's, whose self is no loopback spelling
             "ws://peer:1/x     % ws://peer:1/x",
+            "loop://self/x     % loop://self/x",
             "g:V/1             % g:V/1",
             "x/y               % x/y",
             "0xa3f91c2b        % 0xa3f91c2b",
@@ -132,5 +138,39 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
         final Obj leaving = Network.Helper.networkNormalize(call, f("nope:"));
         checkEquality(LOG, uri(f("/x")), uri(leaving.vid()), true);
         checkEquality(LOG, bool(true), bool(call == leaving), true);
+    }
+
+    /**
+     * A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while the roster lists this
+     * host's {@code ::net/host} as another machine's (mDNS files it from that machine's {@code host=}), what would leave
+     * named by it leaves as a fail instead, so no far side can write back to the wrong box. A vid that names another
+     * place leaves as it is.
+     */
+    @Test
+    void testANameAnotherMachineAnswersToLeavesNothing() {
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(
+                                uri("otherbox.local"),
+                                rec(
+                                        uri(MTRON),
+                                        rec(
+                                                uri(WS),
+                                                objs(
+                                                        uri("ws://10.0.0.2:8555/mtron"),
+                                                        uri("ws://" + host() + ":8555/mtron")))))))));
+        try {
+            checkEquality(LOG, bool(true),
+                    bool(Network.Helper.networkNormalize(jnt(5).selfVID(f("~/x")), f("nope:")).isFail()), true);
+            checkEquality(LOG, bool(true),
+                    bool(Network.Helper.networkNormalize(jnt(5).selfVID(f("ws://localhost:1111/x")), f("nope:")).isFail()),
+                    true);
+            checkEquality(LOG, uri(f("ws://peer:1/x")),
+                    uri(Network.Helper.networkNormalize(jnt(5).selfVID(f("ws://peer:1/x")), f("nope:")).vid()), true);
+        } finally {
+            Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
+        }
     }
 }

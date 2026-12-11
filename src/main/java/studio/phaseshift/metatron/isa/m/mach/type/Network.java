@@ -47,6 +47,7 @@ import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
@@ -1362,11 +1363,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * stream in turn, and never what an obj holds ("let's not recurse into an object"). ONLY PLAIN DATA IS RENAMED
          * ({@link Space.Helper#plain}, Marko 2026-12-11): its vid only says where it was written, a place on this host,
          * while a type's, an instruction set's, a space's or a call's vid is its name, the same on either side, and
-         * travels as written. A plain obj's vid that names this host,
+         * travels as written. A plain obj's vid spelled by a loopback host ({@code ws://localhost:1111/x}) takes this
+         * host's {@code ::net/host} at its own scheme and port ({@code ws://ginger.lan:1111/x}). One that names this host,
          * written from {@code ~} or {@code //local} or rooted with no host ({@code ::a::/x}, {@code /x}), is located
          * and named by {@code ::net/host} over the transport the obj leaves by, at the scheme and port of this
          * machine's listener for it ({@code ws://ginger.lan:8555::a::/x}), else by the bare host name
-         * ({@code //ginger.lan::a::/x}). Any other vid stays: a host's, a vocabulary's ({@code g:V/1}) or a relative
+         * ({@code //ginger.lan::a::/x}), and a name another machine announces too ({@link #contested}) leaves no obj
+         * at all, a fail in its place. Any other vid stays: a host's, a vocabulary's ({@code g:V/1}) or a relative
          * one, as a reply's trip tag is. The far side's gatekeepers decide what it keeps: an obj fetched by {@code @}
          * keeps it, so a mutation writes back across the network, and a {@code *} read strips it. A copy is renamed,
          * never the obj sent, and nothing is written (selfVID, never vid()). Called where a protocol serializes what it
@@ -1379,32 +1382,79 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * @return the obj, its vid in network form when it named this host
          */
         public static Obj networkNormalize(final Obj obj, final fURI transport) {
-            // the name this host leaves by is found once a call, and only once a vid needs it
-            final fURI[] name = {null};
-            if (!obj.isObjs()) return networkNormalize(obj, transport, name);
+            final Shipping shipping = new Shipping(Machine.current(), transport);
+            if (!obj.isObjs()) return shipping.normalize(obj);
             final List<Obj> members = obj.stream().toList();
-            final List<Obj> leaving = members.stream()
-                    .map(member -> networkNormalize(member, transport, name))
-                    .toList();
+            final List<Obj> leaving = members.stream().map(shipping::normalize).toList();
             // ... and a stream leaves as itself unless a member was renamed, its own tid and vid kept when one was
-            return null == name[0] ? obj : objs(leaving, obj.tid(), obj.vid());
+            return IntStream.range(0, members.size()).allMatch(i -> members.get(i) == leaving.get(i))
+                    ? obj
+                    : objs(leaving, obj.tid(), obj.vid());
         }
 
-        private static Obj networkNormalize(final Obj obj, final fURI transport, final fURI[] name) {
-            final fURI vid = obj.vid();
-            if (null == vid
-                    || !Space.Helper.plain(obj)
-                    || !(Machine.Helper.fromHere(vid)
-                            || fromLocal(vid)
-                            || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
-                return obj;
-            final Machine here = Machine.current();
-            if (null == name[0]) name[0] = networkName(here, transport);
-            final fURI located = Machine.Helper.locate(
-                    null == here.vid() ? ROOT_MACHINE_VID : here.vid(), Machine.Helper.align(here, vid));
-            return obj.clone()
-                    .selfVID(Component.Prefix.Helper.substitute(
-                            name[0].machine(located.machine()), located, located.pathString()));
+        /**
+         * ONE CALL'S SHIPPING: what this host is named by over the transport an obj leaves by, and whether another
+         * machine answers to that name too, each found once a call, and only once a vid needs it.
+         */
+        private static final class Shipping {
+            private final Machine here;
+            private final fURI transport;
+            private String host;
+            private fURI name;
+            private Boolean contested;
+
+            private Shipping(final Machine here, final fURI transport) {
+                this.here = here;
+                this.transport = transport;
+            }
+
+            private Obj normalize(final Obj obj) {
+                final fURI vid = obj.vid();
+                if (null == vid || !Space.Helper.plain(obj)) return obj;
+                // A LOOPBACK SPELLING NAMES THIS BOX TOO (Marko, 2026-12-11): ws://localhost:1111/x leaves as
+                // ws://<::net/host>:1111/x, its scheme, port and path kept, as the service it names is one of this box's
+                final boolean loopback = vid.isLoopbackHost();
+                if (!loopback
+                        && !(Machine.Helper.fromHere(vid)
+                                || fromLocal(vid)
+                                || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
+                    return obj;
+                // A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while another
+                // machine announces this one's ::net/host (contested), nothing leaves named by it, as a far side could
+                // not tell the two apart and a write back would land on whichever it reached; the fail says why
+                if (this.contested())
+                    return fail(
+                            "%s is announced by another machine too, so nothing leaves named by it: give one a distinct"
+                                    + " ::net/host",
+                            this.host());
+                if (loopback) return obj.clone().selfVID(vid.host(this.host()));
+                if (null == this.name) this.name = networkName(this.here, this.transport);
+                final fURI located = Machine.Helper.locate(
+                        null == this.here.vid() ? ROOT_MACHINE_VID : this.here.vid(), Machine.Helper.align(this.here, vid));
+                return obj.clone()
+                        .selfVID(Component.Prefix.Helper.substitute(
+                                this.name.machine(located.machine()), located, located.pathString()));
+            }
+
+            private String host() {
+                if (null == this.host) this.host = hostName(this.here);
+                return this.host;
+            }
+
+            private boolean contested() {
+                if (null == this.contested) this.contested = Helper.contested(this.here.network(), this.host());
+                return this.contested;
+            }
+        }
+
+        /**
+         * WHETHER ANOTHER MACHINE ANSWERS TO {@code host}, this one's {@code ::net/host}: the roster lists an address at
+         * it, which only another machine's announcement files there (mDNS's {@code host=}; a hearer never files its
+         * own, and a wildcard or loopback bind files no row of its own).
+         */
+        public static boolean contested(final Network network, final String host) {
+            return null != network
+                    && listed(network).values().stream().flatMap(List::stream).anyMatch(address -> host.equals(address.host()));
         }
 
         /**

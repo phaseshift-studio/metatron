@@ -25,6 +25,8 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
@@ -825,8 +827,7 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
 
     /**
      * A NAME IS TAKEN ONLY AS A NAME: a responder's TXT is untrusted text, so a loopback spelling (which names this
-     * box), an address (its A records carry those), text that is no host name and this machine's own name file nothing
-     * beside the address.
+     * box), an address (its A records carry those) and text that is no host name file nothing beside the address.
      */
     @ParameterizedTest
     @CsvSource(
@@ -835,7 +836,6 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
                 "10.0.0.9   % an address is the A records' to carry",
                 "peer/box   % text that is no host name",
                 "-peerbox   % nor is a label that starts with a hyphen",
-                "booger     % and this machine's own name is no other machine's",
             },
             delimiter = '%')
     public void testANameIsTakenOnlyAsAName(final String host, final String desc) {
@@ -847,6 +847,29 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
                         List.of(heardAt(peer()).toString()),
                         texts(addresses(f("peer"), f(MTRON), f(WS))),
                         desc + ": " + roster());
+            } finally {
+                handler.close();
+            }
+        });
+    }
+
+    /**
+     * TWO MACHINES THAT ANSWER TO ONE NAME ARE A COLLISION ON RECORD (Marko, 2026-12-11): another machine announcing this
+     * machine's own {@code ::net/host} is filed beside its address, as any announced name is, with a warning, and from
+     * then on nothing leaves this machine named by it (Network.Helper.contested): what would is shipped as a fail.
+     */
+    @Test
+    public void testAMachineAnsweringToThisMachinesNameIsACollision() {
+        withHost("booger", () -> {
+            final mdnsDiscovery handler = handler();
+            try {
+                handler.admit(responder(1), announcing("peerbox-ws-8555/mtron", "booger", peer()));
+                assertEquals(
+                        sorted(heardAt(peer()), mdnsDiscovery.dialable("booger", PEER_PORT, WS, "/mtron")),
+                        texts(addresses(f("peer"), f(MTRON), f(WS))),
+                        "the collision is filed: " + roster());
+                checkEquality(LOG, BOOL_TRUE,
+                        bool(Network.Helper.networkNormalize(jnt(5).selfVID(f("~/x")), f("nope:")).isFail()), true);
             } finally {
                 handler.close();
             }

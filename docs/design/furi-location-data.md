@@ -562,7 +562,11 @@ Still open:
    (its key, its addresses, its announced name) at the scheme and port the name states. The machine table lists the
    endpoint once, at its address. The roster is knowledge, not reach (Marko: "Many machines can exist in the
    roster, it doesn't mean they are considered in computations until explicitly made a peer and a prefix is
-   provided"). Two rows that list one name make it no machine's, and the name reaches neither.
+   provided"). Two rows that list one name make it no machine's, and the name reaches neither. Two more the same day
+   (Marko, 2026-12-11): a data obj's vid spelled by a loopback host leaves named too ("yes": `ws://localhost:1111/x` as
+   `ws://<host>:1111/x`, scheme and port kept), and a name two machines answer to is a collision mDNS reports, with a
+   warning, and nothing leaves a machine named by it ("do your WARN on mDNS fail on shipping"): `networkNormalize` ships
+   a fail in its place while the roster lists this machine's `::net/host` as another's (`Network.Helper.contested`).
 
 ## 16. Phase 1 as built
 
