@@ -47,6 +47,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_VIRTUAL_THREAD_TID;
 import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MATH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_ISA_TID;
@@ -307,7 +308,7 @@ public class BranchLaneTest extends AbstractMetatronTest {
     @Test
     public void testADesignatorIsNeverInlined() {
         final fURI socket = f("ws://0.0.0.0:28557");
-        Network.Helper.listen(Machine.current().network(), new Listener(CommonUtil.mutableMap(uri(ORIGIN), uri(socket)), REC_TID, Machine.current().network()) {
+        Network.Helper.listen(Machine.current().network(), new Listener(CommonUtil.mutableMap(uri(ORIGIN), uri(socket)), LISTENER_TID, Machine.current().network()) {
             @Override
             protected void unbind() {
             }

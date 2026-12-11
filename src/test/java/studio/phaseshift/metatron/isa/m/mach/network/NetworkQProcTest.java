@@ -42,6 +42,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.ANALQ_PATTERN;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -170,7 +171,7 @@ public class NetworkQProcTest extends AbstractMetatronTest {
 
     private static void addListener(final Network network, final String address, final long count, final long nanos) {
         final fURI origin = f(address);
-        final Listener listener = new Listener(Map.of(uri(ORIGIN), uri(origin)), REC_TID, network) {
+        final Listener listener = new Listener(Map.of(uri(ORIGIN), uri(origin)), LISTENER_TID, network) {
             @Override
             public fURI protocol() {
                 return f(origin.scheme());
