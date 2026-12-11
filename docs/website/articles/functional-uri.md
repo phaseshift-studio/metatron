@@ -791,11 +791,73 @@ mtron> <io>.shuffle(<io>)
 mtron> <//jupiter/io>.shuffle(<//saturn/titan>)
 ==><noobj>
 ```
+**Rotations turn a path.** `rot(k)` pushes every segment $k$ places forward, cyclically, and the location, the query
+and the branch marker ride along. The integers act through their sum: `rot(j)` then `rot(k)` is `rot(j+k)`, `rot(0)`
+changes nothing, and a path of $n$ segments comes back after $n$ turns. uri declares the rotations under
+`monoid_action_theory`, the integers acting through their additive monoid. The Laplace chain turns:
+
+```mtron
+mtron> <io/europa/ganymede>.rot(1)
+==>ganymede/io/europa
+mtron> <io/europa/ganymede>.rot(-1)
+==>europa/ganymede/io
+[== three turns bring it back ==]
+mtron> <io/europa/ganymede>.rot(3)
+==>io/europa/ganymede
+[== the integers act through their sum ==]
+mtron> <io/europa/ganymede>.rot(1).rot(2).eq(<io/europa/ganymede>.rot(3))
+==>true
+[== the route rides along ==]
+mtron> <//jupiter::juno::/io/europa/ganymede>.rot(1)
+==>//jupiter::juno::/ganymede/io/europa
+```
+A path's rotations are its *necklace*, and a span iterating `rot` sums them into one uri, as
+[Generated Patterns](#sec-generated-patterns) iterates any map.
+
+```mtron
+[== the Laplace chain's necklace ==]
+mtron> <io/europa/ganymede>.{0,2}map(rot(1)).sum()
+==><{europa/ganymede/io,ganymede/io/europa,io/europa/ganymede}>
+```
+::: **Definition 5** (Rotation). For a path $u = \sigma_0 \cdots \sigma_{n-1}$ and $k \in \mathbb Z$, the *rotation*
+$u \cdot \mathrm{rot}(k) = \sigma_{-k}\,\sigma_{1-k} \cdots \sigma_{n-1-k}$, the indices taken modulo $n$, so its
+position $i$ holds $\sigma_{i-k}$. It extends linearly to references, and a location rides along.
+:::
+
+::: **Proposition 5** (Rotation and the converse are dihedral). If $u$ is a path and $k \in \mathbb Z$, then
+$(u \cdot \mathrm{rot}(k))^{\smile} = u^{\smile} \cdot \mathrm{rot}(-k)$.
+:::
+
+::: *Proof.* Let $u = \sigma_0 \cdots \sigma_{n-1}$, so position $i$ of $u^{\smile}$ holds $\sigma_{n-1-i}$
+(Definition 3 of [[7]](#sec-references)). With the indices modulo $n$, position $i$ of the left side is
+$$
+\begin{equation*}
+\begin{array}{lclll} \big((u \cdot \mathrm{rot}(k))^{\smile}\big)_i &=& (u \cdot \mathrm{rot}(k))_{n-1-i} && [\text{$\smile$ reverses positions}] \\
+&=& \sigma_{n-1-i-k} && [\text{Definition 5}] \\
+&=& (u^{\smile})_{i+k} && [\text{$\smile$ reverses positions}] \\
+&=& (u^{\smile} \cdot \mathrm{rot}(-k))_i && [\text{Definition 5}],
+\end{array}
+\end{equation*}
+$$
+position $i$ of the right side. ◻
+:::
+
+Rotation and the converse together are the symmetries of a regular polygon, the dihedral group, acting on every path.
+Turning and then reversing reaches what reversing and then turning back reaches.
+
+```mtron
+[== turn, then reverse ==]
+mtron> <io/europa/ganymede>.rot(1).conv()
+==>europa/io/ganymede
+[== reverse, then turn back ==]
+mtron> <io/europa/ganymede>.conv().rot(-1)
+==>europa/io/ganymede
+```
 <!--
-OPEN (2026-12-12): rot(k) lands next. It pushes a term's data k positions forward, cyclically (a/b/c.rot(1) is c/a/b),
-the integers acting through it (a monoid_action_theory). With it come necklaces: the resonance chain io/europa/ganymede
-is one, Lyndon words are a necklace's canonical representatives, and Chen–Fox–Lyndon factors every path into them.
-GREEN FIELDS: the path-level ⊙ as its own instruction, and a positional DFT, which needs complex points.
+GREEN FIELDS: sums of shifts (the group ring Z[t,t^-1]), which would move rot from monoid_action_theory to
+action_theory (a massed shift already scales, <io/europa>.rot({2}1) is <europa/io{2}>); Lyndon words as a necklace's
+canonical names, and the Chen–Fox–Lyndon factorization of every path into them; the path-level ⊙ as its own
+instruction; a positional DFT, which needs complex points.
 -->
 
 ## Points and Spans as Waves
@@ -821,7 +883,7 @@ mtron> <io> * <europa>
 mtron> <europa> * <io>
 ==>europa/io
 ```
-::: **Definition 5** (Island). The *primitive root* of a nonempty path $u$ is the shortest path $w$ with $u = w^k$. The
+::: **Definition 6** (Island). The *primitive root* of a nonempty path $u$ is the shortest path $w$ with $u = w^k$. The
 *island* of a primitive path $w$ is the subring $\mathcal C[w] = \{\sum_k c_k\, w^k\}$ of $\mathcal C\langle\Sigma\rangle$,
 and the *wave* of $\sum_k c_k\, w^k$ is the trigonometric polynomial $\sum_k c_k\, e^{ik\theta}$, its value at
 $w = e^{i\theta}$.
@@ -857,7 +919,7 @@ mtron> <>.{0,2}mult(rev).sum().mult(<>.{0,3}mult(rev).sum())
 ```
 The powers of one binomial are Pascal's triangle, its rows the amplitudes.
 
-::: **Proposition 5** (Pascal's triangle). If $w$ is a path and $n \ge 0$, then
+::: **Proposition 6** (Pascal's triangle). If $w$ is a path and $n \ge 0$, then
 $(\varepsilon + w)^n = \sum_{k=0}^{n} \binom{n}{k}\, w^k$.
 :::
 
@@ -899,7 +961,7 @@ mtron> <earth/mars>.{0,1}map(conv()).sum()
 mtron> <earth/mars>.{0,1}map(conv().cc(-1)).sum()
 ==><{earth/mars,{-1}mars/earth}>
 ```
-::: **Proposition 6** (A round trip is a palindrome). If $u$ is a path, then $(u\,u^{\smile})^{\smile} = u\,u^{\smile}$,
+::: **Proposition 7** (A round trip is a palindrome). If $u$ is a path, then $(u\,u^{\smile})^{\smile} = u\,u^{\smile}$,
 so the odd part of a round trip is zero.
 :::
 
@@ -928,7 +990,7 @@ mtron> <earth/mars>.mult(<earth/mars>{-1}).{0,1}map(conv().cc(-1)).sum()
 **The boundary.** A wave is a character: it sends each segment to a number and a path to the product of its segments'
 numbers. Numbers commute, so a character cannot see order.
 
-::: **Proposition 7** (A character forgets order). If $\chi$ sends each segment to a nonzero complex number and each path
+::: **Proposition 8** (A character forgets order). If $\chi$ sends each segment to a nonzero complex number and each path
 to the product $\chi(\sigma_1 \cdots \sigma_k) = \chi(\sigma_1) \cdots \chi(\sigma_k)$, then $\chi(u)$ depends only on
 how often each segment occurs in $u$.
 :::
@@ -953,7 +1015,7 @@ GREEN FIELDS (from the notes): two-dimensional spectra (location letters commute
 C[x] ⊗ C[w]); a ranged span after brackets, refused today (<b>{0,2} is a parse error) while record spans take ranges,
 so should <w>{0,n} be the box?; wildcard matching at every offset (#/x/+/z) is Fischer–Paterson's FFT matching with
 don't-cares, a note since paths are short. The characters of Z_n (rotations of a ring of places) are complex and need
-complex points; rot(k) lands next.
+complex points.
 -->
 
 # Location and Data
@@ -985,13 +1047,13 @@ Figure 5 draws the first word falling into its two lanes.
 <!-- figure source: images/functional-uri/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
 ![The pair as two lanes. Above, the word of letters [//jupiter, moons, io, //juno]. Its stops fall into the location lane and its segments into the data lane, so //juno crosses left past moons and io: a stop and a segment pass each other, while stops keep their order, as segments do. Below, the uri the lanes spell, //jupiter//juno/moons/io, location then data.](images/functional-uri/fig-06.svg)
 
-::: **Definition 6** (Location and data). Let $L$ be the stops, each a hop with its machine part, and $\Sigma$ the
+::: **Definition 7** (Location and data). Let $L$ be the stops, each a hop with its machine part, and $\Sigma$ the
 segments of absolute data. The independence $I = (L \times \Sigma) \cup (\Sigma \times L)$ lets a stop and a segment
 commute, and the *trace monoid* $\mathbb M(L \sqcup \Sigma, I)$ is the free monoid on $L \sqcup \Sigma$ with
 $h\sigma = \sigma h$ for every $h \in L$ and $\sigma \in \Sigma$ [[13, 14]](#sec-references).
 :::
 
-::: **Proposition 8** (A uri is a pair). Let $\pi_L$ keep a word's stops and $\pi_\Sigma$ its segments, each in their
+::: **Proposition 9** (A uri is a pair). Let $\pi_L$ keep a word's stops and $\pi_\Sigma$ its segments, each in their
 order. Then $\varphi(w) = (\pi_L(w), \pi_\Sigma(w))$ is an isomorphism of monoids
 $\mathbb M(L \sqcup \Sigma, I) \cong L^* \times \Sigma^*$, and linearly
 $\mathcal C\langle L \sqcup \Sigma\rangle / (h\sigma - \sigma h) \cong \mathcal C\langle L\rangle \otimes
@@ -1015,7 +1077,7 @@ a product of monoids is the tensor product of their rings, so the rings are isom
 :::
 
 **The lst map is the quotient, and its converse a section.** `as(uri::T)` reads a word of letters as its trace, the
-quotient of Proposition 8, and `as(lst::T)` writes a uri as the word with its stops first, the order the proof puts a
+quotient of Proposition 9, and `as(lst::T)` writes a uri as the word with its stops first, the order the proof puts a
 word in. A uri read through both comes back.
 
 ```mtron
@@ -1024,7 +1086,7 @@ mtron> <//jupiter//juno/moons/io>.as(lst::T)
 mtron> <//jupiter//juno/moons/io>.as(lst::T).as(uri::T)
 ==>//jupiter//juno/moons/io
 ```
-**The product works part by part.** By Proposition 8, $(x \otimes u)(y \otimes v) = xy \otimes uv$: the locations chain
+**The product works part by part.** By Proposition 9, $(x \otimes u)(y \otimes v) = xy \otimes uv$: the locations chain
 and the data concatenates.
 
 ```mtron
@@ -1084,13 +1146,13 @@ mtron> <../../moons/io>
 mtron> *<bodies/jupiter/moons/io/../../radius>
 ==>69911
 ```
-::: **Definition 7** (Dot monoid). The *dot monoid* of the segments $\Sigma$ is
+::: **Definition 8** (Dot monoid). The *dot monoid* of the segments $\Sigma$ is
 $\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \text{ for every } \sigma \in \Sigma \rangle$, where $q$ is `..`,
 a step back that names no segment. It belongs to the bicyclic family [[5]](#sec-references). Its *depth* $d$ sends each
 segment to $+1$ and $q$ to $-1$.
 :::
 
-::: **Proposition 9** (Back, then forward). Every element of $\mathbb D(\Sigma)$ is $q^m w$ for exactly one $m \ge 0$
+::: **Proposition 10** (Back, then forward). Every element of $\mathbb D(\Sigma)$ is $q^m w$ for exactly one $m \ge 0$
 and one word $w \in \Sigma^*$, and its depth is $|w| - m$.
 :::
 
@@ -1102,7 +1164,7 @@ The depth is well defined, as $d(\sigma q) = 1 - 1 = 0 = d(1)$, and
 $$
 \begin{equation*}
 \begin{array}{lclll} d(q^m w) &=& m\,d(q) + \sum_{\sigma \in w} d(\sigma) && [\text{$d$ is a homomorphism}] \\
-&=& -m + |w| && [\text{Definition 7}].
+&=& -m + |w| && [\text{Definition 8}].
 \end{array}
 \end{equation*}
 $$
@@ -1129,6 +1191,19 @@ mtron> </x> * <//..>
 mtron> <//1> * <//..>
 ==><>
 ```
+**Note.** As of the time of this writing, the concept of an anti-machine has yet to be understood. The initial
+impression is that of a machine that runs backwards, easily realized in quantum metatron, where the coefficient ring's
+carrier is the complex numbers, $\mathcal C = \mathbb C$ with $i^2 = -1$. There a sum adds parts, a product multiplies
+by the rule $i^2 = -1$, and the product distributes over the sum:
+$$
+\begin{equation*}
+\begin{array}{lcl} (a + bi) + (c + di) &=& (a + c) + (b + d)\,i \\
+(a + bi)\,(c + di) &=& (ac - bd) + (ad + bc)\,i \\
+z\,(w + v) &=& z\,w + z\,v.
+\end{array}
+\end{equation*}
+$$
+
 **A branch distributes over the dots that meet it.** A step back from a branch steps back from each of its terms, so
 two walks up land twice: $a\,(b + c)\,q = a\,b\,q + a\,c\,q = 2a$. Hops and machines fold at once, and data dots fold
 when they are read.
