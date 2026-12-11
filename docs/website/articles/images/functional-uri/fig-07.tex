@@ -1,55 +1,52 @@
-% the solar topology as its trie (Topologies are Polynomials, Figure 7). The polynomial
+% the solar topology as its trie (Topologies are Polynomials, Figure 7), drawn top down (Marko, 2026-12-12: "see about
+% drawing it rotated 90 degrees ... you can have the text perpendicular to the lines"). The polynomial
 % //{earth//moon, mars//{phobos,deimos}, jupiter//{io,europa,ganymede,callisto}}/radius factored on the left: from the
-% cluster's root a stop reaches each planet, and each planet receives its derivative, the part of the topology to its
-% right, boxed, which it reads through its own door (the network's localize). The stops are in the accent (a light
-% red, #d65c5c). Seven moons, seven routes. No italics
+% cluster's root a stop reaches each planet, and each planet receives its derivative, the part of the topology below
+% it, boxed, which it reads through its own door (localize). Each label sits beside its node, across its line. The
+% stops are in the accent (a light red, #d65c5c). Seven moons, seven routes. No italics
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{214,92,92}%
-    \begin{tikzpicture}[scale=1.21,
+    \begin{tikzpicture}[scale=1.06,
         place/.style={circle, fill, inner sep=1.6pt},
         rootnode/.style={circle, draw, inner sep=2.2pt},
-        leaf/.style={font=\small\ttfamily},
-        stop/.style={font=\small\ttfamily, text=lanecolor, inner sep=1.5pt},
+        stop/.style={font=\small\ttfamily, text=lanecolor, inner sep=2pt},
+        leaf/.style={font=\small\ttfamily, align=center, anchor=north, inner sep=2pt},
         part/.style={draw, dashed, rounded corners=4pt, opacity=0.5},
-        partname/.style={font=\small, text=lanecolor, anchor=south west, inner sep=2pt},
-        caption/.style={font=\small, align=left}
+        partname/.style={font=\small, text=lanecolor, align=center, anchor=north, inner sep=2pt},
+        caption/.style={font=\small, align=center}
     ]
         % the cluster's root
-        \node[rootnode] (r) at (0, 0) {};
-        \node[caption, anchor=east] at (-0.25, 0) {the cluster};
-        % the planets, each a stop from the root
-        \node[place] (earth) at (4.2, 3.2) {};
-        \node[place] (mars) at (4.2, 0.4) {};
-        \node[place] (jupiter) at (4.2, -3.2) {};
-        \draw (r) -- node[stop, sloped, above, pos=0.5] {//earth} (earth);
-        \draw (r) -- node[stop, sloped, above, pos=0.5] {//mars} (mars);
-        \draw (r) -- node[stop, sloped, below, pos=0.5] {//jupiter} (jupiter);
-        % the moons, each a stop from its planet, each read at /radius
-        \node[place] (moon) at (9.4, 3.2) {};
-        \node[place] (phobos) at (9.4, 0.9) {};
-        \node[place] (deimos) at (9.4, -0.1) {};
-        \node[place] (io) at (9.4, -1.7) {};
-        \node[place] (europa) at (9.4, -2.7) {};
-        \node[place] (ganymede) at (9.4, -3.7) {};
-        \node[place] (callisto) at (9.4, -4.7) {};
-        \draw (earth) -- node[stop, above] {//moon} (moon);
-        \draw (mars) -- node[stop, above, sloped, pos=0.6] {//phobos} (phobos);
-        \draw (mars) -- node[stop, below, sloped, pos=0.6] {//deimos} (deimos);
-        \draw (jupiter) -- node[stop, above, sloped, pos=0.62] {//io} (io);
-        \draw (jupiter) -- node[stop, above, sloped, pos=0.62] {//europa} (europa);
-        \draw (jupiter) -- node[stop, below, sloped, pos=0.62] {//ganymede} (ganymede);
-        \draw (jupiter) -- node[stop, below, sloped, pos=0.62] {//callisto} (callisto);
-        \foreach \m in {moon, phobos, deimos, io, europa, ganymede, callisto}
-            \node[leaf, anchor=west] at ([xshift=4pt]\m) {/radius};
-        % what each planet receives: its derivative, the part of the topology to its right
-        \draw[part] (3.85, 2.75) rectangle (11.25, 3.65);
-        \node[partname] at (3.85, 3.65) {what \texttt{//earth} receives};
-        \draw[part] (3.85, -0.5) rectangle (11.25, 1.4);
-        \node[partname] at (3.85, 1.4) {what \texttt{//mars} receives};
-        \draw[part] (3.85, -5.1) rectangle (11.25, -1.3);
-        \node[partname] at (3.85, -1.3) {what \texttt{//jupiter} receives};
+        \node[rootnode] (r) at (6.3, 0) {};
+        \node[caption, anchor=south] at (6.3, 0.2) {the cluster};
+        % the planets, each a stop from the root, the stop written beside the planet
+        \node[place] (earth) at (0, -1.9) {};
+        \node[place] (mars) at (3.3, -1.9) {};
+        \node[place] (jupiter) at (9.6, -1.9) {};
+        \draw (r) -- (earth);
+        \draw (r) -- (mars);
+        \draw (r) -- (jupiter);
+        \node[stop, anchor=east] at ([xshift=-3pt]earth) {//earth};
+        \node[stop, anchor=east] at ([xshift=-3pt]mars) {//mars};
+        \node[stop, anchor=west] at ([xshift=3pt]jupiter) {//jupiter};
+        % the moons, each a stop from its planet and read at /radius, written under the moon
+        \foreach \m/\x in {moon/0, phobos/2.3, deimos/4.3, io/6.6, europa/8.6, ganymede/10.6, callisto/12.6} {
+            \node[place] (\m) at (\x, -3.7) {};
+            \node[leaf] at ([yshift=-3pt]\m) {\textcolor{lanecolor}{//\m}\\/radius};
+        }
+        \draw (earth) -- (moon);
+        \draw (mars) -- (phobos);
+        \draw (mars) -- (deimos);
+        \foreach \m in {io, europa, ganymede, callisto}
+            \draw (jupiter) -- (\m);
+        % what each planet receives: its derivative, the part of the topology below it
+        \draw[part] (-1.05, -2.3) rectangle (1.05, -4.85);
+        \node[partname] at (0, -4.9) {what \texttt{//earth}\\receives};
+        \draw[part] (1.3, -2.3) rectangle (5.3, -4.85);
+        \node[partname] at (3.3, -4.9) {what \texttt{//mars} receives};
+        \draw[part] (5.6, -2.3) rectangle (13.6, -4.85);
+        \node[partname] at (9.6, -4.9) {what \texttt{//jupiter} receives};
         % the polynomial the trie spells
-        \node[caption, anchor=north west] at (-1.9, -5.45)
+        \node[caption, anchor=north] at (6.3, -6.25)
             {the topology, seven routes:\\
             \texttt{//\char123earth//moon,mars//\char123phobos,deimos\char125,jupiter//\char123io,europa,ganymede,callisto\char125\char125/radius}};
     \end{tikzpicture}
