@@ -491,7 +491,7 @@ writes the network's indexes. `index` dispatches on the handle's nominal type:
 | handle                                                               | effect                                                                                                |
 |----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
 | a protocol client (`ws_client::T`, `http_client::T`, `id_client::T`) | reads the claim from the client, mints a `peer::T` at the claim's path encoding, supervises a link    |
-| a `listener::T`                                                      | mounts the socket: refuses a route another level serves, shares the server, writes this level's entry |
+| a `listener::T`                                                      | mounts the socket: refuses a route another level serves, shares the socket, writes this level's branch |
 
 | `drop` address                                   | retracted                                                           |
 |--------------------------------------------------|---------------------------------------------------------------------|
@@ -520,19 +520,20 @@ the peer dialed at its address. A place counts the endpoint once, at its address
 backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not identity: its host and
 credentials never leave the machine, and an address carrying userinfo is refused.
 
-| `listener::T` field | value                                                           |
-|---------------------|-----------------------------------------------------------------|
-| `origin`            | the socket's service uri                                        |
-| `route`             | this level's route table, `<path> => target`; absent when empty |
-| `server`            | the protocol server holding the socket                          |
+| `listener::T` field | value                                                                  |
+|---------------------|------------------------------------------------------------------------|
+| `origin`            | the socket's service uri                                               |
+| `route`             | every sharing machine's table, `<level> => <path> => target`; absent when empty |
+| `status`            | whether the socket is still served                                     |
 
 ```mtron
-listener::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]
+listener::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]]
 ```
 
-A socket has one entry per level. The level that opens it owns it, and its descendants share it with route tables of
-their own. A route a nearer level serves is refused to a later level, and dropping a non-owner's key withdraws only
-that level's rows.
+The listener IS the member: one object sits at `~::net/listener/<key>` in every level that serves through the
+socket. The level that opens it owns it, and its descendants share it by keeping their own row (keyed by the
+level's address, `::net` at the root) in its `route` table. A route a nearer level serves is refused to a later
+level, and dropping a non-owner's key withdraws only that level's row.
 
 ### the client is the connection
 

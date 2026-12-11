@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -514,8 +515,8 @@ public class mdnsDiscovery extends MRec implements Closeable {
             final Machine level = at;
             level.network().listeners().values().forEach(entry -> {
                 final fURI origin = Network.Helper.originOf(entry);
-                if (null == origin) return;
-                entry.asRec().at(uri(ROUTE)).orElse(rec0()).elements().forEach(route -> {
+                if (null == origin || !(entry instanceof Listener listener)) return;
+                listener.routes(level.network()).elements().forEach(route -> {
                     if (!route.first().isUri() || route.first().uriValue().hasPattern()) return;
                     final Obj handler = route.second().isUri()
                             ? level.instset()

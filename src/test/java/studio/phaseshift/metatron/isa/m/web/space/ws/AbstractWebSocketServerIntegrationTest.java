@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 
 import java.net.http.HttpClient;
@@ -35,9 +36,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
@@ -84,8 +83,9 @@ public abstract class AbstractWebSocketServerIntegrationTest extends AbstractMet
      * This machine's routes on the server's socket, as its listener entry keeps them.
      */
     protected Obj routes() {
-        final Obj entry = Machine.current().network().listener(this.server.origin().pathEncoding());
-        return entry.isRec() ? entry.asRec().at(uri(ROUTE)) : noobj();
+        final Network level = Machine.current().network();
+        final Obj entry = level.listener(this.server.origin().pathEncoding());
+        return entry instanceof Listener listener ? listener.routes(level) : noobj();
     }
 
     /**

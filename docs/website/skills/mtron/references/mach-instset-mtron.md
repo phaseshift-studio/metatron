@@ -160,11 +160,11 @@ mtron> */m/mach/component/compiler?docq
       {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
       {?}validator=>component::T[?[{?}apply=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
+           {?}resolver=>'the third stage — the walk that th...',
            {?}typer=>'the fourth stage — the per-machine...',
            {?}parser=>'the first stage — source text to o...',
            {?}rewriter=>'the second stage — the code::T to ...',
-           {?}structure=>'the structure branch, whose stages...',
-           {?}resolver=>'the third stage — the walk that th...'],
+           {?}structure=>'the structure branch, whose stages...'],
           desc=>'the compiler contract of machine::...',
           example=>[
            'compiler::[rewriter=>fixpoint_rewr...',
@@ -343,8 +343,8 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyz...",
            {?}tracer=>"the processor's diagnostics (trace...",
+           {?}analyzer=>"the processor's statistics (analyz...",
            comp=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -357,7 +357,7 @@ separate axes of a machine.
 | `processor::T`                     | the runtime contract: executes a `code::T`, each evaluation in a computer it mints                                                                                                                                                                                                                                                                    |
 | `swarm_processor::T`               | the default: independent monads scheduled across the instruction chain, synchronized at barriers; the objs of the halted monads are the result                                                                                                                                                                                                        |
 | `computer::T`, `swarm_computer::T` | the computer an evaluation runs in, a `thread::T`: its code, the state of the run (`cache`) and, on the computer that ran, its `rhs` (`~::proc/comp/<n>` holds the re-coded copy a run files)                                                                                                                                                         |
-| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default); a pushed machine's processor carries a copy of its parent's |
+| `tracer::T`                        | the processor's diagnostics, in the typer's form: trace points at `~::proc/tracer/stack` (`mtron_stack`, `java_stack`), all off by default, overridden by a boot profile's `tracer/stack => […]`, and timeouts at `~::proc/tracer/timeout` (`future`, how many milliseconds a future waits for its result, 5000 by default; inside a timed cut's run, the time the cut has left); a pushed machine's processor carries a copy of its parent's |
 | `analyzer::T`                      | any component's statistics at `~::<component>/analyzer`: a live `analysis::T` of `counter::T` (a `nat`, non-negative), `gauge::T` and `timer::T` meters, plus the settings `step`/`profile`; `noobj` written at it switches it off, at `analysis/<probe>` mutes that probe; producers record in Java (`incr`/`record`/`set`); a derived `!` field (a custom aggregate) may be attached beside the analysis (see *analyzer*) |
 
 Each evaluation runs in a computer the processor mints at `~::proc/comp/<n>`; the processor keeps every running
@@ -450,10 +450,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
+           {?}rhs=>'the right-hand side: the last resu...',
            code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread wa...',
-           {?}loop=>'delay to repeat code evaluation (d...',
-           {?}rhs=>'the right-hand side: the last resu...'],
+           {?}loop=>'delay to repeat code evaluation (d...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -515,8 +515,8 @@ mtron> */m/mach/component/network?docq
       {?}client=><#>::T]]@/m/mach/peer],
      {?}listener=>[uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/path_encoding=>rec::T[?[
       origin=>uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/origin,
-      {?}route=>[uri::T=><#>::T],
-      {?}server=><#>::T]]@/m/mach/listener],
+      {?}route=>[uri::T=>[uri::T=><#>::T]],
+      {?}status=>bool::T]]@/m/mach/listener],
      {?}supervisor=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
@@ -594,7 +594,7 @@ writes the network's indexes. `index` dispatches on the handle's nominal type:
 | handle                                                               | effect                                                                                                |
 |----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
 | a protocol client (`ws_client::T`, `http_client::T`, `id_client::T`) | reads the claim from the client, mints a `peer::T` at the claim's path encoding, supervises a link    |
-| a `listener::T`                                                      | mounts the socket: refuses a route another level serves, shares the server, writes this level's entry |
+| a `listener::T`                                                      | mounts the socket: refuses a route another level serves, shares the socket, writes this level's branch |
 
 | `drop` address                                   | retracted                                                           |
 |--------------------------------------------------|---------------------------------------------------------------------|
@@ -615,22 +615,27 @@ mtron> <::net/peer/#> -> noobj                            [-- hang up every memb
 A machine's authorities are its listening surfaces (`ws_server::T`, `http_server::T`). What mDNS announces, and a
 roster files, is each mtron endpoint on them: a listener's origin extended by a route whose handler speaks mtron — an
 `mtron::T`, filed under the socket's scheme (`ws://host:8555/mtron` at `mtron/ws`), or metatron's mcp server, filed under
-`mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`. A backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not
-identity: its host and credentials never leave the machine, and an address carrying userinfo is refused.
+`mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`, and `host`,
+the machine's `::net/host`. A hearer files each endpoint at the addresses it resolved and again at that name
+(`{<ws://192.168.1.37:8555/mtron>,<ws://booger:8555/mtron>}`), so a vid the machine sends, named by `::net/host`, reaches
+the peer dialed at its address. A place counts the endpoint once, at its address. A machine that announces this machine's own name is filed too, with a warning: two machines answer to one name, so nothing leaves this machine named by it (a fail is shipped instead) until one of them is given a distinct `::net/host`. A
+backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not identity: its host and
+credentials never leave the machine, and an address carrying userinfo is refused.
 
-| `listener::T` field | value                                                           |
-|---------------------|-----------------------------------------------------------------|
-| `origin`            | the socket's service uri                                        |
-| `route`             | this level's route table, `<path> => target`; absent when empty |
-| `server`            | the protocol server holding the socket                          |
+| `listener::T` field | value                                                                  |
+|---------------------|------------------------------------------------------------------------|
+| `origin`            | the socket's service uri                                               |
+| `route`             | every sharing machine's table, `<level> => <path> => target`; absent when empty |
+| `status`            | whether the socket is still served                                     |
 
 ```mtron
-listener::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]
+listener::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]]
 ```
 
-A socket has one entry per level. The level that opens it owns it, and its descendants share it with route tables of
-their own. A route a nearer level serves is refused to a later level, and dropping a non-owner's key withdraws only
-that level's rows.
+The listener IS the member: one object sits at `~::net/listener/<key>` in every level that serves through the
+socket. The level that opens it owns it, and its descendants share it by keeping their own row (keyed by the
+level's address, `::net` at the root) in its `route` table. A route a nearer level serves is refused to a later
+level, and dropping a non-owner's key withdraws only that level's row.
 
 ### the client is the connection
 
@@ -720,6 +725,18 @@ name and dialing a peer are separate acts:
 ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 ```
 
+No table holds `local`, and none may: `//local` is the current authority, read where it is used as `~` is. Bare, it
+is this host and the machine the code stands in (`~`, so `::a::` after `push(::a::)`); `//local/x` is `~/x`, and
+`//local::b::` is this host's `::b::`. A sum may hold it beside peers: `move(<//{local,0,1}>)` runs a lane here and
+one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client. An obj
+that leaves this host names its place by the network: a data obj's vid written from `~` or `//local`, or rooted with
+no host, is sent as `::net/host` over the transport it leaves by (`ws://<host>:8555/x`), so the far side's `@` keeps an
+anchor to where the obj lives and its `*` strips the vid. A data obj's vid spelled by a loopback host takes the name
+too, at its own scheme and port (`ws://localhost:1111/x` leaves as `ws://<host>:1111/x`). A type's, an instruction set's or
+a call's vid is its name and travels as written. On one box, `::net/host` at a port is the service the loopback reaches there, so
+`ws://<host>:1111` is the peer dialed at `ws://localhost:1111`, and a mutation through the anchor writes back. A name
+with no port names no process, as every JVM on a box shares the name.
+
 ## frames — `push`, `move`, `pop`
 
 Three instructions choose where code runs. They share one address dialect, a machine's LOCATION — `~` the current
@@ -748,7 +765,9 @@ And `.` is no place: it is kept for switching dimensions, so `move(<.>)` is refu
 | `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
-says so with `back()`. The pairs nest like parentheses: `move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
+says so with `back()`. A `t` that spells a sum of places (`~::{a,b}::`, `//{0,1}`) is a lane at each of its terms, run
+at once and merged, `move(~::a::) + move(~::b::)`: the thread stays where it stands, each lane takes the rest of the
+chain where it lands, and what follows a `back()` runs at home. The pairs nest like parentheses: `move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
 refused where it runs.
 
@@ -766,8 +785,6 @@ mtron> push(~::xyz::)
 mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
-==>/phaseshift
-==>/deref-example
 ==>/sys
 ==>/m
 mtron> <::xyz::>.>>
@@ -880,7 +897,7 @@ service authority.
 
 ```mtron
 mtron> *~::net/host
-==>booger
+==><409513d2e540>
 ```
 ## appendix — registered types
 

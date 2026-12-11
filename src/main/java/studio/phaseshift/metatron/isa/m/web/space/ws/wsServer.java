@@ -179,13 +179,8 @@ public final class wsServer extends Listener {
             .tid(LISTENER_TID)
             .vid(WS_SERVER_TID)
             .isaPredicate(rec(
-                    // the socket to serve, scheme://host:port
-                    uri(HOST).maybe().asUri(), URI_TYPE,
-                    // this machine's routes on the socket: <path> => handler (a uri, a type, or an instruction)
-                    uri(ROUTE).maybe().asUri(), rec(URI_TYPE, T(ALL)),
-                    // the socket bound, and whether it is still served — the server's own fields once constructed
-                    uri(ORIGIN).maybe().asUri(), URI_TYPE,
-                    uri(STATUS).maybe().asUri(), BOOL_TYPE))
+                    // the socket to serve, scheme://host:port; origin, routes and status are the listener's own fields
+                    uri(HOST).maybe().asUri(), URI_TYPE))
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_SERVER_TID),
                     lst(T(REC_TID)), (_, inst) -> wsServer.of(inst.arg(0).asRec()))).create();
 
@@ -334,9 +329,7 @@ public final class wsServer extends Listener {
         }
         final Map<Obj, Obj> jvm = new LinkedHashMap<>();
         jvm.put(uri(ORIGIN), uri(origin));
-        // a route table is ABSENT rather than empty while the machine serves nothing through it (listener::T)
-        if (!routes.isEmpty())
-            jvm.put(uri(ROUTE), routes);
+        // the route table is the LISTENER's, keyed by level: listen() puts this level's row on it
         final wsServer server = new wsServer(jvm, level);
         server.declare(config);
         try {
@@ -522,9 +515,8 @@ public final class wsServer extends Listener {
         conn.send(String.format("metatron ws_server at {{b}}%s{{X}}\n", this.origin()));
         conn.send("\t{{y}}available routes{{X}}:\n");
         for (final Network level : this.sharers()) {
-            final Obj entry = level.listener(this.origin().pathEncoding());
-            final Obj routes = entry.isRec() ? entry.asRec().at(uri(ROUTE)) : noobj();
-            if (routes.isRec())
+            final Rec routes = this.routes(level);
+            if (!routes.isEmpty())
                 conn.send(Highlighter.format(routes));
         }
         conn.closeConnection(1000, "end transmission");

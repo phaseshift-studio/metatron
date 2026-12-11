@@ -2323,8 +2323,15 @@ const { from_, move_ } = StartLess;
            a url the browser can follow (globe → open in a tab); a ws or mqtt route is a
            socket address the browser cannot navigate, so its trailing mark copies it. */
         const spec = SERVER_TRANSPORTS[transport] || SERVER_TRANSPORTS.http;
+        /* THE LISTENER'S TABLE IS <level> => <path => target>: one socket holds every sharing
+           machine's table, so the card shows each level's rows under this one card */
         const route = rec.at("route");
-        const entries = route && route.isRec && route.isRec() ? [...route.js] : [];
+        const entries = [];
+        if (route && route.isRec && route.isRec()) {
+            for (const [, level] of route.js) {
+                if (level && level.isRec && level.isRec()) entries.push(...level.js);
+            }
+        }
         if (!entries.length) box.appendChild(node("div", "mpanel-empty", "no routes"));
 
         /* click a route's target -> resolve it: read the object at that address

@@ -286,15 +286,13 @@ public final class mqttServer extends Listener {
             final Map<Obj, Obj> jvm = new LinkedHashMap<>();
             jvm.put(uri(ORIGIN), uri(origin));
             if (config.has(uri(OUT))) jvm.put(uri(OUT), config.at(uri(OUT)));
-            // a route table is ABSENT rather than empty while the machine serves nothing through it (listener::T)
-            if (!routes.isEmpty()) jvm.put(uri(ROUTE), routes);
+            // the route table is the LISTENER's, keyed by level: listen() puts this level's row on it
             server = new mqttServer(jvm, level);
             server.declare(config);
         } catch (final IOException e) {
             throw MTronException.of(e, "unable to bind mqtt server %s", origin);
         }
         final Rec table = withSysRoute(server, routes);
-        if (!table.isEmpty()) server.jvm().put(uri(ROUTE), table);
         Network.Helper.listen(level, server, table);
         return server;
     }

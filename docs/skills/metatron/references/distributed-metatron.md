@@ -51,7 +51,7 @@ One function decides local vs remote; everything else is a transport it can call
 | `fURI.isLoopbackHost`                         | `0.0.0.0`/`127.0.0.1`/`localhost`/`::1` are one service                      | `fURI.java`                |
 | `Network.Helper.sameService`                   | origin equality, loopback-aliased; this host's `::net/host` at a stated port is this box | `Network.java:909` |
 | `~::net/peer`                               | dialed peers: `<dial as a path>` => peer::T (one per surface)                | `Network.java:333`         |
-| `~::net/listener`                           | bound sockets: origin → listener::T (a machine's presence)                    | `Network.java:199`         |
+| `~::net/listener`                           | bound sockets: `<key>` → the listener (a machine's presence)                    | `Network.java:199`         |
 | `~::net/prefix`                             | the NAMES a peer goes by: `//ginger => origin`, stored `ginger => origin`     | `Network.java` (`alignPrefix`) |
 | `~::instset/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
 | `Machine.Helper.align`                         | the ONE canonicalization door: read, write and the nomadic extractor ask it   | `Machine.java`             |

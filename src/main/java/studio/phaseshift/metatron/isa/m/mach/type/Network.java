@@ -22,7 +22,6 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.ROOT_MACHINE_VID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -179,15 +178,17 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * This level's PRESENCE: {@code <key> => listener::T}, one per socket this machine serves through — one it opened,
-     * or one inherited from above that it keeps its own routes on — keyed like a peer ({@link fURI#pathEncoding()}:
-     * {@code ws://0.0.0.0:8555} is {@code ws/localhost/8555}, a wildcard bind being a loopback alias) and so addressable at {@code ~::net/listener/<key>}.
-     * The entries are this level's alone; a machine reaches the sockets above it through {@link Helper#listenerFor}.
+     * This level's PRESENCE: {@code <key> => listener}, one per socket this machine serves through — one it opened, or
+     * one inherited from above that it keeps its own route row on — keyed like a peer ({@link fURI#pathEncoding()}:
+     * {@code ws://0.0.0.0:8555} is {@code ws/localhost/8555}, a wildcard bind being a loopback alias) and so
+     * addressable at {@code ~::net/listener/<key>}. The listener IS the member — one object, shared by every level that
+     * serves through the socket. The branches are this level's alone; a machine reaches the sockets above it through
+     * {@link Helper#listenerFor}.
      */
     Rec listeners();
 
     /**
-     * The listener::T entry at a KEY, or noobj.
+     * The listener at a KEY, or noobj.
      */
     default Obj listener(final fURI key) {
         return this.listeners()
@@ -200,9 +201,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * The inverse of {@link Helper#listen(Network, Listener, Rec)}: this level stops serving through the socket at {@code origin}. Its routes
-     * leave the socket, and a socket this level OPENED is released with them. Answers the entry, or noobj when this
-     * level served nothing there.
+     * The inverse of {@link Helper#listen(Network, Listener, Rec)}: this level stops serving through the socket at
+     * {@code origin}. Its row leaves the listener's route table, and a socket this level OPENED is released with it.
+     * Answers the listener, or noobj when this level served nothing there.
      */
     default Obj unlisten(final fURI origin) {
         // PRESENCE IS RETRACTED BY ITS KEY, and that is the address drop names: one retraction verb for both maps
@@ -415,8 +416,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
     /**
      * INDEX — {@link studio.phaseshift.metatron.isa.Addressable#index}, the network's arm, dispatching on the
-     * HANDLE'S SHAPE: a {@code listener::T} entry is mounted as this level's presence on a socket
-     * ({@link Helper#mountListener} — its origin, server and route table are its own fields); anything else is a
+     * HANDLE: a {@link Listener} is mounted as this level's presence on a socket
+     * ({@link Helper#mountListener} — the listener holds the socket and every sharing level's route table);
+     * anything else is a
      * CONNECTED writes itself here, at its KEY ({@link fURI#pathEncoding()}), and the peer::T is minted FROM the client. NO
      * TWO EQUIVALENT CONNECTIONS: a fresh construction at a key the level already holds closes the member there and
      * takes its place, while indexing the SAME client again (a constructor's background index, then connect() over
@@ -425,12 +427,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      */
     @Override
     default Obj index(final Obj handle) {
-        // THE HANDLE'S TYPE SAYS WHICH INDEX IT ENTERS. A listener entry is a SOCKET this level serves through — its
-        // fields carry the origin, the server and this level's route table — so indexing it MOUNTS it. Anything else
-        // is a protocol CLIENT, whose claim mints a {@code peer::T}. One Addressable verb, two indexes.
-        // NOMINAL, not structural: the fields are maybe(), so a structural test would admit any rec that happens to
-        // carry an origin; nominal membership follows the type's descendants, so a REFINEMENT of listener::T mounts.
-        if (handle.isRec() && handle.testNominally(LISTENER_TYPE)) return Helper.mountListener(this, handle.asRec());
+        // THE HANDLE SAYS WHICH INDEX IT ENTERS. A listener is a SOCKET this level serves through — it holds the
+        // origin, its own state and every sharing level's route table — so indexing it MOUNTS it. Anything else is a
+        // protocol CLIENT, whose claim mints a {@code peer::T}. One Addressable verb, two indexes.
+        if (handle instanceof Listener server) return Helper.mountListener(this, server);
         final Obj client = handle;
         // THE CLAIM IS THE CLIENT'S OWN: pattern (retracted) first, host second — the same precedence mcpClient dials
         // by — so indexing needs nothing but the client and there is no second, address-carrying form of this method.
@@ -1084,11 +1084,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         /**
          * RELEASE what a member held — the close half of close-before-clear, once the member has left its level. A
          * member is a rec and a rec is not closeable, so its VALUES are what the contract receives: a peer's client is
-         * what hangs up. A listener entry is the exception: its server may be a socket other levels share, so this
-         * level's routes leave the socket, and the socket itself closes only with the level that opened it.
+         * what hangs up. A listener is the exception: one socket may be shared by several levels, so this level's row
+         * leaves its table, and the socket itself closes only with the level that opened it.
          */
         public static void release(final Network level, final Obj member) {
-            if (member.isRec() && member.asRec().atDirect(uri(SERVER)) instanceof Listener listener) {
+            if (member instanceof Listener listener) {
                 listener.unshare(level);
                 if (listener.owner() == level) CommonUtil.close(listener);
                 return;
@@ -1107,57 +1107,64 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final fURI key = origin.pathEncoding();
             for (Machine machine = Machine.current(); null != machine; machine = machine.parent()) {
                 final Obj entry = machine.network().listener(key);
-                if (entry.isRec()
-                        && entry.asRec().atDirect(uri(SERVER)) instanceof Listener listener
-                        && !listener.closed()) return listener;
+                if (entry instanceof Listener listener && !listener.closed()) return listener;
             }
             return null;
         }
 
         /**
          * LISTEN — serve through a socket from {@code level}, with this level's own routes: a socket this machine opened
-         * (its level is the {@link Listener#owner()}), or one it inherited ({@link Helper#listenerFor}). The routes are this
-         * level's: a key another level already serves on the socket is refused, and the routes leave with the level
-         * ({@link Network#close()}). Listening again replaces this level's routes on the socket.
+         * (its level is the {@link Listener#owner()}), or one it inherited ({@link Helper#listenerFor}). The routes are
+         * this level's row on the listener, keyed by the level's own address; a key another level already serves on the
+         * socket is refused, and the row leaves with the level ({@link Network#close()}). Listening again replaces this
+         * level's routes on the socket.
          */
         public static Obj listen(final Network network, final Listener server, final Rec routes) {
-            // THE ENTRY IS THE HANDLE: a listener::T rec carrying the socket, its origin and THIS level's route table
-            // (absent rather than empty while it serves nothing). Build it, then let index mount it — one verb for
-            // both indexes.
-            final Obj entry = rec(uri(ORIGIN), uri(server.origin()), uri(SERVER), server);
-            if (!routes.isEmpty()) entry.asRec().at(uri(ROUTE), routes, MUTABLE);
-            entry.selfTID(studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID);
-            return network.index(entry);
+            // THE LISTENER IS THE MEMBER: it holds every sharing level's table, so this level's row goes on it and the
+            // branch ~::net/listener/<key> holds the listener itself — one object, no wrapper.
+            final Rec before = server.routes(network);
+            server.serve(network, routes);
+            try {
+                return network.index(server);
+            } catch (final RuntimeException e) {
+                // a refused mount leaves the level as it stood: its previous row goes back, and the share never happened
+                server.serve(network, before);
+                throw e;
+            }
         }
 
         /**
-         * MOUNT a listener entry — the listener arm of {@link studio.phaseshift.metatron.isa.Addressable#index}. The
-         * route table is THIS level's (an inherited socket is shared; each level keeps its own table on it), and the
-         * claim check and the share are one step per socket, or two levels mounting the same key at once would both
+         * MOUNT a listener — the listener arm of {@link studio.phaseshift.metatron.isa.Addressable#index}. The route
+         * table is the listener's, keyed by level (an inherited socket is shared; each level keeps its own row), and
+         * the claim check and the share are one step per socket, or two levels mounting the same key at once would both
          * pass the check — the level's own lock serializes its map, as the peer mint does.
          */
-        static Obj mountListener(final Network network, final Rec entry) {
-            final Obj origin = entry.atDirect(uri(ORIGIN));
-            final Obj held = entry.atDirect(uri(SERVER));
-            if (!origin.isUri() || !(held instanceof Listener server)) return noobj();
-            final Rec routes = entry.atDirect(uri(ROUTE)).isRec()
-                    ? entry.atDirect(uri(ROUTE)).asRec()
-                    : rec();
+        static Obj mountListener(final Network network, final Listener server) {
+            final fURI origin = server.origin();
+            final Rec routes = server.routes(network);
             // a route is keyed by the path it serves: a key that is no path routes nothing, so it fails the mount
             routes.keys().filter(route -> !route.isUri()).findFirst().ifPresent(route -> {
                 throw MTronException.of(
-                        "a route is keyed by the path it serves, got %s on %s", route, origin.uriValue());
+                        "a route is keyed by the path it serves, got %s on %s", route, origin);
             });
-            final fURI key = origin.uriValue().pathEncoding();
+            final fURI key = origin.pathEncoding();
             synchronized (server) {
                 server.refuseClaimed(network, routes);
-                // the entry goes in through the level's own door, at its key's path
+                // the listener goes in through the level's own door, at its key's path
                 synchronized (network) {
-                    network.write(f(LISTENER).extend(key), entry);
+                    network.write(f(LISTENER).extend(key), server);
                 }
                 server.share(network);
             }
-            return entry;
+            return server;
+        }
+
+        /**
+         * THE LEVEL'S OWN ADDRESS — the key of its row in a listener's route table: {@code ::net} at the root,
+         * {@code ::a::b::net} in a child frame, the branch the level's store answers under without the wildcard.
+         */
+        public static fURI levelKey(final Network level) {
+            return level.pattern().retractPattern().asNode();
         }
 
         /**

@@ -48,12 +48,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * A port binds once per physical machine, so the network level that opens a socket OWNS it, and that level's close
  * (its machine's pop) releases the port. Every machine below the owner inherits the socket and serves through it by
- * keeping its OWN routing table in its own level — a {@code listener::T} at {@code ~::net/listener/<key>} — so a pop
- * takes that machine's routes with its level and touches nothing else. The listener only remembers WHICH levels keep a
- * table on it; the tables stay in the levels and are read live, so a route written there is served at once.
+ * keeping its OWN routing table on the listener, keyed by the level's own address ({@code ~::net},
+ * {@code ~::a::b::net}) — so a pop takes that machine's row with its level and touches nothing else. THE LISTENER IS
+ * THE MEMBER: it sits at {@code ~::net/listener/<key>}, a branch of the level's tree, and holds the one table every
+ * sharing level reads live.
  * <p>
  * The network never learns a protocol. A concrete server (ws, http) binds the socket, and per connection asks
- * {@link #route(fURI)}: the walk over every sharer's table, answered by the MOST SPECIFIC route
+ * {@link #route(fURI)}: the walk over every sharer's rows, answered by the MOST SPECIFIC route
  * ({@link #SPECIFICITY}). No two machines can claim one key on a socket — the second is refused when it mounts
  * ({@link #refuseClaimed}) — so the walk never has to choose between equals.
  * <p>
@@ -202,6 +203,45 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
     }
 
     /**
+     * SERVE — a level's routes on this socket (see {@link Network.Helper#listen(Network, Listener, Rec)}). The row is
+     * keyed by the level's own address, so one socket holds every sharing machine's table and each route names the
+     * level that declared it. An empty table removes the row: absent rather than empty while the level serves nothing.
+     */
+    public Listener serve(final Network level, final Rec routes) {
+        final Obj key = uri(Network.Helper.levelKey(level));
+        synchronized (this) {
+            final Map<Obj, Obj> rows = new LinkedHashMap<>();
+            if (this.atDirect(uri(ROUTE)).isRec())
+                this.atDirect(uri(ROUTE)).asRec().elements().forEach(row -> rows.put(row.first(), row.second()));
+            if (routes.isEmpty()) rows.remove(key);
+            else rows.put(key, routes);
+            // THE TABLE IS REPLACED WHOLE, never edited in place: a live socket's threads read it on every request
+            final Map<Obj, Obj> ordered = new LinkedHashMap<>();
+            rows.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey(Comparator.comparing((Obj obj) -> obj.toString())))
+                    .forEach(row -> ordered.put(row.getKey(), row.getValue()));
+            if (ordered.isEmpty()) this.jvm().remove(uri(ROUTE));
+            else this.jvm().put(uri(ROUTE), rec(ordered));
+        }
+        return this;
+    }
+
+    /**
+     * a level's routing table on this socket — empty when the level keeps none. A row is matched by the level's
+     * ADDRESS, compared as a value: a level key is a machine location ({@code ::net}), and {@code at} walks a path, so
+     * the flat comparison is the one that answers.
+     */
+    public Rec routes(final Network level) {
+        final Obj rows = this.atDirect(uri(ROUTE));
+        if (!rows.isRec()) return rec();
+        final Obj key = uri(Network.Helper.levelKey(level));
+        for (final Rel row : rows.asRec().elements().toList()) {
+            if (row.first().equals(key) && row.second().isRec()) return row.second().asRec();
+        }
+        return rec();
+    }
+
+    /**
      * a level keeps a routing table on this socket (see {@link Network.Helper#listen(Network, Listener, Rec)})
      */
     public void share(final Network level) {
@@ -213,6 +253,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
      */
     public void unshare(final Network level) {
         this.sharers.remove(level);
+        this.serve(level, rec());
     }
 
     /**
@@ -233,7 +274,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
         for (final Network sharer : this.sharers()) {
             if (sharer == level)
                 continue;
-            final Rec claimed = this.tableOf(sharer);
+            final Rec claimed = this.routes(sharer);
             routes.keys().filter(Obj::isUri).map(Obj::uriValue).forEach(key -> {
                 if (claimed.keys().filter(Obj::isUri).map(Obj::uriValue).anyMatch(key::equals))
                     throw MTronException.of("route %s on %s is already served by %s", key, this.origin, sharer.machine().vid());
@@ -250,7 +291,7 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
         final fURI path = request.qLess();
         Route best = null;
         for (final Network level : this.sharers()) {
-            for (final Rel route : this.tableOf(level).elements().toList()) {
+            for (final Rel route : this.routes(level).elements().toList()) {
                 if (!route.first().isUri() || !path.hasPrefix(route.first().uriValue()))
                     continue;
                 final Route candidate = new Route(level, route.first().uriValue(), route.second());
@@ -259,15 +300,6 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
             }
         }
         return Optional.ofNullable(best);
-    }
-
-    /**
-     * a level's routing table on this socket, read live from its {@code listener::T} entry — empty when it keeps none
-     */
-    private Rec tableOf(final Network level) {
-        final Obj entry = level.listener(this.origin.pathEncoding());
-        final Obj table = entry.isRec() ? entry.asRec().at(uri(ROUTE)) : noobj();
-        return table.isRec() ? table.asRec() : rec();
     }
 
     /**

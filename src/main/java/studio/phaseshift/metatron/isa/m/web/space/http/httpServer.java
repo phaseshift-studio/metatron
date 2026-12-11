@@ -57,7 +57,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BOOL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INST_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
@@ -136,10 +135,9 @@ public final class httpServer extends Listener {
             .vid(HTTP_SERVER_TID)
             .isaPredicate(rec(
                     // an https host's certificate: its key store (a path or bytes) and the pass that opens it, read at
-                    // the bind and kept by no rec
+                    // the bind and kept by no rec — origin, routes and status are the listener's own fields
                     uri(KEYSTORE).maybe().asUri(), T(ALL),
-                    uri(PASS).maybe().asUri(), T(ALL),
-                    uri(STATUS).maybe().asUri(), BOOL_TYPE))
+                    uri(PASS).maybe().asUri(), T(ALL)))
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(HTTP_SERVER_TID),
                     lst(T(REC_TID)), (_, inst) -> httpServer.of(inst.arg(0).asRec()))).create();
 
@@ -206,12 +204,10 @@ public final class httpServer extends Listener {
         }
         // the certificate is loaded before anything binds, so a keystore that cannot serve never holds the port
         final SSLContext tls = HTTPS.equals(origin.scheme()) ? tls(config) : null;
-        // the socket's origin and routes, never the config: the keystore and its pass are read at the bind and kept
-        // by no rec, and a route table is ABSENT rather than empty while the machine serves nothing (listener::T)
+        // the socket's origin, never the config: the keystore and its pass are read at the bind and kept by no rec,
+        // and the route table is the LISTENER's, keyed by level — listen() puts this level's row on it
         final Map<Obj, Obj> jvm = new LinkedHashMap<>();
         jvm.put(uri(ORIGIN), uri(origin));
-        if (!routes.isEmpty())
-            jvm.put(uri(ROUTE), routes);
         final httpServer server = new httpServer(jvm, level, tls);
         server.declare(config);
         try {

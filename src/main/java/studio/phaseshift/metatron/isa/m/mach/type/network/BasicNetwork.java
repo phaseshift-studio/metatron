@@ -254,8 +254,6 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             return objs(this.listeners().elements()
                     .filter(entry -> entry.first().isUri() && entry.first().uriValue().test(selection))
                     .map(Rel::second)
-                    .filter(Obj::isRec)
-                    .map(entry -> entry.asRec().atDirect(uri(SERVER)))
                     .filter(held -> held instanceof Listener listener && !listener.closed())
                     .map(Listener.class::cast)
                     .filter(listener -> listener.hasQ(QCollection.ANALQ_PATTERN))

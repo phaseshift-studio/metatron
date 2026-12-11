@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 
@@ -503,9 +504,18 @@ public class mqttServerTest extends AbstractMetatronTest {
         try (final Live live = serve()) {
             final Obj table = live.server().atDirect(uri(ROUTE));
             assertInstanceOf(Rec.class, table);
-            assertTrue(table.asRec().keys().anyMatch(key -> key.isUri()
-                            && "$SYS".equals(key.uriValue().path().stream().filter(s -> !s.isEmpty()).findFirst().orElse(""))),
-                    "the broker's own $SYS route is in its table: " + table);
+            // the listener's table is <level> => <path => target>: this level's row carries the $SYS remap
+            final boolean hasSys = table.asRec()
+                    .elements()
+                    .map(Rel::second)
+                    .anyMatch(row -> row.isRec() && row.asRec().keys().anyMatch(key -> key.isUri()
+                            && "$SYS".equals(key.uriValue()
+                                    .path()
+                                    .stream()
+                                    .filter(segment -> !segment.isEmpty())
+                                    .findFirst()
+                                    .orElse(""))));
+            assertTrue(hasSys, "the broker's own $SYS route is in its table: " + table);
             assertTrue(live.server().sys().atDirect(uri("broker")).isRec(), "the SYS tree hangs off the broker itself");
         }
     }

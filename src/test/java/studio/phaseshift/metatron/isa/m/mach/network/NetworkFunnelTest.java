@@ -26,7 +26,6 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,7 +35,6 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PEER_TYPE;
-import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -47,8 +45,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * that happen to call them. Every test names one rule of the funnel:
  * <ul>
  *     <li>index's PEER arm — claim, path-encoded key, service origin, idempotence, replacement, refusals;</li>
- *     <li>index's LISTENER arm — the typed entry is the handle; the mount validates and shares; a claimed route is
- *     refused; the look-alike is not a socket (see NetworkListenerTest, which pins nominal dispatch);</li>
+ *     <li>index's LISTENER arm — the listener is the member; the mount validates and shares; a claimed route is
+ *     refused; a rec that is no listener never mounts (see NetworkListenerTest);</li>
  *     <li>drop — reach by key/surface/service, presence by key, the two maps' ownership rules, the answer shape, and
  *     the empty-field discipline.</li>
  * </ul>
@@ -62,7 +60,7 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         private final AtomicInteger unbinds = new AtomicInteger(0);
 
         private Probe(final fURI origin, final Network owner) {
-            super(mutableMap(uri(ORIGIN), uri(origin)), REC_TID, owner);
+            super(mutableMap(uri(ORIGIN), uri(origin)), LISTENER_TID, owner);
         }
 
         @Override
@@ -165,17 +163,18 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
 
     // ======================== index: the listener arm ========================
 
+
     @Test
-    public void testIndexMountsAListenerEntry() {
+    public void testIndexMountsAListener() {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://0.0.0.0:28586");
         final Probe server = new Probe(origin, network);
-        final Obj entry = listener(server, rec(uri("/m"), uri("m")));
-        assertSame(entry, network.index(entry), "the typed entry is the handle, and index answers it");
-        assertSame(entry, network.listener(origin.pathEncoding()), "mounted at its origin's path encoding");
-        assertSame(server, Network.Helper.listenerFor(origin), "the entry holds the server itself");
+        assertSame(server, Network.Helper.listen(network, server, rec(uri("/m"), uri("m"))),
+                "the listener is the member, and listen answers it");
+        assertSame(server, network.listener(origin.pathEncoding()), "mounted at its origin's path encoding");
+        assertSame(server, Network.Helper.listenerFor(origin), "the branch holds the listener itself");
         assertTrue(Network.Helper.authorities().contains(origin), "and the origin is now an authority");
-        assertEquals(rec(uri("/m"), uri("m")), entry.asRec().at(uri(ROUTE)), "this level's routes ride the entry");
+        assertEquals(rec(uri("/m"), uri("m")), server.routes(network), "this level's routes are its row on the listener");
         network.drop(origin.pathEncoding());
     }
 
@@ -184,8 +183,10 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://0.0.0.0:28587");
         final Probe server = new Probe(origin, network);
-        final Obj entry = listener(server, rec(studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt(1), uri("m")));
-        assertThrows(MTronException.class, () -> network.index(entry), "a route is keyed by the path it serves");
+        assertThrows(MTronException.class,
+                () -> Network.Helper.listen(network, server,
+                        rec(studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt(1), uri("m"))),
+                "a route is keyed by the path it serves");
         assertTrue(network.listener(origin.pathEncoding()).isNoObj(), "a refused mount stores nothing");
     }
 
@@ -194,16 +195,15 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Machine root = Machine.current();
         final fURI origin = f("ws://0.0.0.0:28588");
         final Probe server = new Probe(origin, root.network());
-        final Obj rootEntry = listener(server, rec(uri("/m"), uri("m")));
-        root.network().index(rootEntry);
+        Network.Helper.listen(root.network(), server, rec(uri("/m"), uri("m")));
         final Machine child = root.push(f("~::funnel_child::"));
-        root.network(); // the root level, explicitly
         try {
-            final Obj childEntry = listener(server, rec(uri("/m"), uri("hijack")));
-            assertThrows(MTronException.class, () -> child.network().index(childEntry),
+            assertThrows(MTronException.class,
+                    () -> Network.Helper.listen(child.network(), server, rec(uri("/m"), uri("hijack"))),
                     "a key another level already serves on this socket has no rightful owner");
             assertTrue(child.network().listener(origin.pathEncoding()).isNoObj(), "the refused mount stored nothing");
-            assertSame(rootEntry, root.network().listener(origin.pathEncoding()), "the holder is untouched");
+            assertSame(server, root.network().listener(origin.pathEncoding()), "the holder is untouched");
+            assertTrue(server.routes(child.network()).isEmpty(), "and the refused level left no row");
         } finally {
             Machine.current(root);
             child.pop();
@@ -212,27 +212,23 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testIndexDeclinesAListenerWithoutAnOriginOrServer() {
+    public void testIndexDeclinesARecThatIsNoListener() {
         final Network network = Machine.current().network();
-        final Probe server = new Probe(f("ws://0.0.0.0:28589"), network);
-        final Obj noOrigin = rec(uri(SERVER), server);
-        noOrigin.selfTID(LISTENER_TID);
-        assertTrue(network.index(noOrigin).isNoObj(), "no origin, no socket");
-        final Obj noServer = rec(uri(ORIGIN), uri("ws://0.0.0.0:28589"));
-        noServer.selfTID(LISTENER_TID);
-        assertTrue(network.index(noServer).isNoObj(), "no server, no socket");
+        final Obj notAListener = rec(uri(ORIGIN), uri("ws://0.0.0.0:28589"));
+        assertTrue(network.index(notAListener).isNoObj(),
+                "only a listener mounts; a rec carrying an origin is no socket");
     }
 
     @Test
-    public void testIndexIsIdempotentForTheSameListenerEntry() {
+    public void testIndexIsIdempotentForTheSameListener() {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://0.0.0.0:28590");
         final Probe server = new Probe(origin, network);
-        final Obj entry = listener(server, rec(uri("/m"), uri("m")));
-        network.index(entry);
+        Network.Helper.listen(network, server, rec(uri("/m"), uri("m")));
         try {
-            assertSame(entry, network.index(entry), "listening again replaces this level's routes, not its entry");
-            assertEquals(1L, network.listeners().elements().count(), "one entry");
+            assertSame(server, Network.Helper.listen(network, server, rec(uri("/m"), uri("m"))),
+                    "listening again replaces this level's routes, not the listener");
+            assertEquals(1L, network.listeners().elements().count(), "one member");
             assertEquals(1, server.sharers().size(), "and the level shares the socket once");
         } finally {
             network.drop(origin.pathEncoding());
@@ -291,13 +287,12 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://0.0.0.0:28594");
         final Probe server = new Probe(origin, network);
-        final Obj entry = listener(server, rec(uri("/m"), uri("m")));
-        network.index(entry);
+        Network.Helper.listen(network, server, rec(uri("/m"), uri("m")));
         network.index(client(origin.extend("mtron").toString()));
         try {
             final Obj dropped = network.drop(origin);
-            assertTrue(dropped.stream().noneMatch(entry::equals), "a bare origin is REACH: the socket is not retracted");
-            assertSame(entry, network.listener(origin.pathEncoding()), "the socket still serves");
+            assertTrue(dropped.stream().noneMatch(server::equals), "a bare origin is REACH: the socket is not retracted");
+            assertSame(server, network.listener(origin.pathEncoding()), "the socket still serves");
             assertEquals(0, server.unbinds.get(), "and was never released");
         } finally {
             network.drop(origin.pathEncoding());
@@ -309,10 +304,9 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://0.0.0.0:28595");
         final Probe server = new Probe(origin, network);
-        final Obj entry = listener(server, rec(uri("/m"), uri("m")));
-        network.index(entry);
-        assertSame(entry, network.drop(origin.pathEncoding()), "a socket is named by its key, and the answer is it");
-        assertTrue(network.listener(origin.pathEncoding()).isNoObj(), "the entry is gone");
+        Network.Helper.listen(network, server, rec(uri("/m"), uri("m")));
+        assertSame(server, network.drop(origin.pathEncoding()), "a socket is named by its key, and the answer is it");
+        assertTrue(network.listener(origin.pathEncoding()).isNoObj(), "the member is gone");
         assertEquals(1, server.unbinds.get(), "the owner's socket is released");
         assertTrue(server.closed(), "and closed");
         assertFalse(Network.Helper.authorities().contains(origin), "the origin is no longer an authority");
@@ -323,8 +317,7 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         final Network network = Machine.current().network();
         final fURI origin = f("ws://0.0.0.0:28596");
         final Probe server = new Probe(origin, network);
-        final Obj entry = listener(server, rec(uri("/m"), uri("m")));
-        network.index(entry);
+        Network.Helper.listen(network, server, rec(uri("/m"), uri("m")));
         network.index(client(origin.toString())); // a route-less dial: same key as the socket
         try {
             final Obj dropped = network.drop(origin.pathEncoding());
@@ -353,7 +346,7 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         assertTrue(network.read(f("peer/#")).isNoObj(), "an emptied peer map leaves nothing behind, not an empty rec");
         final fURI origin = f("ws://0.0.0.0:28598");
         final Probe server = new Probe(origin, network);
-        network.index(listener(server, rec(uri("/m"), uri("m"))));
+        Network.Helper.listen(network, server, rec(uri("/m"), uri("m")));
         network.drop(origin.pathEncoding());
         assertTrue(network.read(f("listener/#")).isNoObj(), "and neither does an emptied listener map");
     }
@@ -365,16 +358,5 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
      */
     private static Obj client(final String claim) {
         return rec(uri(PATTERN), uri(claim), uri(INST), rec());
-    }
-
-    /**
-     * THE HANDLE {@code listen} builds: a listener::T entry carrying the socket, its origin and this level's routes.
-     */
-    private static Obj listener(final Listener server, final Rec routes) {
-        final Obj entry = rec(uri(ORIGIN), uri(server.origin()), uri(SERVER), server);
-        if (!routes.isEmpty())
-            entry.asRec().at(uri(ROUTE), routes, MUTABLE);
-        entry.selfTID(LISTENER_TID);
-        return entry;
     }
 }

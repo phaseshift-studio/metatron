@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -66,7 +67,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         private final AtomicInteger unbinds = new AtomicInteger(0);
 
         private Recorder(final fURI authority, final Network owner) {
-            super(mutableMap(uri(ORIGIN), uri(authority)), REC_TID, owner);
+            super(mutableMap(uri(ORIGIN), uri(authority)), LISTENER_TID, owner);
         }
 
         @Override
@@ -88,18 +89,21 @@ public class NetworkListenerTest extends AbstractMetatronTest {
     }
 
     @Test
-    public void testAListenerIsAnAddressableEntry() {
+    public void testAListenerIsAnAddressableMember() {
         final Machine root = Machine.current();
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/mtron"), uri("mtron_ws")));
         final Obj entry = root.network().listener(SOCKET.pathEncoding());
-        assertEquals(LISTENER_TID, entry.tid(), "a listener entry is a listener::T");
+        assertTrue(entry.testNominally(LISTENER_TYPE), "a listener is a listener::T");
         checkEquality(LOG, entry.asRec().at(uri(ORIGIN)), uri(SOCKET), true);
         assertSame(server, Network.Helper.listenerFor(SOCKET), "the entry holds the server itself");
         assertTrue(Network.Helper.authorities().contains(SOCKET), "a listener is an authority this machine answers on");
-        // the entry sits at its key's path, and each of its fields at its own address beneath it
+        // the listener sits at its key's path, and each of its fields at its own address beneath it
         this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
-        checkEquality(LOG, Space.Helper.detach(Machine.read(f("~::net/listener/ws/localhost/28555/route"))), rec(uri("/mtron"), uri("mtron_ws")), true);
+        checkEquality(LOG,
+                Space.Helper.detach(Machine.read(f("~::net/listener/ws/localhost/28555/route"))),
+                rec(uri(Network.Helper.levelKey(root.network())), rec(uri("/mtron"), uri("mtron_ws"))),
+                true);
         // the owner's unlisten releases the port, and the entry goes
         root.network().unlisten(SOCKET);
         assertEquals(1, server.unbinds.get());
@@ -109,9 +113,8 @@ public class NetworkListenerTest extends AbstractMetatronTest {
     }
 
     /**
-     * NOMINAL, NOT STRUCTURAL. {@code index} dispatches on the handle's TYPE: a rec that merely carries the fields a
-     * listener has (they are maybe(), so a structural test would admit it) is NOT mounted — only a listener::T, or a
-     * refinement of it, is a socket.
+     * A LOOK-ALIKE IS NOT A SOCKET. {@code index} dispatches on the listener itself: a rec that merely carries the
+     * fields a listener has is a client, not a socket, and mounts nothing.
      */
     @Test
     public void testAListenerLookAlikeIsNotMounted() {
