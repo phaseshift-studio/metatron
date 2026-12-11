@@ -489,6 +489,31 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
+     * A MACHINE PART THAT STEPS UP IS A WALK from the machine the left stands at (ruling 18, Marko 2026-12-05, and the
+     * product's pop, Marko 2026-12-10): {@code ::..} is the anti-machine {@code {-1}::}, whose span pops a label, so
+     * {@code ::a::b::} times {@code ::..} is {@code ::a::}, as {@code ::a::b::..} reads, and past the root the walk
+     * reaches the anti-machine. A pop and a push associate, and a route's later hop cannot spell an anti-machine.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<::a::b::>.mult(<::..>)                   % <::a::>",
+            "<::a::b::>.mult(<::..>).eq(<::a::b::>)    % false",
+            "<::a::b::/x>.mult(<::..>)                 % <::a::/x>",
+            "<::>.mult(<::..>)                         % <{-1}::>",
+            "<::a::>.mult(<::..::..>)                  % <{-1}::>",
+            "<::a::>.mult(<::..>).mult(<::..>)         % <{-1}::>",
+            "<::a::b::>.mult(<::..>).mult(<::b::>)     % <::a::b::>",
+            "<::a::b::>.mult(<::..>.mult(<::b::>))     % <::a::b::>",
+            "<::>.mult(<::..>).mult(<::a::>)           % <{-1}::a::>",
+            "<::>.mult(<::..>.mult(<::a::>))           % <{-1}::a::>",
+            "<//0//1::a::>.mult(<::..>)                % <//0//1>",
+            "<//0//1>.mult(<::..>)                     % <ERROR>",
+    }, delimiter = '%')
+    public void testAMachinePartThatStepsUpIsAWalk(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A URI IS NOOBJ ONLY WHEN NO TERM SURVIVES (Marko, 2026-11-26), its like terms cancelled, not when its terms'
      * points add to zero: a difference of unlike terms is two terms and flows as one uri, as a literal spelling it does
      */

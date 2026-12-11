@@ -24,6 +24,27 @@ x                   % ::b::          % ::b:::x
 # a right that names no label below its anchor joins nothing, so the closing stays
 ::a::               % ::             % ::a::
 //32                % ::             % //32
+# a right that steps up walks from the machine the left stands at (ruling 18): its anti-machine's span -n pops n labels
+# first, each .. one more and each label pushes one, as ::a::b::.. reads ::a::; a pop past the root steps into the
+# anti-machine, its span -n, a host's root too, and one past here stays a reference above it
+::a::b::            % ::..           % ::a::
+::a::b::/x          % ::..           % ::a::/x
+::                  % ::..           % {-1}::
+<>                  % ::..           % {-1}::
+::a::               % ::..::..       % {-1}::
+::a::b::            % ::..::d::      % ::a::d::
+::a::b::            % ::..::proc     % ::a::proc
+::a::proc           % ::..           % ::a::
+::a::b::            % ~::..          % ::a::
+~::c::              % ::..           % ~::
+~::                 % ::..           % ~::..
+//32::a::           % ::..           % //32
+//32                % ::..           % {-1}//32
+<{-1}::>            % ::..           % {-2}::
+<{-1}::d::>         % ::..           % {-1}::
+<{-1}::>            % ::a::          % {-1}::a::
+//0//1::a::         % ::..           % //0//1
+x                   % ::..           % {-1}:::x
 # a route's machine part joins the stop it stands at, its last (docs/design/furi-location-data.md §19 (c))
 //0//1              % ::b::          % //0//1::b::
 //0//1/x            % ::b::          % //0//1::b::/x

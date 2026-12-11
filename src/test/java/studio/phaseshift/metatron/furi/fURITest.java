@@ -296,8 +296,9 @@ public class fURITest extends AbstractMetatronTest {
      * closing, as {@code Machine.Helper.part} names a machine's part, so {@code //32 * ::net} is {@code //32::net},
      * {@code ::a::b:: * ::net} is {@code ::a::b::net} and the root's {@code :: * ::net} is {@code ::net}. A route's
      * machine part joins its last stop ({@code //0//1 * ::b::} is {@code //0//1::b::}), Claude's reading of ruling 20
-     * that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule, and a right that names no label below
-     * its anchor joins nothing. Each row: a uri % another % their product, in its normal form. The rows are shared
+     * that docs/design/furi-location-data.md §19 (c) leaves for Marko to rule, a right that names no label below its
+     * anchor joins nothing, and one that steps up walks from the machine the left stands at, past the root into the
+     * anti-machine (ruling 18). Each row: a uri % another % their product, in its normal form. The rows are shared
      * with the JS port (docs/website/js/sdk/furi.js), whose test reads the same file; a hop on the right switches
      * machines, a product only this port carries ({@link #testMult}).
      */
@@ -440,6 +441,10 @@ public class fURITest extends AbstractMetatronTest {
         assertThrows(MTronException.class, () -> f("file:///a").machine(List.of("", "b")), "an empty authority: file://::b reads no host");
         assertThrows(MTronException.class, () -> f("fs:a").machine(List.of("", "b")), "a scheme with no authority names data");
         assertThrows(MTronException.class, () -> f("//0").mult(f("//1:::c")), "a later hop's variable waits for the variables of §8");
+        // a walk past a later hop's root reaches an anti-machine a route cannot spell, as its span is the whole uri's
+        assertTrue(assertThrows(MTronException.class, () -> f("//0//1").mult(f("::.."))).getMessage().contains("past a later hop's root"));
+        assertTrue(assertThrows(MTronException.class, () -> f("::a:://1").mult(f("::..::.."))).getMessage().contains("past a later hop's root"));
+        assertEquals(f("//0//1"), f("//0//1::a::").mult(f("::..")), "a walk within the last stop's machine is a route's");
     }
 
     /**

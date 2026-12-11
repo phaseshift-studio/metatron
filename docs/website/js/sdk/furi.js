@@ -607,6 +607,38 @@ function joinMachine(left, right) {
     return [...left.slice(0, keep), ...right.slice(1)];
 }
 
+/* how far past the root a uri stands: a span that is a whole negative number -n is the anti-machine n steps above the
+   root (ruling 18: ::.. is {-1}::), and any other uri stands at none (the Java AbstractfURI.pastRoot) */
+function pastRoot(uri) {
+    const span = uri.b();
+    return span.min != null && span.min === span.max && span.min < 0 ? -span.min : 0;
+}
+
+/* a machine part that steps up is a walk from the machine the left stands at (the Java AbstractfURI.walk): the right's
+   anti-machine span -n pops n labels first, then each .. pops one and each label pushes one (::a::b:: and ::.. make
+   ::a::); a pop past the root steps into the anti-machine, counted in past, and one past here stays a reference above
+   it (~:: and ::.. make ~::..) */
+function walkMachine(left, past, right) {
+    const anchor = left.length === 0 ? '' : left[0];
+    const labels = left.slice(1);
+    if (labels.length && labels[labels.length - 1] === '') labels.pop();
+    let closed = true;
+    for (const step of [...Array(pastRoot(right)).fill('..'), ...right.machine().slice(1)]) {
+        if (step === '..') {
+            if (labels.length && labels[labels.length - 1] !== '..') labels.pop();
+            else if (anchor === '~') labels.push(step);
+            else past++;
+            closed = true;
+        } else if (step !== '') {
+            labels.push(step);
+            closed = false;
+        } else closed = true;
+    }
+    const machine = [anchor, ...labels];
+    if (closed && labels.length && labels[labels.length - 1] !== '..') machine.push('');
+    return {machine, past};
+}
+
 /* where a route's hops end, the index of the first segment past them (the Java fURI.Helper.hopsEnd). A hop is an
    empty segment and then the authority it switches to, a host and at most a numeric port, with its machine part
    (1::b::, [::1]:8555::b::); a hop's variable waits for §8 (1:::c is no hop). The hops lead the path and end where
@@ -1745,16 +1777,26 @@ class fURI {
         }
         const newPath = [...this._path];
         let machine = this._machine;
+        let span = this._span;
         if (other.machine().length !== 0) {
             const end = hopsEnd(newPath);
+            const walks = pastRoot(other) > 0 || other.machine().includes('..');
             if (end > 1) {
                 const stop = _parse('//' + newPath[end - 1]);
-                newPath[end - 1] = stop.machine(joinMachine(stop.machine(), other.machine())).toString().slice(2);
+                const walked = walks ? walkMachine(stop.machine(), 0, other) : {machine: joinMachine(stop.machine(), other.machine()), past: 0};
+                if (walked.past > 0)
+                    throw new Error(this + ' times ' + other + ' steps past a later hop\'s root, an anti-machine a route has no'
+                        + ' spelling for');
+                newPath[end - 1] = stop.machine(walked.machine).toString().slice(2);
+            } else if (walks) {
+                const walked = walkMachine(machine, pastRoot(this), other);
+                machine = walked.machine;
+                if (walked.past > 0) span = cInt.of(-walked.past);
             } else machine = joinMachine(machine, other.machine());
         }
         if (other.path().length) {
             /* read before the path below changes: a uri keeps the array it is given */
-            const rooted = located(_of(this._span, this._scheme, this._host, this._port, machine, newPath, this._point,
+            const rooted = located(_of(span, this._scheme, this._host, this._port, machine, newPath, this._point,
                 this._poly, this._query, this._templates));
             /* the other's root is read only where this uri has a path for it to extend, as Java's extend reads it, so
                the empty uri is the unit (<> times /x is /x, x times /y is x/y); the root alone extends nothing, so a
@@ -1770,7 +1812,7 @@ class fURI {
         }
         const newQ = canonicalQ(this._query);
         for (const [k, v] of other.qMap()) newQ.set(k, v);
-        return _of(this._span, this._scheme, this._host, this._port, machine, newPath,
+        return _of(span, this._scheme, this._host, this._port, machine, newPath,
             this._point.mult(other.d()), this._poly, newQ, this._templates);
     }
 

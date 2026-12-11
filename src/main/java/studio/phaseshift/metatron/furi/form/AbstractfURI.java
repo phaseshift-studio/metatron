@@ -805,7 +805,9 @@ public abstract class AbstractfURI implements fURI {
      * transport where the hop is reached. The root alone holds no letter, so the hop from it is the hop itself
      * ({@link #splitByAuthority()} takes a route apart). An other with neither a path nor an authority adds its query.
      * A machine part on the right joins the stop this uri stands at, its last ({@code //0//1 * ::b::} is
-     * {@code //0//1::b::}), and its hops follow that stop. Data under a location is rooted there, as its text reads
+     * {@code //0//1::b::}), and its hops follow that stop. One that steps up walks from there (ruling 18):
+     * {@code ::a::b:: * ::..} is {@code ::a::}, and past the root it reaches the anti-machine ({@code :: * ::..} is
+     * {@code {-1}::}), which a route's later hop cannot spell. Data under a location is rooted there, as its text reads
      * ({@code a * //1} is {@code //1/a}), and keeps its root when a {@code ..} drops the location, so a product of
      * relative data and a location that a {@code ..} drops again depends on the grouping
      * ({@code (a * //1) * //..} is {@code /a}, {@code a * (//1 * //..)} is {@code a}): open for Marko.
@@ -853,8 +855,13 @@ public abstract class AbstractfURI implements fURI {
             final List<fURI> mine = this.splitByAuthority();
             final List<fURI> theirs = other.splitByAuthority();
             if (1 < mine.size() || 1 < theirs.size()) {
-                final fURI joined = 1 == mine.size() ? this.mult(theirs.getFirst())
-                        : mine.subList(0, mine.size() - 1).stream().reduce(fURI::mult).orElseThrow().mult(mine.getLast().mult(theirs.getFirst()));
+                final fURI last = mine.getLast().mult(theirs.getFirst());
+                // a walk past a later hop's root reaches an anti-machine a route cannot spell, as its span is the whole
+                // uri's: refused, where the hop would drop it
+                if (1 < mine.size() && 0 < pastRoot(last))
+                    throw MTronException.of("%s times %s steps past a later hop's root, an anti-machine a route has no spelling for", this, other);
+                final fURI joined = 1 == mine.size() ? last
+                        : mine.subList(0, mine.size() - 1).stream().reduce(fURI::mult).orElseThrow().mult(last);
                 return theirs.subList(1, theirs.size()).stream().reduce(joined, fURI::mult);
             }
         }
@@ -927,14 +934,67 @@ public abstract class AbstractfURI implements fURI {
         }
         // a machine part on the right joins this one below its closing, as the normal form appends it (::a:: times ::b::/x
         // is ::a::b::/x); a right that names no label below its anchor joins nothing, so the closing stays (::a:: times ::
-        // is ::a::)
+        // is ::a::), and one that steps up walks from the machine this uri stands at (::a::b:: times ::.. is ::a::)
         final List<String> left = this.machine();
         final boolean below = 1 < other.machine().size();
-        final fURI located = !other.hasMachine() ? this : this.machine(left.isEmpty() ? other.machine() :
+        final fURI located = !other.hasMachine() ? this :
+                0 < pastRoot(other) || other.machine().contains("..") ? this.walk(other) :
+                this.machine(left.isEmpty() ? other.machine() :
                 Stream.concat(left.subList(0, below && 1 < left.size() && left.getLast().isEmpty() ? left.size() - 1 : left.size()).stream(),
                         other.machine().stream().skip(1)).toList());
         final fURI product = other.path().isEmpty() ? located.addQ(other.qMap()) : located.extend(other);
         return product.p(this.p().mult(other.p()));
+    }
+
+    /**
+     * HOW FAR PAST THE ROOT A URI STANDS: a location whose span is a whole negative number -n is the anti-machine n steps
+     * above the root (ruling 18, Marko 2026-12-05: "it's {-n} for each backwards step past the root"), so {@code ::..}
+     * is {@code {-1}::}, and any other uri stands at none.
+     */
+    private static long pastRoot(final fURI uri) {
+        final cInt span = uri.s();
+        return null != span.min() && span.min().equals(span.max()) && span.min() < 0L ? -span.min() : 0L;
+    }
+
+    /**
+     * A MACHINE PART THAT STEPS UP IS A WALK from the machine this uri stands at (ruling 18): the other's anti-machine
+     * span -n pops n labels first, and then each {@code ..} pops one and each label pushes one, so {@code ::a::b::} times
+     * {@code ::..} is {@code ::a::} and times {@code ::..::d::} is {@code ::a::d::}, as {@code ::a::b::..} and
+     * {@code ::a::b::..::d::} read. A pop past the root is a step into the anti-machine, counted in the span ({@code ::}
+     * times {@code ::..} is {@code {-1}::}, a host's root too: {@code //32} times {@code ::..} is {@code {-1}//32}), and
+     * one past here stays a reference above it ({@code ~::} times {@code ::..} is {@code ~::..}), as the parse folds them.
+     */
+    private fURI walk(final fURI other) {
+        final List<String> left = this.machine();
+        final String anchor = left.isEmpty() ? "" : left.getFirst();
+        final List<String> labels = new ArrayList<>(left.isEmpty() ? List.of() : left.subList(1, left.size()));
+        if (!labels.isEmpty() && labels.getLast().isEmpty())
+            labels.removeLast();
+        long past = pastRoot(this);
+        boolean closed = true;
+        final List<String> steps = new ArrayList<>(Collections.nCopies((int) pastRoot(other), ".."));
+        steps.addAll(other.machine().subList(1, other.machine().size()));
+        for (final String step : steps) {
+            if ("..".equals(step)) {
+                if (!labels.isEmpty() && !"..".equals(labels.getLast()))
+                    labels.removeLast();
+                else if ("~".equals(anchor))
+                    labels.add(step);
+                else
+                    past++;
+                closed = true;
+            } else if (!step.isEmpty()) {
+                labels.add(step);
+                closed = false;
+            } else
+                closed = true;
+        }
+        final List<String> machine = new ArrayList<>(List.of(anchor));
+        machine.addAll(labels);
+        if (closed && !labels.isEmpty() && !"..".equals(labels.getLast()))
+            machine.add("");
+        final fURI walked = this.machine(machine);
+        return 0L < past ? walked.s(cInt.of(-past)) : walked;
     }
 
     @Override

@@ -233,6 +233,12 @@ test('furi — a hop on the right switches machines, a product only the Java por
             uri + ' times ::c::');
 });
 
+test('furi — a walk past a later hop\'s root is refused, as a route spells no anti-machine (fURITest)', () => {
+    for (const [uri, other] of [['//0//1', '::..'], ['::a:://1', '::..::..']])
+        assert.throws(() => f(uri).mult(f(other)), /steps past a later hop's root/, uri + ' times ' + other);
+    assert.equal(f('//0//1::a::').mult(f('::..')).toString(), '//0//1', 'a walk within the last stop\'s machine');
+});
+
 test('furi — a sum holding the unit times data is a sum of uris, a product only the Java port carries', () => {
     /* UriTest.testTheEmptyUriIsTheUnitInABranchToo: the unit times c is c, so {,b} times c is c + b/c, which this port
        has no sum to build; the products the text already spells right are answered as before */
