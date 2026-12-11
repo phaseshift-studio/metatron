@@ -230,7 +230,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * whether a vid lies anywhere in an obj's plain data: {@link #strip} copies nothing otherwise
          */
         private static boolean addressed(final Obj obj) {
-            if (!PLAIN.contains(obj.getClass()))
+            if (!plain(obj))
                 return false;
             if (null != obj.vid())
                 return true;
@@ -254,7 +254,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * itself back as the processor split it, so an anchored bag's mutation is left undefined (open, for Marko).
          */
         public static Obj stamp(final Obj obj, final fURI address) {
-            if (null != obj.vid() || !PLAIN.contains(obj.getClass()))
+            if (null != obj.vid() || !plain(obj))
                 return obj;
             return obj.isObjs() ? objs(obj.stream().toList()) : obj.clone().selfVID(address);
         }
@@ -289,7 +289,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * writes into the store it walks.
          */
         public static Obj anchor(final Obj step, final Obj poly, final Obj key) {
-            if (null == poly.vid() || !poly.vid().equals(poly.vid().qprocLess()) || !PLAIN.contains(poly.getClass()))
+            if (null == poly.vid() || !poly.vid().equals(poly.vid().qprocLess()) || !plain(poly))
                 return step;
             if (poly.isLst() && key.isInt())
                 return anchor(step, poly.vid().extend((int) (key.intValue() < 0 ? poly.asLst().jvm().size() + key.intValue() : key.intValue())));
@@ -338,6 +338,14 @@ public interface Space extends Addressable, Rec, Closeable {
          */
         private static final Set<Class<?>> PLAIN = Set.of(MBool.class, MBytes.class, MInt.class, MReal.class, MStr.class,
                 MUri.class, MRec.class, MLst.class, MRel.class, MObjs.class, MFail.class, MFail.MCaughtFail.class);
+
+        /**
+         * whether an obj is {@link #PLAIN} data, whose vid only says where it was written: what a store strips, a read
+         * stamps and a wire renames ({@link Network.Helper#networkNormalize}). Any other obj is named by its vid.
+         */
+        public static boolean plain(final Obj obj) {
+            return PLAIN.contains(obj.getClass());
+        }
 
         public static void spaceCloseLog(final Obj source, final Space space) {
             if (space instanceof InstSet)

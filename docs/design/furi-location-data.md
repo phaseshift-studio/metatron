@@ -545,7 +545,12 @@ Still open:
    strips it, a clone of its remote sibling. Built the same day: ws (both ends, `WebSocketObj.send`), mqtt (the
    broker's deliveries), mcp (a tool's rendered answer, named by the bare host name, as a tool cannot tell the listener
    that carries it) and http (a reply, and a client's POST body) normalize what they send, and a `*` bound to a peer's
-   `from` detaches as the native `from` does. Still open: a peer is found by the origin it was dialed at, so a machine
+   `from` detaches as the native `from` does. Narrowed the next day (Marko, 2026-12-11: "you simply need to be more
+   selective on what vids you are networkNormalize()ing"): only plain data is renamed (`Space.Helper.plain`, the rule a
+   store strips by and a read stamps by), its vid only where it was written. A type's, an instruction set's, a space's
+   or a call's vid is its name, the same on either side, and travels as written, so a module built from a peer keeps
+   its vocabulary (`/peer-build-example`), while a value written at the server's `/sys/trip/own` arrives as
+   `ws://<host>:<port>/sys/trip/own`. Still open: a peer is found by the origin it was dialed at, so a machine
    that dialed a host by another name (the test cluster dials `ws://localhost:<port>`) finds no peer at the network
    name `ws://<host>:<port>`, and a mutation through such a vid does not reach its place.
 

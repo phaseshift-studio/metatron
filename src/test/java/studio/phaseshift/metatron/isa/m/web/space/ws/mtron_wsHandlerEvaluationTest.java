@@ -304,19 +304,22 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
      * ({@code /sys/trip/own/0xa3f91c2b}), and the client's air lock retracts it, so an answer the far side addressed
      * arrives addressed. A lane that answered one graph element ({@code @g:V/1}) used to arrive detached, because the
      * tag REPLACED its vid and the client then stripped the tag (Marko, 2026-11-22). An answer with no address arrives
-     * with none.
+     * with none. ITS ADDRESS IS THE FAR SIDE'S, NAMED BY THE NETWORK (open 7 of the location/data rulings, Marko
+     * 2026-12-10 and 2026-12-11): {@code /sys/trip/own} is a place on the server, so the answer leaves it as
+     * {@code ws://<::net/host>:<port>/sys/trip/own}, and a client that mutates it writes back to the server, never to
+     * its own {@code /sys/trip/own}. Each row: the program % its answer, {@code HOST} and {@code PORT} the server's.
      */
     @Training.SkipTraining(reason = "the scenario is a Java client's round trip")
     @ParameterizedTest
     @CsvSource(value = {
-            "5.vid(</sys/trip/own>)                     % 5@</sys/trip/own>",
+            "5.vid(</sys/trip/own>)                     % 5@<ws://HOST:PORT/sys/trip/own>",
             "34                                         % 34",
             "plus(1)                                    % noobj",
     }, delimiter = '%')
     void testAnAnswerKeepsItsOwnVid(final String code, final String expected) {
         try (final RoundTripClient client = this.roundTripClient()) {
             final Obj reply = FutureObj.resolveFuture(client.wsRec.sendRecv(ObjmtronSerializer.parse(code), 15_000L));
-            final Obj expect = ObjmtronSerializer.parse(expected);
+            final Obj expect = ObjmtronSerializer.parse(served(expected));
             checkEquality(LOG, expect, reply, true);
             // the address is the point: the answer's own vid, or none at all, never the trip's placeholder
             checkEquality(LOG, uri(String.valueOf(expect.vid())), uri(String.valueOf(reply.vid())), true);
@@ -325,17 +328,18 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
 
     /**
      * THE CLIENT READS A REPLY WITHOUT A WRITE. The far side keeps its answer where it stores it ({@code 5.vid(...)}
-     * writes 5 at {@code /sys/trip/unstored}) and answers it tagged, {@code 5@/sys/trip/unstored/0x…}. The tagged
-     * address exists only in the frame, so anything stored under it was stored by the client's read. The client
-     * binds {@code Obj.Helper.SELF_VID} around each frame it reads ({@code WebSocketRecClient.onMessage}), so nothing
-     * is, and no rule about the tag is needed (Marko, 2026-11-22).
+     * writes 5 at {@code /sys/trip/unstored}) and answers it tagged, {@code 5@/sys/trip/unstored/0x…}, named by the
+     * network as it leaves ({@code ws://<::net/host>:<port>/sys/trip/unstored/0x…}, open 7). The tagged address exists
+     * only in the frame, so anything stored under it was stored by the client's read. The client binds
+     * {@code Obj.Helper.SELF_VID} around each frame it reads ({@code WebSocketRecClient.onMessage}), so nothing is, and
+     * no rule about the tag is needed (Marko, 2026-11-22).
      */
     @Training.SkipTraining(reason = "the scenario is a Java client's round trip")
     @Test
     void testTheClientReadsAReplyWithoutAWrite() {
         try (final RoundTripClient client = this.roundTripClient()) {
             final Obj reply = FutureObj.resolveFuture(client.wsRec.sendRecv(ObjmtronSerializer.parse("5.vid(</sys/trip/unstored>)"), 15_000L));
-            checkEquality(LOG, jnt(5).selfVID(f("/sys/trip/unstored")), reply, true);
+            checkEquality(LOG, jnt(5).selfVID(f(served("ws://HOST:PORT/sys/trip/unstored"))), reply, true);
             final Obj underTheTag = Machine.read(f("/sys/trip/unstored/+"));
             assertTrue(underTheTag.isNoObj(), "the client's read stored the tagged answer: " + underTheTag);
         } finally {
@@ -398,6 +402,15 @@ public class mtron_wsHandlerEvaluationTest extends AbstractMetatronTest {
      * A dialed client for the round-trip rows, closed by try-with-resources. The rec is what a console dials with, so
      * {@code sendRecv} installs the socket's router here exactly as it does in the console.
      */
+    /**
+     * {@code HOST} and {@code PORT} as the round trip's server names itself: this box's {@code ::net/host}, as every
+     * node of the cluster runs on it, and node 1's listener port
+     */
+    private static String served(final String text) {
+        return text.replace("HOST", Machine.current().network().read(f(HOST)).uriValue().toString())
+                .replace("PORT", String.valueOf(cluster.node(1).authority().port()));
+    }
+
     private RoundTripClient roundTripClient() {
         final WebSocketRec wsRec = new WebSocketRec(mutableMap(
                 uri(HOST), uri("ws://127.0.0.1:" + cluster.node(1).authority().port() + RemotePeerNode.MTRON_ROUTE),

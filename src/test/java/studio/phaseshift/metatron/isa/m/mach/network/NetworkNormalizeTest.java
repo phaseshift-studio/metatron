@@ -25,9 +25,11 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -81,5 +83,18 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
                 objs(uri("//" + host() + "/x"), uri("x/y"), uri("none")),
                 objs(leaving.stream().<Obj>map(obj -> null == obj.vid() ? uri("none") : uri(obj.vid())).toList()),
                 true);
+    }
+
+    /**
+     * A NAME TRAVELS AS WRITTEN (Marko, 2026-12-11): only plain data's vid says where it was written
+     * ({@link studio.phaseshift.metatron.isa.Space.Helper#plain}). A call's, a type's or an instruction set's vid is its
+     * name, the same on either side, so it leaves as it is, rooted path and all.
+     */
+    @Test
+    void testANameTravelsAsWritten() {
+        final Obj call = ObjmtronSerializer.parse("plus(2)").selfVID(f("/x"));
+        final Obj leaving = Network.Helper.networkNormalize(call, f("nope:"));
+        checkEquality(LOG, uri(f("/x")), uri(leaving.vid()), true);
+        checkEquality(LOG, bool(true), bool(call == leaving), true);
     }
 }

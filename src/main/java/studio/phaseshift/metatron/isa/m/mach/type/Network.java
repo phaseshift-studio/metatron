@@ -1261,7 +1261,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * AN OBJ LEAVING THIS HOST NAMES ITS PLACE BY THE NETWORK (Marko, 2026-12-10, open 7 of the location/data
          * rulings): "when a obj goes over the wire, its vid, should it have a //local or ~, it's expanded to its
          * network representation, not its machine relative representation". The vid of the obj sent, each obj of a
-         * stream in turn, and never what an obj holds ("let's not recurse into an object"): a vid that names this host,
+         * stream in turn, and never what an obj holds ("let's not recurse into an object"). ONLY PLAIN DATA IS RENAMED
+         * ({@link Space.Helper#plain}, Marko 2026-12-11): its vid only says where it was written, a place on this host,
+         * while a type's, an instruction set's, a space's or a call's vid is its name, the same on either side, and
+         * travels as written. A plain obj's vid that names this host,
          * written from {@code ~} or {@code //local} or rooted with no host ({@code ::a::/x}, {@code /x}), is located
          * and named by {@code ::net/host} over the transport the obj leaves by, at the scheme and port of this
          * machine's listener for it ({@code ws://ginger.lan:8555::a::/x}), else by the bare host name
@@ -1280,6 +1283,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 return objs(obj.stream().map(member -> networkNormalize(member, transport)).toList());
             final fURI vid = obj.vid();
             if (null == vid
+                    || !Space.Helper.plain(obj)
                     || !(Machine.Helper.fromHere(vid)
                             || fromLocal(vid)
                             || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
