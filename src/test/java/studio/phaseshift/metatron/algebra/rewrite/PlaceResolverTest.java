@@ -190,6 +190,11 @@ public class PlaceResolverTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "peer                       % loop://ginger:8555{1}",
             "local                      % local{1}",
+            // //local is the current authority (ruling 22), this frame's own place; with a port it names a service, and a
+            // scheme makes it an authority as written
+            "//local                    % local{1}",
+            "//local:8555               % ",
+            "loop://local               % loop://local{1}",
             "'[local,peer]'             % local{1}, loop://ginger:8555{1}",
             "'#'                        % loop://ginger:8555{1}, local{1}",
             "[]                         % ",
@@ -376,17 +381,6 @@ public class PlaceResolverTest extends AbstractMetatronTest {
                 "a list memo that collapsed to noobj names no designator -- the rec spelling is the one that reads");
     }
 
-    /**
-     * //LOCAL IS LOCAL (ruling 22): the current authority is this frame's own place, never a host the roster is asked
-     * for, so a place set that names it resolves as {@code local} does.
-     */
-    @Test
-    public void testTheCurrentAuthorityIsTheLocalPlace() {
-        assertEquals(PlaceSet.Form.LOCAL, PlaceSet.of(f("//local")).designators().getFirst().form());
-        assertEquals(rendered(PlaceResolver.resolve(PlaceSet.of(f("local")), universe())),
-                rendered(PlaceResolver.resolve(PlaceSet.of(f("//local")), universe())),
-                "//local names the place local names");
-    }
 
     /**
      * A SILENT MACHINE HAS NO LOCAL PLACE — {@code Places.self()} is {@code noobj} when nothing listens (a program on a

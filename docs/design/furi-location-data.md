@@ -536,7 +536,13 @@ Still open:
    replace. Claude's finding while building it, not ruled: the two also differ on a machine part, §19 (c).
 7. **A vid crosses the wire in its network form** (Marko, 2026-12-10, next after ruling 22): "when a obj goes over
    the wire, its vid, should it have a //local or ~, it's expanded to its network representation, not its machine
-   relative representation". Today an obj ships as `obj@~/x`; it should ship as `obj@ws://abc/x`.
+   relative representation". Ruled the same day: one helper, `Network.Helper.networkNormalize`, at the boundary of
+   shipping in each protocol's client and server, for the vid of the obj sent, each obj of a stream in turn ("let's
+   not recurse into an object"), named by `::net/host` over the transport the obj ships by, the bare host name where no
+   listener serves it. `*` and `@` stay the gatekeepers ("this is all handled by FROM_INST_TID and AT_INST_TID. For the
+   protocols (server/clients), they simply need to preserve the vid when it comes over the wire"): an obj fetched by
+   `@` keeps the vid it arrives with, so a mutation writes back to its location across the network, and a `*` read
+   strips it, a clone of its remote sibling.
 
 ## 16. Phase 1 as built
 

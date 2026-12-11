@@ -460,6 +460,33 @@ public class BranchLaneTest extends AbstractMetatronTest {
     }
 
     /**
+     * A SUM'S LANES ARE TIMED AS A BRANCH'S ARE (2026-12-10): a cut whose place spells a sum runs a lane at each of its
+     * terms, and each lane keeps the cut's {@code ?timeout} and is waited on as long as any cut in it may run and a
+     * second more, never the thread's own five seconds alone, so a timed move later in the lane is in sight of its wait.
+     */
+    @Test
+    public void testASumsLanesAreTimedAsABranchsAre() {
+        final Machine root = Machine.current();
+        final List<Machine> pushed = List.of("~::sum_a::", "~::sum_b::", "~::sum_c::").stream()
+                .map(location -> {
+                    final Machine machine = root.push(f(location));
+                    Machine.current(root);
+                    return machine;
+                })
+                .toList();
+        try {
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=1(<~::{sum_a,sum_b}::>).sleep(second::3.0)", "<ERROR>");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=7(<~::{sum_a,sum_b}::>).sleep(second::6.0)", "{2}1");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move(<~::{sum_a,sum_b}::>).move?timeout=10(<::sum_c::>).sleep(second::6.0)", "{2}1");
+            // a timeout that is no time is refused before any lane starts
+            AbstractMetatronTest.checkCodeParseApply(LOG, "1.move?timeout=soon(<~::{sum_a,sum_b}::>).plus(1)", "<ERROR>");
+        } finally {
+            pushed.forEach(machine -> Machine.Helper.evalAt(machine, () -> Machine.current().pop()));
+            Machine.current(root);
+        }
+    }
+
+    /**
      * A LANE THE LAYOUT GAVE UP ON IS STOPPED: a lane with no timed cut is waited the thread's own five seconds, and one
      * that runs longer fails the layout and is stopped before its write, where the same lane in time writes. A
      * partition's lane runs on a thread of its own even here ({@code _} routes every obj down its one lane), and a cut

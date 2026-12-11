@@ -636,7 +636,9 @@ And `.` is no place: it is kept for switching dimensions, so `move(<.>)` is refu
 | `back()`    | closes the nearest open `move`: what follows it runs where that move was made, so `move(~::a::)…back()…move(~::b::)…back()` visits a, home, b, home                         |
 
 A `move` relocates the rest of the whole chain, the statements after a `;` included, so a chain that should come home
-says so with `back()`. The pairs nest like parentheses: `move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
+says so with `back()`. A `t` that spells a sum of places (`~::{a,b}::`, `//{0,1}`) is a lane at each of its terms, run
+at once and merged, `move(~::a::) + move(~::b::)`: the thread stays where it stands, each lane takes the rest of the
+chain where it lands, and what follows a `back()` runs at home. The pairs nest like parentheses: `move(~::a::).move(~::b::).back().move(~::c::).back().back()` walks a, b, a,
 c, a, home, with no nested scope, and a move left open runs to the end of the chain. A `back()` with no open move is
 refused where it runs.
 

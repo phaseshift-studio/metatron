@@ -41,6 +41,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -151,6 +152,10 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "//local::a::/b             % ::a::/b",
             "//local:8555/a             % //local:8555/a",
             "loop://local/a             % loop://local/a",
+            // a hop to the current authority is no hop: a route from //local is its next hops
+            "//local//self/a            % loop://self/a",
+            "//local//ginger/a/b        % ws://ginger.local:8555/a/b",
+            "//local//local/a           % ~/a",
     })
     void testTheNameResolvesTheWholeTail(final String written, final String resolved) {
         assertEquals(f(resolved), Machine.Helper.align(Machine.current(), f(written)), written);
@@ -301,14 +306,9 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * PUSH SPEAKS THE SAME ADDRESS DIALECT AS MOVE, and it has no compile-time extractor to lean on — so the
-     * canonicalization has to live in the frame arithmetic itself, or a named peer would be refused as "not a
-     * descendant" instead of as what it is: another process.
-     */
-    /**
      * //LOCAL IS THE CURRENT AUTHORITY (ruling 22, Marko 2026-12-10: "treat it like ~"): written and read here, a vid
-     * spelled from it is located as a ~ vid is, a sum holds it beside a name, push takes it as this host, and no
-     * accessor binds it.
+     * spelled from it is located as a ~ vid is, here's or a machine's, a sum holds it beside a name, push takes it as
+     * this host, a route that leaves from one of its machines is refused, and no accessor binds it.
      */
     @Test
     void testLocalIsTheCurrentAuthority() {
@@ -316,20 +316,24 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "//local/tmp/local/a -> 5", "5");
             checkCodeParseApply(LOG, "*~/tmp/local/a", "5");
             checkCodeParseApply(LOG, "*//local/tmp/local/a", "5");
-            final Obj seven = jnt(7);
-            seven.selfVID(f("//local/tmp/local/v"));
-            Machine.write(f("//local/tmp/local/v"), seven);
-            assertTrue(null == seven.vid() || (!seven.vid().hasHost() && !Machine.Helper.fromHere(seven.vid())),
-                    "a //local vid is located as ~ is: " + seven.vid());
-            assertEquals(Set.of(f("~/a"), f("loop://self/a")),
-                    Machine.Helper.align(Machine.current(), f("//{local,self}/a")).branches().collect(Collectors.toSet()),
-                    "a sum holds the current authority beside a name");
-            final Obj pushed = Machine.Helper.evalAt(Machine.current(), () -> {
-                final Obj frame = Machine.evaluate("push(<//local::lq::>)");
-                Machine.evaluate("pop()");
-                return frame;
+            final Obj seven = jnt(7).selfVID(f("//local/tmp/local/v"));
+            checkEquality(LOG, seven, Machine.write(f("//local/tmp/local/v"), seven), true);
+            checkEquality(LOG, uri(Machine.Helper.locate(Machine.current().vid(), f("~/tmp/local/v"))),
+                    uri(seven.vid()), true);
+            checkCodeParseApply(LOG, "*~/tmp/local/v", "7");
+            checkEquality(LOG, objs(uri("~/a"), uri("loop://self/a")),
+                    objs(Machine.Helper.align(Machine.current(), f("//{local,self}/a")).branches().map(term -> (Obj) uri(term)).toList()),
+                    true);
+            Machine.Helper.evalAt(Machine.current(), () -> {
+                Machine.evaluate("push(<//local::lq::>)");
+                checkEquality(LOG, uri("::lq::"), uri(Machine.current().vid()), true);
+                final Obj eight = jnt(8).selfVID(f("//local::lq::/v"));
+                Machine.write(f("//local::lq::/v"), eight);
+                checkEquality(LOG, uri("::lq::/v"), uri(eight.vid()), true);
+                return Machine.evaluate("pop()");
             });
-            assertFalse(pushed.isFail(), "//local::lq:: is this host's ::lq::: " + pushed);
+            assertThrows(MTronException.class, () -> Machine.Helper.align(Machine.current(), f("//local::a:://self/a")),
+                    "a route leaves //local from here, never from one of its machines");
             assertThrows(MTronException.class, () -> Machine.current().network().registerPrefix(f("//local"), LOOP),
                     "no table holds the current authority");
         } finally {
@@ -338,6 +342,11 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * PUSH SPEAKS THE SAME ADDRESS DIALECT AS MOVE, and it has no compile-time extractor to lean on — so the
+     * canonicalization has to live in the frame arithmetic itself, or a named peer would be refused as "not a
+     * descendant" instead of as what it is: another process.
+     */
     @Test
     void testPushSeesTheSameResolvedName() {
         final Obj pushed = Machine.evaluate("push(<//self/a>)");

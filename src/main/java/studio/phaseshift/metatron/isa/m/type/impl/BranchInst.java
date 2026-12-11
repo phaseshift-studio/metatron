@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -79,8 +80,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *     that cut carries it, a path to that local machine, a host to that peer, every machine change on the one
  *     mechanism, and a member headed by neither is a home lane; a lane's point is copies of what it answers. A KEYED
  *     call is read as the lanes it means, {@code <p> => program} the lane {@code cut(<p>, program)}, and a lane keyed
- *     {@code <~>} a home lane (timed by a cut that stays). A branch that takes nothing, its every lane starting from its
- *     own part, is the deal a plan already made, and is a layout too ({@link #isLayout}).</li>
+ *     {@code <~>} or {@code <//local>} a home lane (timed by a cut that stays). A branch that takes nothing, its every
+ *     lane starting from its own part, is the deal a plan already made, and is a layout too ({@link #isLayout}).</li>
  *     <li>EVERY LANE IS A {@code virtual::T}, submitted before any is awaited, so the lanes overlap and the branch
  *     waits once, for the slowest; each answers through its {@code rhs} (the {@code >>rhs} await). A lane's
  *     {@code ?timeout} is its cut's to keep ({@link #lane}).</li>
@@ -135,7 +136,8 @@ public class BranchInst extends MInst {
      * {@code <~>} (a stay, which a timed home member is). Every lane is handed the whole lhs: a lane's point is copies
      * of what it answers ("cut{2}() will duplicate data"), never a share of the lhs. A KEYED branch is read as the lanes
      * it means: each key {@code <p>} the lane {@code cut(<p>, program)}, and its {@code ?timeout} (the key's, else the
-     * branch's) the cut's; a home key's program is timed by a cut that stays, {@code cut(<~>, program)}, as every
+     * branch's) the cut's; a home key's ({@code <~>} or {@code <//local>}) program is timed by a cut that stays,
+     * {@code cut(<~>, program)}, as every
      * timeout is a cut's. A DESIGNATOR KEY, {@code <peer>} or {@code <#>}, is a lane at each place it names when the
      * branch runs, as {@code ?place} resolves it: no place, no lane. A {@code ?split}, on the branch or on a key, is
      * refused: the deal it stated is a partition's (Marko, 2026-11-28).
@@ -337,13 +339,21 @@ public class BranchInst extends MInst {
      */
     static Run lane(final Lane lane, final Obj input) {
         final List<Inst> member = program(lane.member());
-        final Obj code = lane.seeded() ? code(member) : start_(input).addInsts(member);
+        return run(lane.member(), lane.seeded() ? code(member) : start_(input).addInsts(member));
+    }
+
+    /**
+     * A LANE STARTED: {@code code} on a {@code virtual::T} of its own, submitted and not awaited, with the wait the merge
+     * gives it read off {@code member} before anything runs, so a {@code ?timeout} that is no time refuses the lane
+     * unstarted. A branch's lane and each lane of a cut whose place spells a sum ({@code machInstSet}) start here.
+     */
+    public static Run run(final Obj member, final Obj code) {
         // THE MERGE WAITS FOR THE LANE AS LONG AS ITS CUTS MAY RUN, and a second more: a cut times its own run from when
         // it starts, after the lane has compiled, so the branch's wait (the machine's future timeout, else) must not cut
         // a timed lane short; the cut's wait is the one that times out. A move or a branch not yet compiled to its cuts
         // times the same, a keyed branch by its keys, wherever in the lane it stands (insts): a stay's tail, an argument's
         // code
-        final long seconds = insts(lane.member())
+        final long seconds = insts(member)
                 .flatMap(inst -> BRANCH_INST_TID.equals(inst.tid().basePath()) && inst.args().isRec()
                         ? routes(inst).<Rel>elements().map(route -> route.first().uriValue().q(TIMEOUT))
                         : List.of(CUT_INST_TID, MOVE_INST_TID, BRANCH_INST_TID).contains(inst.tid().basePath()) ? Stream.of(inst.tid().q(TIMEOUT))
@@ -365,7 +375,7 @@ public class BranchInst extends MInst {
         final fURI place = key.qLess();
         // only //local is aligned here: the planners ask this of every key, and any other stays a comparison
         return fURI.Singleton.f("~")
-                .equals(LOCAL.equals(place.host()) ? Machine.Helper.align(Machine.current(), place) : place);
+                .equals(Network.Helper.fromLocal(place) ? Machine.Helper.align(Machine.current(), place) : place);
     }
 
 }

@@ -268,6 +268,11 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "'>'.move(<::{p,s}::>).plus(*~/who).back().plus(*~/who)       % {'>ph','>sh'}",
             "'>'.move(<::{p,s}::>).back(); *~/who                          % 'h'",
             "'>'.move(<::{p,s}::>); *~/who                                 % {'p','s'}",
+            // a cut written after a move to a sum is that lane's tail, never the move's own
+            "'>'.move(<::{p,s}::>).cut(<~>,plus(*~/who))                   % {'>p','>s'}",
+            // a term of point zero is neither run nor shipped: p writes nothing
+            "'>'.cut(<::{{0}p,s}::>,to(~/seen)); *<::p::/seen>            % noobj",
+            "'>'.cut(<::{{0}p,s}::>,to(~/seen)); *<::s::/seen>            % '>'",
             // //0 and //1 both name loop://self, so the sum is that place counted twice
             "'>'.move(<//{0,1}::p::>).plus(*~/who)                         % {2}'>p'",
             "'>'.move(<//{self,nobody}::p::>).plus(*~/who)                 % <ERROR>",
@@ -323,7 +328,21 @@ public class MoveRemoteTest extends AbstractMetatronTest {
         } finally {
             Machine.current().network().unregisterPrefix(f("0"));
             Machine.current().network().unregisterPrefix(f("1"));
+            for (final String frame : List.of("::p::", "::s::", "::r::"))
+                Machine.Helper.evalAt(f(frame), () -> Machine.current().network().drop(f("loop://self")));
         }
+    }
+
+    /**
+     * A LANE THAT FAILS IS HELD IN ITS PLACE: a sum's lanes merge as a branch's do, so the lane no peer answers fails
+     * beside the one that answers, and the cut does not fail whole.
+     */
+    @Test
+    void testALaneThatFailsIsHeldInItsPlace() {
+        final List<Obj> answers = Machine.evaluate("5.move(<//{self,nobody}>).plus(1)").stream().toList();
+        assertTrue(answers.contains(jnt(6)), () -> "the answering lane: " + answers);
+        assertTrue(answers.stream().anyMatch(Obj::isFail), () -> "the failing lane, held in its place: " + answers);
+        assertTrue(2 == answers.size(), () -> "one answer per lane: " + answers);
     }
 
     /**

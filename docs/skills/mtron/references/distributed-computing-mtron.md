@@ -873,7 +873,10 @@ A pattern is a declaration, not a new subsystem. The recipe, in the order the ma
    compiled by the machine it lands in, over that machine's own peers (reach is not inherited). A cut into this
    server's machine tree switches the current machine and compiles the tail there; a cut to a host ships the lhs and
    the cut to the tail's place in that peer, `cut(</path>, tail)` (the peer's root when the target names no machine
-   past the surface it was dialed at), which the receiver runs as any cut. `explain()` and `profile()` are the
+   past the surface it was dialed at), which the receiver runs as any cut. A cut whose target spells a sum of places
+   (`<//{0,1}>`, `<::a::{b,c}::>`) distributes over it (Marko 2026-12-10): `cut(<//{0,1}>, tail)` is
+   `cut(<//0>, tail) + cut(<//1>, tail)`, a lane at each term, started and merged as a branch's lanes are, the thread
+   staying where it stands, and what follows the move's `back()` running at home. `explain()` and `profile()` are the
    return home: the tail ends before them, so `1.move(<~::a::>).plus(1).explain()` compiles to
    `1.cut?<=int(<~::a::>, plus(1)).explain()`, explained here with nothing run, and a profile times the cut here, every run
    starting from home. A `back()` ends the tail too (Marko 2026-12-04): it closes the nearest open move, and what

@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m.type.impl;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -29,6 +31,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.STOP;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -66,5 +69,25 @@ public class BranchInstTest extends AbstractMetatronTest {
         assertTrue(awaits(() -> runs.stream().allMatch(run -> uri(STOP).equals(run.thread().state())), 5_000),
                 "so it ends");
         assertEquals(0, wrote.get(), "and nothing it would do after counts");
+    }
+
+    /**
+     * A KEY NAMES HOME when it is {@code <~>} or {@code <//local>}, the current authority bare (ruling 22), whatever its
+     * query: a machine part, data or a port names another place, as does any other host. Each row: the key % home.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "~                  % true",
+            "~?timeout=2        % true",
+            "//local            % true",
+            "//local?timeout=2  % true",
+            "//local::a::       % false",
+            "//local/x          % false",
+            "//local:8555       % false",
+            "loop://local       % false",
+            "//self             % false",
+    }, delimiter = '%')
+    void testAHomeKey(final String key, final boolean home) {
+        assertEquals(home, BranchInst.home(f(key.trim())), key);
     }
 }

@@ -2297,81 +2297,65 @@ public class machInstSet extends AbstractInstSet {
                                                                     // chain gets, is the unit
                                                                     if (inst.arg(1)
                                                                             .isNoObj()) return noobj();
+                                                                    final Obj placeArg = inst.arg(0);
+                                                                    final String timeout = inst.tid()
+                                                                            .q(TIMEOUT);
                                                                     // A CUT DISTRIBUTES OVER THE SUM ITS PLACE SPELLS
                                                                     // (Marko, 2026-12-10): cut(<//{0,1}>, tail) is
                                                                     // cut(<//0>, tail) + cut(<//1>, tail), as a branch
-                                                                    // is the + of its members. Each term of the place
-                                                                    // (fURI.branches; a sum of names aligns to the sum
-                                                                    // of what each denotes) is a lane: its own cut of
-                                                                    // the whole lhs on its own virtual::T, every lane
-                                                                    // submitted before any is awaited, and merged as a
-                                                                    // branch's lanes are, a term's point copies of what
-                                                                    // its lane answers. A lane's cut is the bare cut,
-                                                                    // one step, as the dom this one states counts the
-                                                                    // stream, which the gathered lhs it is handed whole
-                                                                    // does not resolve against ({1,2,3} is no int{3}
-                                                                    // there). Two names for
-                                                                    // one place sum to it counted twice
-                                                                    // (<loop://self>{2}), so a place's own point is a
-                                                                    // sum too, and a term of point zero is neither run
-                                                                    // nor shipped. A lane keeps the cut's ?timeout and
-                                                                    // is waited on a second longer, so its cut is the
-                                                                    // one that times out. The caller stays where it
-                                                                    // stands: a thread is in one machine, never in a
-                                                                    // sum of them
-                                                                    final fURI spelled = inst.arg(0)
-                                                                                    .isUri()
-                                                                            ? inst.arg(0)
-                                                                                    .uriValue()
+                                                                    // is the + of its members. Each term of the place,
+                                                                    // aligned (a sum of names, //+ among them, aligns to
+                                                                    // the sum of what each denotes), is a lane: its own
+                                                                    // bare cut of the whole lhs, one step, started as a
+                                                                    // branch starts a lane (BranchInst.run: submitted
+                                                                    // before any is awaited, and waited on as long as
+                                                                    // its cuts may run) and merged as a branch merges
+                                                                    // them, a term's point copies of what its lane
+                                                                    // answers. The cut is bare, keeping only ?timeout,
+                                                                    // as the dom this one states counts the stream,
+                                                                    // which the gathered lhs, handed whole, does not
+                                                                    // resolve against ({1,2,3} is no int{3} there). A
+                                                                    // term of point zero is neither run nor shipped.
+                                                                    // The caller stays where it stands: a thread is in
+                                                                    // one machine, never in a sum of them
+                                                                    final fURI alignedPlace = placeArg.isUri()
+                                                                            ? Machine.Helper.align(
+                                                                                    Machine.current(), placeArg.uriValue())
                                                                             : null;
-                                                                    final List<fURI> terms = null == spelled
-                                                                            ? List.of()
-                                                                            : spelled.branches()
-                                                                                    .toList();
-                                                                    if (null != spelled
-                                                                            && (!spelled.p()
-                                                                                            .isOne()
-                                                                                    || !List.of(spelled)
-                                                                                            .equals(terms))) {
-                                                                        final String timed = inst.tid()
-                                                                                .q(TIMEOUT);
-                                                                        return BranchInst.await(terms.stream()
+                                                                    if (null != alignedPlace && Helper.isSum(alignedPlace))
+                                                                        return BranchInst.await(alignedPlace.branches()
                                                                                 .filter(term -> !term.p()
                                                                                         .isZero())
                                                                                 .map(term -> {
                                                                                     final Inst lane = instB(
-                                                                                            null == timed
+                                                                                            null == timeout
                                                                                                     ? CUT_INST_TID
                                                                                                     : CUT_INST_TID.q(
                                                                                                             TIMEOUT,
-                                                                                                            timed),
+                                                                                                            timeout),
                                                                                             lst(
                                                                                                     uri(term.p(
                                                                                                             cInt.ONE())),
                                                                                                     inst.arg(1)));
-                                                                                    final VirtualThread run =
-                                                                                            VirtualThread.virtual(
-                                                                                                    instLambda((l, i) ->
-                                                                                                            Inst.Helper
-                                                                                                                    .pointed(
-                                                                                                                            lane.apply(
-                                                                                                                                    lhs),
-                                                                                                                            term.p())));
-                                                                                    run.apply(noobj());
-                                                                                    return new BranchInst.Run(
-                                                                                            run,
-                                                                                            null == timed
-                                                                                                    ? run.future()
-                                                                                                            .timeout()
-                                                                                                    : Helper.seconds(
-                                                                                                                            timed)
-                                                                                                                    .as(MILLIS_TYPE)
-                                                                                                                    .realValue()
-                                                                                                                    .longValue()
-                                                                                                            + 1000L);
+                                                                                    // the lane is compiled, as a tail is, so its
+                                                                                    // cut binds the ?timeout it states
+                                                                                    return BranchInst.run(
+                                                                                            lane,
+                                                                                            instLambda((l, i) -> {
+                                                                                                final Machine here = Machine.current();
+                                                                                                return Inst.Helper.pointed(
+                                                                                                        here.processor()
+                                                                                                                .apply(here.compiler()
+                                                                                                                        .apply(Code.wrapStart(
+                                                                                                                                lhs,
+                                                                                                                                code(new ArrayList<>(
+                                                                                                                                        List.of(lane)))))
+                                                                                                                        .asCode())
+                                                                                                                .apply(lhs.isMonad() ? lhs : noobj()),
+                                                                                                        term.p());
+                                                                                            }));
                                                                                 })
                                                                                 .toList());
-                                                                    }
                                                                     // A CUT TIMES ITS RUN (Marko, 2026-11-24: all
                                                                     // timeout logic lives in the cut, and a
                                                                     // move's ?timeout, as a branch's, compiles onto
@@ -2381,8 +2365,6 @@ public class machInstSet extends AbstractInstSet {
                                                                     // a q value cannot carry a typed time yet; a local
                                                                     // cut's landing is this thread's, so
                                                                     // it persists its move as an untimed cut does
-                                                                    final String timeout = inst.tid()
-                                                                            .q(TIMEOUT);
                                                                     if (null != timeout) {
                                                                         final Obj seconds = Helper.seconds(timeout);
                                                                         final Inst untimed = instB(
@@ -2438,7 +2420,6 @@ public class machInstSet extends AbstractInstSet {
                                                                     // another machine is the target, as spelled
                                                                     // (//me//1 cuts on to //1). Any other target keeps
                                                                     // its spelling
-                                                                    final Obj placeArg = inst.arg(0);
                                                                     if (!placeArg.isUri()
                                                                             || placeArg.uriValue()
                                                                                     .hasTemplates())
@@ -2450,14 +2431,10 @@ public class machInstSet extends AbstractInstSet {
                                                                     // whose authority aligns away is this server's,
                                                                     // so the cut lands in the machine it names in
                                                                     // this tree, here when it is bare
-                                                                    final fURI resolved = named.isAddressed()
-                                                                            ? Machine.Helper.align(
-                                                                                    Machine.current(), named)
-                                                                            : named;
-                                                                    fURI target = resolved.isAddressed()
+                                                                    fURI target = alignedPlace.isAddressed()
                                                                             ? named
-                                                                            : resolved;
-                                                                    for (fURI aligned = resolved;
+                                                                            : alignedPlace.qLess();
+                                                                    for (fURI aligned = alignedPlace.qLess();
                                                                             aligned.isAddressed()
                                                                                     && Network.Helper.reachesSelf(
                                                                                             aligned.origin(),
@@ -3067,7 +3044,7 @@ public class machInstSet extends AbstractInstSet {
                 final fURI aligned = !moving || computedMove
                         ? null
                         : Machine.Helper.align(Machine.current(), inst.arg(0).isNoObj() ? UP : inst.arg(0).uriValue());
-                final boolean leaves = null != aligned && (aligned.isAddressed() || aligned.hasBranches());
+                final boolean leaves = null != aligned && (aligned.isAddressed() || Helper.isSum(aligned));
                 int end = i + 1;
                 int open = 0;
                 while (end < insts.size() && !isHome(insts.get(end))) {
@@ -3169,7 +3146,6 @@ public class machInstSet extends AbstractInstSet {
                 if (moving) {
                     final fURI written =
                             inst.arg(0).isNoObj() ? UP : inst.arg(0).uriValue();
-                    final fURI target = aligned;
                     // A SPAN WALKS AND A POINT MULTIPLIES (Marko, 2026-11-24: {3}move(<..>) walks up a tree of
                     // machines). A move in this server's tree that carries either stays a move, which runs its own
                     // span, each step from where the last one landed, and its own point; the tail follows it as a
@@ -3177,8 +3153,8 @@ public class machInstSet extends AbstractInstSet {
                     // does. A host target is absolute, so a span on it is idempotent and the one cut is the walk
                     final boolean walks =
                             !inst.tid().s().isOne() || !inst.tid().p().isOne();
-                    if (leaves || (!last && !HERE.equals(target) && !walks)) {
-                        final Obj where = !inst.arg(0).isNoObj() && target.equals(written) ? inst.arg(0) : uri(target);
+                    if (leaves || (!last && !HERE.equals(aligned) && !walks)) {
+                        final Obj where = !inst.arg(0).isNoObj() && aligned.equals(written) ? inst.arg(0) : uri(aligned);
                         // the value passes through a move unchanged, so a host move's point is the lhs's: it rides on
                         // the instruction before the move, and the tail's folds count it (5.move{3}(<//h>).count() is
                         // 3).
@@ -3321,6 +3297,16 @@ public class machInstSet extends AbstractInstSet {
                                 return member.isInst() ? (Obj) lane.getFirst() : code(lane);
                             })
                             .toList()));
+        }
+
+        /**
+         * Whether a place SPELLS A SUM, which a cut distributes over (Marko, 2026-12-10): a branch, as {@code <//{0,1}>}
+         * and {@code <::a::{b,c}::>} do, or a point of its own, as two names for one place sum to it
+         * ({@code <loop://self>{2}}). The cut runs a lane at each of its terms ({@link fURI#branches}), and a move to one
+         * is cut wherever it stands, as a thread stands in one machine at a time.
+         */
+        public static boolean isSum(final fURI place) {
+            return place.hasBranches() || !place.p().isOne();
         }
 
         /**

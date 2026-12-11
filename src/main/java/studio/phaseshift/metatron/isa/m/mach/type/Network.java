@@ -308,10 +308,20 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // "treat it like ~", "//local is the host name"): no table holds it, and none may (plainLabel). Bare, it is the
         // machine the caller stands in ("bare local is the current host and the current machine. push(::a::) puts as at
         // ::a:: ... then //local is ::a::"), so it aligns to here, which is located where it is used, as ~ is: //local
-        // is ~, //local/x is ~/x, and a machine part is this host's own, //local::b:: being ::b::
-        if (LOCAL.equals(vid.host()))
-            return Component.Prefix.Helper.substitute(
-                    vid.hasMachine() ? fURI.Singleton.empty().machine(vid.machine()) : f("~"), vid, vid.pathString());
+        // is ~, //local/x is ~/x, and a machine part is this host's own, //local::b:: being ::b::. A hop to the current
+        // authority is no hop, so a route that leaves from //local is its next hops, //local//1/x being //1/x; a route
+        // that leaves from one of this host's machines has no spelling, as no host names it, and is refused
+        if (Helper.fromLocal(vid)) {
+            final List<fURI> hops = vid.splitByAuthority();
+            if (1 == hops.size())
+                return Component.Prefix.Helper.substitute(
+                        vid.hasMachine() ? fURI.Singleton.empty().machine(vid.machine()) : f("~"),
+                        vid,
+                        vid.pathString());
+            if (hops.getFirst().hasMachine())
+                throw MTronException.of("a route leaves //local from here, never from one of its machines: %s", vid);
+            return this.alignPrefix(hops.subList(1, hops.size()).stream().reduce(fURI::mult).orElseThrow());
+        }
         // A SUM ALIGNS TERM BY TERM (Marko, 2026-11-26): //{ginger,chibi}/a is //ginger/a + //chibi/a (fURI.branches),
         // so it aligns to the sum of what each name denotes, which a read and a write take term by term, an unbound
         // name answered as written inside it as it is alone. //+/a is that sum over every name this level sees
@@ -1231,6 +1241,16 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return !route.isEmpty() && route.size() <= path.size() && route.equals(path.subList(0, route.size()))
                     ? address.pretract(route.size())
                     : address;
+        }
+
+        /**
+         * WHETHER AN ADDRESS IS WRITTEN FROM {@code //local}, the current authority (ruling 22), as
+         * {@link Machine.Helper#fromHere} says one is written from {@code ~}: {@code //local}, {@code //local/x} and
+         * {@code //local::b::}, their queries and points riding along. A scheme or a port names a service, so neither
+         * {@code //local:8555} nor {@code ws://local} is.
+         */
+        public static boolean fromLocal(final fURI address) {
+            return address.isHosted() && LOCAL.equals(address.host());
         }
 
         /**

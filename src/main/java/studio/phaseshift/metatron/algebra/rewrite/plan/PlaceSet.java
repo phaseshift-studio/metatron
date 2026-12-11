@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -217,7 +218,7 @@ public final class PlaceSet {
     private static Designator designator(final fURI address, final cInt demand) {
         final String name = address.name();
         final Form form;
-        if (LOCAL.equals(name) || (address.isHosted() && LOCAL.equals(address.host())))
+        if (LOCAL.equals(name) || Network.Helper.fromLocal(address))
             form = Form.LOCAL;
         else if (PEER.equals(name))
             form = Form.PEER;
