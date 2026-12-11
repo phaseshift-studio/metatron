@@ -7,8 +7,8 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-11. The Running Example, the Introduction, Anatomy of an Address, and Sums Factor, Products Extend through
-Generated Patterns are in article form. The sections after them are still in notes form (Intent · Definitions · Seeds ·
+DRAFT, 2026-12-12. The Running Example, the Introduction, Anatomy of an Address, and Sums Factor, Products Extend through
+Segments as Positions are in article form. The sections after them are still in notes form (Intent · Definitions · Seeds ·
 Green fields · Witnesses · Figures), to be turned into prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
@@ -591,52 +591,128 @@ space reads a family without expanding it.
 
 ## Segments as Positions
 
-**Intent.** A uri term is a word, a function from positions to segments. So there are two Hadamards: one over which
-path (the outside) and one over which position (the inside). Marko's segment-wise select, `u ==[…]`, applies a mask
-slot by slot. The masks act on uris, an algebra Marko named `action_theory` (2026-12-10).
+A term of a uri is a word, and a word is a function from positions to segments: `/bodies/jupiter/moons/io` sends 0 to
+`bodies`, 1 to `jupiter`, 2 to `moons` and 3 to `io`. A sum works across words, choosing paths, and a mask works across
+positions, rewriting a path's segments in place. The select `u ==[…]` applies a mask slot by slot, one slot to a data
+segment, and uri declares it as the action of its `action_theory`.
 
-**Definitions.**
-- A mask is a list $m = [f_1, \ldots, f_n]$, and
-  $u \mathbin{==} m = \mathrm{location}(u) \otimes f_1(\sigma_1)\cdots f_n(\sigma_n)$. The location and the query ride
-  along; positions present in both survive.
-- The slot vocabulary: `_` keeps; a literal replaces; `<>` deletes (the unit); code whose result is a uri or an int
-  splices in; `?(σ)` matches.
-- A failed match is the hole, which absorbs the word: a Hadamard product with a 0/1 match per slot.
-
-**Seeds.**
-- **The two Hadamards agree.** On words of equal length, the path-level $\odot$ is a mask of matches.
-- **action_theory's laws.**
-  - $(u+v)\,m = u\,m + v\,m$ and $u\,(m+n) = u\,m + u\,n$.
-  - $u\,[\{*\}\_] = u$, and the hole absorbs.
-  - $(u\,m)\,n = u\,(m \circ n)$ for masks that keep the length.
-  - With the product: $(u\,v)\,(m_1 m_2) = (u\,m_1)(v\,m_2)$ when $m_1$ has as many slots as $u$ has segments.
-  - With the converse: $(u\,m)^{\smile} = u^{\smile}\,\mathrm{reverse}(m)$.
-- **A branch position is one uri, and it keeps its mass.** `a/{b,d}/c ==[_,x,_]` is `{2}a/x/c`, just as
-  `a/{b,d}/..` is `{2}a`.
-- **Match coefficients multiply,** so the signs of an interference survive a mask.
-- **Integer segments index lists.** `/flybys/1 ==[_,plus(1)]` is `/flybys/2`, while `plus(<1>)` reads the segment as
-  a uri.
-
-**Green fields.**
-- Rotations `rot(k)` and necklaces. Lyndon words are a necklace's canonical representatives, and Chen–Fox–Lyndon
-  factors every path into them. The resonance chain `io/europa/ganymede` is a necklace.
-- The shuffle product.
-- The path-level $\odot$ as its own instruction.
-- A positional DFT, which needs complex points.
-
-**Witnesses.** Today, through the lst homomorphism; the direct `u ==[…]` arrives with the select card
-(task_1ee9e86c).
+**A mask rewrites a path slot by slot.** `_` keeps a segment and a uri replaces it: `<>` deletes it, and a uri of two
+segments inserts one. Code computes the new segment, an int answer reading as one. A mask shorter than the path keeps
+the positions present in both, and `{*}_` keeps every segment that the other slots leave.
 
 ```mtron_pre
-[NO_PROMPT] [== delete: the unit ==]
-a/b/c.as(lst::T)==[_,<>,_].as(uri::T)
-[NO_PROMPT] [== insert ==]
-a/b/c.as(lst::T)==[_,mult(x),_].as(uri::T)
-[NO_PROMPT] [== a failed match is the hole ==]
-a/b/c.as(lst::T)==[_,?(x),_].as(uri::T)
 [NO_PROMPT] [== replace: Saturn's Titan ==]
-<bodies/jupiter/moons/io>.as(lst::T)==[_,saturn,_,titan].as(uri::T)
+/bodies/jupiter/moons/io ==[_,saturn,_,titan]
+[NO_PROMPT] [== delete ==]
+/bodies/jupiter/moons/io ==[_,_,<>,_]
+[NO_PROMPT] [== insert: Io's lander ==]
+/bodies/jupiter/moons/io ==[_,_,_,io/lander]
+[NO_PROMPT] [== the positions present in both ==]
+/bodies/jupiter/moons/io ==[_,_]
+[NO_PROMPT] [== code computes a segment: the next flyby ==]
+/flybys/1 ==[_,plus(1)]
+[NO_PROMPT] [== {*}_ keeps the rest, and the last segment extends ==]
+/bodies/jupiter/moons/io ==[{*}_,mult(radius)]
 ```
+
+**A match keeps what both share, and a failed one is the hole.** `?(u)` keeps what the segment shares with `u`. The
+wildcard `+` shares `jupiter` with `jupiter`, while `jupiter` shares nothing with `saturn`, so that term falls into the
+hole, which absorbs it. A mask reads data alone: the hops, the machines and the query ride along.
+
+```mtron_pre
+[NO_PROMPT] [== what both share ==]
+</bodies/+/moons/+> ==[_,?(jupiter),_,_]
+[NO_PROMPT] [== a failed match is the hole ==]
+</bodies/jupiter/moons/io> ==[_,?(saturn),_,_]
+[NO_PROMPT] [== the route rides along ==]
+<//jupiter//io::lander::/quakes/today> ==[_,yesterday]
+```
+
+**The select is linear.** A sum of uris selects as its terms do, and a sum of masks as its words do. A branched
+position is one position that holds a sum, so it keeps its mass: Ganymede replacing both moons counts twice. A brace
+in a slot is a sum of masks.
+
+```mtron_pre
+[NO_PROMPT] [== a branched position keeps its mass ==]
+</jupiter/moons/{io,europa}/radius> ==[_,_,ganymede,_]
+[NO_PROMPT] [== a sum of masks ==]
+/bodies/jupiter/moons/io ==[_,{saturn,neptune},_,_]
+```
+
+::: **Definition 4** (Select). A *mask* is a word $m = f_1 \cdots f_n$ of slots, each a map from segments to
+references. For a term $u = \lambda\,\sigma_1 \cdots \sigma_k$ with location $\lambda$,
+$$
+\begin{equation*}
+u \mathbin{==} m = \lambda\; f_1(\sigma_1) \cdots f_j(\sigma_j), \qquad j = \min(n, k),
+\end{equation*}
+$$
+and the select extends linearly to sums of terms and to sums of masks. The *converse* of a mask is its reversal,
+$m^{\smile} = f_n \cdots f_1$.
+:::
+
+::: **Proposition 4** (The converse reverses a mask). If $u = \sigma_1 \cdots \sigma_k$ is a path, $m = f_1 \cdots f_k$
+is a mask of as many slots, and every value $f_i(\sigma_i)$ is its own converse (a segment, the empty path or the hole),
+then $(u \mathbin{==} m)^{\smile} = u^{\smile} \mathbin{==} m^{\smile}$.
+:::
+
+::: *Proof.*
+$$
+\begin{equation*}
+\begin{array}{lclll} (u \mathbin{==} m)^{\smile} &=& \big(f_1(\sigma_1) \cdots f_k(\sigma_k)\big)^{\smile} && [\text{Definition 4, no location}] \\
+&=& f_k(\sigma_k)^{\smile} \cdots f_1(\sigma_1)^{\smile} && [\text{$\smile$ reverses products, Claim 3 of [7]}] \\
+&=& f_k(\sigma_k) \cdots f_1(\sigma_1) && [\text{each value is its own converse}] \\
+&=& (\sigma_k \cdots \sigma_1) \mathbin{==} (f_k \cdots f_1) && [\text{Definition 4}] \\
+&=& u^{\smile} \mathbin{==} m^{\smile} && [\text{Definition 3 of [7], Definition 4}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+In mtron the converse of a mask is its span $-1$, as for any lst. Selecting and then reversing reaches the address that
+reversing and then selecting with the reversed mask reaches:
+
+```mtron_pre
+[NO_PROMPT] [== select, then the converse ==]
+<jupiter/moons/io>.select([_,_,europa]).conv()
+[NO_PROMPT] [== the converse, then the reversed mask ==]
+<jupiter/moons/io>.conv() ==([_,_,europa]{-1})
+```
+
+**The shuffle interleaves.** The product follows one path with another. The shuffle sums every way to interleave two
+paths, each keeping the order of its own segments. Juno observes Io then Europa and Galileo observes Ganymede then
+Callisto: the shuffle is every merged timeline that keeps both orders, $\binom{4}{2} = 6$ of them.
+
+```mtron_pre
+[NO_PROMPT] [== every merged timeline, one to a line ==]
+<io/europa>.shuffle(<ganymede/callisto>).-<
+<io/europa>.shuffle(<ganymede/callisto>).-<.count()
+```
+
+The shuffle is a second product over the same sum, declared on uri as `shuffle_rig`. It commutes and associates, the
+empty path is its one, and it distributes over the sum. Two interleavings that spell one word add, so Io shuffled with
+Io is `io/io` counted twice. The data interleaves at one place: a path at no place takes the other's, and two places
+interleave nothing.
+
+```mtron_pre
+[NO_PROMPT] [== it commutes ==]
+<io>.shuffle(<europa>).eq(<europa>.shuffle(<io>))
+[NO_PROMPT] [== the empty path is its one ==]
+<io>.shuffle(<>)
+[NO_PROMPT] [== it distributes over the sum ==]
+<{io,europa}>.shuffle(<titan>)
+[NO_PROMPT] [== two interleavings spell one word ==]
+<io>.shuffle(<io>)
+[NO_PROMPT] [== two places interleave nothing ==]
+<//jupiter/io>.shuffle(<//saturn/titan>)
+```
+
+<!--
+OPEN (2026-12-12): rot(k) lands next. It pushes a term's data k positions forward, cyclically (a/b/c.rot(1) is c/a/b),
+the integers acting through it (a monoid_action_theory). With it come necklaces: the resonance chain io/europa/ganymede
+is one, Lyndon words are a necklace's canonical representatives, and Chen–Fox–Lyndon factors every path into them.
+GREEN FIELDS: the path-level ⊙ as its own instruction, and a positional DFT, which needs complex points.
+-->
 
 ## Points and Spans as Waves
 
