@@ -7,7 +7,7 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-12. The Running Example through The Read Evaluates are in article form. The sections after
+DRAFT, 2026-12-12. The Running Example through Search Before You Read are in article form. The sections after
 them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into
 prose one at a time.
 
@@ -766,7 +766,7 @@ Turning and then reversing reaches what reversing and then turning back reaches.
 
 <!--
 GREEN FIELDS: sums of shifts (the group ring Z[t,t^-1]), which would move rot from monoid_action_theory to
-action_theory (a massed shift already scales, <io/europa>.rot({2}1) is <europa/io{2}>); Lyndon words as a necklace's
+action_theory (until then a massed shift, rot({2}1), is refused); Lyndon words as a necklace's
 canonical names, and the Chen–Fox–Lyndon factorization of every path into them; the path-level ⊙ as its own
 instruction; a positional DFT, which needs complex points.
 -->
@@ -1216,11 +1216,11 @@ sum.
 <//mars//{phobos,deimos}/radius> + <//earth//moon/radius>
 ```
 
-**The Deep Space Network is a ring of three.** Earth's turn hands a spacecraft from one complex to the next, Goldstone
-to Madrid to Canberra and back to Goldstone. On a ring of $n$ places named by their offset, route composition is cyclic
-convolution in $\mathcal C[x]/(x^n - 1)$, the characters are broadcasts with phases, and the broadcast `//+` is the zero
-frequency, which every hop leaves unchanged. This is a lens only: names are references (ruling 4), so metatron prints
-routes as words. As data, the ring turns with `rot`.
+**The Deep Space Network is a ring of three.** Earth turns east, so a spacecraft passes westward from one complex to
+the next, Goldstone to Canberra to Madrid and back to Goldstone. On a ring of $n$ places named by their offset, route
+composition is cyclic convolution in $\mathcal C[x]/(x^n - 1)$, the characters are broadcasts with phases, and the
+broadcast `//+` is the zero frequency, which every hop leaves unchanged. This is a lens only: names are references
+(ruling 4), so metatron prints routes as words. As data, with the complex on duty first, the ring turns with `rot`.
 
 ```mtron_pre
 <//earth//{goldstone,madrid,canberra}>.-<
@@ -1307,94 +1307,180 @@ place (ruling 4); live peers in the article, the Quick Start's *<//+/x> + 25 wit
 
 # Search Before You Read
 
-**Intent.** The payoff of the article, and Marko's realization: references are objects of computation, and computing
-with them before resolution shrinks the search space. The read is linear, so every identity applied to the polynomial
-before the read is work the read never does, and the answer is unchanged. Two uris projected onto a corpus interfere:
-constructively, where their points add, and destructively, where they cancel. A uri's taxonomy is refined through
-its interactions with other uris. A corpus that repeats folds the read to one period.
+The read is linear (Definition 10), so whatever the ring does to a reference before the read is work the read never
+does, and the answer does not change. This section counts that work in lookups. Paths that cancel are never looked
+up, paths that coincide are looked up once, two patterns meet before either is read, and a corpus that repeats folds a
+read to one period.
 
-**Definitions.**
-- A corpus is a space read as a function $S$ from paths to values. A read pairs a reference with it:
-  $\ast P = \sum_u p_u\,S(u)$, linear in $P$.
-- The cost of a read is the support $\{u : p_u \neq 0\}$ of $P$ expanded, or the trie of $P$ factored: a shared prefix
-  is resolved once.
-- A corpus is periodic along a path $w$ with period $T$ when $S(v\,w^{T}) = S(v)$. The read then factors through the
-  quotient ring $\mathcal C[w]/(w^T - 1)$.
+::: **Definition 11** (Corpus, cost). A *corpus* is a space read as a function $S$ from paths to values,
+$S(u) = *u$. A reference $P = \sum_u p_u\,u$ reads $*P = \sum_u p_u\,S(u)$ (Definition 10), and the *cost* of the read
+is its number of lookups, the size of the *support* $\mathrm{supp}(P) = \{u : p_u \neq 0\}$.
+:::
 
-**Seeds.**
-- **Destructive interference.** Signed points cancel paths before the read: subtract Europa from the Galilean moons, and
-  the read never visits Europa.
-- **Constructive interference.** Equal paths add their points: one lookup, counted twice.
-- **Factoring is a plan.** The trie resolves each shared prefix once, so lookups count trie nodes rather than the sum of
-  path lengths. Across places, a shared hop is traveled once (`//jupiter//{io,europa}` dials Jupiter once).
-- **Periodic corpora fold.**
-  - On a corpus with period $T$, reduce $P$ modulo $w^T - 1$ first. Terms whose spans agree modulo $T$ merge
-    (constructive) or cancel (destructive).
-  - The Galilean configuration repeats every 4 Io orbits (periods 1 : 2 : 4). A read of its first 1001 ticks folds to 4
-    lookups with points 251, 250, 250, 250.
-  - The difference of two overlapping windows folds to what changed between them.
-  - On $\mathcal C[w]/(w^T-1)$ the DFT diagonalizes the read, each frequency an independent channel: this is where
-    "Points and Spans as Waves" pays off.
-- **Telescoping.** An orbit minus its own shift collapses, $S - f(S) = x - f^{N+1}(x)$. Earth's 11-term orbit under
-  the Mars wrap leaves two lookups: the first uri and the twelfth. Its sign makes the subtraction an addition, so
-  `*o.plus(*o.mult(mars).conv())`.
-- **Beats.** Two periods interfere at their difference frequency, $T_{\text{syn}} = T_1T_2/|T_2-T_1|$.
-  - Earth and Mars beat every 780 days: the 26-month launch windows and the retrograde loops.
-  - `<sun/earth>{-1} * <sun/mars>` is the geocentric walk whose displacement beats at that frequency.
-- **Taxonomic refinement.** Patterns form a lattice under $\mathcal L(u) \subseteq \mathcal L(v)$. Their meet refines
-  both before any read: `bodies/+/moons/io` meets `bodies/jupiter/moons/+` at `bodies/jupiter/moons/io`. Sums
-  generalize.
-- **Bindings prune.** A repeated tag keeps only the walks that agree (the resonance join).
-
-**Green fields.**
-- **Spaces that declare their symmetry.** A period, or a group acting on its addresses, so that the planner folds a
-  read in the quotient ring. A typed scheme (Outlook) could carry the relation, as in `orbit://io/…`.
-- **Proposed operation: the Hadamard product $\odot$.** Marko (2026-12-10) welcomes a new operation if it is a known
-  operator with interesting algebraic properties and stays self-consistent with today's.
-  - Definition: $(\sum_u p_u\,u) \odot (\sum_u q_u\,u) = \sum_u p_u q_u\,u$, the intersection with weights.
-  - Laws: commutative, associative, distributes over $+$, the hole is its zero. The wildcard `#`, the sum of every path,
-    is its unit; `+` repeated $n$ times is its idempotent of length $n$.
-  - With concatenation: on factors of equal length, $(P_1P_2)\odot(Q_1Q_2) = (P_1\odot Q_1)(P_2\odot Q_2)$, so grids
-    intersect factor by factor and patterns meet: `+/moons/io` $\odot$ `jupiter/moons/+` is `jupiter/moons/io`.
-  - With the converse it is an automorphism: $(P\odot Q)^{\smile} = P^{\smile}\odot Q^{\smile}$. With location
-    $\otimes$ data it is componentwise: routes intersect with routes, data with data.
-  - With the read: a pattern read already computes $P \odot K$ ($K$, the space's keys), and the read is the inner
-    product $\langle P, S\rangle$, the sum of $P \odot S$.
-  - With Fourier, the convolution theorem pairs it with the product: the DFT turns $P\cdot Q$ into
-    $\hat P\odot\hat Q$, and $P\odot Q$ into $\hat P \circledast \hat Q / T$. Parseval reads $\langle P,S\rangle$
-    spectrally, where a periodic corpus is sparse.
-  - Consistency with `meet`: rec's `meet` keeps the walks both hold "at the lesser mass". Extended to `uri::T`, it is
-    the lattice reading, and on 0/1 points it coincides with $\odot$. With $+$, `meet` and `join` make the paths a
-    lattice-ordered group, and $P = P^{+} - P^{-}$ splits an interference into its constructive and destructive parts.
-  - Spelling (an instruction name, an infix symbol) is Marko's.
-- **A cost model.** Count lookups for the expanded, factored and folded forms of one read.
-- **Infix precedence.** `<u> + <v>.neg()` negates the whole sum: a trailing instruction takes everything before it.
-  Write `<u>.plus(<v>.neg())`.
-
-**Witnesses.**
+**Interference.** Points add before the read, so two references that share paths interfere. Where their points
+cancel, the path is never looked up: the Galilean moons less Europa are three addresses, and the read never visits
+Europa. Where they add, the path is looked up once and counted twice: the Galilean moons plus the Laplace chain name
+Io, Europa and Ganymede twice, seven radii read with four lookups.
 
 ```mtron_pre
-[NO_PROMPT] [== Europa cancels before the read ==]
-<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg())
-<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()).-<.count()
-[NO_PROMPT] [== three lookups, not four ==]
-from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))
-[NO_PROMPT] [== an orbit of 11 uris, stored ==]
-o->(map(<earth>).{0,10}map(mult(mars).conv().cc(-1)).sum())
-*o.-<.count()
-[NO_PROMPT] [== minus its shift: it telescopes ==]
-*o.plus(*o.mult(mars).conv())
-[NO_PROMPT] [== two lookups, not eleven ==]
-*o.plus(*o.mult(mars).conv()).-<.count()
-[NO_PROMPT] [== constructive: one path, counted twice ==]
-<a> + <a>
-[NO_PROMPT] [== interference among stream values ==]
-{{-7}abc,{5}abc,{4}abc}
-[NO_PROMPT] [== the synodic beat, in days ==]
-*bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))
-[NO_PROMPT] [== the geocentric walk ==]
-<sun/earth>{-1} * <sun/mars>
+galilean -> <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>
+chain -> <bodies/jupiter/moons/{io,europa,ganymede}/radius>
+[NO_PROMPT] [== destructive: Europa cancels before the read ==]
+*galilean.minus(<bodies/jupiter/moons/europa/radius>)
+[NO_PROMPT] [== three lookups ==]
+from(*galilean.minus(<bodies/jupiter/moons/europa/radius>))
+[NO_PROMPT] [== constructive: the Laplace chain twice ==]
+*galilean.plus(*chain)
+[NO_PROMPT] [== seven radii, four lookups ==]
+from(*galilean.plus(*chain))
 ```
+
+::: **Proposition 13** (Interference). If $P$ and $Q$ are references, $I = \mathrm{supp}(P) \cap \mathrm{supp}(Q)$ the
+paths they share, and $Z = \{u \in I : p_u + q_u = 0\}$ the shared paths that cancel, then the read of $P + Q$ costs
+$|\mathrm{supp}(P)| + |\mathrm{supp}(Q)| - |I| - |Z|$.
+:::
+
+::: *Proof.*
+$$
+\begin{equation*}
+\begin{array}{lclll} |\mathrm{supp}(P + Q)| &=& |\{u : p_u + q_u \neq 0\}| && [\text{Definition 11}] \\
+&=& |\mathrm{supp}(P) \cup \mathrm{supp}(Q)| - |Z| && [\text{the sum is $0$ off both supports, and cancels only in $I$}] \\
+&=& |\mathrm{supp}(P)| + |\mathrm{supp}(Q)| - |I| - |Z| && [\text{inclusion and exclusion}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+Each shared path saves a lookup, and each shared path whose points cancel saves two: the reads above cost
+$4 + 1 - 1 - 1 = 3$ and $4 + 3 - 3 - 0 = 4$.
+
+**Patterns meet before the read.** A pattern names a family of paths, and two patterns of one length name the
+intersection of their families segment by segment: a name meets `+` at the name, and two names meet only if they are
+one. The select computes the meet, the other pattern's names as filters. Io under any planet meets any moon of Jupiter
+at Jupiter's Io, one lookup, where reading the two patterns reads five radii to keep one.
+
+```mtron_pre
+[NO_PROMPT] [== Io under any planet, met with any moon of Jupiter ==]
+<bodies/+/moons/io/radius> ==[_,?(jupiter),_,_,_]
+[NO_PROMPT] [== one lookup ==]
+from(<bodies/+/moons/io/radius> ==[_,?(jupiter),_,_,_])
+```
+
+**A periodic corpus folds.** A corpus can repeat. In the Laplace resonance, idealized to periods 1 : 2 : 4, one orbit
+of Io takes Europa half way round and Ganymede a quarter, so four orbits of Io bring all three back. The configuration
+after each orbit of Io is one of four records. Each holds Europa's and Ganymede's angles, Io's at 0°, and refers to
+the next configuration with `!*`, so a read that follows `next` re-docks around the cycle and can follow it any number
+of times. The angles keep the Laplace angle
+$\lambda_{\mathrm{Io}} - 3\lambda_{\mathrm{Europa}} + 2\lambda_{\mathrm{Ganymede}}$ at 180°, which is why the three
+moons never line up on one side.
+
+```mtron_pre
+[NO_PROMPT] [== the four configurations, each referring to the next ==]
+[NO_OUTPUT] laplace/t0 -> [europa=>180,ganymede=>0,next=>!*<laplace/t1>]
+[NO_OUTPUT] laplace/t1 -> [europa=>0,ganymede=>90,next=>!*<laplace/t2>]
+[NO_OUTPUT] laplace/t2 -> [europa=>180,ganymede=>180,next=>!*<laplace/t3>]
+[NO_OUTPUT] laplace/t3 -> [europa=>0,ganymede=>270,next=>!*<laplace/t0>]
+[NO_PROMPT] [== one orbit of Io: Ganymede a quarter round ==]
+*<laplace/t0/next/ganymede>
+[NO_PROMPT] [== four orbits bring it back ==]
+*<laplace/t0/next/next/next/next/ganymede>
+```
+
+::: **Definition 12** (Period). A corpus $S$ is *periodic* along a path $w$ with period $T > 0$ at a path $v$ when
+$S(v\,w^T u) = S(v\,u)$ for every path $u$.
+:::
+
+::: **Proposition 14** (A periodic read folds). If $S$ is periodic along $w$ with period $T$ at $v$, then for every
+path $u$ and every reference $\sum_{k \ge 0} c_k\, w^k$,
+$*\big(v\,(\sum_k c_k\, w^k)\,u\big) = \sum_{r=0}^{T-1} \big(\sum_{k \equiv r \;(\mathrm{mod}\; T)} c_k\big)\, S(v\,w^r u)$.
+:::
+
+::: *Proof.* First, $S(v\,w^k u) = S(v\,w^{k \bmod T} u)$ for every $k \ge 0$, by induction on $k$: below $T$ there is
+nothing to show, and from $T$ on, $S(v\,w^k u) = S(v\,w^T w^{k-T} u) = S(v\,w^{k-T} u)$ by Definition 12. Then
+$$
+\begin{equation*}
+\begin{array}{lclll} *\big(v\,(\sum_k c_k\, w^k)\,u\big) &=& *\big(\sum_k c_k\, v\,w^k u\big) && [\text{distributivity}] \\
+&=& \sum_k c_k\, S(v\,w^k u) && [\text{Definition 11}] \\
+&=& \sum_k c_k\, S(v\,w^{k \bmod T} u) && [\text{the induction}] \\
+&=& \sum_{r=0}^{T-1} \big(\sum_{k \equiv r \;(\mathrm{mod}\; T)} c_k\big)\, S(v\,w^r u) && [\text{like terms add}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+The read factors through the quotient ring $\mathcal C[w]/(w^T - 1)$: reduced modulo $w^T - 1$ first, a reference reads
+the same with at most $T$ lookups. Thirteen orbits of Io are three periods and one orbit, $13 = 3 \cdot 4 + 1$, so the
+window $\sum_{k=0}^{12} w^k$ folds to $3\,(1 + w + w^2 + w^3) + 1$, four lookups for thirteen.
+
+```mtron_pre
+[NO_PROMPT] [== Ganymede's angle after each of thirteen orbits of Io ==]
+[NO_OUTPUT] window -> (map(<laplace/t0>).mult(<>.{0,12}mult(next).sum()).mult(<ganymede>))
+[NO_PROMPT] [== thirteen lookups ==]
+**window
+[NO_PROMPT] [== folded: three periods and one orbit ==]
+folded -> (map(<laplace/t0>).mult(<>.{0,3}mult(next).sum().mult(<{3}>).plus(<>)).mult(<ganymede>))
+[NO_PROMPT] [== four lookups ==]
+**folded
+[NO_PROMPT] [== the same read ==]
+**window.sum().eq(**folded.sum())
+```
+
+A thousand and one orbits fold the same way, to four lookups with points 251, 250, 250 and 250. Read term by term,
+that window follows `next` 500,500 times. Factored, its trie is a chain of 1000 steps. Folded, it takes six.
+
+```mtron_pre
+[NO_PROMPT] [== a thousand and one orbits ==]
+<>.{0,1000}mult(next).sum().-<.count()
+[NO_PROMPT] [== folded: 250 periods and one orbit ==]
+<>.{0,3}mult(next).sum().mult(<{250}>).plus(<>)
+```
+
+**The ring folds what turns.** When the period belongs to the reference, the ring folds it without a corpus. A word of
+$n$ segments comes back after $n$ turns, so rotations act on it through the integers modulo $n$, and a thousand and one
+handoffs of the Deep Space Network sum to three terms.
+
+```mtron_pre
+[NO_PROMPT] [== 1001 handoffs, three terms ==]
+<goldstone/madrid/canberra>.{0,1000}map(rot(1)).sum()
+```
+
+**A window slides by two lookups.** Consecutive windows overlap, and their difference telescopes in the ring, as an
+orbit less its shift does (Proposition 3). The window of orbits 0 to 12 less the window of orbits 1 to 13 is
+$1 - w^{13}$: two lookups, whatever the window's length, and on the periodic corpus $w^{13}$ reads as $w$. A running
+read moves one orbit for two lookups.
+
+```mtron_pre
+[NO_PROMPT] [== this window less the next: two terms ==]
+<>.{0,12}mult(next).sum().minus(<>.{1,13}mult(next).sum())
+```
+
+**Two periods beat.** Earth and Mars come back to one relative position every synodic period,
+$T_{\mathrm{syn}} = T_E T_M / (T_M - T_E)$, the period of the difference of their frequencies,
+$1/T_{\mathrm{syn}} = 1/T_E - 1/T_M$. Mars' oppositions and launch windows come with it, and on circular orbits so
+does the light time a `//` hop to Mars costs. Seven beats are close to fifteen Earth years and eight Mars years (The
+Running Example), so the planets' eccentric geometry nearly repeats too. A corpus of the two planets' geometry is
+periodic in the beat, and Proposition 14 folds a read of it to one synodic period.
+
+```mtron_pre
+[NO_PROMPT] [== the Earth–Mars beat, in days ==]
+*bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))
+```
+
+**Frequencies are channels.** On the quotient ring $\mathcal C[w]/(w^T - 1)$ the transform of [Points and Spans as
+Waves](#sec-points-and-spans-as-waves) is exact. The ring is commutative, and the $T$-th roots of unity split it into
+$T$ independent channels, one per frequency, so a read of a periodic corpus is a sum over channels, and a corpus whose
+spectrum is known and sparse reads in few. Bindings prune too, by agreement rather than arithmetic, as [The Walk Comes
+Back](#sec-the-walk-comes-back) shows.
+
+<!--
+GREEN FIELDS (from the notes): spaces that declare their symmetry, a period or a group acting on their addresses, so
+that the planner folds a read in the quotient ring (a typed scheme, Outlook, could carry it, as in orbit://io/…); a
+trie-ordered read that walks each shared prefix once (the 1000-step chain above); Parseval, which reads <P,S>
+spectrally; meet and join on uri::T (Marko's other session), with P + Q = (P ∧ Q) + (P ∨ Q) per walk; the Hadamard
+product as its own instruction.
+-->
 
 # The Walk Comes Back
 
