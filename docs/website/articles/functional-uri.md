@@ -7,7 +7,7 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-12. The Running Example through Search Before You Read are in article form. The sections after
+DRAFT, 2026-12-11. The Running Example through The Walk Comes Back are in article form. The sections after
 them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into
 prose one at a time.
 
@@ -35,37 +35,37 @@ to the next. Spacecraft and landers are machines at a place and instruments are 
 (Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon, `//io::lander::arm::`.
 An archive machine holds names and history: `::archive::/astronomers/galileo`.
 
-| body     | primary | mean radius (km) | orbital period (days) | distance from primary (10⁶ km) |
-|----------|---------|-----------------:|----------------------:|-------------------------------:|
-| Mercury  | Sun     |             2440 |                  88.0 |                           57.9 |
-| Venus    | Sun     |             6052 |                 224.7 |                          108.2 |
-| Earth    | Sun     |             6371 |                 365.2 |                          149.6 |
-| Mars     | Sun     |             3390 |                 687.0 |                          227.9 |
-| Jupiter  | Sun     |            69911 |                  4331 |                          778.5 |
-| Saturn   | Sun     |            58232 |                 10747 |                         1432.0 |
-| Uranus   | Sun     |            25362 |                 30589 |                         2867.0 |
-| Neptune  | Sun     |            24622 |                 59800 |                         4515.0 |
-| Moon     | Earth   |             1737 |                  27.3 |                          0.384 |
-| Phobos   | Mars    |               11 |                 0.319 |                         0.0094 |
-| Deimos   | Mars    |                6 |                 1.263 |                         0.0235 |
-| Io       | Jupiter |             1822 |                 1.769 |                          0.422 |
-| Europa   | Jupiter |             1561 |                 3.551 |                          0.671 |
-| Ganymede | Jupiter |             2634 |                 7.155 |                          1.070 |
-| Callisto | Jupiter |             2410 |                16.689 |                          1.883 |
+| body     | primary | mean radius (km) | sidereal period (days) | distance from primary (10⁶ km) |
+|----------|---------|-----------------:|-----------------------:|-------------------------------:|
+| Mercury  | Sun     |             2440 |                 87.969 |                           57.9 |
+| Venus    | Sun     |             6052 |                224.701 |                          108.2 |
+| Earth    | Sun     |             6371 |                365.256 |                          149.6 |
+| Mars     | Sun     |             3390 |                686.980 |                          228.0 |
+| Jupiter  | Sun     |            69911 |               4332.589 |                          778.5 |
+| Saturn   | Sun     |            58232 |              10755.699 |                         1432.0 |
+| Uranus   | Sun     |            25362 |              30685.400 |                         2867.0 |
+| Neptune  | Sun     |            24622 |              60189.018 |                         4515.0 |
+| Moon     | Earth   |             1737 |                 27.322 |                          0.384 |
+| Phobos   | Mars    |               11 |                  0.319 |                         0.0094 |
+| Deimos   | Mars    |                6 |                  1.262 |                         0.0235 |
+| Io       | Jupiter |             1822 |                  1.769 |                          0.422 |
+| Europa   | Jupiter |             1561 |                  3.551 |                          0.671 |
+| Ganymede | Jupiter |             2631 |                  7.155 |                          1.070 |
+| Callisto | Jupiter |             2410 |                 16.689 |                          1.883 |
 
-(to be verified against NASA's planetary fact sheets)
+The planets' numbers are NASA's [[15]](#sec-references), and the moons' are NASA's and JPL's [[15, 16]](#sec-references).
 
 **The ratios.** Io, Europa and Ganymede are locked in the Laplace resonance: while Ganymede orbits once, Europa orbits
-twice and Io four times (periods 1 : 2.007 : 4.045). Fifteen Earth years are close to eight Mars years. One-way light
+twice and Io four times (periods 1 : 2.007 : 4.044). Fifteen Earth years are close to eight Mars years. One-way light
 time to Mars runs from about 3 to 22 minutes, which is what a `//` hop to Mars costs.
 
 **The dataset**, written once here and read by the blocks below:
 
 ```mtron
-mtron> bodies -> [earth=>[radius=>6371,period=>365.2,moons=>[moon=>[radius=>1737,period=>27.3]]],
-                   mars=>[radius=>3390,period=>687.0,moons=>[phobos=>[radius=>11,period=>0.319],deimos=>[radius=>6,period=>1.263]]],
-                   jupiter=>[radius=>69911,period=>4331,moons=>[io=>[radius=>1822,period=>1.769],europa=>[radius=>1561,period=>3.551],
-                             ganymede=>[radius=>2634,period=>7.155],callisto=>[radius=>2410,period=>16.689]]]]
+mtron> bodies -> [earth=>[radius=>6371,period=>365.256,moons=>[moon=>[radius=>1737,period=>27.322]]],
+                   mars=>[radius=>3390,period=>686.98,moons=>[phobos=>[radius=>11,period=>0.319],deimos=>[radius=>6,period=>1.262]]],
+                   jupiter=>[radius=>69911,period=>4332.589,moons=>[io=>[radius=>1822,period=>1.769],europa=>[radius=>1561,period=>3.551],
+                             ganymede=>[radius=>2631,period=>7.155],callisto=>[radius=>2410,period=>16.689]]]]
 ...
 mtron> resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 ==>[io=>europa,
@@ -1216,7 +1216,7 @@ mtron> <::a::{b,c}::..>
 mtron> *<bodies/jupiter/moons/{io,europa}/..>
 ==>{2}[io=>[radius=>1822,period=>1.769],
        europa=>[radius=>1561,period=>3.551],
-       ganymede=>[radius=>2634,period=>7.155],
+       ganymede=>[radius=>2631,period=>7.155],
        callisto=>[radius=>2410,period=>16.689]]
 [== a machine pop folds at once ==]
 mtron> <::a::b::> * <::..>
@@ -1479,7 +1479,7 @@ mtron> *galilean.minus(<bodies/jupiter/moons/europa/radius>)
 [== three lookups ==]
 mtron> from(*galilean.minus(<bodies/jupiter/moons/europa/radius>))
 ==>2410
-==>2634
+==>2631
 ==>1822
 [== constructive: the Laplace chain twice ==]
 mtron> *galilean.plus(*chain)
@@ -1488,7 +1488,7 @@ mtron> *galilean.plus(*chain)
 mtron> from(*galilean.plus(*chain))
 ==>2410
 ==>{2}1561
-==>{2}2634
+==>{2}2631
 ==>{2}1822
 ```
 ::: **Proposition 13** (Interference). If $P$ and $Q$ are references, $I = \mathrm{supp}(P) \cap \mathrm{supp}(Q)$ the
@@ -1558,8 +1558,18 @@ path $u$ and every reference $\sum_{k \ge 0} c_k\, w^k$,
 $*\big(v\,(\sum_k c_k\, w^k)\,u\big) = \sum_{r=0}^{T-1} \big(\sum_{k \equiv r \;(\mathrm{mod}\; T)} c_k\big)\, S(v\,w^r u)$.
 :::
 
-::: *Proof.* First, $S(v\,w^k u) = S(v\,w^{k \bmod T} u)$ for every $k \ge 0$, by induction on $k$: below $T$ there is
-nothing to show, and from $T$ on, $S(v\,w^k u) = S(v\,w^T w^{k-T} u) = S(v\,w^{k-T} u)$ by Definition 12. Then
+::: *Proof.* First, $S(v\,w^k u) = S(v\,w^{k \bmod T} u)$ for every $k \ge 0$, by induction on $k$. Below $T$,
+$k \bmod T = k$. From $T$ on,
+$$
+\begin{equation*}
+\begin{array}{lclll} S(v\,w^k u) &=& S(v\,w^T\,w^{k-T} u) && [\text{$w^k = w^T w^{k-T}$}] \\
+&=& S(v\,w^{k-T} u) && [\text{Definition 12, with the path $w^{k-T} u$}] \\
+&=& S(v\,w^{(k-T) \bmod T} u) && [\text{the induction hypothesis, $k - T < k$}] \\
+&=& S(v\,w^{k \bmod T} u) && [\text{$(k - T) \bmod T = k \bmod T$}].
+\end{array}
+\end{equation*}
+$$
+Then
 $$
 \begin{equation*}
 \begin{array}{lclll} *\big(v\,(\sum_k c_k\, w^k)\,u\big) &=& *\big(\sum_k c_k\, v\,w^k u\big) && [\text{distributivity}] \\
@@ -1573,20 +1583,24 @@ $$
 :::
 
 The read factors through the quotient ring $\mathcal C[w]/(w^T - 1)$: reduced modulo $w^T - 1$ first, a reference reads
-the same with at most $T$ lookups. Thirteen orbits of Io are three periods and one orbit, $13 = 3 \cdot 4 + 1$, so the
-window $\sum_{k=0}^{12} w^k$ folds to $3\,(1 + w + w^2 + w^3) + 1$, four lookups for thirteen.
+the same with at most $T$ lookups. Thirteen readings, after 0 to 12 orbits of Io, are three periods of four readings
+and one more, $13 = 3 \cdot 4 + 1$, so the window $\sum_{k=0}^{12} w^k$ folds to $3\,(1 + w + w^2 + w^3) + 1$, four
+lookups for thirteen.
 
 ```mtron
-[== Ganymede's angle after each of thirteen orbits of Io ==]
+[== Ganymede's angle after 0 to 12 orbits of Io ==]
 mtron> window -> (map(<laplace/t0>).mult(<>.{0,12}mult(next).sum()).mult(<ganymede>))
 ...
+[== thirteen readings ==]
+mtron> *window.-<.count()
+==>13
 [== thirteen lookups ==]
 mtron> **window
 ==>{4}0
 ==>{3}90
 ==>{3}180
 ==>{3}270
-[== folded: three periods and one orbit ==]
+[== folded: three periods and one reading ==]
 mtron> folded -> (map(<laplace/t0>).mult(<>.{0,3}mult(next).sum().mult(<{3}>).plus(<>)).mult(<ganymede>))
 ==><laplace/t0{{4},{3}/next,{3}/next/next,{3}/next/next/next}/ganymede>
 [== four lookups ==]
@@ -1599,30 +1613,31 @@ mtron> **folded
 mtron> **window.sum().eq(**folded.sum())
 ==>true
 ```
-A thousand and one orbits fold the same way, to four lookups with points 251, 250, 250 and 250. Read term by term,
-that window follows `next` 500,500 times. Factored, its trie is a chain of 1000 steps. Folded, it takes six.
+A thousand and one readings fold the same way, to four lookups with points 251, 250, 250 and 250. Read term by term,
+that window follows `next` 500,500 times, and factored, its trie is a chain of 1000 steps. Folded, it follows `next`
+six times term by term and three times factored.
 
 ```mtron
-[== a thousand and one orbits ==]
+[== a thousand and one readings ==]
 mtron> <>.{0,1000}mult(next).sum().-<.count()
 ==>1001
-[== folded: 250 periods and one orbit ==]
+[== folded: 250 periods and one reading ==]
 mtron> <>.{0,3}mult(next).sum().mult(<{250}>).plus(<>)
 ==><{{251},{250}next,{250}next/next,{250}next/next/next}>
 ```
 **The ring folds what turns.** When the period belongs to the reference, the ring folds it without a corpus. A word of
-$n$ segments comes back after $n$ turns, so rotations act on it through the integers modulo $n$, and a thousand and one
-handoffs of the Deep Space Network sum to three terms.
+$n$ segments comes back after $n$ turns, so rotations act on it through the integers modulo $n$, and the Deep Space
+Network's duty over a thousand handoffs, its 1001 rosters, sums to three terms.
 
 ```mtron
-[== 1001 handoffs, three terms ==]
+[== 1001 rosters, three terms ==]
 mtron> <goldstone/madrid/canberra>.{0,1000}map(rot(1)).sum()
 ==><{{334}canberra/goldstone/madrid,{334}goldstone/madrid/canberra,{333}madrid/canberra/goldstone}>
 ```
 **A window slides by two lookups.** Consecutive windows overlap, and their difference telescopes in the ring, as an
-orbit less its shift does (Proposition 3). The window of orbits 0 to 12 less the window of orbits 1 to 13 is
+orbit less its shift does (Proposition 3). The window of readings 0 to 12 less the window of readings 1 to 13 is
 $1 - w^{13}$: two lookups, whatever the window's length, and on the periodic corpus $w^{13}$ reads as $w$. A running
-read moves one orbit for two lookups.
+read moves one reading for two lookups.
 
 ```mtron
 [== this window less the next: two terms ==]
@@ -1633,18 +1648,21 @@ mtron> <>.{0,12}mult(next).sum().minus(<>.{1,13}mult(next).sum())
 $T_{\mathrm{syn}} = T_E T_M / (T_M - T_E)$, the period of the difference of their frequencies,
 $1/T_{\mathrm{syn}} = 1/T_E - 1/T_M$. Mars' oppositions and launch windows come with it, and on circular orbits so
 does the light time a `//` hop to Mars costs. Seven beats are close to fifteen Earth years and eight Mars years (The
-Running Example), so the planets' eccentric geometry nearly repeats too. A corpus of the two planets' geometry is
-periodic in the beat, and Proposition 14 folds a read of it to one synodic period.
+Running Example), so the planets' eccentric geometry nearly repeats too. On circular orbits, sampled at a step that
+divides the beat, a corpus of the two planets' geometry is periodic in it, and Proposition 14 folds a read of it to one
+synodic period. From the table's sidereal periods the beat comes to 779.93 days, against the 779.94 NASA gives for
+Mars [[15]](#sec-references).
 
 ```mtron
 [== the Earth–Mars beat, in days ==]
 mtron> *bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))
-==>779.6532
+==>779.9342
 ```
-**Frequencies are channels.** On the quotient ring $\mathcal C[w]/(w^T - 1)$ the transform of [Points and Spans as
-Waves](#sec-points-and-spans-as-waves) is exact. The ring is commutative, and the $T$-th roots of unity split it into
-$T$ independent channels, one per frequency, so a read of a periodic corpus is a sum over channels, and a corpus whose
-spectrum is known and sparse reads in few. Bindings prune too, by agreement rather than arithmetic, as [The Walk Comes
+**Frequencies are channels.** Over the complex numbers the transform of [Points and Spans as
+Waves](#sec-points-and-spans-as-waves) is exact on the quotient ring $\mathbb C[w]/(w^T - 1)$. The ring is commutative,
+and the $T$-th roots of unity split it into $T$ independent channels, one per frequency, so a read of a periodic corpus
+is a sum over channels, and a corpus whose spectrum is known and sparse reads in few. metatron's points are integers,
+which hold no roots of unity, so the channels wait for complex points. Bindings prune too, by agreement rather than arithmetic, as [The Walk Comes
 Back](#sec-the-walk-comes-back) shows.
 
 <!--
@@ -1657,36 +1675,121 @@ product as its own instruction.
 
 # The Walk Comes Back
 
-**Intent.** Bindings, the first pass's strongest section, kept and moved to the solar theme. A tag names a walk; arms
-share their prefix; a repeated tag joins; a trailing `/` returns the key as a uri. Part of the reference becomes a
-field of the answer.
-
-**Definitions.**
-- A tagged uri is a conjunctive query. A tag is an all-uppercase name, spelled like a generic
-  (`fURI.Helper.tagColon`).
-
-**Seeds.**
-- Tags in series nest in walk order.
-- A repeated tag is an equijoin, and distinct tags give a product.
-- A binding is a barrier: it is decided where the values meet.
-
-**Green fields.**
-- Is a binding a generic instantiated at a walk? A link to [Parametric Identities in Ring
-  Theory](./parametric-identities-in-ring-theory.md).
-- Avoid the tag `T`: it is the type token and prints as `<T>`.
-
-**Witnesses.**
+A read adds what it reads, and a sum forgets where its terms came from. Io and Ganymede are both in resonance with
+Europa, and a read of the two reads Europa twice, its two keys gone. A *tag* keeps the walk. Written after a segment,
+`:X` names the walk through it, and the read answers each value under the key its walk took, so part of the reference
+comes back as a field of the answer.
 
 ```mtron
+[== a sum forgets its keys ==]
+mtron> *<resonance/{io,ganymede}>
+==>{2}europa
+[== a tag keeps them ==]
+mtron> *<resonance/+:R>
+==>io=>[R=>europa]
+==>europa=>[R=>{io,ganymede}]
+==>ganymede=>[R=>europa]
+```
+**Arms share their key.** Two arms below one key read as one record, so each body's radius and period come back
+side by side. Arms may differ in length. Mars' radius and its moons' radii share the key of Mars, and one occurrence
+of Mars serves both walks. Tags in series nest in walk order, the moons' walks inside the planet's.
+
+```mtron
+[== two arms, one record per body ==]
+mtron> *<bodies/+/{radius:R,period:Y}>
+==>earth=>[R=>radius=>6371,Y=>period=>365.256]
+==>mars=>[R=>radius=>3390,Y=>period=>686.98]
+==>jupiter=>[R=>radius=>69911,Y=>period=>4332.589]
+[== arms of two lengths: a planet and its moons ==]
+mtron> *<bodies/mars/{radius:P,moons/+/radius:M}>
+==>mars=>[P=>radius=>3390,
+    M=>moons=>{phobos=>(radius=>11),deimos=>(radius=>6)}]
 [== tags in series nest in walk order ==]
-mtron> *<bodies/+:P/moons/+:M/radius>
-==>earth=>[P=>moons=>[M=>moon=>(radius=>1737)]]
-==>mars=>[P=>moons=>[M=>{phobos=>(radius=>11),deimos=>(radius=>6)}]]
-==>jupiter=>[P=>moons=>[M=>{io=>(radius=>1822),europa=>(radius=>1561),ganymede=>(radius=>2634),callisto=>(radius=>2410)}]]
+mtron> *<bodies/mars:P/moons/+:M/radius>
+==>bodies=>[P=>mars=>moons=>[M=>{phobos=>(radius=>11),deimos=>(radius=>6)}]]
+```
+**The key comes back as data.** A trailing `/` returns each walk's key as a uri: Io's radius comes back on the arrow
+from `io/radius`, the part of the reference that found it. Extended by that key, the head `bodies/jupiter/moons` names
+the reading again. A value alone could not, since it holds no address and two bodies may share one.
+
+```mtron
+[== each key comes back as a uri ==]
+mtron> *<bodies/jupiter/moons/+/radius:R/>
+==>io=>[R=>io/radius=>1822]
+==>europa=>[R=>europa/radius=>1561]
+==>ganymede=>[R=>ganymede/radius=>2631]
+==>callisto=>[R=>callisto/radius=>2410]
+[== the head extended by a key names the reading again ==]
+mtron> from(<bodies/jupiter/moons>.mult(<io/radius>))
+==>1822
+```
+**A repeated tag joins.** A tag used twice binds its arms: each keeps only the walks to values that every arm under
+the tag reaches. Europa is the one moon in resonance with both Io and Ganymede, and Io and Europa share no partner.
+Distinct tags bind nothing, so each arm comes back whole. Among the Laplace configurations of [Search Before You
+Read](#sec-search-before-you-read), the one where Europa and Ganymede line up is the one where their angles agree, both
+at 180°, on the far side of Jupiter from Io.
+
+```mtron
 [== Europa, in resonance with both ==]
 mtron> *<resonance/{io:A,ganymede:A}>
 ==>resonance=>[A=>{io=>europa,ganymede=>europa}]
+[== Io and Europa share no partner ==]
+mtron> *<resonance/{io:A,europa:A}>.count()
+==>0
+[== distinct tags bind nothing ==]
+mtron> *<resonance/{europa:A,io:B}>
+==>resonance=>[A=>europa=>{io,ganymede},B=>io=>europa]
+[== where Europa and Ganymede line up ==]
+mtron> *<laplace/+/{europa:A,ganymede:A}>
+==>t2=>[A=>{europa=>180,ganymede=>180}]
 ```
+::: **Definition 13** (Binding). Below a key $k$, let the arms $a_1, \ldots, a_n$ of a reference carry the tags
+$X_1, \ldots, X_n$, and let $r_i = \sum_w c_w\, w$ be what $a_i$ reads, a sum of walks, each walk $w$ ending at a value
+$\mathrm{val}(w)$. Write $S(r_i) = \{\mathrm{val}(w) : c_w \neq 0\}$ for the values $a_i$ reaches and
+$V_X = \bigcap_{X_i = X} S(r_i)$ for the values every arm tagged $X$ reaches. Under $k$ the read answers the record
+$\sum_i \big(X_i \Rightarrow \sum_{\mathrm{val}(w) \in V_{X_i}} c_w\, w\big)$, each arm under its tag and kept to its
+tag's values, and nothing when some $V_X$ is empty. A tag used once keeps its arm whole, and a tag used twice is an
+*equijoin*.
+:::
+
+The arms of one tag merge under it, as records merge at a key (Claim 15 of [[7]](#sec-references)), and each walk
+keeps its own point: a binding filters walks, it does not multiply them.
+
+**A binding is a barrier.** A sum of reads can be taken in parts and added. A binding cannot: the values two arms
+share are known only where both arms are read.
+
+::: **Proposition 15** (A binding is a barrier). Let two arms under one tag read $a = \sum_i a_i$ and
+$b = \sum_j b_j$, with $a_i$ and $b_i$ held at the place $i$ and no points that cancel. Then
+$S(a) \cap S(b) = \bigcup_{i,j} \big(S(a_i) \cap S(b_j)\big)$, so a place $i$, which can compute only
+$S(a_i) \cap S(b_i)$, misses every value the arms share across places.
+:::
+
+::: *Proof.*
+$$
+\begin{equation*}
+\begin{array}{lclll} S(a) \cap S(b) &=& \big(\bigcup_i S(a_i)\big) \cap \big(\bigcup_j S(b_j)\big) && [\text{no point cancels, so a sum reaches what its parts reach}] \\
+&=& \bigcup_{i,j} \big(S(a_i) \cap S(b_j)\big) && [\text{$\cap$ distributes over $\cup$}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+If Io's resonance is held at one place and Ganymede's at another, their shared Europa lies in a cross term. Neither
+place can bind it, and the binding waits where the two reads meet. That is why the bindings of Search Before You Read
+prune at the read rather than before it: the walks agree or disagree only once their values are in one place.
+
+**After the read.** What comes back is data. A key is a uri, a record holds the walks a reference took, and a binding
+holds the values its arms share. What was address before the read is answer after it, and an answer can be written,
+moved and read again, the questions of [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md)
+[[7]](#sec-references).
+
+<!--
+GREEN FIELDS (from the notes): is a binding a generic instantiated at a walk? A link to [Parametric Identities in Ring
+Theory](./parametric-identities-in-ring-theory.md). Avoid the tag T: it is the type token and prints as <T>. A tag on a
+brace ({earth,mars}:P) reads nothing today.
+-->
+
 # Outlook
 
 **Intent.** Where the fURI goes next, and the closing notes.
@@ -1718,9 +1821,10 @@ mtron> *<resonance/{io:A,ganymede:A}>
 12. Hanson, N.R., “The mathematical power of epicyclical astronomy,” *Isis* 51(2), pages 150–158, 1960.
 13. Cartier, P., Foata, D., *Problèmes combinatoires de commutation et réarrangements*, Lecture Notes in Mathematics 85, Springer, 1969.
 14. Diekert, V., Rozenberg, G. (eds.), *The Book of Traces*, World Scientific, 1995.
+15. Williams, D.R., [“Planetary Fact Sheets”](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), the planets' and the Moon's, and the [“Jovian Satellite Fact Sheet”](https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html), NASA Space Science Data Coordinated Archive, Goddard Space Flight Center.
+16. [“Planetary Satellite Physical Parameters”](https://ssd.jpl.nasa.gov/sats/phys_par/) and [“Planetary Satellite Mean Elements”](https://ssd.jpl.nasa.gov/sats/elem/), Solar System Dynamics, Jet Propulsion Laboratory.
 
 <!-- to add as the sections are written:
 Fischer, M.J., Paterson, M.S., "String-matching and other products," SIAM-AMS Proceedings 7, 113–125, 1974.
-NASA, planetary and satellite fact sheets (the metrics).
 Ring Theoretic Distributed Computing; An M ⊗_R N Computing Machine; Graph Traversal Rings.
 -->

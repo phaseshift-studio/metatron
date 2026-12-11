@@ -304,16 +304,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[6328,//0/data/weather]
-==>[1815,//0/data/weather]
-==>[9742,//1/data/weather]
-==>[3948,//1/data/weather]
-==>[2156,//0/data/weather]
-==>[9341,//0/data/weather]
-==>[4805,//0/data/weather]
-==>[6635,//1/data/weather]
-==>[1594,//0/data/weather]
-==>[3558,//0/data/weather]
+==>[7992,//1/data/weather]
+==>[6278,//0/data/weather]
+==>[5928,//0/data/weather]
+==>[6521,//0/data/weather]
+==>[6020,//0/data/weather]
+==>[5196,//0/data/weather]
+==>[3301,//1/data/weather]
+==>[9993,//0/data/weather]
+==>[4591,//0/data/weather]
+==>[6225,//0/data/weather]
 ```
 </aside>
 
@@ -342,7 +342,7 @@ mtron> *</data/weather/+/{name:B,temp:A}>
 The temperature read includes `{2}18`. The final read pairs each temperature with its station name,
 including distinct relations for Mesa Ridge and Santa Fe. Name and temperature can now
 come from different peers if their common station key survives the trip.
-[The Functional URI](./functional-uri.md#sec-path-bindings) follows the binding through unequal branches and repeated
+[The Functional URI](./functional-uri.md#sec-the-walk-comes-back) follows the binding through unequal branches and repeated
 tags.
 
 ## On Lossy Reads

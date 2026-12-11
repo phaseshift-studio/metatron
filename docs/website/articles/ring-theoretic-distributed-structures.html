@@ -807,16 +807,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[6328,//0/data/weather]
-==&gt;[1815,//0/data/weather]
-==&gt;[9742,//1/data/weather]
-==&gt;[3948,//1/data/weather]
-==&gt;[2156,//0/data/weather]
-==&gt;[9341,//0/data/weather]
-==&gt;[4805,//0/data/weather]
-==&gt;[6635,//1/data/weather]
-==&gt;[1594,//0/data/weather]
-==&gt;[3558,//0/data/weather]
+==&gt;[7992,//1/data/weather]
+==&gt;[6278,//0/data/weather]
+==&gt;[5928,//0/data/weather]
+==&gt;[6521,//0/data/weather]
+==&gt;[6020,//0/data/weather]
+==&gt;[5196,//0/data/weather]
+==&gt;[3301,//1/data/weather]
+==&gt;[9993,//0/data/weather]
+==&gt;[4591,//0/data/weather]
+==&gt;[6225,//0/data/weather]
 </code></pre>
 </aside>
 <h3>Path bindings</h3>
@@ -841,7 +841,7 @@ mtron&gt; *&lt;/data/weather/+/{name:B,temp:A}&gt;
 <p>The temperature read includes <code>{2}18</code>. The final read pairs each temperature with its station name,
 including distinct relations for Mesa Ridge and Santa Fe. Name and temperature can now
 come from different peers if their common station key survives the trip.
-<a href="./functional-uri.html#sec-path-bindings">The Functional URI</a> follows the binding through unequal branches and repeated
+<a href="./functional-uri.html#sec-the-walk-comes-back">The Functional URI</a> follows the binding through unequal branches and repeated
 tags.</p>
 <h3>On Lossy Reads</h3>
 <p>How long must an invariant hold? A station archive may need to identify a reading years later. A sum needs

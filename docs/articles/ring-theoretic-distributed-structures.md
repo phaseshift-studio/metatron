@@ -270,7 +270,7 @@ value under the key of the station that supplied it.
 The temperature read includes `{2}18`. The final read pairs each temperature with its station name,
 including distinct relations for Mesa Ridge and Santa Fe. Name and temperature can now
 come from different peers if their common station key survives the trip.
-[The Functional URI](./functional-uri.md#sec-path-bindings) follows the binding through unequal branches and repeated
+[The Functional URI](./functional-uri.md#sec-the-walk-comes-back) follows the binding through unequal branches and repeated
 tags.
 
 ## On Lossy Reads
