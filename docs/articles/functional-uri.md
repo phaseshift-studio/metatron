@@ -261,6 +261,51 @@ one uri. A converse inside the iteration reaches past what wildcards can say.
 <earth>.{0,4}map(mult(mars).conv().cc(-1))                 [-- Earth wrapped by Mars --]
 ```
 
+## Segments as Positions
+
+**Intent.** A uri term is a word, a function from positions to segments. So there are two Hadamards: one over which
+path (the outside) and one over which position (the inside). Marko's segment-wise select, `u ==[…]`, applies a mask
+slot by slot. The masks act on uris, an algebra Marko named `action_theory` (2026-12-10).
+
+**Definitions.**
+- A mask is a list $m = [f_1, \ldots, f_n]$, and
+  $u \mathbin{==} m = \mathrm{location}(u) \otimes f_1(\sigma_1)\cdots f_n(\sigma_n)$. The location and the query ride
+  along; positions present in both survive.
+- The slot vocabulary: `_` keeps; a literal replaces; `<>` deletes (the unit); code whose result is a uri or an int
+  splices in; `?(σ)` matches.
+- A failed match is the hole, which absorbs the word: a Hadamard product with a 0/1 match per slot.
+
+**Seeds.**
+- **The two Hadamards agree.** On words of equal length, the path-level $\odot$ is a mask of matches.
+- **action_theory's laws.**
+  - $(u+v)\,m = u\,m + v\,m$ and $u\,(m+n) = u\,m + u\,n$.
+  - $u\,[\{*\}\_] = u$, and the hole absorbs.
+  - $(u\,m)\,n = u\,(m \circ n)$ for masks that keep the length.
+  - With the product: $(u\,v)\,(m_1 m_2) = (u\,m_1)(v\,m_2)$ when $m_1$ has as many slots as $u$ has segments.
+  - With the converse: $(u\,m)^{\smile} = u^{\smile}\,\mathrm{reverse}(m)$.
+- **A branch position is one uri, and it keeps its mass.** `a/{b,d}/c ==[_,x,_]` is `{2}a/x/c`, just as
+  `a/{b,d}/..` is `{2}a`.
+- **Match coefficients multiply,** so the signs of an interference survive a mask.
+- **Integer segments index lists.** `/flybys/1 ==[_,plus(1)]` is `/flybys/2`, while `plus(<1>)` reads the segment as
+  a uri.
+
+**Green fields.**
+- Rotations `rot(k)` and necklaces. Lyndon words are a necklace's canonical representatives, and Chen–Fox–Lyndon
+  factors every path into them. The resonance chain `io/europa/ganymede` is a necklace.
+- The shuffle product.
+- The path-level $\odot$ as its own instruction.
+- A positional DFT, which needs complex points.
+
+**Witnesses.** Today, through the lst homomorphism; the direct `u ==[…]` arrives with the select card
+(task_1ee9e86c).
+
+```mtron_pre
+a/b/c.as(lst::T)==[_,<>,_].as(uri::T)                          [-- delete: the unit --]
+a/b/c.as(lst::T)==[_,mult(x),_].as(uri::T)                     [-- insert --]
+a/b/c.as(lst::T)==[_,?(x),_].as(uri::T)                        [-- a failed match is the hole --]
+<bodies/jupiter/moons/io>.as(lst::T)==[_,saturn,_,titan].as(uri::T)   [-- replace: Saturn's Titan --]
+```
+
 ## Points and Spans as Waves
 
 **Intent.** Marko's question: point as amplitude, span as frequency, `-<` splitting a uri back into its sine forms; does
