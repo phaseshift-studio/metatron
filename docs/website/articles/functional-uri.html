@@ -588,8 +588,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 </ul>
 </div>
 <!--
-DRAFT, 2026-12-12. The Running Example, the Introduction, Anatomy of an Address, and Sums Factor, Products Extend through
-Segments as Positions are in article form. The sections after them are still in notes form (Intent · Definitions · Seeds ·
+DRAFT, 2026-12-12. The Running Example, the Introduction, Anatomy of an Address, and Sums Factor, Products Extend with
+all its subsections are in article form. The sections after them are still in notes form (Intent · Definitions · Seeds ·
 Green fields · Witnesses · Figures), to be turned into prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
@@ -1275,95 +1275,139 @@ is one, Lyndon words are a necklace's canonical representatives, and Chen–Fox�
 GREEN FIELDS: the path-level ⊙ as its own instruction, and a positional DFT, which needs complex points.
 -->
 <h3 id="sec-points-and-spans-as-waves">Points and Spans as Waves</h3>
-<p><strong>Intent.</strong> Marko's question: point as amplitude, span as frequency, <code>-&lt;</code> splitting a uri back into its sine forms; does
-the FFT come into play? Yes, with a precise boundary. The FFT is the fast way to multiply polynomials over a commutative
-group (convolution). The reference ring is noncommutative, so the transform cannot see a whole uri. But the ring holds
-commutative islands, and on each the Fourier picture is exact.</p>
-<p><strong>Definitions.</strong></p>
-<ul>
-<li>The primitive root \(\rho(u)\) of a path \(u\): the shortest \(w\) with \(u = w^k\).</li>
-<li>The island of a primitive path \(w\) is the subring \(\mathcal C[w] = \{\sum_k c_k w^k\}\), a polynomial ring in one
-variable.</li>
-<li>The evaluation \(w \mapsto e^{i\theta}\) sends \(\sum_k c_k w^k\) to the trigonometric polynomial
-\(\sum_k c_k e^{ik\theta}\).</li>
-</ul>
-<p><strong>Seeds.</strong></p>
-<ul>
-<li><strong>Pascal's triangle is the target</strong> (Marko: &quot;we are shooting for the algebra that yields Pascal's Triangle&quot;).
-<ul>
-<li>\((\varepsilon + b)^n\) has the binomial points \(\binom{n}{k}\) on \(b^k\), so the uri ring computes Pascal's triangle.</li>
-<li>A product of two span boxes gives the trapezoid.</li>
-<li>The graph-traversal article meets the same triangle as walk counts.</li>
-</ul>
-</li>
-<li><strong>Commutation (Lyndon–Schützenberger).</strong> Two paths commute iff they are powers of one primitive path.</li>
-<li><strong>Islands are one-dimensional (Bergman).</strong> The centralizer of a non-scalar element of a free algebra is a polynomial
-ring in one variable, so every commutative island has a single frequency axis.</li>
-<li><strong>Point and span as amplitude and frequency.</strong> On an island the point \(c_k\) is an amplitude and the span \(k\) a
-frequency. <code>-&lt;</code> splits the reference into its harmonics.</li>
-<li><strong>Products convolve.</strong> The product convolves the amplitudes. The FFT computes it in \(O(N\log N)\): evaluate both factors
-at the \(N\)-th roots of unity, multiply pointwise, transform back.</li>
-<li><strong>The span range is a box.</strong> The span range \(\{0,n\}\) is a box whose transform is the Dirichlet kernel, and the star
-\(\{*\}\) is the geometric series \(1/(1-w)\).</li>
-<li><strong>The converse conjugates the wave.</strong> Definition 3 of [7] conjugates coefficients and reverses the path, as complex
-conjugation does to a wave. The anomaly is that \(w\,w^{\smile}\) is a round trip, not \(\varepsilon\). The displacement
-shadow, which keeps where a walk ends and forgets the walk, sends it to zero.</li>
-<li><strong>Solar flavor.</strong>
-<ul>
-<li>The Laplace resonance is three spans of one revolution, frequencies \(1 : 2 : 4\).</li>
-<li>Ptolemy's deferent and epicycle is a two-term Fourier series [Hanson]: radii are points, speeds are spans.</li>
-</ul>
-</li>
-<li><strong>The converse is a symmetry of order two, and the 2-point transform splits every uri.</strong>
-<ul>
-<li>The even (palindromic) part is \(P + P^{\smile}\); the odd part is \(P - P^{\smile}\).</li>
-<li>These are character sums: a span iterates the symmetry, <code>cc</code> applies the character \(\pm 1\), and a sum projects.</li>
-<li>A round trip is a palindrome, so its odd part annihilates before any read. &quot;Did this route come back the way it
-went?&quot; is decided by interference.</li>
-<li>The same formula projects onto the characters of any finite group of uri symmetries,
-\(P_\chi = \frac{1}{|G|}\sum_g \chi(g)^{-1}\,g\cdot P\). For \(\mathbb Z_n\) (rotations of a ring of places) the
-characters are complex, which needs complex points (a green field).</li>
-</ul>
-</li>
-<li><strong>The boundary.</strong> A character of the free monoid sees only how often each segment occurs, never their order. The
-Fourier transform forgets exactly what makes an address an address.</li>
-</ul>
-<p><strong>Green fields.</strong></p>
-<ul>
-<li>Two-dimensional spectra. Location letters commute with data letters (next section), so a route's power and a data
-path's power commute, and an island can be \(\mathcal C[x] \otimes \mathcal C[w]\).</li>
-<li>A ranged span after brackets is refused today (✓ <code>&lt;b&gt;{0,2}</code> is a parse error), while record spans take ranges (&quot;<code>{+}</code>
-the sum of powers&quot;). Should <code>&lt;w&gt;{0,n}</code> be the box?</li>
-<li>Wildcard matching at every offset (<code>#/x/+/z</code>) is Fischer–Paterson's FFT matching with don't-cares: a note, since paths
-are short.</li>
-</ul>
-<p><strong>Witnesses.</strong></p>
+<p>A point counts and a span repeats. Read as a wave, a point would be an amplitude, a span a frequency, and the split
+<code>-&lt;</code> would take a reference apart into its harmonics. Fourier analysis does apply, within a boundary this section draws.
+The fast Fourier transform multiplies polynomials over a commutative group by convolution <a href="#sec-references">[11]</a>, and
+the reference ring is not commutative, so no transform sees a whole uri. The ring holds commutative islands, though,
+and on each of them the Fourier picture is exact.</p>
+<p><strong>Powers of one path commute.</strong> Two revolutions after three are three after two, while Io then Europa is not Europa
+then Io. Two paths commute exactly when they are powers of one path <a href="#sec-references">[9]</a>, and every commutative
+subring that a non-scalar reference generates lies in the polynomials of one path <a href="#sec-references">[10]</a>, so each
+island has a single axis of frequency.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;rev&gt;{2} * &lt;rev&gt;{3}
 ==&gt;rev/rev/rev/rev/rev
 mtron&gt; &lt;rev&gt;{3} * &lt;rev&gt;{2}
 ==&gt;rev/rev/rev/rev/rev
-[== the even part ==]
+mtron&gt; &lt;io&gt; * &lt;europa&gt;
+==&gt;io/europa
+mtron&gt; &lt;europa&gt; * &lt;io&gt;
+==&gt;europa/io
+</code></pre>
+<p>::: <strong>Definition 5</strong> (Island). The <em>primitive root</em> of a nonempty path \(u\) is the shortest path \(w\) with \(u = w^k\). The
+<em>island</em> of a primitive path \(w\) is the subring \(\mathcal C[w] = \{\sum_k c_k\, w^k\}\) of \(\mathcal C\langle\Sigma\rangle\),
+and the <em>wave</em> of \(\sum_k c_k\, w^k\) is the trigonometric polynomial \(\sum_k c_k\, e^{ik\theta}\), its value at
+\(w = e^{i\theta}\).
+:::</p>
+<p><strong>A point is an amplitude, and a span a frequency.</strong> On an island the point \(c_k\) is the amplitude of the \(k\)-th
+harmonic and the span \(k\) its frequency, and <code>-&lt;</code> splits a reference into its harmonics. The Laplace resonance is one
+island: while Ganymede orbits once, Europa orbits twice and Io four times, the spans 1, 2 and 4 of one revolution, and
+Io's four revolutions are Europa's two, twice. Ptolemy's deferent and epicycle is a wave of two terms
+<a href="#sec-references">[12]</a>: the radii are points and the speeds are spans.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;{,rev,rev/rev}&gt;.-&lt;
+==&gt;&lt;&gt;
+==&gt;rev
+==&gt;rev/rev
+mtron&gt; &lt;rev&gt;{4}.eq(&lt;rev&gt;{2} * &lt;rev&gt;{2})
+==&gt;true
+</code></pre>
+<p><strong>Products convolve.</strong> On an island the product multiplies waves and convolves amplitudes, which the transform computes
+in \(O(N \log N)\) steps: evaluate both factors at the \(N\)-th roots of unity, multiply, and transform back. The span range
+<code>{0,n}</code> is a box, whose wave is a Dirichlet kernel shifted in phase, and two boxes convolve to a trapezoid. A sign that
+alternates with the span, \((-1)^k\), is the wave at \(\theta = \pi\), the highest frequency the span axis carries, which
+the signed orbits of <a href="#sec-generated-patterns">Generated Patterns</a> evaluate.</p>
+<pre><code class="language-mtron">[== the box 1 + rev + rev² ==]
+mtron&gt; &lt;&gt;.{0,2}mult(rev).sum()
+==&gt;&lt;{,rev,rev/rev}&gt;
+[== two boxes convolve: the trapezoid 1, 2, 3, 3, 2, 1 ==]
+mtron&gt; &lt;&gt;.{0,2}mult(rev).sum().mult(&lt;&gt;.{0,3}mult(rev).sum())
+==&gt;&lt;{,{2}rev,{3}rev/rev,{3}rev/rev/rev,{2}rev/rev/rev/rev,rev/rev/rev/rev/rev}&gt;
+</code></pre>
+<p>The powers of one binomial are Pascal's triangle, its rows the amplitudes.</p>
+<p>::: <strong>Proposition 5</strong> (Pascal's triangle). If \(w\) is a path and \(n \ge 0\), then
+\((\varepsilon + w)^n = \sum_{k=0}^{n} \binom{n}{k}\, w^k\).
+:::</p>
+<p>::: <em>Proof.</em> By induction on \(n\), with \(\binom{n}{k} = 0\) for \(k &lt; 0\) and \(k &gt; n\). For \(n = 0\), both sides are
+\(\varepsilon\) (Definition 3 of <a href="#sec-references">[7]</a>). If the equation holds for \(n\), then
+\[
+\begin{equation*}
+\begin{array}{lclll} (\varepsilon + w)^{n+1} &amp;=&amp; (\varepsilon + w)^n\,(\varepsilon + w) &amp;&amp; [\text{Definition 3 of [7]}] \\
+&amp;=&amp; \sum_k \binom{n}{k}\, w^k\,(\varepsilon + w) &amp;&amp; [\text{the equation for $n$}] \\
+&amp;=&amp; \sum_k \binom{n}{k}\, w^k + \sum_k \binom{n}{k}\, w^{k+1} &amp;&amp; [\text{distributivity, $\varepsilon$ the one}] \\
+&amp;=&amp; \sum_k \binom{n}{k}\, w^k + \sum_k \binom{n}{k-1}\, w^{k} &amp;&amp; [\text{$k+1$ renamed $k$}] \\
+&amp;=&amp; \sum_k \Big(\binom{n}{k} + \binom{n}{k-1}\Big)\, w^k &amp;&amp; [\text{like terms add}] \\
+&amp;=&amp; \sum_k \binom{n+1}{k}\, w^k &amp;&amp; [\text{Pascal's rule}].
+\end{array}
+\end{equation*}
+\]
+◻
+:::</p>
+<pre><code class="language-mtron">mtron&gt; &lt;{,rev}&gt;{2}
+==&gt;&lt;{,{2}rev,rev/rev}&gt;
+mtron&gt; &lt;{,rev}&gt;{3}
+==&gt;&lt;{,{3}rev,{3}rev/rev,rev/rev/rev}&gt;
+mtron&gt; &lt;{,rev}&gt;{4}
+==&gt;&lt;{,{4}rev,{6}rev/rev,{4}rev/rev/rev,rev/rev/rev/rev}&gt;
+</code></pre>
+<p><strong>The converse conjugates the wave.</strong> The converse reverses a path and conjugates its point, as conjugation turns
+\(e^{ik\theta}\) into \(e^{-ik\theta}\). It is no inverse, though: a path followed by its converse is a round trip, where
+\(e^{i\theta}e^{-i\theta}\) is 1. As a symmetry of order two it splits every reference \(P\) in two, the even part
+\(P + P^{\smile}\) and the odd part \(P - P^{\smile}\), a transform of two points. A span iterates the symmetry, <code>cc</code>
+applies the character \(\pm 1\), and the sum projects.</p>
+<pre><code class="language-mtron">[== the even part ==]
 mtron&gt; &lt;earth/mars&gt;.{0,1}map(conv()).sum()
 ==&gt;&lt;{earth/mars,mars/earth}&gt;
 [== the odd part ==]
 mtron&gt; &lt;earth/mars&gt;.{0,1}map(conv().cc(-1)).sum()
 ==&gt;&lt;{earth/mars,{-1}mars/earth}&gt;
-[== out to Mars and back: a round trip ==]
+</code></pre>
+<p>::: <strong>Proposition 6</strong> (A round trip is a palindrome). If \(u\) is a path, then \((u\,u^{\smile})^{\smile} = u\,u^{\smile}\),
+so the odd part of a round trip is zero.
+:::</p>
+<p>::: <em>Proof.</em>
+\[
+\begin{equation*}
+\begin{array}{lclll} (u\,u^{\smile})^{\smile} &amp;=&amp; (u^{\smile})^{\smile}\,u^{\smile} &amp;&amp; [\text{$\smile$ reverses products, Claim 3 of [7]}] \\
+&amp;=&amp; u\,u^{\smile} &amp;&amp; [\text{$\smile$ applied twice}],
+\end{array}
+\end{equation*}
+\]
+and then \(u\,u^{\smile} - (u\,u^{\smile})^{\smile} = 0\). ◻
+:::</p>
+<p>Whether a route came back the way it went is decided by interference, before any read: the odd part of a round trip
+cancels.</p>
+<pre><code class="language-mtron">[== out to Mars and back: a round trip ==]
 mtron&gt; &lt;earth/mars&gt;.mult(&lt;earth/mars&gt;{-1})
 ==&gt;earth/mars/mars/earth
-[== a palindrome has no odd part ==]
+[== its odd part cancels ==]
 mtron&gt; &lt;earth/mars&gt;.mult(&lt;earth/mars&gt;{-1}).{0,1}map(conv().cc(-1)).sum()
 ==&gt;0
-[== the box 1 + b + b² ==]
-mtron&gt; &lt;&gt;.{0,2}mult(b).sum()
-==&gt;&lt;{,b,b/b}&gt;
-[== Pascal's 1,3,3,1 ==]
-mtron&gt; &lt;{,b}&gt;{3}
-==&gt;&lt;{,{3}b,{3}b/b,b/b/b}&gt;
-[== two boxes convolve: the trapezoid 1,2,3,3,2,1 ==]
-mtron&gt; &lt;&gt;.{0,2}mult(b).sum().mult(&lt;&gt;.{0,3}mult(b).sum())
-==&gt;&lt;{,{2}b,{3}b/b,{3}b/b/b,{2}b/b/b/b,b/b/b/b/b}&gt;
 </code></pre>
+<p><strong>The boundary.</strong> A wave is a character: it sends each segment to a number and a path to the product of its segments'
+numbers. Numbers commute, so a character cannot see order.</p>
+<p>::: <strong>Proposition 7</strong> (A character forgets order). If \(\chi\) sends each segment to a nonzero complex number and each path
+to the product \(\chi(\sigma_1 \cdots \sigma_k) = \chi(\sigma_1) \cdots \chi(\sigma_k)\), then \(\chi(u)\) depends only on
+how often each segment occurs in \(u\).
+:::</p>
+<p>::: <em>Proof.</em> Let \(n_\sigma(u)\) be the number of times \(\sigma\) occurs in \(u = \sigma_1 \cdots \sigma_k\). Then
+\[
+\begin{equation*}
+\begin{array}{lclll} \chi(u) &amp;=&amp; \chi(\sigma_1) \cdots \chi(\sigma_k) &amp;&amp; [\text{$\chi$ is multiplicative}] \\
+&amp;=&amp; \prod_{\sigma} \chi(\sigma)^{n_\sigma(u)} &amp;&amp; [\text{the complex numbers commute}],
+\end{array}
+\end{equation*}
+\]
+which reads \(u\) only through the counts \(n_\sigma(u)\). ◻
+:::</p>
+<p>So <code>io/europa</code> and <code>europa/io</code> have one wave and are two addresses. The transform forgets exactly what makes an address
+an address. It is exact on each island, where order never matters, and blind across islands, where order is the
+address.</p>
+<!--
+GREEN FIELDS (from the notes): two-dimensional spectra (location letters commute with data letters, so an island can be
+C[x] ⊗ C[w]); a ranged span after brackets, refused today (<b>{0,2} is a parse error) while record spans take ranges,
+so should <w>{0,n} be the box?; wildcard matching at every offset (#/x/+/z) is Fischer–Paterson's FFT matching with
+don't-cares, a note since paths are short. The characters of Z_n (rotations of a ring of places) are complex and need
+complex points; rot(k) lands next.
+-->
 <h2 id="sec-location-and-data">Location and Data</h2>
 <p><strong>Intent.</strong> A uri is a pair, its location and its data (ruling 20). Location letters commute with data letters and not
 among themselves, so the uri monoid is a trace monoid and the ring a tensor product. The lst map is the quotient and
@@ -1787,15 +1831,15 @@ constructed into a typed obj).</li>
 <li>Berners-Lee, T., Fielding, R., Masinter, L., <a href="https://www.rfc-editor.org/rfc/rfc3986">“Uniform Resource Identifier (URI): Generic Syntax,”</a> RFC 3986, Internet Engineering Task Force, 2005.</li>
 <li>Rodriguez, M.A., Dr. Stynx, <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a>.</li>
 <li>Brzozowski, J.A., “Derivatives of Regular Expressions,” <em>Journal of the ACM</em> 11(4), pages 481–494, 1964.</li>
+<li>Lyndon, R.C., Schützenberger, M.-P., “The equation \(a^M = b^N c^P\) in a free group,” <em>Michigan Mathematical Journal</em> 9, pages 289–298, 1962.</li>
+<li>Bergman, G.M., “Centralizers in free associative algebras,” <em>Transactions of the American Mathematical Society</em> 137, pages 327–344, 1969.</li>
+<li>Cooley, J.W., Tukey, J.W., “An algorithm for the machine calculation of complex Fourier series,” <em>Mathematics of Computation</em> 19, pages 297–301, 1965.</li>
+<li>Hanson, N.R., “The mathematical power of epicyclical astronomy,” <em>Isis</em> 51(2), pages 150–158, 1960.</li>
 </ol>
 <!-- to add as the sections are written:
-Lyndon, R.C., Schützenberger, M.-P., "The equation a^M = b^N c^P in a free group," Michigan Math. J. 9, 289–298, 1962.
-Bergman, G.M., "Centralizers in free associative algebras," Trans. AMS 137, 327–344, 1969.
 Cartier, P., Foata, D., Problèmes combinatoires de commutation et réarrangements, LNM 85, Springer, 1969.
 Diekert, V., Rozenberg, G. (eds.), The Book of Traces, World Scientific, 1995.
-Cooley, J.W., Tukey, J.W., "An algorithm for the machine calculation of complex Fourier series," Math. Comp. 19, 297–301, 1965.
 Fischer, M.J., Paterson, M.S., "String-matching and other products," SIAM-AMS Proceedings 7, 113–125, 1974.
-Hanson, N.R., "The mathematical power of epicyclical astronomy," Isis 51(2), 150–158, 1960.
 NASA, planetary and satellite fact sheets (the metrics).
 Ring Theoretic Distributed Computing; An M ⊗_R N Computing Machine; Graph Traversal Rings.
 -->
