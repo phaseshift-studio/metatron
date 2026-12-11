@@ -520,6 +520,31 @@ public class mqttServerTest extends AbstractMetatronTest {
         }
     }
 
+    /**
+     * THE ROW ANSWERS THE TREE AT ITS OWN PATH. {@code $SYS/broker} already names the broker segment, so its target
+     * is the SYS rec's broker child — never the SYS field, which would serve that segment twice.
+     */
+    @Test
+    public void theSysRouteAnswersTheBrokerSubtree() throws Exception {
+        try (final Live live = serve()) {
+            final Obj row = live.server()
+                    .atDirect(uri(ROUTE))
+                    .asRec()
+                    .elements()
+                    .map(Rel::second)
+                    .filter(Obj::isRec)
+                    .flatMap(level -> level.asRec().elements())
+                    .filter(rel -> rel.first().isUri() && "$SYS/broker".equals(rel.first().uriValue().toString()))
+                    .map(Rel::second)
+                    .findFirst()
+                    .orElse(noobj());
+            assertInstanceOf(Rec.class, row, "the $SYS/broker row names a rec");
+            assertEquals("mqtt 5.0 / metatron", row.asRec().atDirect(uri("version")).strValue());
+            assertTrue(row.asRec().atDirect(uri("broker")).isNoObj(),
+                    "the row is the broker subtree, not the SYS field that starts with broker");
+        }
+    }
+
     // ======================== the socket's own analysis: message directions are accesses ========================
 
     /**
@@ -769,15 +794,29 @@ public class mqttServerTest extends AbstractMetatronTest {
 
     /**
      * Read a burst holding a SubAck and the $SYS leaves its subscription immediately earned — the ack and the
-     * leaves race on the same socket, so the SubAck is judged from the burst, not as the first packet. The burst is
-     * returned so the caller can judge the leaves too.
+     * leaves race on the same socket, so the SubAck is judged from the burst, not as the first packet. A leaf can
+     * also be pushed twice around the connect/subscribe race, so the ack is found by its packet id and the window
+     * keeps reading until it arrives. The burst is returned so the caller can judge the leaves too.
      */
     private static List<MqttPacket> readSubAckBurst(final Socket client, final int packetId, final List<Integer> codes,
                                                     final int count) throws IOException {
-        final List<MqttPacket> burst = readBurst(client, count);
-        final MqttPacket subAck = burst.stream().filter(MqttPacket.SubAck.class::isInstance).findFirst()
+        final List<MqttPacket> burst = new ArrayList<>(readBurst(client, count));
+        final long deadline = System.currentTimeMillis() + WINDOW_MS;
+        while (burst.stream().noneMatch(packet -> packet instanceof MqttPacket.SubAck ack && ack.packetId() == packetId)) {
+            final long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0)
+                break;
+            client.setSoTimeout((int) remaining);
+            try {
+                burst.add(MqttCodec.read(client.getInputStream()));
+            } catch (final SocketTimeoutException e) {
+                break; // the window closed; whatever arrived stands
+            }
+        }
+        final MqttPacket subAck = burst.stream()
+                .filter(packet -> packet instanceof MqttPacket.SubAck ack && ack.packetId() == packetId)
+                .findFirst()
                 .orElseThrow(() -> new AssertionError("no SubAck in the burst: " + burst));
-        assertEquals(packetId, ((MqttPacket.SubAck) subAck).packetId());
         assertEquals(codes, ((MqttPacket.SubAck) subAck).returnCodes());
         return burst;
     }

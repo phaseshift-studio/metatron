@@ -299,7 +299,8 @@ public final class mqttServer extends Listener {
 
     /**
      * The broker's own {@code $SYS/broker} route is part of the table the broker serves — it remaps the reserved
-     * namespace onto the server's SYS rec — added unless the config's table already claims the {@code $SYS} namespace.
+     * namespace onto the tree served AT that path, the broker's subtree of the SYS rec — added unless the config's
+     * table already claims the {@code $SYS} namespace.
      */
     private static Rec withSysRoute(final mqttServer server, final Rec routes) {
         final boolean claimsSys = routes.keys()
@@ -311,11 +312,15 @@ public final class mqttServer extends Listener {
                                 .findFirst()
                                 .orElse("")));
         if (claimsSys) return routes;
-        return routes.plus(rec(uri(SYS_NAMESPACE), server.sys()));
+        // A ROW ANSWERS THE TREE AT ITS OWN PATH: the key already names the broker segment, so the target is the
+        // SYS rec's broker child — the same descent the $SYS delivery makes (sysLeaves) — never the SYS field
+        // itself, which would serve that segment twice.
+        return routes.plus(rec(uri(SYS_NAMESPACE), server.sys().atDirect(uri("broker"))));
     }
 
     /**
-     * the broker's own state rec — the target the $SYS route names and the tree served to a $SYS subscriber
+     * the broker's own state rec — the whole {@code $SYS} tree a subscriber hears, rooted at its {@code broker}
+     * child, which the {@code $SYS/broker} route names
      */
     public Rec sys() {
         return this.atDirect(SYS_KEY).asRec();
