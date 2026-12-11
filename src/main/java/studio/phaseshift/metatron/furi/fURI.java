@@ -1296,14 +1296,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME AND ITS COEFFICIENT (Marko, 2026-12-11: "//peer{a,b}/data
-         * <-- that shouldn't parse. That's a bad URI", and "//ginger{2} is legal. That's the span. //ginger{a} is bad.
-         * that is not a span"): a brace in a host is the whole host, a branch of names ({@code //{a,b}}), or a
-         * coefficient beside a name, closing it ({@code //ginger{2}}, {@code //ginger{2,5}}) or leading it, as a branch's
-         * member leads with its point ({@code {2}east}). A brace of names glued to a name ({@code //peer{a,b}},
-         * {@code //ginger{a}}) names no host, and a branch could not take it apart. A branch's members are hosts in turn,
-         * after the point each leads with ({@code //{peer{a,b},c}} names no host), and a later hop's host is held to the
-         * same rule. A host that holds a template is the template's.
+         * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS (Marko, 2026-12-11: "//peer{a,b}/data <-- that
+         * shouldn't parse. That's a bad URI", and "//ginger{a} is bad"): a brace in a host is the whole host, a branch of
+         * names ({@code //{a,b}}) whose members are hosts in turn after the point each leads with, or a point leading a
+         * name ({@code //{2}east}). A point after a host is the uri's own, as {@code a/b{2}} is a data path's ("//ginger{2}
+         * would be on the fURI of the Uri", Marko 2026-12-11), so the parse takes it from the name (FURI_PATTERN's
+         * HOST_NAME), and it closes the uri: {@code //ginger{2}/data} is no uri, as mtron refuses {@code <a{2}/b>}. A brace
+         * of names glued to a name ({@code //peer{a,b}}, {@code //ginger{a}}) names no host, and a branch could not take
+         * it apart. A later hop's host is held to the same rule. A host that holds a template is the template's.
          */
         static void validateHost(final String host, final List<String> path) {
             validateHost(host);
@@ -1322,13 +1322,13 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
                     validateHost(member.substring(leadingCoefficient(member) + 1));
                 return;
             }
-            if (-1 != close && (0 == open || close == host.length() - 1) &&
-                    Singleton.COEFFICIENT_BODY_PATTERN.matcher(host).region(open + 1, close).matches()) {
-                final String name = 0 == open ? host.substring(close + 1) : host.substring(0, open);
+            if (0 == open && -1 != close &&
+                    Singleton.COEFFICIENT_BODY_PATTERN.matcher(host).region(1, close).matches()) {
+                final String name = host.substring(close + 1);
                 if (name.indexOf('{') < 0 && name.indexOf('}') < 0) return;
             }
-            throw MTronException.of("%s names no host: a brace in a host is the whole host, a branch of names "
-                    + "({a,b}), or a coefficient beside a name (ginger{2})", host);
+            throw MTronException.of("%s names no host: a brace in a host is the whole host ({a,b}) or a point before "
+                    + "its name ({2}east), and a point after it closes the uri (//ginger{2})", host);
         }
 
         // the brace that closes the one opening at open, or -1 when none opens there or none closes it
@@ -1794,8 +1794,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          *       {@code Data::{x,..}}): its dots fold before its terms sum (resolve()), so equality asks this of a uri's
          *       fold;</li>
          *   <li>no coefficient before an atom outside a branch ({@code {0}a/b}, {@code {2}a/{c,b}}, {@code a/{1,5}d}):
-         *       the parse reads it as a span ({@code {0}a} is the identity, Marko 2026-11-23) and the branches as a point,
-         *       so the sum would read another uri, and such a spelling compares as written;</li>
+         *       the 2026-11-23 ruling reads it as a span ({@code {0}a/b} is the identity, no zero) and the branches as a
+         *       point, so the sum would read another uri, and such a spelling compares as written;</li>
          *   <li>no zero point, as every zero already is the one zero;</li>
          * </ul>
          * and its branches are two terms at least: a brace of one member is a grouping ({@code //{other}/a} is
@@ -2357,6 +2357,14 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // iteration overflows the stack on a long branch (a stream of overloads sums to one element per signature).
         private static final String SPAN_PREFIX =
                 "(\\{(?<span>" + COEFFICIENT_BODY + ")}(?=/|~?::|[^/{}?&\\[\\]:]+(?:$|[\\[{?])))?";
+        // A POINT AFTER A HOST IS THE URI'S POINT (Marko, 2026-12-11: //ginger{2} is "same as a data path", a/b{2}): a
+        // host's name runs to its port, its path or its query, and stops at a coefficient that closes the uri after it,
+        // which the coefficient group takes, as mParser reads <//ginger{2}>. A brace that opens the host is the host's,
+        // as a host holds no coefficient: //{1,2} is the names 1 and 2, and //{1,2}{3} those names at the point 3. Any
+        // other brace stays in the name for the host rule (Helper.validateHost): a branch of names, a point leading a
+        // name ({2}east), or a brace that names no host
+        private static final String HOST_NAME =
+                "[^?\\[&<>:/](?:[^?\\[&<>:/{]|\\{(?!(?:" + COEFFICIENT_BODY + ")}(?:\\?|$)))*";
         // AN EMPTY AUTHORITY IS AN AUTHORITY (Marko, 2026-11-24): file:///a/b/c is the scheme file, an empty authority
         // and the path /a/b/c (RFC 3986), so the host reads empty, not the path ///a/b/c. It reads empty only between a
         // scheme's :// and a / or the end (the lookaround), so a schemeless //// stays a path, and ws://:8555,
@@ -2367,7 +2375,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // own coefficient (/a//{2})
         public static final Pattern FURI_PATTERN = Pattern.compile(
                 SPAN_PREFIX + "((?<scheme>(?!\\{|~::)[^:/.]+):)?" + "(//((?<host>" + IP_LITERAL +
-                        "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
+                        "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\d+))?))?" +
                         "(?<path>(?://(?:\\{(?:[^{}]++|\\{[^{}]*})*}(?=[/:?\\[{]|$))?[^/?\\[{&]*+)*(?:[^?\\[{&]++|(?<=::)\\{(?:[^{}]++|\\{[^{}]*})*}|\\{(?!(?:" +
                         COEFFICIENT_BODY + ")})(?:[^{}]++|\\{[^{}]*})*}|(?<![^/])\\{(?:" + COEFFICIENT_BODY +
                         ")}[^/{}?&]+)*)?" + "(\\[(?<poly>[^]]+)])?" + "(\\{(?<coefficient>" + COEFFICIENT_BODY +
@@ -2382,7 +2390,7 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // - coefficient: only matches {..} NOT preceded by $ (negative lookbehind)
         public static final Pattern FURI_TEMPLATE_PATTERN = Pattern.compile(
                 SPAN_PREFIX + "((?<scheme>\\$\\{[^}]+}|[^:/.]+):)?" + "(//((?<host>\\$\\{[^}]+}|" + IP_LITERAL +
-                        "|[^?\\[&<>:/]+|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
+                        "|" + HOST_NAME + "|(?<=://)(?=/|$))(:(?<port>\\$\\{[^}]+}|\\d+))?))?" +
                         "(?<path>([^?\\[&{]|\\$\\{[^}]+})+)?" + "(\\[(?<poly>[^]]+)])?" +
                         "((?<!\\$)\\{(?<coefficient>[^}\\]]+)})?" + "(\\?" + "((?<rng>[^<&]+)<=(?<dom>[^&?]+))?" +
                         "&?" + "(?<query>.+)?)?");

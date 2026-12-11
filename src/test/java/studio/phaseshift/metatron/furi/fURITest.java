@@ -1585,6 +1585,7 @@ public class fURITest extends AbstractMetatronTest {
             "./{c,b}             % {c,b}               % true",
             "{x,{-1}x}           % x{0}                % true",
             "::a::{c,b}          % ::a::{b,c}          % true",
+            "//ginger{2}         % {//ginger,//ginger} % true",
             "//{other}/a         % //other/a           % false",
             "{0}a/{b,c}          % x{0}                % false",
     }, delimiter = '%')
@@ -1615,10 +1616,11 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /*
-     * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME AND ITS COEFFICIENT (Marko, 2026-12-11: "//peer{a,b}/data <-- that
-     * shouldn't parse. That's a bad URI", and "//ginger{2} is legal. That's the span. //ginger{a} is bad. that is not a
-     * span"): a brace in a host is the whole host, whose members are hosts in turn, or a coefficient beside its name, a
-     * later hop's host as the first's. Each row: a uri % the host it refuses, none when it names its hosts.
+     * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME ITS POINT LEADS (Marko, 2026-12-11: "//peer{a,b}/data <-- that
+     * shouldn't parse. That's a bad URI", and "//ginger{a} is bad"): a brace in a host is the whole host, whose members
+     * are hosts in turn, or a point before its name. A point after a host is the uri's and closes it, as a data path's
+     * does, so //ginger{2} is legal and //ginger{2}/data is no uri. A later hop's host is held to the same rule. Each
+     * row: a uri % the host it refuses, none when it names its hosts.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1634,6 +1636,7 @@ public class fURITest extends AbstractMetatronTest {
             "//{peer{a,b},c}/x       % peer{a,b}",
             "//east//{peer{a,b},c}/x % peer{a,b}",
             "//{2}a{b}/x             % {2}a{b}",
+            "//ginger{2}/data        % ginger{2}",
     }, delimiter = '%')
     public void testAHostIsANameABranchOfNamesOrANameAndItsCoefficient(final String furi, final String refused) {
         if (null == refused)
@@ -1645,18 +1648,59 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * what the parse reads a coefficient beside a host's name as, today: the name keeps it, and the point stays 1
-     * (Marko, 2026-12-11: "//ginger{2} is legal. That's the span"; what it multiplies is not yet the parse's). Each row:
-     * a uri % its host.
+     * A POINT AFTER A HOST IS THE URI'S POINT (Marko, 2026-12-11: "//ginger{2} would be on the fURI of the Uri, not the
+     * Uri", and "same as a data path", a/b{2}): the name stops at it, after a host branch and a later hop's host too, so
+     * //ginger{2} is //ginger + //ginger. A point before a name stays with the name for the host rule, and a brace that
+     * opens the host is the host's, as a host holds no coefficient: //{1,2} is the names 1 and 2. Each row: a uri % its
+     * host % its point.
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "//ginger{2}     % ginger{2}",
-            "//{2}east/data  % {2}east",
+            "//ginger{2}           % ginger           % 2",
+            "//ginger{2,5}         % ginger           % 2,5",
+            "//{ginger,chibi}{2}   % {ginger,chibi}   % 2",
+            "//ginger{2}?x=1       % ginger           % 2",
+            "//east//ginger{2}     % east             % 2",
+            "//{2}east/data        % {2}east          % 1",
+            "//{1,2}               % {1,2}            % 1",
+            "//{1,2}{3}            % {1,2}            % 3",
     }, delimiter = '%')
-    public void testACoefficientBesideAHostStaysInItsName(final String furi, final String host) {
-        assertEquals(host, f("<" + furi.trim() + ">").host());
-        assertEquals(cInt.ONE(), f("<" + furi.trim() + ">").p());
+    public void testAPointAfterAHostIsTheUrisPoint(final String furi, final String host, final String point) {
+        final fURI read = f("<" + furi.trim() + ">");
+        assertEquals(host.trim(), read.host());
+        assertEquals(cInt.of(point.trim()), read.p());
+    }
+
+    /**
+     * A POINT CLOSES A URI (Marko, 2026-12-11), after a host as after data: text that goes on past it is no uri, as mtron
+     * refuses {@code <a{2}/b>} and {@code <//ginger{2}/data>}. After the first host the host rule refuses it; after a
+     * later hop's host or in data the grammar does. Each row: a uri that goes on past its point.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"//ginger{2}/data", "//east//ginger{2}/x", "a{2}/b"})
+    public void testAPointClosesTheUri(final String furi) {
+        assertThrows(MTronException.class, () -> f("<" + furi + ">"));
+    }
+
+    /**
+     * a uri reads back as it prints: a point on a host-only uri prints after the host (//ginger{2}), and the text must read
+     * that point, not a host named ginger{2}. Each row: a uri % the point it is given.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "//ginger              % 2",
+            "//{ginger,chibi}      % 2",
+            "//ginger:8555         % 3",
+            "//east//ginger        % 2",
+            "ws://jupiter.local    % 4",
+            "//{1,2}               % 3",
+    }, delimiter = '%')
+    public void testAPointedHostReadsBackAsItPrints(final String furi, final String point) {
+        final fURI pointed = f(furi.trim()).p(cInt.of(point.trim()));
+        final fURI read = f(pointed.toString());
+        assertEquals(pointed, read, pointed.toString());
+        assertEquals(pointed.host(), read.host());
+        assertEquals(pointed.p(), read.p());
     }
 
     /*

@@ -42,6 +42,11 @@ const isLower = (c) => /[a-z]/.test(c);
 const COEFFICIENT_BODY =
     String.raw`-?\d+,-?\d+|,-?\d+|-?\d+,|,|-?\d+|\*\*|-\*|-\?|\?\?|\*|\+|\?|-`;
 const COEFFICIENT_BODY_RE = new RegExp('^(?:' + COEFFICIENT_BODY + ')$');
+/* A POINT AFTER A HOST IS THE URI'S POINT (Marko, 2026-12-11: //ginger{2} is "same as a data path", a/b{2}): a host's
+ * name stops at a coefficient that closes the uri after it, which step 6 reads as the point, as the Java FURI_PATTERN's
+ * HOST_NAME does. A brace that opens the host is the host's (//{1,2} is the names 1 and 2), and any other brace stays
+ * in the name. */
+const HOST_NAME_RE = new RegExp('^[^?[&<>:/](?:[^?[&<>:/{]|\\{(?!(?:' + COEFFICIENT_BODY + ')\\}(?:\\?|$)))*');
 
 const LOOPBACK_HOSTS = new Set([
     '0.0.0.0', '127.0.0.1', 'localhost', '::1', '[::1]',
@@ -1982,7 +1987,7 @@ function _parse(raw) {
     if (rest.startsWith('//')) {
         const after = rest.slice(2);
         const literal = /^\[(?=[^\]]*:)[0-9A-Fa-f:.]+(?:%[0-9A-Za-z._~%-]+)?\]/.exec(after);
-        const name = literal ? null : /^[^?[&<>:/]+/.exec(after);
+        const name = literal ? null : HOST_NAME_RE.exec(after);
         if (literal || name || (scheme != null && (after.startsWith('/') || (after === '' && queryStr == null)))) {
             host = literal ? literal[0] : name ? name[0] : '';
             const numbered = (hasTemplates ? /^:(\d+|\$\{[^}]+\})/ : /^:(\d+)/).exec(after.slice(host.length));

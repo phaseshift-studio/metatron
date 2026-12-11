@@ -162,13 +162,13 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     }
 
     /**
-     * a host its branches hand back whole fails once, never loops: a coefficient beside a name is a legal host
-     * (Marko, 2026-12-11: "//ginger{2} is legal"), yet no branch takes it apart, so the alignment cannot progress. A
-     * brace of names glued to a name is refused as the uri is built (fURITest).
+     * a host its branches hand back whole fails once, never loops: a point before a name is a legal host, yet no branch
+     * takes it apart, so the alignment cannot progress. A point after a host is the uri's (//ginger{2}), and a brace of
+     * names glued to a name is refused as the uri is built (fURITest).
      */
     @Test
     void anUnexpandableHostFailsOnce() {
-        final fURI vid = f("//ginger{2}/data");
+        final fURI vid = f("//{2}east/data");
         final MTronException error = assertThrows(MTronException.class,
                 () -> Machine.current().network().alignPrefix(vid));
         assertEquals("cannot expand network prefix " + vid, error.getMessage());
