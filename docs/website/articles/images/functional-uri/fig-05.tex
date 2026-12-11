@@ -6,16 +6,16 @@
 % walk are drawn faint: the grid holds them whether or not a walk stands on them
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{214,92,92}%
-    \begin{tikzpicture}[scale=0.8, transform shape,
+    \begin{tikzpicture}[scale=0.81, transform shape,
         vtx/.style={circle, fill, inner sep=1.4pt},
         ghost/.style={circle, draw, fill=none, inner sep=1.2pt, opacity=0.5},
-        lbl/.style={font=\scriptsize\ttfamily},
-        glbl/.style={font=\scriptsize\ttfamily, text opacity=0.55},
+        lbl/.style={font=\footnotesize\ttfamily},
+        glbl/.style={font=\footnotesize\ttfamily, text opacity=0.55},
         cube/.style={opacity=0.45},
         hid/.style={dashed, opacity=0.3},
         walk/.style={line width=1.6pt, ->, >=stealth, color=lanecolor, shorten >=3pt, shorten <=3pt},
-        move/.style={font=\scriptsize\ttfamily, text=lanecolor},
-        dim/.style={font=\scriptsize, text=lanecolor}
+        move/.style={font=\footnotesize\ttfamily, text=lanecolor},
+        dim/.style={font=\footnotesize, text=lanecolor}
     ]
         % the corners: (network, machine, data), each coordinate one of two values
         \coordinate (000) at (0, 0);
@@ -67,11 +67,11 @@
         % the three dimensions
         \begin{scope}[shift={(12.2, -1.1)}]
             \draw[->, >=stealth, thick] (0, 0) -- (1.0, 0);
-            \node[font=\scriptsize, anchor=west] at (1.05, 0) {\texttt{//} network};
+            \node[font=\footnotesize, anchor=west] at (1.05, 0) {\texttt{//} network};
             \draw[->, >=stealth, thick] (0, 0) -- (0, 0.8);
-            \node[font=\scriptsize, anchor=south] at (0, 0.85) {\texttt{::} machine};
+            \node[font=\footnotesize, anchor=south] at (0, 0.85) {\texttt{::} machine};
             \draw[->, >=stealth, thick] (0, 0) -- (0.55, 0.33);
-            \node[font=\scriptsize, anchor=south west] at (0.5, 0.3) {\texttt{/} data};
+            \node[font=\footnotesize, anchor=south west] at (0.5, 0.3) {\texttt{/} data};
         \end{scope}
     \end{tikzpicture}
 \end{equation*}

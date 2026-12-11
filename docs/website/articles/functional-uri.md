@@ -7,9 +7,9 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-12. The Running Example through Location and Data are in article form. The sections after them are
-still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into prose one at
-a time.
+DRAFT, 2026-12-12. The Running Example through Here, Back, and the Crossroads are in article form. The sections after
+them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into
+prose one at a time.
 
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
 A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. The fix session "Fix
@@ -1069,44 +1069,72 @@ the later hop //juno would carry. The trail for run-time //.. (design document, 
 
 # Here, Back, and the Crossroads
 
-**Intent.** One algebra of dots for all three dimensions, three behaviors at the root, branches that distribute over
-dots, and the crossroads, which switches dimension: the cube in action (Marko: "I want to see the crossroads grid in
-particular -- and it being used in action").
+A dot walks without naming anything: `.` is here, and `..` is one step back. Each dimension has its dots, `/..` in the
+data, `::..` among machines and `//..` across the network, and one algebra governs all three. They differ only at the
+root. The dot `.` is also the crossroads, where a walk switches dimension.
 
-**Definitions.**
-- The dot monoid $\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \rangle$, where $q$ is `..`, a pop that names
-  no segment. It belongs to the bicyclic and polycyclic family [Nivat–Perrot].
-- Depth, a homomorphism onto $\mathbb Z$: $\sigma \mapsto +1$, $q \mapsto -1$.
-
-**Seeds.**
-- **Normal form.** Every element of $\mathbb D(\Sigma)$ is $q^m w$: back $m$, then forward $w$. That is RFC 3986's
-  relative reference `../../w`.
-- **Three behaviors at the root.**
-  - Data absorbs when resolved (`/..` is `/`).
-  - A machine goes negative: the anti-machine is negative depth.
-  - The network keeps the step pending.
-- **A branch distributes over the dots that meet it.** Two walks up are two copies of where they land.
-- **The crossroads.** `.` is "here" on its own dimension and a switch on one already passed; each move after it goes
-  along its own dimension, and the other two ride along.
-
-**Green fields.**
-- **One eager normal form.**
-  - Should data dots fold to $q^m w$ when a uri is made? Today they fold only at read (✓ `<a/b> * <../..>` prints
-    `a/b/../..`).
-  - Hops and machines fold eagerly.
-- **The trail.** `//..` at run time needs the trail (design document, open 5).
-
-**Witnesses.**
+**A step back cancels a step.** In the data, `..` undoes the segment before it. Every walk is then some steps back and
+some steps forward, which is how RFC 3986 writes a relative reference [[6]](#sec-references), and a read folds the dots
+as it walks: two steps up from Io is Jupiter.
 
 ```mtron
-[== the anti-machine: depth -2 ==]
+mtron> <../../moons/io>
+==><../../moons/io>
+[== up from Io to Jupiter's radius ==]
+mtron> *<bodies/jupiter/moons/io/../../radius>
+==>69911
+```
+::: **Definition 7** (Dot monoid). The *dot monoid* of the segments $\Sigma$ is
+$\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \text{ for every } \sigma \in \Sigma \rangle$, where $q$ is `..`,
+a step back that names no segment. It belongs to the bicyclic family [[5]](#sec-references). Its *depth* $d$ sends each
+segment to $+1$ and $q$ to $-1$.
+:::
+
+::: **Proposition 9** (Back, then forward). Every element of $\mathbb D(\Sigma)$ is $q^m w$ for exactly one $m \ge 0$
+and one word $w \in \Sigma^*$, and its depth is $|w| - m$.
+:::
+
+::: *Proof.* Rewrite any factor $\sigma q$ of a word to the empty word. Each rewrite shortens the word, so rewriting
+stops. Two such factors could overlap only where one ends as the other starts, on a $q$ that would have to be a
+segment, so they never overlap: two rewrites at once commute, and by Newman's lemma every way of rewriting a word ends
+at one word. A word with no factor $\sigma q$ has each $q$ before each segment, so it is $q^m w$, one for each element.
+The depth is well defined, as $d(\sigma q) = 1 - 1 = 0 = d(1)$, and
+$$
+\begin{equation*}
+\begin{array}{lclll} d(q^m w) &=& m\,d(q) + \sum_{\sigma \in w} d(\sigma) && [\text{$d$ is a homomorphism}] \\
+&=& -m + |w| && [\text{Definition 7}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+**Three behaviors at the root.** A walk back past the root has nowhere to go, and each dimension answers in its own way.
+The data absorbs: above the root is the root, as RFC 3986 resolves `/..` to `/`. A machine goes negative: two steps
+back from the root machine are the anti-machine of depth $-2$. The network keeps its step pending: a step back across
+machines needs the trail of hops a running walk leaves, so `//..` after data waits, while a hop and its own step back
+cancel at once.
+
+```mtron
+[== the data absorbs: up past the root is the root ==]
+mtron> </bodies/../../bodies/jupiter/radius>.eq(</bodies/jupiter/radius>)
+==>true
+[== a machine goes negative: the anti-machine, depth -2 ==]
 mtron> <::..::..>
 ==><{-2}::>
-[== a step back, still pending ==]
+[== the network keeps the step pending ==]
 mtron> </x> * <//..>
 ==><//../x>
+[== a hop and its own step back cancel ==]
 mtron> <//1> * <//..>
 ==><>
+```
+**A branch distributes over the dots that meet it.** A step back from a branch steps back from each of its terms, so
+two walks up land twice: $a\,(b + c)\,q = a\,b\,q + a\,c\,q = 2a$. Hops and machines fold at once, and data dots fold
+when they are read.
+
+```mtron
+[== two walks up, two copies ==]
 mtron> <::a::{b,c}::..>
 ==><::a::{2}>
 [== two walks up, two copies of the moons ==]
@@ -1115,38 +1143,42 @@ mtron> *<bodies/jupiter/moons/{io,europa}/..>
        europa=>[radius=>1561,period=>3.551],
        ganymede=>[radius=>2634,period=>7.155],
        callisto=>[radius=>2410,period=>16.689]]
-[== data dots fold only at read ==]
-mtron> <a/b> * <../..>
-==><a/b/../..>
-[== a machine pop on the right ==]
+[== a machine pop folds at once ==]
 mtron> <::a::b::> * <::..>
 ==>::a::
+[== data dots wait for the read ==]
+mtron> <a/b> * <../..>
+==><a/b/../..>
 ```
-The crossroads in action, the walk of Figure 6:
+**The crossroads.** On its own dimension `.` is here. On a dimension the walk has passed, it is a switch: each move
+after it runs along its own dimension, and the other two ride along. Figure 6 walks a cube of eight addresses: a lander
+on Io and one on Europa, an arm on each lander, and two readings on each arm. The walk takes four edges, one dimension
+at a time.
+
+<!-- figure source: images/functional-uri/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
+![The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm, eight uris at the corners of a cube whose edges are the network, machine and data dimensions. The walk moves along one dimension at a time while the other two ride along: across the network from Io to Europa, down the machine to the arm, along the data from quakes to heat, and back across the network to Io. The corners off the walk are faint.](images/functional-uri/fig-05.svg)
 
 ```mtron
-[== network ==]
+[== network: Io to Europa ==]
 mtron> <//io::lander::/quakes//.//..//europa>
 ==>//europa::lander::/quakes
-[== machine ==]
+[== machine: the lander to its arm ==]
 mtron> <//europa::lander::/quakes::.::lander::arm::>
 ==>//europa::lander::arm::/quakes
-[== data ==]
+[== data: quakes to heat ==]
 mtron> <//europa::lander::arm::/quakes::./heat>
 ==>//europa::lander::arm::/heat
-[== network, back ==]
+[== network, back to Io ==]
 mtron> <//europa::lander::arm::/heat//.//..//io>
 ==>//io::lander::arm::/heat
 [== three dimensions, one crossroads ==]
 mtron> <//io::lander::/quakes//.//..//europa::lander::arm::/heat>
 ==>//europa::lander::arm::/heat
 ```
-**Figure 6 (drafted: images/functional-uri/fig-05.tex): the crossroads cube.** A lander on each of two moons, an arm on
-each lander and two readings on each arm make eight uris, the corners of a cube. The walk takes four edges, one dimension
-per move, and the corners off the walk are drawn faint.
-
-<!-- figure source: images/functional-uri/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
-![The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm. The walk moves along one dimension at a time while the other two ride along.](images/functional-uri/fig-05.svg)
+<!--
+GREEN FIELDS (from the notes): one eager normal form (should data dots fold to q^m w when a uri is made? today they
+fold only at read, while hops and machines fold at once); the trail for run-time //.. (design document, open 5).
+-->
 
 # Topologies are Polynomials
 
