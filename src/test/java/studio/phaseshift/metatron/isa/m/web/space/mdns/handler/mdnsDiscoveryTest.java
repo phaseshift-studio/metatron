@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -81,6 +82,9 @@ import studio.phaseshift.metatron.util.MTronException;
  *       uri{+}]]}, several addresses in ONE list, each filed under what carries it, a re-heard instance filing
  *       nothing, its removal taking back exactly what it filed (an address another instance files stays), and
  *       {@code discover} surviving every machine write</li>
+ *   <li><b>the name a machine answers to rides its record</b> — {@code host=*<::net/host>}, filed beside the
+ *       addresses a hearer resolved, never a loopback spelling, an address, malformed text or the hearer's own
+ *       name</li>
  *   <li><b>only a listener's dialable address leaves the box</b> — a backend's host and its login, a listener's
  *       query and any userinfo reach neither the TXT record nor the roster</li>
  *   <li><b>only an mtron endpoint is announced</b> — a listener's origin extended by a route whose handler speaks
@@ -460,8 +464,8 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
             surfaces.forEach(surface -> assertFalse(leaks(surface), "a backend is never a surface: " + surfaces));
             mdnsDiscovery
                     .surfaces()
-                    .forEach((surface, transport) -> mdnsDiscovery
-                            .txt(surface, transport, Network.Helper.hostName(Machine.current()))
+                    .forEach((surface, transport) -> handler
+                            .txt(surface, transport)
                             .values()
                             .forEach(entry -> assertFalse(leaks(entry), "no TXT entry carries the backend: " + entry)));
             // THE ROSTER is filed after the initial sweep, and status turns true at the first responder: the own row
@@ -831,25 +835,42 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
                 "10.0.0.9   % an address is the A records' to carry",
                 "peer/box   % text that is no host name",
                 "-peerbox   % nor is a label that starts with a hyphen",
-                "SELF       % and this machine's own name is no other machine's",
+                "booger     % and this machine's own name is no other machine's",
             },
             delimiter = '%')
     public void testANameIsTakenOnlyAsAName(final String host, final String desc) {
-        final mdnsDiscovery handler = handler();
-        try {
-            handler.admit(
-                    responder(1),
-                    announcing(
-                            "peerbox-ws-8555/mtron",
-                            host.replace("SELF", Network.Helper.hostName(Machine.current())),
-                            peer()));
-            assertEquals(
-                    List.of(heardAt(peer()).toString()),
-                    texts(addresses(f("peer"), f(MTRON), f(WS))),
-                    desc + ": " + roster());
-        } finally {
-            handler.close();
-        }
+        withHost("booger", () -> {
+            final mdnsDiscovery handler = handler();
+            try {
+                handler.admit(responder(1), announcing("peerbox-ws-8555/mtron", host, peer()));
+                assertEquals(
+                        List.of(heardAt(peer()).toString()),
+                        texts(addresses(f("peer"), f(MTRON), f(WS))),
+                        desc + ": " + roster());
+            } finally {
+                handler.close();
+            }
+        });
+    }
+
+    /**
+     * THE RECORD CARRIES THE NAME THIS HOST ANSWERS TO: an announced surface's TXT holds {@code host=*<::net/host>}, the
+     * name a vid this machine sends is spelled by, and never the label mDNS names the box by.
+     */
+    @Test
+    public void testTheRecordCarriesTheNameThisHostAnswersTo() {
+        withHost("booger", () -> {
+            final mdnsDiscovery handler = handler();
+            try {
+                checkEquality(
+                        LOG,
+                        str("booger"),
+                        str(handler.txt(f("ws://0.0.0.0:8555/mtron"), f(WS)).get(HOST)),
+                        true);
+            } finally {
+                handler.close();
+            }
+        });
     }
 
     /**
@@ -1151,7 +1172,23 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
      */
     private static ServiceInfo announcing(final String name, final String host, final InetAddress... addresses) {
         return resolution(
-                name, Map.of(ROUTE, "/mtron", SCHEME, WS, PROTOCOL, MTRON, TRANSPORT, WS, HOST, host), addresses);
+                name,
+                mdnsDiscovery.txt(f("").scheme(WS).host("0.0.0.0").port(PEER_PORT).extend(f("/mtron")), f(WS), host),
+                addresses);
+    }
+
+    /**
+     * run {@code body} with this machine's {@code ::net/host} pinned, so no row reads the build host's name
+     */
+    private static void withHost(final String host, final Runnable body) {
+        final Network network = Machine.current().network();
+        final Obj named = network.read(f(HOST));
+        network.write(f(HOST), uri(host));
+        try {
+            body.run();
+        } finally {
+            network.write(f(HOST), named);
+        }
     }
 
     /**

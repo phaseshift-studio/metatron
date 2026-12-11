@@ -145,8 +145,9 @@ and concurrency). Repetition is multiplicity: `[//ginger,//ginger,//booger]` is 
 fan-out (it demands the off-machine merge's laws); `local=>0` is the explicit exclusion. Exclusion is omission.
 A **roster** machine is *knowledge*, not reach: it is a fan-out target only when the author names it (`//host`) —
 `peer` is the **dialed** set. A declared-but-undialed machine alone leaves `law_shard` the identity. **A machine is
-never its own peer**: a dial back to one of its own listen authorities (its wildcard bind, or a loopback alias of it) is
-no place, through `peer`, `#` or `//host`, and neither is its own address in the roster.
+never its own peer**: a dial back to one of its own listen authorities (its wildcard bind, a loopback alias of it, or
+this host's `::net/host` at its port) is no place, through `peer`, `#` or `//host`, and neither is its own address in
+the roster.
 
 ### `?split` — what counts as one share
 

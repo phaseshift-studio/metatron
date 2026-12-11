@@ -375,19 +375,21 @@ public class HttpRec extends MRec {
     }
 
     /**
-     * Send a response via the current HttpExchange.
-     * Serializes the message using the output ContentType from {@link #getHttpIO()}.
-     * This is the HTTP analog of {@code WebSocketObj.send(Obj)}.
-     */
-    /**
      * The listener a reply leaves this host by, for Network.Helper#networkNormalize: this exchange's own scheme and
      * port, which a listener of this machine serves.
      */
     private fURI served() {
-        return fURI.Singleton.f((this.exchange() instanceof HttpsExchange ? "https" : "http") + "://localhost:"
-                + this.exchange().getLocalAddress().getPort());
+        return fURI.Singleton.empty()
+                .scheme(this.exchange() instanceof HttpsExchange ? "https" : "http")
+                .host(LOCALHOST.toString())
+                .port(this.exchange().getLocalAddress().getPort());
     }
 
+    /**
+     * Send a response via the current HttpExchange.
+     * Serializes the message using the output ContentType from {@link #getHttpIO()}.
+     * This is the HTTP analog of {@code WebSocketObj.send(Obj)}.
+     */
     public void send(final Obj message) {
         if (this.exchange() == null) {
             // exchange is null during type-checking of the isaPredicate

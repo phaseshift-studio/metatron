@@ -1851,10 +1851,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         named(NUMBERS, () -> {
             checkCodeParseApply(LOG, "//1/n/wire/rec -> [a=>1,b=>2]", "[a=>1,b=>2]");
             final fURI vid = Machine.evaluate("move(<//1>).at(</n/wire/rec>).back()").vid();
-            checkEquality(LOG,
-                    str(Machine.current().network().read(f(HOST)).uriValue().toString()),
-                    str(null == vid ? "" : String.valueOf(vid.host())),
-                    true);
+            final String host = Machine.current().network().read(f(HOST)).uriValue().toString();
+            // named at the listener the answer left peer 1 by, its scheme and port, or by the bare host where no
+            // listener is known to carry it (an mcp tool's answer)
+            final fURI named = null != vid && vid.hasPort()
+                    ? protocol.endpoint(1).origin().host(host)
+                    : fURI.Singleton.empty().host(host);
+            checkEquality(LOG, uri(named), null == vid ? noobj() : uri(vid.path(List.of())), true);
             checkEquality(LOG, str("/n/wire/rec"), str(null == vid ? "" : vid.pathString()), true);
             checkCodeParseApply(LOG, "*//1/n/wire/rec.vid()", "noobj");
             checkCodeParseApply(LOG, "@//1/n/wire/rec>>b + 2; *//1/n/wire/rec", "[a=>1,b=>4]");
@@ -1865,13 +1868,18 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * V, A MUTATION THROUGH THE NETWORK NAME WRITES BACK: the anchored answer comes home named by the peer's
      * {@code ::net/host} at its listener's port, while this machine dialed the peer as {@code localhost}. The name is a
      * spelling of this box at that port ({@link Network.Helper#sameService}), so the write reaches the peer it came from.
+     * An answer named with no port (an mcp tool's, which cannot tell the listener that carries it) names no process, and
+     * a mutation through it leaves the peer as it was.
      */
     @Test
     void test_V_a_mutation_through_the_network_name_writes_back() {
         named(NUMBERS, () -> {
             checkCodeParseApply(LOG, "//1/n/wire/back -> [a=>1,b=>2]", "[a=>1,b=>2]");
+            final fURI vid = Machine.evaluate("move(<//1>).at(</n/wire/back>).back()").vid();
             checkCodeParseApply(
-                    LOG, "move(<//1>).at(</n/wire/back>).back()>>a + 2; *//1/n/wire/back", "[a=>3,b=>2]");
+                    LOG,
+                    "move(<//1>).at(</n/wire/back>).back()>>a + 2; *//1/n/wire/back",
+                    null != vid && vid.hasPort() ? "[a=>3,b=>2]" : "[a=>1,b=>2]");
         });
     }
 }

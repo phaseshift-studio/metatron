@@ -25,13 +25,18 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
+
+import java.io.Closeable;
 
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -83,6 +88,37 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
                 objs(uri("//" + host() + "/x"), uri("x/y"), uri("none")),
                 objs(leaving.stream().<Obj>map(obj -> null == obj.vid() ? uri("none") : uri(obj.vid())).toList()),
                 true);
+        // ... and a stream no member of which names this host leaves as itself
+        final Obj stream = objs(jnt(5).selfVID(f("x/y")), jnt(6));
+        checkEquality(LOG, bool(true), bool(stream == Network.Helper.networkNormalize(stream, f("nope:"))), true);
+    }
+
+    /**
+     * NAMED AT THE LISTENER IT LEAVES BY: a reply leaves by one of this machine's own listeners (a server's, spelled
+     * here by a loopback alias of its bind) and a request by the peer a client reaches, named at this machine's listener
+     * for that scheme, so the far side can reach back; with no listener of the transport's scheme, by the bare host.
+     * Each row: the transport % the vid {@code ~/x} leaves with, {@code PORT} the listener's port.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "ws://localhost:PORT  % ws://HOST:PORT/x",
+            "ws://elsewhere:9999  % ws://HOST:PORT/x",
+            "mqtt://elsewhere:1883 % //HOST/x",
+    })
+    void testAVidIsNamedAtTheListenerItLeavesBy(final String transport, final String leaves) {
+        final String port = String.valueOf(generatePort());
+        final Closeable listener = wsServer.serve(f("ws://0.0.0.0:" + port), rec());
+        try {
+            final Obj leaving = Network.Helper.networkNormalize(
+                    jnt(5).selfVID(f("~/x")), f(transport.trim().replace("PORT", port)));
+            checkEquality(
+                    LOG,
+                    uri(f(leaves.trim().replace("HOST", host()).replace("PORT", port))),
+                    uri(leaving.vid()),
+                    true);
+        } finally {
+            CommonUtil.close(listener);
+        }
     }
 
     /**

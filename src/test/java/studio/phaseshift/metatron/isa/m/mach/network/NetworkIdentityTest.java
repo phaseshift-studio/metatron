@@ -22,13 +22,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.io.Closeable;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -189,6 +189,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
                 "ws://localhost       % ws://booger/x          % false % a name that states no port is no service here",
                 "//localhost          % //booger               % false % nor is a bare host",
                 "ws://localhost:19193 % ws://elsewhere:19193/x % false % another host's name is not this one",
+                "ws://booger:19193    % ws://elsewhere:19193/x % false % nor are two names, neither of them loopback",
             },
             delimiter = '%')
     public void testThisHostsNameIsALoopbackSpelling(
@@ -197,7 +198,7 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         final Obj named = network.read(f(HOST));
         network.write(f(HOST), uri("booger"));
         try {
-            assertEquals(same, Network.Helper.sameService(f(bound), f(addressed)), desc);
+            checkEquality(LOG, bool(same), bool(Network.Helper.sameService(f(bound), f(addressed))), true);
         } finally {
             network.write(f(HOST), named);
         }
@@ -240,16 +241,47 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
         network.write(
                 member, rec(mutableMap(uri(ORIGIN), uri("ws://10.0.0.1:19195"))).selfTID(machInstSet.PEER_TID));
         try {
-            assertEquals(found, network.peerOf(f(address).origin()).isRec(), desc);
-            assertEquals(
-                    List.of("ws://10.0.0.1:19195/mtron"),
-                    network.machines().<Obj>at(uri("peerbox.local")).stream()
-                            .map(listed -> listed.uriValue().toString())
-                            .toList(),
-                    "the view lists the endpoint once, at its address: " + network.machines());
+            checkEquality(LOG, bool(found), bool(network.peerOf(f(address).origin()).isRec()), true);
+            // the view lists the endpoint once, at its address
+            checkEquality(LOG, uri("ws://10.0.0.1:19195/mtron"), network.machines().<Obj>at(uri("peerbox.local")), true);
         } finally {
             Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
             network.write(member, noobj());
+        }
+    }
+
+    /**
+     * A NAME TWO ROWS LIST IS NO MACHINE'S: two machines that announce one name (two boxes left at a default host name)
+     * make it name neither, so a vid spelled by it reaches no peer, never whichever machine was heard first. Each is still
+     * found at its address.
+     */
+    @Test
+    public void testANameTwoRowsListIsNoMachines() {
+        final Network network = Machine.current().network();
+        final fURI first = f(PEER).extend(f("ws://10.0.0.1:19195/mtron").pathEncoding());
+        final fURI second = f(PEER).extend(f("ws://10.0.0.2:19195/mtron").pathEncoding());
+        Machine.write(
+                Network.ROOT_ROSTER,
+                rec(mutableMap(
+                        uri(MACHINE),
+                        rec(mutableMap(
+                                uri("peerbox.local"),
+                                rec(uri(MTRON), rec(uri(WS), objs(uri("ws://10.0.0.1:19195/mtron"), uri("ws://raspberrypi:19195/mtron")))),
+                                uri("otherbox.local"),
+                                rec(uri(MTRON), rec(uri(WS), objs(uri("ws://10.0.0.2:19195/mtron"), uri("ws://raspberrypi:19195/mtron")))))))));
+        network.write(first, rec(mutableMap(uri(ORIGIN), uri("ws://10.0.0.1:19195"))).selfTID(machInstSet.PEER_TID));
+        network.write(second, rec(mutableMap(uri(ORIGIN), uri("ws://10.0.0.2:19195"))).selfTID(machInstSet.PEER_TID));
+        try {
+            checkEquality(LOG, noobj(), network.peerOf(f("ws://raspberrypi:19195")), true);
+            checkEquality(
+                    LOG,
+                    uri("ws://10.0.0.2:19195"),
+                    network.peerOf(f("ws://10.0.0.2:19195")).asRec().<Obj>at(uri(ORIGIN)),
+                    true);
+        } finally {
+            Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
+            network.write(first, noobj());
+            network.write(second, noobj());
         }
     }
 

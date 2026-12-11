@@ -231,65 +231,13 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      */
     default Rec machines() {
         final Map<Obj, Obj> view = new LinkedHashMap<>();
-        this.listed().forEach((machine, addresses) -> view.put(machine, objs(addresses.stream()
+        Helper.listed(this).forEach((machine, addresses) -> view.put(machine, objs(addresses.stream()
                 .filter(address -> !Helper.isHostName(address.host())
                         || addresses.stream().noneMatch(twin -> !Helper.isHostName(twin.host())
                                 && twin.equals(address.host(twin.host()))))
                 .map(address -> (Obj) uri(address))
                 .toArray(Obj[]::new))));
         return rec(view);
-    }
-
-    /**
-     * THE ROSTER'S LISTING, every spelling kept: each machine's {@code mtron} addresses whose transport is their own
-     * scheme, by the key of the row that lists them ({@link #machines()} counts each endpoint once).
-     */
-    private Map<Obj, List<fURI>> listed() {
-        final Map<Obj, List<fURI>> listed = new LinkedHashMap<>();
-        // READ INTO Obj, TESTED BEFORE IT IS A Rec: orElse(rec0()) answers a Rec, and the cast it carries throws on a
-        // uri -- which is what a row in another shape holds
-        final Obj table = this.roster().at(uri(MACHINE));
-        if (!table.isRec()) return listed;
-        table.asRec().elements().filter(row -> row.second().isRec()).forEach(row -> {
-            final Obj protocol = row.second().asRec().at(uri(MTRON));
-            if (!protocol.isRec()) return;
-            final List<fURI> addresses = protocol.asRec()
-                    .elements()
-                    .filter(transport -> transport.first().isUri())
-                    .flatMap(transport -> objs(transport.second().stream().toList()).stream()
-                            .filter(address -> address.isUri()
-                                    && address.c().gt(cInt.ZERO())
-                                    && transport
-                                            .first()
-                                            .uriValue()
-                                            .toString()
-                                            .equals(address.uriValue().scheme()))
-                            .map(Obj::uriValue))
-                    .toList();
-            if (!addresses.isEmpty()) listed.put(row.first(), addresses);
-        });
-        return listed;
-    }
-
-    /**
-     * THE NAMES ONE MACHINE IS LISTED UNDER, the machine {@code service} names: the roster row keyed by its host, or
-     * listing an address at its origin, answers its key and the host of every address it lists, the name the machine
-     * announces among them ({@code host=} in mDNS's TXT record). Empty for a service that states no port, which names
-     * no process, and for one no row lists.
-     */
-    private Set<String> namesOf(final fURI service) {
-        if (!service.hasHost() || -1 == service.port()) return Set.of();
-        final fURI origin = service.origin();
-        return this.listed().entrySet().stream()
-                .filter(row -> row.getKey().isUri())
-                .filter(row -> service.host().equals(row.getKey().uriValue().toString())
-                        || row.getValue().stream().anyMatch(address -> origin.equals(address.origin())))
-                .findFirst()
-                .map(row -> Stream.concat(
-                                Stream.of(row.getKey().uriValue().toString()),
-                                row.getValue().stream().map(fURI::host))
-                        .collect(Collectors.toSet()))
-                .orElse(Set.of());
     }
 
     /**
@@ -519,7 +467,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 // port the name states, is the service. Asked only when no origin matched
                 .or(() -> {
                     if (members.isEmpty()) return Optional.empty();
-                    final Set<String> names = this.namesOf(name);
+                    final Set<String> names = Helper.namesOf(this, name);
                     return members.stream()
                             .filter(peer -> {
                                 final fURI origin = Helper.originOf(peer);
@@ -808,6 +756,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         private Helper() {
             // static only
         }
+
+        /**
+         * where a network keeps {@code ::net/host}, the name this host answers to
+         */
+        private static final fURI HOST_FIELD = f(HOST);
 
         record AtPeer(Network network, fURI origin, Inst.f body, boolean read, boolean submit)
                 implements BiFunction<Obj, Inst, Obj> {
@@ -1305,7 +1258,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * ({@link #networkNormalize}), and mDNS announces it ({@code host=} in the TXT record).
          */
         public static String hostName(final Machine machine) {
-            final Obj host = machine.network().read(f(HOST));
+            final Obj host = machine.network().read(HOST_FIELD);
             return (host.isUri() ? host.uriValue() : LOCALHOST).toString();
         }
 
@@ -1315,6 +1268,64 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static boolean isHostName(final String host) {
             return null != host && host.indexOf(':') < 0 && host.chars().anyMatch(Character::isLetter);
+        }
+
+        /**
+         * THE ROSTER'S LISTING, every spelling kept: each machine's {@code mtron} addresses whose transport is their own
+         * scheme, by the key of the row that lists them. {@link Network#machines()} counts each endpoint once; a filer
+         * asking whether its own row is still listed reads this.
+         */
+        public static Map<Obj, List<fURI>> listed(final Network network) {
+            final Map<Obj, List<fURI>> listed = new LinkedHashMap<>();
+            // READ INTO Obj, TESTED BEFORE IT IS A Rec: orElse(rec0()) answers a Rec, and the cast it carries throws on
+            // a uri -- which is what a row in another shape holds
+            final Obj table = network.roster().at(uri(MACHINE));
+            if (!table.isRec()) return listed;
+            table.asRec().elements().filter(row -> row.second().isRec()).forEach(row -> {
+                final Obj protocol = row.second().asRec().at(uri(MTRON));
+                if (!protocol.isRec()) return;
+                final List<fURI> addresses = protocol.asRec()
+                        .elements()
+                        .filter(transport -> transport.first().isUri())
+                        .flatMap(transport -> objs(transport.second().stream().toList()).stream()
+                                .filter(address -> address.isUri()
+                                        && address.c().gt(cInt.ZERO())
+                                        && transport
+                                                .first()
+                                                .uriValue()
+                                                .toString()
+                                                .equals(address.uriValue().scheme()))
+                                .map(Obj::uriValue))
+                        .toList();
+                if (!addresses.isEmpty()) listed.put(row.first(), addresses);
+            });
+            return listed;
+        }
+
+        /**
+         * THE NAMES ONE MACHINE IS LISTED UNDER, the machine {@code service} names: the roster row keyed by its host, or
+         * listing an address at its origin, answers its key and the host of every address it lists, the name the
+         * machine announces among them ({@code host=} in mDNS's TXT record). EMPTY WHERE THE NAME IS NO OTHER
+         * MACHINE'S FOR CERTAIN: a service that states no port names no process; this host's own name and a loopback
+         * spelling name this box ({@link #sameService}); and a name two rows list names two machines, so it reaches
+         * neither, rather than whichever was heard first.
+         */
+        static Set<String> namesOf(final Network network, final fURI service) {
+            if (!service.hasHost() || -1 == service.port() || service.isLoopbackHost()) return Set.of();
+            final Machine machine = network.machine();
+            if (null != machine && hostName(machine).equals(service.host())) return Set.of();
+            final fURI origin = service.origin();
+            final List<Map.Entry<Obj, List<fURI>>> rows = listed(network).entrySet().stream()
+                    .filter(row -> row.getKey().isUri())
+                    .filter(row -> service.host().equals(row.getKey().uriValue().toString())
+                            || row.getValue().stream().anyMatch(address -> origin.equals(address.origin())))
+                    .toList();
+            return 1 != rows.size()
+                    ? Set.of()
+                    : Stream.concat(
+                                    Stream.of(rows.getFirst().getKey().uriValue().toString()),
+                                    rows.getFirst().getValue().stream().map(fURI::host))
+                            .collect(Collectors.toSet());
         }
 
         /**
@@ -1358,16 +1369,28 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * ({@code //ginger.lan::a::/x}). Any other vid stays: a host's, a vocabulary's ({@code g:V/1}) or a relative
          * one, as a reply's trip tag is. The far side's gatekeepers decide what it keeps: an obj fetched by {@code @}
          * keeps it, so a mutation writes back across the network, and a {@code *} read strips it. A copy is renamed,
-         * never the obj sent, and nothing is written (selfVID, never vid()). Each protocol's client and server calls
-         * this where it serializes what it sends; the loop client never leaves this host and never does.
+         * never the obj sent, and nothing is written (selfVID, never vid()). Called where a protocol serializes what it
+         * sends: a ws frame at either end, an mqtt broker's delivery, an mcp tool's answer, an http reply and an http
+         * client's body. The mqtt client publishes with no vid at all (Space.Helper.strip), an mcp client sends code,
+         * and the loop client never leaves this host.
          *
          * @param obj       what is sent
          * @param transport the address it leaves by: a server's own listener, or the peer a client reaches
          * @return the obj, its vid in network form when it named this host
          */
         public static Obj networkNormalize(final Obj obj, final fURI transport) {
-            if (obj.isObjs())
-                return objs(obj.stream().map(member -> networkNormalize(member, transport)).toList());
+            // the name this host leaves by is found once a call, and only once a vid needs it
+            final fURI[] name = {null};
+            if (!obj.isObjs()) return networkNormalize(obj, transport, name);
+            final List<Obj> members = obj.stream().toList();
+            final List<Obj> leaving = members.stream()
+                    .map(member -> networkNormalize(member, transport, name))
+                    .toList();
+            // ... and a stream leaves as itself unless a member was renamed, its own tid and vid kept when one was
+            return null == name[0] ? obj : objs(leaving, obj.tid(), obj.vid());
+        }
+
+        private static Obj networkNormalize(final Obj obj, final fURI transport, final fURI[] name) {
             final fURI vid = obj.vid();
             if (null == vid
                     || !Space.Helper.plain(obj)
@@ -1376,11 +1399,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                             || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
                 return obj;
             final Machine here = Machine.current();
+            if (null == name[0]) name[0] = networkName(here, transport);
             final fURI located = Machine.Helper.locate(
                     null == here.vid() ? ROOT_MACHINE_VID : here.vid(), Machine.Helper.align(here, vid));
             return obj.clone()
                     .selfVID(Component.Prefix.Helper.substitute(
-                            networkName(here, transport).machine(located.machine()), located, located.pathString()));
+                            name[0].machine(located.machine()), located, located.pathString()));
         }
 
         /**
@@ -1398,8 +1422,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     .or(() -> own.stream()
                             .filter(origin -> Objects.equals(origin.scheme(), transport.scheme()))
                             .findFirst())
-                    .map(origin -> f(origin.scheme() + "://" + name + (origin.hasPort() ? ":" + origin.port() : "")))
-                    .orElse(f("//" + name));
+                    .map(origin -> origin.origin().host(name))
+                    .orElse(fURI.Singleton.empty().host(name));
         }
 
         /**

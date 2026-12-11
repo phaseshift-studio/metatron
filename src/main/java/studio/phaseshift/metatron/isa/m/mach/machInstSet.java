@@ -2262,8 +2262,9 @@ public class machInstSet extends AbstractInstSet {
                                         `to(</x>)`) of one obj at the peer itself, which goes through the place's
                                         door, so a client that runs no program is a place too; a host with no peer
                                         dialed is a failure. A host that reaches this machine's own listener, as
-                                        written or by a loopback alias (`localhost` for a `0.0.0.0` bind), is this
-                                        machine, never its peer: the tail runs here, in the machine its machine part names. A
+                                        written, by a loopback alias (`localhost` for a `0.0.0.0` bind) or by this
+                                        host's `::net/host` at the listener's port, is this machine, never its peer:
+                                        the tail runs here, in the machine its machine part names. A
                                         target that spells a sum of places (`<//{0,1}>`, `<::a::{b,c}::>`) is a lane at each
                                         of its terms, as the cut distributes over the sum: `cut(<//{0,1}>, tail)` is
                                         `cut(<//0>, tail) + cut(<//1>, tail)`, every lane handed the whole lhs and run at

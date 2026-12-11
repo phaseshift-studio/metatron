@@ -18,19 +18,26 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Client;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.web.space.http.HttpClient;
 import studio.phaseshift.metatron.isa.m.web.space.http.httpServer;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -80,5 +87,31 @@ public class HttpClientTest extends AbstractClientTest {
     @Test
     void testFrom() {
         assertFalse(this.client.from(f("/client/from")).isNoObj(), "a GET against the mtron route answers something");
+    }
+
+    /**
+     * A POST NAMES ITS BODY'S PLACE BY THE NETWORK (open 7 of the location/data rulings): an obj this host sends leaves
+     * with its vid at this host's {@code ::net/host}, over this machine's http listener, never as a path the far side
+     * would read as its own. The far side records the body it was sent.
+     */
+    @Test
+    void testAPostNamesItsBodysPlaceByTheNetwork() throws IOException {
+        final int at = generatePort();
+        final AtomicReference<String> body = new AtomicReference<>("");
+        final HttpServer far = HttpServer.create(new InetSocketAddress("localhost", at), 0);
+        far.createContext("/", exchange -> {
+            body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        far.start();
+        try {
+            new HttpClient(uri("http://localhost:" + at))
+                    .to(jnt(42).selfVID(f("~/x")), f("http://localhost:" + at + "/y?mimeq=application/x-mtron"));
+            final String host = Machine.current().network().read(f(HOST)).uriValue().toString();
+            checkEquality(LOG, bool(true), bool(body.get().contains("http://" + host + ":" + port + "/x")), true);
+        } finally {
+            far.stop(0);
+        }
     }
 }

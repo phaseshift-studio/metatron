@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.STOP;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -88,6 +89,6 @@ public class BranchInstTest extends AbstractMetatronTest {
             "//self             % false",
     }, delimiter = '%')
     void testAHomeKey(final String key, final boolean home) {
-        assertEquals(home, BranchInst.home(f(key.trim())), key);
+        checkEquality(LOG, bool(home), bool(BranchInst.home(f(key.trim()))), true);
     }
 }

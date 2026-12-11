@@ -43,6 +43,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 
 /**
@@ -340,9 +341,9 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     @Test
     void testALaneThatFailsIsHeldInItsPlace() {
         final List<Obj> answers = Machine.evaluate("5.move(<//{self,nobody}>).plus(1)").stream().toList();
-        assertTrue(answers.contains(jnt(6)), () -> "the answering lane: " + answers);
-        assertTrue(answers.stream().anyMatch(Obj::isFail), () -> "the failing lane, held in its place: " + answers);
-        assertTrue(2 == answers.size(), () -> "one answer per lane: " + answers);
+        // the answering lane, and the failing lane held in its place beside it
+        checkEquality(LOG, jnt(6), objs(answers.stream().filter(answer -> !answer.isFail()).toList()), true);
+        checkEquality(LOG, jnt(1), jnt(answers.stream().filter(Obj::isFail).count()), true);
     }
 
     /**

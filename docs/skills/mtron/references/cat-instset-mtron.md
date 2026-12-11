@@ -691,7 +691,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 `obj` and `authority` are read from the roster once at lift; `linked_to`/`linked_from`/`status` are `auto` insts that
 re-read the live peer map each dereference (the `object::T.morphed_to` pattern). The alias quotient is
 `sameService`: a peer dialed at `127.0.0.1` links the place whose roster row says `0.0.0.0` — loopback aliases are one
-place. A wildcard peer lifts the same way — the `http/#` / `https/#` web gateway is the place
+place, and so is this host's `::net/host` at the same port. A wildcard peer lifts the same way — the `http/#` / `https/#` web gateway is the place
 `place::[obj=>//#, authority=>[http://#, https://#]]`: a location reachable in the abstract but not yet dialed to a
 concrete host.
 

@@ -516,7 +516,7 @@ roster files, is each mtron endpoint on them: a listener's origin extended by a 
 `mcp` (`ws://host:8555/mcp` at `mtron/mcp`). The TXT record carries the route, `protocol` and `transport`, and `host`,
 the machine's `::net/host`. A hearer files each endpoint at the addresses it resolved and again at that name
 (`{<ws://192.168.1.37:8555/mtron>,<ws://booger:8555/mtron>}`), so a vid the machine sends, named by `::net/host`, reaches
-the peer dialed at its address. The machine table (`network.machines()`) lists the endpoint once, at its address. A
+the peer dialed at its address. A place counts the endpoint once, at its address. A
 backend the machine dials (`tblespace`, `mqttspace`, `grphspace`, `vecspace`) is reach, not identity: its host and
 credentials never leave the machine, and an address carrying userinfo is refused.
 

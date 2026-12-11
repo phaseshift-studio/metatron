@@ -560,8 +560,9 @@ Still open:
    adds host=*<::net/host> to its TXT record"): an mDNS hearer files each endpoint at the name beside the addresses it
    resolved, and `Network.peerOf`, when no dialed origin matches, takes every name the machine's row lists it under
    (its key, its addresses, its announced name) at the scheme and port the name states. The machine table lists the
-   endpoint once, at its address. The roster is knowledge, not reach: a machine it lists is computed with only once
-   it is dialed as a peer and named by a prefix.
+   endpoint once, at its address. The roster is knowledge, not reach (Marko: "Many machines can exist in the
+   roster, it doesn't mean they are considered in computations until explicitly made a peer and a prefix is
+   provided"). Two rows that list one name make it no machine's, and the name reaches neither.
 
 ## 16. Phase 1 as built
 

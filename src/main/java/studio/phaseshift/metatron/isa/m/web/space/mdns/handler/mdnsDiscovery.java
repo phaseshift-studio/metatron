@@ -115,7 +115,9 @@ public class mdnsDiscovery extends MRec implements Closeable {
 
     private final List<JmDNS> responders = new ArrayList<>();
     /**
-     * THE PHYSICAL HOST, not a logical label a machine chooses for itself ({@code metatron}). mDNS names machines:
+     * THE LABEL mDNS NAMES THIS BOX BY ({@code <label>.local.}, and the head of each instance name): the physical
+     * host's, never {@code ::net/host}, which the TXT record carries, and not a logical label a machine chooses for
+     * itself ({@code metatron}). mDNS names machines:
      * announcing a self-chosen label as the SRV target makes a remote peer key this machine by a name no box on the
      * network answers to, while our own row in {@code roster/machine} says something else. One machine, two keys,
      * forever.
@@ -123,7 +125,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * Captured once, on the constructing thread: it cannot change under a running responder, and reading it per
      * call would make a published field depend on who asked.
      */
-    private final String hostName;
+    private final String label;
 
     private boolean started = false;
     private volatile boolean closed = false;
@@ -160,7 +162,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
 
     public mdnsDiscovery(final Map<Obj, Obj> jvm, final fURI vid) {
         super(jvm, MDNS_DISCOVERY_TID, vid);
-        this.hostName = localHostName();
+        this.label = localLabel();
         // ONE FIELD PER PUBLIC METHOD, each an inst so the published value is computed on READ rather than
         // remembered -- a status written once is a lie by the time an interface drops. Guarded, so a caller who
         // supplied a field of their own keeps it.
@@ -278,7 +280,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * logical {@code network/name}: that is the mistake this method exists to avoid, and a wrong name is worse
      * than an obviously local one.
      */
-    private static String localHostName() {
+    private static String localLabel() {
         try {
             final String name = InetAddress.getLocalHost().getHostName();
             if (null != name && !name.isBlank() && !"localhost".equals(name)) return name.split("\\.")[0];
@@ -304,7 +306,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
         final fURI service = this.service();
         for (final InetAddress address : this.localAddresses()) {
             try {
-                final JmDNS mdns = JmDNS.create(address, this.hostName);
+                final JmDNS mdns = JmDNS.create(address, this.label);
                 surfaces().forEach((surface, transport) -> this.announce(mdns, service, surface, transport));
                 mdns.addServiceListener(service.toString(), new PeerListener(mdns, address));
                 synchronized (this.lifecycle) {
@@ -317,7 +319,7 @@ public class mdnsDiscovery extends MRec implements Closeable {
                     }
                     this.responders.add(mdns);
                 }
-                this.LOG.info("mdns: listening on %s as %s", address.getHostAddress(), this.hostName);
+                this.LOG.info("mdns: listening on %s as %s", address.getHostAddress(), this.label);
             } catch (final IOException e) {
                 this.LOG.warn("mdns: cannot listen on %s (%s)", address.getHostAddress(), e.getMessage());
             }
@@ -412,11 +414,11 @@ public class mdnsDiscovery extends MRec implements Closeable {
     private void retire(final JmDNS mdns, final fURI service, final fURI surface, final fURI transport) {
         mdns.unregisterService(ServiceInfo.create(
                 service.toString(),
-                instanceName(this.hostName, surface),
+                instanceName(this.label, surface),
                 surface.port(),
                 0,
                 0,
-                txt(surface, transport, Network.Helper.hostName(this.owner))));
+                this.txt(surface, transport)));
     }
 
     private fURI service() {
@@ -439,10 +441,10 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * why a heard instance is tracked by its {@code ServiceInfo.getKey()} and filed under its SRV target, never by
      * this name alone.
      */
-    static String instanceName(final String hostName, final fURI surface) {
+    static String instanceName(final String label, final fURI surface) {
         return "%s-%s-%d%s"
                 .formatted(
-                        hostName,
+                        label,
                         scheme(surface.scheme()),
                         surface.port(),
                         surface.basePath().localize());
@@ -571,6 +573,13 @@ public class mdnsDiscovery extends MRec implements Closeable {
      * by ({@link Network.Helper#networkNormalize}), which a hearer lists beside the addresses it resolved the surface
      * at, so the name and the addresses are one machine there.
      */
+    Map<String, String> txt(final fURI surface, final fURI transport) {
+        return txt(surface, transport, Network.Helper.hostName(this.owner));
+    }
+
+    /**
+     * {@link #txt(fURI, fURI)} with the name given, as a hearer reads one off another machine's record
+     */
     static Map<String, String> txt(final fURI surface, final fURI transport, final String host) {
         return Map.of(
                 ROUTE,
@@ -594,11 +603,11 @@ public class mdnsDiscovery extends MRec implements Closeable {
         try {
             mdns.registerService(ServiceInfo.create(
                     service.toString(),
-                    instanceName(this.hostName, surface),
+                    instanceName(this.label, surface),
                     surface.port(),
                     0,
                     0,
-                    txt(surface, transport, Network.Helper.hostName(this.owner))));
+                    this.txt(surface, transport)));
         } catch (final IOException e) {
             this.LOG.warn("mdns: cannot announce %s (%s)", surface, e.getMessage());
         }

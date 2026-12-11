@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.BeforeAll;
-import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mcp.mcpClient;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
@@ -38,13 +37,10 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * by an {@code mcp_client}, whose from, to and eval are mcp_mtron's tools (Marko, 2026-11-22: "any peer::T can have
  * custom implementation of common instructions ... from/to/eval being what is needed for universal computing as a
  * metatron node"). The rows are {@link AbstractDistributedComputingTest}'s, unchanged: a lane reaches its peer through
- * whatever the peer's client declares. All but one: a tool names its answer by the bare host, as it renders before it
- * knows the listener that carries it, and a name that states no port is no service (Network.Helper#sameService), so a
- * mutation through it does not write back.
+ * whatever the peer's client declares.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-@SkipRegexTest(@SkipRegexTest.Skip(method = "test_V_a_mutation_through_the_network_name_writes_back"))
 public class DistributedComputingMcpTest extends AbstractDistributedComputingTest {
 
     @BeforeAll

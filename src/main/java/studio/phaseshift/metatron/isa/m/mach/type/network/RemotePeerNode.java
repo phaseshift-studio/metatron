@@ -238,14 +238,12 @@ public final class RemotePeerNode implements PeerNode {
         reapForked(key);
         if (DECLARED.remove(key)) {
             synchronized (Network.ROOT_ROSTER) {
-                if (Machine.current().network().machines().jvm().entrySet().stream()
+                // the listing as filed, every spelling kept: the view lists a named endpoint at its address alone
+                if (Network.Helper.listed(Machine.current().network()).entrySet().stream()
                         .filter(row -> row.getKey().isUri()
                                 && key.host().equals(row.getKey().uriValue().toString()))
                         .flatMap(row -> row.getValue().stream())
-                        .anyMatch(listed -> listed.isUri()
-                                && address(key)
-                                        .toString()
-                                        .equals(listed.uriValue().toString())))
+                        .anyMatch(listed -> address(key).toString().equals(listed.toString())))
                     Machine.write(
                             Network.ROOT_ROSTER,
                             Machine.read(Network.ROOT_ROSTER)
