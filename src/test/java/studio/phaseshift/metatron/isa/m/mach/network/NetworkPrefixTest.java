@@ -161,11 +161,15 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
         assertEquals(f(resolved), Machine.Helper.align(Machine.current(), f(written)), written);
     }
 
+    /**
+     * a host its branches could not take apart never reaches the network: a brace glued to a name names no host, and
+     * the uri is refused as it is built (Marko, 2026-12-11: "//peer{a,b}/data <-- that shouldn't parse")
+     */
     @Test
     void anUnexpandableHostFailsOnce() {
         final MTronException error = assertThrows(MTronException.class,
                 () -> Machine.current().network().alignPrefix(f("//peer{a,b}/data")));
-        assertTrue(error.getMessage().contains("cannot expand network prefix"), error::getMessage);
+        assertTrue(error.getMessage().contains("names no host"), error::getMessage);
     }
 
     /**

@@ -1295,6 +1295,36 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
+         * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME AND ITS COEFFICIENT (Marko, 2026-12-11: "//peer{a,b}/data
+         * <-- that shouldn't parse. That's a bad URI", and "//ginger{2} is legal. That's the span. //ginger{a} is bad.
+         * that is not a span"): a brace in a host is the whole host, a branch of names ({@code //{a,b}}), or a
+         * coefficient beside a name, closing it ({@code //ginger{2}}, {@code //ginger{2,5}}) or leading it, as a branch's
+         * member leads with its point ({@code {2}east}). A brace of names glued to a name ({@code //peer{a,b}},
+         * {@code //ginger{a}}) names no host, and a branch could not take it apart. A host that holds a template is the
+         * template's.
+         */
+        static void validateHost(final String host) {
+            if (null == host || (host.indexOf('{') < 0 && host.indexOf('}') < 0) || host.contains("${")) return;
+            final int open = host.indexOf('{');
+            int close = -1;
+            for (int i = Math.max(0, open), depth = 0; 0 <= open && i < host.length(); i++) {
+                if ('{' == host.charAt(i)) depth++;
+                else if ('}' == host.charAt(i) && 0 == --depth) {
+                    close = i;
+                    break;
+                }
+            }
+            if (0 == open && close == host.length() - 1) return;
+            if (-1 != close && (0 == open || close == host.length() - 1) &&
+                    Singleton.COEFFICIENT_BODY_PATTERN.matcher(host).region(open + 1, close).matches()) {
+                final String name = 0 == open ? host.substring(close + 1) : host.substring(0, open);
+                if (!name.isEmpty() && name.indexOf('{') < 0 && name.indexOf('}') < 0) return;
+            }
+            throw MTronException.of("%s names no host: a brace in a host is the whole host, a branch of names "
+                    + "({a,b}), or a coefficient beside a name (ginger{2})", host);
+        }
+
+        /**
          * THE POLY RULE — the poly component of a fURI types PARAMETER POSITIONS, never a keyed map. The legal
          * readings, and why each is what it is:
          * <ul>
@@ -1742,9 +1772,9 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          *       is a label.</li>
          * </ul>
          * and its branches are two terms at least: a brace of one member is a grouping ({@code //{other}/a} is
-         * {@code //other/a} as written), and a brace its branches hand back whole names no sum ({@code //peer{a,b}}). So
-         * {@link fURI#resolve()} is the canonical sum of its terms, and no term of it spells a sum again: comparing and
-         * hashing a sum by its normal form cannot recurse. A uri with templates has no branches.
+         * {@code //other/a} as written). So {@link fURI#resolve()} is the canonical sum of its terms, and no term of it
+         * spells a sum again: comparing and hashing a sum by its normal form cannot recurse. A uri with templates has no
+         * branches.
          */
         public static boolean spellsASum(final fURI uri) {
             if (!uri.hasBranches() || uri.p().isZero()) return false;
@@ -2947,6 +2977,24 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // THE ONE POLY GATE: every poly-bearing fURI is built here — string parse, poly(List), and every form's
         // derived uri — so the parameter-position rule is enforced once, on the way in.
         Helper.validatePoly(poly, scheme, host, port, path, coefficient, query);
+        // ... and the one host gate, for the authority and every later hop
+        Helper.validateHost(host);
+        for (int at = 1, end = Helper.hopsEnd(path); at < end; at += 2) {
+            // a hop's host ends at its port or its machine part, the first : outside a brace ({c::m::,d::m::} is stops)
+            final String hop = path.get(at + 1);
+            if (hop.startsWith("[")) continue;
+            int cut = hop.length();
+            for (int i = 0, depth = 0; i < hop.length(); i++) {
+                final char ch = hop.charAt(i);
+                if ('{' == ch) depth++;
+                else if ('}' == ch) depth--;
+                else if (':' == ch && 0 == depth) {
+                    cut = i;
+                    break;
+                }
+            }
+            Helper.validateHost(hop.substring(0, cut));
+        }
         final List<String> machines = Helper.machine(machine, scheme, host, path);
         // a machine part is rare until vids are locations: with a path, and a scheme and an authority, it has a form of
         // its own, and beside anything else it takes the full form

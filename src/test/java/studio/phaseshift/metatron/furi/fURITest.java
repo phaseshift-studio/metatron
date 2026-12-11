@@ -1565,8 +1565,8 @@ public class fURITest extends AbstractMetatronTest {
      * a literal keeps its spelling, a sum's as a dotted path's does
      */
     @ParameterizedTest
-    @ValueSource(strings = {"{y,x}", "a/{c,b}/d", "//{other}/a", "//peer{a,b}/data", "{0}a/b", "a/{1,5}d",
-            "a/{c,b}/..", "/a/Data::{x,..}", "::a::{c,b}", "a/{c,b}{0}"})
+    @ValueSource(strings = {"{y,x}", "a/{c,b}/d", "//{other}/a", "{0}a/b", "a/{1,5}d", "a/{c,b}/..",
+            "/a/Data::{x,..}", "::a::{c,b}", "a/{c,b}{0}"})
     public void testALiteralKeepsItsSpelling(final String literal) {
         assertEquals(literal, f("<" + literal + ">").toString());
     }
@@ -1584,9 +1584,34 @@ public class fURITest extends AbstractMetatronTest {
         final Map<fURI, String> index = new HashMap<>();
         index.put(f("{y,x}"), "here");
         assertEquals("here", index.get(f("{x,y}")), "one sum, one slot");
-        // a brace of one member is a grouping and a brace handed back whole names no sum: each stays its spelling
+        // a brace of one member is a grouping, and it compares as written
         assertNotEquals(f("//{other}/a"), f("//other/a"), "one member is no sum");
-        assertEquals(f("//peer{a,b}/data"), f("//peer{a,b}/data"), "an unexpandable host compares as written");
+    }
+
+    /*
+     * A HOST IS A NAME, A BRANCH OF NAMES, OR A NAME AND ITS COEFFICIENT (Marko, 2026-12-11: "//peer{a,b}/data <-- that
+     * shouldn't parse. That's a bad URI", and "//ginger{2} is legal. That's the span. //ginger{a} is bad. that is not a
+     * span"): a brace in a host is the whole host or the coefficient that closes its name, a later hop's host as the
+     * first's. Each row: a uri % whether it names its hosts.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "//ginger{2}             % true",
+            "//ginger{2,5}           % true",
+            "//{a,b}/x               % true",
+            "//{{2}0,1}/a            % true",
+            "//east//{1,2}/x         % true",
+            "//peer{a,b}/data        % false",
+            "//ginger{a}             % false",
+            "//{a,b}x/y              % false",
+            "//east//peer{a,b}/x     % false",
+    }, delimiter = '%')
+    public void testAHostIsANameABranchOfNamesOrANameAndItsCoefficient(final String furi, final boolean names) {
+        if (names)
+            assertDoesNotThrow(() -> f("<" + furi.trim() + ">"));
+        else
+            assertTrue(assertThrows(MTronException.class, () -> f("<" + furi.trim() + ">")).getMessage()
+                    .contains("names no host"), furi);
     }
 
     /*
