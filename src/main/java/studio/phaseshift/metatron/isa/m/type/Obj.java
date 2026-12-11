@@ -1831,8 +1831,8 @@ public interface Obj
                             }).create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
                             .rng(B.maybeSome(), "the keys selected from a rec, or the shortened uri")
                             .argLst(T(C.maybeSome()),
-                                    "the values to look up on a rec, or the count or suffix to drop from a uri")
-                            .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse or retracts a uri (sugar'd <<)")
+                                    "the values to look up on a rec, or the count of segments to drop from a uri, or the divisor whose paths come off its terms")
+                            .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse, or retracts a uri, or takes its right quotient by a uri (sugar'd <<)")
                             .body((lhs, inst) -> {
                                 final Obj arg = inst.arg(0);
                                 if (lhs.isRec()) return Rec.Helper.lshiftRec(lhs.asRec(), arg);
@@ -1841,9 +1841,8 @@ public interface Obj
                                     if (arg.isNoObj()) return uri(u.retract(1));
                                     if (arg.isInt()) return uri(u.retract(arg.intValue().intValue()));
                                     if (arg.isUri()) {
-                                        final fURI postfix = arg.uriValue();
-                                        return u.hasPostfix(postfix.toString()) ?
-                                                uri(u.retract(postfix.segmentLength())) : noobj();
+                                        final fURI quotient = fURI.Helper.quotient(u, arg.uriValue());
+                                        return quotient.p().isZero() ? noobj() : uri(quotient);
                                     }
                                     return noobj();
                                 }

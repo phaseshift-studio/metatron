@@ -1823,6 +1823,37 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         private static final Pattern DOT_MEMBER = Pattern.compile("(?:^|[/{,])\\.\\.?(?:$|[/},])");
 
         /**
+         * THE RIGHT QUOTIENT {@code p << v} (Marko, 2026-12-11; Definition 2 of The Functional URI): each path of the
+         * divisor comes off every term of {@code p} that ends with it, segment for segment, their points multiplying,
+         * and a term that ends with no path of the divisor is zero. So the quotient is linear on either side:
+         * {@code x/{a,b,c}/y << {b,c}/y} is {@code x{2}}, as two terms each end with one path of the divisor, and
+         * {@code x/{a,b,c}/y << {a,b,c}/y} is {@code x{3}}, while {@code x/a/y}, which the divisor does not reach, is the
+         * remainder and no part of the quotient. A path with a location comes off a term at that location alone. A
+         * divisor of one path that the spelling ends with outside every brace comes off the spelling, as every term ends
+         * with it, and the rest of the spelling stays as written.
+         *
+         * @return the quotient, at a zero point when no term ends with a path of the divisor
+         */
+        public static fURI quotient(final fURI p, final fURI v) {
+            if (!v.hasBranches() && v.p().isOne() && endsWith(p, v))
+                return p.retract(v.segmentLength());
+            return sum(p.branches().flatMap(term -> v.branches().filter(path -> endsWith(term, path))
+                    .map(path -> term.retract(path.segmentLength()).p(term.p().mult(path.p())))));
+        }
+
+        // whether a path comes off the end of a uri: its segments end the uri's, and its location, if it has one, is the uri's
+        private static boolean endsWith(final fURI uri, final fURI path) {
+            if ((null != path.scheme() || null != path.host() || path.hasMachine()) &&
+                    !(Objects.equals(uri.scheme(), path.scheme()) && Objects.equals(uri.host(), path.host()) &&
+                            uri.port() == path.port() && uri.machine().equals(path.machine())))
+                return false;
+            final List<String> segments = uri.segments();
+            final List<String> tail = path.segments();
+            return tail.size() <= segments.size() &&
+                    segments.subList(segments.size() - tail.size(), segments.size()).equals(tail);
+        }
+
+        /**
          * The canonical sum of uris, so that equal sums are spelled equally and {@link fURI#branches()} gives every
          * term back with its point. Each uri counts as its terms, so a branched one (a mixed stream's tid inside
          * another's) is summed branch by branch. Like terms add their points and a zero term drops; a sum of nothing but zeros is

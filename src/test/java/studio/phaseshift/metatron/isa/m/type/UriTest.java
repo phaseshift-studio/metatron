@@ -438,6 +438,30 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
+     * THE QUOTIENT IS LINEAR ON EITHER SIDE (Marko, 2026-12-11; Definition 2 of The Functional URI): each path of the
+     * divisor comes off every term that ends with it, segment for segment, and a term that ends with none is zero, so
+     * two spellings of one uri have one quotient. Over {b,c}/y, x/{a,b,c}/y is x twice, x/a/y being the remainder, and
+     * over {a,b,c}/y it is x three times. A suffix is whole segments, never text, and a divisor of one path that the
+     * spelling ends with keeps the rest of the spelling and its points. The converse turns it into the left quotient.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<x/{a,b,c}/y> << <{b,c}/y>                                         % <x{2}>",
+            "<x/{a,b,c}/y> << <{a,b,c}/y>                                       % <x{3}>",
+            "<{io/radius,europa/period}> << <radius>                            % <io>",
+            "<{a/b/c,d/b/c}> << <b/c>                                           % <{a,d}>",
+            "<{a,d}/b/c> << <b/c>                                               % <{a,d}>",
+            "<a/{x,b}/c> << <b/c>                                               % <a>",
+            "<a/{b,c}> << <{b,c}>                                               % <a{2}>",
+            "<io/radius> << <dius>                                              % noobj",
+            "</bodies/jupiter/moons/{{2}io,{3}europa}/radius> << <radius>       % </bodies/jupiter/moons/{{2}io,{3}europa}>",
+            "<{{2}jupiter/moons/io,{3}jupiter/moons/europa,{5}mars/moons/phobos}>.conv().lshift(<jupiter/moons>.conv()).conv() % <{{2}io,{3}europa}>",
+    }, delimiter = '%')
+    public void testTheQuotientIsLinearOnEitherSide(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * THE EMPTY URI IS THE PRODUCT'S UNIT IN A BRANCH TOO (ruling 18, Marko 2026-12-05: the empty path is "the
      * multiplicative identity path"): the unit times {@code c} is {@code c}, never {@code /c}, so a sum on the left
      * whose last branch holds the unit is multiplied term by term and summed
