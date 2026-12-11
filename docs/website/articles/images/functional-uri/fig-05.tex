@@ -6,16 +6,16 @@
 % walk are drawn faint: the grid holds them whether or not a walk stands on them
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{214,92,92}%
-    \begin{tikzpicture}[scale=0.81, transform shape,
+    \begin{tikzpicture}[scale=0.76,
         vtx/.style={circle, fill, inner sep=1.4pt},
         ghost/.style={circle, draw, fill=none, inner sep=1.2pt, opacity=0.5},
-        lbl/.style={font=\footnotesize\ttfamily},
-        glbl/.style={font=\footnotesize\ttfamily, text opacity=0.55},
+        lbl/.style={font=\small\ttfamily},
+        glbl/.style={font=\small\ttfamily, text opacity=0.55},
         cube/.style={opacity=0.45},
         hid/.style={dashed, opacity=0.3},
         walk/.style={line width=1.6pt, ->, >=stealth, color=lanecolor, shorten >=3pt, shorten <=3pt},
-        move/.style={font=\footnotesize\ttfamily, text=lanecolor},
-        dim/.style={font=\footnotesize, text=lanecolor}
+        move/.style={font=\small\ttfamily, text=lanecolor, inner sep=1.5pt},
+        dim/.style={font=\small, text=lanecolor, inner sep=1.5pt}
     ]
         % the corners: (network, machine, data), each coordinate one of two values
         \coordinate (000) at (0, 0);
@@ -38,32 +38,33 @@
         \draw[walk] (110) -- (111);
         \draw[walk] (111) -- (011);
         % the moves, each the crossroads text that makes it
-        \node[move, anchor=north] at (3.8, -0.12) {//.//..//europa};
-        \node[dim, anchor=north] at (3.8, -0.5) {network};
-        \node[move, anchor=east] at (7.45, 1.6) {::.::lander::arm::};
-        \node[dim, anchor=east] at (7.45, 1.22) {machine};
-        \node[move, anchor=south east] at (9.37, 5.0) {::./heat};
-        \node[dim, anchor=south east] at (9.37, 5.35) {data};
-        \node[move, anchor=south] at (7.2, 5.92) {//.//..//io};
-        \node[dim, anchor=south] at (7.2, 6.28) {network, back};
+        % each dimension's name sits against its move's text, so the pair keeps its gap at any font size
+        \node[move, anchor=north] (mnet) at (3.8, -0.12) {//.//..//europa};
+        \node[dim, anchor=north] at (mnet.south) {network};
+        \node[move, anchor=east] (mmach) at (7.45, 1.45) {::.::lander::arm::};
+        \node[dim, anchor=north east] at (mmach.south east) {machine};
+        \node[move, anchor=south east] (mdata) at (8.9, 4.75) {::./heat};
+        \node[dim, anchor=east] at (mdata.west) {data};
+        \node[move, anchor=south] (mback) at (7.2, 5.92) {//.//..//io};
+        \node[dim, anchor=south] at (mback.north) {network, back};
         % the points the walk stands on
         \node[vtx] at (000) {};
-        \node[lbl, anchor=north east] at (0.12, -0.08) {//io::lander::/quakes};
+        \node[lbl, align=right, anchor=north east] at (0.12, -0.08) {//io::lander::\\/quakes};
         \node[vtx] at (100) {};
-        \node[lbl, anchor=north west] at (7.48, -0.08) {//europa::lander::/quakes};
+        \node[lbl, align=left, anchor=north west] at (7.48, -0.08) {//europa::lander::\\/quakes};
         \node[vtx] at (110) {};
         \node[lbl, anchor=north east] at (7.5, 3.68) {//europa::lander::arm::/quakes};
         \node[vtx] at (111) {};
-        \node[lbl, anchor=south west] at (10.95, 5.88) {//europa::lander::arm::/heat};
+        \node[lbl, align=left, anchor=south west] at (10.95, 5.88) {//europa::lander::arm::\\/heat};
         \node[vtx] at (011) {};
-        \node[lbl, anchor=south east] at (3.45, 5.88) {//io::lander::arm::/heat};
+        \node[lbl, align=right, anchor=south east] at (3.45, 5.88) {//io::lander::arm::\\/heat};
         % the rest of the grid
         \node[ghost] at (010) {};
-        \node[glbl, anchor=east] at (-0.12, 3.8) {//io::lander::arm::/quakes};
+        \node[glbl, align=right, anchor=east] at (-0.12, 3.8) {//io::lander::arm::\\/quakes};
         \node[ghost] at (001) {};
-        \node[glbl, anchor=south west] at (3.48, 2.06) {//io::lander::/heat};
+        \node[glbl, align=left, anchor=south west] at (3.48, 2.06) {//io::lander::\\/heat};
         \node[ghost] at (101) {};
-        \node[glbl, anchor=west] at (11.12, 2.0) {//europa::lander::/heat};
+        \node[glbl, align=left, anchor=west] at (11.12, 2.0) {//europa::lander::\\/heat};
         % the three dimensions
         \begin{scope}[shift={(12.2, -1.1)}]
             \draw[->, >=stealth, thick] (0, 0) -- (1.0, 0);
