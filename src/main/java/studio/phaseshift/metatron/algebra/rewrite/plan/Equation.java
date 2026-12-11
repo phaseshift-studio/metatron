@@ -106,13 +106,16 @@ public final class Equation {
         // any other step with a coefficient is written by its name, as mtron writes it: {n}a{c}(…)
         if (!pointed && !spanned) {
             if ((FROM_INST_TID.equals(op) || PURE_FROM_INST_TID.equals(op)) && null != arg && arg.isUri()) {
+                // a read counts as its uri counts (Space.Helper.counted): a term by its point, the whole by the copies
                 final List<fURI> terms = arg.uriValue().branches().toList();
-                final String whole = terms.stream().map(term -> term.qLess().name()).distinct().collect(Collectors.joining("+"));
+                final String whole = terms.stream().map(term -> count(term.p()) + term.p(cInt.ONE()).qLess().name())
+                        .distinct().collect(Collectors.joining("+"));
+                final String copies = count(arg.c());
                 if (1 < terms.size())
-                    return whole;
+                    return copies.isEmpty() ? whole : copies + "(" + whole + ")";
                 final String at = terms.getFirst().hasHost() ? place(terms.getFirst()) : null;
-                return null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
-                        : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole;
+                return copies + (null != at ? "Δ" + (at.equals(here) ? p : subscript(at)) + whole
+                        : "0".equals(terms.getFirst().q(HOP)) ? "Δ" + p + whole : whole);
             }
             if (START_INST_TID.equals(op) && null != arg)
                 return term(arg, p, here);
@@ -139,6 +142,13 @@ public final class Equation {
         if (span.isExact())
             return span.toString().chars().mapToObj(c -> String.valueOf('-' == c ? '⁻' : SUPERSCRIPTS.charAt(c - '0'))).collect(Collectors.joining());
         return span.isMaybeSome() ? "*" : span.isSome() ? "⁺" : "^" + range(span);
+    }
+
+    /**
+     * A count as the equation writes it before what it counts: nothing for one, {@code 2}, or a range {@code [0,1]}.
+     */
+    private static String count(final cInt c) {
+        return c.isOne() ? "" : c.isExact() || c.isVariable() ? c.toString() : range(c);
     }
 
     /**

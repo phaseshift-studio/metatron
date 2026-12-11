@@ -354,6 +354,14 @@ Put the query after `*` and the address in parentheses. The `hop=0` parameter on
 *?hop=0(/deref-example/name)     [-- 'Taos' --]
 ```
 
+A read counts as its uri counts: the copies of the uri value and an exact point on the address multiply what it
+reads, and a sum's terms count by their points. A ranged point (`{?}`) is no count.
+
+```mtron_pre
+*({2}</deref-example/name>)      [-- {2}'Taos' --]
+*</deref-example/name{3}>        [-- {3}'Taos' --]
+```
+
 uri wildcards:
 
 ```mtron

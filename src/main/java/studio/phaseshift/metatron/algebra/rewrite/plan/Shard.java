@@ -155,7 +155,8 @@ public final class Shard {
             // bound by its path, each lane reads its own place's copy
             if (!terms.isEmpty() && terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
                     || !term.hasHost() && structure.assigner().route(term).isUri()))
-                return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream()))));
+                // the floated read keeps the copies its uri value carries: *({2}<//1/a>) reads 2·*//1/a at every place
+                return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream())).c(inst.arg(0).c())));
         }
         return argsRead(inst);
     }

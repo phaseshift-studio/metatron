@@ -799,20 +799,37 @@ public interface Space extends Addressable, Rec, Closeable {
                                  fURI listedPrefix, cInt point) {}
         private record Walk(Obj subject, Map<Object, Obj> bindings, Obj result) {}
 
-        /** Read named arms as walks. Labels in series nest; sibling labels share their subject's rec. */
+        /**
+         * A READ COUNTS AS ITS URI COUNTS (Marko, 2026-12-11): what {@code address} names through {@code reader},
+         * counted by its exact points ({@code *<a{2}>} is {@code {2}*a}, a sum's terms each by theirs:
+         * {@link #readPaths}) and by {@code copies}, the copies of the uri value read ({@code *({2}<a>)} is
+         * {@code {2}*a}). from, at and pure_from read through here. The door itself (Machine.read) counts a point only
+         * inside a sum: a lone address reaches memory, which reads it at one copy ({@code vid.one()}).
+         */
+        public static Obj counted(final fURI address, final cInt copies, final Function<fURI, Obj> reader) {
+            final Obj read = address.p().isOne() ? reader.apply(address) : readPaths(address, reader);
+            return copies.isOne() ? read : read.c(c -> c.mult(copies));
+        }
+
+        /**
+         * Whether a point counts what its address reads ({@link #counted}): an exact, stated count other than one. A
+         * ranged point ({?}) or a named one is not counted, and the space reads its address at one copy.
+         */
+        public static boolean counts(final cInt point) {
+            return !point.isOne() && point.isExact() && null != point.min() && !point.isVariable();
+        }
+
+        /**
+         * Read the terms of {@code uri}, a term with an exact point counted by it ({@link #counts}: {@code *<{{2}a,b}>}
+         * is {@code {2}*a} and {@code *b}, a point of zero reading nothing). Named arms are read as walks: labels in
+         * series nest, sibling labels share their subject's rec, and a walk carries its arm's point, a ranged one too.
+         */
         public static Obj readPaths(final fURI uri, final Function<fURI, Obj> reader) {
             final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
-            // A READ IS LINEAR (Marko, 2026-12-12), as a named read's walks are (Inst.Helper.pointed below): a term's
-            // exact point counts what the term reads, *<{{2}a,b}> is {2}*a and *b, and a point of zero reads nothing. A
-            // ranged point ({?}) is a quantifier, read as it is written
             if (terms.stream().noneMatch(t -> t.firstTag() != null))
-                return objs(terms.stream().flatMap(t -> {
-                    final cInt point = t.p();
-                    if (point.isOne() || point.isRange() || null == point.min() || point.isVariable())
-                        return reader.apply(t).stream();
-                    return point.isZero() ? Stream.<Obj>empty() :
-                            Inst.Helper.pointed(reader.apply(t.p(cInt.ONE())), point).stream();
-                }));
+                return objs(terms.stream().flatMap(t -> !counts(t.p()) ? reader.apply(t).stream() :
+                        t.p().isZero() ? Stream.<Obj>empty() :
+                                Inst.Helper.pointed(reader.apply(t.p(cInt.ONE())), t.p()).stream()));
             final List<ReadArm> arms = terms.stream().map(ReadArm::of).toList();
             final List<List<String>> paths = arms.stream().map(a -> a.path.asNode().path()).toList();
             final boolean samePlace = arms.stream().map(a -> a.path.path(List.of()).p(cInt.ONE())).distinct().count() == 1;

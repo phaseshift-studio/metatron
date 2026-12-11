@@ -1421,7 +1421,7 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
-     * THE DATA ABSORBS AT ITS ROOT (RFC 3986: /.. is /, Marko 2026-12-12): an absolute path's root marker is no segment,
+     * THE DATA ABSORBS AT ITS ROOT (RFC 3986: /.. is /, Marko 2026-12-11): an absolute path's root marker is no segment,
      * so a step back that meets it is dropped, and the path stays absolute. A relative path keeps its step back, a
      * displacement. Each row: a uri % another % whether they are one uri (equality folds the dots).
      */

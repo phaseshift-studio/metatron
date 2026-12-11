@@ -920,7 +920,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -988,6 +988,13 @@ A walk keeps the anchor: each step <code>&gt;&gt;</code> takes into an anchored 
 ==&gt;'Taos'
 mtron&gt; *?hop=0(/deref-example/name)     [-- 'Taos' --]
 ==&gt;'Taos'
+</code></pre>
+<p>A read counts as its uri counts: the copies of the uri value and an exact point on the address multiply what it
+reads, and a sum's terms count by their points. A ranged point (<code>{?}</code>) is no count.</p>
+<pre><code class="language-mtron">mtron&gt; *({2}&lt;/deref-example/name&gt;)      [-- {2}'Taos' --]
+==&gt;{2}'Taos'
+mtron&gt; *&lt;/deref-example/name{3}&gt;        [-- {3}'Taos' --]
+==&gt;{3}'Taos'
 </code></pre>
 <p>uri wildcards:</p>
 <pre><code class="language-mtron">*/path/+/obj               [-- + matches one segment --]
@@ -1080,6 +1087,31 @@ mtron&gt; {[a=&gt;1],[a=&gt;2],[a=&gt;3]}==[a=&gt;?&gt;=2.+10]                  
 ==&gt;[a=&gt;13]
 mtron&gt; [1,2,3]==[_,plus(5),_]                                     [-- [1,7,3] --]
 ==&gt;[1,7,3]
+</code></pre>
+<p>A uri selects with a lst of slots, a mask, one slot per data segment: <code>_</code> keeps a segment, a uri replaces it (<code>&lt;&gt;</code>
+deletes it, <code>x/y</code> inserts), a value replaces it with the text it prints (<code>''</code> deletes it), <code>?(u)</code> keeps what the
+segment shares with <code>u</code>, and code computes it, an int answer being a segment. The location (the scheme, the authority, the hops, the machine, the root) and the query ride along, and the
+positions present in both survive. The select is linear: a branched position keeps its mass, a sum of uris selects as
+its terms do and a sum of masks as its words do. uri declares it as the action of its <code>action_theory</code> (see the
+category graph's theories), the mask <code>[{*}_]</code> its one:</p>
+<pre><code class="language-mtron">mtron&gt; a/b/c ==[_,&lt;&gt;,_]                                       [-- a/c --]
+==&gt;a/c
+mtron&gt; /bodies/jupiter/moons/io ==[_,saturn,_,titan]          [-- /bodies/saturn/moons/titan (the root rides along) --]
+==&gt;/bodies/saturn/moons/titan
+mtron&gt; &lt;//jupiter//io::lander::/quakes/today&gt; ==[_,yesterday] [-- the route rides along --]
+==&gt;&lt;//jupiter//io::lander::/quakes/yesterday&gt;
+mtron&gt; a/b/c ==[_,_]                                          [-- a/b (the positions present in both) --]
+==&gt;a/b
+mtron&gt; a/b/c ==[1,_,3]                                        [-- &lt;1/b/3&gt; (a value replaces with the text it prints) --]
+==&gt;&lt;1/b/3&gt;
+mtron&gt; &lt;a/{b,d}/c&gt; ==[_,x,_]                                  [-- &lt;a/x/c{2}&gt; (a branched position keeps its mass) --]
+==&gt;&lt;a/x/c{2}&gt;
+mtron&gt; &lt;/bodies/+/moons/+&gt; ==[_,?(jupiter),_,_]               [-- /bodies/jupiter/moons/+ (what both share) --]
+==&gt;/bodies/jupiter/moons/+
+mtron&gt; /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps every segment but the last --]
+==&gt;/bodies/jupiter/moons/io/radius
+mtron&gt; /flybys/1 ==[_,plus(1)]                                [-- /flybys/2 (plus(1) reads its segment as an int) --]
+==&gt;/flybys/2
 </code></pre>
 <h4>filtering (<code>?</code> and <code>is()</code>)</h4>
 <p><code>lhs ? predicate</code> is the filter: it keeps the lhs when the predicate admits it and yields <code>noobj</code> when it does
@@ -1273,6 +1305,7 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
+==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21
@@ -1290,10 +1323,6 @@ mtron&gt; [1,2]@a &gt;&gt;= [_,+4]                      [-- [1,6]@a  (second ele
 mtron&gt; [a=&gt;1,b=&gt;2] &gt;&gt;= [b=&gt;none]               [-- [a=&gt;1]  (remove field b) --]
 ==&gt;[a=&gt;1]
 mtron&gt; @&lt;people/+&gt;.&gt;&gt;= [name=&gt;&quot;Micky Mouse&quot;]   [-- wildcard update --]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Santa Fe']]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Taos']]
 </code></pre>
 <p><code>@</code> means &quot;anchor the write-back to the VID&quot; (persist).  <code>*</code> means &quot;anonymous copy&quot; (no write-back):</p>
 <pre><code class="language-mtron">mtron&gt; @a/b/c&gt;&gt;= +10      [-- modifies *a/b/c and writes back   --]
@@ -1333,6 +1362,41 @@ mtron&gt; a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==&gt;a/b/c
 mtron&gt; a/b/c.split(/).merge(/).mult(&lt;.&gt;)  [-- a/b/c  (identity) --]
 ==&gt;a/b/c
+</code></pre>
+<h4>shuffle (the shuffle product)</h4>
+<p><code>u.shuffle(v)</code> sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a
+second product over the path ring's sum, declared beside <code>mult</code>'s rig as <code>shuffle_rig</code>: it commutes and associates,
+<code>&lt;&gt;</code> is its one, and it is bilinear. The concatenation <code>a/b</code> is one interleaving of <code>a</code> and <code>b</code>, and <code>b/a</code> the other.
+The data interleaves at one place: a uri at no place (none, or the root alone) takes the other's, the root and the
+branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing:</p>
+<pre><code class="language-mtron">mtron&gt; &lt;a&gt;.shuffle(&lt;b&gt;)                   [-- both orders --]
+==&gt;&lt;{a/b,b/a}&gt;
+mtron&gt; &lt;a/b&gt;.shuffle(&lt;c&gt;)                 [-- three words, a before b in each --]
+==&gt;&lt;{a/b/c,a/c/b,c/a/b}&gt;
+mtron&gt; &lt;a&gt;.shuffle(&lt;a&gt;)                   [-- two interleavings spell a/a, so it counts twice --]
+==&gt;&lt;a/a{2}&gt;
+mtron&gt; &lt;b&gt;.shuffle(&lt;/a&gt;)                  [-- the root is kept --]
+==&gt;&lt;/{a/b,b/a}&gt;
+mtron&gt; &lt;//0/a&gt;.shuffle(&lt;//1/b&gt;)           [-- two places interleave nothing: the zero --]
+==&gt;&lt;noobj&gt;
+</code></pre>
+<h4>rot (rotation)</h4>
+<p><code>u.rot(k)</code> pushes each term's data forward <code>k</code> positions, cyclically: the last segment wraps to the front, and a
+negative <code>k</code> turns the other way. The location, the query and the branch marker ride along, and a sum turns term by
+term, each by its own length. A shift is an integer, so one with a mass (<code>{2}1</code>, a sum of shifts) is refused, and so
+is a uri holding an empty segment (<code>a//b</code>) or <code>#</code>, neither a letter a rotation can turn. The integers act on uris
+through it, <code>rot(j)</code> then <code>rot(k)</code> being <code>rot(j+k)</code>, and with the converse it generates the dihedral group: <code>conv</code>
+after <code>rot(k)</code> is <code>rot(-k)</code> after <code>conv</code>.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;a/b/c&gt;.rot(1)                     [-- the last segment to the front --]
+==&gt;c/a/b
+mtron&gt; &lt;a/b/c&gt;.rot(-1)                    [-- the first segment to the back --]
+==&gt;b/c/a
+mtron&gt; &lt;a/b/c&gt;.rot(3)                     [-- a full turn --]
+==&gt;a/b/c
+mtron&gt; &lt;/bodies/jupiter/moons/io&gt;.rot(1)  [-- the root rides along --]
+==&gt;/io/bodies/jupiter/moons
+mtron&gt; &lt;a/b/c&gt;.conv().rot(1)              [-- the same as &lt;a/b/c&gt;.rot(-1).conv() --]
+==&gt;a/c/b
 </code></pre>
 <hr />
 <h3>18. failure &amp; error handling</h3>

@@ -563,7 +563,8 @@ public class BasicMemory extends Component.Base implements Memory {
             if (!retryVID.equals(readableVID) && !retryVID.equals(vid))
                 return this.read(retryVID);
         }
-        // todo c(mult vid.c())
+        // todo c(mult vid.c()): a lone point is counted above the door for now, by from, at and pure_from
+        // (Space.Helper.counted), and a branch read counts its terms (Space.Helper.readPaths)
         return obj;
     }
 }

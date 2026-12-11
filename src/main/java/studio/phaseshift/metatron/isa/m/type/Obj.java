@@ -1582,18 +1582,21 @@ public interface Obj
                                 // answer in place wrote the vid into the store, a ~ read's relative one included. The
                                 // address is read with ~ resolved, and a pattern answers each match at its own address,
                                 // the pattern's head extended by the key its branch read answers (Space.Helper.head).
-                                // A READ IS LINEAR, as from's is: the answer counts as the arg uri does
+                                // A READ COUNTS AS ITS URI COUNTS, as from's does (Space.Helper.counted); a pattern's
+                                // matches are counted by its exact point, read at one copy, and by the uri's copies
                                 final Obj arg = inst.arg(0);
                                 final fURI pattern = Machine.Helper.locate(Machine.current().vid(), arg.uriValue());
-                                if (!pattern.hasPattern()) {
-                                    final Obj read = pattern.p().isOne() ? Machine.read(pattern) :
-                                            Space.Helper.readPaths(pattern, Machine::read);
-                                    return Space.Helper.anchor(read, pattern).c(c -> c.mult(arg.c()));
-                                }
-                                final fURI head = Space.Helper.head(pattern);
-                                return objs(Machine.read(pattern.asBranch()).stream()
+                                if (!pattern.hasPattern())
+                                    return Space.Helper.anchor(Space.Helper.counted(pattern, arg.c(), Machine::read),
+                                            pattern);
+                                final boolean counted = Space.Helper.counts(pattern.p());
+                                final fURI matched = counted ? pattern.p(cInt.ONE()) : pattern;
+                                final cInt copies = counted ? pattern.p().mult(arg.c()) : arg.c();
+                                final fURI head = Space.Helper.head(matched);
+                                final Obj answer = objs(Machine.read(matched.asBranch()).stream()
                                         .map(x -> Space.Helper.anchor(x.asRel().second(),
-                                                head.extend(x.asRel().first().uriValue())))).c(c -> c.mult(arg.c()));
+                                                head.extend(x.asRel().first().uriValue()))));
+                                return copies.isOne() ? answer : answer.c(c -> c.mult(copies));
                             }).create(),
                     InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
                             .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),

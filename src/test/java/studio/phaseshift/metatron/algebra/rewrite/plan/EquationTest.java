@@ -54,4 +54,20 @@ public class EquationTest extends AbstractMetatronTest {
     void the_equation_keeps_span_and_point(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
+
+    /**
+     * A read counts as its uri counts (Space.Helper.counted), and its equation says so: a term by its point, the whole
+     * by the uri's copies. Each row: the expression % its equation.
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "*<a/b>.explain()>>equation                    % 'b'",
+            "*<a/b{2}>.explain()>>equation                 % '2b'",
+            "*({2}<a/b>).explain()>>equation               % '2b'",
+            "*<a/{{2}b,c}>.explain()>>equation             % '2b+c'",
+            "*({3}<a/{{2}b,c}>).explain()>>equation        % '3(2b+c)'",
+    })
+    void the_equation_counts_a_read(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
 }

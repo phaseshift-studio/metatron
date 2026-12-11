@@ -397,7 +397,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -479,6 +479,15 @@ mtron> /deref-example/name -> 'Taos'
 ==>'Taos'
 mtron> *?hop=0(/deref-example/name)     [-- 'Taos' --]
 ==>'Taos'
+```
+A read counts as its uri counts: the copies of the uri value and an exact point on the address multiply what it
+reads, and a sum's terms count by their points. A ranged point (`{?}`) is no count.
+
+```mtron
+mtron> *({2}</deref-example/name>)      [-- {2}'Taos' --]
+==>{2}'Taos'
+mtron> *</deref-example/name{3}>        [-- {3}'Taos' --]
+==>{3}'Taos'
 ```
 uri wildcards:
 
@@ -588,6 +597,33 @@ mtron> {[a=>1],[a=>2],[a=>3]}==[a=>?>=2.+10]                      [-- {[a=>12],[
 ==>[a=>13]
 mtron> [1,2,3]==[_,plus(5),_]                                     [-- [1,7,3] --]
 ==>[1,7,3]
+```
+A uri selects with a lst of slots, a mask, one slot per data segment: `_` keeps a segment, a uri replaces it (`<>`
+deletes it, `x/y` inserts), a value replaces it with the text it prints (`''` deletes it), `?(u)` keeps what the
+segment shares with `u`, and code computes it, an int answer being a segment. The location (the scheme, the authority, the hops, the machine, the root) and the query ride along, and the
+positions present in both survive. The select is linear: a branched position keeps its mass, a sum of uris selects as
+its terms do and a sum of masks as its words do. uri declares it as the action of its `action_theory` (see the
+category graph's theories), the mask `[{*}_]` its one:
+
+```mtron
+mtron> a/b/c ==[_,<>,_]                                       [-- a/c --]
+==>a/c
+mtron> /bodies/jupiter/moons/io ==[_,saturn,_,titan]          [-- /bodies/saturn/moons/titan (the root rides along) --]
+==>/bodies/saturn/moons/titan
+mtron> <//jupiter//io::lander::/quakes/today> ==[_,yesterday] [-- the route rides along --]
+==><//jupiter//io::lander::/quakes/yesterday>
+mtron> a/b/c ==[_,_]                                          [-- a/b (the positions present in both) --]
+==>a/b
+mtron> a/b/c ==[1,_,3]                                        [-- <1/b/3> (a value replaces with the text it prints) --]
+==><1/b/3>
+mtron> <a/{b,d}/c> ==[_,x,_]                                  [-- <a/x/c{2}> (a branched position keeps its mass) --]
+==><a/x/c{2}>
+mtron> </bodies/+/moons/+> ==[_,?(jupiter),_,_]               [-- /bodies/jupiter/moons/+ (what both share) --]
+==>/bodies/jupiter/moons/+
+mtron> /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps every segment but the last --]
+==>/bodies/jupiter/moons/io/radius
+mtron> /flybys/1 ==[_,plus(1)]                                [-- /flybys/2 (plus(1) reads its segment as an int) --]
+==>/flybys/2
 ```
 ### filtering (`?` and `is()`)
 
@@ -825,6 +861,7 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
+==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21
@@ -846,10 +883,6 @@ mtron> [1,2]@a >>= [_,+4]                      [-- [1,6]@a  (second element +4) 
 mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 ==>[a=>1]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Santa Fe']]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Taos']]
 ```
 `@` means "anchor the write-back to the VID" (persist).  `*` means "anonymous copy" (no write-back):
 
@@ -905,6 +938,47 @@ mtron> a/b/c.split(/).merge(/)            [-- a/b/c --]
 ==>a/b/c
 mtron> a/b/c.split(/).merge(/).mult(<.>)  [-- a/b/c  (identity) --]
 ==>a/b/c
+```
+### shuffle (the shuffle product)
+
+`u.shuffle(v)` sums every interleaving of the two uris' data, each keeping the order of its own segments. It is a
+second product over the path ring's sum, declared beside `mult`'s rig as `shuffle_rig`: it commutes and associates,
+`<>` is its one, and it is bilinear. The concatenation `a/b` is one interleaving of `a` and `b`, and `b/a` the other.
+The data interleaves at one place: a uri at no place (none, or the root alone) takes the other's, the root and the
+branch marker are kept if either has one, and two places (two hosts, two machines, two queries) interleave nothing:
+
+```mtron
+mtron> <a>.shuffle(<b>)                   [-- both orders --]
+==><{a/b,b/a}>
+mtron> <a/b>.shuffle(<c>)                 [-- three words, a before b in each --]
+==><{a/b/c,a/c/b,c/a/b}>
+mtron> <a>.shuffle(<a>)                   [-- two interleavings spell a/a, so it counts twice --]
+==><a/a{2}>
+mtron> <b>.shuffle(</a>)                  [-- the root is kept --]
+==></{a/b,b/a}>
+mtron> <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
+==><noobj>
+```
+### rot (rotation)
+
+`u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a
+negative `k` turns the other way. The location, the query and the branch marker ride along, and a sum turns term by
+term, each by its own length. A shift is an integer, so one with a mass (`{2}1`, a sum of shifts) is refused, and so
+is a uri holding an empty segment (`a//b`) or `#`, neither a letter a rotation can turn. The integers act on uris
+through it, `rot(j)` then `rot(k)` being `rot(j+k)`, and with the converse it generates the dihedral group: `conv`
+after `rot(k)` is `rot(-k)` after `conv`.
+
+```mtron
+mtron> <a/b/c>.rot(1)                     [-- the last segment to the front --]
+==>c/a/b
+mtron> <a/b/c>.rot(-1)                    [-- the first segment to the back --]
+==>b/c/a
+mtron> <a/b/c>.rot(3)                     [-- a full turn --]
+==>a/b/c
+mtron> </bodies/jupiter/moons/io>.rot(1)  [-- the root rides along --]
+==>/io/bodies/jupiter/moons
+mtron> <a/b/c>.conv().rot(1)              [-- the same as <a/b/c>.rot(-1).conv() --]
+==>a/c/b
 ```
 ---
 

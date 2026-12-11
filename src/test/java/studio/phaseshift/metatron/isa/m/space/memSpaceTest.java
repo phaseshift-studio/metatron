@@ -253,9 +253,9 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
     }
 
     /**
-     * A READ IS LINEAR (Marko, 2026-12-12): what a uri names comes back counted as the uri is, by the copies of the
-     * uri value ({2}<a>) and by a term's own exact point (<a{2}>, a branch member's {2}a), and the store is not
-     * written. Each row: the expression % its answer.
+     * A READ COUNTS AS ITS URI COUNTS (Marko, 2026-12-11): what a uri names comes back counted as the uri is, by the
+     * copies of the uri value ({2}<a>) and by a term's own exact point (<a{2}>, a branch member's {2}a), through from,
+     * at and a pattern alike, and the store is not written. Each row: the expression % its answer.
      */
     @ParameterizedTest()
     @TestData(value = {"/t/br/{a,b}/c -> 23", "/t/ref -> {2}</t/br/a/c>", "/t/refs -> {2}</t/br/{{3}a,b}/c>"})
@@ -277,8 +277,20 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "@(*/t/ref).count()                    % 2",
             "@(*/t/refs).count()                   % 8",
             "{2}</t/br/a/c>.*_                     % {2}23",
-            // a counted read writes nothing
+            // at by its own point, a pattern by its point or its copies, and the anchor kept
+            "@</t/br/a/c{2}>.count()               % 2",
+            "@</t/br/+/c{2}>.count()               % 4",
+            "@({2}</t/br/+/c>).count()             % 4",
+            "@({2}</t/br/a/c>).vid()               % </t/br/a/c>",
+            "*</t/br/+/c{2}>                       % {4}23",
+            "*({2}</t/br/+/c>)                     % {4}23",
+            // a ranged point is no count: the space reads its address at one copy
+            "*</t/br/{{?}a,b}/c>                   % {2}23",
+            // nothing counted is nothing
+            "*({2}</t/absent>)                     % noobj",
+            // a counted read writes nothing, anchored or not
             "*</t/br/a/c{2}>; */t/br/a/c           % 23",
+            "@({2}</t/br/a/c>); */t/br/a/c         % 23",
     }, delimiter = '%')
     void testAReadCountsAsItsUriCounts(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

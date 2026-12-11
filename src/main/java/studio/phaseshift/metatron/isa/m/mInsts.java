@@ -3705,15 +3705,12 @@ public final class mInsts {
                                                 .rng(B.maybeSome())
                                                 .args(lst(URI_TYPE))
                                                 .body((lhs, inst) -> {
-                                                    // A READ IS LINEAR (Marko, 2026-12-12): what the arg uri names
-                                                    // comes back counted as the uri is, by its copies (*({2}<a>) is
-                                                    // {2}*a) and by an exact point of its own (*<a{2}> is {2}*a, a
-                                                    // sum's terms each by theirs: Space.Helper.readPaths)
+                                                    // A READ COUNTS AS ITS URI COUNTS (Marko, 2026-12-11):
+                                                    // Space.Helper.counted
                                                     final Obj arg = inst.arg(0);
-                                                    final fURI uri = arg.isInt() ? f(arg.intValue().intValue()) :
-                                                            arg.uriValue();
-                                                    final Obj readObj = uri.p().isOne() ? Machine.read(uri) :
-                                                            Space.Helper.readPaths(uri, Machine::read);
+                                                    final Obj readObj = Space.Helper.counted(
+                                                            arg.isInt() ? f(arg.intValue().intValue()) : arg.uriValue(),
+                                                            arg.c(), Machine::read);
                                                     // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS
                                                     // ITSELF. Types, machines
                                                     // and SPACES are exempt from the detaching copy: everything else
@@ -3732,7 +3729,7 @@ public final class mInsts {
                                                     // rec, so mtron's stop
                                                     // wrote its state into the copy, and pause and resume reached no
                                                     // thread at all.
-                                                    return Space.Helper.detach(readObj).c(c -> c.mult(arg.c()));
+                                                    return Space.Helper.detach(readObj);
                                                 })
                                                 .create(), // TODO: only resolves when explicit mono args (not code
                                         // args)
@@ -3743,7 +3740,9 @@ public final class mInsts {
                                         "*abc        [-- obj at abc                            --]",
                                         "abc.*_      [-- obj at abc via dynamic arg generation --]",
                                         "c.*<ab${_}> [-- obj at abc via uri template parameter --]",
-                                        "from(abc)   [-- obj at abc non-sugar form             --]"),
+                                        "from(abc)   [-- obj at abc non-sugar form             --]",
+                                        "*({2}<abc>) [-- two copies of the obj at abc          --]",
+                                        "*<abc{2}>   [-- two copies, by the address's point    --]"),
                                 // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read
                                 // where it runs: a
                                 // relative uri names that machine's variable stack, a rooted one its spaces, a //name a
@@ -3796,7 +3795,10 @@ public final class mInsts {
                                                         && !Network.Helper.reachable(machine, term.origin()))
                                                     throw Network.Helper.unreachable(
                                                             machine, PURE_FROM_INST_TID, term.origin());
-                                            return Space.Helper.detach(Machine.read(address));
+                                            // counted as from counts (Space.Helper.counted): a floated read keeps
+                                            // its uri's copies and points
+                                            return Space.Helper.detach(
+                                                    Space.Helper.counted(address, inst.arg(0).c(), Machine::read));
                                         })
                                         .law(Law.pure)
                                         .create(),
