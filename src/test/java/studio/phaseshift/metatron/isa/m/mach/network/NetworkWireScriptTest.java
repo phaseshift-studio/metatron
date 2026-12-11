@@ -395,6 +395,8 @@ public class NetworkWireScriptTest extends AbstractMetatronTest {
             "*<loop://self/t/wire/e> % */t/wire/e % true       [-- loop read == local read --]",
             "*<{{a}}/t/wire/e> % */t/wire/e % true             [-- ws read == local read --]",
             "*<loop://self/t/wire/e> % *<{{a}}/t/wire/e> % true  [-- hence loop == ws: transport is invisible to value --]",
+            "*({2}<loop://self/t/wire/e>) % *({2}</t/wire/e>) % true  [-- a counted read too: the count is the reading obj's --]",
+            "*<loop://self/t/wire/e{2}> % *</t/wire/e{2}> % true      [-- by a point as by copies --]",
             "[DISCONNECT loop://self]",
             "[DISCONNECT {{a}}]",
             "[AWAIT_PEERS 0]"

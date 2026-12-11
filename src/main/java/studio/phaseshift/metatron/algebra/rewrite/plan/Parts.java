@@ -19,7 +19,6 @@
 
 package studio.phaseshift.metatron.algebra.rewrite.plan;
 
-import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
@@ -106,10 +105,9 @@ public final class Parts {
                 final List<Obj> lanes = new ArrayList<>();
                 for (final Map.Entry<fURI, fURI> pair : Assigner.Helper.colocatedParts(left, right)) {
                     final fURI own = pair.getKey();
-                    // each lane reads in the two reads' place, so it carries their reading objs' copies
-                    final List<Inst> lane = new ArrayList<>(from_(uri(referencer.read(own)).c(copies(insts.getFirst())))
+                    final List<Inst> lane = new ArrayList<>(from_(referencer.read(own))
                             .addInst(Shard.stated(insts.get(1), contracts.get(1)))
-                            .mult_(from_(uri(referencer.read(pair.getValue())).c(copies(join.arg(0)))))
+                            .mult_(from_(referencer.read(pair.getValue())))
                             .insts());
                     if (capped)
                         for (int k = i + 1; k < insts.size(); k++)
@@ -136,8 +134,7 @@ public final class Parts {
                 continue;
             final List<Obj> lanes = new ArrayList<>();
             for (final fURI part : Assigner.Helper.parts(right)) {
-                final List<Inst> lane = new ArrayList<>(List.of(instB(MULT_INST_TID,
-                        lst(instB(FROM_INST_TID, lst(uri(referencer.read(part)).c(copies(join.arg(0)))))))));
+                final List<Inst> lane = new ArrayList<>(List.of(instB(MULT_INST_TID, lst(instB(FROM_INST_TID, lst(uri(referencer.read(part))))))));
                 // a capped join's chain runs in the lane, each step stating the types this machine typed it with, as a
                 // law_shard lane's do (Shard.stated)
                 if (capped)
@@ -166,30 +163,14 @@ public final class Parts {
      * Inspect a literal read to see whether its parts live at two or more places.
      */
     private static Rec placement(final Obj read, final Assigner assigner) {
-        final Inst from = from(read);
-        if (null == from || !from.arg(0).isUri())
+        final Inst from = read.isInst() ? read.asInst()
+                : read.isCode() && 1 == read.asCode().insts().size() ? read.asCode().insts().getFirst() : null;
+        if (null == from || !FROM_INST_TID.equals(from.tid().basePath()) || 1 != from.args().count() || !from.arg(0).isUri())
             return rec();
         final fURI address = written(from.arg(0).uriValue());
         if (address.hasHost() || address.hasTemplates())
             return rec();
         final Rec placement = assigner.placement(address);
         return 2 > placement.atDirect(PARTS).lstValue().size() ? rec() : placement;
-    }
-
-    /**
-     * The read a literal read makes: a lone from with one argument, or null.
-     */
-    private static Inst from(final Obj read) {
-        final Inst from = read.isInst() ? read.asInst()
-                : read.isCode() && 1 == read.asCode().insts().size() ? read.asCode().insts().getFirst() : null;
-        return null != from && FROM_INST_TID.equals(from.tid().basePath()) && 1 == from.args().count() ? from : null;
-    }
-
-    /**
-     * The copies of a read's reading obj, which a lane reading in its place carries (Space.Helper.counted).
-     */
-    private static cInt copies(final Obj read) {
-        final Inst from = from(read);
-        return null == from ? cInt.ONE() : from.arg(0).c();
     }
 }

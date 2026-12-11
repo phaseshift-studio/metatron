@@ -105,8 +105,9 @@ public class SpecificitySelector extends Component.Base implements Selector {
         if (!userInst.hasRng()) {
             final Optional<fURI> fromOrAt = Inst.Helper.isFromOrAtInstToUri(userInst);
             if (fromOrAt.isPresent()) {
-                // THE ADDRESS KEEPS ITS COPIES: a read counts as its uri counts (from), so *({2}<a>) reads {2}*a
-                final Obj address = fromOrAt.get().toUri().c(userInst.arg(0).c());
+                // the read's argument as written, its count kept (the parser folds a read's copies into its address:
+                // Space.Helper.folded)
+                final Obj address = userInst.arg(0);
                 // A FAST PATH THAT FAILS DID NOT WORK, AND THAT IS ALL (Marko, 2026-12-04): a placed read is typed by
                 // reading it at its places, which a planner needs (whether its parts join, what reduces them), but a
                 // place not dialed yet refuses (a frame compiling before its own statements dial it), and the refusal

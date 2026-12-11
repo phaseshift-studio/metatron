@@ -1085,7 +1085,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     @CsvSource(value = {
             "{1,2,3,4}.plus(*//1/n/data.sum()).sum()                                                     % 454",
             "{1,2,3,4}.plus(*//1/n/data.sum()).sum().explain()>>format.has('pure_from').count()           % 1",
-            // a floated read keeps its count, by the address's point or the uri value's copies (Space.Helper.counted)
+            // a floated read keeps its count, by the address's point or the uri value's copies (Processor.Helper.read)
             "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum()                                                % 898",
             "{1,2,3,4}.plus(*<//1/n/data{2}>.sum()).sum().explain()>>format.has('pure_from').count()      % 1",
             // THE COUNT IS THE READING OBJ'S (Marko, 2026-12-11), wherever the read runs: a peer's override, and the
@@ -1094,6 +1094,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*<//1/n/data{2}>.sum()                                                                      % 222",
             "*({2}<//{1,2}/n/data>).sum()                                                                % 666",
             "*<//{1,2}/n/data{2}>.sum()                                                                  % 666",
+            // ... copies and a point together, one place counted in a sum, and the anchored read
+            "*({2}<//1/n/data{3}>).sum()                                                                 % 666",
+            "*<//{{2}1,2}/n/data>.sum()                                                                  % 444",
+            "@({2}<//1/n/data>).count()                                                                  % 6",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum()                                              % 898",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum().explain()>>format.has('pure_from').count()    % 1",
             "{1,2,3,4}.plus(*/n/data.sum()).sum()                                                        % 70",
@@ -1716,6 +1720,20 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // twice the record is the record plus itself: the count lands on its arrows
             "*({2}</d/g>) * */d/g.sum()                                   % *de.sum().mult(*de.sum()).plus(*de.sum().mult(*de.sum()))",
             "*({2}</q/c>).conv() * */i/w1                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
+            // ... on either read of a colocated join's lanes (Parts) and of a placed join's
+            "*({2}</d/c>).conv() * */i/w1                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
+            "*/d/c.conv() * *({2}</i/w1>)                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
+            "*de * *({2}</d/g>).sum()                                     % [marko=>josh=>{{2}lop,{2}ripple}]",
+            "*/q/c.conv() * *({2}</i/w1>)                                 % *cl.conv().mult(*cl.conv()).plus(*cl.conv().mult(*cl.conv()))",
+            // ... and a peer's read of a placed address, its call rebuilt placed (Network.Helper.AtPeer)
+            "*({2}<//1/d/g>)                                              % {2}[josh=>{lop,ripple}]",
+            // A COUNTED READ IS PLACED AS ITS ADDRESS IS (Space.Helper.placement): its parts carry the count to the
+            // places the uncounted read reaches, a keyed read shipped to its owner and a join kept in each place's lanes
+            "*({2}</d/g/marko>).count()                                   % 6",
+            "*({2}</d/g/marko>).count().explain()>>equation               % '2marko.count() = Σ((Δ₂2marko).count())'",
+            "*</d/g/{{2}marko,josh}>.count()                              % 8",
+            "*</d/g/{{2}marko,josh}>.count().explain()>>equation          % '(2marko+josh).count() = (Δ₂2marko).count() + (Δ₁josh).count()'",
+            "*({2}</d/g>) * */d/g.sum().explain()>>equation               % 'Σ(2g·g) = Σₚ Σ((Δₚ2g)·g)'",
     })
     void test_M_rows_stay_on_a_routed_graph(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));

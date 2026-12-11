@@ -21,9 +21,9 @@ package studio.phaseshift.metatron.algebra.rewrite.plan;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
  * THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), in unicode: the term a code answers, read off its instructions. A
  * read of one place's part is that part, {@code Δ₁g}, indexed by the name the network calls the place, and a read by
  * address, or of several places' parts, is the whole, {@code g}. A read counts as its uri counts
- * (Space.Helper.counted), so a counted read writes its count: {@code 2b}, {@code 2b+c}, {@code 3(2b+c)}, and
+ * (Processor.Helper.read), so a counted read writes its count: {@code 2b}, {@code 2b+c}, {@code 3(2b+c)}, and
  * {@code b−c} for a negative point. A walk join is {@code ·} and a sum {@code Σ}. A
  * layout's lanes are summed over the places, {@code Σₚ}, when they differ only in their place (a lane's own part is
  * its {@code Δₚ}), else written out place by place, and a lone lane is its place's term. The input a lane joins is the
@@ -109,11 +109,11 @@ public final class Equation {
         // any other step with a coefficient is written by its name, as mtron writes it: {n}a{c}(…)
         if (!pointed && !spanned) {
             if ((FROM_INST_TID.equals(op) || PURE_FROM_INST_TID.equals(op)) && null != arg && arg.isUri()) {
-                // a read counts as its uri counts (Space.Helper.counted): a term by the point that counts it, a negative
+                // a read counts as its uri counts (Processor.Helper.read): a term by the point that counts it, a negative
                 // one written as a difference, and the whole by the copies, grouped where a count is already written
                 final List<fURI> terms = arg.uriValue().branches().toList();
                 final List<String> written = terms.stream().map(term -> {
-                    final cInt c = Space.Helper.counts(term.p()) ? term.p() : cInt.ONE();
+                    final cInt c = Processor.Helper.counts(term.p()) ? term.p() : cInt.ONE();
                     final String name = term.p(cInt.ONE()).qLess().name();
                     return c.isNeg() ? "−" + count(c.neg()) + name : count(c) + name;
                 }).distinct().toList();

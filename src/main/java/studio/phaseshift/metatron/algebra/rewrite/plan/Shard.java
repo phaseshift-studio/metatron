@@ -155,8 +155,7 @@ public final class Shard {
             // bound by its path, each lane reads its own place's copy
             if (!terms.isEmpty() && terms.stream().allMatch(term -> term.hasScheme() && term.hasHost() && 1 == term.splitByAuthority().size()
                     || !term.hasHost() && structure.assigner().route(term).isUri()))
-                // the floated read keeps the copies its uri value carries: *({2}<//1/a>) reads 2·*//1/a at every place
-                return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream())).c(inst.arg(0).c())));
+                return instB(PURE_FROM_INST_TID, lst(uri(fURI.Helper.sum(terms.stream()))));
         }
         return argsRead(inst);
     }
@@ -436,8 +435,7 @@ public final class Shard {
             if (literal)
                 lane.add(instB(START_INST_TID, lst(arranged.<Obj>atDirect(START))));
             if (addressed)
-                // a lane reads in the seed's place, so it carries the seed's reading obj's copies (Space.Helper.counted)
-                lane.add(instB(FROM_INST_TID, lst(arranged.<Obj>atDirect(FROM).c(head.arg(0).c()))));
+                lane.add(instB(FROM_INST_TID, lst(arranged.<Obj>atDirect(FROM))));
             final List<Obj> share = runAxis ? arranged.atDirect(SPAN).lstValue() : List.of();
             for (int i = runIndex; i < stop; i++) {
                 final Inst written = stated(insts.get(i), chain.contracts().get(i));

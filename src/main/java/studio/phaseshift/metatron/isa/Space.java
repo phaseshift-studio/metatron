@@ -609,8 +609,10 @@ public interface Space extends Addressable, Rec, Closeable {
          * planner sends an obj by, to where its key lives (law_parts); noobj when no function route places it.
          */
         public static Obj placement(final fURI address) {
-            return address.firstTag() == null && Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
-                    ? placing(routed.routes(), address).map(Map.Entry::getValue).orElse(noobj()) : noobj();
+            // a route is the address's, not its point's (places)
+            final fURI at = address.p().isOne() ? address : address.p(cInt.ONE());
+            return at.firstTag() == null && Machine.current().memory().getSpaceFor(at) instanceof AbstractSpace<?> routed
+                    ? placing(routed.routes(), at).map(Map.Entry::getValue).orElse(noobj()) : noobj();
         }
 
         /**
@@ -653,6 +655,11 @@ public interface Space extends Addressable, Rec, Closeable {
             // Each leg of a projection is routed when read. Hashing the label as data pins the whole walk to one peer.
             if (null != address.firstTag())
                 return List.of();
+            // A PLACE IS THE ADDRESS'S, NOT ITS POINT'S: the address is placed at one copy and each part keeps the point,
+            // so a counted read's parts count as it does (folded)
+            final cInt point = address.p();
+            if (!point.isOne())
+                return places(address.p(cInt.ONE()), write).stream().map(part -> part.p(point)).toList();
             // a space with no route places nothing, and is asked nothing more (AbstractSpace.read's guard)
             return Machine.current().memory().getSpaceFor(address) instanceof AbstractSpace<?> routed
                     && routed.jvm().containsKey(AbstractSpace.ROUTE_KEY) ? places(routed.routes(), address, write) : List.of();
@@ -800,47 +807,26 @@ public interface Space extends Addressable, Rec, Closeable {
         private record Walk(Obj subject, Map<Object, Obj> bindings, Obj result) {}
 
         /**
-         * A READ COUNTS AS ITS URI COUNTS, AND THE COUNT IS THE READING OBJ'S (Marko, 2026-12-11: "the {c} is relative
-         * to the reading obj. Machine.read() doesn't have a reading obj. Only from() and at(). (and pure-from())"):
-         * what {@code address} names through {@code reader}, each term counted by its exact point ({@link #term}:
-         * {@code *<a{2}>} is {@code {2}*a}, {@code *<{{2}a,b}>} is {@code {2}*a} and {@code *b}) and the whole by
-         * {@code copies}, the copies of the uri value read ({@code *({2}<a>)} is {@code {2}*a}), always on the tid.
-         * from, at and pure_from read through here, and so does whatever reads in their place (a lane the planner
-         * rebuilds, a peer's override); the door, Machine.read, counts nothing. Named arms are read as walks
-         * ({@link #readPaths}), each carrying its arm's point.
+         * A READ'S COPIES ARE ITS ADDRESS'S POINT (Marko, 2026-12-11: in {@code {2}<{3}a/b/c{4}>{5}}, {2} and {4} are
+         * both points): {@code uri} with its copies folded into every term's point, {@code {2}<a/{{3}b,c}>} as
+         * {@code <a/{{6}b,{2}c}>}, the same read (the processor counts both: Processor.Helper.read). The parser folds a
+         * read's argument as it lays it, so whatever re-addresses the read (a planner's lanes, a peer) carries its count
+         * in the address it already carries. A term whose point is no exact count, a template, or a count that is no
+         * exact one keeps the copies on the uri.
          */
-        public static Obj counted(final fURI address, final cInt copies, final Function<fURI, Obj> reader) {
+        public static Obj folded(final Obj uri) {
+            final cInt copies = uri.c();
+            if (!uri.isUri() || copies.isOne() || !copies.isExact() || null == copies.min() || copies.isVariable())
+                return uri;
+            final fURI address = uri.uriValue();
+            if (address.hasTemplates()) return uri;
             final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
-            // a sum no term of which counts is read whole, one read (one request to a peer)
-            final Obj read = terms.stream().anyMatch(t -> t.firstTag() != null) ? readPaths(address, reader)
-                    : terms.stream().noneMatch(t -> counts(t.p())) ? reader.apply(address)
-                    : objs(terms.stream().flatMap(t -> term(t, reader).stream()));
-            // member by member: a bag from the wire is no MObjs, and a count on its own tid is one no member carries
-            return copies.isOne() ? read : objs(read.stream().map(one -> one.c(c -> c.mult(copies))));
+            if (terms.stream().anyMatch(term -> !term.p().isExact() || null == term.p().min() || term.p().isVariable()))
+                return uri;
+            return uri(fURI.Helper.sum(terms.stream().map(term -> term.p(term.p().mult(copies)))));
         }
 
-        /**
-         * Whether a point counts what its address reads ({@link #counted}): an exact, stated count other than one. A
-         * ranged point ({?}) or a named one is not counted, and the space reads its address at one copy.
-         */
-        public static boolean counts(final cInt point) {
-            return !point.isOne() && point.isExact() && null != point.min() && !point.isVariable();
-        }
-
-        /**
-         * One term read and counted by its exact point ({@link #counts}): read at point one, its answer counted on the
-         * tid ({@link Inst.Helper#pointed}), a point of zero reading nothing. Any other point is read as written.
-         */
-        public static Obj term(final fURI term, final Function<fURI, Obj> reader) {
-            if (!counts(term.p())) return reader.apply(term);
-            return term.p().isZero() ? noobj() : Inst.Helper.pointed(reader.apply(term.p(cInt.ONE())), term.p());
-        }
-
-        /**
-         * Read the terms of {@code uri}, the door's split of a sum: each term as written, since the door has no reading
-         * obj to count by ({@link #counted} counts). Named arms are read as walks: labels in series nest, sibling
-         * labels share their subject's rec, and a walk carries its arm's point, a ranged one too.
-         */
+        /** Read named arms as walks. Labels in series nest; sibling labels share their subject's rec. */
         public static Obj readPaths(final fURI uri, final Function<fURI, Obj> reader) {
             final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
             if (terms.stream().noneMatch(t -> t.firstTag() != null))

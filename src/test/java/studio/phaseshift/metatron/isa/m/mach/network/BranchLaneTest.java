@@ -101,6 +101,8 @@ public class BranchLaneTest extends AbstractMetatronTest {
         try {
             AbstractMetatronTest.checkCodeParseApply(LOG, "7.branch(<loop://shelf> => to(</branch/shelf>))", "7");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from(</branch/shelf>))", "7");
+            // the cut reads once at the place's door, and the read's copies come back on its answer
+            AbstractMetatronTest.checkCodeParseApply(LOG, "0.branch(<loop://shelf> => from({2}</branch/shelf>))", "{2}7");
             // THE DOOR IS THE CUT'S (a keyed lane is a move): a move reaches the place the same way, branch or not
             AbstractMetatronTest.checkCodeParseApply(LOG, "8.move(<loop://shelf>).to(</branch/shelf>)", "8");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "8");
@@ -111,6 +113,9 @@ public class BranchLaneTest extends AbstractMetatronTest {
             // one obj of any count is one write, its count back on the answer, as an instruction of one obj puts it
             AbstractMetatronTest.checkCodeParseApply(LOG, "5.move{3}(<loop://shelf>).to(</branch/shelf>)", "{3}5");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "5");
+            // the lhs is written as it stands (Marko, 2026-12-11: "don't mult. just return what it has")
+            AbstractMetatronTest.checkCodeParseApply(LOG, "{2}10.move?{*}(<loop://shelf>).to?{*}(</branch/shelf>)", "{2}10");
+            AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "{2}10");
             // nothing writes nothing: the place's value goes, as a write of nothing does at home
             AbstractMetatronTest.checkCodeParseApply(LOG, "move(<loop://shelf>).to(</branch/shelf>)", "noobj");
             AbstractMetatronTest.checkCodeParseApply(LOG, "0.move(<loop://shelf>).from(</branch/shelf>)", "noobj");

@@ -1581,21 +1581,14 @@ public interface Obj
                                 // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the
                                 // answer in place wrote the vid into the store, a ~ read's relative one included. The
                                 // address is read with ~ resolved, and a pattern answers each match at its own address,
-                                // the pattern's head extended by the key its branch read answers (Space.Helper.head).
-                                // A READ COUNTS AS ITS URI COUNTS, as from's does (Space.Helper.counted), and THE COUNT
-                                // IS THE TID'S (Marko, 2026-12-11: "@ shouldn't alter the vid"): the anchor names the
-                                // address, never its point, and a pattern's matches are counted as a read's terms are
-                                final Obj arg = inst.arg(0);
-                                final fURI pattern = Machine.Helper.locate(Machine.current().vid(), arg.uriValue());
-                                if (!pattern.hasPattern())
-                                    return Space.Helper.anchor(Space.Helper.counted(pattern, arg.c(), Machine::read),
-                                            pattern.p(cInt.ONE()));
-                                return Space.Helper.counted(pattern, arg.c(), matched -> {
-                                    final fURI head = Space.Helper.head(matched);
-                                    return objs(Machine.read(matched.asBranch()).stream()
-                                            .map(x -> Space.Helper.anchor(x.asRel().second(),
-                                                    head.extend(x.asRel().first().uriValue()))));
-                                });
+                                // the pattern's head extended by the key its branch read answers (Space.Helper.head)
+                                final fURI pattern =
+                                        Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
+                                if (!pattern.hasPattern()) return Space.Helper.anchor(Machine.read(pattern), pattern);
+                                final fURI head = Space.Helper.head(pattern);
+                                return objs(Machine.read(pattern.asBranch()).stream()
+                                        .map(x -> Space.Helper.anchor(x.asRel().second(),
+                                                head.extend(x.asRel().first().uriValue()))));
                             }).create(),
                     InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
                             .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),

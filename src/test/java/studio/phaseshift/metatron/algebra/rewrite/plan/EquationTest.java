@@ -56,7 +56,7 @@ public class EquationTest extends AbstractMetatronTest {
     }
 
     /**
-     * A read counts as its uri counts (Space.Helper.counted), and its equation says so: a term by its point, the whole
+     * A read counts as its uri counts (Processor.Helper.read), and its equation says so: a term by its point, the whole
      * by the uri's copies. Each row: the expression % its equation.
      */
     @ParameterizedTest
@@ -65,9 +65,9 @@ public class EquationTest extends AbstractMetatronTest {
             "*<a/b{2}>.explain()>>equation                 % '2b'",
             "*({2}<a/b>).explain()>>equation               % '2b'",
             "*<a/{{2}b,c}>.explain()>>equation             % '2b+c'",
-            "*({3}<a/{{2}b,c}>).explain()>>equation        % '3(2b+c)'",
-            // a single counted term is grouped under its copies, never run together with them
-            "*({3}<a/b{2}>).explain()>>equation            % '3(2b)'",
+            "*({3}<a/{{2}b,c}>).explain()>>equation        % '6b+3c'",
+            // the copies fold into the address's points where the read is bound (SpecificitySelector.folded)
+            "*({3}<a/b{2}>).explain()>>equation            % '6b'",
             // a negative point is a difference
             "*<a/{b,{-1}c}>.explain()>>equation            % 'b−c'",
             // a ranged point is no count, so the equation writes none

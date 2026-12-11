@@ -1260,10 +1260,14 @@ public class machInstSet extends AbstractInstSet {
                                                                                             Network.Helper.override(
                                                                                                     FROM_INST_TID,
                                                                                                     (lhs, inst) ->
-                                                                                                            Space.Helper.detach(Space.Helper.counted(
-                                                                                                                    inst.arg(0).uriValue().localize(),
-                                                                                                                    inst.arg(0).c(),
-                                                                                                                    Machine::read))),
+                                                                                                            Space.Helper
+                                                                                                                    .detach(
+                                                                                                                            Machine
+                                                                                                                                    .read(
+                                                                                                                                            inst.arg(
+                                                                                                                                                            0)
+                                                                                                                                                    .uriValue()
+                                                                                                                                                    .localize()))),
                                                                                     uri(TO_INST_TID),
                                                                                             Network.Helper.override(
                                                                                                     TO_INST_TID,
@@ -2533,9 +2537,7 @@ public class machInstSet extends AbstractInstSet {
                                                                     // mqtt topic, a //name) is no address at this
                                                                     // place, and a template is expanded only
                                                                     // where a program runs. ONE OBJ IS ONE READ OR
-                                                                    // WRITE, its count back on the answer as an
-                                                                    // instruction of one obj puts it (Processor):
-                                                                    // {3}5.to(</x>) writes 5 and answers {3}5,
+                                                                    // WRITE, as it stands: {3}5.to(</x>) writes {3}5,
                                                                     // and nothing reads once or writes nothing. Several
                                                                     // objs are a read or a write apiece, a
                                                                     // run, as any other span is ({2}from(</x>)
@@ -2577,34 +2579,20 @@ public class machInstSet extends AbstractInstSet {
                                                                                                             .basePath())
                                                                                             .isObjInst())) {
                                                                         // the address homed at the place, its query
-                                                                        // kept (from(</x?docq>)). The door reads or
-                                                                        // writes once, and its point goes on the answer
-                                                                        // as any instruction's does
+                                                                        // kept (from(</x?docq>)). THE CUT COUNTS
+                                                                        // NOTHING (Marko, 2026-12-11: "don't mult. just
+                                                                        // return what it has"): the one instruction,
+                                                                        // re-addressed at the place, runs here through
+                                                                        // the processor as it would run there, so its
+                                                                        // point, its argument's count and its dom's rule
+                                                                        // are the processor's (to?{*} writes the lhs
+                                                                        // whole), and the door it reaches is the place's
                                                                         final fURI address = written.origin(target);
-                                                                        final Obj one = lhs.stream()
-                                                                                .findFirst()
-                                                                                .orElse(noobj());
-                                                                        return Inst.Helper.pointed(
-                                                                                FROM_INST_TID.equals(only.tid()
-                                                                                                .basePath())
-                                                                                        ? Space.Helper.counted(address, only.arg(0).c(), Machine::read)
-                                                                                        : Machine.write(
-                                                                                                address,
-                                                                                                one.isNoObj()
-                                                                                                        ? one
-                                                                                                        : one.c(
-                                                                                                                cInt
-                                                                                                                        .ONE())),
-                                                                                (null
-                                                                                                        == only.tid()
-                                                                                                                .p()
-                                                                                                ? cInt.ONE()
-                                                                                                : only.tid()
-                                                                                                        .p())
-                                                                                        .mult(
-                                                                                                one.isNoObj()
-                                                                                                        ? cInt.ONE()
-                                                                                                        : one.c()));
+                                                                        return Inst.Helper.pointed(only.p(cInt.ONE())
+                                                                                        .asInst()
+                                                                                        .args(lst(uri(address).c(only.arg(0).c())))
+                                                                                        .apply(lhs),
+                                                                                null == only.tid().p() ? cInt.ONE() : only.tid().p());
                                                                     }
                                                                     // ONE DOOR, ONE REFUSAL: the same reachability
                                                                     // question atPeer asks, and a failure that

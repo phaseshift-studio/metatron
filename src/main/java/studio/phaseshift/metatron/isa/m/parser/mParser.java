@@ -66,6 +66,7 @@ import org.petitparser.parser.combinators.SequenceParser;
 import org.petitparser.parser.combinators.SettableParser;
 import org.petitparser.parser.primitive.CharacterParser;
 import org.petitparser.utils.FailureJoiner;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -439,9 +440,14 @@ public class mParser {
      * {@code int::T}.
      */
     private static List<Obj> laidArgs(final Object tid, final List<Obj> args) {
-        return tid instanceof fURI furi &&
+        final List<Obj> laid = tid instanceof fURI furi &&
                 (START_INST_TID.name().equals(furi.name()) || BRANCH_INST_TID.name().equals(furi.name()) ||
                         REF_INST_TID.name().equals(furi.name())) ? args : Lst.Helper.laid(args);
+        // A READ'S COPIES ARE ITS ADDRESS'S POINT: from, at and pure_from lay their uri folded (Space.Helper.folded)
+        return tid instanceof fURI furi && 1 == laid.size() && (FROM_INST_TID.name().equals(furi.name())
+                || AT_INST_TID.name().equals(furi.name()) || PURE_FROM_INST_TID.name().equals(furi.name()))
+                ? List.of(Space.Helper.folded(laid.getFirst()))
+                : laid;
     }
 
     /**

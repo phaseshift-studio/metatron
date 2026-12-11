@@ -38,6 +38,9 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AT_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PURE_FROM_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -259,6 +262,52 @@ public interface Processor extends Component {
          * Private with a single caller, so it is a readability split rather than an override seam — the old
          * name {@code invokeCore} suggested otherwise.
          */
+        /**
+         * Whether {@code inst} reads its uri argument: from, at and pure_from, the instructions a read's homogeneity
+         * applies to ({@link #read}).
+         */
+        private static boolean isRead(final Inst inst) {
+            final fURI base = inst.tid().basePath();
+            return (FROM_INST_TID.equals(base) || AT_INST_TID.equals(base) || PURE_FROM_INST_TID.equals(base))
+                    && 1 == inst.args().count()
+                    && inst.arg(0).isUri();
+        }
+
+        /**
+         * A READ IS HOMOGENEOUS IN ITS URI, as every instruction is in its lhs ({@link #invoke}): {@code *(c·u) = c·*u}.
+         * The uri's copies, and each term's exact point, come off before the body runs and go back on what it answers,
+         * whatever body is bound: the native one, a peer's ({@code Network.Helper.AtPeer}), a lane's. A sum none of
+         * whose terms counts is read whole (one read, one request to a peer); a named read's walks carry their arms'
+         * points themselves ({@code Space.Helper.readPaths}); and nothing counted, a zero, reads nothing.
+         */
+        private static Obj read(final Obj lhs, final Inst inst) {
+            final Obj arg = inst.arg(0);
+            final cInt copies = arg.c();
+            if (copies.isZero()) return noobj();
+            final fURI uri = arg.uriValue();
+            final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
+            final boolean pointed = terms.stream().noneMatch(term -> null != term.firstTag())
+                    && terms.stream().anyMatch(term -> Helper.counts(term.p()));
+            if (copies.isOne() && !pointed) return inst.f().apply(lhs, inst);
+            final Obj read = !pointed
+                    ? inst.f().apply(lhs, inst.args(lst(arg.c(cInt.ONE()))))
+                    : objs(terms.stream().flatMap(term -> !Helper.counts(term.p())
+                    ? inst.f().apply(lhs, inst.args(lst(uri(term)))).stream()
+                    : term.p().isZero()
+                    ? Stream.<Obj>empty()
+                    : Inst.Helper.pointed(inst.f().apply(lhs, inst.args(lst(uri(term.p(cInt.ONE()))))), term.p())
+                    .stream()));
+            return Inst.Helper.pointed(read, copies);
+        }
+
+        /**
+         * Whether a point counts what its term reads ({@link #read}): an exact, stated count other than one. A ranged
+         * point ({?}) is a quantifier, and its term is read as written.
+         */
+        public static boolean counts(final cInt point) {
+            return !point.isOne() && point.isExact() && null != point.min() && !point.isVariable();
+        }
+
         private static Obj applyFunction(final Obj clhs, Inst cinst, final Inst original, final boolean isMonadicInst) {
             Obj rhs;
             if (!clhs.isFail() || cinst.isCatch()) {
@@ -306,7 +355,9 @@ public interface Processor extends Component {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
                         rhs = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.apply_inst, cin2.tid() + ""),
-                                () -> Objs.trySingleton(FutureObj.resolveFuture(cin2.f().apply(clhs2, cin2))));
+                                () -> Objs.trySingleton(FutureObj.resolveFuture(Helper.isRead(cin2)
+                                        ? Helper.read(clhs2, cin2)
+                                        : cin2.f().apply(clhs2, cin2))));
                         rhs = null == rhs ? noobj() : rhs;
                         if (rhs.isUncaughtFail())
                             return rhs;

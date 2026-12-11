@@ -3705,12 +3705,13 @@ public final class mInsts {
                                                 .rng(B.maybeSome())
                                                 .args(lst(URI_TYPE))
                                                 .body((lhs, inst) -> {
-                                                    // A READ COUNTS AS ITS URI COUNTS (Marko, 2026-12-11):
-                                                    // Space.Helper.counted
-                                                    final Obj arg = inst.arg(0);
-                                                    final Obj readObj = Space.Helper.counted(
-                                                            arg.isInt() ? f(arg.intValue().intValue()) : arg.uriValue(),
-                                                            arg.c(), Machine::read);
+                                                    final Obj readObj = Machine.read(
+                                                            inst.arg(0).isInt()
+                                                                    ? f(inst.arg(0)
+                                                                    .intValue()
+                                                                    .intValue())
+                                                                    : inst.arg(0)
+                                                                    .uriValue());
                                                     // A COMPONENT IS ITS LOCUS, so a dereference hands it back AS
                                                     // ITSELF. Types, machines
                                                     // and SPACES are exempt from the detaching copy: everything else
@@ -3740,9 +3741,7 @@ public final class mInsts {
                                         "*abc        [-- obj at abc                            --]",
                                         "abc.*_      [-- obj at abc via dynamic arg generation --]",
                                         "c.*<ab${_}> [-- obj at abc via uri template parameter --]",
-                                        "from(abc)   [-- obj at abc non-sugar form             --]",
-                                        "*({2}<abc>) [-- two copies of the obj at abc          --]",
-                                        "*<abc{2}>   [-- two copies, by the address's point    --]"),
+                                        "from(abc)   [-- obj at abc non-sugar form             --]"),
                                 // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read
                                 // where it runs: a
                                 // relative uri names that machine's variable stack, a rooted one its spaces, a //name a
@@ -3795,10 +3794,7 @@ public final class mInsts {
                                                         && !Network.Helper.reachable(machine, term.origin()))
                                                     throw Network.Helper.unreachable(
                                                             machine, PURE_FROM_INST_TID, term.origin());
-                                            // counted as from counts (Space.Helper.counted): a floated read keeps
-                                            // its uri's copies and points
-                                            return Space.Helper.detach(
-                                                    Space.Helper.counted(address, inst.arg(0).c(), Machine::read));
+                                            return Space.Helper.detach(Machine.read(address));
                                         })
                                         .law(Law.pure)
                                         .create(),
