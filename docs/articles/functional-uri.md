@@ -588,7 +588,7 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
 <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg())   [-- Europa cancels before the read --]
 <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()).-<.count()
 from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))   [-- three lookups, not four --]
-<earth>.{0,10}map(mult(mars).conv().cc(-1)).sum().to(o)   [-- an orbit of 11 uris, stored --]
+o->(map(<earth>).{0,10}map(mult(mars).conv().cc(-1)).sum())   [-- an orbit of 11 uris, stored --]
 *o.-<.count()
 *o.plus(*o.mult(mars).pow(-1))                             [-- minus its shift: it telescopes --]
 *o.plus(*o.mult(mars).pow(-1)).-<.count()                  [-- two lookups, not eleven --]
