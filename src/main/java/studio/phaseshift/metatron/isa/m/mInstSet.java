@@ -364,8 +364,9 @@ public class mInstSet extends AbstractInstSet {
      *       the carrier's sum and over the scalars'. No {@code monoidic}: the action is no operation of one carrier.</li>
      *   <li>MONOID_ACTION — the ACTION with no sum of scalars: {@code action} ({@code (x·s)·t = x·(s∘t)}, the
      *       product the op of the scalars' monoid its {@code monoid} role names by form), {@code unit},
-     *       {@code absorbing}, and distributivity over the carrier's sum alone. uri's rotation is one: the integers act
-     *       through their {@code add_monoid}.</li>
+     *       {@code absorbing}, and distributivity over the carrier's sum alone. Its {@code one} is of the carrier, the
+     *       identity function the identity scalar (the monoid's {@code id}) acts as. uri's rotation is one: the integers
+     *       act through their {@code add_monoid}, and {@code id()} is its one.</li>
      * </ul>
      */
     public static final Type THEORY_TYPE = TypeBuilder.build().tid(REC_TID).vid(THEORY_TID,
@@ -493,29 +494,18 @@ public class mInstSet extends AbstractInstSet {
                     uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
                     laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
                             Law.right_distributive, Law.anti_distributive))).create();
-    // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: a monoid of scalars acts on a
-    // carrier by additive maps, as a module's ring does with its sum forgotten. Its roles are the action, the carrier's
+    // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: scalars with a sum of their own act
+    // on a carrier by additive maps, as a semiring does on a semimodule (a monoid action keeps no sum of scalars, the
+    // monoid action theory beside it). Its roles are the action, the carrier's
     // sum and zero, and the scalars' one; its laws are the action's (the scalars' product read through the action), its
     // unit, the zero it absorbs, and its distributivity on both sides, over the carrier's sum and over the scalars'. uri
     // declares it, its masks acting on its data (select?uri<=uri[lst], Uri.Helper.select), and AlgebraTool judges it over
     // the carrier's two elements and two scalars of the sort the action's argument declares
     public static final Type ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(ACTION_THEORY_TID,
-                    "the theory of monoid actions \\(\\langle X, S, \\cdot, +, 0, 1 \\rangle\\): a monoid \\(S\\) acting on \\(X\\) by additive maps, \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\) and \\(0 \\cdot s = 0\\)")
+                    "the theory of semimodule actions \\(\\langle X, S, \\cdot, +, 0, 1 \\rangle\\): scalars \\(S\\), a monoid with a sum of its own, acting on \\(X\\) by additive maps, \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\) and \\(0 \\cdot s = 0\\)")
             .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                     uri(LAW).maybe(),
                     laws(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive))).create();
-    // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory
-    // with the scalars' sum forgotten: a monoid acts on a carrier by additive maps, and the monoid is named by its form,
-    // the monoid role (the article session, 2026-12-11: a structure acts, not one of its operations), whose op is the
-    // scalars' product, read from the scalars' own algebra. Its laws are the action's, its unit, the zero it absorbs,
-    // and its distributivity over the carrier's sum. uri declares it for its rotation (rot?uri<=uri[int],
-    // Uri.Helper.rot): the integers act through their add_monoid, so the action theory's x·(s+t) = x·s + x·t would read
-    // the shifts' plus as a sum of scalars, and fail
-    public static final Type MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_ACTION_THEORY_TID,
-                    "the theory of monoid actions by additive maps \\(\\langle X, S, \\cdot, +, \\circ, 0, 1 \\rangle\\): a monoid \\((S, \\circ, 1)\\) acting on \\(X\\), \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (s \\circ t)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\) and \\(0 \\cdot s = 0\\), with no sum of scalars")
-            .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
-                    uri(MONOID), T(THEORY_FORM_TID), uri(LAW).maybe(),
-                    laws(Law.action, Law.unit, Law.absorbing, Law.right_distributive))).create();
 
     /*
      * /m's REWRITES, ONE PER RULE (Marko, 2026-11-10) — a rewrite is a simple, semantically specific alteration, turned
@@ -662,6 +652,22 @@ public class mInstSet extends AbstractInstSet {
                             GRAPH_FORM, TENSOR_FORM, ACTION_FORM, MONOID_ACTION_FORM, SHUFFLE_RIG_FORM,
                             SHUFFLE_COMMUTATIVE_MONOID_FORM)
                     .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
+
+    // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory
+    // with the scalars' sum forgotten: a monoid acts on a carrier by additive maps, and the monoid is named by its form,
+    // the monoid role (the article session: a structure acts, not one of its operations), read off the scalars' own
+    // algebra, its op the scalars' product and its id the identity scalar. Its one is of the carrier, the identity
+    // function that scalar acts as (Marko, 2026-12-11: a role holds a uri, or a function into one). Its laws are the
+    // action's, its unit, the zero it absorbs, and its distributivity over the carrier's sum. uri declares it for its
+    // rotation (rot?uri<=uri[int], Uri.Helper.rot): the integers act through their add_monoid, so the action theory's
+    // x·(s+t) = x·s + x·t would read the shifts' plus as a sum of scalars, and fail. It is declared after
+    // THEORY_FORM_TYPE, whose union its monoid role reads: a T(THEORY_FORM_TID) built while this class initializes reads
+    // no registry, holds no union, and would admit anything
+    public static final Type MONOID_ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_ACTION_THEORY_TID,
+                    "the theory of monoid actions by additive maps \\(\\langle X, S, \\cdot, +, \\circ, 0, 1 \\rangle\\): a monoid \\((S, \\circ, 1)\\) acting on \\(X\\), \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (s \\circ t)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\) and \\(0 \\cdot s = 0\\), with no sum of scalars")
+            .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
+                    uri(MONOID), THEORY_FORM_TYPE, uri(LAW).maybe(),
+                    laws(Law.action, Law.unit, Law.absorbing, Law.right_distributive))).create();
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),
@@ -916,7 +922,7 @@ public class mInstSet extends AbstractInstSet {
                                 qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                 not all spaces have the same set of attached qprocs.
                                 qprocs must be attached to a space before use. a space's qprocs are accessible at
-                                
+
                                      *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                 """),
                         /// ///////////////////////////////////

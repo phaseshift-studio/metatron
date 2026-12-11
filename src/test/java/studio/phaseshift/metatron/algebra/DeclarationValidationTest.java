@@ -158,6 +158,11 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             "mul_group               % true",
             "add_commutative_monoid  % true",
             "free_groupoid           % true",
+            "action                  % true",
+            "monoid_action           % true",
+            // a second structure over one sum is keyed by its operation's family and its theory's name
+            "shuffle_rig             % true",
+            "shuffle_commutative_monoid % true",
             // a one-op theory's bare name says nothing of the instruction its op binds
             "monoid                  % false",
             // mult is the instruction; mul is the theory's role
@@ -217,6 +222,31 @@ public class DeclarationValidationTest extends AbstractMetatronTest {
             Machine.write(address, noobj());
             Machine.write(address, original);
         }
+    }
+
+    /**
+     * A MONOID ACTION NAMES ITS MONOID BY FORM (the article session, 2026-12-11): each row puts its value in the monoid
+     * role of uri's own monoid action and asks monoid_action_theory::T. A theory form is admitted, and a misspelled one
+     * or a str is refused. A pointer is read where it is used, as every role's is, so the type admits it, and AlgebraTool
+     * answers its action unchecked (AlgebraToolTest.aMonoidTheScalarsDoNotModelLeavesTheActionUnchecked).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "add_monoid                                  % true",
+            "mul_monoid                                  % true",
+            "add_monid                                   % false",
+            "'add_monoid'                                % false",
+            "!*</m/inst/plus?rng=/m/int&dom=/m/int>      % true",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAMonoidActionNamesItsMonoidByForm(final String monoid, final boolean admitted) {
+        final Obj declared = Machine.read(URI_TID.addQ(DECQ));
+        assertTrue(declared.isRec(), "uri declares its algebra, got " + declared);
+        final Obj action = declared.asRec().atDirect(uri(THEORY)).asRec().atDirect(uri(mInstSet.MONOID_ACTION_FORM));
+        assertTrue(action.isRec(), "uri models a monoid_action, got " + declared);
+        final Map<Obj, Obj> roles = mutableMap(action.asRec().jvm());
+        roles.put(uri(MONOID), ObjmtronSerializer.parse(monoid));
+        assertEquals(admitted, !T(mInstSet.MONOID_ACTION_THEORY_TID).apply(rec(roles)).isNoObj(),
+                monoid + " as a monoid action's monoid");
     }
 
     /**

@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -494,12 +495,9 @@ public interface Uri extends Mono, Comparable<Uri> {
          * {@code a/b}, and {@code a/b ==[_,_,x]} is {@code a/b}.
          */
         public static fURI select(final fURI uri, final Lst mask) {
-            final fURI terms = withoutHoles(uri);
-            if (isHole(terms))
-                return ZERO.uriValue();
             final Map<List<Obj>, cInt> words = Lst.Helper.words(mask.lstValue(), mask.tid().p());
-            return sum(terms.resolve().branches().map(fURI::resolve).flatMap(term -> words.entrySet()
-                    .stream().flatMap(word -> act(term, word.getKey(), word.getValue()))));
+            return termwise(uri, term -> words.entrySet().stream()
+                    .flatMap(word -> act(term, word.getKey(), word.getValue())));
         }
 
         /**
@@ -514,13 +512,11 @@ public interface Uri extends Mono, Comparable<Uri> {
          * left after the fold ({@code ../b}) is no letter of a word, so a term that holds one is refused.
          */
         public static fURI shuffle(final fURI left, final fURI right) {
-            final fURI lhs = withoutHoles(left);
             final fURI rhs = withoutHoles(right);
-            if (isHole(lhs) || isHole(rhs))
+            if (isHole(rhs))
                 return ZERO.uriValue();
             final List<fURI> rights = rhs.resolve().branches().map(fURI::resolve).toList();
-            return sum(lhs.resolve().branches().map(fURI::resolve)
-                    .flatMap(first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second))));
+            return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
         /**
@@ -528,15 +524,21 @@ public interface Uri extends Mono, Comparable<Uri> {
          * cyclically, its location, query and branch marker riding along ({@link fURI.Helper#rotated}): {@code a/b/c}
          * rotated by 1 is {@code c/a/b}, by -1 it turns back, and by 0 or 3 it stays. The integers act through it, rot(j)
          * then rot(k) being rot(j+k), and it is linear: a sum turns term by term, each by its own length, and the hole
-         * absorbs. The shift's mass scales the answer, as a sum of shifts would (the article session, 2026-12-11):
-         * rot({2}1) is twice rot(1).
+         * absorbs. A shift is an element of the integers, so one with a mass, a sum of shifts, is refused where the
+         * instruction reads it.
          */
-        public static fURI rot(final fURI uri, final long k, final cInt mass) {
+        public static fURI rot(final fURI uri, final long k) {
+            return termwise(uri, term -> Stream.of(fURI.Helper.rotated(term, k)));
+        }
+
+        /**
+         * A MAP OVER THE URI RING'S TERMS, linear in the uri: each term of its sum, its dots folded, answers terms of its
+         * own, and they add ({@link #sum}). The hole, or a sum of holes, answers the zero. The select, the shuffle and the
+         * rotation read a uri so.
+         */
+        private static fURI termwise(final fURI uri, final Function<fURI, Stream<fURI>> each) {
             final fURI terms = withoutHoles(uri);
-            if (isHole(terms))
-                return ZERO.uriValue();
-            return sum(terms.resolve().branches().map(fURI::resolve).map(term -> fURI.Helper.rotated(term, k))
-                    .map(term -> term.p(term.p().mult(mass))));
+            return isHole(terms) ? ZERO.uriValue() : sum(terms.resolve().branches().map(fURI::resolve).flatMap(each));
         }
 
         /**

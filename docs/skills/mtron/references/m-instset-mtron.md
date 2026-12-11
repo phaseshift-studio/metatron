@@ -703,10 +703,11 @@ branch marker are kept if either has one, and two places (two hosts, two machine
 ### rot (rotation)
 
 `u.rot(k)` pushes each term's data forward `k` positions, cyclically: the last segment wraps to the front, and a
-negative `k` turns the other way. The location, the query and the branch marker ride along, a sum turns term by term,
-each by its own length, and a mass on `k` scales the answer. The integers act on uris through it, `rot(j)` then
-`rot(k)` being `rot(j+k)`, and with the converse it generates the dihedral group: `conv` after `rot(k)` is `rot(-k)`
-after `conv`.
+negative `k` turns the other way. The location, the query and the branch marker ride along, and a sum turns term by
+term, each by its own length. A shift is an integer, so one with a mass (`{2}1`, a sum of shifts) is refused, and so
+is a uri holding an empty segment (`a//b`) or `#`, neither a letter a rotation can turn. The integers act on uris
+through it, `rot(j)` then `rot(k)` being `rot(j+k)`, and with the converse it generates the dihedral group: `conv`
+after `rot(k)` is `rot(-k)` after `conv`.
 
 ```mtron_pre
 <a/b/c>.rot(1)                     [-- the last segment to the front --]

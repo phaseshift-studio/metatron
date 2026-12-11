@@ -324,14 +324,15 @@ public final class mTypes {
                                 uri(ID), uri()),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
                 // THE INTEGERS ACT BY ROTATION (2026-12-11): rot?uri<=uri[int] pushes the data forward, the integers
-                // acting through their add_monoid (plus adds two shifts) and 0 the shift that leaves it, a monoid action
-                // with no sum of scalars
+                // acting through their add_monoid (plus adds two shifts, 0 is the shift that leaves a uri), a monoid
+                // action with no sum of scalars. Its one is of the carrier (Marko: a role holds a uri, or a function into
+                // one): the identity function, id(), which the identity shift acts as
                 uri(MONOID_ACTION_FORM), rec(mutableMap(
                                 uri(ACTION), auto_from_(ROT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
                                         .args(INT_TID)).tryToInst(),
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
-                                uri(Tokens.ONE), jnt(0),
+                                uri(Tokens.ONE), id_().tryToInst(),
                                 uri(MONOID), uri(ADD_MONOID_FORM)),
                         MONOID_ACTION_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(

@@ -20,6 +20,8 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.q.QCollection.DECQ;
+import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
@@ -31,6 +33,8 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULTI_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MUL_MONOID_FORM;
@@ -43,6 +47,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gte_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.lt_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -889,7 +894,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * rest are no laws of it. The shuffle answers its own ({@link #uriShuffleIsASecondRingOverTheSum}).
      */
     @Test
-    public void uriRingVerdictsAreUnchangedBesideTheActionAndTheShuffle() {
+    public void uriRingVerdictsAreUnchangedBesideItsOtherAlgebras() {
         AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.monoidic, Law.unit,
                 Law.commutative, Law.left_distributive, Law.right_distributive, Law.involution));
@@ -954,16 +959,17 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE INTEGERS ACT ON URI BY ROTATION (2026-12-11): rot?uri<=uri[int] is a monoid action (monoid_action_theory), the
-     * integers acting through their add_monoid (its monoid role), plus adding two shifts and 0 its one. Over int's two
-     * samples, 23 and 12, which on a
-     * term of two segments swap it and leave it, its four laws hold on every carrier the shuffle is judged on, and a
-     * product read as mult would read it (23·12, which leaves a term) would fail the action law. No side but
-     * absorbing's is the zero. Left distributivity is no law of it, as its scalars have no sum: the type's claim of it
-     * answers uncheckable for the rotation, never failed.
+     * THE INTEGERS ACT ON URI BY ROTATION (2026-12-11): rot?uri<=uri[int] is a monoid action (monoid_action_theory),
+     * the integers acting through their add_monoid (its monoid role), plus adding two shifts, and its one the identity
+     * function, id(), which the identity shift, 0, read off int's own add_monoid, acts as. Its four
+     * laws hold over int's two samples, 23 and 12, on every carrier the shuffle is judged on and on /a/b/c/d/e. There
+     * the shifts 23, 12, their sum 35 and their product 276 turn the term four different ways, so a product read as
+     * mult, as minus or as either shift alone fails the action law. No side but absorbing's is the zero. Left
+     * distributivity is no law of it, as its scalars have no sum: the type's claim of it answers uncheckable for the
+     * rotation, never failed.
      */
     @ParameterizedTest
-    @CsvSource(value = {"/a/b", "//0//1/a/b", "a/b", "::m:::a/b"}, delimiter = '%')
+    @CsvSource(value = {"/a/b", "//0//1/a/b", "a/b", "::m:::a/b", "/a/b/c/d/e"}, delimiter = '%')
     public void uriRotationIsAMonoidActionOfTheIntegers(final String carrier) {
         AlgebraTool.registerSample(URI_TID, uri(f(carrier)), uri(f("/c/d")));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(
@@ -975,7 +981,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(
                 List.of(
                         "*a.rot(*s).rot(*t) = *a.rot(*s.plus(*t))",
-                        "*a.rot(*d) = *a",
+                        "*a.rot(*d) = *a.id()",
                         "*a.plus(*b).rot(*s) = *a.rot(*s).plus(*b.rot(*s))",
                         "*z.rot(*s) = *z"),
                 equations(turned),
@@ -993,6 +999,48 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                                 + verdict.asRec().atDirect(uri(REASON)).strValue())
                         .anyMatch("left_distributive: the law is about a sum of scalars, and a monoid action has none"::equals),
                 "the rotation's scalars have no sum, so left distributivity is no law of it, got " + report.toRec());
+    }
+
+    /**
+     * A MONOID ACTION'S MONOID IS READ OFF THE SCALARS' OWN DECLARATION: a form they do not model (int declares no
+     * mul_group), or a pointer the theory admits as it admits every role's, names no operation, so the action law answers
+     * unchecked, never judged against some other product, and left distributivity is still no law of it. uri's
+     * declaration is written back with that monoid and restored.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"mul_group", "!*</m/inst/plus?rng=/m/int&dom=/m/int>"}, delimiter = '%', quoteCharacter = '~')
+    public void aMonoidTheScalarsDoNotModelLeavesTheActionUnchecked(final String named) {
+        final fURI address = URI_TID.addQ(DECQ);
+        final Obj original = Machine.read(address);
+        final Map<Obj, Obj> theories = mutableMap(original.asRec().atDirect(uri(THEORY)).asRec().jvm());
+        final Map<Obj, Obj> action = mutableMap(theories.get(uri(MONOID_ACTION_FORM)).asRec().jvm());
+        action.put(uri(MONOID), ObjmtronSerializer.parse(named));
+        theories.put(uri(MONOID_ACTION_FORM), rec(action, MONOID_ACTION_THEORY_TID, null));
+        final Map<Obj, Obj> claim = mutableMap(original.asRec().jvm());
+        claim.put(uri(THEORY), rec(theories));
+        try {
+            assertFalse(Machine.write(address, rec(claim, DECS_TID, null)).isFail(),
+                    "the monoid action is admitted, its monoid read where it is used");
+            AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+            final AlgebraTool.Report report =
+                    AlgebraTool.analyzeType(URI_TYPE, List.of(Law.action, Law.left_distributive));
+            assertTrue(
+                    report.unchecked().lstValue().stream()
+                            .map(verdict -> verdict.asRec().atDirect(uri(LAW)).uriValue().name() + ": "
+                                    + verdict.asRec().atDirect(uri(REASON)).strValue())
+                            .anyMatch(verdict -> verdict.startsWith("action: the scalars' monoid ")
+                                    && verdict.endsWith(" names no operation")),
+                    named + " names no monoid of int's, so the rotation's action law is unchecked, got " + report.toRec());
+            assertTrue(
+                    report.uncheckable().lstValue().stream()
+                            .map(verdict -> verdict.asRec().atDirect(uri(LAW)).uriValue().name() + ": "
+                                    + verdict.asRec().atDirect(uri(REASON)).strValue())
+                            .anyMatch("left_distributive: the law is about a sum of scalars, and a monoid action has none"::equals),
+                    "a monoid action has no sum of scalars, whatever its monoid role holds, got " + report.toRec());
+        } finally {
+            Machine.write(address, noobj());
+            Machine.write(address, original);
+        }
     }
 
     /**

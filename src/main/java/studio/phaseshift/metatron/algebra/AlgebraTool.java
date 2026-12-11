@@ -754,14 +754,36 @@ public final class AlgebraTool {
         final Obj direct = value(type, op.block(), ID);
         if (null != direct)
             return direct;
-        // an action's identity is a scalar, the one that acts as no change (uri's mask [{*}_])
-        if (ACTION.equals(op.role()))
-            return value(type, op.block(), ONE);
+        // an action's identity is a scalar, the one that acts as no change (uri's mask [{*}_]); a monoid action's is
+        // its monoid's id, read off the scalars' own declaration, as its one is the carrier's identity function
+        if (ACTION.equals(op.role())) {
+            final Rec monoid = monoidOf(op);
+            if (null == monoid)
+                return value(type, op.block(), ONE);
+            final Obj scalar = monoid.at(uri(ID));
+            return scalar.isNoObj() ? null : scalar;
+        }
         if (ADD_ROLES.contains(op.role()))
             return value(type, op.block(), ZERO, BOTTOM);
         if (MUL_ROLES.contains(op.role()))
             return value(type, op.block(), ONE, TOP);
         return null;
+    }
+
+    /**
+     * THE MONOID A MONOID ACTION NAMES (the article session, 2026-12-11): its {@code monoid} role holds the form of the
+     * scalars' monoid, an instance of the scalars' own algebra ({@link TheoryHelper#instance}), whose op composes two
+     * scalars and whose id is the identity scalar (uri's rotation: int's add_monoid, plus and 0). Null for an action
+     * that names no monoid; the empty rec for a value that is no form, a pointer among them, or a form the scalars
+     * model not.
+     */
+    private static Rec monoidOf(final Op op) {
+        final Obj monoid = op.block().atDirect(uri(MONOID));
+        if (monoid.isNoObj())
+            return null;
+        final List<fURI> args = op.inst().tid().args();
+        return !monoid.isUri() || Obj.Helper.getPointer(monoid).isPresent() || 1 != args.size() ? rec0()
+                : TheoryHelper.instance(T(args.getFirst().basePath()), monoid.uriValue());
     }
 
     /* ------------------------------------------------------------------ the law tests */
@@ -811,7 +833,11 @@ public final class AlgebraTool {
                     return List.of(Law.Helper.declares(op.inst(), type, Law.unit)
                             ? Result.unchecked(law, ID, "the operation declares no identity")
                             : Result.uncheckable(law, op.role(), "the operation declares no identity"));
-                return List.of(evaluate(law, op.role(), apply(op.name(), A, operand(type, "d", identity)), A));
+                // a monoid action's one is the carrier's identity function (Marko, 2026-12-11: a role is of the
+                // carrier, or a function into it), and its identity scalar acts as it: *a.rot(*d) = *a.id()
+                final Obj one = ACTION.equals(op.role()) && null != monoidOf(op) ? value(type, op.block(), ONE) : null;
+                return List.of(evaluate(law, op.role(), apply(op.name(), A, operand(type, "d", identity)),
+                        null != one && one.isInst() ? call(one.tid().basePath().name(), A) : A));
             }
             case absorbing: {
                 if (!op.binary())
@@ -971,11 +997,12 @@ public final class AlgebraTool {
                 // a monoid action names the monoid its scalars act through by its form (uri's rotation: int's
                 // add_monoid), and the law reads that monoid's op from the scalars' own algebra (plus); masks have no
                 // instruction for their product, and compose() spells it
-                final Obj monoid = value(type, op.block(), MONOID);
-                if (null != monoid && monoid.isUri()) {
-                    final Inst operation = TheoryHelper.inst(T(sort.basePath()), monoid.uriValue(), OP);
-                    if (null == operation || operation.isNoObj())
-                        return List.of(Result.unchecked(law, MONOID, "the scalars' " + monoid + " names no operation"));
+                final Rec monoid = monoidOf(op);
+                if (null != monoid) {
+                    final Obj operation = monoid.at(uri(OP));
+                    if (operation.isNoObj())
+                        return List.of(Result.unchecked(law, MONOID, "the scalars' monoid "
+                                + op.block().atDirect(uri(MONOID)) + " names no operation"));
                     return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"),
                             apply(act, A, apply(operation.tid().basePath().name(), "*s", "*t"))));
                 }
@@ -997,7 +1024,7 @@ public final class AlgebraTool {
             case left_distributive: {
                 // a monoid action names the monoid its scalars act through, and no sum of scalars stands beside it:
                 // the law reads that sum, and is no law of it (uri's rotation, where int's plus adds two shifts)
-                if (null != value(type, op.block(), MONOID))
+                if (!op.block().atDirect(uri(MONOID)).isNoObj())
                     return List.of(Result.uncheckable(law, op.role(),
                             "the law is about a sum of scalars, and a monoid action has none"));
                 final fURI scaled = roles(T(sort.basePath())).add();

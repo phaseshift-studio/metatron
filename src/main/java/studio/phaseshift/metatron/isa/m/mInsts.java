@@ -1511,15 +1511,20 @@ public final class mInsts {
                         .create(),
                 // THE ROTATION (Marko, 2026-12-11): rot(k) pushes the data forward k positions, cyclically, so
                 // a/b/c.rot(1) is c/a/b, the integers acting through it (Uri.Helper.rot). uri declares it a monoid
-                // action (mTypes): the integers act through their add_monoid, plus adding two shifts and 0 the one. The
-                // shift's mass scales the answer
+                // action (mTypes): the integers act through their add_monoid, plus adding two shifts and 0 the one. A
+                // shift with a mass ({2}1) is a sum of shifts, no integer, and int's plus drops an argument's mass, so
+                // the action law would not hold of it: it is refused until sums of shifts are designed
                 InstBuilder.build()
                         .tid(ROT_INST_TID, "push the data segments of the lhs uri forward by the argument int, cyclically")
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the uri with its data rotated")
                         .argLst(INT_TYPE, "how many positions each segment moves forward, back where negative")
-                        .body((lhs, inst) -> lhs.asUri()
-                                .jvm(Uri.Helper.rot(lhs.uriValue(), inst.arg(0).intValue(), inst.arg(0).c())))
+                        .body((lhs, inst) -> {
+                            if (!inst.arg(0).c().isOne())
+                                throw MTronException.of("a shift is an integer, and %s, with a mass, is a sum of shifts",
+                                        inst.arg(0));
+                            return lhs.asUri().jvm(Uri.Helper.rot(lhs.uriValue(), inst.arg(0).intValue()));
+                        })
                         .desc(
                                 "a rotation \\(x \\cdot k\\) of a uri's data by an integer: each term's segments move \\(k\\) positions forward, the last wrapping to the front, its location, query and branch marker kept. It is linear in \\(x\\), and the integers act through it: \\(x \\cdot 0 = x\\), \\((x \\cdot j) \\cdot k = x \\cdot (j + k)\\), \\((x + y) \\cdot k = x \\cdot k + y \\cdot k\\) and \\(0 \\cdot k = 0\\)")
                         .example(

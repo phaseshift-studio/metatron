@@ -1457,13 +1457,16 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         /**
          * A TERM ROTATED (Marko, 2026-12-11): its data pushed forward k positions, cyclically ({@code rot(k)}), its
          * location, query, point and branch marker kept ({@link #respelled}): {@code a/b/c} pushed by 1 is
-         * {@code c/a/b}, by -1 {@code b/c/a}, and by its length itself. A dot left after folding ({@code ../b}) is no
-         * letter of a word, and is refused. The rotation of a uri, its sums and its zero, is {@code Uri.Helper.rot}'s.
+         * {@code c/a/b}, by -1 {@code b/c/a}, and by its length itself. Its letters are segments: a dot left after
+         * folding ({@code ../b}) is none, an empty segment ({@code a//b}) would turn to an end and read as the root, the
+         * marker or a hop, and {@code #} matches many segments, so a term that holds one is refused. The rotation of a
+         * uri, its sums and its zero, is {@code Uri.Helper.rot}'s.
          */
         public static fURI rotated(final fURI term, final long k) {
-            if (term.hasDotSegments())
-                throw MTronException.of("a rotation turns words, and a dot left after folding (%s) is no letter", term);
             final List<String> data = new ArrayList<>(positions(term));
+            if (term.hasDotSegments() || data.contains("") || data.contains("#"))
+                throw MTronException.of("a rotation turns words of segments, and %s holds a dot, an empty segment or #",
+                        term);
             if (data.isEmpty())
                 return term;
             Collections.rotate(data, Math.floorMod(k, data.size()));

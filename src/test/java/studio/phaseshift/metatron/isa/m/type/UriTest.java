@@ -1218,8 +1218,9 @@ public class UriTest extends AbstractObjTest {
      * to the front (a/b/c.rot(1) is c/a/b), while its location, query and branch marker ride along. The integers act
      * through it: rot(j) then rot(k) is rot(j+k), rot(0) and a full turn leave it, and a negative k turns back. It is
      * linear (a sum turns term by term, each by its own length, a point rides, the hole absorbs), and with the converse
-     * it generates the dihedral group: conv after rot(k) is rot(-k) after conv. Dot segments fold first; a dot left
-     * after the fold is no letter, and is refused. Each row: the expression % its answer.
+     * it generates the dihedral group: conv after rot(k) is rot(-k) after conv. Dot segments fold first. A dot left
+     * after the fold, an empty segment and # are no letters a rotation can turn, and a shift with a mass is no integer:
+     * each is refused. Each row: the expression % its answer.
      */
     @ParameterizedTest
     @CsvSource(value = {
@@ -1238,7 +1239,19 @@ public class UriTest extends AbstractObjTest {
             "<a/{b,d}/c>.rot(1)                % <c/a/b>.plus(<c/a/d>)",
             "<a/b>.plus(<c/d/e>).rot(1)        % <b/a>.plus(<e/c/d>)",
             "<a/b/c{-1}>.rot(1)                % <c/a/b{-1}>",
-            "<a/b>.rot({2}1)                   % <b/a{2}>",
+            // a shift is an integer: one with a mass is a sum of shifts, and {0}1 fills no int slot
+            "<a/b>.rot({2}1)                   % <ERROR>",
+            "<a/b>.rot({0}1)                   % <ERROR>",
+            // an empty segment would turn to an end and read as the root, the marker or a hop; # matches many segments
+            "<a//b>.rot(1)                     % <ERROR>",
+            "<//0/a//1/b>.rot(3)               % <ERROR>",
+            "<a/b/#>.rot(1)                    % <ERROR>",
+            // a scheme, a port and a variable under a host ride along; a shift turns modulo the term's length
+            "<fs:a/b>.rot(1)                   % <fs:b/a>",
+            "<http://h:8080/a/b/c>.rot(1)      % <http://h:8080/c/a/b>",
+            "<a/b>.mult(<//1>).rot(1)          % <b/a>.mult(<//1>)",
+            "<a/b/c>.rot(-7)                   % <b/c/a>",
+            "<a/b/c>.rot(9223372036854775807)  % <c/a/b>",
             "<a>.zero().rot(1)                 % <a>.zero()",
             "<>.rot(5)                         % <>",
             "</a/b/c>.conv().rot(1)            % </a/b/c>.rot(-1).conv()",
