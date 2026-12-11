@@ -8,7 +8,8 @@ author: |
 
 **DRAFT**: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
 distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
-others is to be written. The matrix notation follows the path algebra of [[8]](#references) and the distribution notation
+others is to be written. The matrix notation follows the path algebra of [[8]](#references) and the distribution
+notation
 follows [[1]](./stream-ring-theory.md) and [[2]](./ring-theoretic-distributed-computing.md), so a reader can move
 between
 them.
@@ -68,10 +69,11 @@ $$
 by right distributivity: one product becomes one per place. This is the shard identity of
 [[2]](./ring-theoretic-distributed-computing.md), with the seed's parts named by rows.
 
-The same partition splits the unity. The unity of relations is the diagonal $\Delta_{V} = \sum_{i \in V} (i \Rightarrow
-i)$, the $\mathbf{I}$ of [[8]](#references), and a row filter is left multiplication by the part of the diagonal a place
+The same partition splits the unity. The unity of relations is the diagonal
+$\Delta_{V} = \sum_{i \in V}^{} (i \Rightarrow i)$, the $\mathbf{I}$ of [[8]](#references), and a row filter is left
+multiplication by the part of the diagonal a place
 owns, $\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}$. So
-$\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p} \Delta_{V_{p}}\,\mathbf{A}$: one diagonal per place
+$\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p}^{} \Delta_{V_{p}}\,\mathbf{A}$: one diagonal per place
 [[9]](./parametric-identities-in-ring-theory.md).
 
 [To be written: semirings (walk counting lives in $\mathbb{N}$, which has no additive inverses) against metatron's
@@ -95,11 +97,11 @@ Under $\cdot$ a type may have a *converse*, the span $-1$: a path reversed, a wa
 converse is the transpose $\mathbf{A}^{\top}$ of [[8]](#references), an involution that reverses products,
 $(r\,s)^{\smile} = s^{\smile}\,r^{\smile}$ [[3]](./span-and-point-coefficient-algebra.md).
 
-| type     | zero           | one            | the inverse under $+$        | the converse                           |
-|----------|----------------|----------------|------------------------------|----------------------------------------|
-| `uri::T` | `<noobj>`      | `<>`           | `/a/b.neg()`, `</a/b{-1}>`   | `</a/b>{-1}`, `b/a/`                   |
-| `rec::T` | `[=>]`         | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].conv()`, `[b=>a,c=>a]`     |
-| `rel::T` | `zero()`       | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).conv()`, `b=>a`                |
+| type     | zero      | one            | the inverse under $+$        | the converse                       |
+|----------|-----------|----------------|------------------------------|------------------------------------|
+| `uri::T` | `<noobj>` | `<>`           | `/a/b.neg()`, `</a/b{-1}>`   | `</a/b>{-1}`, `b/a/`               |
+| `rec::T` | `[=>]`    | `[id()=>id()]` | `[a=>b].neg()`, `[a=>{-1}b]` | `[a=>{b,c}].conv()`, `[b=>a,c=>a]` |
+| `rel::T` | `zero()`  | `id()=>id()`   | `(a=>b).neg()`, `{-1}(a=>b)` | `(a=>b).conv()`, `b=>a`            |
 
 ## uri::T: paths
 
@@ -169,7 +171,7 @@ relations form the ring of finitely supported matrices whose rows and columns ar
 rel's coefficient is its entry, and composition, which forgets the join vertex,
 $(a \Rightarrow b) \cdot (b \Rightarrow c) = a \Rightarrow c$, distributes over the sum.
 
-The unity is the diagonal $\Delta_{X} = \sum_{x \in X} (x \Rightarrow x)$, which no finite sum holds when $X$ is
+The unity is the diagonal $\Delta_{X} = \sum_{x \in X}^{} (x \Rightarrow x)$, which no finite sum holds when $X$ is
 infinite. The parametric unity `id()=>id()` is that diagonal as one arrow, with the identity instruction at both ends
 [[9]](./parametric-identities-in-ring-theory.md). The zero is no arrow, the empty bag, which prints nothing and
 counts as nothing. The $-1$ point cancels an arrow in a sum. The converse flips it, and composes back to the identity at
@@ -198,16 +200,18 @@ twice. All three close when the sum takes its left bag whole.
 **Relations are graphs.** Read on a graph, each law of the relation ring is a fact about traversal.
 
 - *An arrow is an edge, and a relation is a graph.* The arrow $i \Rightarrow j$ is the edge from $i$ to $j$, the matrix
-  unit $\mathbf{E}_{i,j}$, and a bag of arrows is the graph they draw, $\mathbf{A} = \sum_{(i,j) \in E} \mathbf{E}_{i,j}$,
+  unit $\mathbf{E}_{i,j}$, and a bag of arrows is the graph they
+  draw, $\mathbf{A} = \sum_{(i,j) \in E}^{} \mathbf{E}_{i,j}$,
   a coefficient counting parallel edges.
 - *The sum is the union of edge multisets.* Two graphs on one vertex set add entry by entry, $\mathbf{A} + \mathbf{B}$,
   and an edge with the point $-1$ cancels its twin, so the sum is the free abelian group on edges.
-- *The product is a step.* $(\mathbf{A}\mathbf{B})_{i,j} = \sum_{l} \mathbf{A}_{i,l}\,\mathbf{B}_{l,j}$ is one arrow
+- *The product is a step.* $(\mathbf{A}\mathbf{B})_{i,j} = \sum_{l}^{} \mathbf{A}_{i,l}\,\mathbf{B}_{l,j}$ is one arrow
   $i \Rightarrow j$ for each walk that takes an edge of $\mathbf{A}$ and then an edge of $\mathbf{B}$, counted in the
   coefficient, its middle vertex forgotten. Edges that do not meet compose to nothing: a walk that reaches a vertex
   with no next edge ends there, and the zero absorbs a product on either side.
 - *A branched arrow is a biclique.* A rel is bilinear in its ends, so `{a,b}=>{c,d}` is the four edges from
-  $\{a, b\}$ to $\{c, d\}$, the rank-one block $(\mathbf{e}_{a} + \mathbf{e}_{b})(\mathbf{e}_{c} + \mathbf{e}_{d})^{\top}$
+  $\{a, b\}$ to $\{c, d\}$, the rank-one
+  block $(\mathbf{e}_{a} + \mathbf{e}_{b})(\mathbf{e}_{c} + \mathbf{e}_{d})^{\top}$
   of the adjacency matrix. Composition is bilinear in the middle, so it distributes over the branches, and two blocks
   that meet at a hub compose to the block between their outer ends.
 - *The unity and the converse.* The unity `id()=>id()` is the graph with a loop at every vertex, $\mathbf{I}$, and the
@@ -243,11 +247,11 @@ unit: $\mathbf{E}_{i,l}\,\mathbf{E}_{l,j}
 = \mathbf{E}_{i,j}$ and $\mathbf{E}_{i,l}\,\mathbf{E}_{l',j} = \mathbf{0}$ for $l \neq l'$. A walk extends exactly when
 its last vertex is the next entry's key.
 
-| type                  | sum                | product       | zero           | one            | the join vertex    |
-|-----------------------|--------------------|---------------|----------------|----------------|--------------------|
-| `uri::T`              | branch, `/a/{b,d}` | concatenation | `<noobj>`      | `<>`           | is the path        |
-| `rec::T`              | entry merge        | walk join     | `[=>]`         | `[id()=>id()]` | kept               |
-| `rel::T`, in a stream | bag                | composition   | `zero()`       | `id()=>id()`   | forgotten, counted |
+| type                  | sum                | product       | zero      | one            | the join vertex    |
+|-----------------------|--------------------|---------------|-----------|----------------|--------------------|
+| `uri::T`              | branch, `/a/{b,d}` | concatenation | `<noobj>` | `<>`           | is the path        |
+| `rec::T`              | entry merge        | walk join     | `[=>]`    | `[id()=>id()]` | kept               |
+| `rel::T`, in a stream | bag                | composition   | `zero()`  | `id()=>id()`   | forgotten, counted |
 
 [To be written: $\varphi$ as the homomorphism from rec::T's walks to the rel bags, and a figure of one graph seen three
 ways (paths, walks, matrix).]
@@ -317,8 +321,8 @@ alike:
 *g.plus(*g.conv())
 ```
 
-The out-degree of $i$ is the row sum $\sum_{j} \mathbf{A}_{i,j}$, the in-degree of $j$ the column sum
-$\sum_{i} \mathbf{A}_{i,j}$, and $|E|$ is the bag's count. $\mathbf{A} + \mathbf{A}^{\top}$ is the graph without
+The out-degree of $i$ is the row sum $\sum_{j}^{} \mathbf{A}_{i,j}$, the in-degree of $j$ the column sum
+$\sum_{i}^{} \mathbf{A}_{i,j}$, and $|E|$ is the bag's count. $\mathbf{A} + \mathbf{A}^{\top}$ is the graph without
 direction, with $\{2\}$ where an edge runs both ways ($a \to c$ and $c \to a$).
 
 [To be written: $|V|$ as the keys of $\mathbf{A} + \mathbf{A}^{\top}$ (an isolated vertex has none) and $v^{\pm}$ of
@@ -756,7 +760,8 @@ ends, place to place, and home starts each step and reads the end.
 
 A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
 sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end and
-the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns it, so
+the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns it,
+so
 no two places write one address, and the walks two places send to one end land side by side under it. Read, a step's
 inbox is its reversed walks, $\mathbf{W}^{\top}$, keyed by their ends and then by their senders.
 
@@ -780,7 +785,8 @@ memspace::[pattern=>/i/#,route=>[/i/+=>hash(<//{0,1}/i/+>)]]@~::mem/space/i
 *looped * *looped
 ```
 
-Read and reversed back, the inbox is $\mathbf{C}^{(2)}$, the square home computes from `looped`. The shuffle is the third
+Read and reversed back, the inbox is $\mathbf{C}^{(2)}$, the square home computes from `looped`. The shuffle is the
+third
 split without home in the middle: a walk crosses the wire once per step, from the place that extends it to the place
 that owns its new end, and home sends each step its code and reads the end.
 

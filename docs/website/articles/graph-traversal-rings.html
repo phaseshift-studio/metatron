@@ -569,7 +569,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <div class="article-body">
 <p><strong>DRAFT</strong>: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
 distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
-others is to be written. The matrix notation follows the path algebra of <a href="#references">[8]</a> and the distribution notation
+others is to be written. The matrix notation follows the path algebra of <a href="#references">[8]</a> and the distribution
+notation
 follows <a href="./stream-ring-theory.html">[1]</a> and <a href="./ring-theoretic-distributed-computing.html">[2]</a>, so a reader can move
 between
 them.</p>
@@ -614,10 +615,11 @@ filters sum to \(\mathbf{1}\), and the Hadamard product \(\circ\) distributes ov
 \]</p>
 <p>by right distributivity: one product becomes one per place. This is the shard identity of
 <a href="./ring-theoretic-distributed-computing.html">[2]</a>, with the seed's parts named by rows.</p>
-<p>The same partition splits the unity. The unity of relations is the diagonal $\Delta_{V} = \sum_{i \in V} (i \Rightarrow
-i)$, the \(\mathbf{I}\) of <a href="#references">[8]</a>, and a row filter is left multiplication by the part of the diagonal a place
+<p>The same partition splits the unity. The unity of relations is the diagonal
+\(\Delta_{V} = \sum_{i \in V}^{} (i \Rightarrow i)\), the \(\mathbf{I}\) of <a href="#references">[8]</a>, and a row filter is left
+multiplication by the part of the diagonal a place
 owns, \(\mathbf{R}_{V_{p}} \circ \mathbf{A} = \Delta_{V_{p}}\,\mathbf{A}\). So
-\(\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p} \Delta_{V_{p}}\,\mathbf{A}\): one diagonal per place
+\(\mathbf{A} = \Delta_{V}\,\mathbf{A} = \sum_{p}^{} \Delta_{V_{p}}\,\mathbf{A}\): one diagonal per place
 <a href="./parametric-identities-in-ring-theory.html">[9]</a>.</p>
 <p>[To be written: semirings (walk counting lives in \(\mathbb{N}\), which has no additive inverses) against metatron's
 rings (the uri and rec rings declare <code>neg</code>), and why traversal only needs the semiring.]</p>
@@ -666,7 +668,18 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
             id=&gt;&lt;noobj&gt;],
            mul_monoid=&gt;monoid_theory::[
             op=&gt;!*&lt;/m/inst/mult?rng=/m/uri&amp;dom=/m/uri&gt;,
-            id=&gt;&lt;&gt;]]]
+            id=&gt;&lt;&gt;],
+           action=&gt;action_theory::[
+            action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+            zero=&gt;&lt;noobj&gt;,
+            one=&gt;[{*}id()]],
+           shuffle_rig=&gt;rig_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+            mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
+            zero=&gt;&lt;noobj&gt;,
+            one=&gt;&lt;&gt;],
+           ...(2 more)]]
 </code></pre>
 <p>The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:</p>
@@ -778,7 +791,7 @@ relations form the ring of finitely supported matrices whose rows and columns ar
 <a href="./parametric-identities-in-ring-theory.html">[9]</a>: the arrow \(i \Rightarrow j\) is the matrix unit \(\mathbf{E}_{i,j}\), a
 rel's coefficient is its entry, and composition, which forgets the join vertex,
 \((a \Rightarrow b) \cdot (b \Rightarrow c) = a \Rightarrow c\), distributes over the sum.</p>
-<p>The unity is the diagonal \(\Delta_{X} = \sum_{x \in X} (x \Rightarrow x)\), which no finite sum holds when \(X\) is
+<p>The unity is the diagonal \(\Delta_{X} = \sum_{x \in X}^{} (x \Rightarrow x)\), which no finite sum holds when \(X\) is
 infinite. The parametric unity <code>id()=&gt;id()</code> is that diagonal as one arrow, with the identity instruction at both ends
 <a href="./parametric-identities-in-ring-theory.html">[9]</a>. The zero is no arrow, the empty bag, which prints nothing and
 counts as nothing. The \(-1\) point cancels an arrow in a sum. The converse flips it, and composes back to the identity at
@@ -810,16 +823,18 @@ twice. All three close when the sum takes its left bag whole.</p>
 <p><strong>Relations are graphs.</strong> Read on a graph, each law of the relation ring is a fact about traversal.</p>
 <ul>
 <li><em>An arrow is an edge, and a relation is a graph.</em> The arrow \(i \Rightarrow j\) is the edge from \(i\) to \(j\), the matrix
-unit \(\mathbf{E}_{i,j}\), and a bag of arrows is the graph they draw, \(\mathbf{A} = \sum_{(i,j) \in E} \mathbf{E}_{i,j}\),
+unit \(\mathbf{E}_{i,j}\), and a bag of arrows is the graph they
+draw, \(\mathbf{A} = \sum_{(i,j) \in E}^{} \mathbf{E}_{i,j}\),
 a coefficient counting parallel edges.</li>
 <li><em>The sum is the union of edge multisets.</em> Two graphs on one vertex set add entry by entry, \(\mathbf{A} + \mathbf{B}\),
 and an edge with the point \(-1\) cancels its twin, so the sum is the free abelian group on edges.</li>
-<li><em>The product is a step.</em> \((\mathbf{A}\mathbf{B})_{i,j} = \sum_{l} \mathbf{A}_{i,l}\,\mathbf{B}_{l,j}\) is one arrow
+<li><em>The product is a step.</em> \((\mathbf{A}\mathbf{B})_{i,j} = \sum_{l}^{} \mathbf{A}_{i,l}\,\mathbf{B}_{l,j}\) is one arrow
 \(i \Rightarrow j\) for each walk that takes an edge of \(\mathbf{A}\) and then an edge of \(\mathbf{B}\), counted in the
 coefficient, its middle vertex forgotten. Edges that do not meet compose to nothing: a walk that reaches a vertex
 with no next edge ends there, and the zero absorbs a product on either side.</li>
 <li><em>A branched arrow is a biclique.</em> A rel is bilinear in its ends, so <code>{a,b}=&gt;{c,d}</code> is the four edges from
-\(\{a, b\}\) to \(\{c, d\}\), the rank-one block \((\mathbf{e}_{a} + \mathbf{e}_{b})(\mathbf{e}_{c} + \mathbf{e}_{d})^{\top}\)
+\(\{a, b\}\) to \(\{c, d\}\), the rank-one
+block \((\mathbf{e}_{a} + \mathbf{e}_{b})(\mathbf{e}_{c} + \mathbf{e}_{d})^{\top}\)
 of the adjacency matrix. Composition is bilinear in the middle, so it distributes over the branches, and two blocks
 that meet at a hub compose to the block between their outer ends.</li>
 <li><em>The unity and the converse.</em> The unity <code>id()=&gt;id()</code> is the graph with a loop at every vertex, \(\mathbf{I}\), and the
@@ -957,8 +972,8 @@ mtron&gt; *g.plus(*g.conv())
     c=&gt;{{2}a,d,b},
     d=&gt;{a,b,c}]
 </code></pre>
-<p>The out-degree of \(i\) is the row sum \(\sum_{j} \mathbf{A}_{i,j}\), the in-degree of \(j\) the column sum
-\(\sum_{i} \mathbf{A}_{i,j}\), and \(|E|\) is the bag's count. \(\mathbf{A} + \mathbf{A}^{\top}\) is the graph without
+<p>The out-degree of \(i\) is the row sum \(\sum_{j}^{} \mathbf{A}_{i,j}\), the in-degree of \(j\) the column sum
+\(\sum_{i}^{} \mathbf{A}_{i,j}\), and \(|E|\) is the bag's count. \(\mathbf{A} + \mathbf{A}^{\top}\) is the graph without
 direction, with \(\{2\}\) where an edge runs both ways (\(a \to c\) and \(c \to a\)).</p>
 <p>[To be written: \(|V|\) as the keys of \(\mathbf{A} + \mathbf{A}^{\top}\) (an isolated vertex has none) and \(v^{\pm}\) of
 <a href="#references">[8]</a>; bfs.]</p>
@@ -1485,7 +1500,8 @@ ends, place to place, and home starts each step and reads the end.</p>
 <p><img src="images/graph-traversal-rings/fig-06.svg" alt="figure 6" /></p>
 <p>A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
 sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end and
-the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns it, so
+the vertex that sent it, the vertex whose row extended it. A sender vertex is extended only at the place that owns it,
+so
 no two places write one address, and the walks two places send to one end land side by side under it. Read, a step's
 inbox is its reversed walks, \(\mathbf{W}^{\top}\), keyed by their ends and then by their senders.</p>
 <p>In mtron, the inboxes are the space below <code>/i</code>, a walk at <code>/i/&lt;step&gt;/&lt;end&gt;/&lt;sender&gt;</code> placed by its end (<code>/i/+</code>), every
@@ -1533,7 +1549,8 @@ mtron&gt; *looped * *looped
     josh=&gt;ripple=&gt;marko,
     ripple=&gt;marko=&gt;{lop,josh,vadas}]
 </code></pre>
-<p>Read and reversed back, the inbox is \(\mathbf{C}^{(2)}\), the square home computes from <code>looped</code>. The shuffle is the third
+<p>Read and reversed back, the inbox is \(\mathbf{C}^{(2)}\), the square home computes from <code>looped</code>. The shuffle is the
+third
 split without home in the middle: a walk crosses the wire once per step, from the place that extends it to the place
 that owns its new end, and home sends each step its code and reads the end.</p>
 <p>The address is the protocol. A walk travels in no envelope, and no routing, matching or mailbox system is bolted on
