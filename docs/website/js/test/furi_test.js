@@ -190,7 +190,7 @@ test('furi — an IPv6 host keeps its zone (fURITest.testAuthority)', () => {
 test('furi — a point after a host is the uri\'s point, as the Java FURI_PATTERN\'s HOST_NAME reads it', () => {
     /* Marko, 2026-12-11: //ginger{2} is "same as a data path", a/b{2}; fURITest.testAPointAfterAHostIsTheUrisPoint */
     const got = ['//ginger{2}', '//ginger{2,5}', '//{ginger,chibi}{2}', '//ginger{2}?x=1', '//{2}east/data', '//{1,2}',
-        '//{1,2}{3}'].map((text) => [f(text).host(), f(text).d().toString()]);
+        '//{1,2}{3}'].map((text) => [f(text).host(), f(text).p().toString()]);
     assert.deepEqual(got, [['ginger', '2'], ['ginger', '2,5'], ['{ginger,chibi}', '2'], ['ginger', '2'], ['{2}east', '1'],
         ['{1,2}', '1'], ['{1,2}', '3']]);
     for (const text of ['//ginger{2}', '//{ginger,chibi}{2}', '//ginger:8555{3}', '//{1,2}{3}'])
@@ -200,7 +200,7 @@ test('furi — a point after a host is the uri\'s point, as the Java FURI_PATTER
 test('furi — a template\'s brace after :: is its point, as the Java FURI_TEMPLATE_PATTERN reads it', () => {
     /* Java's answer from a test VM: the path ::a:: at point 2 (its printed form drops the point, so no row reads back) */
     const uri = f('//${h}::a::{2}');
-    assert.deepEqual([uri.host(), uri.pathString(), uri.d().toString()], ['${h}', '::a::', '2']);
+    assert.deepEqual([uri.host(), uri.pathString(), uri.p().toString()], ['${h}', '::a::', '2']);
 });
 
 test('furi — the crossroads folds a location when it is read (the rows fURITest reads)', () => {

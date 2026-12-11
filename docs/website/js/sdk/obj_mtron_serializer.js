@@ -188,7 +188,7 @@ function requiresQuoting(furi) {
     const start = s[0];
     return furi.hasTemplates() || furi.hasBranches()
         /* a leading span is the obj's coefficient bare, and a point the path carries is a span's place bare */
-        || !furi.b().isOne() || !furi.d().isOne()
+        || !furi.s().isOne() || !furi.p().isOne()
         || (start >= '0' && start <= '9')
         || s.includes(' ')
         || start === 'T' || start === '+' || start === '#'
@@ -236,7 +236,7 @@ function handleTID(obj, hideBaseTID) {
     const tid = obj.tid;
     if (!obj.isFail() && hideBaseTID && tid != null && !tid.hasPoly() && isBaseName(tid)) {
         /* a base tid is elided; its point leads the value */
-        if (!tid.d().isOne()) s += '{' + tid.d().toString() + '}';
+        if (!tid.p().isOne()) s += '{' + tid.p().toString() + '}';
         return s;
     }
     if (tid != null) s += tid.toString();
@@ -258,8 +258,8 @@ function handleIds(obj, objString) {
         s += handleTID(obj, true);
         s += objString;
         /* a base-typed value trails its span */
-        if (obj.tid != null && !obj.tid.b().isOne() && !obj.tid.hasPoly() && isBaseName(obj.tid))
-            s += '{' + obj.tid.b().toString() + '}';
+        if (obj.tid != null && !obj.tid.s().isOne() && !obj.tid.hasPoly() && isBaseName(obj.tid))
+            s += '{' + obj.tid.s().toString() + '}';
     }
     s += handleVID(obj);
     return s;
@@ -297,9 +297,9 @@ function writeLst(obj, form) {
    (Java's {?}host, the key's own coefficient) from a uri carrying that span (Java's <{?}host>): a built key's span is
    written bare, the optional field a js caller means; a read key keeps the spelling it was read with (writeKey) */
 function wrapKey(key) {
-    if (key.isEmpty() || key.b().isOne()) return wrapUri(key);
-    const spanless = key.b(cInt.ONE());
-    return requiresQuoting(spanless) ? wrapUri(key) : '{' + key.b().toString() + '}' + spanless.toString();
+    if (key.isEmpty() || key.s().isOne()) return wrapUri(key);
+    const spanless = key.s(cInt.ONE());
+    return requiresQuoting(spanless) ? wrapUri(key) : '{' + key.s().toString() + '}' + spanless.toString();
 }
 
 /* A REC KEY AS IT WAS READ: its fURI could not say which key it was (a str key 'a', an instruction, a type pattern,
@@ -364,11 +364,11 @@ function generateInstHead(inst, form) {
     form = form || FULL_FORM;
     let s = '';
     const tid = inst.tid;
-    if (!tid.b().isOne()) s += '{' + tid.b().toString() + '}';
+    if (!tid.s().isOne()) s += '{' + tid.s().toString() + '}';
     s += form.short ? tid.name() : tid.basePath().toString();
     /* the point trails the name, before the query, the one place the parser reads it back (Java's generateInstHead:
        plus{3}(34) printed as plus(34) ran unpointed) */
-    if (!tid.d().isOne()) s += '{' + tid.d().toString() + '}';
+    if (!tid.p().isOne()) s += '{' + tid.p().toString() + '}';
     if (!form.query) return s;
     let params = '';
     const rng = defaultRng(tid) ? '' : (tid.rng().isZero() ? '{0}' : (form.short ? tid.rng().name() : tid.rng().toString()));
@@ -416,12 +416,12 @@ function writeType(type) {
     /* a type is {span}type{point}, as Java writes one: the span is the prefix, a located name is bracketed with its
        point inside (<::mem/person>::T, ::T after a location reads as its data), and any other name's point trails
        it bare (int{3}::T) unless the name brackets for itself (<a/{b,c}{3}>::T) */
-    if (!name.b().isOne()) s += '{' + name.b().toString() + '}';
-    const spanless = name.b(cInt.ONE());
-    const unpointed = spanless.d(cInt.ONE());
+    if (!name.s().isOne()) s += '{' + name.s().toString() + '}';
+    const spanless = name.s(cInt.ONE());
+    const unpointed = spanless.p(cInt.ONE());
     if (unpointed.machine().length > 0) s += '<' + spanless.toString() + '>';
-    else if (spanless.d().isOne() || requiresQuoting(unpointed)) s += wrapUri(spanless);
-    else s += wrapUri(unpointed) + '{' + spanless.d().toString() + '}';
+    else if (spanless.p().isOne() || requiresQuoting(unpointed)) s += wrapUri(spanless);
+    else s += wrapUri(unpointed) + '{' + spanless.p().toString() + '}';
     s += '::T';
     if (type.hasPredicate()) {
         if (type.isIsaPredicate()) {
@@ -594,8 +594,8 @@ class Reader {
         let obj = this.core();
         if (point != null) {
             /* for an instruction the leading {n} is its span; for a value it is the point */
-            if (obj.isInst()) obj.tid = obj.tid.b(point);
-            else obj.tid = obj.tid.d(point);
+            if (obj.isInst()) obj.tid = obj.tid.s(point);
+            else obj.tid = obj.tid.p(point);
         }
 
         /* a rel: lhs => rhs */
@@ -610,7 +610,7 @@ class Reader {
         this.skip();
         if (this.peek() === '{') {
             const c = this.coefficient();
-            if (c != null) obj.tid = obj.tid.b(c);
+            if (c != null) obj.tid = obj.tid.s(c);
         }
 
         this.skip();

@@ -615,7 +615,7 @@ function joinMachine(left, right) {
 /* how far past the root a uri stands: a span that is a whole negative number -n is the anti-machine n steps above the
    root (ruling 18: ::.. is {-1}::), and any other uri stands at none (the Java AbstractfURI.pastRoot) */
 function pastRoot(uri) {
-    const span = uri.b();
+    const span = uri.s();
     return span.min != null && span.min === span.max && span.min < 0 ? -span.min : 0;
 }
 
@@ -856,18 +856,18 @@ function distributed(prefix, location, pathStart, suffix) {
             const pointed = point > 0 && COEFFICIENT_BODY_RE.test(term.slice(1, point));
             const label = pointed ? term.slice(point + 1) : term;
             const parsed = f(before + (label !== '' ? '::' + label : after.startsWith('::') ? '' : '::') + after);
-            return pointed ? parsed.d(parsed.d().mult(cInt.of(term.slice(1, point)))) : parsed;
+            return pointed ? parsed.p(parsed.p().mult(cInt.of(term.slice(1, point)))) : parsed;
         });
         /* like terms add their points (the Java Helper.sum keys a term by the uri without its point) */
         const sum = [];
         for (const term of terms) {
-            const like = sum.find((entry) => entry.uri.equals(term.d(cInt.ONE_)));
-            if (like) like.point = like.point.plus(term.d());
-            else sum.push({uri: term.d(cInt.ONE_), point: term.d()});
+            const like = sum.find((entry) => entry.uri.equals(term.p(cInt.ONE_)));
+            if (like) like.point = like.point.plus(term.p());
+            else sum.push({uri: term.p(cInt.ONE_), point: term.p()});
         }
         const live = sum.filter((entry) => !entry.point.isZero());
-        if (live.length === 0) return sum[0].uri.d(cInt.ZERO_);
-        if (live.length === 1) return live[0].uri.d(live[0].point);
+        if (live.length === 0) return sum[0].uri.p(cInt.ZERO_);
+        if (live.length === 1) return live[0].uri.p(live[0].point);
         throw new Error(prefix + location + suffix + ' distributes into a sum of uris, which only the Java port builds');
     }
     return null;
@@ -960,13 +960,13 @@ class fURI {
         return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, this._point, strings, this._query, this._templates);
     }
 
-    b(span) {
+    s(span) {
         if (arguments.length === 0) return this._span;
         if (this._span.equals(span == null ? cInt.ONE_ : span)) return this;
         return _of(span, this._scheme, this._host, this._port, this._machine, this._path, this._point, this._poly, this._query, this._templates);
     }
 
-    d(point) {
+    p(point) {
         if (arguments.length === 0) return this._point;
         if ((this._point).equals(point)) return this;
         return _of(this._span, this._scheme, this._host, this._port, this._machine, this._path, point, this._poly, this._query, this._templates);
@@ -976,11 +976,11 @@ class fURI {
         if (arguments.length === 0) {
             // the COUNT: product of in-place coefficients, summed over branches
             if (this.hasBranches())
-                return this.branches().map((t) => t.b().mult(t.d())).reduce((a, b) => a.plus(b), cInt.ZERO_);
+                return this.branches().map((t) => t.s().mult(t.p())).reduce((a, b) => a.plus(b), cInt.ZERO_);
             return this._span.isOne() ? this._point : this._span.mult(this._point);
         }
-        if (this._span.isOne() && !this.hasBranches()) return this.d(coefficient);
-        return this.d(coefficient);
+        if (this._span.isOne() && !this.hasBranches()) return this.p(coefficient);
+        return this.p(coefficient);
     }
 
     qMap() {
@@ -1312,7 +1312,7 @@ class fURI {
     }
 
     cLess() {
-        return this.d(null);
+        return this.p(null);
     }
 
     polyLess() {
@@ -1547,7 +1547,7 @@ class fURI {
     }
 
     basePath() {
-        return this.cLess().qLess().polyLess().b(null);
+        return this.cLess().qLess().polyLess().s(null);
     }
 
     hasDotSegments() {
@@ -1588,13 +1588,13 @@ class fURI {
         for (const {str, point} of _expand(this.pathString())) {
             const el = _parse(str);
             out.push(_of(
-                el.b().isOne() ? this._span : el.b(),
+                el.s().isOne() ? this._span : el.s(),
                 el.scheme() == null ? this._scheme : el.scheme(),
                 el.host() == null ? this._host : el.host(),
                 el.port() === -1 ? this._port : el.port(),
                 this._machine,
                 el.path(),
-                this._point.mult(point).mult(el.d()),
+                this._point.mult(point).mult(el.p()),
                 el.poly().length === 0 ? this._poly : el.poly(),
                 el.qMap().size === 0 ? this._query : el.qMap(),
                 this._templates));
@@ -1664,7 +1664,7 @@ class fURI {
     _testHarness(rhs) {
         if (rhs == null) return false;
         const point = this._point;
-        const rhsPoint = rhs.d();
+        const rhsPoint = rhs.p();
         if (point.isZero() && rhsPoint.isZero()) return true;
         if (point.within(rhsPoint)) {
             if (point.isZero()) return true;
@@ -1684,12 +1684,12 @@ class fURI {
                 const rp = f(rhsPoly[Math.min(i, rhsPoly.length - 1)]);
                 if (rp.equals(fURI.ALL)) break;
                 if (i >= lhsPoly.length) {
-                    if (!rp.b().isZeroable()) return false;
+                    if (!rp.s().isZeroable()) return false;
                     continue;
                 }
                 if (rp.equals(fURI.WILD_ONE)) continue;
                 const lp = f(lhsPoly[i]);
-                if (!lp.b().within(rp.b()) || !(rp.isGeneric() && !lp.isGeneric() ? lp.d().within(rp.d()) : lp.test(rp)))
+                if (!lp.s().within(rp.s()) || !(rp.isGeneric() && !lp.isGeneric() ? lp.p().within(rp.p()) : lp.test(rp)))
                     return false;
             }
         }
@@ -1749,7 +1749,7 @@ class fURI {
         if (other.isZero()) return fURI.NOOBJ;
         /* the empty uri is the unit, as the uri ring's one is: the other as written, the points multiplied (<> times
            ::b:::c is ::b:::c, where extended under the location its variable would be rooted) */
-        if (this.isEmpty() && this._span.isOne()) return other.d(this._point.mult(other.d()));
+        if (this.isEmpty() && this._span.isOne()) return other.p(this._point.mult(other.p()));
         const hop = (other.host() != null && other.host() !== '')
             || (other.machine().length !== 0 && hopsEnd(other.path()) > 1);
         if (hop)
@@ -1778,7 +1778,7 @@ class fURI {
             const newQ = canonicalQ(this._query);
             for (const [k, v] of other.qMap()) newQ.set(k, v);
             return _of(this._span, this._scheme, name[0], -1, this._machine, name.length > 1 ? ['', ...name.slice(1)] : [],
-                this._point.mult(other.d()), this._poly, newQ, other.templates());
+                this._point.mult(other.p()), this._poly, newQ, other.templates());
         }
         const newPath = [...this._path];
         let machine = this._machine;
@@ -1818,7 +1818,7 @@ class fURI {
         const newQ = canonicalQ(this._query);
         for (const [k, v] of other.qMap()) newQ.set(k, v);
         return _of(span, this._scheme, this._host, this._port, machine, newPath,
-            this._point.mult(other.d()), this._poly, newQ, this._templates);
+            this._point.mult(other.p()), this._poly, newQ, this._templates);
     }
 
     neg() {
@@ -2050,7 +2050,7 @@ function _parse(raw) {
             /* a walk past the root reaches the anti-machine: the location carries its span -n after n steps */
             if (folded !== location || pastRoot > 0) {
                 const parsed = _parse(prefix + folded + suffix);
-                return pastRoot === 0 ? parsed : parsed.b(parsed.b().mult(cInt.of(-pastRoot)));
+                return pastRoot === 0 ? parsed : parsed.s(parsed.s().mult(cInt.of(-pastRoot)));
             }
         }
     }
