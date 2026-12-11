@@ -108,6 +108,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI MULTI_GRAPH_THEORY_TID = THEORY_TID.extend("multi_graph_theory");
     public static final fURI BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("binary_graph_theory");
     public static final fURI TENSOR_THEORY_TID = THEORY_TID.extend("tensor_theory");
+    public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
     public static final fURI THEORY_FORM_TID = M_ISA_TID.extend("theory_form");
     // THE THEORY FORMS (theory_form::T), the keys of a type's theory block: a theory's own name, or add_/mul_ and a
     // one-op theory's name. Every declaration and every reader keys by these, never by a string literal
@@ -129,6 +130,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI FREE_GROUPOID_FORM = f("free_groupoid");
     public static final fURI GRAPH_FORM = f("graph");
     public static final fURI TENSOR_FORM = f("tensor");
+    public static final fURI ACTION_FORM = f("action");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
 
@@ -348,6 +350,9 @@ public class mInstSet extends AbstractInstSet {
      *       is a projection, not an operation, so the law is judged over the type (AlgebraTool's poset handler), never
      *       over one instruction. The order it states, {@code x ≤ y ⇔ order(x) ≤ order(y)}, is a preorder whose ties
      *       are what the projection merges, and its image is the partial order.</li>
+     *   <li>ACTION — two-sorted, scalars acting on a carrier: {@code action} ({@code (x·s)·t = x·(st)}),
+     *       {@code unit} ({@code x·1 = x}), {@code absorbing} ({@code 0·s = 0}), and distributivity on both sides, over
+     *       the carrier's sum and over the scalars'. No {@code monoidic}: the action is no operation of one carrier.</li>
      * </ul>
      */
     public static final Type THEORY_TYPE = TypeBuilder.build().tid(REC_TID).vid(THEORY_TID,
@@ -475,6 +480,17 @@ public class mInstSet extends AbstractInstSet {
                     uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
                     laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
                             Law.right_distributive, Law.anti_distributive))).create();
+    // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: a monoid of scalars acts on a
+    // carrier by additive maps, as a module's ring does with its sum forgotten. Its roles are the action, the carrier's
+    // sum and zero, and the scalars' one; its laws are the action's (the scalars' product read through the action), its
+    // unit, the zero it absorbs, and its distributivity on both sides, over the carrier's sum and over the scalars'. uri
+    // declares it, its masks acting on its data (select?uri<=uri[lst], Uri.Helper.select), and AlgebraTool judges it over
+    // the carrier's two elements and two scalars of the sort the action's argument declares
+    public static final Type ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(ACTION_THEORY_TID,
+                    "the theory of monoid actions \\(\\langle X, S, \\cdot, +, 0, 1 \\rangle\\): a monoid \\(S\\) acting on \\(X\\) by additive maps, \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\) and \\(0 \\cdot s = 0\\)")
+            .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
+                    uri(LAW).maybe(),
+                    laws(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive))).create();
 
     /*
      * /m's REWRITES, ONE PER RULE (Marko, 2026-11-10) — a rewrite is a simple, semantically specific alteration, turned
@@ -614,7 +630,7 @@ public class mInstSet extends AbstractInstSet {
             union_(Stream.of(RING_FORM, FIELD_FORM, RIG_FORM, BOOLEAN_FORM, LATTICE_FORM, NEAR_RING_FORM, POSET_FORM,
                     ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                     MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
-                    GRAPH_FORM, TENSOR_FORM).map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
+                    GRAPH_FORM, TENSOR_FORM, ACTION_FORM).map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
     public static final Type SPACE_TYPE = TypeBuilder.build().tid(REC_TID).vid(SPACE_TID).isaPredicate(
                     rec(uri(PATTERN), URI_TYPE, uri(QPROC).maybe(), lst(QPROC_TYPE.maybe().asType()), uri(ROUTE).maybe(),
@@ -813,7 +829,7 @@ public class mInstSet extends AbstractInstSet {
                         COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                         LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                         PROPERTY_GRAPH_THEORY_TYPE, MULTI_GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE,
-                        TENSOR_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
+                        TENSOR_THEORY_TYPE, ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                 "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                 "theory_form::ring         [-- a theory with several op roles: its own name          --]",
                                 "theory_form::add_monoid   [-- a one-op theory: the instruction family its op binds  --]"),
@@ -1156,6 +1172,11 @@ public class mInstSet extends AbstractInstSet {
                                                     final int last = start + length - 1;
                                                     final Inst seed = Rewriter.Helper.contracts(scanned).getFirst();
                                                     if (0 == start && null != seed && seed.isInitial()) return false;
+                                                    // A CONSTANT TAKES NO ARGUMENT (2026-12-10): an operation that takes
+                                                    // one and declares absorbing has an absorbing element, the zero
+                                                    // select?uri<=uri[lst] keeps whatever its mask, and what reaches it
+                                                    // still changes what it answers
+                                                    if (0L < scanned.insts().get(last).args().count()) return false;
                                                     final Rec absorbing =
                                                             Law.Helper.declared(scanned.insts().get(last).tid().basePath(),
                                                                     carriers.get(last));
@@ -1187,7 +1208,7 @@ public class mInstSet extends AbstractInstSet {
                                                                 (Inst.Form.filter == form && (null == least || 0L >= least));
                                                     });
                                                 })),
-                                "the absorbing law \\(g \\cdot f \\leadsto f\\): an operation declared absorbing at the chain's carrier swallows the run before it that cannot change what it answers -- pure instructions that hand it one obj per obj and keep the carrier, a filter too when its dom is non-strict, any pure instruction when it answers noobj, never the seed. e.g. \\((x + 3) \\cdot \\mathrm{zero} \\leadsto x \\cdot \\mathrm{zero}\\), while \\(\\{1,2,3\\}.\\mathrm{is}(\\mathrm{gt}(1)).\\mathrm{zero}\\) keeps its filter"),
+                                "the absorbing law \\(g \\cdot f \\leadsto f\\): an operation of no argument declared absorbing at the chain's carrier, a constant, swallows the run before it that cannot change what it answers -- pure instructions that hand it one obj per obj and keep the carrier, a filter too when its dom is non-strict, any pure instruction when it answers noobj, never the seed. e.g. \\((x + 3) \\cdot \\mathrm{zero} \\leadsto x \\cdot \\mathrm{zero}\\), while \\(\\{1,2,3\\}.\\mathrm{is}(\\mathrm{gt}(1)).\\mathrm{zero}\\) keeps its filter"),
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("else_after_count"), ELSE_AFTER_COUNT,
                                         (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
                                                 (scanned, start, length) -> true)),

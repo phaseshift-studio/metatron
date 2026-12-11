@@ -44,6 +44,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Rel.rel0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
@@ -297,7 +298,18 @@ public final class mTypes {
                 uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(ID), uri()),
-                        MONOID_THEORY_TID, null)/*,
+                        MONOID_THEORY_TID, null),
+                // THE MASKS ACT ON THE PATH RING (Marko, 2026-12-10): select?uri<=uri[lst] spells a uri's data segment by
+                // segment, additive in the uri and in the mask; the hole absorbs every mask, and the mask that keeps
+                // every segment, [{*}_], is the one. The action names its contract whole, its args too: the projection
+                // through a rec is a select over uri as well
+                uri(ACTION_FORM), rec(mutableMap(
+                                uri(ACTION), auto_from_(SELECT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
+                                        .args(LST_TID.poly(URI_TID.s(cInt.MAYBESOME())))).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(Tokens.ZERO), Uri.ZERO,
+                                uri(Tokens.ONE), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))),
+                        ACTION_THEORY_TID, null)/*,
                 uri(POSET_FORM), rec(mutableMap(
                                 uri(ORDER), id_().tryToInst()),
                         POSET_THEORY_TID, null)*/)));

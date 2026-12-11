@@ -815,6 +815,88 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
+     * URI'S MASKS ACT ON ITS DATA (Marko, 2026-12-10: action_theory). {@code select?uri<=uri[lst]} is the action, judged
+     * over two sorts, the carrier's two elements and two masks of the sort its argument declares: {@code [e,plus(f)]},
+     * which replaces a segment and turns the next into a sum, and {@code [g,_]}, which replaces one and keeps the next.
+     * Each law of the theory holds, {@code (x·s)·t = x·(st)} with the masks composed slot by slot to {@code [g,plus(f)]}.
+     * The negative controls: the sum is no action and absorbs nothing, and neither claim fails on it, as the select
+     * declares both and the sum neither.
+     */
+    @Test
+    public void uriSelectIsAnActionOfMasks() {
+        AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(
+                URI_TYPE, List.of(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive));
+        assertTrue(report.ok(), "uri's action holds its theory's laws, got " + report.toRec());
+        final Lst acted = lst(report.holds().lstValue().stream()
+                .filter(verdict -> ACTION.equals(verdict.asRec().atDirect(uri(ROLE)).uriValue().name()))
+                .toList());
+        assertEquals(
+                List.of(
+                        "*a.select(*s).select(*t) = *a.select(*st)",
+                        "*a.select(*d) = *a",
+                        "*a.select(*s.plus(*t)) = *a.select(*s).plus(*a.select(*t))",
+                        "*a.plus(*b).select(*s) = *a.select(*s).plus(*b.select(*s))",
+                        "*z.select(*s) = *z"),
+                equations(acted),
+                "the action's five laws hold, each over two sorts, got " + report.toRec());
+        assertTrue(
+                acted.lstValue().stream()
+                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                        .noneMatch(side -> side.stream().anyMatch(Obj::isFail)),
+                "no side of the action's laws is a fail, which would hold of a fail on both, got " + report.toRec());
+        final Obj composed = acted.lstValue().getFirst().asRec().atDirect(uri(GOT));
+        assertEquals(
+                List.of(f("/g/{b,f}"), f("/g/{b,f}")),
+                composed.lstValue().stream().map(Obj::uriValue).toList(),
+                "(/a/b·[e,plus(f)])·[g,_] and /a/b·[g,plus(f)] are both /g/{b,f}, got " + report.toRec());
+        final List<String> refused = report.uncheckable().lstValue().stream()
+                .filter(verdict -> verdict.asRec().atDirect(uri(LHS)).strValue().isEmpty()
+                        && verdict.asRec().atDirect(uri(REASON)).strValue().startsWith("the "))
+                .map(verdict -> verdict.asRec().atDirect(uri(LAW)).uriValue().name() + ": "
+                        + verdict.asRec().atDirect(uri(REASON)).strValue())
+                .toList();
+        assertTrue(refused.contains("action: the law is about the action, which this operation is not"),
+                "the sum is no action, got " + report.toRec());
+        assertTrue(refused.contains("absorbing: the instruction declares no absorbing law"),
+                "the sum absorbs nothing and declares no absorption, got " + report.toRec());
+    }
+
+    /**
+     * THE RING'S VERDICTS ARE AS THEY WERE (2026-12-10): with the action declared beside uri's ring, its group and its
+     * monoids, every claim of theirs reads the sum, the product and the negation as before, and the select answers only
+     * the laws an action shares with them (its unit, its distributivity on both sides). The rest are no laws of it.
+     */
+    @Test
+    public void uriRingVerdictsAreUnchangedBesideTheAction() {
+        AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.monoidic, Law.unit,
+                Law.commutative, Law.left_distributive, Law.right_distributive, Law.involution));
+        assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
+        final List<String> ring = equations(report.holds()).stream().filter(e -> !e.contains(".select(")).toList();
+        assertEquals(
+                List.of(
+                        "*a.plus(*b).plus(*a) = *a.plus(*b.plus(*a))",
+                        "*a.plus(*d) = *a",
+                        "*a.plus(*a.neg()) = *d",
+                        "*a.plus(*b) = *b.plus(*a)",
+                        "*a.mult(*b).mult(*a) = *a.mult(*b.mult(*a))",
+                        "*a.mult(*d) = *a",
+                        "*a.mult(*b.plus(*a)) = *a.mult(*b).plus(*a.mult(*a))",
+                        "*a.plus(*b).mult(*a) = *a.mult(*a).plus(*b.mult(*a))",
+                        "*a.neg().neg() = *a"),
+                ring,
+                "the sum, the product and the negation answer as before, got " + report.toRec());
+        assertEquals(
+                List.of(
+                        "*a.select(*d) = *a",
+                        "*a.select(*s.plus(*t)) = *a.select(*s).plus(*a.select(*t))",
+                        "*a.plus(*b).select(*s) = *a.select(*s).plus(*b.select(*s))"),
+                equations(report.holds()).stream().filter(e -> e.contains(".select(")).toList(),
+                "the select holds an action's unit and distributivity alone, got " + report.toRec());
+    }
+
+    /**
      * The {@code got} pair a judged claim in the report carries, for the named law.
      */
     private static Lst got(final AlgebraTool.Report report, final Law law) {

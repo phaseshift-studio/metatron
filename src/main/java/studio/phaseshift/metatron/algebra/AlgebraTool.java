@@ -108,9 +108,16 @@ public final class AlgebraTool {
     }
 
     /**
-     * The roles a theory instance binds its operations under.
+     * The roles a theory instance binds its operations under, an action's among them (action_theory).
      */
-    private static final List<String> OP_ROLES = List.of(OP, ADD, MUL, OR, AND, JOIN, MEET, INV, NOT);
+    private static final List<String> OP_ROLES = List.of(OP, ADD, MUL, OR, AND, JOIN, MEET, INV, NOT, ACTION);
+
+    /**
+     * THE LAWS AN ACTION STATES OVER TWO SORTS (Marko, 2026-12-10): the carrier's elements and the scalars the action
+     * takes ({@link #action}). Its unit, {@code x·1 = x}, is the one equation it shares with a binary operation.
+     */
+    private static final List<Law> TWO_SORTED = List.of(Law.action, Law.absorbing, Law.left_distributive,
+            Law.right_distributive);
 
     /**
      * THE THEORY FORMS THAT STATE A GROUP — the instances an {@code involution} claim may read in its group form. An
@@ -187,6 +194,14 @@ public final class AlgebraTool {
         // is tested on arrows: a partner that meets neither end composes to noobj, and every check is noobj = noobj
         samples.put(REL_TID.basePath(), Pair.with(rel(uri("a"), jnt(1)), rel(jnt(1), uri("a"))));
         samples.put(CODE_TID.basePath(), Pair.with(null, instB(mInstSet.END_INST_TID, lst())));
+        // THE MASKS uri's ACTION TAKES (select?uri<=uri[lst], action_theory), keyed by the sort its argument declares, as
+        // the contract writes it: one replaces a segment and turns the next into a sum, the other replaces a segment and
+        // keeps the next. Both keep a term's length, so they compose slot by slot. Each leads with a uri: an instruction
+        // fills any slot of a lst type, so a mask of two instructions reads as a pair of reals, cmplx::T, and their sum
+        // ran cmplx's plus wherever /m/math was mounted
+        samples.put(LST_TID.poly(URI_TID.s(cInt.MAYBESOME())), Pair.with(
+                lst(uri("e"), instB(mInstSet.PLUS_INST_TID, lst(uri("f")))),
+                lst(uri("g"), instB(mInstSet.ID_INST_TID, lst()))));
         return samples;
     }
 
@@ -260,8 +275,10 @@ public final class AlgebraTool {
         // join, beside a plus that declares it). A claim no bound instruction declares is the type's alone, so it is
         // judged on every operation and an over-claim is still exposed (str's concatenation). Asked of one operation
         // alone (analyzeTypeInst), the law is judged like any other. IDEMPOTENCE IS ONE TOO (2026-12-03): a lattice's
-        // meet and join declare it, and rec's plus and mult (a bag's sum, the walk join) are not idempotent
-        final List<Law> own = Stream.of(Law.commutative, Law.idempotent).filter(operational::contains).toList();
+        // meet and join declare it, and rec's plus and mult (a bag's sum, the walk join) are not idempotent. SO IS
+        // ABSORPTION (2026-12-10): the hole absorbs uri's action, select, and its product, and no sum absorbs anything
+        final List<Law> own = Stream.of(Law.commutative, Law.idempotent, Law.absorbing).filter(operational::contains)
+                .toList();
         for (final Op op : ops) {
             if (own.isEmpty()) {
                 reports.add(analyzeTypeInst(type, op.inst(), operational));
@@ -269,8 +286,8 @@ public final class AlgebraTool {
             }
             final List<Result> results = new ArrayList<>(check(type, op, operational.stream().filter(law -> !own.contains(law)).toList()));
             for (final Law law : own) {
-                final boolean declared = ops.stream().anyMatch(other -> Law.Helper.declares(other.inst(), type, law));
-                final boolean declares = Law.Helper.declares(op.inst(), type, law);
+                final boolean declared = ops.stream().anyMatch(other -> declares(type, other, law));
+                final boolean declares = declares(type, op, law);
                 for (final Result verdict : check(type, op, List.of(law))) {
                     if (Verdict.holds == verdict.verdict() && !declares)
                         LOG.warn("%s verified but %s doesn't declare it", law, op.inst().tid());
@@ -377,11 +394,11 @@ public final class AlgebraTool {
         // arity is a claim ONLY when the signature carries args: no args means "any arity"
         if (!args.isEmpty() && args.size() != (declares ? declared.size() : inst.args().count()))
             return "arity";
-        final String[] carrier = {null};
-        if (!agrees(dom, signature.dom(), carrier) || !agrees(rng, signature.rng(), carrier))
+        final Map<String, String> bound = new HashMap<>();
+        if (!agrees(dom, signature.dom(), bound) || !agrees(rng, signature.rng(), bound))
             return "dom/rng";
         for (int i = 0; i < args.size(); i++)
-            if (!agrees(declares ? declared.get(i) : argType(inst, i), args.get(i), carrier))
+            if (!agrees(declares ? declared.get(i) : argType(inst, i), args.get(i), bound))
                 return "args";
         return null;
     }
@@ -392,20 +409,20 @@ public final class AlgebraTool {
      * <p>
      * An undeclared endpoint (the {@code #} a missing {@code dom}/{@code rng} reads as) and a GENERIC contract
      * (the {@code A}/{@code B} of a generic registration) accept anything, because they state no concrete type
-     * to refuse. A signature's {@code A} BINDS the carrier through {@code carrier} and must agree with every
-     * other {@code A} in the signature; an {@code A} carrying a coefficient ({@code A{*}}) additionally demands
-     * an endpoint that can hold MANY copies — the fold shape is not the single-element one.
+     * to refuse. A signature's variable BINDS the type it lands on through {@code bound} and must agree with every
+     * other place the variable stands: {@code A}, the carrier the law is written over, and {@code S}, the scalars a
+     * two-sorted law reads beside it. An {@code A} carrying a coefficient ({@code A{*}}) additionally demands an
+     * endpoint that can hold MANY copies — the fold shape is not the single-element one.
      */
-    private static boolean agrees(final fURI actual, final fURI wanted, final String[] carrier) {
+    private static boolean agrees(final fURI actual, final fURI wanted, final Map<String, String> bound) {
         if (null == actual || null == wanted)
             return true;
         final String actualName = baseName(actual);
         if (actual.isGeneric() || "#".equals(actualName) || "+".equals(actualName))
             return true;
         if (wanted.isGeneric()) {
-            if (null == carrier[0])
-                carrier[0] = actualName;            // ONE poly variable: the carrier the law is written over
-            else if (!carrier[0].equals(actualName))
+            final String held = bound.putIfAbsent(baseName(wanted), actualName);
+            if (null != held && !held.equals(actualName))
                 return false;
             return wanted.c().isOne() || admitsMany(actual);
         }
@@ -561,10 +578,32 @@ public final class AlgebraTool {
         if (!Machine.loaded() || null == type || null == address || null == address.basePath())
             return null;
         try {
+            // A ROLE THAT STATES ITS ARGUMENTS NAMES ONE CONTRACT (2026-12-10): uri's select takes a rec or a mask over
+            // one dom, which dispatch by dom and rng does not tell apart, so the contract whose args the address states
+            // answers first
+            if (address.hasArgs()) {
+                final Inst stated = Typer.Helper.admitted(Machine.current().instset().insts(address).stream(), address,
+                                type, address.hasRng() ? T(address.rng()) : null)
+                        .filter(inst -> address.args().equals(inst.tid().args()))
+                        .findFirst()
+                        .orElse(null);
+                if (null != stated)
+                    return stated;
+            }
             return Typer.Helper.deduceTypeInst(type, address);
         } catch (final Throwable e) {
             return null;
         }
+    }
+
+    /**
+     * WHETHER AN OPERATION DECLARES A LAW, read for the type, as a declaration is found by its op and carrier
+     * ({@link Law.Helper#declares(Inst, Type, Law)}); an action's from its own contract, which that read does not tell
+     * from another contract over the same carrier (uri's projection through a rec is a select too).
+     */
+    private static boolean declares(final Type type, final Op op, final Law law) {
+        return ACTION.equals(op.role()) ? Law.Helper.declares(op.inst().tid(), law)
+                : Law.Helper.declares(op.inst(), type, law);
     }
 
     /* ------------------------------------------------------------------ the operations */
@@ -656,7 +695,7 @@ public final class AlgebraTool {
     /**
      * The type-level roles a law may need: the additive op, the multiplicative op, the inverse op, the zero.
      */
-    private record Roles(fURI add, fURI mul, fURI inv, Obj zero) {
+    private record Roles(fURI add, fURI mul, fURI inv, Obj zero, fURI action) {
     }
 
     private static Roles roles(final Type type) {
@@ -664,6 +703,7 @@ public final class AlgebraTool {
         fURI mul = null;
         fURI inv = null;
         Obj zero = null;
+        fURI action = null;
         for (final Map.Entry<Obj, Obj> entry : algebra(type).jvm().entrySet()) {
             if (!entry.getValue().isRec())
                 continue;
@@ -676,8 +716,10 @@ public final class AlgebraTool {
                 inv = first(block, List.of(INV, NOT));
             if (null == zero)
                 zero = value(type, block, ZERO, BOTTOM);
+            if (null == action)
+                action = first(block, List.of(ACTION));
         }
-        return new Roles(add, mul, inv, zero);
+        return new Roles(add, mul, inv, zero, action);
     }
 
     private static fURI first(final Rec block, final List<String> roles) {
@@ -700,6 +742,9 @@ public final class AlgebraTool {
         final Obj direct = value(type, op.block(), ID);
         if (null != direct)
             return direct;
+        // an action's identity is a scalar, the one that acts as no change (uri's mask [{*}_])
+        if (ACTION.equals(op.role()))
+            return value(type, op.block(), ONE);
         if (ADD_ROLES.contains(op.role()))
             return value(type, op.block(), ZERO, BOTTOM);
         if (MUL_ROLES.contains(op.role()))
@@ -726,6 +771,8 @@ public final class AlgebraTool {
         final String mismatch = signatureMismatch(law, op.inst());
         if (null != mismatch)
             return List.of(Result.uncheckable(law, op.role(), mismatch));
+        if (ACTION.equals(op.role()) && TWO_SORTED.contains(law))
+            return action(type, op, roles, law);
         switch (law) {
             case monoidic:
                 return op.binary()
@@ -773,6 +820,9 @@ public final class AlgebraTool {
             case anti_distributive:
             case modular:
                 return converse(type, op, law);
+            case action:
+                return List.of(Result.uncheckable(law, op.role(), null == roles.action() ? uncheckableReason(law)
+                        : "the law is about the action, which this operation is not"));
             default:
                 return List.of(Result.uncheckable(law, op.role(), uncheckableReason(law)));
         }
@@ -863,6 +913,114 @@ public final class AlgebraTool {
             default -> apply(times, apply(add, apply(times, A, A), apply(times, B, A)), A); // (a·a + b·a)·a
         };
         return List.of(evaluate(law, op.role(), lhs, rhs));
+    }
+
+    /**
+     * AN ACTION'S LAWS ARE TWO-SORTED (Marko, 2026-12-10: action_theory): the carrier's two elements, {@code *a} and
+     * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}
+     * ({@link #scalars}). {@code action} is {@code (x·s)·t = x·(st)}, the scalars composed ({@link #compose});
+     * {@code absorbing} is {@code 0·s = 0}, the carrier's zero acted on; left distributivity is over the scalars' sum,
+     * {@code x·(s+t) = x·s + x·t}, and right over the carrier's, {@code (x+y)·s = x·s + y·s}. The sums and the zero are
+     * the ones the action's own theory names, the type's where it names none, and the scalars' sum is their carrier's.
+     */
+    private static List<Result> action(final Type type, final Op op, final Roles roles, final Law law) {
+        final List<fURI> args = op.inst().tid().args();
+        final fURI sort = 1 == args.size() ? args.getFirst() : null;
+        final Pair<Obj, Obj> scalars = null == sort ? null : scalars(sort);
+        if (null == scalars || null == scalars.get0() || null == scalars.get1())
+            return List.of(Result.uncheckable(law, op.role(), "no scalar probe"));
+        final String reason = degenerate(T(sort), scalars.get0(), scalars.get1());
+        if (null != reason)
+            return List.of(Result.uncheckable(law, op.role(), "the scalars: " + reason));
+        slot("s", scalars.get0());
+        slot("t", scalars.get1());
+        final String act = op.name();
+        final fURI own = TheoryHelper.roleAddress(op.block(), ADD);
+        final fURI sum = null != own && null != own.basePath() ? own : roles.add();
+        switch (law) {
+            case action: {
+                final Obj product = compose(scalars.get0(), scalars.get1());
+                if (null == product)
+                    return List.of(Result.uncheckable(law, op.role(),
+                            "the scalars compose slot by slot at one length alone"));
+                slot("st", product);
+                return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"), apply(act, A, "*st")));
+            }
+            case absorbing: {
+                final Obj stated = value(type, op.block(), ZERO);
+                final Obj zero = null != stated ? stated : roles.zero();
+                if (null == zero)
+                    return List.of(Result.unchecked(law, ZERO, "the type declares no zero"));
+                final String hole = operand(type, "z", zero);
+                return List.of(evaluate(law, op.role(), apply(act, hole, "*s"), hole));
+            }
+            case left_distributive: {
+                final fURI scaled = roles(T(null == sort.basePath() ? sort : sort.basePath())).add();
+                if (null == scaled || null == sum)
+                    return List.of(Result.unchecked(law, ADD, null == sum ? "the type declares no additive operation"
+                            : "the scalars declare no sum"));
+                return List.of(evaluate(law, op.role(), apply(act, A, apply(scaled.basePath().name(), "*s", "*t")),
+                        apply(sum.basePath().name(), apply(act, A, "*s"), apply(act, A, "*t"))));
+            }
+            default: {
+                if (null == sum)
+                    return List.of(Result.unchecked(law, ADD, "the type declares no additive operation"));
+                final String add = sum.basePath().name();
+                return List.of(evaluate(law, op.role(), apply(act, apply(add, A, B), "*s"),
+                        apply(add, apply(act, A, "*s"), apply(act, B, "*s"))));
+            }
+        }
+    }
+
+    /**
+     * THE SCALARS AN ACTION IS PROBED WITH, two values of the sort its argument declares: the built-in table keys the
+     * sort as a contract writes it, brackets and all (uri's masks are {@code lst[{*}uri]}), and a sort it names not is
+     * probed as a type is ({@link #probe}).
+     */
+    private static Pair<Obj, Obj> scalars(final fURI sort) {
+        final Pair<Obj, Obj> declared = SAMPLE.get(sort);
+        return null != declared ? declared : probe(T(sort));
+    }
+
+    /**
+     * THE SCALARS' PRODUCT AN ACTION'S LAW READS, {@code x·(st)}: masks of one length compose slot by slot, each of the
+     * first's slots and then the second's ({@link #then}), which is their product for masks that keep a term's length
+     * (Marko, 2026-12-10: past an insert or a delete, {@code (x·s)·t} reads its positions again). Null for scalars that
+     * are no lsts of one length, that hold a span, which lays a slot over positions rather than meeting one, or whose
+     * slots meet as no slot says.
+     */
+    private static Obj compose(final Obj first, final Obj second) {
+        if (!first.isLst() || !second.isLst() || first.lstValue().size() != second.lstValue().size()
+                || Stream.concat(first.lstValue().stream(), second.lstValue().stream())
+                .anyMatch(slot -> !slot.tid().s().isOne()))
+            return null;
+        final List<Obj> slots = new ArrayList<>();
+        for (int i = 0; i < first.lstValue().size(); i++) {
+            final Obj slot = then(first.lstValue().get(i), second.lstValue().get(i));
+            if (null == slot)
+                return null;
+            slots.add(slot);
+        }
+        return lst(slots);
+    }
+
+    /**
+     * One slot and then another, where the two are one slot: the identity leaves the other, and a value that one term
+     * replaces is the second. Null where code meets a slot, as what it answers, a sum whose terms the second meets one
+     * by one, is no slot of its own.
+     */
+    private static Obj then(final Obj first, final Obj second) {
+        if (isIdentity(second))
+            return first;
+        if (isIdentity(first))
+            return second;
+        final boolean term = !first.isCall() && first.c().isOne()
+                && (!first.isUri() || (!first.uriValue().hasBranches() && first.uriValue().p().isOne()));
+        return term && !second.isCall() ? second : null;
+    }
+
+    private static boolean isIdentity(final Obj slot) {
+        return !slot.isNoObj() && slot.isInst() && mInstSet.ID_INST_TID.equals(slot.tid().basePath());
     }
 
     /**

@@ -59,7 +59,8 @@ public class LawTest extends AbstractMetatronTest {
             // an OPERATION on the carrier: a binary op OR a fold. The arity is a claim, so both shapes are named
             // and the arity-agnostic spelling is deliberately absent — a commutative neg or a monoidic element is
             // a category error, not a witness.
-            "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
+            // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
+            "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*} | inst?rng=A&dom=A&args=[S]",
             "causal                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             "commutative            % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             "magmadic               % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
@@ -68,10 +69,10 @@ public class LawTest extends AbstractMetatronTest {
             "anti_distributive      % inst?rng=A&dom=A&args=[A]",
             "complement             % inst?rng=A&dom=A&args=[A]",
             "cyclic                 % inst?rng=A&dom=A&args=[A]",
-            "left_distributive      % inst?rng=A&dom=A&args=[A]",
+            "left_distributive      % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
             "modular                % inst?rng=A&dom=A&args=[A]",
             "nilpotent              % inst?rng=A&dom=A&args=[A]",
-            "right_distributive     % inst?rng=A&dom=A&args=[A]",
+            "right_distributive     % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
             "zero_divisor           % inst?rng=A&dom=A&args=[A]",
             // the carrier to itself, the arity stated only by `args` — an ELEMENT law, or a law whose claims
             // span arities: no `args` key at all is the arity-agnostic spelling
@@ -103,7 +104,8 @@ public class LawTest extends AbstractMetatronTest {
             final String rendered = signature.toString();
             assertEquals(rendered, f(rendered).toString());   // the table itself is parseable, spelled as written
             // the args component, which is where the operand types live, survives the parser
-            final List<String> expectedArgs = rendered.contains("args=[") ? List.of("A") : List.<String>of();
+            final List<String> expectedArgs = rendered.contains("args=[S]") ? List.of("S")
+                    : rendered.contains("args=[") ? List.of("A") : List.<String>of();
             assertEquals(expectedArgs, argText(signature.args()));
             assertEquals(argText(signature.args()), argText(f(rendered).args()));
         }

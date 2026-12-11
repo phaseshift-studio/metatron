@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 
@@ -990,6 +991,115 @@ public class UriTest extends AbstractObjTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testSelect(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE SEGMENT-WISE SELECT (Marko, 2026-12-10), {@code select?uri<=uri[lst]}: a lst of slots acts on a uri's data
+     * segment by segment, beside the projection through a rec above. The location and the query ride along, the
+     * positions present in both survive, a branched position is one uri that keeps its mass, a match keeps what a
+     * position shares with its pattern (the slot-level Hadamard product, points multiplied), dots fold first, a run of
+     * {@code _} covers positions, and code may answer an int, which is a segment. Each row: the expression % its answer.
+     * The rows number Marko's behaviors; an answer whose literal spelling is no canonical sum is computed (#13d's
+     * {@code </flybys/{1,2}>} reads {@code {1,2}} as a range point, and #28's {@code <{a/x,c/x}>} factors to
+     * {@code <{a,c}/x>}), and #28's operand is a uri sum, {@code <{a/b,c/d/e}>}, where a bare brace is a stream.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // slots
+            "a/b/c ==[_,_,_]                                        % a/b/c",                               // 1
+            "a/b/c ==[_,x,_]                                        % a/x/c",                               // 2
+            "a/b/c ==[_,<>,_]                                       % a/c",                                 // 3
+            "a/b/c ==[<>,<>,<>]                                     % <>",                                  // 4
+            "a/b/c ==[_,mult(x),_]                                  % a/b/x/c",                             // 5
+            "a/b/c ==[_,x/y,_]                                      % a/x/y/c",                             // 6
+            "a/b/c ==[_,map(x/y).pow(-1),_]                         % a/y/x/c",                             // 7
+            "a/b/c ==[_,{x,y},_]                                    % <a/{x,y}/c>",                         // 8
+            "a/b/c ==[_,plus(x),_]                                  % <a/{b,x}/c>",                         // 9
+            "a/b/c ==[_,noobj,_]                                    % <noobj>",                             // 10
+            "a/b/c ==[_,?(b),_]                                     % a/b/c",                               // 11
+            "a/b/c ==[_,?(x),_]                                     % <noobj>",                             // 12
+            "a/b/c ==[_,count(),_]                                  % <a/1/c>",                             // 13
+            "/flybys/1 ==[_,plus(1)]                                % /flybys/2",                           // 13b
+            "/flybys/1 ==[_,plus(<1>)]                              % </flybys/1{2}>",                      // 13c
+            "/flybys/1 ==[_,plus(<2>)]                              % </flybys/1>.plus(</flybys/2>)",       // 13d
+            // the location rides along
+            "/a/b/c ==[_,<>,_]                                      % /a/c",                                // 14
+            "/a/b/c ==[<>,<>,<>]                                    % /",                                   // 15
+            "<//jupiter//io::lander::/quakes/today> ==[_,yesterday] % <//jupiter//io::lander::/quakes/yesterday>", // 16
+            "<http://h/a/b> ==[<>,_]                                % <http://h/b>",                        // 17
+            "<ws://jupiter.local:8555::juno::/flybys/1> ==[_,2]     % <ws://jupiter.local:8555::juno::/flybys/2>", // 18
+            // length: the positions present in both survive
+            "a/b/c ==[_,_]                                          % a/b",                                 // 19
+            "a/b ==[_,_,x]                                          % a/b",                                 // 20
+            "/bodies/jupiter/moons/io ==[{*}_]                      % /bodies/jupiter/moons/io",            // 21
+            "/bodies/jupiter/moons/io ==[{2}_,<>,_]                 % /bodies/jupiter/io",                  // 22
+            "/bodies/jupiter/moons/io ==[{*}_,mult(radius)]         % /bodies/jupiter/moons/io/radius",     // 23
+            "<> ==[_,x]                                             % <>",                                  // 24
+            // a branched position is one uri that keeps its mass
+            "<a/{b,d}/c> ==[_,x,_]                                  % <a/x/c{2}>",                          // 25
+            "<a/{b,d}/c> ==[_,<>,_]                                 % <a/c{2}>",                            // 26
+            "<a/{b,d}/..> ==[_]                                     % <a{2}>",                              // 26, its dots
+            "<a/{b,d}/c> ==[_,?(b),_]                               % a/b/c",                               // 27
+            "<{a/b,c/d/e}> ==[_,x]                                  % <a/x>.plus(<c/x>)",                   // 28
+            "</a/b>.plus(</c/d/e>).select([_,x])                    % </a/b>.select([_,x]).plus(</c/d/e>.select([_,x]))", // 29
+            // coefficients
+            "<a/b/c{3}> ==[x,_,_]                                   % <x/b/c{3}>",                          // 30
+            "a/b/c ==[_,<x{2}>,_]                                   % <a/x/c{2}>",                          // 31
+            "<a/b>{2} ==[_,_,x,_]                                   % a/b/x/b",                             // 32
+            "<a/b/c?k=v> ==[_,_,x]                                  % <a/b/x?k=v>",                         // 33
+            "<stations/+/temp:A> ==[_,_,heat]                       % <stations/+/heat>",                   // 34
+            "<a/b/c{-1}> ==[_,?(b),_]                               % <a/b/c{-1}>",                         // 35
+            // patterns and dots
+            "</bodies/+/moons/+> ==[_,?(jupiter),_,_]               % </bodies/jupiter/moons/+>",           // 36
+            "<a/#/c> ==[_,?(b),_]                                   % a/b/c",                               // 37
+            "a/b/c ==[_,+,_]                                        % <a/+/c>",                             // 38
+            "<a/b/..> ==[x]                                         % x",                                   // 39
+            // the laws
+            "<noobj> ==[_,x]                                        % <noobj>",                             // 40
+            "<a/b/c>.select([_,<>,_]).select([_,x])                 % a/x",                                 // 41, re-indexed
+            "<a/b/c>.select([x,_,_]).select([_,_,y])                % <a/b/c>.select([x,_,y])",             // 41, composed
+            "<a/b>.mult(<c/d>).select([_,x].mult([y,_]))            % <a/b>.select([_,x]).mult(<c/d>.select([y,_]))", // 42
+            "<a/b/c>.select([x,_,<>]).pow(-1)                       % b/x",                                 // 43
+            "<c/b/a>.select([<>,_,x])                               % b/x",                                 // 43
+            "a/b/c ==[?(a),?(b),?(c)]                               % a/b/c",                               // 44
+            "a/b/c ==[?(a),?(x),?(c)]                               % <noobj>",                             // 44
+            // the article's
+            "/bodies/jupiter/moons/io ==[_,_,_,europa]              % /bodies/jupiter/moons/europa",        // 45
+            "/bodies/jupiter/moons/io ==[_,saturn,_,titan]          % /bodies/saturn/moons/titan",          // 46
+            "/bodies/jupiter/moons/io ==[_,?(mars),_,_]             % <noobj>",                             // 47
+            "</bodies/jupiter/moons/{io,europa}> ==[_,_,_,?(io)]    % /bodies/jupiter/moons/io",            // 48
+            // a sum of masks selects as its words do, and the projection through a rec is still the other select
+            "<a/b/c>.select([_,x,_].plus([_,y,_]))                  % <a/{x,y}/c>",
+            "<a/b/c>.select([x,_].plus([_,y]))                      % <x/b>.plus(<a/y>)",
+            "<a/b/c>.select([path=>_])                              % a/b/c",
+            // what a slot cannot answer: a segment that reads as no int, a location, a lst
+            "/flybys/b ==[_,plus(1)]                                % <ERROR>",
+            "a/b/c ==[_,<//h/x>,_]                                  % <ERROR>",
+            "a/b/c ==[_,map([x]),_]                                 % <ERROR>",
+    }, delimiter = '%')
+    public void testASelectActsOnTheDataSegmentBySegment(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE SELECT'S NEGATIVE CONTROLS: each row is an answer the select must not give, the one a reading Marko ruled
+     * out would give. A brace position keeps its mass (lst's select answers {@code [a,x,c]}), a match narrows a pattern
+     * and never only filters it, the root rides along, {@code plus(1)} reads an int where {@code plus(<1>)} reads a uri,
+     * and the product keeps a sign; a span on {@code _} is a run of positions, never the power lst's slots read
+     * ({@code [{2}_,<>,_]} as {@code [_,<>,_]}). Each row: the expression % the answer it is not.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/{b,d}/c> ==[_,x,_]                     % a/x/c",
+            "</bodies/+/moons/+> ==[_,?(jupiter),_,_]  % </bodies/+/moons/+>",
+            "/a/b/c ==[<>,<>,<>]                       % <>",
+            "/flybys/1 ==[_,plus(1)]                   % </flybys/1{2}>",
+            "<a/b/c{-1}> ==[_,?(b),_]                  % a/b/c",
+            "/bodies/jupiter/moons/io ==[{2}_,<>,_]    % /bodies/moons",
+    }, delimiter = '%')
+    public void testASelectAnswersNoReadingMarkoRuledOut(final String code, final String not) {
+        AbstractMetatronTest.checkEquality(
+                LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
     }
 
     // a/b/c.~rec~>

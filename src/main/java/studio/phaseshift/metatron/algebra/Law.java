@@ -244,6 +244,13 @@ public enum Law {
     private static final fURI ENDO = f("inst?dom=A&rng=A");
 
     /**
+     * A signature for a TWO-SORTED operation — {@code A × S → A}: a carrier acted on by a second sort, its scalars
+     * (Marko, 2026-12-10: {@code action_theory}, uri's masks acting on its data). The scalars are a variable of their
+     * own, so they need not be the carrier, and a binary operation is the carrier acting on itself.
+     */
+    private static final fURI TWO_SORTED = f("inst?dom=A&rng=A&args=[S]");
+
+    /**
      * A signature for a relation on a carrier — {@code A × A → bool}: two operands, a {@code bool} answer.
      */
     private static final fURI RELATION = f("inst?dom=A&rng=bool&args=[A]");
@@ -370,10 +377,13 @@ public enum Law {
         return switch (this) {
             // an OPERATION on the carrier, either arity the instsets witness: a binary op or a fold. The arity is a
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
-            case action, causal, commutative, magmadic, monoidic -> OPERATION;
+            case causal, commutative, magmadic, monoidic -> OPERATION;
+            // the laws of an action read two sorts, scalars acting on a carrier (A × S → A), as well as the carrier's
+            // own operations: x·(st) = (x·s)·t, and the action distributes over either sum
+            case action -> List.of(BINARY_ENDO, FOLD, TWO_SORTED);
+            case left_distributive, right_distributive -> List.of(BINARY_ENDO, TWO_SORTED);
             // a binary operation on the carrier (A × A → A): the laws that read an OPERAND equation
-            case anti_distributive, complement, cyclic, left_distributive, modular, nilpotent, right_distributive,
-                 zero_divisor -> List.of(BINARY_ENDO);
+            case anti_distributive, complement, cyclic, modular, nilpotent, zero_divisor -> List.of(BINARY_ENDO);
             // the carrier to itself, the arity stated only by `args`: the ELEMENT laws (an identity, an
             // annihilator, an atomic element) and the process laws whose claims today span arities -- an
             // idempotent nullary zero/one AND an idempotent binary join, a self-inverse unary op AND the group

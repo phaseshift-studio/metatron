@@ -39,11 +39,15 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ISA_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -476,6 +480,213 @@ public interface Uri extends Mono, Comparable<Uri> {
         public static fURI sum(final Stream<fURI> uris) {
             final fURI sum = fURI.Helper.sum(uris.flatMap(fURI::branches).filter(term -> !isHole(term)));
             return sum.p().isZero() ? ZERO.uriValue() : sum;
+        }
+
+        /**
+         * THE SEGMENT-WISE SELECT (Marko, 2026-12-10), {@code select?uri<=uri[lst]}: a lst of slots, a mask, acts on a
+         * uri's data segment by segment, while its location (the scheme, the authority, the hops, the machine and the
+         * root) and its query ride along. The action is linear in both, as {@code action_theory} states it: each term of
+         * the uri's sum meets each word of the mask's ({@link Lst.Helper#words}), their points multiply and the answers
+         * add ({@link #sum}), so a branched position is one uri that keeps its mass ({@code a/{b,d}/c ==[_,x,_]} is
+         * {@code <a/x/c{2}>}), and a sum of masks selects as its words do. Dot segments fold first, as the converse reads
+         * a uri's value ({@code <a/b/..> ==[x]} is {@code x}), and the hole, the zero, absorbs every mask. A word lays its
+         * slots over a term's data ({@link #lay}), and the positions present in both survive: {@code a/b/c ==[_,_]} is
+         * {@code a/b}, and {@code a/b ==[_,_,x]} is {@code a/b}.
+         */
+        public static fURI select(final fURI uri, final Lst mask) {
+            if (isHole(uri))
+                return ZERO.uriValue();
+            final Map<List<Obj>, cInt> words = Lst.Helper.words(mask.lstValue(), mask.tid().p());
+            return sum(withoutHoles(uri).resolve().branches().map(fURI::resolve).flatMap(term -> words.entrySet()
+                    .stream().flatMap(word -> act(term, word.getKey(), word.getValue()))));
+        }
+
+        /**
+         * One term of a uri met by one word of a mask: the term's location, then each position's answer in turn, then
+         * its query and its branch marker, at the term's point times the word's. It spells the terms its answers
+         * multiply out to, and none when an answer is nothing.
+         */
+        private static Stream<fURI> act(final fURI term, final List<Obj> word, final cInt coefficient) {
+            final List<String> path = term.path();
+            final int hops = fURI.Helper.hopsEnd(path);
+            // a branch's trailing marker (a/b/) rides along as the root does: no position is it
+            final boolean marked = path.size() > hops && path.getLast().isEmpty();
+            final List<String> data = path.subList(hops, marked ? path.size() - 1 : path.size());
+            final List<Obj> slots = lay(Lst.Helper.laid(word), data.size());
+            List<Spelled> spelled = List.of(new Spelled(List.of(), cInt.ONE(), Map.of()));
+            for (int i = 0; i < slots.size(); i++) {
+                final String segment = data.get(i);
+                if (isKeep(slots.get(i))) {
+                    spelled = spelled.stream().map(prefix -> prefix.then(List.of(segment), cInt.ONE(), Map.of()))
+                            .toList();
+                    continue;
+                }
+                final fURI answer = answer(slots.get(i), segment);
+                if (null == answer)
+                    return Stream.empty();
+                final List<fURI> terms = answer.branches().toList();
+                spelled = spelled.stream().flatMap(prefix -> terms.stream()
+                        .map(each -> prefix.then(data(each), each.p(), each.qMap()))).toList();
+            }
+            return spelled.stream().map(spelling -> {
+                final List<String> full = new ArrayList<>(path.subList(0, hops));
+                full.addAll(spelling.data());
+                if (marked && !spelling.data().isEmpty())
+                    full.add("");
+                return term.path(full).p(term.p().mult(coefficient).mult(spelling.point())).addQ(spelling.query());
+            });
+        }
+
+        /**
+         * The data a term's positions have spelled so far, its point and the query its answers carried.
+         */
+        private record Spelled(List<String> data, cInt point, Map<String, String> query) {
+
+            Spelled then(final List<String> more, final cInt times, final Map<String, String> carried) {
+                final List<String> longer = new ArrayList<>(this.data);
+                longer.addAll(more);
+                final Map<String, String> query = new LinkedHashMap<>(this.query);
+                query.putAll(carried);
+                return new Spelled(longer, this.point.mult(times), query);
+            }
+        }
+
+        /**
+         * A WORD'S SLOTS LAID OVER A TERM'S POSITIONS (Marko, 2026-12-10): a span on the keep slot {@code _} is a run of
+         * positions, {@code {n}_} keeping n and a range as many as the slots after it leave, so {@code [{*}_,x]} keeps
+         * every segment but the last, which x meets. Any other slot takes one position, its span its power, as a lst's
+         * slots read an instruction's ({@link Lst.Helper#laid}). No more are laid than the term has positions.
+         */
+        private static List<Obj> lay(final List<Obj> slots, final int positions) {
+            long spare = positions - slots.stream().mapToLong(Helper::least).sum();
+            final List<Obj> laid = new ArrayList<>();
+            for (final Obj slot : slots) {
+                long copies = least(slot);
+                final cInt span = slot.tid().s();
+                if (isKeep(slot) && !span.isExact() && 0L < spare) {
+                    final long more = null == span.max() ? spare : Math.max(0L, Math.min(spare, span.max() - copies));
+                    copies += more;
+                    spare -= more;
+                }
+                for (long copy = 0L; copy < copies && laid.size() < positions; copy++)
+                    laid.add(slot);
+            }
+            return laid;
+        }
+
+        /**
+         * The positions a slot takes at least: one, or the least of a keep slot's span.
+         */
+        private static long least(final Obj slot) {
+            return !isKeep(slot) ? 1L : Math.max(0L, null == slot.tid().s().min() ? 0L : slot.tid().s().min());
+        }
+
+        /**
+         * The keep slot, {@code _}: the identity, which hands its segment on as it is written.
+         */
+        private static boolean isKeep(final Obj slot) {
+            return !slot.isNoObj() && slot.isInst() && ID_INST_TID.equals(slot.tid().basePath());
+        }
+
+        /**
+         * WHAT A SLOT ANSWERS AT A POSITION, the factor of the product there: a match keeps what its position shares
+         * with its pattern ({@link #shared}), and any other slot is applied to the segment as its argument reads it
+         * ({@link #read}), its answer spelled as a uri ({@link #spelled}). Null when it answers nothing, which sends the
+         * term to the zero.
+         */
+        private static fURI answer(final Obj slot, final String segment) {
+            final fURI at = segment(segment);
+            return isMatch(slot) ? shared(at, slot.asInst().arg(0)) : spelled(slot.apply(read(at, slot)));
+        }
+
+        /**
+         * A segment as a uri of its own, built rather than parsed, so it reads as itself ({@code temp:A} names no
+         * scheme); an empty one is the unit, as its word spells it ({@link #asLst}).
+         */
+        private static fURI segment(final String segment) {
+            return segment.isEmpty() ? ONE.uriValue() : fURI.of(cInt.ONE(), null, null, -1, List.of(),
+                    List.of(segment), cInt.ONE(), List.of(), Map.of(), List.of());
+        }
+
+        /**
+         * A match slot, {@code ?(σ)}: an isa of one uri.
+         */
+        private static boolean isMatch(final Obj slot) {
+            return !slot.isNoObj() && slot.isInst() && ISA_INST_TID.equals(slot.tid().basePath())
+                    && slot.tid().s().isOne() && 1L == slot.asInst().args().count()
+                    && !slot.asInst().arg(0).isType() && slot.asInst().arg(0).isUri();
+        }
+
+        /**
+         * A MATCH IS THE SLOT-LEVEL HADAMARD PRODUCT (Marko, 2026-12-10): {@code ?(σ)} keeps what its position shares
+         * with each of σ's terms, the narrower of the two where one matches the other ({@code +} and {@code jupiter}
+         * share {@code jupiter}), at the term's point times σ's mass, multiplied ({@link cInt#mult}), so a sign survives
+         * and the select stays additive in its mask. Null when nothing is shared.
+         */
+        private static fURI shared(final fURI segment, final Obj pattern) {
+            final fURI shared = sum(pattern.uriValue().resolve().branches().map(term -> {
+                final fURI each = term.p(cInt.ONE());
+                final fURI narrower = segment.test(each) ? segment : each.test(segment) ? each : null;
+                return null == narrower ? ZERO.uriValue() : narrower.p(term.p().mult(pattern.c()));
+            }));
+            return isHole(shared) ? null : shared;
+        }
+
+        /**
+         * THE ARGUMENT'S TYPE DECIDES HOW A SEGMENT IS READ (Marko, 2026-12-10): a slot whose first instruction takes
+         * an int, a real, a str or a bool reads its segment as one, as a lst is indexed by integer segments in space, so
+         * {@code /flybys/1 ==[_,plus(1)]} is {@code /flybys/2}; any other slot reads it as a uri
+         * ({@code /flybys/1 ==[_,plus(<1>)]} is {@code </flybys/1{2}>}).
+         */
+        private static Obj read(final fURI segment, final Obj slot) {
+            final Inst first = slot.isNoObj() ? null : slot.isCode() ? slot.asCode().insts().stream().findFirst()
+                    .orElse(null) : slot.isInst() ? slot.asInst() : null;
+            final Obj arg = null == first || 0L == first.args().count() ? noobj() : first.arg(0);
+            final String text = segment.toString();
+            if (arg.isType() || !(arg.isInt() || arg.isReal() || arg.isStr() || arg.isBool()))
+                return uri(segment);
+            try {
+                if (arg.isInt())
+                    return jnt(Long.parseLong(text));
+                if (arg.isReal())
+                    return real(Double.parseDouble(text));
+            } catch (final NumberFormatException e) {
+                throw MTronException.of("the segment %s reads as no %s, which %s takes", text, arg.tid(), slot);
+            }
+            if (arg.isBool() && !"true".equals(text) && !"false".equals(text))
+                throw MTronException.of("the segment %s reads as no %s, which %s takes", text, arg.tid(), slot);
+            return arg.isBool() ? bool(Boolean.parseBoolean(text)) : str(text);
+        }
+
+        /**
+         * A slot's answer as the uri it spells at its position: a uri as it is, its mass in its point; an int, a real, a
+         * str or a bool as the segment it prints to; a stream as the sum of its members; nothing (noobj, or the hole) as
+         * null.
+         */
+        private static fURI spelled(final Obj answer) {
+            if (answer.isNoObj())
+                return null;
+            if (answer.isObjs()) {
+                final fURI sum = sum(answer.stream().map(Helper::spelled).filter(Objects::nonNull));
+                return isHole(sum) ? null : sum;
+            }
+            if (answer.isUri()) {
+                final fURI value = withoutHoles(answer.uriValue());
+                return isHole(value) ? null : value.p(value.p().mult(answer.c()));
+            }
+            if (answer.isInt() || answer.isReal() || answer.isStr() || answer.isBool())
+                return segment(objToString(answer)).p(answer.c());
+            throw MTronException.of("a slot answers a uri, or a value a segment prints, not %s", answer);
+        }
+
+        /**
+         * The data an answer's term adds at its position, its segments: its root and its branch marker are not read, as
+         * a product does not read its right factor's root, and a location is no data.
+         */
+        private static List<String> data(final fURI answer) {
+            if (null != answer.scheme() || null != answer.host() || answer.hasMachine())
+                throw MTronException.of("a slot answers data, and %s names a location", answer);
+            return answer.segments();
         }
 
         public static Rec uriToRec(final Uri u) {

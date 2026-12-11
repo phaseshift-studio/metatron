@@ -1341,8 +1341,15 @@ public final class mInsts {
                         .rng(URI_TID, "the projected uri")
                         .argLst(REC_TYPE, "the projection rules")
                         .body((lhs, inst) -> {
+                            // A COMPUTED ARGUMENT IS SELECTED BY ITS VALUE (2026-12-10): a select's argument is no
+                            // eager arg (Inst.Helper.BLOCKING_INST), so a selector cannot read the type of one written
+                            // as code (*m, a sum of masks) and runs the first select over uri: a mask it computes is the
+                            // segment-wise select's (Uri.Helper.select)
+                            final Obj rules = inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0);
+                            if (rules.isLst())
+                                return lhs.asUri().jvm(Uri.Helper.select(lhs.uriValue(), rules.asLst()));
                             final Uri.Helper.UriProjected projected = Uri.Helper.project(
-                                    lhs.uriValue(), inst.arg(0).orElse(rec0()));
+                                    lhs.uriValue(), rules.orElse(rec0()));
                             return uri(
                                     fURI.of(
                                             lhs.uriValue().s(),
@@ -1359,6 +1366,37 @@ public final class mInsts {
                                     lhs.vid());
                         })
                         .law(Law.pure)
+                        .create(),
+                // THE SEGMENT-WISE SELECT (Marko, 2026-12-10), beside the projection through a rec: a lst of slots, a
+                // mask, acts on the lhs uri's data segment by segment (Uri.Helper.select), the action of uri's
+                // action_theory (mTypes). Its rng is uri{?}, as plus's and mult's are, so its declaration is no other
+                // select's: a contract's ?decq is keyed by its operation, the tid without its args
+                // (Inst.Helper.operationTid), and the projection's is select?uri<=uri
+                InstBuilder.build()
+                        .tid(SELECT_INST_TID, "select the data segments of the lhs uri through the argument lst of slots")
+                        .dom(URI_TID, "the uri whose data segments are selected")
+                        .rng(URI_TID.maybe(), "the uri the slots spell, its location and its query kept")
+                        .argLst(
+                                T(LST_TID.poly(URI_TID.s(cInt.MAYBESOME()))),
+                                "the slots, one per data segment: _ keeps it, a uri replaces it (<> deletes it), ?(u) keeps what it shares with u, and code computes it, an int a segment; {n}_ keeps n segments, and {*}_ as many as the slots after it leave")
+                        .body((lhs, inst) -> {
+                            // a computed argument is selected by its value, as the projection's is: rules in a rec
+                            // are the projection's
+                            final Obj mask = inst.arg(0).isCall() ? inst.arg(0).apply(lhs) : inst.arg(0);
+                            return mask.isRec() ? select_(mask).apply(lhs)
+                                    : lhs.asUri().jvm(Uri.Helper.select(lhs.uriValue(), mask.asLst()));
+                        })
+                        .desc(
+                                "an action \\(x \\cdot s\\) of masks on uris: a mask \\(s = [s_1, \\dots, s_n]\\) acts on the data of \\(x = l\\,d_1 \\cdots d_m\\), its location \\(l\\) kept, as \\(x \\cdot s = l\\,s_1(d_1) \\cdots s_k(d_k)\\) with \\(k = \\min(m, n)\\), linear in \\(x\\) and in \\(s\\): \\(x \\cdot 1 = x\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\), \\(0 \\cdot s = 0\\), and \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), slot by slot for masks that keep the length")
+                        .example(
+                                "a/b/c ==[_,<>,_]                               [-- a/c --]",
+                                "/bodies/jupiter/moons/io ==[_,saturn,_,titan]  [-- /bodies/saturn/moons/titan --]",
+                                "a/{b,d}/c ==[_,x,_]                            [-- <a/x/c{2}> --]",
+                                "/bodies/+/moons/+ ==[_,?(jupiter),_,_]         [-- /bodies/jupiter/moons/+ --]",
+                                "/bodies/jupiter/moons/io ==[{*}_,mult(radius)] [-- /bodies/jupiter/moons/io/radius --]",
+                                "/flybys/1 ==[_,plus(1)]                        [-- /flybys/2 --]")
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive,
+                                Law.right_distributive)
                         .create(),
                 // THE WORD A URI SPELLS, the ring homomorphism onto the word ring (Marko, 2026-11-28): its place, its
                 // segments and its hops as letters, its sum the lst's, so <a/{b,d}/c> is [a,{b,d},c] and
