@@ -7,7 +7,7 @@ author: |
 ---
 
 <!--
-DRAFT, 2026-12-12. The Running Example through Here, Back, and the Crossroads are in article form. The sections after
+DRAFT, 2026-12-12. The Running Example through Topologies are Polynomials are in article form. The sections after
 them are still in notes form (Intent · Definitions · Seeds · Green fields · Witnesses · Figures), to be turned into
 prose one at a time.
 
@@ -1135,47 +1135,17 @@ fold only at read, while hops and machines fold at once); the trail for run-time
 
 # Topologies are Polynomials
 
-**Intent.** Braces stand in every slot, and the same brace reads differently by dimension. There are no nested streams.
-A topology is a polynomial, and its trie is its left factorization: each place receives its derivative. On rings of
-places Fourier analysis returns.
+A cluster's topology is the sum of its routes, and a route is a word of stops, so a topology is a polynomial in the
+location ring. Factored on the left it is a trie, and each place in the trie receives its derivative, the part of the
+topology past it.
 
-**Definitions.**
-- A topology is a polynomial in the location ring, and its trie is $t = \sum_h h\,\partial_h t$.
-- The landing map sends a route to the place it reaches.
-
-**Seeds.**
-- **Braces in every slot.** Hosts, machine labels, data and schemes all take a brace, but a host brace is names
-  (`//{0,1}` is two hosts) where a data brace of whole numbers is a coefficient (✓ `a/{0,1}` is `a/{?}`). Name branch
-  members with letters.
-- **No nested streams.** `{x/{a,b},c}` is `{x/a,x/b,c}`: a branch nests only through a product.
-- **A place receives its derivative.** `localize()` is the left quotient by the first stop, and `?hop=n` bounds the
-  recursion.
-- **The Deep Space Network is a ring of three.** Earth's turn rotates a spacecraft through $\mathbb Z_3$. On a ring of
-  places named by offset:
-  - route composition is cyclic convolution in $\mathcal C[x]/(x^n - 1)$;
-  - the characters are broadcasts with phases;
-  - `//+`, the broadcast, is the zero frequency, which every hop leaves unchanged.
-  - A lens only: names are references (ruling 4), so metatron prints routes as words.
-- **A sum that is a product folds.** A sum of routes that is a product of stops is spelled as that product, and one that
-  is no product keeps a term per route, the rule data already follows. The trie is the planner's decomposition, not the
-  printer's spelling: the article writes it and the machine reads it, since a host brace of routes parses as their sum.
-
-**Green fields.**
-- The landing map onto $\mathcal C[\mathbb Z_n]$; hypercubes and the Walsh–Hadamard transform.
-- Live peers in the article: harvested peers aliased as planets (?).
-
-**Witnesses.**
+**A brace reads by its dimension.** Braces stand in every slot, hosts, machine labels, data and schemes, and the same
+brace reads differently by dimension. A host holds no coefficient, so a host brace is names, even of whole numbers:
+`//{0,1}` is two hosts. In data a brace of whole numbers is a coefficient, so `a/{0,1}` is `a` counted zero or one
+times, `a/{?}`. A branch nests only through a product, so there are no nested streams: `{x/{a,b},c}` is
+`{x/a,x/b,c}`.
 
 ```mtron_pre
-<{//earth//moon,//mars//{phobos,deimos},//jupiter//{io,europa,ganymede,callisto}}/radius>.-<
-[NO_PROMPT] [== the trie parses as its sum: seven moons ==]
-<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()
-[NO_PROMPT] [== no product: a term per route ==]
-<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>
-[NO_PROMPT] [== a product of stops folds back into it ==]
-<//{io,europa}//{lander,orbiter}/status>.-<.sum()
-[NO_PROMPT] [== the Deep Space Network: a ring of three ==]
-<//earth//{goldstone,madrid,canberra}>.-<
 [NO_PROMPT] [== a host brace is names ==]
 <//{0,1}/a>.-<
 [NO_PROMPT] [== a data brace of whole numbers is a coefficient ==]
@@ -1184,9 +1154,84 @@ places Fourier analysis returns.
 <{x/{a,b},c}>.-<
 ```
 
-**Figure 7 (to draw): the solar topology as its trie.** The polynomial
-`//{earth//moon, mars//{phobos,deimos}, jupiter//{io,europa,ganymede,callisto}}` drawn as places, each planet labeled
-with the derivative it receives.
+**A topology is its trie.** The solar topology is seven routes, from the cluster to each planet and on to each moon.
+Written as its trie, it reads as its sum.
+
+```mtron_pre
+[NO_PROMPT] [== the trie parses as its sum: seven routes ==]
+<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<
+```
+
+Figure 7 draws the trie, each planet's part boxed.
+
+<!-- figure source: images/functional-uri/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
+![The solar topology as its trie. From the cluster's root the stops //earth, //mars and //jupiter reach the planets, and from each planet a stop reaches each of its moons, read at /radius: seven routes. Each planet's part of the trie, what it receives, is boxed. Below, the topology //{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius.](images/functional-uri/fig-07.svg)
+
+::: **Definition 9** (Topology). A *topology* is a polynomial $t \in \mathcal C\langle L\rangle$ in the stops. For a stop
+$h$, the *derivative* $\partial_h t$ is the left quotient of Definition 2 read over the stops: the routes of $t$ that
+begin with $h$, less $h$.
+:::
+
+::: **Proposition 11** (A topology is its trie). If $t$ is a topology, then
+$t = t_\varepsilon\,\varepsilon + \sum_{h \in L} h\,\partial_h t$, where $t_\varepsilon$ is the coefficient of the empty
+route.
+:::
+
+::: *Proof.* Let $t = \sum_w t_w\, w$, a finite sum of routes. Then
+$$
+\begin{equation*}
+\begin{array}{lclll} t &=& t_\varepsilon\,\varepsilon + \sum_{w \neq \varepsilon} t_w\, w && [\text{the empty route apart}] \\
+&=& t_\varepsilon\,\varepsilon + \sum_{h \in L} \sum_{u} t_{hu}\; h\,u && [\text{each route begins with one stop}] \\
+&=& t_\varepsilon\,\varepsilon + \sum_{h \in L} h \sum_{u} t_{hu}\; u && [\text{distributivity}] \\
+&=& t_\varepsilon\,\varepsilon + \sum_{h \in L} h\,\partial_h t && [\text{Definition 9}].
+\end{array}
+\end{equation*}
+$$
+◻
+:::
+
+Applied again to each derivative, the expansion is the trie, as Brzozowski's expansion of the data is in
+[Sums Factor, Products Extend](#sec-sums-factor-products-extend).
+
+**A place receives its derivative.** When a route reaches a machine, the network hands that machine the route past its
+stop, its derivative, which the machine reads through its own door, one hop at a time (the transport's `localize`).
+`?hop=n` bounds how deep the walk goes.
+
+<!--
+OPEN (2026-12-12): Marko offers a localize instruction for mtron. With it, a witness: the derivative a planet
+receives, //mars//{phobos,deimos}/radius localized to //{phobos,deimos}/radius.
+-->
+
+**A sum that is a product folds.** A sum of routes that is a product of stops prints as that product, and one that is
+no product keeps a term per route, the rule data follows (Proposition 1). The trie is the planner's decomposition, not
+the printer's spelling: the article writes the trie, and the machine reads it, as a host brace of routes parses as their
+sum.
+
+```mtron_pre
+[NO_PROMPT] [== a product of stops folds back into it ==]
+<//{io,europa}//{lander,orbiter}/status>.-<.sum()
+[NO_PROMPT] [== no product: a term per route ==]
+<//mars//{phobos,deimos}/radius> + <//earth//moon/radius>
+```
+
+**The Deep Space Network is a ring of three.** Earth's turn hands a spacecraft from one complex to the next, Goldstone
+to Madrid to Canberra and back to Goldstone. On a ring of $n$ places named by their offset, route composition is cyclic
+convolution in $\mathcal C[x]/(x^n - 1)$, the characters are broadcasts with phases, and the broadcast `//+` is the zero
+frequency, which every hop leaves unchanged. This is a lens only: names are references (ruling 4), so metatron prints
+routes as words. As data, the ring turns with `rot`.
+
+```mtron_pre
+<//earth//{goldstone,madrid,canberra}>.-<
+[NO_PROMPT] [== Earth's turn, as data ==]
+<goldstone/madrid/canberra>.rot(1)
+[NO_PROMPT] [== three turns, a day ==]
+<goldstone/madrid/canberra>.rot(3)
+```
+
+<!--
+GREEN FIELDS (from the notes): the landing map onto C[Z_n]; hypercubes and the Walsh–Hadamard transform; live peers in
+the article (harvested peers aliased as planets).
+-->
 
 # The Read Evaluates
 
