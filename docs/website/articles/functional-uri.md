@@ -235,6 +235,12 @@ mtron> <https://jpl.example.org:8443/missions/landings> +
          <https://jpl.example.org:8443/plans/flybys> +
          <https://jpl.example.org:8443/missions/flybys>
 ==><https://jpl.example.org:8443/{missions,plans}/{flybys,landings}>
+mtron> <https://jpl.example.org:8443/{missions,plans}/{landings,flybys}>.eq(
+         <https://jpl.example.org:8443/missions/landings> +
+         <https://jpl.example.org:8443/plans/landings> +
+         <https://jpl.example.org:8443/plans/flybys> +
+         <https://jpl.example.org:8443/missions/flybys>)   [-- the one link again --]
+==>true
 ```
 **Three delimiters, three dimensions.** `//` separates stops, `::` separates the labels of a machine part, and `/`
 separates segments. They are the network, machine and data dimensions of the Introduction, and a step along each has
@@ -283,7 +289,7 @@ Three things follow for an address: its sums print factored, quotients take fact
 converse walk it forward and back.
 
 **A sum prints factored.** metatron prints a sum of paths as a factorization: the prefix that every term shares, then
-one branch, then the suffix that every term shares.
+the branches, then the suffix that every term shares.
 
 ```mtron
 mtron> </jupiter/moons/io/radius> + </jupiter/moons/europa/radius>
@@ -363,9 +369,12 @@ mtron> <>.{0,10}mult(<{a,b}>).map(-<.count())
 ```
 If all 1024 of those paths end at one shared address (`!*d`), read it once and give the value the point 1024; do not
 read it 1024 times. The same holds for any evaluation. Five additions of `3` and `2` and one addition carried five times
-give the same stream, and the second does a fifth of the work.
+give the same stream, and the second does a fifth of the work. metatron reads a literal stream that way already: the
+five `3`s bulk into `{5}3` as they are read, so `plus` runs once on either.
 
 ```mtron
+mtron> {3,3,3,3,3}
+==>{5}3
 mtron> {3,3,3,3,3}.plus(2)
 ==>{5}5
 mtron> {5}3.plus(2)
@@ -375,7 +384,7 @@ mtron> {5}3.plus(2)
 that ends with it, and it is zero on the rest. The left quotient $\partial_v p$ removes a prefix in the same way. The
 converse exchanges the two ends, so the left quotient is the right quotient seen in a mirror (Proposition 2).
 
-::: **Definition 2** (Quotients). Let $v$ be a path. The *right quotient* $p \ll v$ and the *left quotient*
+::: **Definition 2** (Quotients). For a path $v$, the *right quotient* $p \ll v$ and the *left quotient*
 $\partial_v\, p$ are the $\mathcal C$-linear maps of $p \in \mathcal C\langle\Sigma\rangle$ that act on a path $w$ by
 $$
 \begin{equation*}
@@ -393,17 +402,20 @@ u & \text{if $w = v\,u$}, \\
 \end{equation*}
 $$
 A path is a word, so $u$ is unique when it exists: $w$ less its last $|v|$ segments for $\ll$, and less its first $|v|$
-for $\partial_v$. On a segment $\sigma$, $\partial_\sigma$ is the derivative of Brzozowski's expansion.
+for $\partial_v$. For a reference $v = \sum_j d_j\, v_j$, a finite sum of paths, $p \ll v = \sum_j d_j\,(p \ll v_j)$ and
+$\partial_v\, p = \sum_j d_j\, \partial_{v_j} p$, so both quotients are linear on either side. On a segment $\sigma$,
+$\partial_\sigma$ is the derivative of Brzozowski's expansion.
 :::
 
-::: **Proposition 2** (The converse exchanges the quotients). If $p \in \mathcal C\langle\Sigma\rangle$ and $v$ is a
-path, then $\partial_v\, p = \big(p^{\smile} \ll v^{\smile}\big)^{\smile}$.
+::: **Proposition 2** (The converse exchanges the quotients). If $p, v \in \mathcal C\langle\Sigma\rangle$, then
+$\partial_v\, p = \big(p^{\smile} \ll v^{\smile}\big)^{\smile}$.
 :::
 
 ::: *Proof.* By Claim 3 of [[7]](#sec-references), the converse is additive, conjugates coefficients, reverses
 products, and restores a path when applied twice. Write $\overline{c}$ for the conjugate of $c \in \mathcal C$, which is
 $c$ unless $\mathcal C$ is complex. Then $\big(\sum_i c_i\, x_i\big)^{\smile} = \sum_i \overline{c_i}\, x_i^{\smile}$ for
-references $x_i$, $0^{\smile} = 0$, and $x^{\smile\smile} = x$ for every reference $x$. First, for every path $w$,
+references $x_i$, $0^{\smile} = 0$, and $x^{\smile\smile} = x$ for every reference $x$. First, let $v$ be a path. For every
+path $w$,
 $$
 \begin{equation*}
 w^{\smile} \ll v^{\smile} = \big(\partial_v\, w\big)^{\smile}.
@@ -433,6 +445,17 @@ $$
 \end{array}
 \end{equation*}
 $$
+Finally, let $v = \sum_j d_j\, v_j$, a finite sum of paths with $d_j \in \mathcal C$. Then
+$$
+\begin{equation*}
+\begin{array}{lclll} \big(p^{\smile} \ll v^{\smile}\big)^{\smile} &=& \Big(p^{\smile} \ll \sum_j \overline{d_j}\, v_j^{\smile}\Big)^{\smile} && [\text{$\smile$ is additive and conjugates}] \\
+&=& \Big(\sum_j \overline{d_j}\, \big(p^{\smile} \ll v_j^{\smile}\big)\Big)^{\smile} && [\text{Definition 2}] \\
+&=& \sum_j d_j\, \big(p^{\smile} \ll v_j^{\smile}\big)^{\smile} && [\text{$\smile$ is additive and conjugates, $\overline{\overline{c}} = c$}] \\
+&=& \sum_j d_j\, \partial_{v_j} p && [\text{the case of a path}] \\
+&=& \partial_v\, p && [\text{Definition 2}].
+\end{array}
+\end{equation*}
+$$
 ◻
 :::
 
@@ -441,6 +464,8 @@ In mtron, `<<` (the instruction `lshift`) is the right quotient, and the convers
 ```mtron
 mtron> </bodies/jupiter/moons/{io,europa}/radius> << <radius>
 ==></bodies/jupiter/moons/{io,europa}>
+mtron> </bodies/jupiter/moons/{io/radius,europa/period}> << <radius>              [-- Europa's period: zero --]
+==>/bodies/jupiter/moons/io
 mtron> </bodies/jupiter/moons/io/radius> << <period>                              [-- no such suffix: zero --]
 mtron> <jupiter/moons/{io,europa}>.conv().lshift(<jupiter/moons>.conv()).conv()   [-- the left quotient --]
 ==><{europa,io}>
@@ -449,14 +474,16 @@ mtron> <jupiter/rings/halo>.conv().lshift(<jupiter/moons>.conv()).conv()        
 A quotient distributes over the sum, so a single quotient strips a factor from every term at once. Both moons lose
 their shared `radius` in one step, and a term without the factor contributes nothing.
 
-<!--
-OPEN (2026-12-11): mtron's << on a uri is Definition 2 only when every term ends with the suffix. The lshift body in
-Obj.java tests the spelling (u.hasPostfix, then u.retract), so <{io/radius,europa/period}> << <radius> and
-<{a/b/c,d/b/c}> << <b/c> print nothing where Definition 2 gives io and <{a,d}>, and the two spellings <{a/b/c,d/b/c}>
-and <{a,d}/b/c> of one uri quotient differently. Each witness above ends every term with its suffix. Awaiting Marko:
-quotient term by term, and the quotient by a sum (<a/{b,c}> << <{b,c}> is a today; the bilinear quotient gives {2}a).
--->
+A divisor that is a sum divides by each of its paths, and the quotients add, so the point counts the paths of the
+divisor that a prefix reaches. Over `{europa,ganymede}/radius`, the moons are reached twice. Io's radius ends no path
+of the divisor: it is the remainder, no part of the quotient.
 
+```mtron
+mtron> </jupiter/moons/{io,europa,ganymede}/radius> << <{europa,ganymede}/radius>      [-- the moons, twice --]
+==></jupiter/moons{2}>
+mtron> </jupiter/moons/{io,europa,ganymede}/radius> << <{io,europa,ganymede}/radius>   [-- the moons, three times --]
+==></jupiter/moons{3}>
+```
 **Products extend, and spans repeat.** The product concatenates paths in order. Points multiply along a path (Claim 1
 of [[7]](#sec-references)), and a product of branches is a grid. A span is a power: `<io/europa>{3}` is the path three
 times, a span of zero is the empty path `<>`, and a negative span repeats the converse (Definition 3 of
@@ -495,6 +522,8 @@ Data](#sec-location-and-data) shows why: location and data commute, and the conv
 
 ```mtron
 mtron> <//jupiter//io::lander::/quakes/today>{-1}
+==><//jupiter//io::lander::/today/quakes>
+mtron> <//jupiter//io::lander::/quakes/today>.conv()
 ==><//jupiter//io::lander::/today/quakes>
 ```
 The rest of this section follows three consequences. [Generated Patterns](#sec-generated-patterns) iterates a map with a
