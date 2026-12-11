@@ -233,6 +233,59 @@ public class MoveRemoteTest extends AbstractMetatronTest {
     }
 
     /**
+     * A CUT DISTRIBUTES OVER THE SUM ITS PLACE SPELLS (Marko, 2026-12-10): {@code cut(<//{0,1}>, tail)} is
+     * {@code cut(<//0>, tail) + cut(<//1>, tail)}, so a move to a sum of places is a lane at each term, the lanes run at
+     * once, each handed the whole lhs and answering from its own machine ({@code ~/who}), through a peer or in this
+     * server's tree, and a keyed branch's sum key is the same lanes. The thread follows none of them: what follows the
+     * move's back() runs at home, while a statement with no back() before it is every lane's, as the rest of the code is
+     * a move's. Two names for one place sum to it counted twice, and a lane that fails is held in its place. Each row:
+     * the expression % its answer.
+     */
+    @TestData(value = {
+            "~/who -> 'h'",
+            "push(~::p::)",
+            "~/who -> 'p'",
+            "move(<::>)",
+            "push(~::s::)",
+            "~/who -> 's'",
+            "move(<::>)",
+            "push(~::r::)",
+            "~/who -> 'r'",
+            "move(<::>)"}, oneTime = true)
+    @ParameterizedTest
+    @CsvSource(value = {
+            "'>'.move(<//self::{p,s}::>).plus(*~/who)                     % {'>p','>s'}",
+            "'>'.move(<::{p,s}::>).plus(*~/who)                           % {'>p','>s'}",
+            "'>'.cut(<loop://self::{p,s}::>,plus(*~/who))                 % {'>p','>s'}",
+            "'>'.cut(<::{p,s,r}::>,plus(*~/who))                          % {'>p','>s','>r'}",
+            "{1,2,3}.move(<//self::{p,s}::>).sum()                        % {2}6",
+            "{1,2,3}.move?timeout=5(<::{p,s}::>).sum()                    % {2}6",
+            "'>'.move(<//self::{p,s}::>)                                   % {2}'>'",
+            "'>'.move?timeout=5(<//self::{p,s}::>).plus(*~/who)           % {'>p','>s'}",
+            "'>'.branch(<//self::{p,s}::> => plus(*~/who))                 % {'>p','>s'}",
+            // the thread stands in one machine, never in a sum of them
+            "'>'.move(<//self::{p,s}::>).plus(*~/who).back().plus(*~/who) % {'>ph','>sh'}",
+            "'>'.move(<::{p,s}::>).plus(*~/who).back().plus(*~/who)       % {'>ph','>sh'}",
+            "'>'.move(<::{p,s}::>).back(); *~/who                          % 'h'",
+            "'>'.move(<::{p,s}::>); *~/who                                 % {'p','s'}",
+            // //0 and //1 both name loop://self, so the sum is that place counted twice
+            "'>'.move(<//{0,1}::p::>).plus(*~/who)                         % {2}'>p'",
+            "'>'.move(<//{self,nobody}::p::>).plus(*~/who)                 % <ERROR>",
+    }, delimiter = '%', quoteCharacter = '"')
+    void testACutDistributesOverASumOfPlaces(final String mtron, final String answer) {
+        for (final String frame : List.of("::p::", "::s::", "::r::"))
+            Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
+        Machine.current().network().registerPrefix(f("0"), f("loop://self"));
+        Machine.current().network().registerPrefix(f("1"), f("loop://self"));
+        try {
+            checkCodeParseApply(LOG, mtron.trim(), answer.trim());
+        } finally {
+            Machine.current().network().unregisterPrefix(f("0"));
+            Machine.current().network().unregisterPrefix(f("1"));
+        }
+    }
+
+    /**
      * THE CUT'S DOM IS THE STREAM THAT FLOWS INTO THE MOVE (Marko, 2026-11-25: "the rng of the previous inst should be
      * the dom of the next"). The extractor mints the cut, so it states that dom where a chain with its own seed hands
      * the move its whole stream at once: the seed's int for one int and int{4} for four, a fold's one int, times the

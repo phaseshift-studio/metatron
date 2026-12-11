@@ -298,14 +298,15 @@ public class BranchInst extends MInst {
     /**
      * A STARTED LANE: its thread, and how long the merge waits for the thread to stop ({@link #lane})
      */
-    record Run(AbstractThread thread, long millis) {
+    public record Run(AbstractThread thread, long millis) {
     }
 
     /**
      * THE MERGE: every lane's answer, each awaited once all were submitted (its rhs, once its thread has stopped). A
-     * partition merges its lanes the same way ({@link PartitionInst}).
+     * partition merges its lanes the same way ({@link PartitionInst}), and so does a cut whose place spells a sum, a
+     * lane at each of its terms ({@code machInstSet}).
      */
-    static Obj await(final List<Run> runs) {
+    public static Obj await(final List<Run> runs) {
         return objs(runs.stream().map(run -> {
             // A LANE WHOSE WAIT FAILED IS STOPPED, AND ITS FAILURE HELD IN ITS PLACE: nothing the lane does after counts,
             // and the merge goes on to await, and stop if need be, every lane after it
