@@ -23,6 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TRACER_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.CommandPalette;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -105,5 +110,25 @@ public class TracerTest extends AbstractMetatronTest {
         } finally {
             machine.pop();
         }
+    }
+
+    /**
+     * A TIMED CUT'S DEADLINE GOVERNS THE FUTURES IN ITS RUN (Marko, 2026-12-11: "have the cut pass its deadline down to
+     * transport"): inside it, a future may be waited on for the time the cut has left, longer than the setting as well as
+     * shorter, and a thread the run starts keeps the deadline (ThreadExecutor). Outside it, the setting answers.
+     */
+    @Test
+    public void aTimedCutsDeadlineGovernsTheFuturesInItsRun() {
+        final Tracer tracer = Machine.current().processor().tracer();
+        final int setting = tracer.futureTimeoutMillis();
+        final long deadline = System.currentTimeMillis() + 60_000L;
+        final int inside = ScopedValue.where(Tracer.Helper.DEADLINE, deadline).call(tracer::futureTimeoutMillis);
+        checkEquality(LOG, bool(true), bool(50_000 < inside && inside <= 60_000), true);
+        final VirtualThread lane = VirtualThread.virtual(instLambda((lhs, inst) ->
+                jnt(Machine.current().processor().tracer().futureTimeoutMillis())));
+        ScopedValue.where(Tracer.Helper.DEADLINE, deadline).run(() -> lane.apply(noobj()));
+        final long seen = lane.await(10_000L).intValue();
+        checkEquality(LOG, bool(true), bool(50_000 < seen && seen <= 60_000), true);
+        checkEquality(LOG, jnt(setting), jnt(tracer.futureTimeoutMillis()), true);
     }
 }

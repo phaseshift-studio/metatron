@@ -126,7 +126,15 @@ public interface Tracer extends Component {
         return this;
     }
 
+    /**
+     * HOW LONG A FUTURE MAY BE WAITED ON: {@code tracer/timeout/future}, 5 s by default, EXCEPT INSIDE A TIMED CUT'S RUN,
+     * where it is the time left before the cut's deadline ({@link Helper#DEADLINE}, Marko 2026-12-11: "have the cut
+     * pass its deadline down to transport"), longer or shorter than the setting. Every transport's wait reads this (a
+     * ws round trip, an mqtt reply, a future resolved as an argument), so a cut's {@code ?timeout} governs them all.
+     */
     default int futureTimeoutMillis() {
+        if (Helper.DEADLINE.isBound())
+            return (int) Math.clamp(Helper.DEADLINE.get() - System.currentTimeMillis(), 1L, Integer.MAX_VALUE);
         return Machine.current().processor().at(f(TRACER).extend(Helper.TIMEOUT_FUTURE)).orElse(real(5000.0, MATH_MILLIS_TID, null)).tid(MATH_MILLIS_TID).asReal().realValue().intValue();
     }
 
@@ -137,6 +145,13 @@ public interface Tracer extends Component {
 
 
         public static final fURI TIMEOUT_FUTURE = f("timeout/future");
+
+        /**
+         * THE DEADLINE OF THE TIMED CUT WHOSE RUN THIS IS, in epoch millis: bound by the cut around its run
+         * ({@code machInstSet}) and carried into every thread the run starts ({@code ThreadExecutor}), so a lane of a
+         * branch or a sum inside the cut keeps it. A nested timed cut binds the earlier of its own and this one.
+         */
+        public static final ScopedValue<Long> DEADLINE = ScopedValue.newInstance();
 
         /**
          * the current machine's tracer state, read LIVE (a write replaces the node it writes). Before the boot has a

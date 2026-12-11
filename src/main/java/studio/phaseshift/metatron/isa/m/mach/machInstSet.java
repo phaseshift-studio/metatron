@@ -2374,9 +2374,22 @@ public class machInstSet extends AbstractInstSet {
                                                                         // no int{3} there), and its point and span are the
                                                                         // outer call's
                                                                         final Inst untimed = instB(CUT_INST_TID, inst.args());
+                                                                        final long millis = seconds.as(MILLIS_TYPE)
+                                                                                .realValue().longValue();
+                                                                        // THE RUN KNOWS ITS DEADLINE (Marko, 2026-12-11:
+                                                                        // "have the cut pass its deadline down to
+                                                                        // transport"): every future its transport waits
+                                                                        // on waits until then (Tracer.futureTimeoutMillis),
+                                                                        // an enclosing cut's earlier deadline kept
+                                                                        final long deadline = Math.min(
+                                                                                System.currentTimeMillis() + millis,
+                                                                                Tracer.Helper.DEADLINE.isBound()
+                                                                                        ? Tracer.Helper.DEADLINE.get()
+                                                                                        : Long.MAX_VALUE);
                                                                         final VirtualThread run = VirtualThread.virtual(
-                                                                                instLambda((l, i) ->
-                                                                                        untimed.apply(lhs)));
+                                                                                instLambda((l, i) -> ScopedValue.where(
+                                                                                                Tracer.Helper.DEADLINE, deadline)
+                                                                                        .call(() -> untimed.apply(lhs))));
                                                                         run.apply(noobj());
                                                                         // A RUN THAT OUTLIVES ITS TIME IS STOPPED: the
                                                                         // caller is told it failed, so nothing
@@ -2384,8 +2397,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         // program's peer is not reached by the stop)
                                                                         final Obj answer;
                                                                         try {
-                                                                            answer = run.await(seconds.as(MILLIS_TYPE)
-                                                                                    .realValue().longValue());
+                                                                            answer = run.await(millis);
                                                                         } catch (final RuntimeException e) {
                                                                             run.stop();
                                                                             throw e;

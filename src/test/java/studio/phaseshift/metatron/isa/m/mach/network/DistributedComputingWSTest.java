@@ -19,7 +19,9 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -71,5 +73,24 @@ public class DistributedComputingWSTest extends AbstractDistributedComputingTest
                 return client;
             }
         }, PeerCluster.build(3).wsServers());
+    }
+
+    /**
+     * W, A TIMED CUT PASSES ITS DEADLINE TO THE TRANSPORT (Marko, 2026-12-11: "have the cut pass its deadline down to
+     * transport"): with this machine's future timeout at 1 ms, a move with no {@code ?timeout} fails on its round trip,
+     * while the same move with one waits for the peer as long as the cut may run ({@code Tracer.futureTimeoutMillis}).
+     * Over ws alone: an mcp tool call waits on its library's own timeout.
+     */
+    @Test
+    void test_W_a_timed_cut_passes_its_deadline_to_the_transport() {
+        final int setting = Machine.current().processor().tracer().futureTimeoutMillis();
+        final String peer = cluster.node(1).authority().toString();
+        Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::1.0]]");
+        try {
+            checkCodeParseApply(LOG, "5.move(<" + peer + ">).plus(1)", "<ERROR>");
+            checkCodeParseApply(LOG, "5.move?timeout=10(<" + peer + ">).plus(1)", "6");
+        } finally {
+            Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::" + setting + ".0]]");
+        }
     }
 }
