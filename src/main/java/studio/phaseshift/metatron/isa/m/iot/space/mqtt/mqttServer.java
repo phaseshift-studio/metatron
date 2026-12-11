@@ -116,7 +116,7 @@ public final class mqttServer extends Listener {
 
     private static final String DOLLAR_FROM = "$from";
 
-    private static final String VERSION_TEXT = "mqtt 5.0 / metatron";
+    private static final String VERSION_TEXT = "mqtt 3.1.1 / metatron";
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
 

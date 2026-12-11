@@ -444,7 +444,7 @@ public class mqttServerTest extends AbstractMetatronTest {
                 final Map<String, Obj> tree = new LinkedHashMap<>();
                 burst.stream().filter(MqttPacket.Publish.class::isInstance).map(MqttPacket.Publish.class::cast)
                         .forEach(pub -> tree.put(pub.topic().toString(), ObjJSONSerializer.simple().inputBytes(pub.payload())));
-                assertEquals("mqtt 5.0 / metatron", tree.get("$SYS/broker/version").strValue());
+                assertEquals("mqtt 3.1.1 / metatron", tree.get("$SYS/broker/version").strValue());
                 assertEquals(1, tree.get("$SYS/broker/load/clients").intValue());
             }
         }
@@ -493,7 +493,7 @@ public class mqttServerTest extends AbstractMetatronTest {
                 final List<MqttPacket> burst = readSubAckBurst(client, 24, List.of(0), 2);
                 final MqttPacket still = burst.stream().filter(MqttPacket.Publish.class::isInstance).findFirst()
                         .orElseThrow(() -> new AssertionError("no version leaf in the burst: " + burst));
-                assertEquals("mqtt 5.0 / metatron",
+                assertEquals("mqtt 3.1.1 / metatron",
                         ObjJSONSerializer.simple().inputBytes(((MqttPacket.Publish) still).payload()).strValue());
             }
         }
@@ -539,7 +539,7 @@ public class mqttServerTest extends AbstractMetatronTest {
                     .findFirst()
                     .orElse(noobj());
             assertInstanceOf(Rec.class, row, "the $SYS/broker row names a rec");
-            assertEquals("mqtt 5.0 / metatron", row.asRec().atDirect(uri("version")).strValue());
+            assertEquals("mqtt 3.1.1 / metatron", row.asRec().atDirect(uri("version")).strValue());
             assertTrue(row.asRec().atDirect(uri("broker")).isNoObj(),
                     "the row is the broker subtree, not the SYS field that starts with broker");
         }
