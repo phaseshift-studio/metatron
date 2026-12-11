@@ -1,0 +1,167 @@
+% the two grammars as syntax diagrams (Marko asked for a grammar diagram beside the anatomies). Above, RFC 3986's URI,
+% simplified from its Appendix A: the path is inlined as its segments, and the authority is its own rule. Below, the
+% fURI's: the span, scheme, location, data, poly, point and query of the Definition, the location as an optional machine
+% part and then any number of stops, a machine part as labels each closed by ::, the data as segments, and a segment as
+% a name (with an optional tag), a wildcard, a dot or a brace of data. A rounded box is written as is and a square box
+% is a rule; a track below a run skips it and a track above repeats it. The renderer loads no tikz library, so the
+% skips and repeats are polylines with rounded corners, anchored on the boxes they pass
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[
+        term/.style={draw, rounded corners=2.2mm, font=\scriptsize\ttfamily, minimum height=4.4mm, minimum width=4.4mm,
+            inner xsep=2.5pt, inner ysep=0pt, anchor=west},
+        nont/.style={draw, font=\scriptsize\itshape, minimum height=4.4mm, inner xsep=3.5pt, inner ysep=0pt,
+            anchor=west},
+        rail/.style={line width=0.5pt},
+        rname/.style={font=\scriptsize, anchor=base west, inner sep=0pt},
+        hint/.style={font=\scriptsize, anchor=west, inner sep=1pt}
+    ]
+        % a skip below the run #1..#2, at depth #3 (cm); a skip above it; a repeat above it, flowing back
+        \def\opt#1#2#3{\draw[rail, rounded corners=3pt] ([xshift=-.5cm]#1.west) -- ([xshift=-.3cm]#1.west)
+            -- ++(0,-#3) -| ([xshift=.3cm]#2.east) -- ([xshift=.5cm]#2.east);}
+        \def\optup#1#2#3{\draw[rail, rounded corners=3pt] ([xshift=-.5cm]#1.west) -- ([xshift=-.3cm]#1.west)
+            -- ++(0,#3) -| ([xshift=.3cm]#2.east) -- ([xshift=.5cm]#2.east);}
+        \def\rep#1#2#3{\draw[rail, rounded corners=3pt] ([xshift=.3cm]#2.east) -- ([xshift=.5cm]#2.east)
+            -- ++(0,#3) -| ([xshift=-.5cm]#1.west) -- ([xshift=-.3cm]#1.west);
+            \draw[rail, ->, >=stealth] ([xshift=.12cm, yshift=#3cm]#1.center) -- ([xshift=-.12cm, yshift=#3cm]#1.center);}
+        % the two bars that open and close a rule
+        \def\bars#1{\draw[rail] ([yshift=-.13cm]#1) -- ([yshift=.13cm]#1);
+            \draw[rail] ([xshift=.07cm, yshift=-.13cm]#1) -- ([xshift=.07cm, yshift=.13cm]#1);}
+        %
+        % RFC 3986: URI = scheme ":" [ "//" authority ] *( "/" segment ) [ "?" query ] [ "#" fragment ]
+        \node[rname] at (0, .62) {URI (RFC 3986)};
+        \coordinate (aB) at (0, 0);
+        \coordinate (aS) at (.07, 0);
+        \node[nont] (a1) at (.37, 0) {scheme};
+        \node[term] (a2) at ([xshift=.3cm]a1.east) {:};
+        \node[term] (a3) at ([xshift=.7cm]a2.east) {//};
+        \node[nont] (a4) at ([xshift=.3cm]a3.east) {authority};
+        \node[term] (a5) at ([xshift=.9cm]a4.east) {/};
+        \node[nont] (a6) at ([xshift=.3cm]a5.east) {segment};
+        \node[term] (a7) at ([xshift=.9cm]a6.east) {?};
+        \node[nont] (a8) at ([xshift=.3cm]a7.east) {query};
+        \node[term] (a9) at ([xshift=.9cm]a8.east) {\#};
+        \node[nont] (a10) at ([xshift=.3cm]a9.east) {fragment};
+        \coordinate (aE) at ([xshift=.7cm]a10.east);
+        \draw[rail] (aS) -- (a1.west) (a1.east) -- (a2.west) (a2.east) -- (a3.west) (a3.east) -- (a4.west)
+            (a4.east) -- (a5.west) (a5.east) -- (a6.west) (a6.east) -- (a7.west) (a7.east) -- (a8.west)
+            (a8.east) -- (a9.west) (a9.east) -- (a10.west) (a10.east) -- (aE);
+        \opt{a3}{a4}{.5} \opt{a5}{a6}{.5} \rep{a5}{a6}{.5} \opt{a7}{a8}{.5} \opt{a9}{a10}{.5}
+        \bars{aB} \bars{aE}
+        %
+        % RFC 3986: authority = [ userinfo "@" ] host [ ":" port ]
+        \node[rname] at (0, -.88) {authority (RFC 3986)};
+        \coordinate (bB) at (0, -1.5);
+        \coordinate (bS) at (.07, -1.5);
+        \node[nont] (b1) at (.67, -1.5) {userinfo};
+        \node[term] (b2) at ([xshift=.3cm]b1.east) {@};
+        \node[nont] (b3) at ([xshift=.7cm]b2.east) {host};
+        \node[term] (b4) at ([xshift=.7cm]b3.east) {:};
+        \node[nont] (b5) at ([xshift=.3cm]b4.east) {port};
+        \coordinate (bE) at ([xshift=.7cm]b5.east);
+        \draw[rail] (bS) -- (b1.west) (b1.east) -- (b2.west) (b2.east) -- (b3.west) (b3.east) -- (b4.west)
+            (b4.east) -- (b5.west) (b5.east) -- (bE);
+        \opt{b1}{b2}{.5} \opt{b4}{b5}{.5}
+        \bars{bB} \bars{bE}
+        % how to read a diagram
+        \node[term, minimum width=7mm] (k1) at (8.2, -1.2) {:};
+        \node[hint] at ([xshift=.15cm]k1.east) {written as is};
+        \node[nont, minimum width=7mm] (k2) at (8.2, -1.75) {rule};
+        \node[hint] at ([xshift=.15cm]k2.east) {a rule};
+        \node[hint, anchor=west] at (8.15, -2.25) {a track below skips, a track above repeats};
+        %
+        % fURI = [ {span} ] [ scheme ":" ] location data [ [poly] ] [ {point} ] [ "?" query ]
+        \node[rname] at (0, -2.58) {fURI};
+        \coordinate (cB) at (0, -3.2);
+        \coordinate (cS) at (.07, -3.2);
+        \node[term] (c1) at (.62, -3.2) {\char123{\rmfamily\itshape span}\char125};
+        \node[nont] (c2) at ([xshift=.9cm]c1.east) {scheme};
+        \node[term] (c3) at ([xshift=.3cm]c2.east) {:};
+        \node[nont] (c4) at ([xshift=.7cm]c3.east) {location};
+        \node[nont] (c5) at ([xshift=.3cm]c4.east) {data};
+        \node[term] (c6) at ([xshift=.7cm]c5.east) {[{\rmfamily\itshape poly}]};
+        \node[term] (c7) at ([xshift=.9cm]c6.east) {\char123{\rmfamily\itshape point}\char125};
+        \node[term] (c8) at ([xshift=.9cm]c7.east) {?};
+        \node[nont] (c9) at ([xshift=.3cm]c8.east) {query};
+        \coordinate (cE) at ([xshift=.7cm]c9.east);
+        \draw[rail] (cS) -- (c1.west) (c1.east) -- (c2.west) (c2.east) -- (c3.west) (c3.east) -- (c4.west)
+            (c4.east) -- (c5.west) (c5.east) -- (c6.west) (c6.east) -- (c7.west) (c7.east) -- (c8.west)
+            (c8.east) -- (c9.west) (c9.east) -- (cE);
+        \opt{c1}{c1}{.5} \opt{c2}{c3}{.5} \opt{c6}{c6}{.5} \opt{c7}{c7}{.5} \opt{c8}{c9}{.5}
+        \bars{cB} \bars{cE}
+        %
+        % location = [ machine ] { "//" host [ ":" port ] [ machine ] }
+        \node[rname] at (0, -4.08) {location};
+        \coordinate (dB) at (0, -4.7);
+        \coordinate (dS) at (.07, -4.7);
+        \node[nont] (d1) at (.62, -4.7) {machine};
+        \node[term] (d2) at ([xshift=1.3cm]d1.east) {//};
+        \node[nont] (d3) at ([xshift=.3cm]d2.east) {host};
+        \node[term] (d4) at ([xshift=.7cm]d3.east) {:};
+        \node[nont] (d5) at ([xshift=.3cm]d4.east) {port};
+        \node[nont] (d6) at ([xshift=.7cm]d5.east) {machine};
+        \coordinate (dE) at ([xshift=1.0cm]d6.east);
+        \draw[rail] (dS) -- (d1.west) (d1.east) -- (d2.west) (d2.east) -- (d3.west) (d3.east) -- (d4.west)
+            (d4.east) -- (d5.west) (d5.east) -- (d6.west) (d6.east) -- (dE);
+        \opt{d1}{d1}{.5} \opt{d4}{d5}{.5} \opt{d6}{d6}{.5}
+        \draw[rail, rounded corners=3pt] ([xshift=-.85cm]d2.west) -- ([xshift=-.7cm]d2.west) -- ++(0,-.9)
+            -| ([xshift=.7cm]d6.east) -- ([xshift=.85cm]d6.east);
+        \rep{d2}{d6}{.5}
+        \bars{dB} \bars{dE}
+        %
+        % machine = "::" label "::" { label "::" }
+        \node[rname] at (10.6, -4.08) {machine};
+        \coordinate (mB) at (10.6, -4.7);
+        \coordinate (mS) at (10.67, -4.7);
+        \node[term] (m1) at (10.97, -4.7) {::};
+        \node[nont] (m2) at ([xshift=.7cm]m1.east) {label};
+        \node[term] (m3) at ([xshift=.3cm]m2.east) {::};
+        \coordinate (mE) at ([xshift=.7cm]m3.east);
+        \draw[rail] (mS) -- (m1.west) (m1.east) -- (m2.west) (m2.east) -- (m3.west) (m3.east) -- (mE);
+        \rep{m2}{m3}{.5}
+        \bars{mB} \bars{mE}
+        %
+        % data = [ "/" ] segment { "/" segment }
+        \node[rname] at (0, -6.08) {data};
+        \coordinate (eB) at (0, -6.7);
+        \coordinate (eS) at (.07, -6.7);
+        \node[term] (e1) at (.62, -6.7) {/};
+        \node[nont] (e2) at ([xshift=.7cm]e1.east) {segment};
+        \coordinate (eE) at ([xshift=.7cm]e2.east);
+        \draw[rail] (eS) -- (e1.west) (e1.east) -- (e2.west) (e2.east) -- (eE);
+        \opt{e1}{e1}{.5}
+        \node[term, anchor=center] (e3) at ([yshift=.62cm]e2.center) {/};
+        \draw[rail, rounded corners=3pt, ->, >=stealth] ([xshift=.3cm]e2.east) -- ([xshift=.5cm]e2.east) |- (e3.east);
+        \draw[rail, rounded corners=3pt] (e3.west) -| ([xshift=-.5cm]e2.west) -- ([xshift=-.3cm]e2.west);
+        \bars{eB} \bars{eE}
+        %
+        % segment = name [ ":" TAG ] | "+" | "#" | "." | ".." | "{" data { "," data } "}"
+        \node[rname] at (5.0, -6.08) {segment};
+        \coordinate (sB) at (5.0, -6.7);
+        \coordinate (sS) at (5.07, -6.7);
+                \node[nont] (s1) at (5.62, -6.7) {name};
+        \node[term] (s1b) at ([xshift=.7cm]s1.east) {:};
+        \node[nont] (s1c) at ([xshift=.3cm]s1b.east) {TAG};
+        \coordinate (sJ) at ([xshift=.85cm]s1c.east);
+        \draw[rail] (sS) -- (s1.west) (s1.east) -- (s1b.west) (s1b.east) -- (s1c.west) (s1c.east) -- (sJ);
+        \optup{s1b}{s1c}{.45}
+        \node[term] (s2) at (5.62, -7.22) {+};
+        \node[term] (s3) at (5.62, -7.74) {\#};
+        \node[term] (s4) at (5.62, -8.26) {.};
+        \node[term] (s5) at (5.62, -8.78) {..};
+        \node[term] (s6a) at (5.62, -9.3) {\char123};
+        \node[nont] (s6b) at ([xshift=.7cm]s6a.east) {data};
+        \node[term] (s6c) at ([xshift=.7cm]s6b.east) {\char125};
+        \draw[rail] (s6a.east) -- (s6b.west) (s6b.east) -- (s6c.west);
+        \node[term, anchor=center] (s6d) at ([yshift=-.52cm]s6b.center) {,};
+        \draw[rail, rounded corners=3pt, ->, >=stealth] ([xshift=.3cm]s6b.east) -- ([xshift=.5cm]s6b.east) |- (s6d.east);
+        \draw[rail, rounded corners=3pt] (s6d.west) -| ([xshift=-.5cm]s6b.west) -- ([xshift=-.3cm]s6b.west);
+        \foreach \alt in {s2, s3, s4, s5, s6a} {
+            \draw[rail, rounded corners=3pt] (sS) -- ([xshift=.25cm]sS) |- (\alt.west);
+        }
+        \foreach \alt in {s2, s3, s4, s5, s6c} {
+            \draw[rail, rounded corners=3pt] (\alt.east) -| ([xshift=-.25cm]sJ) -- (sJ);
+        }
+        \bars{sB} \bars{sJ}
+    \end{tikzpicture}
+\end{equation*}

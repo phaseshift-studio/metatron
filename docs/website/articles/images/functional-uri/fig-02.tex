@@ -1,0 +1,84 @@
+% two anatomies, part for part (Marko: "URI as it is and then fURI extension graphically side-by-side"). Above, an RFC
+% 3986 URL from the running example cut as RFC 3986 section 3 cuts it, the way Wikipedia's figure does: userinfo, host
+% and port over the authority, and scheme, authority, path, query and fragment under the string. Below, a fURI cut the
+% same way: its scheme, location, data, poly, point and query over the string, the parts of each stop under it, and the
+% stops under those. The accent arrows (a light red, #d65c5c, legible in either ink) say what each RFC part becomes: the
+% scheme and the query are kept (an unannotated arrow), the authority grows into a location, a word of stops, and the path into data, a
+% polynomial. The fragment has none. The strings are monospace, so every cell is as wide as its text and the cells
+% chain end to end into one unbroken address
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[scale=0.98, transform shape,
+        str/.style={font=\footnotesize\ttfamily, inner sep=0pt, outer sep=0pt, text height=1.6ex, text depth=0.45ex,
+            anchor=base west},
+        lbl/.style={font=\scriptsize, inner sep=1.5pt},
+        title/.style={font=\footnotesize, anchor=base east},
+        conn/.style={thick, ->, >=stealth, color=lanecolor, shorten >=1pt, shorten <=1pt},
+        note/.style={font=\scriptsize\itshape, text=lanecolor, inner sep=2pt}
+    ]
+        % RFC 3986: https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest
+        \node[title] at (-0.3, 4.3) {RFC 3986};
+        \node[str] (r1) at (0, 4.3) {https};
+        \node[str] (r2) at (r1.base east) {://};
+        \node[str] (r3) at (r2.base east) {juno};
+        \node[str] (r4) at (r3.base east) {@};
+        \node[str] (r5) at (r4.base east) {jpl.example.org};
+        \node[str] (r6) at (r5.base east) {:};
+        \node[str] (r7) at (r6.base east) {8443};
+        \node[str] (r8) at (r7.base east) {/missions/juno/flybys};
+        \node[str] (r9) at (r8.base east) {?};
+        \node[str] (r10) at (r9.base east) {moon=io\&sort=newest};
+        \node[str] (r11) at (r10.base east) {\#};
+        \node[str] (r12) at (r11.base east) {latest};
+        % the authority's parts
+        \draw ([xshift=1.2pt, yshift=1pt]r3.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] {userinfo} ([xshift=-1.2pt, yshift=1pt]r3.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]r5.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] {host} ([xshift=-1.2pt, yshift=1pt]r5.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]r7.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] {port} ([xshift=-1.2pt, yshift=1pt]r7.north east);
+        % the five parts
+        \draw ([xshift=1.2pt, yshift=-1pt]r1.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] (Lscheme) {scheme} ([xshift=-1.2pt, yshift=-1pt]r1.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]r3.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] (Lauth) {authority} ([xshift=-1.2pt, yshift=-1pt]r7.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]r8.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] (Lpath) {path} ([xshift=-1.2pt, yshift=-1pt]r8.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]r10.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] (Lquery) {query} ([xshift=-1.2pt, yshift=-1pt]r10.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]r12.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] (Lfrag) {fragment} ([xshift=-1.2pt, yshift=-1pt]r12.south east);
+        % fURI: ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0
+        \node[title] at (-0.3, 1.9) {fURI};
+        \node[str] (f1) at (0, 1.9) {ws};
+        \node[str] (f2) at (f1.base east) {://};
+        \node[str] (f3) at (f2.base east) {jupiter.local};
+        \node[str] (f4) at (f3.base east) {:};
+        \node[str] (f5) at (f4.base east) {8555};
+        \node[str] (f6) at (f5.base east) {::juno::jiram::};
+        \node[str] (f7) at (f6.base east) {//};
+        \node[str] (f8) at (f7.base east) {io};
+        \node[str] (f9) at (f8.base east) {::lander::};
+        \node[str] (f10) at (f9.base east) {/quakes/};
+        \node[str] (f11) at (f10.base east) {\char123north,south\char125};
+        \node[str] (f12) at (f11.base east) {[real]};
+        \node[str] (f13) at (f12.base east) {\char123 2\char125};
+        \node[str] (f14) at (f13.base east) {?};
+        \node[str] (f15) at (f14.base east) {hop=0};
+        % the fURI's parts: the tuple of the Definition, less its span
+        \draw ([xshift=1.2pt, yshift=1pt]f1.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] (Uscheme) {scheme} ([xshift=-1.2pt, yshift=1pt]f1.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]f3.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] (Uloc) {location} ([xshift=-1.2pt, yshift=1pt]f9.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]f10.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] (Udata) {data} ([xshift=-1.2pt, yshift=1pt]f11.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]f12.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] {poly} ([xshift=-1.2pt, yshift=1pt]f12.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]f13.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] {point} ([xshift=-1.2pt, yshift=1pt]f13.north east);
+        \draw ([xshift=1.2pt, yshift=1pt]f15.north west) -- ++(0, 3pt) -| node[pos=.25, above, lbl] (Uquery) {query} ([xshift=-1.2pt, yshift=1pt]f15.north east);
+        % each stop's parts, and the branch
+        \draw ([xshift=1.2pt, yshift=-1pt]f3.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {host} ([xshift=-1.2pt, yshift=-1pt]f3.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]f5.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {port} ([xshift=-1.2pt, yshift=-1pt]f5.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]f6.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {machine} ([xshift=-1.2pt, yshift=-1pt]f6.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]f8.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {host} ([xshift=-1.2pt, yshift=-1pt]f8.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]f9.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {machine} ([xshift=-1.2pt, yshift=-1pt]f9.south east);
+        \draw ([xshift=1.2pt, yshift=-1pt]f11.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {branch} ([xshift=-1.2pt, yshift=-1pt]f11.south east);
+        % the stops
+        \draw ([xshift=1.2pt, yshift=-15pt]f3.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {stop 1} ([xshift=-1.2pt, yshift=-15pt]f6.south east);
+        \draw ([xshift=1.2pt, yshift=-15pt]f7.south west) -- ++(0, -3pt) -| node[pos=.25, below, lbl] {stop 2} ([xshift=-1.2pt, yshift=-15pt]f9.south east);
+        % what each RFC part becomes
+        \draw[conn] (Lscheme.south) -- (Uscheme.north);
+        \draw[conn] (Lauth.south) -- node[note, right, pos=.5] {grows a hierarchy} (Uloc.north);
+        \draw[conn] (Lpath.south) -- node[note, right, pos=.5] {becomes a polynomial} (Udata.north);
+        \draw[conn] (Lquery.south) -- (Uquery.north);
+        \node[note, anchor=west] at (Lfrag.east) {none};
+    \end{tikzpicture}
+\end{equation*}
