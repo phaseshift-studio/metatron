@@ -14,7 +14,8 @@ Witnesses (live examples, held in reserve) · Figures.
 Witness blocks are ```mtron_pre: the docs compiler evaluates them and inserts what the machine prints (Marko, 2026-12-10).
 A block reads what earlier blocks wrote, so the dataset is written first, in The Running Example. An annotation `fix N` marks an
 output that waits on issue N of the fix session "Fix the fURI algebra gaps found probing the article" (branch
-drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints; until that merge, the block shows today's.
+drstynx/furi-arithmetic; issue 9 forwarded to it), with what the fix prints. This branch is rebased onto that branch:
+issues 1-5 and 8 are in and their notes are gone; 6, 7 and 9 are still to land, so their blocks show today's output.
 
 Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
 -->
@@ -210,8 +211,7 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
   - `{-1}` is the mirror;
   - a route followed by its converse is a round trip, not a standstill.
 - A location is no step of the path: the converse reverses the data alone. Hops, machines, a scheme and an authority
-  stay where they are, and `.conv()` is the span $-1$. (Fixed on drstynx/furi-arithmetic, issues 1–3; until the merge
-  the block below prints today's output.)
+  stay where they are, and `.conv()` is the span $-1$.
 
 **Witnesses.**
 
@@ -221,8 +221,8 @@ Structures](./ring-theoretic-distributed-structures.md) rather than restate them
 </mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- fix 6 prints </{jupiter,mars}/{lander,orbiter}> --]
 <a/b/b/c> << <b/c>
 <sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
-<//jupiter//io::lander::/quakes/today>{-1}      [-- fix 1 prints <//jupiter//io::lander::/today/quakes>: the location stays --]
-<//jupiter//io::lander::/quakes/today>.conv()   [-- fix 2: .conv() is the span -1 --]
+<//jupiter//io::lander::/quakes/today>{-1}      [-- the location stays, the data reverses --]
+<//jupiter//io::lander::/quakes/today>.conv()   [-- .conv() is the span -1 --]
 <a/b> * <b/a>
 <b/a> * <a/b>
 ```
@@ -324,8 +324,7 @@ commutative islands, and on each the Fourier picture is exact.
 - **Pascal's triangle is the target** (Marko: "we are shooting for the algebra that yields Pascal's Triangle").
   - $(\varepsilon + b)^n$ has the binomial points $\binom{n}{k}$ on $b^k$, so the uri ring computes Pascal's triangle.
   - A product of two span boxes gives the trapezoid.
-  - Both outputs were printed on the fix branch drstynx/furi-arithmetic (issue 8, 222e3aae2) and are on main after
-    Marko's merge. The graph-traversal article meets the same triangle as walk counts.
+  - The graph-traversal article meets the same triangle as walk counts.
 - **Commutation (Lyndon–Schützenberger).** Two paths commute iff they are powers of one primitive path.
 - **Islands are one-dimensional (Bergman).** The centralizer of a non-scalar element of a free algebra is a polynomial
   ring in one variable, so every commutative island has a single frequency axis.
@@ -370,8 +369,8 @@ commutative islands, and on each the Fourier picture is exact.
 <earth/mars>.mult(<earth/mars>{-1})                        [-- out to Mars and back: a round trip --]
 <earth/mars>.mult(<earth/mars>{-1}).{0,1}map(conv().cc(-1)).sum()   [-- a palindrome has no odd part --]
 <>.{0,2}mult(b).sum()                                      [-- the box 1 + b + b² --]
-<{,b}>{3}                                                  [-- fix 8 prints <{,{3}b,{3}b/b,b/b/b}>: Pascal's 1,3,3,1 --]
-<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- fix 8 prints the trapezoid 1,2,3,3,2,1 --]
+<{,b}>{3}                                                  [-- Pascal's 1,3,3,1 --]
+<>.{0,2}mult(b).sum().mult(<>.{0,3}mult(b).sum())          [-- two boxes convolve: the trapezoid 1,2,3,3,2,1 --]
 ```
 
 # Location and Data
@@ -393,10 +392,10 @@ its section (ruling 21). Machines ride their hop.
 - **The product composes part by part.** Locations chain and the data concatenates.
 - **Machine labels are location letters.** They commute with data but not with hops, which is why `//0::a:://1` and
   `//0//1::a::` differ: reach belongs to the machine that dialed.
-- **Associativity (fix 4).** Today $(a\cdot\texttt{//1})\cdot\texttt{//..}$ is `/a` while
-  $a\cdot(\texttt{//1}\cdot\texttt{//..})$ is `a`. The tensor view decides for `a`: relative data stays relative under a
-  location, as the machine product already keeps it (✓ `<x> * <::b::>` is `::b:::x`). Marko confirmed the spelling:
-  `<a> * <//1>` is `//1:::a`, the variable `a` at host 1's root machine (relayed by the fix session, issue 4).
+- **Associativity.** $(a\cdot\texttt{//1})\cdot\texttt{//..}$ and $a\cdot(\texttt{//1}\cdot\texttt{//..})$ are both
+  `a`, as the tensor view says. Relative data stays relative under a location, as it does under a machine
+  (`<x> * <::b::>` is `::b:::x`): `<a> * <//1>` is `//1:::a`, the variable `a` at host 1's root machine (Marko's
+  spelling; issue 4 of the fix session made the product associative).
 
 **Green fields.**
 - Relative data under a host is a variable there (`//1:::a`). What a variable on a later hop spells (`a * //1 * //2`)
@@ -412,8 +411,8 @@ its section (ruling 21). Machines ride their hop.
 <//0::a::b:://1>                              [-- dial 1 from ::a::b:: on 0 --]
 <//0//1::a::b::>                              [-- ::a::b:: on 1 --]
 <x> * <::b::>                                 [-- relative data stays relative under a machine --]
-<a> * <//1>                                   [-- fix 4 prints //1:::a, relative under a host too --]
-<a>.mult(<//1>).mult(<//..>)                  [-- fix 4 prints a --]
+<a> * <//1>                                   [-- relative under a host too --]
+<a>.mult(<//1>).mult(<//..>)                  [-- both groupings print a --]
 <a>.mult(<//1>.mult(<//..>))
 ```
 
@@ -448,7 +447,6 @@ particular -- and it being used in action").
   - Should data dots fold to $q^m w$ when a uri is made? Today they fold only at read (✓ `<a/b> * <../..>` prints
     `a/b/../..`).
   - Hops and machines fold eagerly.
-  - The anti-machine as a right factor (fix 5).
 - **The trail.** `//..` at run time needs the trail (design document, open 5).
 
 **Witnesses.**
@@ -460,7 +458,7 @@ particular -- and it being used in action").
 <::a::{b,c}::..>
 *<bodies/jupiter/moons/{io,europa}/..>        [-- two walks up, two copies of the moons --]
 <a/b> * <../..>                               [-- data dots fold only at read --]
-<::a::b::> * <::..>                           [-- fix 5 prints ::a:: --]
+<::a::b::> * <::..>                           [-- a machine pop on the right --]
 ```
 
 The crossroads in action, the walk of Figure 5:
@@ -593,7 +591,7 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
     "Points and Spans as Waves" pays off.
 - **Telescoping.** An orbit minus its own shift collapses, $S - f(S) = x - f^{N+1}(x)$. Earth's 11-term orbit under
   the Mars wrap leaves two lookups: the first uri and the twelfth. Its sign makes the subtraction an addition, so
-  `*o.plus(*o.mult(mars).pow(-1))`.
+  `*o.plus(*o.mult(mars).conv())`.
 - **Beats.** Two periods interfere at their difference frequency, $T_{\text{syn}} = T_1T_2/|T_2-T_1|$.
   - Earth and Mars beat every 780 days: the 26-month launch windows and the retrograde loops.
   - `<sun/earth>{-1} * <sun/mars>` is the geocentric walk whose displacement beats at that frequency.
@@ -635,8 +633,8 @@ its interactions with other uris. A corpus that repeats folds the read to one pe
 from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))   [-- three lookups, not four --]
 o->(map(<earth>).{0,10}map(mult(mars).conv().cc(-1)).sum())   [-- an orbit of 11 uris, stored --]
 *o.-<.count()
-*o.plus(*o.mult(mars).pow(-1))                             [-- minus its shift: it telescopes --]
-*o.plus(*o.mult(mars).pow(-1)).-<.count()                  [-- two lookups, not eleven --]
+*o.plus(*o.mult(mars).conv())                              [-- minus its shift: it telescopes --]
+*o.plus(*o.mult(mars).conv()).-<.count()                   [-- two lookups, not eleven --]
 <a> + <a>                                   [-- constructive: one path, counted twice --]
 {{-7}abc,{5}abc,{4}abc}                     [-- interference among stream values --]
 *bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))   [-- the synodic beat, in days --]
