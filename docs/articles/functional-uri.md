@@ -266,10 +266,10 @@ where the derivative $\partial_\sigma p$ collects what follows $\sigma$ in the t
 to every derivative in turn, the expansion builds a trie, in which every node has one parent. Factoring from the right
 shares a suffix instead: one node is reached from several parents. A record stores a tree, and it needs a reference
 (`!*`) to share a node. A uri writes the shared node directly, because its terms are series-parallel graphs. Figure 4
-draws the last sum above both ways, and again with points.
+draws the last sum as written and as computed, and again with points.
 
 <!-- figure source: images/functional-uri/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
-![One sum factored from both ends. From the left, the four paths /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status form a tree with four status leaves. From the right they form a series-parallel graph of four nodes, jupiter and mars in parallel, then orbiter and lander in parallel, then status: the tree pinches twice. Below, the same sum with points. With two readings from each craft at Jupiter and three at Mars, the same mix under each planet, it still pinches twice, the points on the planets. With one reading from Mars' lander, a different mix, the craft stay apart under each planet and the tree pinches only at status.](images/functional-uri/fig-04.svg)
+![A sum as written and as computed. As written, the four paths /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status are four disjoint lines, 16 nodes. As computed, they are one series-parallel graph of four nodes, jupiter and mars in parallel, then orbiter and lander in parallel, then status: the paths pinch twice. Below, the same sum with points, as computed. With two readings from each craft at Jupiter and three at Mars, the same mix under each planet, it still pinches twice, the points on the planets. With one reading from Mars' lander, a different mix, the four paths run apart and pinch only at status.](images/functional-uri/fig-04.svg)
 
 **A tree pinches where its branches agree.** Where every path ends in the same segment, that segment factors out on
 the right whatever the points on the paths, and the tree pinches into one node, as it does at `status` in Figure 4.
@@ -298,6 +298,22 @@ $x_i y_j = x_k y_l$ with $|x_i| = |x_k|$ forces $x_i = x_k$ and $y_j = y_l$. So 
 $c_{ij} = a_i b_j$ for all $i, j$, that is, when $C = a\,b^{\mathsf T}$ has rank one. Over the integers the rows of
 such a $C$ are multiples of one primitive row $b$, so $a$ and $b$ can be taken integral, and metatron prints the
 points on the first factor. ∎
+
+**A pinch is read once.** A pinch is where many paths meet one node, and the paths multiply as the branches stack:
+each branch of two doubles them.
+
+```mtron_pre
+<>.{0,10}mult(<{a,b}>).map(-<.count())
+```
+
+If all 1024 of those paths end at one shared address (`!*d`), read it once and give the value the point 1024; do not
+read it 1024 times. The same holds for any evaluation. Five additions of `3` and `2` and one addition carried five times
+give the same stream, and the second does a fifth of the work.
+
+```mtron_pre
+{3,3,3,3,3}.plus(2)
+{5}3.plus(2)
+```
 
 **Quotients take a factor off either end.** The right quotient $p \ll v$ removes the suffix $v$ from every term of $p$
 that ends with it, and it is zero on the rest. The left quotient $\partial_v p$ removes a prefix in the same way. The

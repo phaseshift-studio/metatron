@@ -1,48 +1,44 @@
-% one sum factored from both ends (Sums Factor, Products Extend). The four paths /jupiter/orbiter/status,
-% /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status, read with segments on the edges. From the left
-% (Brzozowski's expansion) they form a trie: every node has one parent, and status is stored four times, 11 nodes in
-% all. From the right they share suffixes, and the whole factorization the uri prints, /{jupiter,mars}/{lander,orbiter}/
-% status, is a two-terminal series-parallel graph of 4 nodes: the nodes in the accent (a light red, #d65c5c) are the
-% ones several parents reach, where the tree pinches (Marko's word, 2026-12-11). Below, the same sum with points. With
-% the same mix under each planet (2 and 2 at Jupiter, 3 and 3 at Mars) it pinches twice, the points moving onto the
-% planets. Change one count (Mars' lander to 1) and the craft no longer pinch, but status, which every path ends in,
-% still does: a shared end always factors out, a shared middle needs the same mix. No italics anywhere
+% a sum as written and as computed (Sums Factor, Products Extend). Every panel draws a spelling metatron gives, read with
+% segments on the edges (Marko, 2026-12-11: diagram the written form, not a form no spelling has). Top left, the four paths
+% /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status as written: four
+% disjoint lines, 16 nodes. Top right, what + computes, /{jupiter,mars}/{lander,orbiter}/status: a two-terminal
+% series-parallel graph of 4 nodes, where the nodes in the accent (a light red, #d65c5c) are the ones several parents
+% reach, where the paths pinch (Marko's word). Below, the same sum with points, as computed. With the same mix under
+% each planet (2 and 2 at Jupiter, 3 and 3 at Mars) it pinches twice, the points moving onto the planets. Change one
+% count (Mars' lander to 1) and the craft no longer pinch, but status, which every path ends in, still does: four
+% paths run apart into one node. A shared end always factors out; a shared middle needs the same mix. No italics
 \begin{equation*}
     \definecolor{lanecolor}{RGB}{214,92,92}%
     \begin{tikzpicture}[
         dot/.style={circle, fill, inner sep=1.6pt},
         shared/.style={circle, fill=lanecolor, inner sep=2.2pt},
         seg/.style={font=\footnotesize\ttfamily, inner sep=1.5pt},
-        caption/.style={font=\footnotesize, align=center},
-        uri/.style={font=\footnotesize\ttfamily},
-        cell/.style={draw, minimum width=1.3cm, minimum height=0.62cm, font=\footnotesize, anchor=north west},
-        hl/.style={text=lanecolor}
+        caption/.style={font=\footnotesize, align=center}
     ]
-        % (a) from the left: a tree
-        \node[dot] (r) at (0, 0) {};
-        \node[dot] (j) at (1.9, 1.3) {};
-        \node[dot] (m) at (1.9, -1.3) {};
-        \node[dot] (jo) at (3.8, 1.95) {};
-        \node[dot] (jl) at (3.8, 0.65) {};
-        \node[dot] (mo) at (3.8, -0.65) {};
-        \node[dot] (ml) at (3.8, -1.95) {};
-        \node[dot] (jos) at (5.6, 1.95) {};
-        \node[dot] (jls) at (5.6, 0.65) {};
-        \node[dot] (mos) at (5.6, -0.65) {};
-        \node[dot] (mls) at (5.6, -1.95) {};
-        \draw (r) -- node[seg, above, sloped] {jupiter} (j);
-        \draw (r) -- node[seg, below, sloped] {mars} (m);
-        \draw (j) -- node[seg, above, sloped] {orbiter} (jo);
-        \draw (j) -- node[seg, below, sloped] {lander} (jl);
-        \draw (m) -- node[seg, above, sloped] {orbiter} (mo);
-        \draw (m) -- node[seg, below, sloped] {lander} (ml);
-        \draw (jo) -- node[seg, above] {status} (jos);
-        \draw (jl) -- node[seg, above] {status} (jls);
-        \draw (mo) -- node[seg, above] {status} (mos);
-        \draw (ml) -- node[seg, above] {status} (mls);
-        \node[caption, anchor=north] at (2.8, -2.45) {from the left: a tree, 11 nodes\\[1pt]
+        % (a) as written: four disjoint lines, each a path of its own
+        \node[dot] (w0a) at (0, 1.95) {};
+        \node[dot] (w0b) at (1.9, 1.95) {};
+        \node[dot] (w0c) at (3.8, 1.95) {};
+        \node[dot] (w0d) at (5.6, 1.95) {};
+        \draw (w0a) -- node[seg, above] {jupiter} (w0b) -- node[seg, above] {orbiter} (w0c) -- node[seg, above] {status} (w0d);
+        \node[dot] (w1a) at (0, 0.65) {};
+        \node[dot] (w1b) at (1.9, 0.65) {};
+        \node[dot] (w1c) at (3.8, 0.65) {};
+        \node[dot] (w1d) at (5.6, 0.65) {};
+        \draw (w1a) -- node[seg, above] {jupiter} (w1b) -- node[seg, above] {lander} (w1c) -- node[seg, above] {status} (w1d);
+        \node[dot] (w2a) at (0, -0.65) {};
+        \node[dot] (w2b) at (1.9, -0.65) {};
+        \node[dot] (w2c) at (3.8, -0.65) {};
+        \node[dot] (w2d) at (5.6, -0.65) {};
+        \draw (w2a) -- node[seg, above] {mars} (w2b) -- node[seg, above] {orbiter} (w2c) -- node[seg, above] {status} (w2d);
+        \node[dot] (w3a) at (0, -1.95) {};
+        \node[dot] (w3b) at (1.9, -1.95) {};
+        \node[dot] (w3c) at (3.8, -1.95) {};
+        \node[dot] (w3d) at (5.6, -1.95) {};
+        \draw (w3a) -- node[seg, above] {mars} (w3b) -- node[seg, above] {lander} (w3c) -- node[seg, above] {status} (w3d);
+        \node[caption, anchor=north] at (2.8, -2.45) {as written: four paths, 16 nodes\\[1pt]
             \texttt{/jupiter/orbiter/status} + $\cdots$ + \texttt{/mars/lander/status}};
-        % (b) from the right: one series-parallel graph
+        % (b) as computed: the sum + prints, one series-parallel graph
         \node[dot] (s) at (7.9, 0) {};
         \node[shared] (n1) at (9.9, 0) {};
         \node[shared] (n2) at (11.9, 0) {};
@@ -52,7 +48,7 @@
         \draw (n1) to[bend left=40] node[seg, above] {orbiter} (n2);
         \draw (n1) to[bend right=40] node[seg, below] {lander} (n2);
         \draw (n2) -- node[seg, above] {status} (t);
-        \node[caption, anchor=north] at (10.75, -2.45) {from the right: a graph, 4 nodes\\[1pt]
+        \node[caption, anchor=north] at (10.75, -2.45) {as computed: one graph, 4 nodes\\[1pt]
             \texttt{</\char123jupiter,mars\char125/\char123lander,orbiter\char125/status>}};
         % (c) points: the same mix under each planet, so the tree pinches twice
         \begin{scope}[shift={(0, -5.6)}]
@@ -68,21 +64,25 @@
             \node[caption, anchor=north] at (2.85, -1.25) {the same mix under each planet: it pinches twice\\[1pt]
                 \texttt{</\char123\char123 2\char125 jupiter,\char123 3\char125 mars\char125/\char123lander,orbiter\char125/status>}};
         \end{scope}
-        % (d) points: a different mix under Mars, so the tree pinches only at status
+        % (d) points: a different mix under Mars, so the craft cannot pinch: as printed, four paths run apart into status
         \begin{scope}[shift={(7.9, -5.6)}]
             \node[dot] (ds) at (0, 0) {};
-            \node[dot] (dj) at (1.9, 1.15) {};
-            \node[dot] (dm) at (1.9, -1.15) {};
+            \node[dot] (d1) at (2.3, 1.6) {};
+            \node[dot] (d2) at (2.3, 0.55) {};
+            \node[dot] (d3) at (2.3, -0.55) {};
+            \node[dot] (d4) at (2.3, -1.6) {};
             \node[shared] (dx) at (4.5, 0) {};
             \node[dot] (dt) at (5.8, 0) {};
-            \draw (ds) -- node[seg, above, sloped] {\char123 2\char125 jupiter} (dj);
-            \draw (ds) -- node[seg, below, sloped] {mars} (dm);
-            \draw (dj) to[bend left=18] node[seg, above, sloped] {lander} (dx);
-            \draw (dj) to[bend right=18] node[seg, below, sloped, pos=.3] {orbiter} (dx);
-            \draw (dm) to[bend left=18] node[seg, above, sloped, pos=.3] {lander} (dx);
-            \draw (dm) to[bend right=18] node[seg, below, sloped] {\textcolor{lanecolor}{\char123 3\char125}orbiter} (dx);
+            \draw (ds) -- node[seg, above, sloped, pos=.66] {\char123 2\char125 jupiter} (d1);
+            \draw (ds) -- node[seg, above, sloped, pos=.66] {\char123 2\char125 jupiter} (d2);
+            \draw (ds) -- node[seg, below, sloped, pos=.66] {mars} (d3);
+            \draw (ds) -- node[seg, below, sloped, pos=.66] {\textcolor{lanecolor}{\char123 3\char125}mars} (d4);
+            \draw (d1) -- node[seg, above, sloped, pos=.4] {lander} (dx);
+            \draw (d2) -- node[seg, above, sloped, pos=.4] {orbiter} (dx);
+            \draw (d3) -- node[seg, below, sloped, pos=.4] {lander} (dx);
+            \draw (d4) -- node[seg, below, sloped, pos=.4] {orbiter} (dx);
             \draw (dx) -- node[seg, above] {status} (dt);
-            \node[caption, anchor=north] at (2.85, -1.25) {a different mix under Mars: it pinches only at status\\[1pt]
+            \node[caption, anchor=north] at (2.85, -1.8) {a different mix under Mars: it pinches only at status\\[1pt]
                 \texttt{</\char123\char123 2\char125 jupiter/lander,\char123 2\char125 jupiter/orbiter,}\\
                 \texttt{mars/lander,\char123 3\char125 mars/orbiter\char125/status>}};
         \end{scope}
