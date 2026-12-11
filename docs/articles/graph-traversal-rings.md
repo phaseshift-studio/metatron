@@ -6,6 +6,8 @@ author: |
   Dr. Stynx
 ---
 
+[legend]
+
 **DRAFT**: This article is a scaffold. As of December 1, 2026, its sections are outlined and its examples run, and the
 distributed sections, from a graph partitioned by rows to a shuffle between places, are written; the prose of the
 others is to be written. The matrix notation follows the path algebra of [[8]](#references) and the distribution

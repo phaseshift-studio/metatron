@@ -6,6 +6,8 @@ author: |
   Dr. Stynx
 ---
 
+[legend]
+
 **DRAFT**: This article is currently being developed. As of November 22, 2026, the distribution rewrites it describes,
 `law_shard` and `law_bsp`, are implemented in metatron for the patterns marked done in the distributed-computing
 reference [[3]](../skills/mtron/references/distributed-computing-mtron.html);

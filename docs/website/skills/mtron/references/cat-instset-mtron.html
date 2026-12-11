@@ -648,8 +648,11 @@ rules a vertex may take are read from exactly these declarations (see <em>the de
 <p>An object can model several algebraic structures. <code>object::T&gt;&gt;theory</code> is a rec keyed by the name given to each
 instance at declaration, a <code>theory_form::T</code>: a theory with several op roles is keyed by its own name (<code>ring</code>), and a
 theory with one <code>op</code> role by the instruction family that op binds, <code>add_</code> for <code>plus</code> and <code>mul_</code> for <code>mult</code>
-(<code>add_group</code>, <code>mul_monoid</code>). A theory refines no other, so a carrier declares each structure it models, and a
-<code>?decq</code> declaration keyed by anything else is refused. Each role holds a <code>!*</code> (<code>auto_from</code>) pointer to the <em>live</em> operation rather than a copy:
+(<code>add_group</code>, <code>mul_monoid</code>). A second structure over the same sum is keyed by its operation's family and its
+theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
+places) is a second rig beside <code>mult</code>'s, <code>shuffle_rig</code>, and a commutative monoid, <code>shuffle_commutative_monoid</code>, and
+each is judged in its own block. A theory refines no other, so a carrier declares
+each structure it models, and a <code>?decq</code> declaration keyed by anything else is refused. Each role holds a <code>!*</code> (<code>auto_from</code>) pointer to the <em>live</em> operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on <code>&gt;&gt;</code> (<code>...&gt;&gt;theory&gt;&gt;ring&gt;&gt;add</code> yields the
 inst). The first example above is the <code>int</code> case in full: its theory rec declares a <code>ring</code> and the three constituent
 group/monoid instances. <code>theory::T</code> is the nominal super-type grouping them. The theories are <code>/m</code>'s own types
@@ -668,7 +671,7 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>monoid_theory</code></td><td><code>op</code>, <code>id</code></td><td>\(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</td></tr>
 <tr><td><code>commutative_monoid_theory</code></td><td><code>op</code>, <code>id</code></td><td>\(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\) (rec's <code>add_commutative_monoid</code>)</td></tr>
 <tr><td><code>boolean_theory</code></td><td><code>or</code>, <code>and</code>, <code>not</code>, <code>zero</code>, <code>one</code></td><td>\(\langle B, \lor, \land, \lnot, 0, 1 \rangle\): a complemented distributive lattice, \(b \lor \lnot b = 1\) and \(b \land \lnot b = 0\)</td></tr>
-<tr><td><code>lattice_theory</code></td><td><code>meet</code>, <code>join</code>, <code>bottom</code>?, <code>top</code>?</td><td>\(\langle L, \sqcap, \sqcup \rangle\): every pair of elements has a meet and a join; \(\bot\) (the join's identity) and \(\top\) (the meet's) when the carrier has them: bool both, rec only \(\bot\) (the empty rec)</td></tr>
+<tr><td><code>lattice_theory</code></td><td><code>meet</code>, <code>join</code>, <code>bottom</code>?, <code>top</code>?</td><td>\(\langle L, \sqcap, \sqcup \rangle\): every pair of elements has a meet and a join; \(\bot\) (the join's identity) and \(\top\) (the meet's) when the carrier has them: bool both, rec only \(\bot\) (the empty rec), uri neither (a point may be negative, and none is greatest; its meet and join bound each walk's point, a pattern's walks read through <code>+</code> and <code>#</code>)</td></tr>
 <tr><td><code>semilattice_theory</code></td><td><code>op</code>, <code>id</code></td><td>\(\langle S, \sqcup, 0 \rangle\): an idempotent commutative monoid (one side of a lattice)</td></tr>
 <tr><td><code>near_ring_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code></td><td>\(\langle N, +, \cdot, 0 \rangle\): \(+\) a group, \(\cdot\) a semigroup, one-sided distributivity, no multiplicative \(1\)</td></tr>
 <tr><td><code>poset_theory</code></td><td><code>order</code></td><td>\(\langle P, \leq \rangle\) stated by a projection the comparator orders, \(x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)\): <code>id()</code> for int, real, str and bool, <code>as(int::T)</code> for datetime. The role holds the projection itself, not a <code>!*</code> pointer</td></tr>
@@ -676,6 +679,8 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 <tr><td><code>multi_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code>, <code>proj</code></td><td>refines <code>property_graph_theory</code>: edges with no label and no property, the adjacency matrices over \(\mathbb{N}\), \(+\) the union, \(\cdot\) the composition of walks, \(1\) the diagonal, ${}^{\top}$ the converse (\(G^{\top\top} = G\), \((G \cdot H)^{\top} = H^{\top} \cdot G^{\top}\)). A vertex is the point <code>[v=&gt;v]</code>: its out-neighbors are <code>[v=&gt;v]·G</code></td></tr>
 <tr><td><code>binary_graph_theory</code></td><td><code>add</code>, <code>mul</code>, <code>meet</code>, <code>zero</code>, <code>one</code>, <code>converse</code>, <code>proj</code></td><td>refines <code>multi_graph_theory</code>: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown)</td></tr>
 <tr><td><code>tensor_theory</code></td><td><code>add</code>, <code>mul</code>, <code>zero</code>, <code>one</code>, <code>converse</code></td><td>refines <code>rig_theory</code>: walks that keep the vertices they compose, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a property graph's product keeps only a walk's ends, under the laws of an involutive rig. rec declares it under <code>tensor</code></td></tr>
+<tr><td><code>action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code></td><td>two-sorted, \(\langle X, S, \cdot, +, 0, 1 \rangle\): scalars \(S\), a monoid with a sum of its own, acting on \(X\) by additive maps (a semimodule), \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (st)\), \((x + y) \cdot s = x \cdot s + y \cdot s\), \(x \cdot (s + t) = x \cdot s + x \cdot t\) and \(0 \cdot s = 0\). uri declares it under <code>action</code>: its masks act on its data (<code>a/b/c ==[_,&lt;&gt;,_]</code> is <code>a/c</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero and <code>[{*}_]</code> the one</td></tr>
+<tr><td><code>monoid_action_theory</code></td><td><code>action</code>, <code>add</code>, <code>zero</code>, <code>one</code>, <code>monoid</code></td><td>two-sorted, \(\langle X, S, \cdot, +, \circ, 0, 1 \rangle\) with no sum of scalars: a monoid \((S, \circ, 1)\) acting on \(X\) by additive maps, \(x \cdot 1 = x\), \((x \cdot s) \cdot t = x \cdot (s \circ t)\), \((x + y) \cdot s = x \cdot s + y \cdot s\) and \(0 \cdot s = 0\). The <code>monoid</code> role names the acting monoid by its form, and \(\circ\) is that monoid's <code>op</code>, read from the scalars' own algebra. uri declares it under <code>monoid_action</code>: the integers rotate its data through their <code>add_monoid</code> (<code>&lt;a/b/c&gt;.rot(1)</code> is <code>&lt;c/a/b&gt;</code>), <code>+</code> its sum, <code>&lt;noobj&gt;</code> its zero, and its one the identity function <code>id()</code>, a role of the carrier: the identity shift, <code>0</code>, is the named monoid's own <code>id</code>, and the unit law reads \(x \cdot 0 = \mathrm{id}(x)\)</td></tr>
 </tbody>
 </table>
 <p>A type that declares nothing has the algebra on its path. Its <code>?decq</code> answers the first declaration on its path to the
@@ -1259,7 +1264,7 @@ dialed at it self-registers a <code>peer::T</code> into the network; that regist
 A dial back to this machine's own listener registers a <code>peer::T</code> too, but a machine is never its own peer, so that one
 turns nothing live:</p>
 <pre><code class="language-mtron">mtron&gt; 0.spawn(&lt;//localhost/peer&gt;,&lt;//peer&gt;).-&lt;[host=&gt;_].as(ws_client::T)&gt;&gt;host
-==&gt;ws://localhost:33735/mtron
+==&gt;ws://localhost:34177/mtron
 mtron&gt; *::net
 </code></pre>
 <p><code>*~::net</code> reads back the current machine's network block — the dialed <code>peer::T</code> at the spawned node's address.
@@ -1285,16 +1290,16 @@ partials recombine at home through the reducer's combiner (Thm 19). A peer hande
 again over its own peers, so the shards
 form a tree. Every rewrite of the machine's pool is an edge, so the rewrite table is the category itself.</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:33735?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?int{*}&lt;={0}(cut(&lt;ws://localhost:34177?hop=0&gt;,
                           start({1,2,3,4,5}).plus?int&lt;=int(10).sum?int&lt;=int{*}())).sum(),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:33735=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:34177=&gt;1]]]]
 </code></pre>
 <p>A keyed fold distributes the same way, its master recombining pointwise: the <code>sum()</code> after the branch deep-merges the
 partial recs and <code>select([_=&gt;sum()])</code> folds each key (see <em>the deep merge</em>).</p>
 <pre><code class="language-mtron">mtron&gt; [start({1,2,3,4,5,6}).group([mod(3)=&gt;sum()])]==[as(cat:path::T)]==[&gt;&gt;law_shard&gt;&gt;result]
-==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:33735?hop=0&gt;,
+==&gt;[path::[obj=&gt;branch?rec{*}&lt;={0}(cut(&lt;ws://localhost:34177?hop=0&gt;,
                           start({1,2,3,4,5,6}).group?rec&lt;=int{*}([mod(3)=&gt;sum()]))).sum?rec&lt;=rec{*}().select([id()=&gt;sum()]),
-           where=&gt;[[span=&gt;at]=&gt;[//localhost:33735=&gt;1]]]]
+           where=&gt;[[span=&gt;at]=&gt;[//localhost:34177=&gt;1]]]]
 </code></pre>
 <h4>may / must — the fiber modality</h4>
 <p>An abstraction stands for its <strong>fiber</strong> — every concrete chain that lifts to it — so the moves a <code>path::T</code> exposes,
@@ -1328,7 +1333,7 @@ abstraction. The replayed route <em>is</em> the derivation witness.</p>
 map</strong> (who is dialed) — and is not a rewrite projection at all: a place is a machine, a <code>path::T</code> is code.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//localhost&gt;.as(place::T)
 ==&gt;place::[obj=&gt;//localhost,
-           authority=&gt;[ws://localhost:33735],
+           authority=&gt;[ws://localhost:34177],
            linked_to=&gt;!λ(){&lt;j&gt;},
            linked_from=&gt;!λ(){&lt;j&gt;},
            status=&gt;!λ(){&lt;j&gt;}]
@@ -1350,7 +1355,7 @@ map</strong> (who is dialed) — and is not a rewrite projection at all: a place
 <p><code>obj</code> and <code>authority</code> are read from the roster once at lift; <code>linked_to</code>/<code>linked_from</code>/<code>status</code> are <code>auto</code> insts that
 re-read the live peer map each dereference (the <code>object::T.morphed_to</code> pattern). The alias quotient is
 <code>sameService</code>: a peer dialed at <code>127.0.0.1</code> links the place whose roster row says <code>0.0.0.0</code> — loopback aliases are one
-place. A wildcard peer lifts the same way — the <code>http/#</code> / <code>https/#</code> web gateway is the place
+place, and so is this host's <code>::net/host</code> at the same port. A wildcard peer lifts the same way — the <code>http/#</code> / <code>https/#</code> web gateway is the place
 <code>place::[obj=&gt;//#, authority=&gt;[http://#, https://#]]</code>: a location reachable in the abstract but not yet dialed to a
 concrete host.</p>
 <h4>the place/peer capability — the inst-f swap</h4>

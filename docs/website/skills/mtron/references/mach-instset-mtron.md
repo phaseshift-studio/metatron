@@ -148,22 +148,10 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 ```mtron
 mtron> */m/mach/component/compiler?docq
 ==>docs::[obj=>component::T[?[
-     {?}parser=>component::T@/m/mach/component/parser,
-     {?}rewriter=>component::T@/m/mach/component/rewriter,
-     {?}resolver=>component::T[?[
-      {?}selector=>component::T@/m/mach/component/selector,
-      {?}binder=>component::T@/m/mach/component/binder]]@/m/mach/component/resolver,
-     {?}typer=>component::T[?[
-      {?}check=>[
-       {?}inst_dom=>bool::T,
-       {?}inst_rng=>bool::T,
-       {?}type_pred=>bool::T,
-       {?}code_resolve=>bool::T,
-       {?}obj_write=>bool::T],
-      {?}unfold=>[
-       {?}uri=>int::T,
-       {?}lst=>int::T,
-       {?}rec=>int::T]]][ctor?typer<=(#{*}::T){<j>}]@/m/mach/component/typer,
+     {?}parser=>parser::T,
+     {?}rewriter=>rewriter::T,
+     {?}resolver=>resolver::T,
+     {?}typer=>typer::T,
      {?}structure=>component::T[?[
       {?}partitioner=>component::T[?[
        {?}apply=>inst::T,
@@ -172,11 +160,11 @@ mtron> */m/mach/component/compiler?docq
       {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
       {?}validator=>component::T[?[{?}apply=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
+           {?}rewriter=>'the second stage — the code::T to ...',
+           {?}structure=>'the structure branch, whose stages...',
            {?}resolver=>'the third stage — the walk that th...',
            {?}typer=>'the fourth stage — the per-machine...',
-           {?}parser=>'the first stage — source text to o...',
-           {?}rewriter=>'the second stage — the code::T to ...',
-           {?}structure=>'the structure branch, whose stages...'],
+           {?}parser=>'the first stage — source text to o...'],
           desc=>'the compiler contract of machine::...',
           example=>[
            'compiler::[rewriter=>fixpoint_rewr...',
@@ -352,18 +340,8 @@ mtron> [a=>b,b=>c]{+}
 ```mtron
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>component::T[?[
-     {?}tracer=>component::T[?[
-      {?}stack=>[
-       {?}mtron_stack=>bool::T,
-       {?}java_stack=>bool::T],
-      timeout{?}::T=>[{?}future=>real::T@/m/math/time]]][ctor?tracer<=(#{*}::T){<j>}]@/m/mach/component/processor/tracer,
-     {?}analyzer=>component::T[?[
-      {?}analysis=><#>::T,
-      {?}step=>int::T,
-      {?}profile=>bool::T,
-      {?}mute=><#>::T,
-      {?}cap=><#>::T,
-      {?}request=><#>::T]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer]]@/m/mach/component/processor,
+     {?}tracer=>tracer::T,
+     {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
            {?}analyzer=>"the processor's statistics (analyz...",
            {?}tracer=>"the processor's diagnostics (trace...",
@@ -472,10 +450,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
+           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread wa...',
            {?}loop=>'delay to repeat code evaluation (d...',
-           {?}rhs=>'the right-hand side: the last resu...',
-           code=>"the thread's executing code"],
+           {?}rhs=>'the right-hand side: the last resu...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -543,13 +521,13 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
+           {?}roster=>'what the system knows, connectionl...',
+           {?}status=>'the health method — an auto inst c...',
            {?}pattern=>'the branch this network answers as...',
            {?}analyzer=>"the network's statistics (analyzer...",
            {?}listener=>'the sockets this machine serves th...',
            {?}peer=>"machine's own connections, one per...",
-           {?}topology=>'the directed topology visible from...',
-           {?}roster=>'what the system knows, connectionl...',
-           {?}status=>'the health method — an auto inst c...'],
+           {?}topology=>'the directed topology visible from...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',
@@ -807,7 +785,10 @@ mtron> push(~::xyz::)
 mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
+==>/phaseshift
+==>/deref-example
 ==>/sys
+==>/m
 mtron> <::xyz::>.>>
 ==>::xyz::/sys
 mtron> *<::route>.dom()
@@ -918,7 +899,7 @@ service authority.
 
 ```mtron
 mtron> *~::net/host
-==>a42dcbb9247d
+==>booger
 ```
 ## appendix — registered types
 

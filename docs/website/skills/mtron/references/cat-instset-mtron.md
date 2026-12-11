@@ -105,8 +105,11 @@ mtron> int::T.as(object::T).morphed_to()
 An object can model several algebraic structures. `object::T>>theory` is a rec keyed by the name given to each
 instance at declaration, a `theory_form::T`: a theory with several op roles is keyed by its own name (`ring`), and a
 theory with one `op` role by the instruction family that op binds, `add_` for `plus` and `mul_` for `mult`
-(`add_group`, `mul_monoid`). A theory refines no other, so a carrier declares each structure it models, and a
-`?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
+(`add_group`, `mul_monoid`). A second structure over the same sum is keyed by its operation's family and its
+theory's name: uri's shuffle product (the interleavings of two uris' data, not the planner's shuffle between
+places) is a second rig beside `mult`'s, `shuffle_rig`, and a commutative monoid, `shuffle_commutative_monoid`, and
+each is judged in its own block. A theory refines no other, so a carrier declares
+each structure it models, and a `?decq` declaration keyed by anything else is refused. Each role holds a `!*` (`auto_from`) pointer to the *live* operation rather than a copy:
 the graph holds the references, and a role dereferences transparently on `>>` (`...>>theory>>ring>>add` yields the
 inst). The first example above is the `int` case in full: its theory rec declares a `ring` and the three constituent
 group/monoid instances. `theory::T` is the nominal super-type grouping them. The theories are `/m`'s own types
@@ -123,7 +126,7 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `monoid_theory`      | `op`, `id`                         | $\langle M, \cdot, 1 \rangle$: $m \cdot 1 = 1 \cdot m = m$ and $(m \cdot n) \cdot p = m \cdot (n \cdot p)$                                                                                       |
 | `commutative_monoid_theory` | `op`, `id`                         | $\langle M, \cdot, 1 \rangle$: a monoid whose operation commutes, $m \cdot n = n \cdot m$ (rec's `add_commutative_monoid`) |
 | `boolean_theory`     | `or`, `and`, `not`, `zero`, `one`  | $\langle B, \lor, \land, \lnot, 0, 1 \rangle$: a complemented distributive lattice, $b \lor \lnot b = 1$ and $b \land \lnot b = 0$                                                               |
-| `lattice_theory`     | `meet`, `join`, `bottom`?, `top`?  | $\langle L, \sqcap, \sqcup \rangle$: every pair of elements has a meet and a join; $\bot$ (the join's identity) and $\top$ (the meet's) when the carrier has them: bool both, rec only $\bot$ (the empty rec) |
+| `lattice_theory`     | `meet`, `join`, `bottom`?, `top`?  | $\langle L, \sqcap, \sqcup \rangle$: every pair of elements has a meet and a join; $\bot$ (the join's identity) and $\top$ (the meet's) when the carrier has them: bool both, rec only $\bot$ (the empty rec), uri neither (a point may be negative, and none is greatest; its meet and join bound each walk's point, a pattern's walks read through `+` and `#`) |
 | `semilattice_theory` | `op`, `id`                         | $\langle S, \sqcup, 0 \rangle$: an idempotent commutative monoid (one side of a lattice)                                                                                                         |
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
 | `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
@@ -131,6 +134,8 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 | `multi_graph_theory` | `add`, `mul`, `zero`, `one`, `converse`, `proj` | refines `property_graph_theory`: edges with no label and no property, the adjacency matrices over $\mathbb{N}$, $+$ the union, $\cdot$ the composition of walks, $1$ the diagonal, ${}^{\top}$ the converse ($G^{\top\top} = G$, $(G \cdot H)^{\top} = H^{\top} \cdot G^{\top}$). A vertex is the point `[v=>v]`: its out-neighbors are `[v=>v]·G` |
 | `binary_graph_theory` | `add`, `mul`, `meet`, `zero`, `one`, `converse`, `proj` | refines `multi_graph_theory`: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown) |
 | `tensor_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: walks that keep the vertices they compose, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$, where a property graph's product keeps only a walk's ends, under the laws of an involutive rig. rec declares it under `tensor` |
+| `action_theory` | `action`, `add`, `zero`, `one` | two-sorted, $\langle X, S, \cdot, +, 0, 1 \rangle$: scalars $S$, a monoid with a sum of its own, acting on $X$ by additive maps (a semimodule), $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (st)$, $(x + y) \cdot s = x \cdot s + y \cdot s$, $x \cdot (s + t) = x \cdot s + x \cdot t$ and $0 \cdot s = 0$. uri declares it under `action`: its masks act on its data (`a/b/c ==[_,<>,_]` is `a/c`), `+` its sum, `<noobj>` its zero and `[{*}_]` the one |
+| `monoid_action_theory` | `action`, `add`, `zero`, `one`, `monoid` | two-sorted, $\langle X, S, \cdot, +, \circ, 0, 1 \rangle$ with no sum of scalars: a monoid $(S, \circ, 1)$ acting on $X$ by additive maps, $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (s \circ t)$, $(x + y) \cdot s = x \cdot s + y \cdot s$ and $0 \cdot s = 0$. The `monoid` role names the acting monoid by its form, and $\circ$ is that monoid's `op`, read from the scalars' own algebra. uri declares it under `monoid_action`: the integers rotate its data through their `add_monoid` (`<a/b/c>.rot(1)` is `<c/a/b>`), `+` its sum, `<noobj>` its zero, and its one the identity function `id()`, a role of the carrier: the identity shift, `0`, is the named monoid's own `id`, and the unit law reads $x \cdot 0 = \mathrm{id}(x)$ |
 
 A type that declares nothing has the algebra on its path. Its `?decq` answers the first declaration on its path to the
 root, the path instruction admission walks (`second → time → real`, and past a predicate as admission walks past one),
@@ -736,7 +741,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:33735/mtron
+==>ws://localhost:34177/mtron
 mtron> *::net
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -767,18 +772,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:33735?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34177?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:33735=>1]]]]
+           where=>[[span=>at]=>[//localhost:34177=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:33735?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34177?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:33735=>1]]]]
+           where=>[[span=>at]=>[//localhost:34177=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -815,7 +820,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:33735],
+           authority=>[ws://localhost:34177],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]
@@ -833,7 +838,7 @@ mtron> <//localhost>.as(place::T)
 `obj` and `authority` are read from the roster once at lift; `linked_to`/`linked_from`/`status` are `auto` insts that
 re-read the live peer map each dereference (the `object::T.morphed_to` pattern). The alias quotient is
 `sameService`: a peer dialed at `127.0.0.1` links the place whose roster row says `0.0.0.0` — loopback aliases are one
-place. A wildcard peer lifts the same way — the `http/#` / `https/#` web gateway is the place
+place, and so is this host's `::net/host` at the same port. A wildcard peer lifts the same way — the `http/#` / `https/#` web gateway is the place
 `place::[obj=>//#, authority=>[http://#, https://#]]`: a location reachable in the abstract but not yet dialed to a
 concrete host.
 

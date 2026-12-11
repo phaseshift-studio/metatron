@@ -3,7 +3,9 @@
     "hindsight": {
       "type": "stdio",
       "command": "node",
-      "args": ["${HOME}/.hindsight/coding-agents/dist/mcp-server.js"],
+      "args": [
+        "${HOME}/.hindsight/coding-agents/dist/mcp-server.js"
+      ],
       "env": {
         "HINDSIGHT_MCP_HARNESS": "${HINDSIGHT_MCP_HARNESS:-claude-code}"
       }
@@ -11,12 +13,18 @@
     "codegraph": {
       "type": "stdio",
       "command": "${CODEGRAPH_MCP_COMMAND:-/opt/dsh-tools/codegraph-linux-x64/bin/codegraph}",
-      "args": ["serve", "--mcp"]
+      "args": [
+        "serve",
+        "--mcp"
+      ]
     },
     "metatron": {
       "type": "stdio",
       "command": "${METATRON_MCP_COMMAND:-/opt/dsh-tools/websocat}",
-      "args": ["-B10000000", "${METATRON_MCP_WS:-ws://localhost:8555/mcp}"]
+      "args": [
+        "-B10000000",
+        "${METATRON_MCP_WS:-ws://localhost:8555/mcp}"
+      ]
     },
     "tikz": {
       "type": "http",
@@ -25,7 +33,19 @@
     "playwright": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest", "--isolated", "--headless"]
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--isolated",
+        "--headless"
+      ]
+    },
+    "kodus": {
+      "type": "http",
+      "url": "http://192.168.1.72:3001/mcp",
+      "headers": {
+        "x-team-key": "${KODUS_TEAM_KEY}"
+      }
     }
   }
 }

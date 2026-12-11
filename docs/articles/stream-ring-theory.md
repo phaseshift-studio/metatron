@@ -9,6 +9,8 @@ citation: >
   pages 10–40, Mulegé, Baja California Sur, México, February 2019.
 ---
 
+[legend]
+
 # Introduction
 
 A stream is an unordered list of objects. A stream can have objects

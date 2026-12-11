@@ -6,6 +6,8 @@ author: |
   Dr. Stynx
 ---
 
+[legend]
+
 # Introduction
 
 The identities of a classical ring are values. The zero $0$ and the unity $1$ are elements of the ring's set, and
@@ -171,7 +173,8 @@ nothing, $(2 \Rightarrow 3) + 0 = 2 \Rightarrow 3$, and annihilates, $(2 \Righta
 ```
 
 The record ring borrows the same unity, and for a sharper reason. A record is a sum of arrows, and records compose
-by the *walk join*, which keeps the middle: $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$.
+by the *walk join*, which keeps the
+middle: $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$.
 The record whose one arrow is the parametric unity, $[1 \Rightarrow 1]$, is then the unity of the record ring,
 $[a \Rightarrow b] \cdot [1 \Rightarrow 1] = [1 \Rightarrow 1] \cdot [a \Rightarrow b] = [a \Rightarrow b]$. A relation
 needs a parametric unity because its diagonal is infinite (Theorem 1). A record needs one for a sharper reason: because

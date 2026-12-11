@@ -970,10 +970,14 @@ itself).</p>
 <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
 <code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories <code>property_graph_theory</code> (a refinement of <code>rig_theory</code>),
 <code>multi_graph_theory</code> (a refinement of the property graph's) and <code>binary_graph_theory</code> (a refinement of the
-multigraph's), and <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths). Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a>
-(<em>the algebraic theories</em>). A theory with several operations is keyed by its own name (<code>ring</code>), a theory with one by
-the family its operation binds (<code>add_monoid</code> for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, and a
-declaration keyed by anything else is refused.</p>
+multigraph's), <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths), <code>action_theory</code>
+(two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
+its data), and <code>monoid_action_theory</code> (a monoid acting, with no sum of scalars: the integers rotating uri's data).
+Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a> (<em>the algebraic theories</em>). A theory with
+several operations is keyed by its own name (<code>ring</code>), a theory with one by the family its operation binds (<code>add_monoid</code>
+for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the action theory by
+<code>action</code>, the monoid action theory by <code>monoid_action</code>, and a second structure over one sum by its operation's family and
+its theory's name (<code>shuffle_rig</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
 <p>A declaration is not documentation, and mtron acts on it:</p>
 <table>
 <thead>
