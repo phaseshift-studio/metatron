@@ -508,6 +508,15 @@ label: read their `::a/x` as `::a::/x`.
     with the hops first. It is one wherever the product is associative: a word whose relative data meets a stop that a
     `..` drops again reads back by its grouping (§19 (c)), so `[a,<//1>,<//..>]` is `/a`, where `<a>` times
     `[<//1>,<//..>]` read back is `a`.
+22. **`//local` is the current authority** (Marko, 2026-12-10): "//local as the sentinal meaning, the current
+    authority", to be treated "like ~": "bare local is the current host and the current machine. push(::a::) puts as
+    at ::a:: ... then //local is ::a::", and "push(//local::a::) is okay". So `//local` is to the authority what `~`
+    is to the machine part, read where it is used (`Network.alignPrefix`): `//local` is `~`, `//local/x` is `~/x`,
+    and `//local::b::` is this host's `::b::`. No prefix table holds it, and none may. "//local is the host name.
+    renormed to the network aware host name should it leave the host" (open 7 builds that for the vid of each obj
+    sent). A sum may hold it beside peers: `move(<//{local,0,1}>)` is a lane here and one at each peer. It is neither
+    `localhost`, the OS loopback (`spawn(<//localhost/w>)` forks on this box, and `//localhost:1111` may be another
+    server), nor `loop:`, the scheme of the identity client (`id_client::T`).
 
 Still open:
 
@@ -525,6 +534,9 @@ Still open:
    and `</x> * <::b::>` is `::b::/x`, as phase 1's product already does for machine parts). The crossroads already
    spells its network half (`//a/b/c//.//d` is `//a//d/b/c`); its data half concatenates where a crossroads would
    replace. Claude's finding while building it, not ruled: the two also differ on a machine part, §19 (c).
+7. **A vid crosses the wire in its network form** (Marko, 2026-12-10, next after ruling 22): "when a obj goes over
+   the wire, its vid, should it have a //local or ~, it's expanded to its network representation, not its machine
+   relative representation". Today an obj ships as `obj@~/x`; it should ship as `obj@ws://abc/x`.
 
 ## 16. Phase 1 as built
 

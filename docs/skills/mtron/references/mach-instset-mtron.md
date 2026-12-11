@@ -605,6 +605,11 @@ name and dialing a peer are separate acts:
 ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 ```
 
+No table holds `local`, and none may: `//local` is the current authority, read where it is used as `~` is. Bare, it
+is this host and the machine the code stands in (`~`, so `::a::` after `push(::a::)`); `//local/x` is `~/x`, and
+`//local::b::` is this host's `::b::`. A sum may hold it beside peers: `move(<//{local,0,1}>)` runs a lane here and
+one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client.
+
 ## frames — `push`, `move`, `pop`
 
 Three instructions choose where code runs. They share one address dialect, a machine's LOCATION — `~` the current

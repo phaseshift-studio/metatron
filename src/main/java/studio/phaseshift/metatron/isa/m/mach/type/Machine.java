@@ -292,6 +292,12 @@ public interface Machine extends Rec, AutoCloseable {
         // aligned once at the gatekeeper, exactly as read -- a prefixed spelling must land where its
         // aligned form lands, on the wire and in the index alike.
         final fURI name = Helper.align(machine, vid);
+        // ... //local, the current authority, aligns to here (Network.alignPrefix), and is written as ~ is, the obj's own
+        // //local vid with it ("treat it like ~", Marko 2026-12-10)
+        if (!name.equals(vid) && Helper.fromHere(name)) {
+            if (vid.equals(obj.vid())) obj.selfVID(name);
+            return Machine.write(name, obj);
+        }
         // ... and a sum of names, written term by term as a written sum is (see read)
         if (name.hasBranches()) return Machine.write(name, obj);
         // the same layer as read, under the same host gate: a write the network's q-procs answer (a `?subq`

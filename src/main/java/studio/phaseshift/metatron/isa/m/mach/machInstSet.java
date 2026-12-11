@@ -1999,6 +1999,8 @@ public class machInstSet extends AbstractInstSet {
                                                                 .example(
                                                                         "move(::a::)         [-- the machine a below the root, from anywhere --]")
                                                                 .example(
+                                                                        "move(<//local::a::>) [-- the same machine, named from //local, the current authority --]")
+                                                                .example(
                                                                         "move(~::..::..::..) [-- past the root: the anti-machine, refused --]")
                                                                 .law(Law.nomadic)
                                                                 .body((lhs, inst) -> {
@@ -2444,11 +2446,18 @@ public class machInstSet extends AbstractInstSet {
                                                                                 lhs, placeArg, inst.arg(1));
                                                                     final fURI named = placeArg.uriValue()
                                                                             .qLess();
-                                                                    fURI target = named;
-                                                                    for (fURI aligned = named.isAddressed()
-                                                                                    ? Machine.Helper.align(
-                                                                                            Machine.current(), named)
-                                                                                    : named;
+                                                                    // //LOCAL IS HERE (Network.alignPrefix): a target
+                                                                    // whose authority aligns away is this server's,
+                                                                    // so the cut lands in the machine it names in
+                                                                    // this tree, here when it is bare
+                                                                    final fURI resolved = named.isAddressed()
+                                                                            ? Machine.Helper.align(
+                                                                                    Machine.current(), named)
+                                                                            : named;
+                                                                    fURI target = resolved.isAddressed()
+                                                                            ? named
+                                                                            : resolved;
+                                                                    for (fURI aligned = resolved;
                                                                             aligned.isAddressed()
                                                                                     && Network.Helper.reachesSelf(
                                                                                             aligned.origin(),

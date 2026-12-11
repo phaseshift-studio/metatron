@@ -273,6 +273,47 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "'>'.move(<//{self,nobody}::p::>).plus(*~/who)                 % <ERROR>",
     }, delimiter = '%', quoteCharacter = '"')
     void testACutDistributesOverASumOfPlaces(final String mtron, final String answer) {
+        this.connectFramesAndRun(mtron, answer);
+    }
+
+    /**
+     * {@code //local} IS THE CURRENT AUTHORITY (ruling 22, Marko 2026-12-10: "treat it like ~"): bare, it is this host
+     * and the machine the code stands in, so after a move to p it is p; {@code //local/who} is {@code ~/who}, and a
+     * machine part is this host's own. Code through the loop peer never leaves this host, a written cut and a keyed
+     * branch read it as a move does, and a sum holds it beside a peer. Each row: the expression % its answer.
+     */
+    @TestData(value = {
+            "~/who -> 'h'",
+            "push(~::p::)",
+            "~/who -> 'p'",
+            "move(<::>)",
+            "push(~::s::)",
+            "~/who -> 's'",
+            "move(<::>)",
+            "push(~::r::)",
+            "~/who -> 'r'",
+            "move(<::>)"}, oneTime = true)
+    @ParameterizedTest
+    @CsvSource(value = {
+            "'>'.move(<//local::p::>).plus(*~/who)                        % '>p'",
+            "'>'.move(<//local>).plus(*~/who)                             % '>h'",
+            "'>'.move(<::p::>).move(<//local>).plus(*~/who)               % '>p'",
+            "'>'.move(<::p::>).plus(*//local/who)                         % '>p'",
+            "'>'.move(<//local::p::>).move(<//local::s::>).plus(*~/who)   % '>s'",
+            "'>'.move(<//local::p::>).plus(*~/who).back().plus(*~/who)    % '>ph'",
+            "'>'.move(<//self::p::>).plus(*//local/who)                   % '>p'",
+            "'>'.cut(<//local::s::>,plus(*~/who))                          % '>s'",
+            "'>'.move(<::p::>).cut(<//local>,plus(*~/who))                 % '>p'",
+            "'>'.branch(<//local> => plus(*~/who))                         % '>h'",
+            "'>'.move(<//{local,self}::p::>).plus(*~/who)                 % {2}'>p'",
+            "'>'.move(<//{local,self}::{p,s}::>).plus(*~/who)             % {{2}'>p',{2}'>s'}",
+            "'>'.move(<//local/who>).plus(1)                               % <ERROR>",
+    }, delimiter = '%', quoteCharacter = '"')
+    void testLocalIsTheCurrentAuthority(final String mtron, final String answer) {
+        this.connectFramesAndRun(mtron, answer);
+    }
+
+    private void connectFramesAndRun(final String mtron, final String answer) {
         for (final String frame : List.of("::p::", "::s::", "::r::"))
             Machine.Helper.evalAt(f(frame), () -> Network.Helper.connect(Machine.current().network(), f("loop://self")));
         Machine.current().network().registerPrefix(f("0"), f("loop://self"));

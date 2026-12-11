@@ -35,7 +35,6 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.math.cat.Places;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -375,6 +374,18 @@ public class PlaceResolverTest extends AbstractMetatronTest {
                 "a zero coefficient is noobj, so the set it names is empty rather than an exclusion");
         assertThrows(MTronException.class, () -> PlaceSet.of(ObjmtronSerializer.parse("[{0}local,peer]")),
                 "a list memo that collapsed to noobj names no designator -- the rec spelling is the one that reads");
+    }
+
+    /**
+     * //LOCAL IS LOCAL (ruling 22): the current authority is this frame's own place, never a host the roster is asked
+     * for, so a place set that names it resolves as {@code local} does.
+     */
+    @Test
+    public void testTheCurrentAuthorityIsTheLocalPlace() {
+        assertEquals(PlaceSet.Form.LOCAL, PlaceSet.of(f("//local")).designators().getFirst().form());
+        assertEquals(rendered(PlaceResolver.resolve(PlaceSet.of(f("local")), universe())),
+                rendered(PlaceResolver.resolve(PlaceSet.of(f("//local")), universe())),
+                "//local names the place local names");
     }
 
     /**

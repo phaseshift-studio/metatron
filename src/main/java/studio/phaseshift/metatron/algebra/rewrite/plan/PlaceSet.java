@@ -212,11 +212,12 @@ public final class PlaceSet {
      * Classify a designator by the form it is written in: the two value tokens ({@code local}, {@code peer}), the
      * wildcard ({@code #}), an addressed redirect ({@code //host[:port]}), or a spelled authority
      * ({@code scheme://host:port}). A designator that is none of these is refused, never silently read as local.
+     * {@code //local}, the current authority, is {@code local}, never a host to look up.
      */
     private static Designator designator(final fURI address, final cInt demand) {
         final String name = address.name();
         final Form form;
-        if (LOCAL.equals(name))
+        if (LOCAL.equals(name) || (address.isHosted() && LOCAL.equals(address.host())))
             form = Form.LOCAL;
         else if (PEER.equals(name))
             form = Form.PEER;

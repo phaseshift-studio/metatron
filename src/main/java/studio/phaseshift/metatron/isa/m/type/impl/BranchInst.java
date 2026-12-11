@@ -357,13 +357,15 @@ public class BranchInst extends MInst {
     }
 
     /**
-     * Whether a key names the machine the branch runs in: {@code <~>}, whatever its query ({@code .} is reserved for
-     * switching dimensions, ruling 18). Every other
+     * Whether a key names the machine the branch runs in: {@code <~>}, or {@code <//local>}, the current authority,
+     * which aligns to it, whatever its query ({@code .} is reserved for switching dimensions, ruling 18). Every other
      * place is another machine, even one that turns out to be this one ({@code <::>} at the root).
      */
     public static boolean home(final fURI key) {
         final fURI place = key.qLess();
-        return fURI.Singleton.f("~").equals(place);
+        // only //local is aligned here: the planners ask this of every key, and any other stays a comparison
+        return fURI.Singleton.f("~")
+                .equals(LOCAL.equals(place.host()) ? Machine.Helper.align(Machine.current(), place) : place);
     }
 
 }

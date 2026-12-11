@@ -37,7 +37,6 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.AUTHORITY;
-import static studio.phaseshift.metatron.Tokens.PREFIX;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.EVAL_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -143,6 +142,15 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             // here, each is answered as written inside the sum
             "//{0,1}/a                  % <//{0,1}/a>",
             "//{{2}0,1}/a               % <//{{2}0,1}/a>",
+            // //LOCAL IS THE CURRENT AUTHORITY (ruling 22), bound by no table: it aligns to here, as ~ is read, and a
+            // machine part is this host's own. With a port or a scheme it is no name, as any other spelling is
+            "//local                    % ~",
+            "//local/a                  % ~/a",
+            "//local/a/b?depth=3        % ~/a/b?depth=3",
+            "//local::a::               % ::a::",
+            "//local::a::/b             % ::a::/b",
+            "//local:8555/a             % //local:8555/a",
+            "loop://local/a             % loop://local/a",
     })
     void testTheNameResolvesTheWholeTail(final String written, final String resolved) {
         assertEquals(f(resolved), Machine.Helper.align(Machine.current(), f(written)), written);
@@ -297,6 +305,39 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
      * canonicalization has to live in the frame arithmetic itself, or a named peer would be refused as "not a
      * descendant" instead of as what it is: another process.
      */
+    /**
+     * //LOCAL IS THE CURRENT AUTHORITY (ruling 22, Marko 2026-12-10: "treat it like ~"): written and read here, a vid
+     * spelled from it is located as a ~ vid is, a sum holds it beside a name, push takes it as this host, and no
+     * accessor binds it.
+     */
+    @Test
+    void testLocalIsTheCurrentAuthority() {
+        try {
+            checkCodeParseApply(LOG, "//local/tmp/local/a -> 5", "5");
+            checkCodeParseApply(LOG, "*~/tmp/local/a", "5");
+            checkCodeParseApply(LOG, "*//local/tmp/local/a", "5");
+            final Obj seven = jnt(7);
+            seven.selfVID(f("//local/tmp/local/v"));
+            Machine.write(f("//local/tmp/local/v"), seven);
+            assertTrue(null == seven.vid() || (!seven.vid().hasHost() && !Machine.Helper.fromHere(seven.vid())),
+                    "a //local vid is located as ~ is: " + seven.vid());
+            assertEquals(Set.of(f("~/a"), f("loop://self/a")),
+                    Machine.Helper.align(Machine.current(), f("//{local,self}/a")).branches().collect(Collectors.toSet()),
+                    "a sum holds the current authority beside a name");
+            final Obj pushed = Machine.Helper.evalAt(Machine.current(), () -> {
+                final Obj frame = Machine.evaluate("push(<//local::lq::>)");
+                Machine.evaluate("pop()");
+                return frame;
+            });
+            assertFalse(pushed.isFail(), "//local::lq:: is this host's ::lq::: " + pushed);
+            assertThrows(MTronException.class, () -> Machine.current().network().registerPrefix(f("//local"), LOOP),
+                    "no table holds the current authority");
+        } finally {
+            Machine.write(f("~/tmp/local/a"), noobj());
+            Machine.write(f("~/tmp/local/v"), noobj());
+        }
+    }
+
     @Test
     void testPushSeesTheSameResolvedName() {
         final Obj pushed = Machine.evaluate("push(<//self/a>)");
@@ -413,6 +454,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
             "loop://svc",    // a scheme is a transport, already named
             "//svc:8555",    // an explicit port names a service: explicit always beats named
             "ginger.local",  // a dotted host is a HOSTNAME, which a binding must not shadow
+            "//local",       // the current authority, which no table holds (ruling 22)
     })
     void testAKeyThatIsNotANameIsRefused(final String written) {
         final Obj refused = Machine.write(f("::net/prefix"), rec(uri(written), uri(LOOP.toString())));
@@ -491,6 +533,7 @@ public class NetworkPrefixTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "//ginger/a{2}          % ws://ginger.local:8555/a{2}",
             "//ginger/a/b?depth=3   % ws://ginger.local:8555/a/b?depth=3",
+            "//local/a{2}           % ~/a{2}",
     })
     void testTheAlignmentCarriesTheQualifiersAndIsIdempotent(final String written, final String resolved) {
         final fURI once = Machine.Helper.align(Machine.current(), f(written));

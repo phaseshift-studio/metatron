@@ -293,6 +293,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
      * <p>
      * An UNBOUND name is answered as written and fails closed downstream. It must never fall back to a discovered peer
      * that happens to answer, which is the component's standing rule: membership is declared, never emergent.
+     * <p>
+     * {@code //local} IS THE CURRENT AUTHORITY, bound by no table: it aligns to here, as {@code ~} is read, so
+     * {@code //local} is {@code ~}, {@code //local/x} is {@code ~/x}, and {@code //local::b::} is this host's
+     * {@code ::b::}.
      */
     @Override
     default fURI alignPrefix(final fURI vid) {
@@ -300,6 +304,14 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // real scheme means the author already named the protocol (`loop://self` is the identity client, not a name for
         // it), and an explicit port means the address names a service already; neither may be rewritten by a binding.
         if (!vid.isHosted() || vid.hasTemplates()) return vid;
+        // //LOCAL IS THE CURRENT AUTHORITY (Marko, 2026-12-10: "//local as the sentinal meaning, the current authority",
+        // "treat it like ~", "//local is the host name"): no table holds it, and none may (plainLabel). Bare, it is the
+        // machine the caller stands in ("bare local is the current host and the current machine. push(::a::) puts as at
+        // ::a:: ... then //local is ::a::"), so it aligns to here, which is located where it is used, as ~ is: //local
+        // is ~, //local/x is ~/x, and a machine part is this host's own, //local::b:: being ::b::
+        if (LOCAL.equals(vid.host()))
+            return Component.Prefix.Helper.substitute(
+                    vid.hasMachine() ? fURI.Singleton.empty().machine(vid.machine()) : f("~"), vid, vid.pathString());
         // A SUM ALIGNS TERM BY TERM (Marko, 2026-11-26): //{ginger,chibi}/a is //ginger/a + //chibi/a (fURI.branches),
         // so it aligns to the sum of what each name denotes, which a read and a write take term by term, an unbound
         // name answered as written inside it as it is alone. //+/a is that sum over every name this level sees
@@ -353,7 +365,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // asks for. A spelling that is not a name at all is refused here rather than filed somewhere no read reaches.
         final fURI label = Helper.label(name)
                 .orElseThrow(() ->
-                        MTronException.of("a network prefix is a single, dot-free label (//name or name): %s", name));
+                        MTronException.of(
+                                "a network prefix is a single, dot-free label (//name or name) other than local, the current authority: %s",
+                                name));
         // ONE WRITER AT A TIME, exactly as index and drop: the table is READ, extended and written BACK WHOLE,
         // so two declarations racing would each read the table before the other's write and the later write would drop
         // the earlier row. Measured before the lock: sixteen concurrent registrations left ONE row behind.
@@ -778,10 +792,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * A NAME IS ONE PLAIN LABEL: no dot (a dotted host is a hostname a binding must not shadow), no colon, no
-         * pattern and no path — the shapes resolution could never ask a table for.
+         * pattern and no path — the shapes resolution could never ask a table for — and never {@code local}, the current
+         * authority, which {@link Network#alignPrefix} resolves before any table.
          */
         private static boolean plainLabel(final String label) {
             return !label.isBlank()
+                    && !LOCAL.equals(label)
                     && label.indexOf('.') < 0
                     && label.indexOf(':') < 0
                     && label.indexOf('/') < 0
