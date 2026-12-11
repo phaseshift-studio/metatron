@@ -1860,4 +1860,18 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             checkCodeParseApply(LOG, "@//1/n/wire/rec>>b + 2; *//1/n/wire/rec", "[a=>1,b=>4]");
         });
     }
+
+    /**
+     * V, A MUTATION THROUGH THE NETWORK NAME WRITES BACK: the anchored answer comes home named by the peer's
+     * {@code ::net/host} at its listener's port, while this machine dialed the peer as {@code localhost}. The name is a
+     * spelling of this box at that port ({@link Network.Helper#sameService}), so the write reaches the peer it came from.
+     */
+    @Test
+    void test_V_a_mutation_through_the_network_name_writes_back() {
+        named(NUMBERS, () -> {
+            checkCodeParseApply(LOG, "//1/n/wire/back -> [a=>1,b=>2]", "[a=>1,b=>2]");
+            checkCodeParseApply(
+                    LOG, "move(<//1>).at(</n/wire/back>).back()>>a + 2; *//1/n/wire/back", "[a=>3,b=>2]");
+        });
+    }
 }

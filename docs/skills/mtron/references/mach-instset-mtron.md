@@ -612,7 +612,9 @@ one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the
 that leaves this host names its place by the network: a data obj's vid written from `~` or `//local`, or rooted with
 no host, is sent as `::net/host` over the transport it leaves by (`ws://<host>:8555/x`), so the far side's `@` keeps an
 anchor to where the obj lives and its `*` strips the vid. A type's, an instruction set's or a call's vid is its name and
-travels as written.
+travels as written. On one box, `::net/host` at a port is the service the loopback reaches there, so
+`ws://<host>:1111` is the peer dialed at `ws://localhost:1111`, and a mutation through the anchor writes back. A name
+with no port names no process, as every JVM on a box shares the name.
 
 ## frames — `push`, `move`, `pop`
 

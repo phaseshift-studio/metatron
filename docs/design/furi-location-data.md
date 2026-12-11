@@ -550,9 +550,14 @@ Still open:
    store strips by and a read stamps by), its vid only where it was written. A type's, an instruction set's, a space's
    or a call's vid is its name, the same on either side, and travels as written, so a module built from a peer keeps
    its vocabulary (`/peer-build-example`), while a value written at the server's `/sys/trip/own` arrives as
-   `ws://<host>:<port>/sys/trip/own`. Still open: a peer is found by the origin it was dialed at, so a machine
-   that dialed a host by another name (the test cluster dials `ws://localhost:<port>`) finds no peer at the network
-   name `ws://<host>:<port>`, and a mutation through such a vid does not reach its place.
+   `ws://<host>:<port>/sys/trip/own`. A peer is found by the origin it was dialed at, and a spelling of this box is
+   that origin at the port it states (Marko, 2026-12-10: "add ::net/host to the sameService() consideration",
+   `Network.Helper.sameService`): a loopback alias or this machine's `::net/host`, so the test cluster's peer, dialed
+   at `ws://localhost:<port>`, is found at its network name `ws://<host>:<port>`, and a mutation through it writes
+   back. Every JVM on a box shares the box's name, so the port is what tells them apart, and a name with no port (an
+   mcp tool's answer) is no service. Still open: a machine that dialed another box by its address finds no peer at
+   that box's network name. mDNS announces the name, and the roster keys the machine by it, but the name is not among
+   the addresses the roster lists for it ("the problem is that we aren't adding it to the value listing").
 
 ## 16. Phase 1 as built
 

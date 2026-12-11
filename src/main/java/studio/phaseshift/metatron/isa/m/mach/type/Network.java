@@ -949,9 +949,6 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * Two uris denote the same service: the same origin, or two loopback aliases at the same port.
-         */
-        /**
          * INDEXING IS A BACKGROUND BEHAVIOR. Network, Memory and InstSet are INDICES over objs that have
          * their own existence — a client is an obj whether or not any index observed it — so a protocol
          * client's constructor calls this after a successful construction and nothing else: indexing can
@@ -1224,10 +1221,33 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return host.isUri() ? host.uriValue() : null;
         }
 
+        /**
+         * Two uris denote the same service: the same origin, or two spellings of THIS BOX at one port. A loopback
+         * spelling is one ({@code localhost}, {@code 0.0.0.0}, …), and so is this machine's own name,
+         * {@code ::net/host}, the name {@link #networkNormalize} gives a vid (Marko, 2026-12-10): a name this machine
+         * hands out is a name it answers to, so on booger {@code ws://booger:1111} is the peer dialed at
+         * {@code ws://localhost:1111}. THE PORT IS THE PROCESS: every JVM on a box shares the box's name, so the name
+         * spells a service only at a port it states, and a name with none ({@code //booger}) is no service here.
+         */
         public static boolean sameService(final fURI a, final fURI b) {
             if (null == a || null == b) return false;
-            return Objects.equals(a.origin(), b.origin())
-                    || (a.isLoopbackHost() && b.isLoopbackHost() && a.port() == b.port());
+            if (Objects.equals(a.origin(), b.origin())) return true;
+            if (a.port() != b.port()) return false;
+            if (a.isLoopbackHost() && b.isLoopbackHost()) return true;
+            // the name is read only where a loopback spelling meets another host at a port both state
+            if (-1 == a.port() || a.isLoopbackHost() == b.isLoopbackHost()) return false;
+            final Machine here = Machine.current();
+            return null != here
+                    && null != here.network()
+                    && hostName(here).equals((a.isLoopbackHost() ? b : a).host());
+        }
+
+        /**
+         * THIS HOST'S NAME on the network: {@code ::net/host}, else {@code localhost}.
+         */
+        private static String hostName(final Machine machine) {
+            final Obj host = machine.network().read(f(HOST));
+            return (host.isUri() ? host.uriValue() : LOCALHOST).toString();
         }
 
         /**
@@ -1303,8 +1323,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          * none serves it.
          */
         private static fURI networkName(final Machine machine, final fURI transport) {
-            final Obj host = machine.network().read(f(HOST));
-            final String name = (host.isUri() ? host.uriValue() : LOCALHOST).toString();
+            final String name = hostName(machine);
             final Set<fURI> own = authorities(machine);
             return own.stream()
                     .filter(origin -> sameService(origin, transport))
@@ -1318,10 +1337,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * A MACHINE IS NEVER ITS OWN PEER: an address that reaches one of this machine's own listen {@code authorities}
-         * ({@link #authorities()}) — its bind dialed back as written, or by a loopback alias of it
-         * ({@link #sameService}) — is the machine itself. A lane shipped there is a round trip home, and a tree would
-         * plan that lane into itself again. Not caught: an interface address of this machine dialed behind a wildcard
-         * bind ({@code ws://203.0.113.7:8555} against {@code ws://0.0.0.0:8555}), which spells no loopback.
+         * ({@link #authorities()}) — its bind dialed back as written, or by a loopback alias of it or this host's
+         * {@code ::net/host} ({@link #sameService}) — is the machine itself. A lane shipped there is a round trip home,
+         * and a tree would plan that lane into itself again. Not caught: an interface address of this machine dialed
+         * behind a wildcard bind ({@code ws://203.0.113.7:8555} against {@code ws://0.0.0.0:8555}), which spells no
+         * loopback and no name.
          */
         public static boolean reachesSelf(final fURI address, final Collection<fURI> authorities) {
             return authorities.stream().anyMatch(own -> sameService(own, address));

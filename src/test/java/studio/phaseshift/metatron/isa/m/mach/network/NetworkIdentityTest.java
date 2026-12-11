@@ -174,6 +174,35 @@ public class NetworkIdentityTest extends AbstractMetatronTest {
     }
 
     /**
+     * THIS HOST'S NAME IS A SPELLING OF THIS BOX TOO: {@code ::net/host}, the name a vid leaves by, is the loopback's
+     * service at a port both state. Every JVM on a box shares the box's name, so the port is what tells them apart,
+     * and a name that states none is no service of this box's. The name is pinned, so no row reads the build host's.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "ws://0.0.0.0:19193   % ws://booger:19193/x    % true  % the bind and this host's name are one service",
+                "ws://localhost:19193 % ws://booger:19193/x    % true  % and so are loopback and the name",
+                "ws://booger:19193/x  % ws://[::1]:19193       % true  % either way round",
+                "ws://localhost:19193 % ws://booger:19194/x    % false % another port is another JVM on this box",
+                "ws://localhost       % ws://booger/x          % false % a name that states no port is no service here",
+                "//localhost          % //booger               % false % nor is a bare host",
+                "ws://localhost:19193 % ws://elsewhere:19193/x % false % another host's name is not this one",
+            },
+            delimiter = '%')
+    public void testThisHostsNameIsALoopbackSpelling(
+            final String bound, final String addressed, final boolean same, final String desc) {
+        final Network network = Machine.current().network();
+        final Obj named = network.read(f(HOST));
+        network.write(f(HOST), uri("booger"));
+        try {
+            assertEquals(same, Network.Helper.sameService(f(bound), f(addressed)), desc);
+        } finally {
+            network.write(f(HOST), named);
+        }
+    }
+
+    /**
      * Membership is declared, never emergent: addressing a host does not make it a peer, and an undeclared
      * authority is answered {@code noobj} — no dial, no throw. That is the fail-closed rule, behaviourally.
      */
