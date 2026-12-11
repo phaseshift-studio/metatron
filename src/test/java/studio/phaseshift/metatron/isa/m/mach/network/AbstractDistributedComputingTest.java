@@ -1838,4 +1838,26 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     void test_M_a_graph_placed_by_vertex_walks_where_its_vertices_live(final String code, final String expected) {
         named(NUMBERS, () -> checkCodeParseApply(LOG, code, expected));
     }
+
+    /**
+     * V, A VID CROSSES THE WIRE IN ITS NETWORK FORM (open 7 of the location/data rulings, Marko 2026-12-10): an obj a
+     * peer anchors comes home named by the peer's {@code ::net/host} over the transport it crossed, its data path kept,
+     * where its own location would name this machine's data; a {@code *} read through a peer comes home with no vid, a
+     * clone of its remote sibling; and a mutation through an {@code @} read writes back to its place across the network.
+     * Every peer runs on this machine's host, so the peer's host name is this machine's.
+     */
+    @Test
+    void test_V_a_vid_crosses_the_wire_in_its_network_form() {
+        named(NUMBERS, () -> {
+            checkCodeParseApply(LOG, "//1/n/wire/rec -> [a=>1,b=>2]", "[a=>1,b=>2]");
+            final fURI vid = Machine.evaluate("move(<//1>).at(</n/wire/rec>).back()").vid();
+            checkEquality(LOG,
+                    str(Machine.current().network().read(f(HOST)).uriValue().toString()),
+                    str(null == vid ? "" : String.valueOf(vid.host())),
+                    true);
+            checkEquality(LOG, str("/n/wire/rec"), str(null == vid ? "" : vid.pathString()), true);
+            checkCodeParseApply(LOG, "*//1/n/wire/rec.vid()", "noobj");
+            checkCodeParseApply(LOG, "@//1/n/wire/rec>>b + 2; *//1/n/wire/rec", "[a=>1,b=>4]");
+        });
+    }
 }

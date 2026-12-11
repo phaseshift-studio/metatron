@@ -152,7 +152,8 @@ public final class httpClient {
             final HttpRequest request = HttpRequest.newBuilder()
                     .header(MIME.MIMEType.VALUE, mime.value)
                     .uri(java.net.URI.create(address.removeQ(MIMEQ_PATTERN).toString()))
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(mime.toBytes(obj)))
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(
+                            mime.toBytes(Network.Helper.networkNormalize(obj, address))))
                     .build();
             final HttpResponse<byte[]> response;
             try (final java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient()) {

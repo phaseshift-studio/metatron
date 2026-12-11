@@ -23,6 +23,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TYPE;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.ROOT_MACHINE_VID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -763,8 +764,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 // ... and what a write ships is STRIPPED, as the run-time door strips it (Machine.write): a vid of ours
                 // in
                 // the value would be built on the far side as a construction, which writes itself to that vid there
+                // ... and what a read answers is DETACHED, as the native from() detaches it: * is the gatekeeper that
+                // strips the vid the answer came over the wire with ("For * reads, the vid is stripped and the obj is a
+                // clone of its distant remote sibling", Marko 2026-12-10), however the from was bound
                 return this.read
-                        ? QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, call))
+                        ? Space.Helper.detach(QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, call)))
                         : QProc.Layer.write(
                                 this.network, vid, lhs, () -> this.body.apply(Space.Helper.strip(lhs), call));
             }
@@ -1251,6 +1255,61 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
          */
         public static boolean fromLocal(final fURI address) {
             return address.isHosted() && LOCAL.equals(address.host());
+        }
+
+        /**
+         * AN OBJ LEAVING THIS HOST NAMES ITS PLACE BY THE NETWORK (Marko, 2026-12-10, open 7 of the location/data
+         * rulings): "when a obj goes over the wire, its vid, should it have a //local or ~, it's expanded to its
+         * network representation, not its machine relative representation". The vid of the obj sent, each obj of a
+         * stream in turn, and never what an obj holds ("let's not recurse into an object"): a vid that names this host,
+         * written from {@code ~} or {@code //local} or rooted with no host ({@code ::a::/x}, {@code /x}), is located
+         * and named by {@code ::net/host} over the transport the obj leaves by, at the scheme and port of this
+         * machine's listener for it ({@code ws://ginger.lan:8555::a::/x}), else by the bare host name
+         * ({@code //ginger.lan::a::/x}). Any other vid stays: a host's, a vocabulary's ({@code g:V/1}) or a relative
+         * one, as a reply's trip tag is. The far side's gatekeepers decide what it keeps: an obj fetched by {@code @}
+         * keeps it, so a mutation writes back across the network, and a {@code *} read strips it. A copy is renamed,
+         * never the obj sent, and nothing is written (selfVID, never vid()). Each protocol's client and server calls
+         * this where it serializes what it sends; the loop client never leaves this host and never does.
+         *
+         * @param obj       what is sent
+         * @param transport the address it leaves by: a server's own listener, or the peer a client reaches
+         * @return the obj, its vid in network form when it named this host
+         */
+        public static Obj networkNormalize(final Obj obj, final fURI transport) {
+            if (obj.isObjs())
+                return objs(obj.stream().map(member -> networkNormalize(member, transport)).toList());
+            final fURI vid = obj.vid();
+            if (null == vid
+                    || !(Machine.Helper.fromHere(vid)
+                            || fromLocal(vid)
+                            || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
+                return obj;
+            final Machine here = Machine.current();
+            final fURI located = Machine.Helper.locate(
+                    null == here.vid() ? ROOT_MACHINE_VID : here.vid(), Machine.Helper.align(here, vid));
+            return obj.clone()
+                    .selfVID(Component.Prefix.Helper.substitute(
+                            networkName(here, transport).machine(located.machine()), located, located.pathString()));
+        }
+
+        /**
+         * THIS HOST AS THE NETWORK NAMES IT over a transport: {@code ::net/host} at the scheme and port of the listener
+         * an obj leaves by, a server's own (the transport is one of this machine's authorities), else this machine's
+         * listener for the transport's scheme, as a client's request leaves for a peer, and the bare host name where
+         * none serves it.
+         */
+        private static fURI networkName(final Machine machine, final fURI transport) {
+            final Obj host = machine.network().read(f(HOST));
+            final String name = (host.isUri() ? host.uriValue() : LOCALHOST).toString();
+            final Set<fURI> own = authorities(machine);
+            return own.stream()
+                    .filter(origin -> sameService(origin, transport))
+                    .findFirst()
+                    .or(() -> own.stream()
+                            .filter(origin -> Objects.equals(origin.scheme(), transport.scheme()))
+                            .findFirst())
+                    .map(origin -> f(origin.scheme() + "://" + name + (origin.hasPort() ? ":" + origin.port() : "")))
+                    .orElse(f("//" + name));
         }
 
         /**

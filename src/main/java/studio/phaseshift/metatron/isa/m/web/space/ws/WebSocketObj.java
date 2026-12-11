@@ -160,7 +160,12 @@ public interface WebSocketObj extends Rec, Closeable {
     default void send(final Obj message) {
         // A FAIL LEAVING THIS MACHINE IS BEING REPORTED, so it gets the address it did not get at minting (see
         // MFail.transientFail / MFail.reported). An addressed one — a trip's answer, a re-homed reply — keeps it.
-        final Obj frame = MFail.reported(message);
+        // ... AND WHAT LEAVES THIS HOST NAMES ITS PLACE BY THE NETWORK (Network.Helper.networkNormalize): a session's
+        // reply over the route it serves, a client's request over the address it dialed
+        final Obj dialed = null == this.wire() ? this.atDirect(uri(HOST)) : noobj();
+        final Obj frame = Network.Helper.networkNormalize(
+                MFail.reported(message),
+                null != this.wire() ? this.wire() : dialed.isUri() ? dialed.uriValue() : f("ws:"));
         try {
             if (null == this.getWebSocket()) {
                 return;

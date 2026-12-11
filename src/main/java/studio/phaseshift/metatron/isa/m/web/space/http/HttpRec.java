@@ -19,7 +19,9 @@
 package studio.phaseshift.metatron.isa.m.web.space.http;
 
 import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpsExchange;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.StatusLine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -377,6 +379,15 @@ public class HttpRec extends MRec {
      * Serializes the message using the output ContentType from {@link #getHttpIO()}.
      * This is the HTTP analog of {@code WebSocketObj.send(Obj)}.
      */
+    /**
+     * The listener a reply leaves this host by, for Network.Helper#networkNormalize: this exchange's own scheme and
+     * port, which a listener of this machine serves.
+     */
+    private fURI served() {
+        return fURI.Singleton.f((this.exchange() instanceof HttpsExchange ? "https" : "http") + "://localhost:"
+                + this.exchange().getLocalAddress().getPort());
+    }
+
     public void send(final Obj message) {
         if (this.exchange() == null) {
             // exchange is null during type-checking of the isaPredicate
@@ -385,7 +396,10 @@ public class HttpRec extends MRec {
         }
         try {
             final HttpIO io = getHttpIO();
-            final byte[] bytes = io.output().serializer().outputBytes(message).array();
+            final byte[] bytes = io.output()
+                    .serializer()
+                    .outputBytes(Network.Helper.networkNormalize(message, this.served()))
+                    .array();
             this.exchange().getResponseHeaders().set(MIME.MIMEType.VALUE, io.output().value);
             this.exchange().sendResponseHeaders(200, bytes.length);
             try (final OutputStream os = this.exchange().getResponseBody()) {
@@ -413,7 +427,7 @@ public class HttpRec extends MRec {
             return;
         }
         try {
-            final byte[] bytes = contentType.toBytes(message);
+            final byte[] bytes = contentType.toBytes(Network.Helper.networkNormalize(message, this.served()));
             this.exchange().getResponseHeaders().set(MIME.MIMEType.VALUE, contentType.value);
             // Revalidate before reuse. Responses carry no validator (no ETag, no Last-Modified), so a client that
             // cached a bad copy has nothing to check it against and can hold it indefinitely — which is how a

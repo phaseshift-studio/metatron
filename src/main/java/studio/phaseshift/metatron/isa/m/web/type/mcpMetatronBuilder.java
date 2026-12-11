@@ -53,6 +53,7 @@ import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
@@ -212,10 +213,18 @@ public final class mcpMetatronBuilder {
                         .uriValue()
                         .toString(),
                 MIME.MIMEType.APPLICATION_MTRON_UI);
-        if (mime.isJson()) return result;
+        final Obj leaving = Network.Helper.networkNormalize(result, MCP_TRANSPORT);
+        if (mime.isJson()) return leaving;
         final ObjSerializer<?> serializer = mime.isMtronUI() ? ObjmtronUISerializer.diagnostic() : mime.serializer();
-        return str(new String(serializer.outputBytes(result).array(), StandardCharsets.UTF_8));
+        return str(new String(serializer.outputBytes(leaving).array(), StandardCharsets.UTF_8));
     }
+
+    /**
+     * WHAT A TOOL ANSWERS LEAVES THIS HOST, so it names its place by the network (Network.Helper#networkNormalize). A
+     * tool renders before it knows the listener that carries it, a socket's route or a process's stdio, so its place is
+     * named by the bare host name, as a machine with no listener for the transport names it.
+     */
+    private static final fURI MCP_TRANSPORT = f("mcp:");
 
     // ========================================
     // Shared metatron-native tool definitions
@@ -326,6 +335,7 @@ public final class mcpMetatronBuilder {
                                             // surface evaluation failures as a fail (so callers can
                                             // report an MCP error) rather than flattening them to text
                                             if (result.isFail()) return result;
+                                            final Obj leaving = Network.Helper.networkNormalize(result, MCP_TRANSPORT);
                                             // the mime argument picks the rendering: a JSON mime answers the value
                                             // itself, which the
                                             // mcp layer writes as JSON, and any other renders through its own
@@ -340,10 +350,10 @@ public final class mcpMetatronBuilder {
                                             return !mime.isJson()
                                                     ? str(new String(
                                                             mime.serializer()
-                                                                    .outputBytes(result)
+                                                                    .outputBytes(leaving)
                                                                     .array(),
                                                             StandardCharsets.UTF_8))
-                                                    : result;
+                                                    : leaving;
                                         } catch (final Exception e) {
                                             return fail(e);
                                         }

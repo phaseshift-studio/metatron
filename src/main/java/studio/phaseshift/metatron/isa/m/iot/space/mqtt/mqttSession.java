@@ -183,7 +183,8 @@ public class mqttSession extends MRec implements Closeable {
      */
     public void deliver(final Lst pub) {
         final fURI topic = pub.at(0).uriValue();
-        final Obj payload = pub.at(1);
+        // what leaves this host names its place by the network, over this broker's own origin
+        final Obj payload = Network.Helper.networkNormalize(pub.at(1), this.server.origin());
         final byte[] bytes = this.server.serializer().outputBytes(payload).array();
         this.write(new MqttPacket.Publish(topic, bytes, MqttPacket.Qos.AT_MOST_ONCE, false, false, 0));
     }

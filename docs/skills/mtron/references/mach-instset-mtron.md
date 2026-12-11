@@ -608,7 +608,10 @@ ws_client::[pattern=><ws://ginger.local:8555/mtron>];
 No table holds `local`, and none may: `//local` is the current authority, read where it is used as `~` is. Bare, it
 is this host and the machine the code stands in (`~`, so `::a::` after `push(::a::)`); `//local/x` is `~/x`, and
 `//local::b::` is this host's `::b::`. A sum may hold it beside peers: `move(<//{local,0,1}>)` runs a lane here and
-one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client.
+one at each peer. It is neither `localhost`, this physical box, nor `loop:`, the scheme of the identity client. An obj
+that leaves this host names its place by the network: a vid written from `~` or `//local`, or rooted with no host, is
+sent as `::net/host` over the transport it leaves by (`ws://<host>:8555/x`), so the far side's `@` keeps an anchor to
+where the obj lives and its `*` strips the vid.
 
 ## frames — `push`, `move`, `pop`
 

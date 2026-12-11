@@ -1,0 +1,85 @@
+/*
+ * metatron: a distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.network;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import static studio.phaseshift.metatron.Tokens.HOST;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * AN OBJ LEAVING THIS HOST NAMES ITS PLACE BY THE NETWORK (open 7 of the location/data rulings, Marko 2026-12-10):
+ * {@link Network.Helper#networkNormalize} renames the vid of each obj sent that names this host, written from
+ * {@code ~} or {@code //local} or rooted with no host, by this host's {@code ::net/host} over the transport it leaves
+ * by, and by the bare host name where no listener of this machine serves that transport, as none here serves
+ * {@code nope:}. Any other vid stays, and only a copy is renamed, never the obj sent.
+ */
+public class NetworkNormalizeTest extends AbstractMetatronTest {
+
+    private static String host() {
+        return Machine.current().network().read(f(HOST)).uriValue().toString();
+    }
+
+    /**
+     * Each row: the vid the obj is sent with % the vid it leaves with, {@code HOST} this host's {@code ::net/host}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "~                 % //HOST",
+            "~/x               % //HOST/x",
+            "//local/x         % //HOST/x",
+            "//local::a::/x    % //HOST::a::/x",
+            "::a::/x           % //HOST::a::/x",
+            "/x                % //HOST/x",
+            "::proc/fail/3     % //HOST::proc/fail/3",
+            // any other vid stays: a host's, a vocabulary's, and a relative one, as a reply's trip tag is
+            "ws://peer:1/x     % ws://peer:1/x",
+            "g:V/1             % g:V/1",
+            "x/y               % x/y",
+            "0xa3f91c2b        % 0xa3f91c2b",
+    })
+    void testAVidLeavesInNetworkForm(final String sent, final String leaves) {
+        final Obj obj = jnt(5).selfVID(f(sent.trim()));
+        final Obj leaving = Network.Helper.networkNormalize(obj, f("nope:"));
+        checkEquality(LOG, uri(f(leaves.trim().replace("HOST", host()))), uri(leaving.vid()), true);
+        checkEquality(LOG, uri(f(sent.trim())), uri(obj.vid()), true);
+    }
+
+    /**
+     * A STREAM IS NORMALIZED OBJ BY OBJ, an obj with no vid leaves with none, and what an obj holds is never walked.
+     */
+    @Test
+    void testAStreamLeavesObjByObj() {
+        final Obj leaving = Network.Helper.networkNormalize(
+                objs(jnt(5).selfVID(f("~/x")), jnt(6).selfVID(f("x/y")), jnt(7)), f("nope:"));
+        checkEquality(LOG,
+                objs(uri("//" + host() + "/x"), uri("x/y"), uri("none")),
+                objs(leaving.stream().<Obj>map(obj -> null == obj.vid() ? uri("none") : uri(obj.vid())).toList()),
+                true);
+    }
+}

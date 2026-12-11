@@ -542,7 +542,12 @@ Still open:
    listener serves it. `*` and `@` stay the gatekeepers ("this is all handled by FROM_INST_TID and AT_INST_TID. For the
    protocols (server/clients), they simply need to preserve the vid when it comes over the wire"): an obj fetched by
    `@` keeps the vid it arrives with, so a mutation writes back to its location across the network, and a `*` read
-   strips it, a clone of its remote sibling.
+   strips it, a clone of its remote sibling. Built the same day: ws (both ends, `WebSocketObj.send`), mqtt (the
+   broker's deliveries), mcp (a tool's rendered answer, named by the bare host name, as a tool cannot tell the listener
+   that carries it) and http (a reply, and a client's POST body) normalize what they send, and a `*` bound to a peer's
+   `from` detaches as the native `from` does. Still open: a peer is found by the origin it was dialed at, so a machine
+   that dialed a host by another name (the test cluster dials `ws://localhost:<port>`) finds no peer at the network
+   name `ws://<host>:<port>`, and a mutation through such a vid does not reach its place.
 
 ## 16. Phase 1 as built
 
