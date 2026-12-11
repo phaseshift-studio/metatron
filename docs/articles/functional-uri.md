@@ -76,10 +76,10 @@ identifier and how to resolve one reference against another. It says nothing abo
 cannot be added. A path cannot be factored. A family of addresses has no spelling of its own, and a reference waits,
 inert, until something resolves it.
 
-In metatron a reference is a value. A functional URI (fURI) is a polynomial over three dimensions: the network, written
-`//`, which names places; the machine, written `::`, which names the machines a place runs; and the data, written `/`,
-which names addresses in a machine's spaces. Its sum is a branch, its product an extension, its coefficients count, and
-its dots step back. A fURI can be computed with before it names anything.
+**Referential compression.** In metatron a reference is a value. A functional URI (fURI) is a polynomial over three
+dimensions: the network, written `//`, which names places; the machine, written `::`, which names the machines a place
+runs; and the data, written `/`, which names addresses in a machine's spaces. Its sum is a branch, its product an
+extension, its coefficients count, and its dots step back. A fURI can be computed with before it names anything.
 
 ```mtron_pre
 </bodies/jupiter/moons/io> + </bodies/jupiter/moons/europa>   [-- sums factor --]
@@ -109,12 +109,12 @@ taxonomy both name before any space is asked, and a corpus that repeats lets a r
 periodicity and frequency belong in an article about addresses. References become objects of computation, and the search
 space shrinks before the search begins.
 
-A reference is also a route through a cluster. Figure 1 follows `*<//jupiter::juno::/flybys/1/target/discoverer>`. Its
-host docks at the place Jupiter and its machine part at the spacecraft Juno. Its data docks at the record of a flyby and
-then at the record's `target` field, which holds a reference, `!*`, to the moon the flyby visited. The walk continues
-there, into Io's record and its `discoverer` field, which holds a reference into another machine, an archive, where the
-walk ends at a string. Each part of the address locks into its own site, the way a folded protein's residues lock into
-theirs.
+**Referential routing.** A reference is also a route through a cluster. Figure 1 follows
+`*<//jupiter::juno::/flybys/1/target/discoverer>`. Its host docks at the place Jupiter and its machine part at the
+spacecraft Juno. Its data docks at the record of a flyby and then at the record's `target` field, which holds a
+reference, `!*`, to the moon the flyby visited. The walk continues there, into Io's record and its `discoverer` field,
+which holds a reference into another machine, an archive, where the walk ends at a string. Each part of the address
+locks into its own site, the way a folded protein's residues lock into theirs.
 
 <!-- figure source: images/functional-uri/fig-00.tex (the PDF surface typesets it; the svg is its render) -->
 ![One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str.](images/functional-uri/fig-00.svg)
@@ -136,15 +136,16 @@ move()
 
 One address reaches from a 2023 flyby back to 1610.
 
-The article follows an address through its life. Before the read, it is a term of a ring. [Anatomy of an
-Address](#sec-anatomy-of-an-address) sets RFC 3986's URI beside the fURI, part for part. [Sums Factor, Products
-Extend](#sec-sums-factor-products-extend) develops the arithmetic: factoring and quotients, patterns that spans and the
-converse generate, masks that act segment by segment, and the waves that points and spans make. Across places, the
-address is a pair. [Location and Data](#sec-location-and-data) shows that location and data commute, so the uri ring is a
-tensor product, and [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) gives the three dimensions one
-algebra of steps back and a way to switch between them. A sum of routes is a topology, and its factorization a plan
-([Topologies are Polynomials](#sec-topologies-are-polynomials)). At the read, the polynomial is evaluated where its terms
-live ([The Read Evaluates](#sec-the-read-evaluates)), and the arithmetic done beforehand pays off ([Search Before You
+**The life of an address.** The rest of the article follows an address from before its read to after it. Before the
+read, it is a term of a ring. [Anatomy of an Address](#sec-anatomy-of-an-address) sets RFC 3986's URI beside the fURI,
+part for part. [Sums Factor, Products Extend](#sec-sums-factor-products-extend) develops the arithmetic: factoring and
+quotients, patterns that spans and the converse generate, masks that act segment by segment, and the waves that points
+and spans make. Across places, the address is a pair. [Location and Data](#sec-location-and-data) shows that location
+and data commute, so the uri ring is a tensor product, and [Here, Back, and the
+Crossroads](#sec-here-back-and-the-crossroads) gives the three dimensions one algebra of steps back and a way to switch
+between them. A sum of routes is a topology, and its factorization a plan ([Topologies are
+Polynomials](#sec-topologies-are-polynomials)). At the read, the polynomial is evaluated where its terms live ([The Read
+Evaluates](#sec-the-read-evaluates)), and the arithmetic done beforehand pays off ([Search Before You
 Read](#sec-search-before-you-read)). After the read, the walk comes back as data ([The Walk Comes
 Back](#sec-the-walk-comes-back)), and an [Outlook](#sec-outlook) closes on schemes as types.
 
