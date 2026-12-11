@@ -42,16 +42,16 @@ One function decides local vs remote; everything else is a transport it can call
 | `x.ref(y)`                              | reference, explicit                                                               | `mInstSet.java:147`     |
 | `Machine.read` / `Machine.write`               | the only two doors; every deref and ref ends here                          | `Machine.java:154`, `:224` |
 | `Network.read` / `Network.write`               | authority dispatch — a dialed peer's origin answers, else fall through       | `Network.java:526`, `:556` |
-| `Network.peerOf`                               | the member that serves an origin (exact match, then wildcard)                | `Network.java:350`         |
+| `Network.peerOf`                               | the member that serves an origin (exact match, then a name its roster row lists, then wildcard) | `Network.java:350` |
 | `Network.topology()` / `*~::net/topology` | directed adjacency rows for the owning frame and its live named peers on the same stack | `Network.java:162` |
 | `/m/mach/inst/topology` | collects those rows for the selected frames and expresses the edges in the coordinator's prefix names | `NetworkTopology.java:99` |
 | `Network.overrideOf`                           | the peer's override for an instruction (`from` / `to` / `eval`)              | `Network.java:373`         |
 | `Network.index`                                | construct = connect: index a client as a peer                                | `Network.java:303`         |
 | `Memory.findSpace`                             | picks the space by pattern — most specific wins                              | `Memory.java`              |
 | `fURI.isLoopbackHost`                         | `0.0.0.0`/`127.0.0.1`/`localhost`/`::1` are one service                      | `fURI.java`                |
-| `Network.Helper.sameService`                   | origin equality, loopback-aliased                                            | `Network.java:909`         |
+| `Network.Helper.sameService`                   | origin equality, loopback-aliased; this host's `::net/host` at a stated port is this box | `Network.java:909` |
 | `~::net/peer`                               | dialed peers: `<dial as a path>` => peer::T (one per surface)                | `Network.java:333`         |
-| `~::net/listener`                           | bound sockets: origin → listener::T (a machine's presence)                    | `Network.java:199`         |
+| `~::net/listener`                           | bound sockets: `<key>` → the listener (a machine's presence)                    | `Network.java:199`         |
 | `~::net/prefix`                             | the NAMES a peer goes by: `//ginger => origin`, stored `ginger => origin`     | `Network.java` (`alignPrefix`) |
 | `~::instset/prefix`                             | the NAMES a vocabulary goes by: scheme → vid (`import(/m/math, math)`)        | `AbstractInstSet.java`     |
 | `Machine.Helper.align`                         | the ONE canonicalization door: read, write and the nomadic extractor ask it   | `Machine.java`             |

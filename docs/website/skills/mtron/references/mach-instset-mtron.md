@@ -148,10 +148,22 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 ```mtron
 mtron> */m/mach/component/compiler?docq
 ==>docs::[obj=>component::T[?[
-     {?}parser=>parser::T,
-     {?}rewriter=>rewriter::T,
-     {?}resolver=>resolver::T,
-     {?}typer=>typer::T,
+     {?}parser=>component::T@/m/mach/component/parser,
+     {?}rewriter=>component::T@/m/mach/component/rewriter,
+     {?}resolver=>component::T[?[
+      {?}selector=>component::T@/m/mach/component/selector,
+      {?}binder=>component::T@/m/mach/component/binder]]@/m/mach/component/resolver,
+     {?}typer=>component::T[?[
+      {?}check=>[
+       {?}inst_dom=>bool::T,
+       {?}inst_rng=>bool::T,
+       {?}type_pred=>bool::T,
+       {?}code_resolve=>bool::T,
+       {?}obj_write=>bool::T],
+      {?}unfold=>[
+       {?}uri=>int::T,
+       {?}lst=>int::T,
+       {?}rec=>int::T]]][ctor?typer<=(#{*}::T){<j>}]@/m/mach/component/typer,
      {?}structure=>component::T[?[
       {?}partitioner=>component::T[?[
        {?}apply=>inst::T,
@@ -340,11 +352,21 @@ mtron> [a=>b,b=>c]{+}
 ```mtron
 mtron> */m/mach/component/processor?docq
 ==>docs::[obj=>component::T[?[
-     {?}tracer=>tracer::T,
-     {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
+     {?}tracer=>component::T[?[
+      {?}stack=>[
+       {?}mtron_stack=>bool::T,
+       {?}java_stack=>bool::T],
+      timeout{?}::T=>[{?}future=>real::T@/m/math/time]]][ctor?tracer<=(#{*}::T){<j>}]@/m/mach/component/processor/tracer,
+     {?}analyzer=>component::T[?[
+      {?}analysis=><#>::T,
+      {?}step=>int::T,
+      {?}profile=>bool::T,
+      {?}mute=><#>::T,
+      {?}cap=><#>::T,
+      {?}request=><#>::T]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer]]@/m/mach/component/processor,
           args=>[
-           {?}tracer=>"the processor's diagnostics (trace...",
            {?}analyzer=>"the processor's statistics (analyz...",
+           {?}tracer=>"the processor's diagnostics (trace...",
            comp=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -450,10 +472,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           {?}rhs=>'the right-hand side: the last resu...',
-           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread wa...',
-           {?}loop=>'delay to repeat code evaluation (d...'],
+           {?}loop=>'delay to repeat code evaluation (d...',
+           {?}rhs=>'the right-hand side: the last resu...',
+           code=>"the thread's executing code"],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -521,13 +543,13 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
+           {?}pattern=>'the branch this network answers as...',
+           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}listener=>'the sockets this machine serves th...',
            {?}peer=>"machine's own connections, one per...",
            {?}topology=>'the directed topology visible from...',
            {?}roster=>'what the system knows, connectionl...',
-           {?}status=>'the health method — an auto inst c...',
-           {?}pattern=>'the branch this network answers as...',
-           {?}analyzer=>"the network's statistics (analyzer...",
-           {?}listener=>'the sockets this machine serves th...'],
+           {?}status=>'the health method — an auto inst c...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',
@@ -536,7 +558,7 @@ mtron> */m/mach/component/network?docq
 | index      | holds                                                             | scope                                         |
 |------------|-------------------------------------------------------------------|-----------------------------------------------|
 | `peer`     | the members this level reaches, keyed by the dial's path encoding | reach: never inherited                        |
-| `listener` | the sockets this level serves on: origin, server, route table     | presence: a socket is shared with descendants |
+| `listener` | the sockets this level serves on: the listener, with its route rows | presence: a socket is shared with descendants |
 | `prefix`   | the names a peer is called by                                     | denotation: inherited by shadowing            |
 
 The **roster** — what the system knows — is one listing at the root, shared by every frame. A `pop` retracts its level's
@@ -589,7 +611,7 @@ reachable. Status is derived on read, never stored.
 ### index and drop
 
 `index(m)` enters a thing into the jurisdiction, and `drop(address)` maps an address to `noobj`. No other operation
-writes the network's indexes. `index` dispatches on the handle's nominal type:
+writes the network's indexes. `index` dispatches on the handle — a listener mounts itself, anything else is a client:
 
 | handle                                                               | effect                                                                                                |
 |----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
@@ -786,7 +808,6 @@ mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
 ==>/sys
-==>/m
 mtron> <::xyz::>.>>
 ==>::xyz::/sys
 mtron> *<::route>.dom()
@@ -897,7 +918,7 @@ service authority.
 
 ```mtron
 mtron> *~::net/host
-==><409513d2e540>
+==>a42dcbb9247d
 ```
 ## appendix — registered types
 

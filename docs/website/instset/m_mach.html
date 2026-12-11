@@ -571,7 +571,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
         <div class="instset-stats"><div class="instset-stat"><span class="instset-stat-n">54</span><span class="instset-stat-l">types</span></div><div class="instset-stat"><span class="instset-stat-n">21</span><span class="instset-stat-l">insts</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">rewrites</span></div><div class="instset-stat"><span class="instset-stat-n">1</span><span class="instset-stat-l">defined elsewhere</span></div></div>
         <div class="instset-meta-foot">
             <div class="instset-formats"><span class="instset-formats-label">skill:</span><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.html">html</a><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.md">md</a></div>
-            <span class="instset-built">built December 10, 2026</span>
+            <span class="instset-built">built December 11, 2026</span>
         </div>
     </div>
 </header><div class="instset-subnav" id="instset-subnav">
@@ -740,8 +740,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer,
               rec::T[?[
                origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-               {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-               {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener,
+               {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+               {?}status=&gt;bool::T]]@/m/mach/listener,
               rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
               rec::T[?[status=&gt;bool::T]]@/m/web/discovery,
               component::T[?[
@@ -756,8 +756,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
                {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
                 origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-                {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-                {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
+                {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+                {?}status=&gt;bool::T]]@/m/mach/listener],
                {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
                {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
                {?}status=&gt;inst::T,
@@ -804,8 +804,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
                 {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
                  origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-                 {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-                 {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
+                 {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+                 {?}status=&gt;bool::T]]@/m/mach/listener],
                 {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
                 {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
                 {?}status=&gt;inst::T,
@@ -1461,12 +1461,12 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> a component&#39;s statistics, at ~::&lt;component&gt;/analyzer: its analysis (what it has measured, derived as it is read), the step it publishes that analysis at to ~::+/analyzer/analysis?subq subscribers, and whether the component&#39;s costly instrumentation is on. The producer records in java, where the thing it counts happens, and never through a write. Off is noobj: written at the analyzer, it removes it (a rec written later installs a new one); written at analysis/&lt;probe&gt;, it mutes that probe and its subtree, and any other value written there lifts the mute.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the cap its space declared, analq::[event=>meter::T, max=>int::T], the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: the cap its space declared, analq::[event=&gt;meter::T, max=&gt;int::T], the widest request an address may make&quot;</a>
+  <a href="#{?}analysis" class="text-light">{?}analysis</a> <span class="text-light">=&gt;</span> <a href="#'the analysis::T the component has measured, built from its meters each time it is read'" class="text-info">&#39;the analysis::T the component has measured, built from its meters each time it is read&#39;</a>
+  <a href="#{?}mute" class="text-light">{?}mute</a> <span class="text-light">=&gt;</span> <a href="#"the probes muted (written noobj at analysis__<probe>), a lst of uris read as they stand; an analyzer built from another's rec, as a pushed machine's is, starts with its mutes"" class="text-info">&lt;probe&gt;), a lst of uris read as they stand; an analyzer built from another&#39;s rec, as a pushed machine&#39;s is, starts with its mutes&quot;</a>
   <a href="#{?}request" class="text-light">{?}request</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the addresses that asked to be measured, each => the analysis::[event=>meter::T] it asked for; their readings are under analysis__addr__<labels>__<path>"" class="text-info">&lt;path&gt;&quot;</a>
   <a href="#{?}profile" class="text-light">{?}profile</a> <span class="text-light">=&gt;</span> <a href="#"whether the component's costly instrumentation is on (default false): the processor's per-monad timings"" class="text-info">&quot;whether the component&#39;s costly instrumentation is on (default false): the processor&#39;s per-monad timings&quot;</a>
   <a href="#{?}step" class="text-light">{?}step</a> <span class="text-light">=&gt;</span> <a href="#'the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step'" class="text-info">&#39;the milliseconds a publication waits to gather the changes behind it (default 250): a subscriber hears at most one analysis per step&#39;</a>
-  <a href="#{?}cap" class="text-light">{?}cap</a> <span class="text-light">=&gt;</span> <a href="#"an analq's analyzer only: the cap its space declared, analq::[event=>meter::T, max=>int::T], the widest request an address may make"" class="text-info">&quot;an analq&#39;s analyzer only: the cap its space declared, analq::[event=&gt;meter::T, max=&gt;int::T], the widest request an address may make&quot;</a>
-  <a href="#{?}analysis" class="text-light">{?}analysis</a> <span class="text-light">=&gt;</span> <a href="#'the analysis::T the component has measured, built from its meters each time it is read'" class="text-info">&#39;the analysis::T the component has measured, built from its meters each time it is read&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1702,11 +1702,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     <p class="mb-0 text-light"> the compiler contract of machine::T — a machine&#39;s lowering axis, source to code::T, composed of four atomic overridable stages: the stages are the vocabulary and these rec entries are the wiring, all optional and each defaulting when absent, so a compiler is its composition rather than an algorithm. compiler.apply runs the default schedule — parse → rewrite → resolve → type — each stage handed the whole of what the last produced and returning the same, and the processor is the sibling that then runs what the compiler produced. Only the parse stage accepts anything but code — source text, or an already-parsed obj it lifts as it stands instead of re-reading; every stage returns code::T. A compiler is constructed from its stages, and a bare compiler::[=&gt;] is the default compiler.</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}resolver" class="text-light">{?}resolver</a> <span class="text-light">=&gt;</span> <a href="#"the third stage — the walk that threads each inst's range into the next inst's domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default"" class="text-info">&quot;the third stage — the walk that threads each inst&#39;s range into the next inst&#39;s domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default&quot;</a>
-  <a href="#{?}typer" class="text-light">{?}typer</a> <span class="text-light">=&gt;</span> <a href="#"the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler__typer__check}, not a global registry"" class="text-info">check}, not a global registry&quot;</a>
-  <a href="#{?}parser" class="text-light">{?}parser</a> <span class="text-light">=&gt;</span> <a href="#"the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program's text or its parsed obj alike: mtron_parser::T by default"" class="text-info">&quot;the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program&#39;s text or its parsed obj alike: mtron_parser::T by default&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}parser" class="text-light">{?}parser</a> <span class="text-light">=&gt;</span> <a href="#"the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program's text or its parsed obj alike: mtron_parser::T by default"" class="text-info">&quot;the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program&#39;s text or its parsed obj alike: mtron_parser::T by default&quot;</a>
   <a href="#{?}rewriter" class="text-light">{?}rewriter</a> <span class="text-light">=&gt;</span> <a href="#'the second stage — the code::T to code::T lowering that runs before any type is resolved: fixpoint_rewriter::T by default (every registered rewrite rule to a stable fixpoint), identity_rewriter::T for a compiler that wants no rewrites'" class="text-info">&#39;the second stage — the code::T to code::T lowering that runs before any type is resolved: fixpoint_rewriter::T by default (every registered rewrite rule to a stable fixpoint), identity_rewriter::T for a compiler that wants no rewrites&#39;</a>
   <a href="#{?}structure" class="text-light">{?}structure</a> <span class="text-light">=&gt;</span> <a href="#'the structure branch, whose stages describe and place reads'" class="text-info">&#39;the structure branch, whose stages describe and place reads&#39;</a>
+  <a href="#{?}resolver" class="text-light">{?}resolver</a> <span class="text-light">=&gt;</span> <a href="#"the third stage — the walk that threads each inst's range into the next inst's domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default"" class="text-info">&quot;the third stage — the walk that threads each inst&#39;s range into the next inst&#39;s domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default&quot;</a>
+  <a href="#{?}typer" class="text-light">{?}typer</a> <span class="text-light">=&gt;</span> <a href="#"the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler__typer__check}, not a global registry"" class="text-info">check}, not a global registry&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -1855,9 +1855,9 @@ compiler::[=&gt;]   [-- the default compiler: mtron parse, fixpoint, scoring, ty
     <p class="mb-0 text-light"> the computing instance a processor mints for one evaluation: a thread::T (Marko, 2026-12-09: a computer lines up with a thread, and anything else is its extension) whose one cycle is a run of its code and whose cache is the state of the run; the computer that ran answers with its rhs (the address ~::proc/comp/&lt;n&gt; holds the re-coded copy a run files as it starts). It pauses between monad steps, and it runs once: loop is refused</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}analyzer" class="text-light">{?}analyzer</a> <span class="text-light">=&gt;</span> <a href="#"the evaluation's profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=>true, or by a profile() it ran -- the first computer minted under a profile holds it"" class="text-info">&quot;the evaluation&#39;s profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=&gt;true, or by a profile() it ran -- the first computer minted under a profile holds it&quot;</a>
-  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code::T the computer runs'" class="text-info">&#39;the code::T the computer runs&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#code" class="text-light">code</a> <span class="text-light">=&gt;</span> <a href="#'the code::T the computer runs'" class="text-info">&#39;the code::T the computer runs&#39;</a>
   <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the state of the run'" class="text-info">&#39;the state of the run&#39;</a>
+  <a href="#{?}analyzer" class="text-light">{?}analyzer</a> <span class="text-light">=&gt;</span> <a href="#"the evaluation's profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=>true, or by a profile() it ran -- the first computer minted under a profile holds it"" class="text-info">&quot;the evaluation&#39;s profile (analyzer::T), when it was profiled: by a processor whose analyzer has profile=&gt;true, or by a profile() it ran -- the first computer minted under a profile holds it&quot;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__thread__core">
@@ -2555,10 +2555,10 @@ the local read.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the dialed uri (identity: the local machine answers)'" class="text-info">&#39;the dialed uri (identity: the local machine answers)&#39;</a>
-  <a href="#close" class="text-light">close</a> <span class="text-light">=&gt;</span> <a href="#'nothing to hang up'" class="text-info">&#39;nothing to hang up&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#close" class="text-light">close</a> <span class="text-light">=&gt;</span> <a href="#'nothing to hang up'" class="text-info">&#39;nothing to hang up&#39;</a>
   <a href="#inst" class="text-light">inst</a> <span class="text-light">=&gt;</span> <a href="#"the identity mini-instset: { eval, from, to } — the instructions a wire client serves; eval runs the shipped program at the RECEIVER's root and leaves the caller where it stood, from__to answer as the local read__write"" class="text-info">write&quot;</a>
+  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'true: the far side is this machine, live as long as the client exists'" class="text-info">&#39;true: the far side is this machine, live as long as the client exists&#39;</a>
+  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'the dialed uri (identity: the local machine answers)'" class="text-info">&#39;the dialed uri (identity: the local machine answers)&#39;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -2801,8 +2801,8 @@ the local read.
         <small class="text-muted code">/m/mach/listener</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">rec::T[?[origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-         {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-         {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener</code></pre></div>
+         {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+         {?}status=&gt;bool::T]]@/m/mach/listener</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__mach__listener').showModal();" title="show the whole algebra">algebra</button>
 </div>
@@ -2824,8 +2824,8 @@ the local read.
         <div class="tab-pane fade show active" id="algebra-__m__mach__listener-theories" role="tabpanel" aria-labelledby="algebra-__m__mach__listener-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__lattice_theory"><span class="theory-chip theory-lattice">lattice</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__lattice_theory">lattice_theory</a><span class="algebra-theory-desc">the theory of lattices \(\langle L, \sqcap, \sqcup \rangle\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \(\bot\) (the join&#39;s identity) and above by \(\top\) (the meet&#39;s) when the carrier has them</span></div><table class="algebra-roles"><tr><th class="algebra-role">meet</th><td><a class="text-decoration-none" href="m.html#__m__inst__meet"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">meet()</code></pre></a></td></tr><tr><th class="algebra-role">join</th><td><a class="text-decoration-none" href="m.html#__m__inst__join"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">join()</code></pre></a></td></tr><tr><th class="algebra-role">bottom</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__tensor_theory"><span class="theory-chip theory-tensor">tensor</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__tensor_theory">tensor_theory</a><span class="algebra-theory-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a multigraph&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr><tr><th class="algebra-role">converse</th><td><a class="text-decoration-none" href="m.html#__m__inst__conv"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">conv()</code></pre></a></td></tr></table></div></div></div>
         <div class="tab-pane fade" id="algebra-__m__mach__listener-mtron" role="tabpanel" aria-labelledby="algebra-__m__mach__listener-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[listener]::[obj=&gt;rec::T[?[
   origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-  {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-  {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener,
+  {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+  {?}status=&gt;bool::T]]@/m/mach/listener,
                    theory=&gt;[
                     ring=&gt;ring_theory::[
                      add=&gt;!*&lt;/m/inst/plus?rng=/m/rec&amp;dom=/m/rec&gt;,
@@ -2862,21 +2862,21 @@ the local read.
 </dialog>
     
     <div class="card-body border-top py-2">
-    <p class="mb-0 text-light"> a socket a machine answers on, and that machine&#39;s routes on it. The machine that opens
-a socket owns it, and its pop releases the port. Every machine below it inherits the
-socket and serves through it by keeping its own routing table here, which its own pop
+    <p class="mb-0 text-light"> a socket a machine answers on, with every sharing machine&#39;s routes on it. The machine that
+opens a socket owns it, and its pop releases the port. Every machine below it inherits the
+socket and serves through it by keeping its own routing table row here, which its own pop
 takes away. A connection is answered by the most specific route across every machine
 sharing the socket, and the peer it makes joins that machine&#39;s network.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
-  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"this machine's routing table on the socket, <path> => target; a connection is answered by the most specific route across every machine sharing the socket"" class="text-info">&quot;this machine&#39;s routing table on the socket, &lt;path&gt; =&gt; target; a connection is answered by the most specific route across every machine sharing the socket&quot;</a>
-  <a href="#server" class="text-light">server</a> <span class="text-light">=&gt;</span> <a href="#"the protocol server holding the socket — held so the owner's pop can release the port"" class="text-info">&quot;the protocol server holding the socket — held so the owner&#39;s pop can release the port&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"every sharing machine's routing table on the socket, <level> => <path> => target; a connection is answered by the most specific route across every machine sharing the socket"" class="text-info">&quot;every sharing machine&#39;s routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered by the most specific route across every machine sharing the socket&quot;</a>
+  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
+  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">listener::[origin=&gt;&lt;ws://0.0.0.0:8555&gt;,route=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron]] [-- a machine&#39;s routes on its socket --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">listener::[origin=&gt;&lt;ws://0.0.0.0:8555&gt;,route=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron]]] [-- a machine&#39;s routes on its socket --]</code></pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__machine">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -2920,8 +2920,8 @@ sharing the socket, and the peer it makes joins that machine&#39;s network.
            {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
           {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
            origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-           {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-           {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
+           {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+           {?}status=&gt;bool::T]]@/m/mach/listener],
           {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
           {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
           {?}status=&gt;inst::T,
@@ -2990,8 +2990,8 @@ sharing the socket, and the peer it makes joins that machine&#39;s network.
     {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
    {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
     origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-    {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-    {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
+    {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+    {?}status=&gt;bool::T]]@/m/mach/listener],
    {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
    {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
    {?}status=&gt;inst::T,
@@ -3266,8 +3266,8 @@ machine is popped off the parent stack. the absolute root of the metatron graph
                 {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
                {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
                 origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-                {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-                {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
+                {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+                {?}status=&gt;bool::T]]@/m/mach/listener],
                {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
                {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
                {?}status=&gt;inst::T,
@@ -3310,8 +3310,8 @@ machine is popped off the parent stack. the absolute root of the metatron graph
    {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
   {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
    origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-   {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
-   {?}server=&gt;&lt;#&gt;::T]]@/m/mach/listener],
+   {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+   {?}status=&gt;bool::T]]@/m/mach/listener],
   {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
   {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
   {?}status=&gt;inst::T,
@@ -3763,9 +3763,9 @@ reference that crossed a wire, known here and not reachable from here.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the service this peer reaches, scheme:____host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without"" class="text-info">host:port — the map key is the dial&#39;s path encoding, this is the service, and the one field a peer cannot do without&quot;</a>
-  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'where to dial it from here, route included: ws:____host:port__mtron'" class="text-info">mtron&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#host" class="text-light">host</a> <span class="text-light">=&gt;</span> <a href="#'where to dial it from here, route included: ws:____host:port__mtron'" class="text-info">mtron&#39;</a>
   <a href="#client" class="text-light">client</a> <span class="text-light">=&gt;</span> <a href="#'the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up'" class="text-info">&#39;the protocol client the dial constructed: its inst is what the peer is talked to with, its status whether it is live — held so drop can hang it up&#39;</a>
+  <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the service this peer reaches, scheme:____host:port — the map key is the dial's path encoding, this is the service, and the one field a peer cannot do without"" class="text-info">host:port — the map key is the dial&#39;s path encoding, this is the service, and the one field a peer cannot do without&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
@@ -3923,10 +3923,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a rewrite rule as a first-class plan — the morphism of the rewrite category (path → path)</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
-  <a href="#{?}cut" class="text-light">{?}cut</a> <span class="text-light">=&gt;</span> <a href="#'the cut selector: the morphism classes (form + laws + theory) the plan anchors on'" class="text-info">&#39;the cut selector: the morphism classes (form + laws + theory) the plan anchors on&#39;</a>
-  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}where" class="text-light">{?}where</a> <span class="text-light">=&gt;</span> <a href="#"the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client's inst names them)"" class="text-info">&quot;the distribution: target + span regions the plan ships, and the instructions its target must serve (inst, as a client&#39;s inst names them)&quot;</a>
   <a href="#{?}result" class="text-light">{?}result</a> <span class="text-light">=&gt;</span> <a href="#'only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T'" class="text-info">&#39;only for a rewrite with no declarative plan: the lambda that applies the rewrite to yield the rewritten path::T&#39;</a>
+  <a href="#name" class="text-light">name</a> <span class="text-light">=&gt;</span> <a href="#"the plan's name — the rewrite rule it embodies"" class="text-info">&quot;the plan&#39;s name — the rewrite rule it embodies&quot;</a>
+  <a href="#{?}cut" class="text-light">{?}cut</a> <span class="text-light">=&gt;</span> <a href="#'the cut selector: the morphism classes (form + laws + theory) the plan anchors on'" class="text-info">&#39;the cut selector: the morphism classes (form + laws + theory) the plan anchors on&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor">
@@ -4636,10 +4636,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> the swarm processor&#39;s computer: monads move along the instruction chain independently, a barrier gathers them, and the halted monads are the result</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache__run" class="text-light">run</a> <span class="text-light">=&gt;</span> <a href="#'the monads still computing (inst x obj)'" class="text-info">&#39;the monads still computing (inst x obj)&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#{?}cache__barrier" class="text-light">barrier</a> <span class="text-light">=&gt;</span> <a href="#'the ordered barriers of the code, a lst[monad]'" class="text-info">&#39;the ordered barriers of the code, a lst[monad]&#39;</a>
+  <a href="#{?}cache__run" class="text-light">run</a> <span class="text-light">=&gt;</span> <a href="#'the monads still computing (inst x obj)'" class="text-info">&#39;the monads still computing (inst x obj)&#39;</a>
   <a href="#{?}cache" class="text-light">{?}cache</a> <span class="text-light">=&gt;</span> <a href="#'the three monad streams that are the state of the computation'" class="text-info">&#39;the three monad streams that are the state of the computation&#39;</a>
   <a href="#{?}cache__halted" class="text-light">halted</a> <span class="text-light">=&gt;</span> <a href="#'the monads that halted, the result (inst0 x obj)'" class="text-info">&#39;the monads that halted, the result (inst0 x obj)&#39;</a>
-  <a href="#{?}cache__barrier" class="text-light">barrier</a> <span class="text-light">=&gt;</span> <a href="#'the ordered barriers of the code, a lst[monad]'" class="text-info">&#39;the ordered barriers of the code, a lst[monad]&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__swarm_processor">
@@ -4854,10 +4854,10 @@ peer::[origin=&gt;&lt;ws://192.168.1.42:8555&gt;] [-- known, and not reachable f
     <p class="mb-0 text-light"> a distribution of durations, in nanoseconds: how many were observed and their total, least and greatest</p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
-    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#max" class="text-light">max</a> <span class="text-light">=&gt;</span> <a href="#'the longest, in nanoseconds'" class="text-info">&#39;the longest, in nanoseconds&#39;</a>
-  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
-  <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
+    <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#count" class="text-light">count</a> <span class="text-light">=&gt;</span> <a href="#'how many durations were observed'" class="text-info">&#39;how many durations were observed&#39;</a>
   <a href="#total" class="text-light">total</a> <span class="text-light">=&gt;</span> <a href="#'their sum, in nanoseconds (total__count is the mean)'" class="text-info">count is the mean)&#39;</a>
+  <a href="#max" class="text-light">max</a> <span class="text-light">=&gt;</span> <a href="#'the longest, in nanoseconds'" class="text-info">&#39;the longest, in nanoseconds&#39;</a>
+  <a href="#min" class="text-light">min</a> <span class="text-light">=&gt;</span> <a href="#'the shortest, in nanoseconds'" class="text-info">&#39;the shortest, in nanoseconds&#39;</a>
 </pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__component__processor__tracer">
@@ -5316,8 +5316,14 @@ back as one lane, except a tail that is one read or one write (`from(&lt;/x&gt;)
 `to(&lt;/x&gt;)`) of one obj at the peer itself, which goes through the place&#39;s
 door, so a client that runs no program is a place too; a host with no peer
 dialed is a failure. A host that reaches this machine&#39;s own listener, as
-written or by a loopback alias (`localhost` for a `0.0.0.0` bind), is this
-machine, never its peer: the tail runs here, in the machine its machine part names. The tail
+written, by a loopback alias (`localhost` for a `0.0.0.0` bind) or by this
+host&#39;s `::net/host` at the listener&#39;s port, is this machine, never its peer:
+the tail runs here, in the machine its machine part names. A
+target that spells a sum of places (`&lt;//{0,1}&gt;`, `&lt;::a::{b,c}::&gt;`) is a lane at each
+of its terms, as the cut distributes over the sum: `cut(&lt;//{0,1}&gt;, tail)` is
+`cut(&lt;//0&gt;, tail) + cut(&lt;//1&gt;, tail)`, every lane handed the whole lhs and run at
+once, their answers merged as a branch merges its lanes, a term&#39;s point copies of
+what its lane answers, and the thread left where it stands. The tail
 ends at `explain()` and `profile()`, the return home: they stay after the cut
 and analyze it where the expression began. A cut holds every timeout:
 cut?timeout=n waits n seconds for its run and fails when it runs longer, stopping
@@ -5331,6 +5337,7 @@ what the cut compiles or ships.</p>
     <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">5.move(&lt;::a::&gt;).plus(1)       [-- compiles to 5.cut?&lt;=int(&lt;::a::&gt;, plus(1)): ::a:: compiles plus(1) --]
 push(&lt;~::b::&gt;).plus(1)        [-- compiles to push(&lt;~::b::&gt;).cut(&lt;~&gt;, plus(1)): ~::b:: compiles plus(1) --]
 5.move(&lt;//worker&gt;).plus(1)    [-- compiles to 5.cut?&lt;=int(&lt;//worker&gt;, plus(1)): the worker compiles it --]
+5.move(&lt;//{0,1}&gt;).plus(1)     [-- cut(&lt;//0&gt;, plus(1)) + cut(&lt;//1&gt;, plus(1)): both run at once, a 6 from each --]
 5.move(&lt;::a::&gt;).plus(1).explain() [-- compiles to 5.cut?&lt;=int(&lt;::a::&gt;, plus(1)).explain(): explained here, nothing runs --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__mach__inst__lower">
@@ -5379,7 +5386,9 @@ cut that runs it there, which keeps the move&#39;s ?timeout=n and its target&#39
 budget. A computed destination is evaluated against each input, which then flows
 into the tail at that place. Heading a branch member, a move to a written place other than ~ is
 a lane, handed the whole lhs, and its point is copies of what the lane answers,
-never a share of the lhs.</p>
+never a share of the lhs. A place that spells a sum (`&lt;//{0,1}&gt;`) is a lane at each of
+its terms, all run at once, `move(&lt;//0&gt;) + move(&lt;//1&gt;)`, and the thread stays where
+it stands.</p>
 </div><div class="card-body py-2">
     <pre class="mb-0 text-bright mathjax_process" style="font-family:monospace;font-size:0.8em;"><a href="#the lhs flows through: move re-homes the machine the next code runs in, and the value continues untouched" class="text-info">the lhs flows through: move re-homes the machine the next code runs in, and the value continues untouched</a> <span class="text-light">=&gt;</span> <a href="#the value, unchanged — \(\mathrm{move}(t)\colon x \mapsto x\) where the machine \(t\) addresses becomes current" class="text-success">the value, unchanged — \(\mathrm{move}(t)\colon x \mapsto x\) where the machine \(t\) addresses becomes current</a></pre>
 </div><div class="card-body border-top py-2">
@@ -5389,6 +5398,7 @@ move()              [-- the same instruction --]
 move(~::..::b::)    [-- across, to the sibling b --]
 move(~::a::c::)     [-- down two machines in one step --]
 move(::a::)         [-- the machine a below the root, from anywhere --]
+move(&lt;//local::a::&gt;) [-- the same machine, named from //local, the current authority --]
 move(~::..::..::..) [-- past the root: the anti-machine, refused --]</code></pre>
 </div>
 </div><div class="card mb-3 instset-inst-card" id="__m__mach__inst__owners">

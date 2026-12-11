@@ -214,7 +214,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
      * the address below which this level answers ({@code <location>net})
      */
     private fURI branch() {
-        return this.pattern().retractPattern().asNode();
+        return Network.Helper.levelKey(this);
     }
 
     /**

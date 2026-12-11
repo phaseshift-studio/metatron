@@ -433,7 +433,7 @@ dom/rng types) is a data read, so instruction memory is not re-entered.
 | index      | holds                                                             | scope                                         |
 |------------|-------------------------------------------------------------------|-----------------------------------------------|
 | `peer`     | the members this level reaches, keyed by the dial's path encoding | reach: never inherited                        |
-| `listener` | the sockets this level serves on: origin, server, route table     | presence: a socket is shared with descendants |
+| `listener` | the sockets this level serves on: the listener, with its route rows | presence: a socket is shared with descendants |
 | `prefix`   | the names a peer is called by                                     | denotation: inherited by shadowing            |
 
 The **roster** — what the system knows — is one listing at the root, shared by every frame. A `pop` retracts its level's
@@ -486,7 +486,7 @@ reachable. Status is derived on read, never stored.
 ### index and drop
 
 `index(m)` enters a thing into the jurisdiction, and `drop(address)` maps an address to `noobj`. No other operation
-writes the network's indexes. `index` dispatches on the handle's nominal type:
+writes the network's indexes. `index` dispatches on the handle — a listener mounts itself, anything else is a client:
 
 | handle                                                               | effect                                                                                                |
 |----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|

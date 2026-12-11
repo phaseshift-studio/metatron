@@ -1445,8 +1445,8 @@ public class machInstSet extends AbstractInstSet {
                                                                         uri(ORIGIN), ORIGIN_TYPE,
                                                                         // EVERY sharing machine's routes on the socket,
                                                                         // in the map idiom: <level> => <path> => target.
-                                                                        // The row is the level's own address (~::net,
-                                                                        // ~::a::b::net); absent rather than empty while
+                                                                        // The row is the level's own address (::net,
+                                                                        // ::a::b::net); absent rather than empty while
                                                                         // the machine serves nothing through it.
                                                                         uri(ROUTE)
                                                                                         .maybe()
@@ -1462,7 +1462,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         uri(STATUS),
                                                                         "whether the socket is still served — live until it is released"))
                                                         .example(
-                                                                "listener::[origin=><ws://0.0.0.0:8555>,route=>[~::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]] [-- a machine's routes on its socket --]")
+                                                                "listener::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]] [-- a machine's routes on its socket --]")
                                                         .create(),
                                                 NETWORK_SUPERVISOR_TYPE = TypeBuilder.build()
                                                         .tid(REC_TID)

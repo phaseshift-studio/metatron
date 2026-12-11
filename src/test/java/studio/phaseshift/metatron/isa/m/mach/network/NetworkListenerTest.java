@@ -38,6 +38,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -94,7 +95,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         final Recorder server = new Recorder(SOCKET, root.network());
         Network.Helper.listen(root.network(), server, rec(uri("/mtron"), uri("mtron_ws")));
         final Obj entry = root.network().listener(SOCKET.pathEncoding());
-        assertTrue(entry.testNominally(LISTENER_TYPE), "a listener is a listener::T");
+        checkEquality(LOG, bool(true), bool(entry.testNominally(LISTENER_TYPE)), true);
         checkEquality(LOG, entry.asRec().at(uri(ORIGIN)), uri(SOCKET), true);
         assertSame(server, Network.Helper.listenerFor(SOCKET), "the entry holds the server itself");
         assertTrue(Network.Helper.authorities().contains(SOCKET), "a listener is an authority this machine answers on");
@@ -102,7 +103,7 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
         checkEquality(LOG,
                 Space.Helper.detach(Machine.read(f("~::net/listener/ws/localhost/28555/route"))),
-                rec(uri(Network.Helper.levelKey(root.network())), rec(uri("/mtron"), uri("mtron_ws"))),
+                rec(uri("::net"), rec(uri("/mtron"), uri("mtron_ws"))),
                 true);
         // the owner's unlisten releases the port, and the entry goes
         root.network().unlisten(SOCKET);

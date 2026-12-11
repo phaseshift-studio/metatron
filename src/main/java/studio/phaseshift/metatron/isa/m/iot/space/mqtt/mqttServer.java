@@ -266,8 +266,8 @@ public final class mqttServer extends Listener {
     }
 
     /**
-     * SERVE with a route table — the httpServer shape: the table lands on the level's listener entry, where
-     * {@link Listener#route(fURI)} walks it live, and on this server's rec, where it is introspectable.
+     * SERVE with a route table — the httpServer shape: the table is this level's row on the listener, where
+     * {@link Listener#route(fURI)} walks it live; the broker's own {@code $SYS} remap is added to it first.
      */
     public static Listener serve(final fURI origin, final Rec routes) {
         return serve(origin, routes, rec());

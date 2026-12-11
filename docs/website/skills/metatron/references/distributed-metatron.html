@@ -602,16 +602,16 @@ isa/mach/io/type/*Serializer.java             ← what actually goes on the wire
 <tr><td><code>x.ref(y)</code></td><td>reference, explicit</td><td><code>mInstSet.java:147</code></td></tr>
 <tr><td><code>Machine.read</code> / <code>Machine.write</code></td><td>the only two doors; every deref and ref ends here</td><td><code>Machine.java:154</code>, <code>:224</code></td></tr>
 <tr><td><code>Network.read</code> / <code>Network.write</code></td><td>authority dispatch — a dialed peer's origin answers, else fall through</td><td><code>Network.java:526</code>, <code>:556</code></td></tr>
-<tr><td><code>Network.peerOf</code></td><td>the member that serves an origin (exact match, then wildcard)</td><td><code>Network.java:350</code></td></tr>
+<tr><td><code>Network.peerOf</code></td><td>the member that serves an origin (exact match, then a name its roster row lists, then wildcard)</td><td><code>Network.java:350</code></td></tr>
 <tr><td><code>Network.topology()</code> / <code>*~::net/topology</code></td><td>directed adjacency rows for the owning frame and its live named peers on the same stack</td><td><code>Network.java:162</code></td></tr>
 <tr><td><code>/m/mach/inst/topology</code></td><td>collects those rows for the selected frames and expresses the edges in the coordinator's prefix names</td><td><code>NetworkTopology.java:99</code></td></tr>
 <tr><td><code>Network.overrideOf</code></td><td>the peer's override for an instruction (<code>from</code> / <code>to</code> / <code>eval</code>)</td><td><code>Network.java:373</code></td></tr>
 <tr><td><code>Network.index</code></td><td>construct = connect: index a client as a peer</td><td><code>Network.java:303</code></td></tr>
 <tr><td><code>Memory.findSpace</code></td><td>picks the space by pattern — most specific wins</td><td><code>Memory.java</code></td></tr>
 <tr><td><code>fURI.isLoopbackHost</code></td><td><code>0.0.0.0</code>/<code>127.0.0.1</code>/<code>localhost</code>/<code>::1</code> are one service</td><td><code>fURI.java</code></td></tr>
-<tr><td><code>Network.Helper.sameService</code></td><td>origin equality, loopback-aliased</td><td><code>Network.java:909</code></td></tr>
+<tr><td><code>Network.Helper.sameService</code></td><td>origin equality, loopback-aliased; this host's <code>::net/host</code> at a stated port is this box</td><td><code>Network.java:909</code></td></tr>
 <tr><td><code>~::net/peer</code></td><td>dialed peers: <code>&lt;dial as a path&gt;</code> =&gt; peer::T (one per surface)</td><td><code>Network.java:333</code></td></tr>
-<tr><td><code>~::net/listener</code></td><td>bound sockets: origin → listener::T (a machine's presence)</td><td><code>Network.java:199</code></td></tr>
+<tr><td><code>~::net/listener</code></td><td>bound sockets: <code>&lt;key&gt;</code> → the listener (a machine's presence)</td><td><code>Network.java:199</code></td></tr>
 <tr><td><code>~::net/prefix</code></td><td>the NAMES a peer goes by: <code>//ginger =&gt; origin</code>, stored <code>ginger =&gt; origin</code></td><td><code>Network.java</code> (<code>alignPrefix</code>)</td></tr>
 <tr><td><code>~::instset/prefix</code></td><td>the NAMES a vocabulary goes by: scheme → vid (<code>import(/m/math, math)</code>)</td><td><code>AbstractInstSet.java</code></td></tr>
 <tr><td><code>Machine.Helper.align</code></td><td>the ONE canonicalization door: read, write and the nomadic extractor ask it</td><td><code>Machine.java</code></td></tr>
