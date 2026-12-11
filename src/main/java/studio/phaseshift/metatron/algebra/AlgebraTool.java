@@ -36,6 +36,7 @@ import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -46,6 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
@@ -150,6 +152,24 @@ public final class AlgebraTool {
      * Mutable, so the tool answers for ANY mtron type, not only the base carriers.
      */
     private static final Map<fURI, Pair<Obj, Obj>> SAMPLE = sample();
+
+    /**
+     * THE SCALARS AN ACTION IS PROBED WITH (Marko, 2026-12-11), keyed by its carrier and the sort its argument
+     * declares, apart from that sort's own elements, which probe it as a carrier: a lst acting on a uri is a mask, where
+     * lst's own [1,2,3] only replaces. The first mask replaces with {@code e}, then sums three slots in a brace: code
+     * ({@code plus(f)}, whose answer is itself a sum), a match ({@code ?(b)}, which keeps b and misses d) and a deletion
+     * ({@code <>}). The second replaces with {@code g} and keeps the rest with a run, {@code {*}_}, so their product
+     * keeps whatever the brace answered ({@link #compose}), and their sum is a sum of words. No other span is held, as
+     * compose refuses one, and no code that reads its segment as an int, as the carrier's segments read as none. The
+     * first leads with a uri: a mask of two instructions reads as a pair of reals, cmplx::T, whose plus a sum of masks
+     * would run wherever /m/math is mounted. A carrier and sort with none here are probed as the sort's type is
+     * ({@link #probe}).
+     */
+    private static final Map<Pair<fURI, fURI>, Pair<Obj, Obj>> SCALARS = Map.of(
+            Pair.with(URI_TID.basePath(), LST_TID.basePath()), Pair.with(
+                    lst(uri("e"), objs(instB(mInstSet.PLUS_INST_TID, lst(uri("f"))),
+                            instB(mInstSet.ISA_INST_TID, lst(uri("b"))), uri())),
+                    lst(uri("g"), instB(mInstSet.ID_INST_TID.s(cInt.MAYBESOME()), lst()))));
 
     /**
      * REGISTER A TYPE'S TWO ELEMENTS — the sample an equation's {@code *a} is written with and its distinct partner,
@@ -909,16 +929,19 @@ public final class AlgebraTool {
 
     /**
      * AN ACTION'S LAWS ARE TWO-SORTED (Marko, 2026-12-10: action_theory): the carrier's two elements, {@code *a} and
-     * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}, probed as that
-     * type is ({@link #probe}): uri's masks are lsts, so lst's elements are its scalars. {@code action} is {@code (x·s)·t = x·(st)}, the scalars composed ({@link #compose});
-     * {@code absorbing} is {@code 0·s = 0}, the carrier's zero acted on; left distributivity is over the scalars' sum,
+     * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}, the ones held
+     * for its carrier and sort ({@link #SCALARS}), else probed as that type is ({@link #probe}). {@code action} is
+     * {@code (x·s)·t = x·(st)}, the scalars composed ({@link #compose}); {@code absorbing} is {@code 0·s = 0}, the
+     * carrier's zero acted on; left distributivity is over the scalars' sum,
      * {@code x·(s+t) = x·s + x·t}, and right over the carrier's, {@code (x+y)·s = x·s + y·s}. The sums and the zero are
      * the ones the action's own theory names, the type's where it names none, and the scalars' sum is their carrier's.
      */
     private static List<Result> action(final Type type, final Op op, final Roles roles, final Law law) {
         final List<fURI> args = op.inst().tid().args();
         final fURI sort = 1 == args.size() ? args.getFirst() : null;
-        final Pair<Obj, Obj> scalars = null == sort ? null : probe(T(sort));
+        final Pair<Obj, Obj> held = null == sort || null == type.tid() ? null
+                : SCALARS.get(Pair.with(type.tid().basePath(), sort.basePath()));
+        final Pair<Obj, Obj> scalars = null != held ? held : null == sort ? null : probe(T(sort));
         if (null == scalars || null == scalars.get0() || null == scalars.get1())
             return List.of(Result.uncheckable(law, op.role(), "no scalar probe"));
         final String reason = degenerate(T(sort), scalars.get0(), scalars.get1());
@@ -928,7 +951,7 @@ public final class AlgebraTool {
         slot("t", scalars.get1());
         final String act = op.name();
         final fURI own = TheoryHelper.roleAddress(op.block(), ADD);
-        final fURI sum = null != own && null != own.basePath() ? own : roles.add();
+        final fURI sum = null != own ? own : roles.add();
         switch (law) {
             case action: {
                 final Obj product = compose(scalars.get0(), scalars.get1());
@@ -947,7 +970,7 @@ public final class AlgebraTool {
                 return List.of(evaluate(law, op.role(), apply(act, hole, "*s"), hole));
             }
             case left_distributive: {
-                final fURI scaled = roles(T(null == sort.basePath() ? sort : sort.basePath())).add();
+                final fURI scaled = roles(T(sort.basePath())).add();
                 if (null == scaled || null == sum)
                     return List.of(Result.unchecked(law, ADD, null == sum ? "the type declares no additive operation"
                             : "the scalars declare no sum"));
@@ -965,40 +988,67 @@ public final class AlgebraTool {
     }
 
     /**
-     * THE SCALARS' PRODUCT AN ACTION'S LAW READS, {@code x·(st)}: masks of one length compose slot by slot, each of the
-     * first's slots and then the second's ({@link #then}), which is their product for masks that keep a term's length
-     * (Marko, 2026-12-10: past an insert or a delete, {@code (x·s)·t} reads its positions again). Null for scalars that
-     * are no lsts of one length, that hold a span, which lays a slot over positions rather than meeting one, or whose
-     * slots meet as no slot says.
+     * THE SCALARS' PRODUCT AN ACTION'S LAW READS, {@code x·(st)}, where the first keeps its positions (Marko,
+     * 2026-12-10: past an insert or a delete, {@code (x·s)·t} reads its positions again), and null where it is not
+     * composed. Masks of one length compose slot by slot. Under a keep of the first's, the second's slot stands. Over a
+     * value of the first's that spells one segment ({@link #isSegment}), the second's keep leaves that value, and the
+     * second's value stands, as it answers alike whatever segment it meets: a uri, an int, a real, a str or a bool, or a
+     * brace of them, never code, a match or a type, whose answers depend on the segment. From any other slot of the
+     * first's (code, a brace, a match), the second must keep the rest and close with a run, {@code {*}_}, and the
+     * first's slots stand: a word meets no position past its slots, so a keep of one position would cut a term the
+     * first lengthened. The keeps it reads carry no point, which a word would multiply, and the second's slots hold no
+     * lst, which a word splices as a sub-word ({@link Lst.Helper#words}), moving the second's later slots. Null for
+     * scalars that are no lsts of one length, that hold a span but the second's closing run, as a span lays a slot over
+     * positions rather than meeting one, or whose slots meet otherwise.
      */
-    private static Obj compose(final Obj first, final Obj second) {
-        if (!first.isLst() || !second.isLst() || first.lstValue().size() != second.lstValue().size()
-                || Stream.concat(first.lstValue().stream(), second.lstValue().stream())
-                .anyMatch(slot -> !slot.tid().s().isOne()))
+    static Obj compose(final Obj first, final Obj second) {
+        if (!first.isLst() || !second.isLst() || first.lstValue().isEmpty()
+                || first.lstValue().size() != second.lstValue().size())
+            return null;
+        final List<Obj> from = first.lstValue();
+        final List<Obj> then = second.lstValue();
+        final Predicate<Obj> keep = slot -> isIdentity(slot) && slot.tid().p().isOne();
+        final boolean run = keep.test(then.getLast()) && then.getLast().tid().s().isMaybeSome();
+        if (Stream.concat(from.stream(), then.subList(0, run ? then.size() - 1 : then.size()).stream())
+                .anyMatch(slot -> !slot.tid().s().isOne())
+                || then.stream().flatMap(Obj::stream).anyMatch(Obj::isLst))
             return null;
         final List<Obj> slots = new ArrayList<>();
-        for (int i = 0; i < first.lstValue().size(); i++) {
-            final Obj slot = then(first.lstValue().get(i), second.lstValue().get(i));
-            if (null == slot)
+        for (int i = 0; i < from.size(); i++) {
+            if (run && then.subList(i, then.size()).stream().allMatch(keep)) {
+                slots.addAll(from.subList(i, from.size()));
+                break;
+            }
+            if (keep.test(from.get(i)))
+                slots.add(then.get(i));
+            else if (isSegment(from.get(i)) && keep.test(then.get(i)))
+                slots.add(from.get(i));
+            else if (isSegment(from.get(i)) && then.get(i).stream().allMatch(member -> !member.isType()
+                    && (member.isUri() || member.isInt() || member.isReal() || member.isStr() || member.isBool())))
+                slots.add(then.get(i));
+            else
                 return null;
-            slots.add(slot);
         }
         return lst(slots);
     }
 
     /**
-     * One slot and then another, where the two are one slot: the identity leaves the other, and a value that one term
-     * replaces is the second. Null where code meets a slot, as what it answers, a sum whose terms the second meets one
-     * by one, is no slot of its own.
+     * A slot that spells one segment at point one whatever segment it meets: an int, a real or a bool, as the text it
+     * prints, or a uri of one segment with no branch, point, query, dot segment or location, and no hole. Never a str,
+     * as the empty one deletes its position and a dot folds away, nor a type, which filters what it meets, a lst, code
+     * or a brace.
      */
-    private static Obj then(final Obj first, final Obj second) {
-        if (isIdentity(second))
-            return first;
-        if (isIdentity(first))
-            return second;
-        final boolean term = !first.isCall() && first.c().isOne()
-                && (!first.isUri() || (!first.uriValue().hasBranches() && first.uriValue().p().isOne()));
-        return term && !second.isCall() ? second : null;
+    private static boolean isSegment(final Obj slot) {
+        if (slot.isType() || slot.isCall() || slot.isObjs() || !slot.c().isOne())
+            return false;
+        if (slot.isInt() || slot.isReal() || slot.isBool())
+            return true;
+        if (!slot.isUri())
+            return false;
+        final fURI uri = slot.uriValue();
+        return !uri.hasBranches() && uri.p().isOne() && 1 == uri.segmentLength() && uri.qMap().isEmpty()
+                && !uri.hasDotSegments() && null == uri.scheme() && null == uri.host() && !uri.hasMachine()
+                && !Uri.Helper.isHole(uri);
     }
 
     private static boolean isIdentity(final Obj slot) {

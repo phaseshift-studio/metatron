@@ -56,9 +56,12 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
@@ -816,15 +819,22 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     /**
      * URI'S MASKS ACT ON ITS DATA (Marko, 2026-12-10: action_theory). {@code select?uri<=uri[lst]} is the action, judged
-     * over two sorts, the carrier's two elements and two masks of the sort its argument declares, lst (Marko,
-     * 2026-12-11), so lst's own elements: {@code [1,2,3]} and {@code [4,5,6]}, which replace segments with ints. Each law
-     * of the theory holds, {@code (x·s)·t = x·(st)} with the masks composed slot by slot to {@code [4,5,6]}.
-     * The negative controls: the sum is no action and absorbs nothing, and neither claim fails on it, as the select
-     * declares both and the sum neither.
+     * over two sorts: the carrier's two elements, and the two masks AlgebraTool holds for an action of lst on uri (Marko,
+     * 2026-12-11). {@code [e,{plus(f),?(b),<>}]} replaces and then sums code, a match and a deletion;
+     * {@code [g,{*}_]} replaces and keeps the rest with a run. Every law of the theory holds over them, on {@code /a/b}
+     * and on the route form mInstSetTest registers too, {@code //0//1/a/b}, whose hops ride along. No side of a law is
+     * a fail, nor the zero but absorbing's, as either would hold of itself. {@code (x·s)·t = x·(st)} composes the masks
+     * slot by slot to {@code [g,{plus(f),?(b),<>}]}, and both of its sides are the row's terms summed. The negative
+     * controls: the sum is no action and absorbs nothing, and neither claim fails on it, as the select declares both and
+     * the sum neither.
      */
-    @Test
-    public void uriSelectIsAnActionOfMasks() {
-        AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/a/b         % /g/b,/g/b,/g/f,/g",
+            "//0//1/a/b   % //0//1/g/b,//0//1/g/b,//0//1/g/f,//0//1/g",
+    }, delimiter = '%')
+    public void uriSelectIsAnActionOfMasks(final String carrier, final String terms) {
+        AlgebraTool.registerSample(URI_TID, uri(f(carrier)), uri(f("/c/d")));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(
                 URI_TYPE, List.of(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive));
         assertTrue(report.ok(), "uri's action holds its theory's laws, got " + report.toRec());
@@ -845,11 +855,19 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                         .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
                         .noneMatch(side -> side.stream().anyMatch(Obj::isFail)),
                 "no side of the action's laws is a fail, which would hold of a fail on both, got " + report.toRec());
-        final Obj composed = acted.lstValue().getFirst().asRec().atDirect(uri(GOT));
+        assertTrue(
+                acted.lstValue().stream()
+                        .filter(verdict -> !Law.absorbing.name()
+                                .equals(verdict.asRec().atDirect(uri(LAW)).uriValue().name()))
+                        .flatMap(verdict -> verdict.asRec().atDirect(uri(GOT)).lstValue().stream())
+                        .noneMatch(side -> Uri.Helper.isHole(side.uriValue())),
+                "every law but absorbing is judged over a uri that is no zero, got " + report.toRec());
+        final fURI composed = Uri.Helper.sum(Stream.of(terms.split(",")).map(term -> f(term.trim())));
         assertEquals(
-                List.of(f("/4/5"), f("/4/5")),
-                composed.lstValue().stream().map(Obj::uriValue).toList(),
-                "(/a/b·[1,2,3])·[4,5,6] and /a/b·[4,5,6] are both /4/5, got " + report.toRec());
+                List.of(composed, composed),
+                acted.lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue().stream().map(Obj::uriValue).toList(),
+                "(" + carrier + "·[e,{plus(f),?(b),<>}])·[g,{*}_] and " + carrier + "·[g,{plus(f),?(b),<>}] are both "
+                        + composed + ", got " + report.toRec());
         final List<String> refused = report.uncheckable().lstValue().stream()
                 .filter(verdict -> verdict.asRec().atDirect(uri(LHS)).strValue().isEmpty()
                         && verdict.asRec().atDirect(uri(REASON)).strValue().startsWith("the "))

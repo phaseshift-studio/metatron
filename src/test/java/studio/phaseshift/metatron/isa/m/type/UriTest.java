@@ -1074,6 +1074,12 @@ public class UriTest extends AbstractObjTest {
             // any lst is a mask (Marko, 2026-12-11): a sum of words written as it prints, and values that print as segments
             "<a/b/c> ==[{[x,_],[_,y]}]                              % <x/b>.plus(<a/y>)",
             "a/b/c ==[1,_,3]                                        % <1/b/3>",
+            // AlgebraTool's first mask for the action: a replacement, then a brace that sums code, a match and a deletion
+            "</a/b> ==[e,{plus(<f>),?(<b>),<>}]                     % </e/b>.plus(</e/f>).plus(</e/b>).plus(</e>)",
+            "</c/d> ==[e,{plus(<f>),?(<b>),<>}]                     % </e/d>.plus(</e/f>).plus(</e>)",
+            // and its second: a run keeps every position a first mask answered, where a keep of one position cuts
+            "</e/f/h> ==[g,{*}_]                                    % </g/f/h>",
+            "</e/f/h> ==[g,_]                                       % </g/f>",
             "<a/b/c>.select([path=>_])                              % a/b/c",
             // what a slot cannot answer: a segment that reads as no int, a location, a lst
             "/flybys/b ==[_,plus(1)]                                % <ERROR>",
