@@ -1,0 +1,81 @@
+% one sum factored from both ends (Sums Factor, Products Extend). The four paths /jupiter/orbiter/status,
+% /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status, read with segments on the edges. From the left
+% (Brzozowski's expansion) they form a trie: every node has one parent, and status is stored four times, 11 nodes in
+% all. From the right they share suffixes, and the whole factorization the uri prints, /{jupiter,mars}/{lander,orbiter}/
+% status, is a two-terminal series-parallel graph of 4 nodes: the nodes in the accent (a light red, #d65c5c) are the
+% ones several parents reach. Below, the rank-one test on points: a grid whose 2x2 minors vanish is a product of
+% branches, and one that changes a single count is not. No italics anywhere (Marko, 2026-12-11)
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[
+        dot/.style={circle, fill, inner sep=1.6pt},
+        shared/.style={circle, fill=lanecolor, inner sep=2.2pt},
+        seg/.style={font=\footnotesize\ttfamily, inner sep=1.5pt},
+        caption/.style={font=\footnotesize, align=center},
+        uri/.style={font=\footnotesize\ttfamily},
+        cell/.style={draw, minimum width=1.3cm, minimum height=0.62cm, font=\footnotesize, anchor=north west},
+        hl/.style={text=lanecolor}
+    ]
+        % (a) from the left: a tree
+        \node[dot] (r) at (0, 0) {};
+        \node[dot] (j) at (1.9, 1.3) {};
+        \node[dot] (m) at (1.9, -1.3) {};
+        \node[dot] (jo) at (3.8, 1.95) {};
+        \node[dot] (jl) at (3.8, 0.65) {};
+        \node[dot] (mo) at (3.8, -0.65) {};
+        \node[dot] (ml) at (3.8, -1.95) {};
+        \node[dot] (jos) at (5.6, 1.95) {};
+        \node[dot] (jls) at (5.6, 0.65) {};
+        \node[dot] (mos) at (5.6, -0.65) {};
+        \node[dot] (mls) at (5.6, -1.95) {};
+        \draw (r) -- node[seg, above, sloped] {jupiter} (j);
+        \draw (r) -- node[seg, below, sloped] {mars} (m);
+        \draw (j) -- node[seg, above, sloped] {orbiter} (jo);
+        \draw (j) -- node[seg, below, sloped] {lander} (jl);
+        \draw (m) -- node[seg, above, sloped] {orbiter} (mo);
+        \draw (m) -- node[seg, below, sloped] {lander} (ml);
+        \draw (jo) -- node[seg, above] {status} (jos);
+        \draw (jl) -- node[seg, above] {status} (jls);
+        \draw (mo) -- node[seg, above] {status} (mos);
+        \draw (ml) -- node[seg, above] {status} (mls);
+        \node[caption, anchor=north] at (2.8, -2.45) {from the left: a tree, 11 nodes\\[1pt]
+            \texttt{/jupiter/orbiter/status} + $\cdots$ + \texttt{/mars/lander/status}};
+        % (b) from the right: one series-parallel graph
+        \node[dot] (s) at (7.9, 0) {};
+        \node[shared] (n1) at (9.9, 0) {};
+        \node[shared] (n2) at (11.9, 0) {};
+        \node[dot] (t) at (13.6, 0) {};
+        \draw (s) to[bend left=40] node[seg, above] {jupiter} (n1);
+        \draw (s) to[bend right=40] node[seg, below] {mars} (n1);
+        \draw (n1) to[bend left=40] node[seg, above] {orbiter} (n2);
+        \draw (n1) to[bend right=40] node[seg, below] {lander} (n2);
+        \draw (n2) -- node[seg, above] {status} (t);
+        \node[caption, anchor=north] at (10.75, -2.45) {from the right: a graph, 4 nodes\\[1pt]
+            \texttt{</\char123jupiter,mars\char125/\char123lander,orbiter\char125/status>}};
+        % (c) points on the grid: the rank-one test
+        \begin{scope}[shift={(1.2, -4.2)}]
+            \node[font=\footnotesize\ttfamily, anchor=south] at (2.05, 0.05) {orbiter};
+            \node[font=\footnotesize\ttfamily, anchor=south] at (3.35, 0.05) {lander};
+            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.31) {jupiter};
+            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.93) {mars};
+            \node[cell] at (1.4, 0) {2};
+            \node[cell] at (2.7, 0) {2};
+            \node[cell] at (1.4, -0.62) {3};
+            \node[cell] at (2.7, -0.62) {3};
+            \node[caption, anchor=north] at (2.7, -1.45) {rank one: $2\cdot 3 - 2\cdot 3 = 0$\\[1pt]
+                \textcolor{lanecolor}{$(2\,\texttt{jupiter} + 3\,\texttt{mars})(\texttt{orbiter} + \texttt{lander})$}};
+        \end{scope}
+        \begin{scope}[shift={(8.4, -4.2)}]
+            \node[font=\footnotesize\ttfamily, anchor=south] at (2.05, 0.05) {orbiter};
+            \node[font=\footnotesize\ttfamily, anchor=south] at (3.35, 0.05) {lander};
+            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.31) {jupiter};
+            \node[font=\footnotesize\ttfamily, anchor=east] at (1.3, -0.93) {mars};
+            \node[cell] at (1.4, 0) {2};
+            \node[cell] at (2.7, 0) {2};
+            \node[cell] at (1.4, -0.62) {3};
+            \node[cell, hl] at (2.7, -0.62) {1};
+            \node[caption, anchor=north] at (2.7, -1.45) {rank two: $2\cdot 1 - 2\cdot 3 \neq 0$\\[1pt]
+                no product: one term per path};
+        \end{scope}
+    \end{tikzpicture}
+\end{equation*}

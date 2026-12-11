@@ -236,45 +236,124 @@ rec view carries the tuple of the Definition, this section can print the anatomy
 
 # Sums Factor, Products Extend
 
-**Intent.** The data dimension's ring: cite Definitions 1–3 and Claims 1–3 of [Ring Theoretic Distributed
-Structures](./ring-theoretic-distributed-structures.md) rather than restate them. Then what the fURI adds:
-- a canonical sum that factors;
-- quotients from either end;
-- spans as powers, and the converse as a walk back that is not an inverse;
-- the commutative islands where Fourier analysis lives.
+A fURI's data is a term of the reference ring of Ring Theoretic Distributed Structures
+[[7]](#sec-references). There, a path is a word of segments, a reference is a finite sum $\sum_i c_i u_i$ of paths
+with coefficients in $\mathcal C$, addition branches, multiplication extends a path in order, the converse $u^{\smile}$
+reverses a path, and a span repeats it (Definitions 1–3). That article stores references; this one computes with them.
+Three things follow for an address: its sums print factored, quotients take factors off either end, and its powers and
+converse walk it forward and back.
 
-**Definitions.**
-- The reference ring $\mathcal U = \mathcal C\langle\Sigma\rangle$, by citation.
-- The left derivative $\partial_\sigma p$: the sum of what follows $\sigma$ in the terms of $p$ that begin with it, so that
-  $p = c_\varepsilon\,\varepsilon + \sum_{\sigma} \sigma\,\partial_\sigma p$ [Brzozowski].
-- The right quotient $p \ll v$, which removes a suffix $v$ and is zero on a mismatch.
-
-**Seeds.**
-- The canonical sum prints a factorization: a shared prefix and suffix around one branch.
-- Left factoring keeps a tree; right factoring makes a DAG (the Tractatus' Left vs. Right Factoring).
-- Claim 2, upgraded: a weighted grid factors into a product of branches iff its coefficient tensor is decomposable
-  (rank 1: every $2\times2$ minor vanishes). The first pass's figure computed exactly this test, $2\cdot3 = 6\cdot1$,
-  without naming it.
-- Inverse versus converse:
-  - `..` is a right inverse of a step;
-  - `{-1}` is the mirror;
-  - a route followed by its converse is a round trip, not a standstill.
-- A location is no step of the path: the converse reverses the data alone. Hops, machines, a scheme and an authority
-  stay where they are, and `.conv()` is the span $-1$.
-
-**Witnesses.**
+**A sum prints factored.** metatron prints a sum of paths as a factorization: the prefix that every term shares, then
+one branch, then the suffix that every term shares.
 
 ```mtron_pre
-</a/b/d> + </a/c/d>
-</{mars,jupiter}/{orbiter,lander}>.-<
-</mars/orbiter> + </mars/lander> + </jupiter/orbiter> + </jupiter/lander>   [-- a grid of rank 1 folds into its product --]
-<a/b/b/c> << <b/c>
-<sun/earth>{-1} * <sun/mars>              [-- Earth to Mars through the Sun, the Sun stepped twice --]
-<//jupiter//io::lander::/quakes/today>{-1}      [-- the location stays, the data reverses --]
-<//jupiter//io::lander::/quakes/today>.conv()   [-- .conv() is the span -1 --]
-<a/b> * <b/a>
-<b/a> * <a/b>
+</jupiter/moons/io/radius> + </jupiter/moons/europa/radius>
+</jupiter/moons/io> + </jupiter/rings/halo>
+</jupiter/radius> + </mars/radius>
+</jupiter/orbiter/status> + </jupiter/lander/status> + </mars/orbiter/status> + </mars/lander/status>
 ```
+
+Factoring from the left keeps a tree, and factoring from the right makes a DAG [[3]](#sec-references). The left
+factoring is Brzozowski's expansion of a reference into its derivatives [[8]](#sec-references),
+
+$$
+\begin{equation*}
+p = c_\varepsilon\,\varepsilon + \sum_{\sigma\in\Sigma} \sigma\,\partial_\sigma p ,
+\end{equation*}
+$$
+
+where the derivative $\partial_\sigma p$ collects what follows $\sigma$ in the terms of $p$ that begin with it. Applied
+to every derivative in turn, the expansion builds a trie, in which every node has one parent. Factoring from the right
+shares a suffix instead: one node is reached from several parents. A record stores a tree, and it needs a reference
+(`!*`) to share a node. A uri writes the shared node directly, because its terms are series-parallel graphs. Figure 4
+draws the last sum above both ways.
+
+<!-- figure source: images/functional-uri/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
+![One sum factored from both ends. From the left, the four paths /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status form a tree with four status leaves. From the right they form a series-parallel graph of four nodes, jupiter and mars in parallel, then orbiter and lander in parallel, then status. Below, two grids of points: one of rank one, which factors into a product of branches, and one of rank two, which does not.](images/functional-uri/fig-04.svg)
+
+**A grid factors when its points have rank one.** Claim 2 of [[7]](#sec-references) says that distinct paths of one
+length factor into a product of branches exactly when they fill a rectangle $S_1 \times \cdots \times S_m$. With points,
+the rectangle needs one more condition.
+
+**Proposition (rank-one grids).** Let $x_1, \ldots, x_r$ be distinct paths of one length, and $y_1, \ldots, y_s$
+distinct paths of one length. The sum $\sum_{i,j} c_{ij}\, x_i y_j$ factors as
+$\big(\sum_i a_i x_i\big)\big(\sum_j b_j y_j\big)$ if and only if the matrix $C = [c_{ij}]$ has rank one, that is,
+every $2\times 2$ minor $c_{ij}c_{kl} - c_{il}c_{kj}$ vanishes.
+
+*Proof sketch.* The product expands to $\sum_{i,j} a_i b_j\, x_i y_j$. The words $x_i y_j$ are distinct, since
+$x_i y_j = x_k y_l$ with $|x_i| = |x_k|$ forces $x_i = x_k$ and $y_j = y_l$. So the sum factors exactly when
+$c_{ij} = a_i b_j$ for all $i, j$, that is, when $C = a\,b^{\mathsf T}$ has rank one. Over the integers the rows of
+such a $C$ are multiples of one primitive row $b$, so $a$ and $b$ can be taken integral, and metatron prints the
+points on the first factor. ∎
+
+```mtron_pre
+<{2}jupiter/orbiter> + <{2}jupiter/lander> + <{3}mars/orbiter> + <{3}mars/lander>   [-- rank one --]
+<{2}jupiter/orbiter> + <{2}jupiter/lander> + <{3}mars/orbiter> + <{1}mars/lander>   [-- rank two --]
+```
+
+The first sum counts two readings from each craft at Jupiter and three at Mars, and it is a product of branches. The
+second changes one count. No product names it, so it prints one term per path.
+
+**Quotients take a factor off either end.** The right quotient $p \ll v$ removes the suffix $v$ from every term of $p$
+that ends with it, and it is zero on the rest. The left quotient $\partial_v p$ removes a prefix in the same way. The
+converse exchanges the two ends, so the left quotient is the right quotient seen in a mirror:
+
+$$
+\begin{equation*}
+\partial_v\, p = \big(p^{\smile} \ll v^{\smile}\big)^{\smile} .
+\end{equation*}
+$$
+
+In mtron, `<<` (the instruction `lshift`) is the right quotient, and the converse turns it into the left one.
+
+```mtron_pre
+</bodies/jupiter/moons/{io,europa}/radius> << <radius>
+</bodies/jupiter/moons/io/radius> << <period>                              [-- no such suffix: zero --]
+<jupiter/moons/{io,europa}>.conv().lshift(<jupiter/moons>.conv()).conv()   [-- the left quotient --]
+<jupiter/rings/halo>.conv().lshift(<jupiter/moons>.conv()).conv()          [-- no such prefix: zero --]
+```
+
+A quotient distributes over the sum, so a single quotient strips a factor from every term at once. Both moons lose
+their shared `radius` in one step, and a term without the factor contributes nothing.
+
+**Products extend, and spans repeat.** The product concatenates paths in order. Points multiply along a path (Claim 1
+of [[7]](#sec-references)), and a product of branches is a grid. A span is a power: `<io/europa>{3}` is the path three
+times, a span of zero is the empty path `<>`, and a negative span repeats the converse (Definition 3).
+
+```mtron_pre
+</bodies/jupiter> * <moons/io>
+<{earth,mars}> * <{moon,phobos}>
+<io/europa>{3}
+<io/europa>{0}
+<io/europa>{-1}
+```
+
+**Two ways back.** A path can be walked back in two ways, and they differ. The dot `..` steps back one segment:
+$\sigma\cdot\texttt{..} = \varepsilon$, so `..` is a right inverse of every step, and a read folds it ([Here, Back,
+and the Crossroads](#sec-here-back-and-the-crossroads)). The converse retraces instead. A path followed by its converse,
+$u\,u^{\smile}$, is a round trip that visits every segment twice, not the empty path.
+
+```mtron_pre
+*<bodies/jupiter/moons/io/../europa/radius>     [-- to Io, a step back, then to Europa --]
+<io/europa> * <io/europa>{-1}                   [-- out and back: a round trip --]
+```
+
+A step back cancels a step, and the converse walks it again in reverse. [Points and Spans as
+Waves](#sec-points-and-spans-as-waves) shows that a round trip is a palindrome, the even part of the converse's
+symmetry.
+
+**The converse reverses the data alone.** A location is no step of a path. The converse keeps the hops, the machines,
+the scheme and the authority where they are, and reverses only the data, so `.conv()` is the span $-1$. [Location and
+Data](#sec-location-and-data) shows why: location and data commute, and the converse acts on the data factor.
+
+```mtron_pre
+<//jupiter//io::lander::/quakes/today>{-1}
+```
+
+The rest of this section follows three consequences. [Generated Patterns](#sec-generated-patterns) iterates a map with a
+span and names whole families of addresses in one uri. [Segments as Positions](#sec-segments-as-positions) reads a path
+position by position with masks. [Points and Spans as Waves](#sec-points-and-spans-as-waves) finds Fourier analysis on
+the ring's commutative islands.
 
 ## Generated Patterns
 
@@ -465,7 +544,7 @@ its section (ruling 21). Machines ride their hop.
 <a>.mult(<//1>.mult(<//..>))
 ```
 
-**Figure 4 (to draw): the pair as two lanes.** The lst word `[//jupiter, moons, io, //juno]` above. Below it, two lanes,
+**Figure 5 (to draw): the pair as two lanes.** The lst word `[//jupiter, moons, io, //juno]` above. Below it, two lanes,
 location and data, whose letters slide past each other: hops in one lane, segments in the other. Below that, the uri
 `//jupiter//juno/moons/io`. A product appends lane by lane.
 
@@ -510,7 +589,7 @@ particular -- and it being used in action").
 <::a::b::> * <::..>                           [-- a machine pop on the right --]
 ```
 
-The crossroads in action, the walk of Figure 5:
+The crossroads in action, the walk of Figure 6:
 
 ```mtron_pre
 <//io::lander::/quakes//.//..//europa>                      [-- network --]
@@ -520,7 +599,7 @@ The crossroads in action, the walk of Figure 5:
 <//io::lander::/quakes//.//..//europa::lander::arm::/heat>  [-- three dimensions, one crossroads --]
 ```
 
-**Figure 5 (drafted: images/functional-uri/fig-05.tex): the crossroads cube.** A lander on each of two moons, an arm on
+**Figure 6 (drafted: images/functional-uri/fig-05.tex): the crossroads cube.** A lander on each of two moons, an arm on
 each lander and two readings on each arm make eight uris, the corners of a cube. The walk takes four edges, one dimension
 per move, and the corners off the walk are drawn faint.
 
@@ -571,7 +650,7 @@ places Fourier analysis returns.
 <{x/{a,b},c}>.-<                              [-- no nested streams --]
 ```
 
-**Figure 6 (to draw): the solar topology as its trie.** The polynomial
+**Figure 7 (to draw): the solar topology as its trie.** The polynomial
 `//{earth//moon, mars//{phobos,deimos}, jupiter//{io,europa,ganymede,callisto}}` drawn as places, each planet labeled
 with the derivative it receives.
 
@@ -740,16 +819,17 @@ field of the answer.
 4. Lam, T.Y., *A First Course in Noncommutative Rings*, Graduate Texts in Mathematics 131, Springer, 1991.
 5. Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” *Comptes Rendus de l'Académie des Sciences de Paris*, Série A 271, pages 824–827, 1970.
 6. Berners-Lee, T., Fielding, R., Masinter, L., [“Uniform Resource Identifier (URI): Generic Syntax,”](https://www.rfc-editor.org/rfc/rfc3986) RFC 3986, Internet Engineering Task Force, 2005.
+7. Rodriguez, M.A., Dr. Stynx, [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md).
+8. Brzozowski, J.A., “Derivatives of Regular Expressions,” *Journal of the ACM* 11(4), pages 481–494, 1964.
 
 <!-- to add as the sections are written:
 Lyndon, R.C., Schützenberger, M.-P., "The equation a^M = b^N c^P in a free group," Michigan Math. J. 9, 289–298, 1962.
 Bergman, G.M., "Centralizers in free associative algebras," Trans. AMS 137, 327–344, 1969.
 Cartier, P., Foata, D., Problèmes combinatoires de commutation et réarrangements, LNM 85, Springer, 1969.
 Diekert, V., Rozenberg, G. (eds.), The Book of Traces, World Scientific, 1995.
-Brzozowski, J.A., "Derivatives of regular expressions," JACM 11(4), 481–494, 1964.
 Cooley, J.W., Tukey, J.W., "An algorithm for the machine calculation of complex Fourier series," Math. Comp. 19, 297–301, 1965.
 Fischer, M.J., Paterson, M.S., "String-matching and other products," SIAM-AMS Proceedings 7, 113–125, 1974.
 Hanson, N.R., "The mathematical power of epicyclical astronomy," Isis 51(2), 150–158, 1960.
 NASA, planetary and satellite fact sheets (the metrics).
-Ring Theoretic Distributed Structures; Ring Theoretic Distributed Computing; An M ⊗_R N Computing Machine; Graph Traversal Rings.
+Ring Theoretic Distributed Computing; An M ⊗_R N Computing Machine; Graph Traversal Rings.
 -->
