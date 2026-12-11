@@ -25,24 +25,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,19 +48,11 @@ import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.Tokens.HOST;
-import static studio.phaseshift.metatron.Tokens.IN;
-import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
-import static studio.phaseshift.metatron.Tokens.OUT;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.SIDE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.SUM_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -225,7 +212,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
             "{1,2,3,4,5,6}.plus(1).side(plus(1)).plus(1).sum()    % true   % 33",
     }, delimiter = '%')
     void testOnlyPureRunsFloat(final String source, final boolean shipped, final String expected) {
-        final Code rewritten = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source).asCode()).asCode();
+        final Code rewritten = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         checkEquality(LOG, bool(shipped), bool(TransportRewriteHarness.ops(rewritten).stream()
                 .anyMatch(op -> BRANCH_INST_TID.equals(op) || PARTITION_INST_TID.equals(op))), true);
         checkEquality(LOG, bool(false), bool(Reduction.slaves(rewritten).stream()

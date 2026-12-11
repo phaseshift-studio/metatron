@@ -18,7 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.db.tble;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -28,14 +31,14 @@ import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
-import studio.phaseshift.metatron.isa.SchemaSpace;
-import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
-import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.q.IncrQTest;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.SchemaSpace;
+import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
+import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -53,11 +56,7 @@ import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -1731,13 +1730,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             final Obj result = space.sql("""
                     -- Create a temp table for this test
                     CREATE TABLE %s (id INTEGER PRIMARY KEY, label TEXT);
-
+                    
                     -- Insert some rows
                     INSERT INTO %s VALUES (1, 'alpha');
                     INSERT INTO %s VALUES (2, 'beta');
-
+                    
                     -- Blank line above this comment should be ignored
-
+                    
                     -- Final query: should be the result returned
                     SELECT * FROM %s ORDER BY id;
                     """.formatted(tableName, tableName, tableName, tableName));
@@ -1896,7 +1895,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         seedKVData();
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -2830,7 +2829,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "@db:rewrite_test/+.isa([value=>1]).count()     % 1",
     })
     public void testFilteredCountIsOneNativeOp(final String code, final int expected) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(1, compiled.asCode().insts().size(),
                 "a filtered count must compile to ONE native op, not a where-then-count scan: " + code);
         assertEquals("sql_where_count", compiled.asCode().insts().getFirst().tid().name(),
@@ -2857,7 +2856,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.range(2,3)                                 % sql_offset_limit",
     })
     public void testChainRulesFuseToOneNativeOp(final String code, final String fusedOp) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(1, compiled.asCode().insts().size(), "the chain must fuse, not stack: " + code);
         assertEquals(fusedOp, compiled.asCode().insts().getFirst().tid().name(),
                 "the single op must be " + fusedOp + ": " + code);
@@ -2886,7 +2885,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testASpannedStepIsNeverOneNativeOp(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -2907,7 +2906,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.{3}skip(2)                    % skip",
     })
     public void testASpannedStepStaysInThePlan(final String code, final String op) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertTrue(compiled.asCode().insts().stream().anyMatch(i -> op.equals(i.tid().name()) && !i.tid().s().isOne()),
                 "the spanned " + op + " must stay in the plan, not fold into a native op: " + compiled);
     }
@@ -2945,7 +2944,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -2976,7 +2975,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -2997,7 +2996,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -3038,7 +3037,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 f("::mem/space/tble/real_sum_test"));
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             checkEquality(LOG, real(Double.parseDouble(expected)), MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -3071,7 +3070,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         if ("<ERROR>".equals(expected.trim()))
             assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the walk's failure is left to the walk: " + plan);
         else {
@@ -3114,7 +3113,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testASumOrAMeanIsItsColumn(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         if (!"<ERROR>".equals(expected.trim())) {
             final Obj want = Machine.parse(expected);
@@ -3151,7 +3150,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 f("::mem/space/tble/empty_test"));
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -3190,7 +3189,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 f("::mem/space/tble/unrouted_test"));
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -3218,7 +3217,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.isa([value=>?>5]).skip(2).take(2)                 % 3",
     })
     public void testOrderFusionsAreGated(final String code, final int ops) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(ops, compiled.asCode().insts().size(),
                 "a gated chain keeps its ops (and is correct, just not fused): " + code);
         assertEquals("sql_where", compiled.asCode().insts().getFirst().tid().name(),

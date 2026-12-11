@@ -25,10 +25,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.network.DistributedSweep;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.network.DistributedSweep;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -39,9 +39,7 @@ import java.util.stream.IntStream;
 
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MAP_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -233,7 +231,7 @@ class EndChainTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testASemicolonCapsItsStatement(final String frame, final String answer) {
         dial();
-        final List<Inst> master = Machine.current().compiler().rewriter()
+        final List<Inst> master = Machine.current().compiler().process().rewriter()
                 .apply(Parser.Helper.toCode(Machine.parse(frame))).asCode().insts();
         final List<Integer> layouts = IntStream.range(0, master.size())
                 .filter(i -> BranchInst.isLayout(master.get(i)))

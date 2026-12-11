@@ -115,7 +115,7 @@ public class QuickResolverBench extends AbstractMetatronTest {
         }));
 
         System.out.println("\n========================================");
-        System.out.println("RESOLVER: " + Machine.current().compiler().resolver().selector().getClass().getSimpleName());
+        System.out.println("RESOLVER: " + Machine.current().compiler().process().resolver().selector().getClass().getSimpleName());
         System.out.println("========================================");
         results.forEach(r -> System.out.println(r.toString()));
         System.out.println("========================================");

@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
-import java.util.List;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,6 +32,8 @@ import studio.phaseshift.metatron.furi.q.QCollection.Docs;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
@@ -931,11 +932,11 @@ public class RelTest extends AbstractObjTest {
     public void testATypedArrowsConverseAnswersAlikeWithTheDomCheckOff(final String code, final String expected) {
         try {
             for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
-                Machine.current().compiler().typer().at("check/inst_dom", check, MUTABLE);
+                Machine.current().compiler().process().typer().at("check/inst_dom", check, MUTABLE);
                 assertDoesNotThrow(() -> AbstractMetatronTest.checkCodeParseApply(LOG, code, expected), "inst_dom=" + check);
             }
         } finally {
-            Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, MUTABLE);
+            Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, MUTABLE);
         }
     }
 

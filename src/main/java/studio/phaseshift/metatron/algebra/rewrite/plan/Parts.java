@@ -22,25 +22,18 @@ package studio.phaseshift.metatron.algebra.rewrite.plan;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.*;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static studio.phaseshift.metatron.Tokens.HOP;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
-import static studio.phaseshift.metatron.Tokens.ROUTE;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter.Helper.contracts;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Partitioner.Helper.written;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.cut_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
@@ -81,7 +74,7 @@ public final class Parts {
         if (insts.stream().noneMatch(inst -> MULT_INST_TID.equals(inst.tid().basePath())))
             return code;
         final List<Inst> contracts = 2 > insts.size() ? List.of() : contracts(code);
-        final StructureCompiler structure = Machine.current().compiler().structure();
+        final BasicStructureCompiler structure = Machine.current().compiler().structure();
         final Assigner assigner = structure.assigner();
         final Referencer referencer = structure.referencer();
         for (int i = 1; i < insts.size() && i - 1 < contracts.size(); i++) {

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -201,7 +201,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
                         uri(MAX), jnt(0),
                         uri(CODE), instLambda((lhs, inst) -> lhs),
                         uri(ON_SELECT), instLambda((lhs, inst) -> lhs)),
-                UI_TREE_TID, null).format(),
+                        UI_TREE_TID, null).format(),
                 "the machine tree written the way the status-bar popup writes it must satisfy /m/sys/ui/widget/tree_widget");
     }
 

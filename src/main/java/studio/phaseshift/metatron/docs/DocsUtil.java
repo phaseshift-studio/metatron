@@ -32,7 +32,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet;
 import studio.phaseshift.metatron.isa.m.web.rdf.rdfInstSet;
 import studio.phaseshift.metatron.isa.m.db.tble.tbleInstSet;
 import studio.phaseshift.metatron.isa.m.db.vec.vecInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 
 import java.io.IOException;

@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler.typer;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer;
 
 import static studio.phaseshift.metatron.Tokens.AUDIT;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
@@ -32,11 +32,12 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;

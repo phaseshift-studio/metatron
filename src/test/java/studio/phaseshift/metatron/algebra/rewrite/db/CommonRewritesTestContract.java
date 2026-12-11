@@ -20,11 +20,11 @@ package studio.phaseshift.metatron.algebra.rewrite.db;
 
 import org.junit.jupiter.params.provider.Arguments;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import java.util.stream.Stream;
 
@@ -151,7 +151,7 @@ public interface CommonRewritesTestContract {
      */
     default void runRewriteTest(final String description, final String code, final Obj expected) throws Exception {
         assertEquals(expected, ObjmtronSerializer.parse(code).apply(), description);
-        final Code plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
+        final Code plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
         assertEquals(expected, MCode.of(plan.insts()).apply(), description + ": the plan on its own: " + plan);
         // Also verify the expression was actually rewritten to the native instruction set
         final String prefix = getNativeInstructionPrefix();

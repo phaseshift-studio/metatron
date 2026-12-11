@@ -31,9 +31,12 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
-import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -136,7 +139,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     void testLawShardShipsOnlyToPeersThatServeEval() {
         Network.Helper.index(client(SERVANT, EVAL_INST_TID, TO_INST_TID));
         Network.Helper.index(client(EVALER, EVAL_INST_TID));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         // A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28: a deal is partition with p = hash(places)), so a
         // lane opens only where a member hashes: these six all hash to the servant, and evaler -- a target, as the row
@@ -154,7 +157,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     @Test
     void testNoPeerThatServesEvalLeavesTheFoldAtHome() {
         Network.Helper.index(client(EVALER, TO_INST_TID));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         assertEquals(List.of(), DistributedSweep.layout(compiled).routes(), "an online peer that serves no eval is no target, so nothing ships: " + compiled);
     }

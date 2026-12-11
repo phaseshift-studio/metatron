@@ -40,21 +40,18 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
 import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.TestReport;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.DataPath;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.SchemaSpace;
-import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.SweepTest;
-import studio.phaseshift.metatron.isa.TypeHelper;
+import studio.phaseshift.metatron.isa.*;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpace;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.space.dcmntSpaceSubQ;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.NoObj;
@@ -63,7 +60,6 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -80,14 +76,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PATTERN;
-import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.COLLECTION_TID;
-import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.DCMNT_ISA_TID;
-import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.DCMNT_SPACE_TID;
+import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
@@ -404,10 +398,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         this.dropDeducedCollection("sett");
         this.seedCollection("sett", List.of(rec(uri("name"), str("brock"), uri("age"), jnt(4))));
         final dcmntSpace space = dcmntSpace.of(rec(
-                uri(PATTERN), uri("sett:#"),
-                uri(HOST), uri(connectionString + "/" + DB_NAME),
-                uri(ROUTE), rec(uri("sett:"), uri("")),
-                uri(INFER), rec(uri(REQUIRED), bool(false), uri(WIDEN), bool(false), uri(DISCOVER), uri(EAGER))).jvm(),
+                        uri(PATTERN), uri("sett:#"),
+                        uri(HOST), uri(connectionString + "/" + DB_NAME),
+                        uri(ROUTE), rec(uri("sett:"), uri("")),
+                        uri(INFER), rec(uri(REQUIRED), bool(false), uri(WIDEN), bool(false), uri(DISCOVER), uri(EAGER))).jvm(),
                 f("/sys/space/doc/test_infer"));
         try {
             final fURI address = SchemaSpace.Helper.address(space, "sett").addQ(QCollection.TYPEQ);
@@ -1503,7 +1497,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -1524,7 +1518,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -1603,7 +1597,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -1635,7 +1629,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -1848,7 +1842,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             if (null != write)
                 ObjmtronSerializer.parse(write).apply();
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -1878,7 +1872,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:kv_store/+/n.mean()             % from",
     })
     public void testTheFlatNamespaceIsLeftToTheWalk(final String code, final String reads) {
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
     }
 
@@ -1906,7 +1900,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj answer = MCode.of(plan.asCode().insts()).apply();
             checkEquality(LOG, real(Double.parseDouble(expected)), answer, true);
@@ -1946,7 +1940,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             client.getDatabase(DB_NAME).getCollection("typed").insertMany(typedDocuments());
         }
         try {
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj answer = MCode.of(plan.asCode().insts()).apply();
             assertTrue(answer.isFail() && answer.toString().contains("no number"),
@@ -1979,7 +1973,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -2047,7 +2041,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);
@@ -2085,7 +2079,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);
@@ -2118,7 +2112,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -2219,7 +2213,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -2279,7 +2273,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "no single field is the walk's: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);

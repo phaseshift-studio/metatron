@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;

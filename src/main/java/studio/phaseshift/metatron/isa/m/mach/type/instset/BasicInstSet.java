@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.*;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -36,7 +37,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.ComponentUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -439,11 +440,11 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             this.gather(
                     declared
                             ? (isa instanceof BasicInstSet basic
-                                    ? basic.read(pattern, visiting, true)
-                                    : isa.readDeclared(pattern))
+                            ? basic.read(pattern, visiting, true)
+                            : isa.readDeclared(pattern))
                             : (isa instanceof BasicInstSet basic
-                                    ? basic.read(pattern, visiting, false)
-                                    : isa.read(pattern)),
+                            ? basic.read(pattern, visiting, false)
+                            : isa.read(pattern)),
                     candidates,
                     seen);
         if (null != this.previous)
@@ -489,15 +490,15 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         final String name = door.get(1);
         if (!obj.isNoObj()
                 && !((REWRITE.equals(table) || INST.equals(table)
-                                ? obj.isObjInst()
-                                : TYPE.equals(table) ? obj.isType() : null != obj.vid())
-                        && null != identity(obj)
-                        && name.equals(identity(obj).name())))
+                ? obj.isObjInst()
+                : TYPE.equals(table) ? obj.isType() : null != obj.vid())
+                && null != identity(obj)
+                && name.equals(identity(obj).name())))
             throw MTronException.of("%s/%s holds a %s named %s, not %s", table, name, table, name, obj);
         // this level's own entries the write replaces: all of that name for noobj, else the one of the entry's identity
         final java.util.function.Predicate<Obj> replaced = obj.isNoObj()
                 ? entry ->
-                        null != identity(entry) && name.equals(identity(entry).name())
+                null != identity(entry) && name.equals(identity(entry).name())
                 : entry -> identity(obj).equals(identity(entry));
         this.isaChanged();
         try {
@@ -585,7 +586,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
      * pass and every law gate, so each is merged once per {@link AbstractInstSet#isaVersion()}. The version is read
      * before the merge, so a change that lands during it leaves the merge stale at once.
      */
-    private record View<T>(long version, T value) {}
+    private record View<T>(long version, T value) {
+    }
 
     private volatile View<Set<Inst>> instsView = null;
     private volatile View<Set<Inst>> rewritesView = null;

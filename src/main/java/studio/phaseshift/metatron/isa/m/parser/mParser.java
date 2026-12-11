@@ -73,7 +73,7 @@ import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -381,8 +381,8 @@ public class mParser {
     }
 
     private static Parser generate_space_aware_sugar_parser(final List<fURI> instChain, final String token,
-            final boolean requireLeadingSpace, final boolean requireTrailingSpace, final int argCount,
-            final String endToken) {
+                                                            final boolean requireLeadingSpace, final boolean requireTrailingSpace, final int argCount,
+                                                            final String endToken) {
 
         // Build the token parser with space requirements
         Parser tokenParser = of(token);
@@ -877,7 +877,7 @@ public class mParser {
      * rewrite them into generic bracket talk.
      */
     private static String simplifyParseMessage(final String rawMsg, final String buffer, final int pos,
-            final String snippet) {
+                                               final String snippet) {
         // a rule that declared what it expected has already said the best thing it can say
         if (null != rawMsg && LABELS.contains(rawMsg)) return rawMsg;
         if (pos >= buffer.length()) return "unexpected end of source — the expression is incomplete";
@@ -1151,7 +1151,7 @@ public class mParser {
         private final int position;
 
         private ParseFault(final String message, final String source, final int line, final int column,
-                final int position) {
+                           final int position) {
             super(message, null, true);
             this.source = source;
             this.line = line;
@@ -1251,7 +1251,7 @@ public class mParser {
     }
 
     private static Parser m_furi_internal(final String furiCharacterSet, final boolean polynomial,
-            final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
+                                          final boolean coefficient, final boolean query, final boolean allowLeadingBranch) {
         // a quoted uri reads every spelling of a location, :: included (<::a::{b,c}>, </a/b::x>); bare, a :: is a
         // type's (nat::29), so a bare location is read from its anchor (m_furi_location)
         final Parser element =
@@ -1284,7 +1284,7 @@ public class mParser {
     }
 
     public static Parser m_furi(final String furiCharacterSet, final boolean polynomial, final boolean coefficient,
-            final boolean query) {
+                                final boolean query) {
         // {x}y BEFORE {0} (Marko, 2026-11-19): a coefficient leads the uri after it, a zero one too, so {0}3 is 3 with
         // a zero coefficient, as {2}2 is 2 with {2}. Only the zero has a form with no y, {0}, the noobj shorthand, so
         // it is tried last. Tried first, it took the {0} of a q value and left the rest unread: start?hop={0}3(…)
@@ -1309,7 +1309,7 @@ public class mParser {
      * A leading {@code {…}} that is NOT a coefficient (a branch) is rejected — it is a stream (objs), not a uri.
      */
     private static Parser m_furi_bare(final String furiCharacterSet, final boolean polynomial,
-            final boolean coefficient, final boolean query) {
+                                      final boolean coefficient, final boolean query) {
         return m_furi_location(furiCharacterSet, polynomial, coefficient, query).or(seq(opt(m_furi_coefficient(), null),
                 m_furi_internal(furiCharacterSet, polynomial, coefficient, query, false)).map(t -> {
             final String c = pick(t, 0);
@@ -1328,7 +1328,7 @@ public class mParser {
      * ({@code </a/b::x>}).
      */
     private static Parser m_furi_location(final String furiCharacterSet, final boolean polynomial,
-            final boolean coefficient, final boolean query) {
+                                          final boolean coefficient, final boolean query) {
         final Parser host = seq(choice(m_furi_ip_literal(), m_furi_host_branch(),
                 seq(of("//"), word().or(anyOf("~%$!#_-+*")).plus())), opt(seq(of(':'), digit().plus()), null));
         // a route's hosts lead its last one's machine part too (//0//1::b)
@@ -1894,7 +1894,7 @@ public class mParser {
     }
 
     private static Parser generate_sugar_parser(final List<fURI> instChain, final Parser startToken, final int argCount,
-            final Parser endToken) {
+                                                final Parser endToken) {
         final fURI tid = instChain.getLast();
         final Parser start = startToken.trim();
         final Parser signature = seq(of('?'), m_furi_inst_dom_rng()).pick(1);

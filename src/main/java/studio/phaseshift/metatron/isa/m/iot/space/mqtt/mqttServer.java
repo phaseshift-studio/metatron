@@ -48,6 +48,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
@@ -55,7 +56,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
@@ -202,25 +203,25 @@ public final class mqttServer extends Listener {
                 rec(
                         uri(VERSION), str(VERSION_TEXT),
                         uri("uptime"),
-                                sysCall("mqtt_uptime", () ->
-                                        (int) (Instant.now().getEpochSecond() - server.started.getEpochSecond())),
+                        sysCall("mqtt_uptime", () ->
+                                (int) (Instant.now().getEpochSecond() - server.started.getEpochSecond())),
                         uri(LOAD), rec(uri("clients"), sysCall("mqtt_clients", server::sessionCount)),
                         uri(STORE),
-                                rec(
-                                        uri("messages"),
-                                        sysCall(
-                                                "mqtt_pending",
-                                                () -> server.queue.jvm().size()),
-                                        uri("queue"),
-                                        server.queue),
+                        rec(
+                                uri("messages"),
+                                sysCall(
+                                        "mqtt_pending",
+                                        () -> server.queue.jvm().size()),
+                                uri("queue"),
+                                server.queue),
                         uri("packets"),
-                                rec(
-                                        uri("received"), metric(server, PACKETS_RECEIVED),
-                                        uri("sent"), metric(server, PACKETS_SENT)),
+                        rec(
+                                uri("received"), metric(server, PACKETS_RECEIVED),
+                                uri("sent"), metric(server, PACKETS_SENT)),
                         uri("messages"),
-                                rec(
-                                        uri("received"), metric(server, MESSAGES_RECEIVED),
-                                        uri("sent"), metric(server, MESSAGES_SENT))));
+                        rec(
+                                uri("received"), metric(server, MESSAGES_RECEIVED),
+                                uri("sent"), metric(server, MESSAGES_SENT))));
         sys.jvm().putAll(server.at(SYS_KEY).orElse(rec()).jvm());
         return sys;
     }
@@ -240,8 +241,8 @@ public final class mqttServer extends Listener {
      */
     private static Obj metric(final mqttServer server, final fURI probe) {
         return auto_(instLambda("mqtt_" + probe.toString().replace('/', '_'), ALL.maybe(), INT_TID.maybe(), (_, _) -> {
-                    return Analyzer.Helper.analysis(server.analyzer()).at(uri(probe));
-                }))
+            return Analyzer.Helper.analysis(server.analyzer()).at(uri(probe));
+        }))
                 .tryToInst();
     }
 
@@ -363,11 +364,11 @@ public final class mqttServer extends Listener {
         // unanswered
         try {
             docWrap(
-                            CoreThread.core(instLambda((_, _) -> {
-                                this.connected(conn);
-                                return noobj();
-                            })),
-                            "mqtt-connect")
+                    CoreThread.core(instLambda((_, _) -> {
+                        this.connected(conn);
+                        return noobj();
+                    })),
+                    "mqtt-connect")
                     .applyAsync();
         } catch (final RuntimeException e) {
             this.logger()
@@ -575,7 +576,8 @@ public final class mqttServer extends Listener {
     /**
      * a $SYS leaf to serve — its topic, and the node-and-key it hangs from, so its value is derived at read time
      */
-    private record SysLeaf(fURI topic, Rec node, Obj key) {}
+    private record SysLeaf(fURI topic, Rec node, Obj key) {
+    }
 
     /**
      * Whether a topic's first segment is a reserved one — the `$`-prefix is the spec's broker namespace: $SYS is

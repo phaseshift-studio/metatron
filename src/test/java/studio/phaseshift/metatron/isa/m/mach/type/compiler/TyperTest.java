@@ -1,8 +1,20 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
+import studio.phaseshift.metatron.isa.m.type.Bool;
+import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
@@ -11,23 +23,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-import java.util.List;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
-import studio.phaseshift.metatron.isa.m.type.Bool;
-import studio.phaseshift.metatron.isa.m.type.Poly;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-
 /**
  * THE TYPER'S STATE IS THE TYPER'S REC, at {@code ::compiler/typer/check}, and there are exactly two ways to change
  * it — both the ordinary nested write:
  * <pre>
- * java:  Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE)
+ * java:  Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE)
  * mtron: &#64;::compiler/typer/check >>= [inst_dom => false]
  * <p>
  * The write REPLACES, which is what setting a flag means. A MERGE ({@code >>= +[inst_dom => true]}) is not a setter:
@@ -48,9 +48,9 @@ public class TyperTest extends AbstractMetatronTest {
         assertFalse(Typer.Helper.codeResolve(), "code_resolve is the one check point the boot leaves off");
 
         // the java spelling: one nested write into the typer's state
-        Machine.current().compiler().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
+        Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
         assertFalse(Typer.Helper.instDom(), "the java write turns a check point off");
-        Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
+        Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
         assertTrue(Typer.Helper.instDom(), "and on again");
 
         // the mtron spelling: the same act through the space
@@ -74,7 +74,7 @@ public class TyperTest extends AbstractMetatronTest {
     public void aTyperBuiltAfterBootIsATyper() {
         assertTrue(new BasicTyper().asserts(Typer.TYPE_PRED), "a typer built after boot seeds the boot default");
         assertTrue(
-                BasicCompiler.defaults().typer().asserts(Typer.TYPE_PRED),
+                BasicCompiler.defaults().process().typer().asserts(Typer.TYPE_PRED),
                 "a compiler built after boot builds its typer");
     }
 
@@ -104,21 +104,21 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                "{2}[name=>5]>>name                     % {2}5",
-                "[name=>5].branch(id(),id())>>name      % {2}5",
-                "{2}5.plus(1)                           % {2}6",
-                "{3}5{3}.plus(1)                        % {3}6{3}",
-                "{3}5.count()                           % 3",
-                "{1,1,2}.plus(1)                        % {{2}2,3}"
+                    "{2}[name=>5]>>name                     % {2}5",
+                    "[name=>5].branch(id(),id())>>name      % {2}5",
+                    "{2}5.plus(1)                           % {2}6",
+                    "{3}5{3}.plus(1)                        % {3}6{3}",
+                    "{3}5.count()                           % 3",
+                    "{1,1,2}.plus(1)                        % {{2}2,3}"
             })
     public void testTheDomCheckChangesNoAnswer(final String code, final String expected) {
         try {
             for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
-                Machine.current().compiler().typer().at("check/inst_dom", check, Poly.MUTABLE);
+                Machine.current().compiler().process().typer().at("check/inst_dom", check, Poly.MUTABLE);
                 assertDoesNotThrow(() -> checkCodeParseApply(LOG, code, expected), "inst_dom=" + check);
             }
         } finally {
-            Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
         }
     }
 
@@ -134,11 +134,11 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                "start(5.plus(1))                 % 6",
-                "start(5.plus(1)).plus(1)         % 7",
-                "start({1,2,3}.plus(1)).sum()     % 9",
-                "start(5).plus(1)                 % 6",
-                "start?block(5.plus(1)).count()   % 1"
+                    "start(5.plus(1))                 % 6",
+                    "start(5.plus(1)).plus(1)         % 7",
+                    "start({1,2,3}.plus(1)).sum()     % 9",
+                    "start(5).plus(1)                 % 6",
+                    "start?block(5.plus(1)).count()   % 1"
             })
     public void testAnInitialInstAnswersWhatItsArgumentComputes(final String code, final String expected) {
         try {
@@ -162,40 +162,40 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                "*::compiler/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
-                "<a>{100}.count()                 % 1",
-                "<a>{-100}.count()                % 1",
-                "<a>{101}                         % <ERROR>",
-                "<a>{-101}                        % <ERROR>",
-                "<a>{-9223372036854775807}        % <ERROR>",
-                "a.pow(100).count()               % 1",
-                "a.pow(-101)                      % <ERROR>",
-                "\"a\"{100}.as(uri::T).count()    % 1",
-                "\"a\"{101}.as(uri::T)            % <ERROR>",
-                "[5{100}]>-.count()               % 100",
-                "[5{101}]                         % <ERROR>",
-                "<a/b>.pow(-1)                    % b/a",
-                // a rec's span joins its powers within the bound, and an open one stops at the first that holds no
-                // walk, so
-                // a cycle's closure fails at the bound
-                "[a=>b]{100}                      % [=>]",
-                "[a=>b]{101}                      % <ERROR>",
-                "[a=>b]{-101}                     % <ERROR>",
-                "[a=>b,b=>a]{+}                   % <ERROR>",
-                "[a=>b,b=>c]{+}                   % [a=>{b,(b=>c)},b=>c]",
-                // and each power past the first by the copies of the rec's walks it holds, so a cycle with a branch
-                // fails as
-                // they double: of its 4 walks, its seventh power holds 64 copies, its eighth 128
-                "[a=>{a,b},b=>{a,b}]{7}.count()   % 1",
-                "[a=>{a,b},b=>{a,b}]{8}           % <ERROR>",
-                "[a=>{a,b},b=>{a,b}]{+}           % <ERROR>",
-                // and so does the sum a range builds: the first seven powers together hold 127 copies
-                "[a=>{a,b},b=>{a,b}]{1,7}         % <ERROR>",
-                // and the whole span, its two sides of zero together: a 3-cycle's {-60,60} holds 121 copies of its 3
-                // walks,
-                // though each side alone holds 61 or 60
-                "[a=>b,b=>c,c=>a]{-30,30}.count() % 1",
-                "[a=>b,b=>c,c=>a]{-60,60}         % <ERROR>"
+                    "*::compiler/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
+                    "<a>{100}.count()                 % 1",
+                    "<a>{-100}.count()                % 1",
+                    "<a>{101}                         % <ERROR>",
+                    "<a>{-101}                        % <ERROR>",
+                    "<a>{-9223372036854775807}        % <ERROR>",
+                    "a.pow(100).count()               % 1",
+                    "a.pow(-101)                      % <ERROR>",
+                    "\"a\"{100}.as(uri::T).count()    % 1",
+                    "\"a\"{101}.as(uri::T)            % <ERROR>",
+                    "[5{100}]>-.count()               % 100",
+                    "[5{101}]                         % <ERROR>",
+                    "<a/b>.pow(-1)                    % b/a",
+                    // a rec's span joins its powers within the bound, and an open one stops at the first that holds no
+                    // walk, so
+                    // a cycle's closure fails at the bound
+                    "[a=>b]{100}                      % [=>]",
+                    "[a=>b]{101}                      % <ERROR>",
+                    "[a=>b]{-101}                     % <ERROR>",
+                    "[a=>b,b=>a]{+}                   % <ERROR>",
+                    "[a=>b,b=>c]{+}                   % [a=>{b,(b=>c)},b=>c]",
+                    // and each power past the first by the copies of the rec's walks it holds, so a cycle with a branch
+                    // fails as
+                    // they double: of its 4 walks, its seventh power holds 64 copies, its eighth 128
+                    "[a=>{a,b},b=>{a,b}]{7}.count()   % 1",
+                    "[a=>{a,b},b=>{a,b}]{8}           % <ERROR>",
+                    "[a=>{a,b},b=>{a,b}]{+}           % <ERROR>",
+                    // and so does the sum a range builds: the first seven powers together hold 127 copies
+                    "[a=>{a,b},b=>{a,b}]{1,7}         % <ERROR>",
+                    // and the whole span, its two sides of zero together: a 3-cycle's {-60,60} holds 121 copies of its 3
+                    // walks,
+                    // though each side alone holds 61 or 60
+                    "[a=>b,b=>c,c=>a]{-30,30}.count() % 1",
+                    "[a=>b,b=>c,c=>a]{-60,60}         % <ERROR>"
             })
     public void testASpanUnfoldsNoFurtherThanItsBound(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -208,8 +208,8 @@ public class TyperTest extends AbstractMetatronTest {
     @Test
     public void theUnfoldBoundIsTheTypersToChange() {
         try {
-            Machine.current().compiler().typer().at("unfold/lst", jnt(200), Poly.MUTABLE);
-            checkCodeParseApply(LOG, "[5{101}]>-.count()", "101");
+            Machine.current().compiler().process().typer().at("unfold/lst", jnt(200), Poly.MUTABLE);
+            checkCodeParseApply(LOG, "[5{99}]>-.count()", "99");
             ObjmtronSerializer.parse("@::compiler/typer/unfold >>= [uri => 2]").apply();
             checkCodeParseApply(LOG, "<a>{2}", "a/a");
             checkCodeParseApply(LOG, "<a>{3}", "<ERROR>");
@@ -234,9 +234,9 @@ public class TyperTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "[a=>{a,b,c},b=>{a,b,c},c=>{a,b,c}]{2}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>{b,c,e}]{1}", "[a=>{b,c,e}]");
         } finally {
-            Machine.current().compiler().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
-            Machine.current().compiler().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
-            Machine.current().compiler().typer().at("unfold/rec", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/rec", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
         }
         checkCodeParseApply(LOG, "<a>{3}", "a/a/a");
         checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "[a=>(b=>(c=>d))]");

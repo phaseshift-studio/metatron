@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import static studio.phaseshift.metatron.Tokens.BINDER;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.IntStream;
+
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
@@ -250,17 +251,17 @@ public interface Resolver extends Component {
                         final Obj carrier = token;
                         final List<Obj> members =
                                 BRANCH_INST_TID.equals(inst.tid().basePath())
-                                                && resolvedInst.args().isLst()
-                                                && !resolvedInst.isBatching()
-                                                && resolvedInst.tid().s().isOne()
-                                                && !carrier.tid().hasBranches()
-                                                && resolvedInst.args().lstValue().stream()
-                                                        .anyMatch(member -> member.isCode()
-                                                                && 1
-                                                                        < member.asCode()
-                                                                                .insts()
-                                                                                .size())
-                                                && !BranchInst.isLayout(resolvedInst)
+                                        && resolvedInst.args().isLst()
+                                        && !resolvedInst.isBatching()
+                                        && resolvedInst.tid().s().isOne()
+                                        && !carrier.tid().hasBranches()
+                                        && resolvedInst.args().lstValue().stream()
+                                        .anyMatch(member -> member.isCode()
+                                                && 1
+                                                < member.asCode()
+                                                .insts()
+                                                .size())
+                                        && !BranchInst.isLayout(resolvedInst)
                                         ? resolvedInst.args().lstValue()
                                         : List.of();
                         final List<Obj> compiledMembers = members.stream()
@@ -275,7 +276,7 @@ public interface Resolver extends Component {
                                 .toList();
                         // the args are rebuilt only when a member compiled: an untouched branch keeps its own args poly
                         final Inst compiled = IntStream.range(0, members.size())
-                                        .allMatch(k -> members.get(k) == compiledMembers.get(k))
+                                .allMatch(k -> members.get(k) == compiledMembers.get(k))
                                 ? resolvedInst
                                 : resolvedInst.args(lst(compiledMembers));
                         resolvedCode.add(compiled.clone().selfVID(f(i)).as());
@@ -315,7 +316,7 @@ public interface Resolver extends Component {
                             final Type joined = null == met
                                     ? run.c(cInt.ONE()).asType()
                                     : Type.Helper.findLCD(
-                                            List.of(met, run.c(cInt.ONE()).asType()));
+                                    List.of(met, run.c(cInt.ONE()).asType()));
                             if (joined.equals(met)) break;
                             met = joined;
                             if (!resolvedInst.hasDom() || (null != span.max() && k == span.max())) break;

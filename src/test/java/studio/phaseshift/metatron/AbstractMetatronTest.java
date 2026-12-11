@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
@@ -381,7 +381,9 @@ public abstract class AbstractMetatronTest {
      */
     private final Map<String, Machine> threadCursors = new LinkedHashMap<>();
 
-    /** the named thread the script stands on, or {@code null} for the script's own (unnamed) thread */
+    /**
+     * the named thread the script stands on, or {@code null} for the script's own (unnamed) thread
+     */
     private String currentThread = null;
 
     /**

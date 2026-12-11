@@ -24,25 +24,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.HOP;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
 /**
  * The emitter's equivalence obligation (§12.5): a {@code law_shard} lowered over a loop peer — the local transport,
@@ -82,7 +80,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testShardEquivalentToLocalFold(final String source, final int expected) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         // the emitter fired the tree layout: the master is branch·sum, the lanes seeded with their parts
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
@@ -105,7 +103,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
     void testOrderedShardMergesWholeRuns(final String source, final String expected) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         Network.Helper.connect(Machine.current().network(), f("loop://ginger:8555"));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertEquals(List.of(BRANCH_INST_TID, KMERGE_INST_TID), layout.ops(),
@@ -129,7 +127,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
     void testAComputedPrefixStaysHomeAndFeedsTheBranch(final String source, final String ops, final String expected) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         Network.Helper.connect(Machine.current().network(), f("loop://ginger:8555"));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertEquals(List.of(ops.trim().split(",")), layout.ops().stream().map(op -> op.name()).toList(),
@@ -156,7 +154,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
     void testEveryCutShipsItsRunAndComesHome(final String source, final String ops, final String expected) {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         Network.Helper.connect(Machine.current().network(), f("loop://ginger:8555"));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         assertEquals(List.of(ops.trim().split(",")), DistributedSweep.layout(compiled).ops().stream().map(op -> op.name()).toList(),
                 "each cut's run ships through its own branch: " + compiled);
@@ -201,7 +199,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
         final Code source = ObjmtronSerializer.parse("{1,2,3,4}.plus?hops=2(1).sum()").asCode();
         assertTrue(source.insts().stream().skip(1).anyMatch(i -> i.tid().hasQ("hops")),
                 "the body instruction states the deprecated budget: " + source);
-        final Code compiled = Machine.current().compiler().rewriter().apply(source).asCode();
+        final Code compiled = Machine.current().compiler().process().rewriter().apply(source).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertFalse(layout.lanes().isEmpty(), "a deprecated budget on a body instruction still shards: " + compiled);
         final DistributedSweep.Lane lane = layout.lane(0);

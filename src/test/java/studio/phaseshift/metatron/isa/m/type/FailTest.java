@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.type;
 
 import org.junit.jupiter.api.Disabled;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.CODE_TID;
@@ -45,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -53,7 +55,7 @@ import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MFail;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -67,27 +69,27 @@ public class FailTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "fail::[a][b][c][d].catch()                                                                      % noobj",
-                "fail::[a][b][c][d].catch(_)                                                                     % fail::[a][b][c][d].catch(_)",
-                "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
-                "fail::[a][b][c][d].catch(34)                                                                    % 34",
-                "fail::[a][b][c][d].catch(_).map?int<=#{?}(34)                                                   % 34",
-                "fail::[a][b][c][d].catch(_).map(34)                                                             % 34",
-                "{fail::[a],fail::[b]}.catch(34)                                                                 % {2}34",
-                "{fail::[a],fail::[a]}.catch(34)                                                                 % {2}34",
-                "{fail::[a],fail::[a]}.dedup().catch(34)                                                         % 34",
-                "fail::[a][b][c][d].catch(-<[_,_]>-).map?int<=#{?}(34)                                           % {2}34",
-                "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
-                "fail::[a][b][c][d].catch(cause().cause())                                                       % fail::[c][d].catch(_)",
-                "fail::[a][b][c][d].catch(cause().cause().cause())                                               % fail::[d].catch(_)",
-                "fail::[a][b][c][d].catch(cause().cause().cause().cause())                                       % noobj",
-                "fail::[a][b][c][d].cause().catch(_)                                                             % fail::[a][b][c][d].catch(_)",
-                "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
-                "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
-                "fail::[a][b][c][d].catch(cause()).cause()                                                       % fail::[c][d].catch(_)",
-                "fail::[a][b][c][d].catch(cause().cause()).cause()                                               % fail::[d].catch(_)",
-                "fail::[a][b][c][d].catch(cause().cause().cause()).cause()                                       % noobj",
-                "fail::[a][b][c][d].catch(fail::[e])                                                            % fail::[e]"
+                    "fail::[a][b][c][d].catch()                                                                      % noobj",
+                    "fail::[a][b][c][d].catch(_)                                                                     % fail::[a][b][c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(34)                                                                    % 34",
+                    "fail::[a][b][c][d].catch(_).map?int<=#{?}(34)                                                   % 34",
+                    "fail::[a][b][c][d].catch(_).map(34)                                                             % 34",
+                    "{fail::[a],fail::[b]}.catch(34)                                                                 % {2}34",
+                    "{fail::[a],fail::[a]}.catch(34)                                                                 % {2}34",
+                    "{fail::[a],fail::[a]}.dedup().catch(34)                                                         % 34",
+                    "fail::[a][b][c][d].catch(-<[_,_]>-).map?int<=#{?}(34)                                           % {2}34",
+                    "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause().cause())                                                       % fail::[c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause().cause().cause())                                               % fail::[d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause().cause().cause().cause())                                       % noobj",
+                    "fail::[a][b][c][d].cause().catch(_)                                                             % fail::[a][b][c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(_).cause()                                                             % fail::[b][c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause())                                                               % fail::[b][c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause()).cause()                                                       % fail::[c][d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause().cause()).cause()                                               % fail::[d].catch(_)",
+                    "fail::[a][b][c][d].catch(cause().cause().cause()).cause()                                       % noobj",
+                    "fail::[a][b][c][d].catch(fail::[e])                                                            % fail::[e]"
             },
             delimiter = '%')
     public void testCause(final String code, final String expected) {
@@ -100,10 +102,10 @@ public class FailTest extends AbstractObjTest {
             oneTime = true)
     @CsvSource(
             value = {
-                "*~::proc/comp/+/fail/+.count().to(xyzabc).gt(0)                                           % true",
-                "*~::proc/comp/+/fail/+.count()                                                            % *xyzabc",
-                "*~::proc/comp/+/fail/+.catch(_).count().eq(*xyzabc)                                       % true",
-                // "*~::proc/comp/+/fail/+.catch(_).count()                                                   % 0",
+                    "*~::proc/comp/+/fail/+.count().to(xyzabc).gt(0)                                           % true",
+                    "*~::proc/comp/+/fail/+.count()                                                            % *xyzabc",
+                    "*~::proc/comp/+/fail/+.catch(_).count().eq(*xyzabc)                                       % true",
+                    // "*~::proc/comp/+/fail/+.catch(_).count()                                                   % 0",
             },
             delimiter = '%')
     @Disabled("all 3 rows fail (measured 2026-12-08): b [value] unable to convert uri::T (at /m/inst/plus)")

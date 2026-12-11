@@ -23,11 +23,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import java.util.function.Supplier;
 
@@ -69,7 +69,7 @@ public abstract class AbstractDataPathTest extends AbstractSpaceTest {
         final String source;
         final Obj result;
         if ("plan".equals(answer)) {
-            final Code plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(make(code))).asCode();
+            final Code plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(make(code))).asCode();
             source = code + " (the plan on its own: " + plan + ")";
             result = MCode.of(plan.insts()).apply();
         } else if ("evaluation".equals(answer)) {

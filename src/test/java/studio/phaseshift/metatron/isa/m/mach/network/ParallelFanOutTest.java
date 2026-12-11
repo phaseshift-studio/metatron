@@ -24,16 +24,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.ArrayList;
@@ -100,7 +100,7 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
         Network.Helper.index(slowPeer(SLOW_A, delayMs, starts));
         Network.Helper.index(slowPeer(SLOW_B, delayMs, starts));
 
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         // the fan-out is one branch, a keyed lane per peer, then the combiner
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
@@ -139,7 +139,7 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
         final List<Obj> atB = Collections.synchronizedList(new ArrayList<>());
         Network.Helper.index(recordingPeer(PORT_A, atA));
         Network.Helper.index(recordingPeer(PORT_B, atB));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         assertEquals(List.of(PORT_A, PORT_B), DistributedSweep.layout(compiled).routes(), "one lane per place: " + compiled);
         checkEquality(LOG, jnt(expected),

@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -185,7 +185,9 @@ public final class AlgebraTool {
         SAMPLE.merge(key, Pair.with(first, second), AlgebraTool::overlay);
     }
 
-    /** Fill each missing operand in the override from the base pair. */
+    /**
+     * Fill each missing operand in the override from the base pair.
+     */
     private static Pair<Obj, Obj> overlay(final Pair<Obj, Obj> base, final Pair<Obj, Obj> override) {
         if (null == override)
             return base;
@@ -1226,7 +1228,8 @@ public final class AlgebraTool {
             case nomadic -> "a declared machine change, not an equation";
             case floatable -> "a stream-ring coefficient law, not an operand equation";
             case blocked -> "a declared barrier, not an equation";
-            case poset -> "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
+            case poset ->
+                    "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
             case action -> "an action needs a monoid acting on the carrier, which no role declares";
             case magmadic -> "closure only — the law demands no equation";
             case causal -> "a prefix property over every truncation length, not a finite operand test";

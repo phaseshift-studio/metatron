@@ -18,6 +18,34 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
@@ -35,34 +63,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
-
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiFunction;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.stream.Stream;
-
-import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.algebra.PendingWrites;
-import studio.phaseshift.metatron.algebra.TheoryHelper;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.Processor;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-import studio.phaseshift.metatron.isa.m.type.impl.MInst;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.IteratorUtil;
-import studio.phaseshift.metatron.util.MTronException;
 
 public interface Inst extends Call {
 
@@ -348,7 +348,7 @@ public interface Inst extends Call {
      */
     @Override
     default Inst resolve(final Obj lhs) {
-        final Resolver resolver = Machine.current().compiler().resolver();
+        final Resolver resolver = Machine.current().compiler().process().resolver();
         return this.resolve(lhs, resolver.selector(), resolver.binder());
     }
 
@@ -1387,13 +1387,13 @@ public interface Inst extends Call {
          * must meet the same obj, as a generic met twice must meet the same type.
          */
         private static boolean named(final Map<fURI, Obj> names, final Obj element, final Obj matched,
-                final Set<fURI> conflicts) {
+                                     final Set<fURI> conflicts) {
             final fURI name = Helper.name(element);
             return null == name || bindName(names, name, matched, conflicts);
         }
 
         private static boolean bindName(final Map<fURI, Obj> names, final fURI name, final Obj matched,
-                final Set<fURI> conflicts) {
+                                        final Set<fURI> conflicts) {
             final Obj prior = names.putIfAbsent(name, matched);
             final boolean consistent = null == prior || prior.equals(matched);
             // A nested predicate may have a different shape from its match. A conflicting name is different:
@@ -1411,7 +1411,7 @@ public interface Inst extends Call {
          * instruction states none.
          */
         private static boolean coefficients(final Map<fURI, Obj> names, final Obj pattern, final Obj call,
-                final Set<fURI> conflicts) {
+                                            final Set<fURI> conflicts) {
             if (!pattern.isInst() || !call.isInst()) return true;
             final fURI declared = pattern.tid();
             final fURI stated = call.tid();
@@ -1425,7 +1425,7 @@ public interface Inst extends Call {
          * One endpoint's coefficient variable bound to the coefficient the call states there ({@link #coefficients}).
          */
         private static boolean coefficient(final Map<fURI, Obj> names, final cInt variable, final cInt stated,
-                final Set<fURI> conflicts) {
+                                           final Set<fURI> conflicts) {
             if (null == variable || !variable.isVariable()) return true;
             if (null == stated) return false;
             final BiPredicate<String, Long> bind =
@@ -1465,12 +1465,12 @@ public interface Inst extends Call {
          * @return the declaration with its generics bound, or null when the call does not bind it
          */
         public static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst,
-                final Map<fURI, fURI> generics, final Map<fURI, Obj> names) {
+                                        final Map<fURI, fURI> generics, final Map<fURI, Obj> names) {
             return bindGenerics(lhs, apiInst, userInst, generics, names, null);
         }
 
         static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst, final Map<fURI, fURI> generics,
-                final Map<fURI, Obj> names, final Set<fURI> conflicts) {
+                                 final Map<fURI, Obj> names, final Set<fURI> conflicts) {
             final GraphittyLogger LOG = Graphitty.log(lhs);
             if (!Helper.named(names, apiInst, userInst, conflicts) ||
                     !Helper.coefficients(names, apiInst, userInst, conflicts)) return null;

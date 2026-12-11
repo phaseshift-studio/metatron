@@ -38,8 +38,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
+import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -205,7 +205,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testARealSumIsAReal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals("gremlin_sum", plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj answer = MCode.of(plan.asCode().insts()).apply();
         assertTrue(answer.isReal(), "a real sum is a real, not " + answer + ": " + plan);
@@ -225,7 +225,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/software/+>>lang.sum()",
     })
     public void testANonNumericSumFailsLoudly(final String code) {
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals("gremlin_sum", plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj answer = MCode.of(plan.asCode().insts()).apply();
         assertTrue(answer.isFail() && answer.toString().contains("to number"),
@@ -255,7 +255,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         for (final String write : writes.split(";"))
             ObjmtronSerializer.parse(write.trim()).apply();
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -285,7 +285,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         if ("<ERROR>".equals(expected.trim()))
             assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the walk's failure is left to the walk: " + plan);
         else {
@@ -309,7 +309,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
     }

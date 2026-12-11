@@ -18,6 +18,39 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Addressable;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.NetworkTopology;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.space.variableStack;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -36,42 +69,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.io.Closeable;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
-import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Addressable;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.NetworkTopology;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
-import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
-import studio.phaseshift.metatron.isa.m.space.variableStack;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Rel;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * The <b>Network</b> component of a Machine: the peers this frame can reach, and the origin arithmetic that
@@ -236,7 +233,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         Helper.listed(this).forEach((machine, addresses) -> view.put(machine, objs(addresses.stream()
                 .filter(address -> !Helper.isHostName(address.host())
                         || addresses.stream().noneMatch(twin -> !Helper.isHostName(twin.host())
-                                && twin.equals(address.host(twin.host()))))
+                        && twin.equals(address.host(twin.host()))))
                 .map(address -> (Obj) uri(address))
                 .toArray(Obj[]::new))));
         return rec(view);
@@ -318,11 +315,11 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         // name answered as written inside it as it is alone. //+/a is that sum over every name this level sees
         if (vid.hasBranches() || fURI.isOnePattern(vid.host()))
             return fURI.Helper.sum((vid.hasBranches()
-                            ? vid.branches()
-                            : Component.Prefix.Helper.effectivePrefixes(this)
-                                    .keys()
-                                    .filter(Obj::isUri)
-                                    .map(name -> vid.host(name.uriValue().toString())))
+                    ? vid.branches()
+                    : Component.Prefix.Helper.effectivePrefixes(this)
+                    .keys()
+                    .filter(Obj::isUri)
+                    .map(name -> vid.host(name.uriValue().toString())))
                     .map(term -> {
                         if (term.equals(vid)) throw MTronException.of("cannot expand network prefix %s", vid);
                         return this.alignPrefix(term);
@@ -407,8 +404,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     .removeIf(key -> key.isUri()
                             && label.isPresent()
                             && Helper.label(key.uriValue())
-                                    .filter(label.get()::equals)
-                                    .isPresent());
+                            .filter(label.get()::equals)
+                            .isPresent());
             // ... and deletion through the same door, for the same reason (see registerPrefix)
             return this.write(f(PREFIX), rows.isEmpty() ? noobj() : Helper.markedTable(rec(rows)));
         }
@@ -782,7 +779,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 return this.read
                         ? Space.Helper.detach(QProc.Layer.read(this.network, vid, () -> this.body.apply(lhs, call)))
                         : QProc.Layer.write(
-                                this.network, vid, lhs, () -> this.body.apply(Space.Helper.strip(lhs), call));
+                        this.network, vid, lhs, () -> this.body.apply(Space.Helper.strip(lhs), call));
             }
 
             @Override
@@ -807,7 +804,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     || !spelling.qMap().isEmpty()) return Optional.empty();
             final String tail = spelling.pathString();
             if (spelling.hasHost()) // the MARKED spelling: //label, with nothing after it
-            return spelling.isHosted() && tail.isEmpty() && Helper.plainLabel(spelling.host())
+                return spelling.isHosted() && tail.isEmpty() && Helper.plainLabel(spelling.host())
                         ? Optional.of(f(spelling.host()))
                         : Optional.empty();
             // the STORED spelling: one plain segment, and no scheme or port (a transport or a service is not a name)
@@ -862,8 +859,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final List<Rel> prefixes = null == network
                     ? List.of()
                     : Component.Prefix.Helper.effectivePrefixes(network)
-                            .<Rel>elements()
-                            .toList();
+                    .<Rel>elements()
+                    .toList();
             return prefixes.stream()
                     .filter(row -> row.second().isUri()
                             && address.host().equals(row.second().uriValue().host())
@@ -884,7 +881,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     .forEach((key, value) -> rows.put(
                             key.isUri()
                                     ? uri(Helper.markedName(
-                                            Helper.label(key.uriValue()).orElse(key.uriValue())))
+                                    Helper.label(key.uriValue()).orElse(key.uriValue())))
                                     : key,
                             value));
             return rec(rows);
@@ -1173,12 +1170,12 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         public static boolean isPeer(final Network network, final fURI address) {
             return address.hasAuthority()
                     && (peerAuthorities(network).stream().anyMatch(peer -> sameService(peer, address))
-                            || network.machines()
-                                    .elements()
-                                    .flatMap(kv -> Stream.concat(Stream.of(kv.first()), kv.second().stream()))
-                                    .filter(Obj::isUri)
-                                    .map(Obj::uriValue)
-                                    .anyMatch(known -> sameService(known, address)));
+                    || network.machines()
+                    .elements()
+                    .flatMap(kv -> Stream.concat(Stream.of(kv.first()), kv.second().stream()))
+                    .filter(Obj::isUri)
+                    .map(Obj::uriValue)
+                    .anyMatch(known -> sameService(known, address)));
         }
 
         /**
@@ -1299,10 +1296,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                                 .filter(address -> address.isUri()
                                         && address.c().gt(cInt.ZERO())
                                         && transport
-                                                .first()
-                                                .uriValue()
-                                                .toString()
-                                                .equals(address.uriValue().scheme()))
+                                        .first()
+                                        .uriValue()
+                                        .toString()
+                                        .equals(address.uriValue().scheme()))
                                 .map(Obj::uriValue))
                         .toList();
                 if (!addresses.isEmpty()) listed.put(row.first(), addresses);
@@ -1331,9 +1328,9 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             return 1 != rows.size()
                     ? Set.of()
                     : Stream.concat(
-                                    Stream.of(rows.getFirst().getKey().uriValue().toString()),
-                                    rows.getFirst().getValue().stream().map(fURI::host))
-                            .collect(Collectors.toSet());
+                            Stream.of(rows.getFirst().getKey().uriValue().toString()),
+                            rows.getFirst().getValue().stream().map(fURI::host))
+                    .collect(Collectors.toSet());
         }
 
         /**
@@ -1423,8 +1420,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 final boolean loopback = vid.isLoopbackHost();
                 if (!loopback
                         && !(Machine.Helper.fromHere(vid)
-                                || fromLocal(vid)
-                                || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
+                        || fromLocal(vid)
+                        || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
                     return obj;
                 // A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while another
                 // machine announces this one's ::net/host (contested), nothing leaves named by it, as a far side could
@@ -1649,7 +1646,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final Inst hinted = null == definition ? override : Selector.Helper.hint(definition, user);
             final Inst call = null == hinted
                     ? null
-                    : Machine.current().compiler().resolver().binder().apply(lhs, user, hinted);
+                    : Machine.current().compiler().process().resolver().binder().apply(lhs, user, hinted);
             return null == call
                     ? fail("no network bound inst %s for lhs: %s", user, lhs)
                     : call.f(override.f()).apply(lhs);
@@ -1847,8 +1844,8 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // to
             // the row's origin alone: a dial needs the route, a place and a read must not carry it (Marko, 2026-11-27)
             final Obj declared = null == machine
-                            || !dialURI.isHosted()
-                            || !dialURI.pathString().isEmpty()
+                    || !dialURI.isHosted()
+                    || !dialURI.pathString().isEmpty()
                     ? noobj()
                     : Component.Prefix.Helper.effectivePrefix(machine.network(), f(dialURI.host()));
             final fURI uri = declared.isUri()

@@ -23,12 +23,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.lang.annotation.*;
@@ -308,7 +308,7 @@ public @interface Training {
                 // Resolve instruction types: resolveCode for Code chains, unresolved for Inst
                 List<Inst> insts;
                 try {
-                    insts = obj.isCode() ? Machine.current().compiler().resolver().apply(noobj(), obj.asCode()).insts() : obj.asCall().insts();
+                    insts = obj.isCode() ? Machine.current().compiler().process().resolver().apply(noobj(), obj.asCode()).insts() : obj.asCall().insts();
                 } catch (final Throwable e) {
                     insts = ((Call) obj).insts();  // fallback
                 }

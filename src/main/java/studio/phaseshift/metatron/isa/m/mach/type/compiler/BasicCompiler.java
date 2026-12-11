@@ -18,21 +18,20 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import static studio.phaseshift.metatron.Tokens.*;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.Map;
+
+import static studio.phaseshift.metatron.Tokens.PROCESS;
+import static studio.phaseshift.metatron.Tokens.STRUCTURE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.Map;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.ScoringResolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
-import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /**
  * BasicCompiler — the concrete {@code compiler::T}. Its four stages are rec entries accessible through
@@ -67,11 +66,8 @@ public class BasicCompiler extends Component.Base implements Compiler {
      */
     public static Map<Obj, Obj> defaultStages() {
         return mutableMap(
-                uri(PARSER), mtronParser.single(),
-                uri(REWRITER), new FixPointRewriter(),
-                uri(RESOLVER), new ScoringResolver(),
-                uri(TYPER), new BasicTyper(),
-                uri(STRUCTURE), new StructureCompiler());
+                uri(PROCESS), BasicProcessCompiler.defaults(),
+                uri(STRUCTURE), BasicStructureCompiler.defaults());
     }
 
     /**

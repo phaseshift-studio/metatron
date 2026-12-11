@@ -18,22 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
@@ -43,7 +27,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.IdentityRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
@@ -55,6 +39,23 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * Machine-universal contract: every {@link Machine} implementation inherits these tests for free.
@@ -118,9 +119,9 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         final Obj declaredBoxes = homeBranch.isRec() ? homeBranch.asRec().at(uri(BARRIER)) : noobj();
         final List<fURI> declared = declaredBoxes.isRec()
                 ? declaredBoxes.asRec().jvm().keySet().stream()
-                        .filter(Obj::isUri)
-                        .map(Obj::uriValue)
-                        .toList()
+                .filter(Obj::isUri)
+                .map(Obj::uriValue)
+                .toList()
                 : List.of();
         LOG.info("checkDistributedCode: %d shard(s) declared for %s", declared.size(), code);
 
@@ -339,7 +340,7 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         try {
             machine.compiler(ObjmtronSerializer.<Compiler>parse("compiler::[rewriter=>identity_rewriter::[=>]]"));
             assertInstanceOf(
-                    IdentityRewriter.class, machine.compiler().rewriter(), "the identity rewriter is the bound stage");
+                    IdentityRewriter.class, machine.compiler().process().rewriter(), "the identity rewriter is the bound stage");
         } finally {
             machine.compiler(original);
         }

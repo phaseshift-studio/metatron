@@ -5,10 +5,10 @@ lowers a value into a record of parts, storage addresses, and references. Both b
 `compiler::T`. The process compiler asks where the data a program reads already lives. The
 structure compiler can use those same reads to decide where the data should live.
 
-| Representation | Carrier | Composition | Rewrite |
-| --- | --- | --- | --- |
-| `code::T` | Ordered instruction list (`lst::T` in the language model) | `*` composes instructions in series | `code::T → code::T` |
-| `struct::T` | Record of addressed parts and references (`rec::T`) | `+` assembles named parts | `struct::T → struct::T` |
+| Representation | Carrier                                                   | Composition                         | Rewrite                 |
+|----------------|-----------------------------------------------------------|-------------------------------------|-------------------------|
+| `code::T`      | Ordered instruction list (`lst::T` in the language model) | `*` composes instructions in series | `code::T → code::T`     |
+| `struct::T`    | Record of addressed parts and references (`rec::T`)       | `+` assembles named parts           | `struct::T → struct::T` |
 
 In the current Java API, `Code` exposes its ordered carrier as a `List<Inst>`. The proposed
 `struct::T` is a record the referencer manipulates as data. Lowering the record produces the
@@ -64,12 +64,12 @@ defaults for omitted slots. Each stage has a contract type and a concrete defaul
 process stages do. A schema references a stage through `T(stage_tid)`, so it can name
 a stage before its type is installed.
 
-| Stage contract | Concrete default |
-| --- | --- |
+| Stage contract   | Concrete default         |
+|------------------|--------------------------|
 | `partitioner::T` | `address_partitioner::T` |
-| `assigner::T` | `route_assigner::T` |
-| `referencer::T` | `address_referencer::T` |
-| `validator::T` | `address_validator::T` |
+| `assigner::T`    | `route_assigner::T`      |
+| `referencer::T`  | `address_referencer::T`  |
+| `validator::T`   | `address_validator::T`   |
 
 The schemas document the instruction-valued `apply` slots and the route assigner's and
 address referencer's additional callable fields.
@@ -213,17 +213,17 @@ Here $N$ is the number of entries, $K$ is the number returned, and $B$ is an eff
 of entries per block or page. These are example models a space could declare when the
 preconditions hold.
 
-| Access path | Preconditions | Example bound |
-| --- | --- | --- |
-| Sequential range | Requested entries form a contiguous run | $O(1+K/B)$ block reads |
+| Access path             | Preconditions                               | Example bound                                                                     |
+|-------------------------|---------------------------------------------|-----------------------------------------------------------------------------------|
+| Sequential range        | Requested entries form a contiguous run     | $O(1+K/B)$ block reads                                                            |
 | Indexed lookup or range | A usable B-tree index covers the lookup key | $O(\log_B N+K/B)$ index page reads, plus row fetches for an index that needs them |
-| Scan and filter | Space supports a scan | $O(N/B)$ page reads and $O(N)$ predicate evaluations |
+| Scan and filter         | Space supports a scan                       | $O(N/B)$ page reads and $O(N)$ predicate evaluations                              |
 
-| Additional metadata | What a report needs to say |
-| --- | --- |
-| Parallel read/write throughput | Operations/s and bytes/s versus concurrency, with operation size, access pattern, and read/write mix |
-| Transactions per second | Sustainable commits/s, transaction size and isolation level, and the scope that can commit atomically |
-| Capacity | Usable and currently occupied bytes, per-object limits, and the storage resource shared by mounts |
+| Additional metadata            | What a report needs to say                                                                            |
+|--------------------------------|-------------------------------------------------------------------------------------------------------|
+| Parallel read/write throughput | Operations/s and bytes/s versus concurrency, with operation size, access pattern, and read/write mix  |
+| Transactions per second        | Sustainable commits/s, transaction size and isolation level, and the scope that can commit atomically |
+| Capacity                       | Usable and currently occupied bytes, per-object limits, and the storage resource shared by mounts     |
 
 Capacity can rule out a candidate. Count indexes, copies, and temporary staging data in that
 check. Operation and transaction capabilities also constrain feasibility. Treat throughput
@@ -302,7 +302,7 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
    [Partitioner.Helper.written](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/Partitioner.java#L41),
    [AddressPartitioner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/partitioner/AddressPartitioner.java#L52),
    [RouteAssigner](../../src/main/java/studio/phaseshift/metatron/isa/m/mach/type/compiler/structure/assigner/RouteAssigner.java#L113).
-3. `StructureCompiler.owners` groups owner-local read addresses into a record of
+3. `BasicStructureCompiler.owners` groups owner-local read addresses into a record of
    `uri::T => uri::T`. Its helper sums each owner's terms in encounter order. The mtron
    instruction `(*::compiler/structure).owners(</data/weather>)` shows declared owners,
    including home and undialed peers. The rewrite supplies a resolver that canonicalizes
@@ -325,7 +325,8 @@ that covers those writes. Publishing a fresh root only needs to expose its compl
 
 Share the placement answer before changing the emitter. A logical read with one local owner is a valid
 structural result even though it produces no distributed code. A declared remote owner that lacks
-`eval` may still support storage operations. The inspection record keeps those distinctions available before the rewrite chooses lanes.
+`eval` may still support storage operations. The inspection record keeps those distinctions available before the rewrite
+chooses lanes.
 
 ## First implementation
 

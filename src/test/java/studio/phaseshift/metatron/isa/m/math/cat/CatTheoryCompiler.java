@@ -18,10 +18,10 @@
 
 package studio.phaseshift.metatron.isa.m.math.cat;
 
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 
 import static studio.phaseshift.metatron.isa.m.mInstSet.CODE_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
@@ -45,10 +45,10 @@ public class CatTheoryCompiler extends BasicCompiler {
     public Code apply(final Obj code) {
         Type.Helper.typeCheck(code, CODE_TYPE);
         Code c = code.asCode();
-        c = this.resolver().apply(c);
-        c = this.rewriter().apply(c);
-        c = this.resolver().apply(c);
-        c = this.typer().apply(c);
+        c = this.process().resolver().apply(c);
+        c = this.process().rewriter().apply(c);
+        c = this.process().resolver().apply(c);
+        c = this.process().typer().apply(c);
         return c;
     }
 

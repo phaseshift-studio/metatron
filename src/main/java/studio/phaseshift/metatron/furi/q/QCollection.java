@@ -50,6 +50,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -62,7 +63,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -267,7 +268,7 @@ public final class QCollection {
                     rec(uri(TARGET).maybe().asUri(), URI_TYPE, uri(CODE), T(ALL.dom(LST_TID))),
                     mutableMap(
                             uri(TARGET),
-                                    "the pattern that will trigger the code callback (automatically added when new sub created)",
+                            "the pattern that will trigger the code callback (automatically added when new sub created)",
                             uri(CODE), "the code to execute when target state changes"))
             .example(
                     "abc?subq -> sub::[code=>print(>>1+1)] [-- mutations to abc generate pub::T objs pass through sub::T code --]",
@@ -302,24 +303,24 @@ public final class QCollection {
             // insert mode: push everything below down, never overwrite.
             // lineq=+ → insert at the end; lineq=N+ → insert before line N; lineq=0+ → at the top.
             final String num = lines.substring(0, lines.length() - 1).trim();
-            if (num.isEmpty()) return new int[] {maxLines, maxLines - 1}; // insert at end
+            if (num.isEmpty()) return new int[]{maxLines, maxLines - 1}; // insert at end
             final int insert = Integer.parseInt(num);
-            return new int[] {Math.min(insert, maxLines), Math.min(insert, maxLines) - 1};
+            return new int[]{Math.min(insert, maxLines), Math.min(insert, maxLines) - 1};
         }
         final String[] lineRange = lines.split("-");
         if (lineRange.length == 0 || lineRange.length > 2) throw MTronException.of("not a legal line range: %s", lines);
         int start = Integer.parseInt(lineRange[0].trim());
         int stop = lineRange.length == 2 ? Integer.parseInt(lineRange[1].trim()) : start;
-        if (start >= maxLines) return new int[] {maxLines, maxLines - 1}; // appending: the position after the last line
+        if (start >= maxLines) return new int[]{maxLines, maxLines - 1}; // appending: the position after the last line
         if (stop >= maxLines) stop = maxLines - 1;
-        return new int[] {start, stop};
+        return new int[]{start, stop};
     }
 
     public static QProc refQ() {
         return QProc.Helper.build(REFQ_TID, REFQ_PATTERN)
                 .postRead((u, o) -> objs(Stream.of(u.q(REFQ_PATTERN).split(","))
-                                .map(fURI.Singleton::f)
-                                .map(Machine::read))
+                        .map(fURI.Singleton::f)
+                        .map(Machine::read))
                         .append(o))
                 .create();
     }
@@ -677,13 +678,13 @@ public final class QCollection {
                         final Obj rest = TypeHelper.without(own, levels);
                         final boolean restates = rest.isNoObj()
                                 && TypeHelper.held(TypeHelper.nearest(target.retract(1), stored), target).stream()
-                                        .anyMatch(term::equals);
+                                .anyMatch(term::equals);
                         store.apply(
                                 target,
                                 restates
                                         ? noobj()
                                         : objs(Stream.concat(rest.stream(), Stream.of(term))
-                                                .toList()));
+                                        .toList()));
                         return obj;
                     }
                 })
@@ -749,14 +750,14 @@ public final class QCollection {
                         List.copyOf(changes.entrySet()).forEach(change -> {
                             final Space.IdObj near = nearest.get(change.getKey());
                             if (!TypeHelper.below(
-                                                    near.obj(),
-                                                    change.getKey().segmentLength()
-                                                            - near.furi().segmentLength()
-                                                            + 1)
-                                            .isNoObj()
+                                            near.obj(),
+                                            change.getKey().segmentLength()
+                                                    - near.furi().segmentLength()
+                                                    + 1)
+                                    .isNoObj()
                                     || IteratorUtil.stream(judging.apply(
-                                                    change.getKey().extend(ALL)))
-                                            .anyMatch(entry -> !entry.furi().equals(change.getKey())))
+                                            change.getKey().extend(ALL)))
+                                    .anyMatch(entry -> !entry.furi().equals(change.getKey())))
                                 changes.putAll(TypeHelper.parts(change.getKey(), change.getValue()));
                         });
                     // the changes by the declaration that holds each, the nearest at or above it that judges
@@ -819,8 +820,8 @@ public final class QCollection {
                         if (terms.stream().anyMatch(TypeHelper::holdsParts))
                             declared.getValue().forEach((address, value) -> {
                                 for (int depth = 0;
-                                        declarer.segmentLength() + depth < address.segmentLength();
-                                        depth++) {
+                                     declarer.segmentLength() + depth < address.segmentLength();
+                                     depth++) {
                                     final fURI head = address.head(declarer.segmentLength() + depth);
                                     if (changes.containsKey(head)) continue;
                                     final Obj poly = TypeHelper.whole(
@@ -859,10 +860,10 @@ public final class QCollection {
                                     final Obj slot = TypeHelper.slot(type, TypeHelper.rest(head, change.getKey()));
                                     if (!slot.isNoObj()
                                             && typeqJudge(
-                                                            slot,
-                                                            LinkedHashMap::new,
-                                                            Map.of(change.getKey(), change.getValue()))
-                                                    .isFail())
+                                            slot,
+                                            LinkedHashMap::new,
+                                            Map.of(change.getKey(), change.getValue()))
+                                            .isFail())
                                         return fail(MTronException.of(
                                                 TYPEQ_TID,
                                                 "%s at %s is not %s, the slot %s declares at that index",
@@ -955,7 +956,7 @@ public final class QCollection {
         for (final Map.Entry<fURI, Obj> change : changes.entrySet()) {
             if (!change.getValue().isNoObj()
                     && !change.getValue().stream()
-                            .allMatch(member -> Type.Helper.unit(member).test(type)))
+                    .allMatch(member -> Type.Helper.unit(member).test(type)))
                 return fail(
                         MTronException.of(TYPEQ_TID, "%s at %s is not %s", change.getValue(), change.getKey(), term));
         }
@@ -968,13 +969,13 @@ public final class QCollection {
         return fail(
                 changes.values().stream().allMatch(Obj::isNoObj)
                         ? MTronException.of(
-                                TYPEQ_TID, "%s can not be deleted as its level is declared %s", changes.keySet(), term)
+                        TYPEQ_TID, "%s can not be deleted as its level is declared %s", changes.keySet(), term)
                         : MTronException.of(
-                                TYPEQ_TID,
-                                "%s leaves its level holding %s, where %s is declared",
-                                changes.keySet(),
-                                total,
-                                term));
+                        TYPEQ_TID,
+                        "%s leaves its level holding %s, where %s is declared",
+                        changes.keySet(),
+                        total,
+                        term));
     }
 
     /// ///////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1030,26 +1031,26 @@ public final class QCollection {
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final java.util.function.Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
             return objs(entries.stream()
-                            .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
-                            .flatMap(kv -> {
-                                final Set<Rec> set = kv.getValue();
-                                synchronized (set) {
-                                    return new ArrayList<>(set).stream();
-                                }
-                            })
-                            .filter(i -> !pattern.hasDom()
-                                    || i.asRec()
-                                            .atDirect(OBJ)
-                                            .dom()
-                                            .test(T(pattern.dom().big())))
-                            .filter(i -> !pattern.hasRng()
-                                    || i.asRec()
-                                            .atDirect(OBJ)
-                                            .rng()
-                                            .test(T(pattern.rng().big())))
-                            .map(i -> pattern.isNode()
-                                    ? i
-                                    : rel(key.apply(i.asRec().atDirect(OBJ).tid()), i)))
+                    .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
+                    .flatMap(kv -> {
+                        final Set<Rec> set = kv.getValue();
+                        synchronized (set) {
+                            return new ArrayList<>(set).stream();
+                        }
+                    })
+                    .filter(i -> !pattern.hasDom()
+                            || i.asRec()
+                            .atDirect(OBJ)
+                            .dom()
+                            .test(T(pattern.dom().big())))
+                    .filter(i -> !pattern.hasRng()
+                            || i.asRec()
+                            .atDirect(OBJ)
+                            .rng()
+                            .test(T(pattern.rng().big())))
+                    .map(i -> pattern.isNode()
+                            ? i
+                            : rel(key.apply(i.asRec().atDirect(OBJ).tid()), i)))
                     .append(objs(TYPE_TABLE.entrySet().stream()
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
                             .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
@@ -1099,12 +1100,12 @@ public final class QCollection {
                         .filter(kv -> kv.getKey().test(pattern.basePath().asNode()))
                         .filter(kv -> !pattern.hasDom()
                                 || kv.getKey().hasDom()
-                                        && T(kv.getKey().dom())
-                                                .test(T(pattern.dom().big())))
+                                && T(kv.getKey().dom())
+                                .test(T(pattern.dom().big())))
                         .filter(kv -> !pattern.hasRng()
                                 || kv.getKey().hasRng()
-                                        && T(kv.getKey().rng())
-                                                .test(T(pattern.rng().big())))
+                                && T(kv.getKey().rng())
+                                .test(T(pattern.rng().big())))
                         .map(kv -> pattern.isNode()
                                 ? kv.getValue()
                                 : (Obj) rel(uri(Space.Helper.rest(head, kv.getKey())), kv.getValue()))
@@ -1131,7 +1132,8 @@ public final class QCollection {
      * the store holds it, in the writer's thread, so a memo derived from declarations evicts before the write returns.
      * Installed by {@code PendingWrites}, for the reason {@link #LAZY_PUBLISH} is.
      */
-    public static volatile java.util.function.BiConsumer<fURI, Obj> EVICT = (address, declaration) -> {};
+    public static volatile java.util.function.BiConsumer<fURI, Obj> EVICT = (address, declaration) -> {
+    };
 
     /**
      * THE WRITER HOOK THAT ADMITS A DECLARATION: asked before the store holds a {@code decs::T}, it answers the refusal
@@ -1218,27 +1220,27 @@ public final class QCollection {
                 !at.hasMachine()
                         ? at.asRelative()
                         : fURI.Singleton
-                                .empty()
-                                .path(Stream.concat(
-                                                at.machine().stream().filter(label -> !label.isEmpty()),
-                                                at.machine(List.of()).segments().stream())
-                                        .toList()));
+                        .empty()
+                        .path(Stream.concat(
+                                        at.machine().stream().filter(label -> !label.isEmpty()),
+                                        at.machine(List.of()).segments().stream())
+                                .toList()));
         // the request an address falls under: its own, else the most specific pattern that covers it
         final java.util.function.Function<fURI, Map<String, fURI>> asked = at -> {
             final Map<String, fURI> own = requests.get(at);
             return null != own
                     ? own
                     : requests.entrySet().stream()
-                            .filter(entry -> entry.getKey().hasPattern() && at.test(entry.getKey()))
-                            .max(Comparator.<Map.Entry<fURI, Map<String, fURI>>>comparingInt(
-                                            entry -> entry.getKey().segments().size())
-                                    .thenComparingInt(entry -> (int) entry.getKey().segments().stream()
-                                            .filter(segment -> !"+".equals(segment) && !"#".equals(segment))
-                                            .count())
-                                    .thenComparingInt(
-                                            entry -> entry.getKey().segments().contains("#") ? 0 : 1))
-                            .map(Map.Entry::getValue)
-                            .orElse(null);
+                    .filter(entry -> entry.getKey().hasPattern() && at.test(entry.getKey()))
+                    .max(Comparator.<Map.Entry<fURI, Map<String, fURI>>>comparingInt(
+                                    entry -> entry.getKey().segments().size())
+                            .thenComparingInt(entry -> (int) entry.getKey().segments().stream()
+                                    .filter(segment -> !"+".equals(segment) && !"#".equals(segment))
+                                    .count())
+                            .thenComparingInt(
+                                    entry -> entry.getKey().segments().contains("#") ? 0 : 1))
+                    .map(Map.Entry::getValue)
+                    .orElse(null);
         };
         // WHAT EACH EVENT AT AN ADDRESS WAS MEASURED AS, so a reading is always the type its governing request asks
         // for:
@@ -1349,7 +1351,7 @@ public final class QCollection {
                         if (null == most
                                 || null == want
                                 || !(want.equals(most)
-                                        || (Analysis.COUNTER_TID.equals(want) && Analysis.TIMER_TID.equals(most))))
+                                || (Analysis.COUNTER_TID.equals(want) && Analysis.TIMER_TID.equals(most))))
                             return fail(MTronException.of(
                                     "%s asks for %s=>%s, which its space's analq allows as %s",
                                     at, event, entry.getValue(), null == most ? "nothing" : T(most)));
@@ -1374,7 +1376,7 @@ public final class QCollection {
                     final long nanos = QProc.Layer.elapsedNanos();
                     Analyzer.Helper.incr(analyzer, READ_COUNT, 1L);
                     if (nanos >= 0L) // no Layer bracket (a source with its own sequence) is not a 0ns read
-                    Analyzer.Helper.record(analyzer, READ_LATENCY, nanos);
+                        Analyzer.Helper.record(analyzer, READ_LATENCY, nanos);
                     measure.accept(vid, "read", nanos);
                     if (obj.isNoObj()) measure.accept(vid, "miss", nanos);
                     return noobj();
@@ -1450,8 +1452,8 @@ public final class QCollection {
                     final Obj instDoc = INST_DOCS.read(vidBig.removeQ(DOCQ));
                     final Obj doc = instDoc.isNoObj()
                             ? OBJ_DOCS.read(vidBig.removeQ(DOCQ))
-                                    .orElse(NO_DOCS.plus(rec(
-                                            uri(OBJ), Machine.current().memory().read(vidBig.removeQ(DOCQ)))))
+                            .orElse(NO_DOCS.plus(rec(
+                                    uri(OBJ), Machine.current().memory().read(vidBig.removeQ(DOCQ)))))
                             : instDoc;
                     // dual-mode interface doc: a doc carrying 'build' (how to implement) alongside
                     // 'desc' (how to use).  The branch is implementation status: an interface inst's
@@ -1535,9 +1537,9 @@ public final class QCollection {
         if (declared.isRec()) return declared;
         final Type parent = type.parentType();
         return (null != type.vid() && type.vid().isAbsolute())
-                        || type.isBaseType()
-                        || parent.isRootType()
-                        || parent.pathIncludes(type)
+                || type.isBaseType()
+                || parent.isRootType()
+                || parent.pathIncludes(type)
                 ? noobj()
                 : declaration(parent);
     }
@@ -1594,7 +1596,7 @@ public final class QCollection {
                         decl = declarations.read(key);
                     }
                     if (decl.isNoObj()) // a contract-specific fallback
-                    decl = declarations.read(bare.big());
+                        decl = declarations.read(bare.big());
                     if (decl.isNoObj()) {
                         // THE DECLARATION BEHIND A SPECIALIZED ADDRESS (Marko, 2026-11-29): a read binds the
                         // declaration's variables, so an address naming a specialization (int) or another variable
@@ -1793,12 +1795,12 @@ public final class QCollection {
                                 .lstValue()
                                 .removeIf(existingSub -> null != subID
                                         ? null != existingSub.vid()
-                                                && existingSub.vid().bimatches(subID)
+                                        && existingSub.vid().bimatches(subID)
                                         : vid.basePath()
-                                                .bimatches(existingSub
-                                                        .asRec()
-                                                        .at(TARGET)
-                                                        .uriValue()));
+                                        .bimatches(existingSub
+                                                .asRec()
+                                                .at(TARGET)
+                                                .uriValue()));
                         if (unsubscribed) {
                             LOG.status(DEBUG, "unsubscribed from %s", vid.basePath());
                         }
@@ -1990,7 +1992,7 @@ public final class QCollection {
         final Optional<QProc> docq = docqOf(objSpace);
         if (docq.isEmpty()) {
             if (objSpace.hasVID()) // && !obj.tid().equals(NOOBJ_TID))
-            objSpace.logger().warn("no doc query attachment mounted on %s for %s", objSpace, objID);
+                objSpace.logger().warn("no doc query attachment mounted on %s for %s", objSpace, objID);
         } else if (obj.isInst()) {
             docq.get().at(INST).<Space>as().write(objID, doc);
         } else {
@@ -2058,19 +2060,19 @@ public final class QCollection {
                 inst.tid().rng().toString(),
                 inst.args().isRec()
                         ? inst.args()
-                                .asRec()
-                                .elements()
-                                .map(r -> Tuple.Pair.with(
-                                        r.first(), r.second().tid().toString()))
-                                .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(
-                                        Tuple.Pair::get0, Tuple.Pair::get1))
+                        .asRec()
+                        .elements()
+                        .map(r -> Tuple.Pair.with(
+                                r.first(), r.second().tid().toString()))
+                        .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(
+                                Tuple.Pair::get0, Tuple.Pair::get1))
                         : inst.args()
-                                .asLst()
-                                .indexedStream()
-                                .map(r -> Tuple.Pair.with(
-                                        r.first(), r.second().tid().toString()))
-                                .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(
-                                        Tuple.Pair::get0, Tuple.Pair::get1)),
+                        .asLst()
+                        .indexedStream()
+                        .map(r -> Tuple.Pair.with(
+                                r.first(), r.second().tid().toString()))
+                        .collect(Collectors.<Tuple.Pair<Obj, String>, Obj, String>toMap(
+                                Tuple.Pair::get0, Tuple.Pair::get1)),
                 description,
                 examples);
         return inst;
@@ -2181,10 +2183,10 @@ public final class QCollection {
                             uri(DOM), null == domDesc || domDesc.isBlank() ? noobj() : str(domDesc),
                             uri(RNG), null == rngDesc || rngDesc.isBlank() ? noobj() : str(rngDesc),
                             uri(ARGS),
-                                    null == argDescription || argDescription.isEmpty()
-                                            ? noobj()
-                                            : rec(argDescription.entrySet().stream()
-                                                    .map(kv -> rel(kv.getKey(), str(kv.getValue())))),
+                            null == argDescription || argDescription.isEmpty()
+                                    ? noobj()
+                                    : rec(argDescription.entrySet().stream()
+                                    .map(kv -> rel(kv.getKey(), str(kv.getValue())))),
                             uri(DESC), null == description || description.isBlank() ? noobj() : str(description),
                             uri(EXAMPLE), (ex.isEmpty() ? noobj() : lst((List) ex))),
                     DOCS_TID,

@@ -28,16 +28,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
 
 import java.util.List;
 
@@ -119,7 +119,7 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testATwinAloneKeepsTheChainHome(final String code, final int expected) {
         final Code original = ObjmtronSerializer.parse(code).asCode();
-        final Code compiled = Machine.current().compiler().rewriter().apply(original).asCode();
+        final Code compiled = Machine.current().compiler().process().rewriter().apply(original).asCode();
         assertEquals(TransportRewriteHarness.ops(original), TransportRewriteHarness.ops(compiled),
                 "a twin is not a shard target, so law_shard must leave the chain home: " + compiled);
         final Obj result = TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled));
@@ -140,7 +140,7 @@ public class AcceptedPeerShardTest extends AbstractMetatronTest {
                 uri(INST), silent(DIALED),
                 uri(STATUS), Network.Helper.statusOf(() -> true)));
         // routing is decided at compile time, so neither reach is ever asked
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,32,4,5,999,6}.plus(1).sum()")).asCode();
         assertEquals(List.of(Network.Helper.serviceOf(DIALED)), DistributedSweep.layout(compiled).routes(),
                 "law_shard must fan out over the dialed peer alone, never the accepted twin " + TWIN);

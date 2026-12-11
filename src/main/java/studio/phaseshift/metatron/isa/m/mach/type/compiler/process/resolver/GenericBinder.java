@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver;
 
 import static studio.phaseshift.metatron.Tokens.GENERIC_BINDING;
 import static studio.phaseshift.metatron.Tokens.INST_COMPOSITION;
@@ -33,10 +33,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
@@ -125,9 +126,9 @@ public class GenericBinder extends Component.Base implements Binder {
             bound = !bound.isInitial() || !bound.args().isLst() || BranchInst.isLayout(userInst)
                     ? bound
                     : bound.rng(
-                            bound.arg(0).isObjCall() && !userInst.isBlocking()
-                                    ? T(bound.arg(0).rng().typeId().maybeSome())
-                                    : bound.arg(0).type());
+                    bound.arg(0).isObjCall() && !userInst.isBlocking()
+                            ? T(bound.arg(0).rng().typeId().maybeSome())
+                            : bound.arg(0).type());
             // THE CALL'S COEFFICIENT RIDES ON AS WRITTEN, {s}inst{p}: c(count) writes the whole count into the point
             // and
             // drops a span it does not divide, so {2,3}plus(1) ran once at the point {2,3} instead of as its run

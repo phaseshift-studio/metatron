@@ -19,10 +19,10 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +77,7 @@ public final class DistributedComputation {
      */
     public static DistributedComputation of(final String source) {
         final Code original = ObjmtronSerializer.parse(source).asCode();
-        final Code master = Machine.current().compiler().rewriter().apply(original).asCode();
+        final Code master = Machine.current().compiler().process().rewriter().apply(original).asCode();
         final List<Code> slaves = Reduction.slaves(master);
         final List<fURI> routes = Reduction.routes(master);
 

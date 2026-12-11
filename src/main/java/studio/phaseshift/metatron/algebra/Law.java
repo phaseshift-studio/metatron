@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.util.TriFunction;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 
@@ -303,7 +303,8 @@ public enum Law {
             case absorbing -> "an annihilator: a·x = a for every x (absorbing element of the operation)";
             case kleene -> "the reflexive-transitive iterate — aⁿ over the operation (a Kleene closure)";
             case partial -> "pass-through-or-drop ({0,1}); the optional/zeroable lift of a value";
-            case floatable -> "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
+            case floatable ->
+                    "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
             case blocked -> "cannot float past a barrier — a reduce anchors the coefficient in place";
             case pure -> "the effect axis: the result is a function of the lhs and args alone, and applying it changes "
                     + "nothing else — no write, no print, no spawn. Declared, never inferred: an instruction that does not "
@@ -317,16 +318,19 @@ public enum Law {
             case right_distributive -> "distributes over + on the right — (a+b)c = ac+bc";
             case anti_distributive -> "the converse reverses a product — (a·b)ᵀ = bᵀ·aᵀ, with the converse its theory "
                     + "declares beside the product";
-            case modular -> "the modular (Dedekind) law — (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c: the meet with a composite may be "
-                    + "pushed into its left factor before composing (the semijoin pushdown)";
-            case semi_right_distributive -> "distributes over + on the right, with a RE-APPLICATION — (a+b)c = (ac+bc)c: "
-                    + "the reducer's distributivity, and the law a monoidic fold is allowed to declare. A reducer does NOT "
-                    + "obey right_distributive: (a+b)c merges the branches and reduces once, while ac+bc yields two reduced "
-                    + "objects (Lemma 1, so ⟨F_r, +, ·⟩ is a near-ring, left distributive only — Thm 18). The inner "
-                    + "re-application is what makes a shard sound rather than merely partitioned: the partials recombine "
-                    + "through the fold (Thm 19), which law_shard realizes through the fold's computed combiner";
-            case magmadic -> "a bare binary op — a magma: closure only, neither associativity nor an identity demanded (as "
-                    + "monoidic is a monoid). mean is the witness: commutative, but neither associative nor unital";
+            case modular ->
+                    "the modular (Dedekind) law — (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c: the meet with a composite may be "
+                            + "pushed into its left factor before composing (the semijoin pushdown)";
+            case semi_right_distributive ->
+                    "distributes over + on the right, with a RE-APPLICATION — (a+b)c = (ac+bc)c: "
+                            + "the reducer's distributivity, and the law a monoidic fold is allowed to declare. A reducer does NOT "
+                            + "obey right_distributive: (a+b)c merges the branches and reduces once, while ac+bc yields two reduced "
+                            + "objects (Lemma 1, so ⟨F_r, +, ·⟩ is a near-ring, left distributive only — Thm 18). The inner "
+                            + "re-application is what makes a shard sound rather than merely partitioned: the partials recombine "
+                            + "through the fold (Thm 19), which law_shard realizes through the fold's computed combiner";
+            case magmadic ->
+                    "a bare binary op — a magma: closure only, neither associativity nor an identity demanded (as "
+                            + "monoidic is a monoid). mean is the witness: commutative, but neither associative nor unital";
             case monoidic -> "an associative binary op with an identity element";
             case commutative -> "a·b = b·a";
             case causal -> "the first n of the output depend only on the first n of each input — f(x₁,…,xₘ)↾n = "
@@ -337,10 +341,11 @@ public enum Law {
             case poset -> "the carrier is partially ordered, and these insts are its comparisons";
             case unit -> "the identity element — e·x = x·e = x";
             case involution -> "self-inverse — f(f(x)) = x (period two)";
-            case complement -> "the complemented-lattice law — a·inv(a) = inv(id): an element joined with its complement "
-                    + "is the other bound of the lattice (for a Boolean algebra, a∧¬a = ¬⊤ = ⊥ and a∨¬a = ¬⊥ = ⊤). It is "
-                    + "written with the roles involution already reads, so it needs no new role: the binary operation, its "
-                    + "declared inverse, and the operation's bound identity";
+            case complement ->
+                    "the complemented-lattice law — a·inv(a) = inv(id): an element joined with its complement "
+                            + "is the other bound of the lattice (for a Boolean algebra, a∧¬a = ¬⊤ = ⊥ and a∨¬a = ¬⊥ = ⊤). It is "
+                            + "written with the roles involution already reads, so it needs no new role: the binary operation, its "
+                            + "declared inverse, and the operation's bound identity";
             case idempotent -> "f(f(x)) = f(x)";
             case nilpotent -> "some power is zero — fⁿ = 0";
             case zero_divisor -> "nonzero a with a·b = 0 for some nonzero b";
@@ -1452,10 +1457,10 @@ public enum Law {
                         chain.subList(start, start + length).stream().allMatch(inst -> inst.tid().s().isOne() && inst.tid().p().isOne())
                                 && (!unspanned || IntStream.range(0, length).allMatch(k -> !pattern.get(k).args().isLst()
                                 || IntStream.range(0, (int) pattern.get(k).args().count()).allMatch(slot -> {
-                                    final Obj literal = pattern.get(k).arg(slot);
-                                    return literal.isType() || !literal.isMono() || literal.isUri()
-                                            || literal.equals(chain.get(start + k).arg(slot));
-                                })))
+                            final Obj literal = pattern.get(k).arg(slot);
+                            return literal.isType() || !literal.isMono() || literal.isUri()
+                                    || literal.equals(chain.get(start + k).arg(slot));
+                        })))
                                 && admits.apply(scanned, start, length));
                 out = next.equals(chain) ? scanned : code(next);
             }

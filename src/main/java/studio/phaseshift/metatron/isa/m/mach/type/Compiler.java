@@ -18,16 +18,14 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
-import static studio.phaseshift.metatron.Tokens.*;
-
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.*;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+
+import static studio.phaseshift.metatron.Tokens.PROCESS;
+import static studio.phaseshift.metatron.Tokens.STRUCTURE;
 
 /**
  * Compiler — lowers source to {@code code::T} by composing four atomic, overridable stages, each a
@@ -68,47 +66,20 @@ public interface Compiler extends Component, Rec {
      */
     @Override
     default Code apply(final Obj source) {
-        return this.typer()
-                .apply(this.resolver()
-                        .apply(this.rewriter()
-                                .apply(Parser.Helper.toCode(this.parser().apply(source)))));
+        return this.process().typer()
+                .apply(this.process().resolver()
+                        .apply(this.process().rewriter()
+                                .apply(Parser.Helper.toCode(this.process().parser().apply(source)))));
     }
 
-    /** @return the structure branch that derives the places a logical read names */
-    default StructureCompiler structure() {
+    /**
+     * @return the structure branch that derives the places a logical read names
+     */
+    default BasicStructureCompiler structure() {
         return this.atDirect(STRUCTURE).orThrow("compiler has no structure compiler: %s", this);
     }
 
-    // ======================== stage components ========================
-
-    /**
-     * @return the parse stage component ({@code parser::T}) — {@code mtron_parser::T}, the only
-     * parser metatron ships. This is the language seam of the compiler: a parser that emits
-     * code::T is another language on metatron. All subsequent stages process code::T.
-     */
-    default Parser parser() {
-        return this.at(PARSER).orThrow("compiler has no resolver: %s", this);
-    }
-
-    /**
-     * @return the rewriter stage component ({@code rewriter::T}) — fixpoint_rewriter::T by default
-     */
-    default Rewriter rewriter() {
-        return this.at(REWRITER).orThrow("compiler has no rewriter: %s", this);
-    }
-
-    /**
-     * @return the resolver stage component ({@code resolver::T}) — scoring_resolver::T by default
-     */
-    default Resolver resolver() {
-        return this.at(RESOLVER).orThrow("compiler has no resolver: %s", this);
-    }
-
-    /**
-     * @return the typer stage component ({@code typer::T}) — the rec entry, which CARRIES THE STATE
-     * ({@code ::compiler/typer/check}), falling back to a defaulting typer for a compiler that names none
-     */
-    default Typer typer() {
-        return this.at(TYPER).orThrow("compiler has no typer: %s", this);
+    default ProcessCompiler process() {
+        return this.atDirect(PROCESS).orThrow("compiler has no process compiler:  %s", this);
     }
 }

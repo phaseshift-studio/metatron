@@ -65,7 +65,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -1234,7 +1234,7 @@ public interface Obj
         }
 
         public static void objCheckAndSave(final Obj obj, final Object jvm, final fURI tid, final fURI vid,
-                final boolean forceSave) {
+                                           final boolean forceSave) {
             final Object oldJVM = obj.jvm();
             final fURI oldTID = obj.tid();
             final fURI oldVID = obj.vid();
@@ -1251,7 +1251,7 @@ public interface Obj
         }
 
         public static <O extends Obj> O construct(final Class<O> clazz, final Object jvm, final fURI tid,
-                final fURI vid) {
+                                                  final fURI vid) {
             if (null != tid) {
                 final fURI bigTID = tid.big();
                 if (!BASE_TYPES.contains(bigTID.basePath()) && Machine.loaded()) {

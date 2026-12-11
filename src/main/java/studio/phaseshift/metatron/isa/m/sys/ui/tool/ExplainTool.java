@@ -485,7 +485,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
     private void buildRewriteCategories() {
         if (this.categoryNames != null) return;
         this.rewritesByCategory = new TreeMap<>();
-        for (final Inst r : Machine.current().compiler().rewriter().rewrites()) {
+        for (final Inst r : Machine.current().compiler().process().rewriter().rewrites()) {
             this.rewritesByCategory.computeIfAbsent(categoryOf(r), k -> new ArrayList<>()).add(r);
         }
         this.rewritesByCategory.values().forEach(l -> l.sort(Comparator.comparing(r -> r.tid().name())));

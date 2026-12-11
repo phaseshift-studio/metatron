@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.algebra;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -305,8 +305,8 @@ public final class AlgebraTester {
                     // instruction and the role every additive group binds to neg)
                     final List<String> lacking = Arrays.stream(row[2].trim().split(" +")).filter(need -> !"-".equals(need)
                             && (need.startsWith(ROLE_NEED)
-                                    ? !holdsRole(instances, need.substring(ROLE_NEED.length()))
-                                    : !instances.models(f(need)) && !AlgebraTool.binds(type, M_ISA_INST_TID.extend(need)))).toList();
+                            ? !holdsRole(instances, need.substring(ROLE_NEED.length()))
+                            : !instances.models(f(need)) && !AlgebraTool.binds(type, M_ISA_INST_TID.extend(need)))).toList();
                     if (!lacking.isEmpty()) {
                         unrelated.add(row[0].trim());
                         lacks.addAll(lacking);

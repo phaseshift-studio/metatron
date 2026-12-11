@@ -18,19 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type.resolver;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.LongSummaryStatistics;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -38,10 +25,24 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.LongSummaryStatistics;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
  * Abstract test class for {@link Selector} implementations.
@@ -90,14 +91,14 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "1.plus(2)                                                              % 3",
-                "10.plus(5)                                                             % 15",
-                "1.mult(3)                                                              % 3",
-                "5.mult(4)                                                              % 20",
-                "10.minus(3)                                                            % 7",
-                "6.0.mult(0.5)                                                          % 3.0",
-                "1.5.plus(2.5)                                                          % 4.0",
-                "2.0.mult(3.0)                                                          % 6.0",
+                    "1.plus(2)                                                              % 3",
+                    "10.plus(5)                                                             % 15",
+                    "1.mult(3)                                                              % 3",
+                    "5.mult(4)                                                              % 20",
+                    "10.minus(3)                                                            % 7",
+                    "6.0.mult(0.5)                                                          % 3.0",
+                    "1.5.plus(2.5)                                                          % 4.0",
+                    "2.0.mult(3.0)                                                          % 6.0",
             },
             delimiter = '%')
     public void testBasicArithmetic(final String code, final String expected) {
@@ -111,13 +112,13 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "1.as(real::T)                                                          % 1.0",
-                "1.5.as(int::T)                                                         % 1",
-                "true.as(int::T)                                                        % 1",
-                "false.as(int::T)                                                       % 0",
-                "1.as(str::T)                                                           % \"1\"",
-                "true.as(str::T)                                                        % \"true\"",
-                "false.as(str::T)                                                       % \"false\"",
+                    "1.as(real::T)                                                          % 1.0",
+                    "1.5.as(int::T)                                                         % 1",
+                    "true.as(int::T)                                                        % 1",
+                    "false.as(int::T)                                                       % 0",
+                    "1.as(str::T)                                                           % \"1\"",
+                    "true.as(str::T)                                                        % \"true\"",
+                    "false.as(str::T)                                                       % \"false\"",
             },
             delimiter = '%')
     public void testAsTypeConversion(final String code, final String expected) {
@@ -127,8 +128,8 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "0x48656c6c6f.as(str::T)                                                % \"Hello\"",
-                "\"abc\".as(bytes::T)                                                    % 0x616263",
+                    "0x48656c6c6f.as(str::T)                                                % \"Hello\"",
+                    "\"abc\".as(bytes::T)                                                    % 0x616263",
             },
             delimiter = '%')
     public void testBytesStringConversion(final String code, final String expected) {
@@ -142,16 +143,16 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.gt(3)                                                                % true",
-                "3.gt(5)                                                                % false",
-                "5.lt(3)                                                                % false",
-                "3.lt(5)                                                                % true",
-                "5.eq(5)                                                                % true",
-                "5.eq(3)                                                                % false",
-                "5.gte(5)                                                               % true",
-                "5.gte(3)                                                               % true",
-                "5.lte(5)                                                               % true",
-                "3.lte(5)                                                               % true",
+                    "5.gt(3)                                                                % true",
+                    "3.gt(5)                                                                % false",
+                    "5.lt(3)                                                                % false",
+                    "3.lt(5)                                                                % true",
+                    "5.eq(5)                                                                % true",
+                    "5.eq(3)                                                                % false",
+                    "5.gte(5)                                                               % true",
+                    "5.gte(3)                                                               % true",
+                    "5.lte(5)                                                               % true",
+                    "3.lte(5)                                                               % true",
             },
             delimiter = '%')
     public void testComparisons(final String code, final String expected) {
@@ -165,9 +166,9 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "'hello'.plus(' world')                                                 % \"hello world\"",
-                "'ABC'.lcase()                                                          % \"abc\"",
-                "'abc'.ucase()                                                          % \"ABC\"",
+                    "'hello'.plus(' world')                                                 % \"hello world\"",
+                    "'ABC'.lcase()                                                          % \"abc\"",
+                    "'abc'.ucase()                                                          % \"ABC\"",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -182,9 +183,9 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3]>-.count()                                                        % 3",
-                "[1,2,3]>-.sum()                                                          % 6",
-                "{1,2,3}.plus(2)                                                        % {3,4,5}",
+                    "[1,2,3]>-.count()                                                        % 3",
+                    "[1,2,3]>-.sum()                                                          % 6",
+                    "{1,2,3}.plus(2)                                                        % {3,4,5}",
             },
             delimiter = '%')
     public void testLstOperations(final String code, final String expected) {
@@ -198,9 +199,9 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[a=>1,b=>2,c=>3].>>a                                                   % 1",
-                "[a=>1,b=>2,c=>3].>>b                                                   % 2",
-                "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
+                    "[a=>1,b=>2,c=>3].>>a                                                   % 1",
+                    "[a=>1,b=>2,c=>3].>>b                                                   % 2",
+                    "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
             },
             delimiter = '%')
     public void testRecOperations(final String code, final String expected) {
@@ -214,15 +215,15 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "1.plus(2).plus(3).plus(4)                                              % 10",
-                "[1,2,3]>-.sum().plus(4)                                                  % 10",
-                // and takes two or more args, the lhs among them as _ (Marko, 2026-11-17); with one it does not
-                // resolve, where
-                // it read that one alone and 1.lt(0).and(true) was true
-                "5.gt(3).and(true,_)                                                    % true",
-                "5.gt(3).and(5.lt(3),_)                                                 % false",
-                "1.lt(0).and(true,_)                                                    % false",
-                "5.gt(3).and(true)                                                      % <ERROR>",
+                    "1.plus(2).plus(3).plus(4)                                              % 10",
+                    "[1,2,3]>-.sum().plus(4)                                                  % 10",
+                    // and takes two or more args, the lhs among them as _ (Marko, 2026-11-17); with one it does not
+                    // resolve, where
+                    // it read that one alone and 1.lt(0).and(true) was true
+                    "5.gt(3).and(true,_)                                                    % true",
+                    "5.gt(3).and(5.lt(3),_)                                                 % false",
+                    "1.lt(0).and(true,_)                                                    % false",
+                    "5.gt(3).and(true)                                                      % <ERROR>",
             },
             delimiter = '%')
     public void testChainedResolution(final String code, final String expected) {
@@ -238,7 +239,7 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
         // the machine's own resolver holds the selector under test
         assertEquals(
                 this.resolverSupplier.get().getClass(),
-                Machine.current().compiler().resolver().selector().getClass());
+                Machine.current().compiler().process().resolver().selector().getClass());
     }
 
     @Test
@@ -259,10 +260,10 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.zero()                                                               % 0",
-                "5.5.zero()                                                             % 0.0",
-                "5.one()                                                                % 1",
-                "5.5.one()                                                              % 1.0",
+                    "5.zero()                                                               % 0",
+                    "5.5.zero()                                                             % 0.0",
+                    "5.one()                                                                % 1",
+                    "5.5.one()                                                              % 1.0",
             },
             delimiter = '%')
     public void testAlgebraicIdentities(final String code, final String expected) {
@@ -276,11 +277,11 @@ public abstract class AbstractResolverTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.neg()                                                                % -5",
-                "-5.neg()                                                               % 5",
-                "5.5.neg()                                                              % -5.5",
-                "true.not()                                                             % false",
-                "false.not()                                                            % true",
+                    "5.neg()                                                                % -5",
+                    "-5.neg()                                                               % 5",
+                    "5.5.neg()                                                              % -5.5",
+                    "true.not()                                                             % false",
+                    "false.not()                                                            % true",
             },
             delimiter = '%')
     public void testNegation(final String code, final String expected) {

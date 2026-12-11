@@ -18,13 +18,39 @@
 
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.instset.InstSetTool;
+import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -42,38 +68,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 
-import java.io.IOException;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
-import java.nio.file.attribute.FileTime;
-import java.nio.file.attribute.PosixFilePermissions;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.api.parallel.Isolated;
-import org.junit.jupiter.api.function.Executable;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
-import studio.phaseshift.metatron.isa.m.mach.type.instset.InstSetTool;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
-import studio.phaseshift.metatron.util.MTronException;
-
-/** Filesystem packages and the runtime that loads mtron instruction sets. */
+/**
+ * Filesystem packages and the runtime that loads mtron instruction sets.
+ */
 @Isolated("Mounts an instruction set with staged declarations")
 class InstSetTest extends AbstractMetatronTest {
 
@@ -415,7 +412,7 @@ class InstSetTest extends AbstractMetatronTest {
         void documentsAModuleOnAPeer() throws IOException {
             this.copyMatrixModule();
             try (final PeerCluster peers =
-                    PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
+                         PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
                 peers.script(
                         1,
                         "fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
@@ -522,7 +519,7 @@ class InstSetTest extends AbstractMetatronTest {
             this.frame = this.frame.pop().push(f("~::mtrx_peer_test::"));
             this.frame.instset().registerPrefix(f("mtrx"), f("/m/math"));
             try (final PeerCluster peers =
-                    PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
+                         PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
                 peers.script(
                         1,
                         "fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><"
@@ -626,10 +623,10 @@ class InstSetTest extends AbstractMetatronTest {
             final String left = "/phaseshift/mtrx/inst/iden(2).mult(/phaseshift/mtrx/inst/iden(";
             final Code same = Machine.parse(left + "2))").asCode();
             final Code different = Machine.parse(left + "3))").asCode();
-            final Code rewritten = this.frame.compiler().rewriter().apply(same);
+            final Code rewritten = this.frame.compiler().process().rewriter().apply(same);
             assertEquals(1, rewritten.insts().size());
             assertEquals(2L, rewritten.insts().getFirst().arg(0).intValue(), rewritten::toString);
-            final Code plan = this.frame.compiler().rewriter().apply(different);
+            final Code plan = this.frame.compiler().process().rewriter().apply(different);
             assertEquals(2, plan.insts().size(), plan::toString);
         }
 

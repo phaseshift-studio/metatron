@@ -47,6 +47,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
+
 import org.slf4j.bridge.SLF4JBridgeHandler;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
@@ -58,8 +59,8 @@ import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
@@ -446,9 +447,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-
+                
                 A distributed data-oriented computing language and virtual machine.
-
+                
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          WebSocket of running metatron (default: ws://localhost:8555/mtron)
@@ -461,16 +462,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             Suppress diagnostic output (for piping)
                   -v, --version           Print version and exit
                   -h, --help              Show this help message
-
+                
                   A bare positional argument is treated as an -e expression.
-
+                
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-
+                
                 """;
         System.out.print(help);
     }
@@ -678,10 +679,10 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-
+                    
                     use /sys/tmp as a temporary location for objs.
                     note that /sys/tmp can be automatically garbage collected at any time.
-
+                    
                     """));
             Machine.write(
                     f("/sys/emoji"),
@@ -707,15 +708,15 @@ public class BootLoader implements Rec, Feature.SelfClone {
             Machine.write(
                     "/sys/io/stdin",
                     block_(docWrap(
-                                    instC(f("/sys/io/stdin").dom(ALL.maybe()).rng(STR_TID), lst(), (lhs, inst) -> {
-                                        final Scanner scanner = new Scanner(System.in);
-                                        final String input = scanner.nextLine();
-                                        return str(input);
-                                    }),
-                                    "maybe an obj",
-                                    "a single line of input",
-                                    Map.of(),
-                                    "read a line of input from the running terminal"))
+                            instC(f("/sys/io/stdin").dom(ALL.maybe()).rng(STR_TID), lst(), (lhs, inst) -> {
+                                final Scanner scanner = new Scanner(System.in);
+                                final String input = scanner.nextLine();
+                                return str(input);
+                            }),
+                            "maybe an obj",
+                            "a single line of input",
+                            Map.of(),
+                            "read a line of input from the running terminal"))
                             .tryToInst());
             // Machine.authority().registerRedirect(f("stdout"), f("/sys/io/stdout"));
             // Machine.authority().registerRedirect(f("stdin"), f("/sys/io/stdin"));

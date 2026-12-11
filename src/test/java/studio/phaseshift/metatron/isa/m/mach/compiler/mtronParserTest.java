@@ -18,6 +18,23 @@
 
 package studio.phaseshift.metatron.isa.m.mach.compiler;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -27,22 +44,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.List;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * The parse stage of {@code compiler::T} — {@code mtron_parser::T}.
@@ -133,8 +134,8 @@ public class mtronParserTest extends AbstractMetatronTest {
     public void testDefaultStagesCarryAllFourInTheRec() {
         final Compiler compiler = BasicCompiler.defaults();
         assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "the parse stage is a rec entry, not a fallback");
-        assertInstanceOf(Parser.class, compiler.parser(), "the accessor reads it back");
-        assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
+        assertInstanceOf(Parser.class, compiler.process().parser(), "the accessor reads it back");
+        assertEquals(MACH_MTRON_PARSER_TID, compiler.process().parser().tid(), "the default parse stage is mtron_parser::T");
         assertFalse(compiler.at(uri(REWRITER)).isNoObj(), "the rewrite stage is present");
         assertFalse(compiler.at(uri(RESOLVER)).isNoObj(), "the resolve stage is present");
         assertFalse(compiler.at(uri(TYPER)).isNoObj(), "the type stage is present");
@@ -155,7 +156,7 @@ public class mtronParserTest extends AbstractMetatronTest {
         assertInstanceOf(BasicCompiler.class, compiler, "compiler::[=>] mints the rec-backed compiler");
         assertInstanceOf(
                 mtronParser.class, compiler.at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
-        assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
+        assertEquals(MACH_MTRON_PARSER_TID, compiler.process().parser().tid(), "the default parse stage is mtron_parser::T");
         assertEquals(
                 MACH_FIXPOINT_REWRITER_TID,
                 compiler.at(uri(REWRITER)).tid(),
@@ -200,12 +201,12 @@ public class mtronParserTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "6.plus(1)     %  7",
-                "5             %  5",
-                "'hello'       %  'hello'",
-                "[a=>1]        %  [a=>1]",
-                "[a=>1]>>a     %  1",
-                "1.plus(2).mult(3)  %  9",
+                    "6.plus(1)     %  7",
+                    "5             %  5",
+                    "'hello'       %  'hello'",
+                    "[a=>1]        %  [a=>1]",
+                    "[a=>1]>>a     %  1",
+                    "1.plus(2).mult(3)  %  9",
             },
             delimiter = '%')
     public void testCompileSourceText(final String source, final String expected) {

@@ -17,7 +17,8 @@ A **Machine** is a *space of spaces* — the container in which address resoluti
 surface is its **space** — `MachineSpace`, a `memSpace` over its location's parts and their data (`{::a::#,::a::#/#}`,
 the root's also `/#`), one per machine (2026-11-05: the machine's sphere and its data level are one space; ruling 14).
 Only a parentless machine's space is in its memory's index: each space routes its children (ruling 15), so an address
-under `::a::b::` reaches `::a::b::`'s space through `::`'s and `::a::`'s. `Machine.read`/`write` ask the network (host addresses only), then
+under `::a::b::` reaches `::a::b::`'s space through `::`'s and `::a::`'s. `Machine.read`/`write` ask the network (host
+addresses only), then
 memory, then instruction memory, and memory's ordinary routing reaches the machine's space: it answers the machine
 itself and its components live, and keeps `~/sys` and the machine's data in its own store. A part is a mount: the
 machine mounts its components and its pattern in its rec, a write at another label mounts its obj in the space's mount
@@ -67,13 +68,13 @@ isa/mach/machInstSet.java                    ← type registration (machine::T e
 
 ## The five components
 
-| Component | Interface (extends)                               | One-line job                                                                                                                         | Frame behaviour                                                                                                                                                     |
-|-----------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Memory    | `Space, Component.Prefix, Closeable`              | relative bindings (names) + absolute index of DATA spaces (no ISAs; its lookup weighs the instset's libraries)                       | accumulates (`MemoryUnion`)                                                                                                                                         |
+| Component | Interface (extends)                               | One-line job                                                                                                                      | Frame behaviour                                                                                                                                                  |
+|-----------|---------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Memory    | `Space, Component.Prefix, Closeable`              | relative bindings (names) + absolute index of DATA spaces (no ISAs; its lookup weighs the instset's libraries)                    | accumulates (`MemoryUnion`)                                                                                                                                      |
 | Network   | `Addressable, Component.Prefix, Closeable`        | this frame's peers `service → peer::T` + the root-shared roster and names (`~::net/prefix`), `own`/`isPeer`, supervision of links | a level of its own (`NetworkUnion`): knowledge (the roster at `::net/roster`) is shared, reach (`peer`) is never inherited, and a pop hangs up the frame's dials |
-| InstSet   | `Space, Component.Prefix` (via `AbstractInstSet`) | the vocabulary: types/insts/rewrites/sugars; `import` lands here                                                                     | accumulates — `BasicInstSet` is own structure over its imports over the enclosing machine's ISA; membership in the rec under `reference`                            |
-| Compiler  | `Component, Rec`                                  | `code::T → code::T` in three stages                                                                                                  | constructive (inherited/replaced)                                                                                                                                   |
-| Processor | `mThread, Component`                              | `code::T → obj`; the monadic execution engine                                                                                        | constructive                                                                                                                                                        |
+| InstSet   | `Space, Component.Prefix` (via `AbstractInstSet`) | the vocabulary: types/insts/rewrites/sugars; `import` lands here                                                                  | accumulates — `BasicInstSet` is own structure over its imports over the enclosing machine's ISA; membership in the rec under `reference`                         |
+| Compiler  | `Component, Rec`                                  | `code::T → code::T` in three stages                                                                                               | constructive (inherited/replaced)                                                                                                                                |
+| Processor | `mThread, Component`                              | `code::T → obj`; the monadic execution engine                                                                                     | constructive                                                                                                                                                     |
 
 `Component` is a `Rec` with a direct owner. `machine()` returns the owning `Machine` or `mach0()` before
 installation. Component configuration is readable from mtron, for example through `>>space` or `>>previous`.
@@ -118,16 +119,17 @@ location from the extension. `pop()` restores the parent, drops its route and re
 `move(extension)` unifies the two through the coefficient's sign (positive = descend, negative = ascend one step). A
 `..` past the root is the anti-machine, the location's span -n after n steps (`::..` is `{-1}::`): fURI and
 `Machine.Helper.locate` answer it, and `Helper.machineAddress` (push, move, pop) and `MachineSpace`'s read and write
-refuse it, "%s refers to the anti-machine which exists in theory, but in practice does not." (ruling 18). A push carrying a
-**host** names a **peer** — a network member with its own identity and lifetime, reached by dialing rather than
+refuse it, "%s refers to the anti-machine which exists in theory, but in practice does not." (ruling 18). A push
+carrying a **host** names a **peer** — a network member with its own identity and lifetime, reached by dialing rather
+than
 descending — so `Extension.hasHost()` refuses it: a machine is a frame, a peer is not.
 
 Nesting is **read-through via `previous`**, built at push time, one level per component:
 
-| component | the child's level                                                                                                                                  |
-|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| memory    | `MemoryUnion(this.memory())` — the child's own spaces over the enclosing memory's                                                                  |
-| instset   | `BasicInstSet(this.instset())` — the child's own declarations over the enclosing vocabulary                                                        |
+| component | the child's level                                                                                                                                                                                                                           |
+|-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| memory    | `MemoryUnion(this.memory())` — the child's own spaces over the enclosing memory's                                                                                                                                                           |
+| instset   | `BasicInstSet(this.instset())` — the child's own declarations over the enclosing vocabulary                                                                                                                                                 |
 | network   | `NetworkUnion()` — a fresh level, NOT a read-through: reach starts empty, knowledge is the one root roster (a child's `~::net/roster[/…]` is read, written and walked at the root's `::net/roster`), and the level's supervision is its own |
 
 Reads go **through** (own first, then `previous`), writes reach only the own level, and a popped frame takes its own
@@ -160,7 +162,7 @@ it stops, so its clients see `1000` whether it is restarting or gone.
 |-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `Network.Link`                          | the protocol-neutral contract a client holding a live connection implements: `connected()` (local, no trip), `hungUp()` (its owner closed it — final), `redial()` (in place, bounded)                                                                                                                                                          |
 | `PeerSupervisor`                        | one per network level, in a static identity registry. `watch` comes from `Network.index` of a link; `release` from `Network.close()`, BEFORE the members are retracted. Every 500 ms, AS the level's machine: hung up → drop; connected → clear the schedule; down → redial on a virtual thread, 0.5 s doubling to 10 s, one attempt in flight |
-| `Network.Helper.retract`                | the dual of `Helper.index`: the owner's `close()` drops the member whose client IS that object (identity, under the level's lock) from every supervised level and from the closing thread's current level, at once — the second for a client that is no link (`mcp_client`), which no supervisor watches |
+| `Network.Helper.retract`                | the dual of `Helper.index`: the owner's `close()` drops the member whose client IS that object (identity, under the level's lock) from every supervised level and from the closing thread's current level, at once — the second for a client that is no link (`mcp_client`), which no supervisor watches                                       |
 | `WebSocketRecClient`                    | the first `Link`: `reconnect()` + a bounded wait (`CONNECT_TIMEOUT_MS`, which also bounds the TCP connect). `reset()`'s own `closeBlocking()` lands in `close()` — recognized by the redialer thread, so it is not a hang-up. A redial that never opens does not replay `on_close`/`on_error`                                                  |
 | `WebSocketRec.onClose` / `WebSocketObj` | a failed link `abandon`s its in-flight round trips (each answered with a fail at once) and keeps `ROUTED`, so the redialed connection does not wrap a second router; `awaitOpen` redials on demand                                                                                                                                             |
 
@@ -171,9 +173,11 @@ dial, the loopback alias spelled first), and the service it reaches is the `orig
 (`Network.Helper.isPeer`, `peerOf`) and `law_shard`'s routes match on that, never on the key. The network is its own
 space, in the `dckrSpace` pattern: `BasicNetwork` extends `AbstractSpace<memSpace>` and keeps everything the level
 knows in its store, an unregistered `memSpace` (its `sjvm`), at addresses RELATIVE to the level (`peer`, `listener`,
-`roster`, `prefix`, `host`, `status`, `topology`, `supervisor`), so a network holds its state before it has a machine. Each member
+`roster`, `prefix`, `host`, `status`, `topology`, `supervisor`), so a network holds its state before it has a machine.
+Each member
 map is ONE entry keyed by its members' path encodings (`peer => [<ws/localhost/8555/mtron> => peer::T]`, the shape
-`network::T` declares). `Machine.Helper.bootstrap()` stamps the branch `<location>net/#`, and the machine's `MachineSpace`
+`network::T` declares). `Machine.Helper.bootstrap()` stamps the branch `<location>net/#`, and the machine's
+`MachineSpace`
 hands it every address below the component, its raw reader included, so the uri tree (`<::net>.>>.>>`) walks the
 level (the component itself, `<location>net`, is read live like any component); `BasicNetwork` takes the branch off,
 and its own methods use the relative form. Its raw reader is the store's, and every read is derived from it once, by
@@ -189,7 +193,8 @@ a pattern matches (the bare map, or a pattern over the level: all of them), rele
 opened it), and a map left with no member is an absent field; `prefix` is the name table's door (the effective table in
 its `//name` spelling on read; stripped, refused unmarked and inherited rows dropped on write). Exact and pattern writes
 preserve the built-in `topology` method. Reading it collects directed adjacency rows for the owning frame and the live
-named peers it can observe on the same stack. Everything else is the store's write. `Network.drop`, `index` and `registerPrefix` all go through that door, so Java and
+named peers it can observe on the same stack. Everything else is the store's write. `Network.drop`, `index` and
+`registerPrefix` all go through that door, so Java and
 mtron retract and declare alike. An address naming a host is the authority dispatch (`Network.read`/`write`). `index`
 keeps **no
 two equivalent connections**: a fresh client at a held key closes the member there and takes its place, while indexing
@@ -268,7 +273,7 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
 merges a caller's entries over the defaults, so `compiler::[=>]` mints the default compiler and
 `compiler::[rewriter=>fixpoint_rewriter::[max=>3]]` overrides one process stage.
 
-`StructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
+`BasicStructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose
 in mtron. The `/m/mach/struct` types describe the ordered parts and the lanes built from them.
@@ -399,7 +404,8 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   scan instruction memory on a miss. The space hands a write below the network to it and folds writes to the memory,
   the compiler and the processor into those components; the instset takes its table doors. A part is read and written
   where it is mounted, never in the store, which holds the machine's data alone. The machine itself answers live at its
-  vid: a stored copy goes stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's space: the `route`
+  vid: a stored copy goes stale (a pushed child's kept its parent's processor). `push` routes each child in its parent's
+  space: the `route`
   rec, keyed by the child's location, holds an opaque `instLambda` whose body answers the child's space (ruling 15,
   Marko 2026-12-05: "a direct Java pointer to the MachineSpace"). Memory's `findSpace` follows the routes down from
   the space in its index (`MachineSpace.spaceFor`), which is what `move` reads; `pop` drops the route while it is its
@@ -409,7 +415,8 @@ turns a monoidic reducer into a distributed gather over `/usr/compute` peers —
   answers `noobj`. An address with a scheme or a host is no machine's part (`ws://peer/sys/…` is the peer's), and a
   query on the machine or a component (`~::proc?docq`) is answered by the space's q-procs. `~/sys` is a holding
   area: its parts are expected to move into the components.
-- **Fails are filed in the processor** (Marko, 2026-11-04), through the machine's space's `incrq`: a fail raised outside any
+- **Fails are filed in the processor** (Marko, 2026-11-04), through the machine's space's `incrq`: a fail raised outside
+  any
   evaluation at `~::proc/fail/_?incrq`, and an evaluation's at `~::proc/comp/<n>/fail/_?incrq`, under the
   computer that ran it. The processor indexes its computers by number (`comp => [<n> => computer::[…]]`): a
   computer is written at `~::proc/comp/<n>` when it is minted, and that write is the indexing. So the

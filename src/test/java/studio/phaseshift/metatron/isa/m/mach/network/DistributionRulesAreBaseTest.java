@@ -27,37 +27,22 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.type.Bool;
-import studio.phaseshift.metatron.isa.m.type.Call;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
-import java.util.function.Function;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.Tokens.ARGS;
-import static studio.phaseshift.metatron.Tokens.CODE;
-import static studio.phaseshift.metatron.Tokens.DOM;
-import static studio.phaseshift.metatron.Tokens.HOP;
-import static studio.phaseshift.metatron.Tokens.M_ISA_REWRITE_TID;
-import static studio.phaseshift.metatron.Tokens.PRE;
-import static studio.phaseshift.metatron.Tokens.RNG;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.POP_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PUSH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -100,7 +85,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * the chain as this machine's rewriter leaves it
      */
     private static Code planned(final String mtron) {
-        return Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(mtron).asCode()).asCode();
+        return Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(mtron).asCode()).asCode();
     }
 
     /**
@@ -232,7 +217,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Inst nomadic = resolved.insts().stream()
                 .filter(inst -> NOMADIC.contains(inst.tid().basePath())).findFirst().orElseThrow();
         checkEquality(LOG, bool(true), bool(nomadic.isResolved(false) && nomadic.hasDomOrRng()), true);
-        final Code planned = Machine.current().compiler().rewriter().apply(resolved).asCode();
+        final Code planned = Machine.current().compiler().process().rewriter().apply(resolved).asCode();
         checkEquality(LOG, jnt(kept + 1), jnt(planned.insts().size()), true);
         final Inst cut = planned.insts().get(kept);
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);

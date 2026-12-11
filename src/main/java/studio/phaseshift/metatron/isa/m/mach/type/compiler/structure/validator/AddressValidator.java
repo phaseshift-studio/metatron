@@ -18,20 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator;
 
-import static studio.phaseshift.metatron.Tokens.APPLY;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VALIDATOR_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
@@ -40,7 +26,20 @@ import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
-/** Validate the place and address of each read part without reading the data. */
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VALIDATOR_TID;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler.Helper.invoke;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+/**
+ * Validate the place and address of each read part without reading the data.
+ */
 public final class AddressValidator extends Component.Base implements Validator {
 
     public AddressValidator(final fURI vid) {

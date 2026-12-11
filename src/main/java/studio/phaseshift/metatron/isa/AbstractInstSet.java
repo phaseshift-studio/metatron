@@ -33,13 +33,14 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.algebra.PendingWrites;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.ObjectMap;
@@ -407,20 +408,20 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         final Set<? extends Obj> table = door.isEmpty() || door.size() > 2
                 ? null
                 : switch (door.getFirst()) {
-                    case REWRITE -> this.rewrites();
-                    case INST -> this.insts();
-                    case TYPE -> this.types();
-                    case CONST -> this.consts();
-                    default -> null;
-                };
+            case REWRITE -> this.rewrites();
+            case INST -> this.insts();
+            case TYPE -> this.types();
+            case CONST -> this.consts();
+            default -> null;
+        };
         if (null == table) return super.at(key);
         return (O)
                 (1 == door.size()
                         ? lst(table.stream().map(entry -> (Obj) entry).toList())
                         : objs(table.stream()
-                                .filter(entry -> null != identity(entry)
-                                        && door.get(1).equals(identity(entry).name()))
-                                .map(entry -> (Obj) entry)));
+                        .filter(entry -> null != identity(entry)
+                                && door.get(1).equals(identity(entry).name()))
+                        .map(entry -> (Obj) entry)));
     }
 
     @Override
@@ -507,11 +508,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
             final Obj result = objs(admitted(pattern, queriedDom, queriedRng)
-                            // copy any user qs to api inst
-                            .map(i -> pattern.hasNonDomRngQ()
-                                    ? i.clone().selfTID(i.tid().copyQ(pattern))
-                                    : i)
-                            .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
+                    // copy any user qs to api inst
+                    .map(i -> pattern.hasNonDomRngQ()
+                            ? i.clone().selfTID(i.tid().copyQ(pattern))
+                            : i)
+                    .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
                     .append(objs(TYPE_TABLE.entrySet().stream()
                             .filter(kv -> !Objects.isNull(kv.getKey()))
                             .filter(kv -> kv.getKey().test(pattern.asNode()))
@@ -530,11 +531,11 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             final int depth = null == this.vid ? 0 : this.vid.segments().size();
             final List<String> below = pattern.segments();
             final Obj walked = result.isNoObj()
-                            && 0 < depth
-                            && !pattern.hasQ()
-                            && !pattern.hasPattern()
-                            && pattern.hasPrefix(this.vid)
-                            && below.size() > depth
+                    && 0 < depth
+                    && !pattern.hasQ()
+                    && !pattern.hasPattern()
+                    && pattern.hasPrefix(this.vid)
+                    && below.size() > depth
                     ? this.at(uri(String.join("/", below.subList(depth, below.size()))))
                     : result;
             return QProc.Helper.processPostRead(this.qs(), pattern, walked);

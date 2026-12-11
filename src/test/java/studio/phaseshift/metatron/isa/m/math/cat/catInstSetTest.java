@@ -40,6 +40,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -55,8 +56,8 @@ import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -129,7 +130,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         final List<Obj> ends = slots.elements()
                 .filter(slot -> slot.firstDirect().isUri()
                         && List.of(SRC, TRGT)
-                                .contains(slot.firstDirect().uriValue().name()))
+                        .contains(slot.firstDirect().uriValue().name()))
                 .map(Rel::secondDirect)
                 .toList();
         assertEquals(2, ends.size(), "morphism::T declares src and trgt: " + slots);
@@ -148,7 +149,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         final List<Obj> edges = slots.elements()
                 .filter(slot -> slot.firstDirect().isUri()
                         && List.of(MORPHED_TO, MORPHED_FROM)
-                                .contains(slot.firstDirect().uriValue().name()))
+                        .contains(slot.firstDirect().uriValue().name()))
                 .map(Rel::secondDirect)
                 .toList();
         assertEquals(2, edges.size(), "object::T declares morphed_to and morphed_from: " + slots);
@@ -184,8 +185,8 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "position % plus % [incomparable,retract]  % a self-loop retract contested by the as-casts into int",
-                "position % asUriInt % [incomparable,coupling] % int and uri cast into each other, and int's other casts are disjoint from uri",
+                    "position % plus % [incomparable,retract]  % a self-loop retract contested by the as-casts into int",
+                    "position % asUriInt % [incomparable,coupling] % int and uri cast into each other, and int's other casts are disjoint from uri",
             },
             delimiter = '%')
     void testPosition(final String compute, final String inst, final String expected, final String why) {
@@ -231,7 +232,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     @Test
     public void testOrbitSpansIntsReversibleComponent() {
         final Obj orbit = catGraph.orbit(plus());
-        for (final String member : new String[] {"int", "bool", "bytes", "real", "str", "uri", "datetime"})
+        for (final String member : new String[]{"int", "bool", "bytes", "real", "str", "uri", "datetime"})
             checkEquality(
                     LOG,
                     bool(orbit.stream()
@@ -275,30 +276,30 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @TestData(
             value = {
-                "rec::T[?[age=>int::T]]@/m/type_test/creature",
-                "/m/type_test/creature::T[?[name=>str::T]]@/m/type_test/human",
-                "/m/type_test/human::T[?[name=>?str::T.has('son')]]@/m/type_test/swedish",
-                "/m/type_test/human::T[?[name=>?str::T.has('eau')]]@/m/type_test/french",
-                "/m/type_test/human::T[?[name=>?str::T.has('an')]]@/m/type_test/nordic",
-                "as?rng=/m/type_test/human&dom=/m/type_test/swedish(/m/type_test/human::T)@/m/type_test/as/3",
-                "as?rng=/m/type_test/human&dom=/m/type_test/french(/m/type_test/human::T)@/m/type_test/as/7",
-                "as?rng=/m/type_test/human&dom=/m/type_test/nordic(/m/type_test/human::T)@/m/type_test/as/17"
+                    "rec::T[?[age=>int::T]]@/m/type_test/creature",
+                    "/m/type_test/creature::T[?[name=>str::T]]@/m/type_test/human",
+                    "/m/type_test/human::T[?[name=>?str::T.has('son')]]@/m/type_test/swedish",
+                    "/m/type_test/human::T[?[name=>?str::T.has('eau')]]@/m/type_test/french",
+                    "/m/type_test/human::T[?[name=>?str::T.has('an')]]@/m/type_test/nordic",
+                    "as?rng=/m/type_test/human&dom=/m/type_test/swedish(/m/type_test/human::T)@/m/type_test/as/3",
+                    "as?rng=/m/type_test/human&dom=/m/type_test/french(/m/type_test/human::T)@/m/type_test/as/7",
+                    "as?rng=/m/type_test/human&dom=/m/type_test/nordic(/m/type_test/human::T)@/m/type_test/as/17"
             })
     @CsvSource(
             value = {
-                // siblingA                        % siblingB                       % label
-                "/m/type_test/swedish              % /m/type_test/french            % AMBIGUOUS",
-                "/m/type_test/swedish              % /m/type_test/nordic            % AMBIGUOUS",
-                "/m/type_test/french               % /m/type_test/nordic            % AMBIGUOUS"
+                    // siblingA                        % siblingB                       % label
+                    "/m/type_test/swedish              % /m/type_test/french            % AMBIGUOUS",
+                    "/m/type_test/swedish              % /m/type_test/nordic            % AMBIGUOUS",
+                    "/m/type_test/french               % /m/type_test/nordic            % AMBIGUOUS"
             },
             delimiter = '%')
     public void testTypeTestSiblingLabels(final String siblingA, final String siblingB, final String label) {
         final List<String> labels = catAudit.check().stream()
                 .filter(v -> null != v.kind() && v.insts().size() > 1)
                 .filter(v -> v.insts().stream()
-                                .anyMatch(i -> i.tid().dom().basePath().equals(f(siblingA)))
+                        .anyMatch(i -> i.tid().dom().basePath().equals(f(siblingA)))
                         && v.insts().stream()
-                                .anyMatch(i -> i.tid().dom().basePath().equals(f(siblingB))))
+                        .anyMatch(i -> i.tid().dom().basePath().equals(f(siblingB))))
                 .map(v -> v.kind().name().toUpperCase())
                 .distinct()
                 .toList();
@@ -319,12 +320,12 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "noobj::T.as(object::T)>>obj                      % noobj",
-                "noobj::T.as(object::T).morphed_from().count()    % 0",
-                "int::T.as(object::T)>>obj                        % int::T",
-                "str::T.as(object::T)>>obj                        % str::T",
-                "int::T.as(object::T)>>obj                        % int::T",
-                "int::T.as(object::T).morphed_to().count().gt(1)    % true",
+                    "noobj::T.as(object::T)>>obj                      % noobj",
+                    "noobj::T.as(object::T).morphed_from().count()    % 0",
+                    "int::T.as(object::T)>>obj                        % int::T",
+                    "str::T.as(object::T)>>obj                        % str::T",
+                    "int::T.as(object::T)>>obj                        % int::T",
+                    "int::T.as(object::T).morphed_to().count().gt(1)    % true",
             },
             delimiter = '%')
     void testObjects(final String expr, final String expected) {
@@ -338,22 +339,22 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // form
-                "|plus?int<=int(int::T).as(morphism::T)>>form    % mapper",
-                "|mult?int<=int(int::T).as(morphism::T)>>form    % mapper",
-                "|gt?bool<=int(int::T).as(morphism::T)>>form     % mapper",
-                "|sum?int<=int{*}().as(morphism::T)>>form        % reducer",
-                // a signed map is a map (neg is {-1}<={1}, Marko 2026-12-04)
-                "|neg?rel{-1}<=rel(rel::T).as(morphism::T)>>form    % mapper",
-                "|neg?code{-1}<=code(code::T).as(morphism::T)>>form % mapper",
-                // inverse
-                "|plus?int<=int(int::T).as(morphism::T)>>analysis>>inverse  % /m/inst/minus?rng=/m/int&dom=/m/int",
-                "|mult?int<=int(int::T).as(morphism::T)>>analysis>>inverse  % noobj",
-                "|minus?int<=int(int::T).as(morphism::T)>>analysis>>inverse % /m/inst/plus?rng=/m/int&dom=/m/int",
-                "|div?int<=int(int::T).as(morphism::T)>>analysis>>inverse   % noobj",
-                "|neg?int<=int().as(morphism::T)>>analysis>>inverse         % /m/inst/neg?rng=/m/int&dom=/m/int",
-                // position
-                //  "|plus?int<=int(int::T).as(morphism::T)>>analysis>>position % [incomparable,retract]",
+                    // form
+                    "|plus?int<=int(int::T).as(morphism::T)>>form    % mapper",
+                    "|mult?int<=int(int::T).as(morphism::T)>>form    % mapper",
+                    "|gt?bool<=int(int::T).as(morphism::T)>>form     % mapper",
+                    "|sum?int<=int{*}().as(morphism::T)>>form        % reducer",
+                    // a signed map is a map (neg is {-1}<={1}, Marko 2026-12-04)
+                    "|neg?rel{-1}<=rel(rel::T).as(morphism::T)>>form    % mapper",
+                    "|neg?code{-1}<=code(code::T).as(morphism::T)>>form % mapper",
+                    // inverse
+                    "|plus?int<=int(int::T).as(morphism::T)>>analysis>>inverse  % /m/inst/minus?rng=/m/int&dom=/m/int",
+                    "|mult?int<=int(int::T).as(morphism::T)>>analysis>>inverse  % noobj",
+                    "|minus?int<=int(int::T).as(morphism::T)>>analysis>>inverse % /m/inst/plus?rng=/m/int&dom=/m/int",
+                    "|div?int<=int(int::T).as(morphism::T)>>analysis>>inverse   % noobj",
+                    "|neg?int<=int().as(morphism::T)>>analysis>>inverse         % /m/inst/neg?rng=/m/int&dom=/m/int",
+                    // position
+                    //  "|plus?int<=int(int::T).as(morphism::T)>>analysis>>position % [incomparable,retract]",
             },
             delimiter = '%')
     void testMorphisms(final String expr, final String expected) {
@@ -370,8 +371,8 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "|count?int<=A{*}().as(morphism::T)>>analysis>>combiner % /m/inst/sum?rng=/m/int&dom=/m/int{*}",
-                "|sum?rec<=rec{*}().as(morphism::T)>>analysis>>combiner % /m/inst/sum?rng=/m/rec&dom=/m/rec{*}",
+                    "|count?int<=A{*}().as(morphism::T)>>analysis>>combiner % /m/inst/sum?rng=/m/int&dom=/m/int{*}",
+                    "|sum?rec<=rec{*}().as(morphism::T)>>analysis>>combiner % /m/inst/sum?rng=/m/rec&dom=/m/rec{*}",
             },
             delimiter = '%')
     void testCombiner(final String expr, final String expected) {
@@ -390,30 +391,30 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // real is a field: the mult/div pair is a consequence of mul_group (op=mult, inv=inv) + div's
-                // definition
-                "|mult?real<=real(real::T).as(morphism::T)>>analysis>>inverse   % /m/inst/div?rng=/m/real&dom=/m/real",
-                "|div?real<=real(real::T).as(morphism::T)>>analysis>>inverse    % /m/inst/mult?rng=/m/real&dom=/m/real",
-                // its additive side is a group too, so plus/minus derives the same way on both carriers
-                "|plus?real<=real(real::T).as(morphism::T)>>analysis>>inverse   % /m/inst/minus?rng=/m/real&dom=/m/real",
-                "|plus?int<=int(int::T).as(morphism::T)>>analysis>>inverse      % /m/inst/minus?rng=/m/int&dom=/m/int",
-                "|minus?int<=int(int::T).as(morphism::T)>>analysis>>inverse     % /m/inst/plus?rng=/m/int&dom=/m/int",
-                // int's multiplicative side is only a monoid: NO inverse is declared, so neither op answers one
-                "|mult?int<=int(int::T).as(morphism::T)>>analysis>>inverse      % noobj",
-                "|div?int<=int(int::T).as(morphism::T)>>analysis>>inverse       % noobj",
-                // an INVOLUTION is its own inverse, by its own declared law -- no `inverse` field is declared for any
-                // of these, so the rows below can only pass if that rule answers
-                "|neg?int<=int(int::T).as(morphism::T)>>analysis>>inverse       % /m/inst/neg?rng=/m/int&dom=/m/int",
-                "|neg?real<=real(real::T).as(morphism::T)>>analysis>>inverse     % /m/inst/neg?rng=/m/real&dom=/m/real",
-                "|inv?real<=real(real::T).as(morphism::T)>>analysis>>inverse     % /m/inst/inv?rng=/m/real&dom=/m/real",
-                "|not?bool<=bool(bool::T).as(morphism::T)>>analysis>>inverse     % /m/inst/not?rng=/m/bool&dom=/m/bool",
-                "|reverse?str<=str(str::T).as(morphism::T)>>analysis>>inverse    % /m/inst/reverse?rng=/m/str&dom=/m/str",
-                // lst's and uri's reverse() are retired for the span -1 (Marko, 2026-11-25); lst's neg is an involution
-                "|neg?lst<=lst(lst::T).as(morphism::T)>>analysis>>inverse        % /m/inst/neg?rng=/m/lst&dom=/m/lst",
-                "|reverse?rec<=rec(rec::T).as(morphism::T)>>analysis>>inverse    % /m/inst/reverse?rng=/m/rec&dom=/m/rec",
-                // code's and rel's neg negate the point, {-1}<={1} (Marko, 2026-12-04), and stay their own inverse
-                "|neg?code{-1}<=code(code::T).as(morphism::T)>>analysis>>inverse % /m/inst/neg?rng=/m/code{-1}&dom=/m/code",
-                "|neg?rel{-1}<=rel(rel::T).as(morphism::T)>>analysis>>inverse    % /m/inst/neg?rng=/m/rel{-1}&dom=/m/rel",
+                    // real is a field: the mult/div pair is a consequence of mul_group (op=mult, inv=inv) + div's
+                    // definition
+                    "|mult?real<=real(real::T).as(morphism::T)>>analysis>>inverse   % /m/inst/div?rng=/m/real&dom=/m/real",
+                    "|div?real<=real(real::T).as(morphism::T)>>analysis>>inverse    % /m/inst/mult?rng=/m/real&dom=/m/real",
+                    // its additive side is a group too, so plus/minus derives the same way on both carriers
+                    "|plus?real<=real(real::T).as(morphism::T)>>analysis>>inverse   % /m/inst/minus?rng=/m/real&dom=/m/real",
+                    "|plus?int<=int(int::T).as(morphism::T)>>analysis>>inverse      % /m/inst/minus?rng=/m/int&dom=/m/int",
+                    "|minus?int<=int(int::T).as(morphism::T)>>analysis>>inverse     % /m/inst/plus?rng=/m/int&dom=/m/int",
+                    // int's multiplicative side is only a monoid: NO inverse is declared, so neither op answers one
+                    "|mult?int<=int(int::T).as(morphism::T)>>analysis>>inverse      % noobj",
+                    "|div?int<=int(int::T).as(morphism::T)>>analysis>>inverse       % noobj",
+                    // an INVOLUTION is its own inverse, by its own declared law -- no `inverse` field is declared for any
+                    // of these, so the rows below can only pass if that rule answers
+                    "|neg?int<=int(int::T).as(morphism::T)>>analysis>>inverse       % /m/inst/neg?rng=/m/int&dom=/m/int",
+                    "|neg?real<=real(real::T).as(morphism::T)>>analysis>>inverse     % /m/inst/neg?rng=/m/real&dom=/m/real",
+                    "|inv?real<=real(real::T).as(morphism::T)>>analysis>>inverse     % /m/inst/inv?rng=/m/real&dom=/m/real",
+                    "|not?bool<=bool(bool::T).as(morphism::T)>>analysis>>inverse     % /m/inst/not?rng=/m/bool&dom=/m/bool",
+                    "|reverse?str<=str(str::T).as(morphism::T)>>analysis>>inverse    % /m/inst/reverse?rng=/m/str&dom=/m/str",
+                    // lst's and uri's reverse() are retired for the span -1 (Marko, 2026-11-25); lst's neg is an involution
+                    "|neg?lst<=lst(lst::T).as(morphism::T)>>analysis>>inverse        % /m/inst/neg?rng=/m/lst&dom=/m/lst",
+                    "|reverse?rec<=rec(rec::T).as(morphism::T)>>analysis>>inverse    % /m/inst/reverse?rng=/m/rec&dom=/m/rec",
+                    // code's and rel's neg negate the point, {-1}<={1} (Marko, 2026-12-04), and stay their own inverse
+                    "|neg?code{-1}<=code(code::T).as(morphism::T)>>analysis>>inverse % /m/inst/neg?rng=/m/code{-1}&dom=/m/code",
+                    "|neg?rel{-1}<=rel(rel::T).as(morphism::T)>>analysis>>inverse    % /m/inst/neg?rng=/m/rel{-1}&dom=/m/rel",
             },
             delimiter = '%')
     void testInverse(final String expr, final String expected) {
@@ -529,25 +530,25 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "neg()               % true",
-                "id()                % true",
-                "mod(3).neg()        % true",
-                "is(gt(2))           % true",
-                "cc()                % false",
-                "cc().neg()          % false",
-                "count()             % false",
-                "is(cc().gt(1))      % false",
-                // a typer's domain is one copy, so it cannot read mass, whatever form its op declares
-                "as(str::T)          % true",
-                "vid()               % true",
-                // an instruction nothing declares: fail closed
-                "undeclared_op()     % false",
-                // a gather that drops copies reads mass: a lane holding {2}1 of a value's {4}1 would skip all of it
-                "skip(1)             % false",
-                // judged at the call's arity: cc(2)'s setter takes one copy, and a bare >> declares a slot no call
-                // fills
-                "cc(2)               % true",
-                "rshift()            % false",
+                    "neg()               % true",
+                    "id()                % true",
+                    "mod(3).neg()        % true",
+                    "is(gt(2))           % true",
+                    "cc()                % false",
+                    "cc().neg()          % false",
+                    "count()             % false",
+                    "is(cc().gt(1))      % false",
+                    // a typer's domain is one copy, so it cannot read mass, whatever form its op declares
+                    "as(str::T)          % true",
+                    "vid()               % true",
+                    // an instruction nothing declares: fail closed
+                    "undeclared_op()     % false",
+                    // a gather that drops copies reads mass: a lane holding {2}1 of a value's {4}1 would skip all of it
+                    "skip(1)             % false",
+                    // judged at the call's arity: cc(2)'s setter takes one copy, and a bare >> declares a slot no call
+                    // fills
+                    "cc(2)               % true",
+                    "rshift()            % false",
             },
             delimiter = '%')
     void testACodeIsBlindToMassWhenTheCoefficientFloatsThroughIt(final String code, final boolean blind) {
@@ -562,16 +563,16 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "order()             % true",
-                "order(neg())        % true",
-                "order(mod(3))       % true",
-                "order(cc())         % false",
-                "order(cc().neg())   % false",
-                "order(count())      % false",
-                // a group's keys are per-member functions too: a lane would key a value by part of its mass
-                "group([mod(2)=>count()])   % true",
-                "group([cc()=>count()])     % false",
-                "group([skip(2)=>count()])  % false",
+                    "order()             % true",
+                    "order(neg())        % true",
+                    "order(mod(3))       % true",
+                    "order(cc())         % false",
+                    "order(cc().neg())   % false",
+                    "order(count())      % false",
+                    // a group's keys are per-member functions too: a lane would key a value by part of its mass
+                    "group([mod(2)=>count()])   % true",
+                    "group([cc()=>count()])     % false",
+                    "group([skip(2)=>count()])  % false",
             },
             delimiter = '%')
     void testAKeyThatReadsMassHasNoCombiner(final String call, final boolean combines) {
@@ -1035,12 +1036,12 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "int::T.as(object::T)>>theory>>mul_group   % noobj",
-                "int::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/int&dom=/m/int,id=>1]",
-                // a theory refines no other: bool's rig and lattice do not make it a monoid, its own instances do
-                "bool::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/bool&dom=/m/bool,id=>false]",
-                "bool::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/bool&dom=/m/bool,id=>true]",
-                "bool::T.as(object::T)>>theory>>add_group   % noobj",
+                    "int::T.as(object::T)>>theory>>mul_group   % noobj",
+                    "int::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/int&dom=/m/int,id=>1]",
+                    // a theory refines no other: bool's rig and lattice do not make it a monoid, its own instances do
+                    "bool::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/bool&dom=/m/bool,id=>false]",
+                    "bool::T.as(object::T)>>theory>>mul_monoid % /m/theory/monoid_theory::[op=>!*/m/inst/mult?rng=/m/bool&dom=/m/bool,id=>true]",
+                    "bool::T.as(object::T)>>theory>>add_group   % noobj",
             },
             delimiter = '%')
     void testObjectLaws(final String expr, final String expected) {
@@ -1055,14 +1056,14 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // the theory roles hold !* (auto_from) pointers to the live operations — the graph is the refs, not a
-                // copy
-                "nat::T.as(object::T)>>theory>>rig         % /m/theory/rig_theory::[add=>!*/m/inst/plus?rng=/m/int&dom=/m/int,mul=>!*/m/inst/mult?rng=/m/int&dom=/m/int,zero=>0,one=>1]",
-                "nat::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int,id=>0]",
-                // "nat::T.as(object::T)>>theory>>add_group   % noobj",
-                //  "nat::T.as(object::T)>>theory>>ring        % noobj",
-                "int::T.as(object::T)>>theory>>ring        % /m/theory/ring_theory::[add=>!*/m/inst/plus?rng=/m/int&dom=/m/int,mul=>!*/m/inst/mult?rng=/m/int&dom=/m/int,zero=>0,one=>1]",
-                "int::T.as(object::T)>>theory>>add_group   % /m/theory/group_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int,id=>0,inv=>!*/m/inst/neg?rng=/m/int&dom=/m/int]",
+                    // the theory roles hold !* (auto_from) pointers to the live operations — the graph is the refs, not a
+                    // copy
+                    "nat::T.as(object::T)>>theory>>rig         % /m/theory/rig_theory::[add=>!*/m/inst/plus?rng=/m/int&dom=/m/int,mul=>!*/m/inst/mult?rng=/m/int&dom=/m/int,zero=>0,one=>1]",
+                    "nat::T.as(object::T)>>theory>>add_monoid  % /m/theory/monoid_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int,id=>0]",
+                    // "nat::T.as(object::T)>>theory>>add_group   % noobj",
+                    //  "nat::T.as(object::T)>>theory>>ring        % noobj",
+                    "int::T.as(object::T)>>theory>>ring        % /m/theory/ring_theory::[add=>!*/m/inst/plus?rng=/m/int&dom=/m/int,mul=>!*/m/inst/mult?rng=/m/int&dom=/m/int,zero=>0,one=>1]",
+                    "int::T.as(object::T)>>theory>>add_group   % /m/theory/group_theory::[op=>!*/m/inst/plus?rng=/m/int&dom=/m/int,id=>0,inv=>!*/m/inst/neg?rng=/m/int&dom=/m/int]",
             },
             delimiter = '%')
     void testNatVsInt(final String expr, final String expected) {
@@ -1075,15 +1076,15 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // "*plus?int<=int.take(1).as(morphism::T)>>law   % [commutative,right_distributive,action,pure]",
-                // "|mult?int<=int(int::T).as(morphism::T)>>law     % [commutative,right_distributive,action,pure]",
-                "|minus?int<=int(int::T).as(morphism::T)>>law    % [action,pure]",
-                // right_distributive on a filter is TRUE in the stream ring (a filter applies pointwise) but is
-                // not declared, pending a theory that licenses it -- so the served list lacks it
-                "|gt?bool<=int(int::T).as(morphism::T)>>law      % [poset,pure]",
-                "|div?int<=int(int::T).as(morphism::T)>>law      % [partial,pure]",
-                "|sum?int<=int{*}().as(morphism::T)>>law         % [monoidic,commutative,semi_right_distributive,pure]",
-                "|prod?int<=int{*}().as(morphism::T)>>law        % [monoidic,commutative,semi_right_distributive,pure]",
+                    // "*plus?int<=int.take(1).as(morphism::T)>>law   % [commutative,right_distributive,action,pure]",
+                    // "|mult?int<=int(int::T).as(morphism::T)>>law     % [commutative,right_distributive,action,pure]",
+                    "|minus?int<=int(int::T).as(morphism::T)>>law    % [action,pure]",
+                    // right_distributive on a filter is TRUE in the stream ring (a filter applies pointwise) but is
+                    // not declared, pending a theory that licenses it -- so the served list lacks it
+                    "|gt?bool<=int(int::T).as(morphism::T)>>law      % [poset,pure]",
+                    "|div?int<=int(int::T).as(morphism::T)>>law      % [partial,pure]",
+                    "|sum?int<=int{*}().as(morphism::T)>>law         % [monoidic,commutative,semi_right_distributive,pure]",
+                    "|prod?int<=int{*}().as(morphism::T)>>law        % [monoidic,commutative,semi_right_distributive,pure]",
             },
             delimiter = '%')
     void testMorphismLaws(final String expr, final String expected) {
@@ -1098,11 +1099,11 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "|neg?int<=int(int::T).as(morphism::T)>>class   % [endo,iso,auto,section,retraction,mono,epi]",
-                "|plus?int<=int(int::T).as(morphism::T)>>class  % [endo]",
-                "|div?int<=int(int::T).as(morphism::T)>>class   % [endo]",
-                "|gt?bool<=int(int::T).as(morphism::T)>>class   % noobj",
-                "|mean?real<=int{*}().as(morphism::T)>>class    % noobj",
+                    "|neg?int<=int(int::T).as(morphism::T)>>class   % [endo,iso,auto,section,retraction,mono,epi]",
+                    "|plus?int<=int(int::T).as(morphism::T)>>class  % [endo]",
+                    "|div?int<=int(int::T).as(morphism::T)>>class   % [endo]",
+                    "|gt?bool<=int(int::T).as(morphism::T)>>class   % noobj",
+                    "|mean?real<=int{*}().as(morphism::T)>>class    % noobj",
             },
             delimiter = '%')
     void testMorphismClass(final String expr, final String expected) {
@@ -1128,22 +1129,22 @@ public class catInstSetTest extends AbstractInstSetTest {
                     .flatMap(isa -> isa.rewrites().stream()
                             .filter(r -> isa instanceof catInstSet
                                     || Set.of(
-                                                    "theory_unit_removal",
-                                                    "map_nest",
-                                                    "form_map_unwrap",
-                                                    "law_involution",
-                                                    "law_idempotent",
-                                                    "law_monoidic",
-                                                    "law_poset",
-                                                    "law_absorbing",
-                                                    "else_after_count",
-                                                    "range_skip_take",
-                                                    "inverse_cancellation",
-                                                    "derivation_contraction",
-                                                    "branch_factor",
-                                                    "branch_collapse",
-                                                    "branch_inline")
-                                            .contains(r.tid().basePath().name())))
+                                            "theory_unit_removal",
+                                            "map_nest",
+                                            "form_map_unwrap",
+                                            "law_involution",
+                                            "law_idempotent",
+                                            "law_monoidic",
+                                            "law_poset",
+                                            "law_absorbing",
+                                            "else_after_count",
+                                            "range_skip_take",
+                                            "inverse_cancellation",
+                                            "derivation_contraction",
+                                            "branch_factor",
+                                            "branch_collapse",
+                                            "branch_inline")
+                                    .contains(r.tid().basePath().name())))
                     .forEach(r -> {
                         final Obj rewritten = r.apply(rewrittenCode.get());
                         STATIC_LOG.debug(Graphitty.strip("%s: %s => %s".formatted(r, rewrittenCode.get(), rewritten)));
@@ -1161,24 +1162,24 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // int ring — add/zero = 0, mul/one = 1
-                "5.plus(0)          % start(5)          % 5",
-                "5.mult(1)          % start(5)          % 5",
-                "5.plus(0).mult(1)  % start(5)          % 5",
-                "5.plus(0).mult(3)  % start(5).mult(3)  % 15",
-                "5.plus(2).plus(0)  % start(5).plus(2)  % 7",
-                "-5.mult(1)         % start(-5)         % -5",
-                // str add_monoid — op/plus, id = ""
-                "\"ab\".plus(\"\")    % start(\"ab\")      % \"ab\"",
-                // bool rig — add/zero = false, mul/one = true
-                "true.plus(false)   % start(true)       % true",
-                "true.mult(true)    % start(true)       % true",
-                // code ring — the identity operation itself is the identity morphism
-                "5.id()             % start(5)          % 5",
-                // ...but only composition's identity: end is the additive group's id, and under composition the ZERO
-                "5.end()            % start(5).end()          % noobj",
-                "5.plus(1).end()    % start(5).plus(1).end()  % noobj",
-                "5.id().end()       % start(5).end()          % noobj",
+                    // int ring — add/zero = 0, mul/one = 1
+                    "5.plus(0)          % start(5)          % 5",
+                    "5.mult(1)          % start(5)          % 5",
+                    "5.plus(0).mult(1)  % start(5)          % 5",
+                    "5.plus(0).mult(3)  % start(5).mult(3)  % 15",
+                    "5.plus(2).plus(0)  % start(5).plus(2)  % 7",
+                    "-5.mult(1)         % start(-5)         % -5",
+                    // str add_monoid — op/plus, id = ""
+                    "\"ab\".plus(\"\")    % start(\"ab\")      % \"ab\"",
+                    // bool rig — add/zero = false, mul/one = true
+                    "true.plus(false)   % start(true)       % true",
+                    "true.mult(true)    % start(true)       % true",
+                    // code ring — the identity operation itself is the identity morphism
+                    "5.id()             % start(5)          % 5",
+                    // ...but only composition's identity: end is the additive group's id, and under composition the ZERO
+                    "5.end()            % start(5).end()          % noobj",
+                    "5.plus(1).end()    % start(5).plus(1).end()  % noobj",
+                    "5.id().end()       % start(5).end()          % noobj",
             },
             delimiter = '%')
     public void testUnitRemoval(final String code, final String expected, final String expectedResult)
@@ -1240,8 +1241,8 @@ public class catInstSetTest extends AbstractInstSetTest {
                 "the pre-analysis rec terminates the rewrite chain");
         assertTrue(
                 ObjmtronSerializer.eval("6.plus(0).explain()>>desc>>rewrite>>desc>>insts")
-                                .asInt()
-                                .intValue()
+                        .asInt()
+                        .intValue()
                         == 1,
                 "the analysis carries the chain the laws collapsed");
     }
@@ -1254,18 +1255,18 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.neg().neg()          % start(5)          % 5",
-                "5.neg().neg().plus(2)  % start(5).plus(2)  % 7",
-                "5.plus(2).neg().neg()  % start(5).plus(2)  % 7",
-                "5.neg()                % start(5).neg()    % -5",
-                "-5.neg().neg()         % start(-5)         % -5",
-                // the generalization — every declared involution, not only neg
-                "\"ab\".reverse().reverse()  % start(\"ab\")  % \"ab\"",
-                "true.not().not()       % start(true)       % true",
-                "2.0.inv().inv()        % start(2.0)        % 2.0",
-                // read at each position's type: inv is real's involution after the cast, and is (A => A) keeps int
-                "5.as(real::T).inv().inv()        % start(5).as(real::T)        % 5.0",
-                "{1,2,3}.is(gt(1)).neg().neg()    % start({1,2,3}).is(gt(1))    % {2,3}",
+                    "5.neg().neg()          % start(5)          % 5",
+                    "5.neg().neg().plus(2)  % start(5).plus(2)  % 7",
+                    "5.plus(2).neg().neg()  % start(5).plus(2)  % 7",
+                    "5.neg()                % start(5).neg()    % -5",
+                    "-5.neg().neg()         % start(-5)         % -5",
+                    // the generalization — every declared involution, not only neg
+                    "\"ab\".reverse().reverse()  % start(\"ab\")  % \"ab\"",
+                    "true.not().not()       % start(true)       % true",
+                    "2.0.inv().inv()        % start(2.0)        % 2.0",
+                    // read at each position's type: inv is real's involution after the cast, and is (A => A) keeps int
+                    "5.as(real::T).inv().inv()        % start(5).as(real::T)        % 5.0",
+                    "{1,2,3}.is(gt(1)).neg().neg()    % start({1,2,3}).is(gt(1))    % {2,3}",
             },
             delimiter = '%')
     public void testInvolutions(final String code, final String expected, final String expectedResult)
@@ -1309,11 +1310,11 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "\"ab\".ucase().ucase()          % start(\"ab\").ucase()    % \"AB\"",
-                "false.plus(true).plus(true)    % start(false).plus(true) % true",
-                "2.zero().zero()                % start(2).zero()          % 0",
-                // the table holds bool's plus(a)·plus(a) ⇝ plus(a), and int's plus declares no idempotent law
-                "5.plus(3).plus(3)              % start(5).plus(3).plus(3) % 11",
+                    "\"ab\".ucase().ucase()          % start(\"ab\").ucase()    % \"AB\"",
+                    "false.plus(true).plus(true)    % start(false).plus(true) % true",
+                    "2.zero().zero()                % start(2).zero()          % 0",
+                    // the table holds bool's plus(a)·plus(a) ⇝ plus(a), and int's plus declares no idempotent law
+                    "5.plus(3).plus(3)              % start(5).plus(3).plus(3) % 11",
             },
             delimiter = '%')
     public void testIdempotent(final String code, final String expected, final String expectedResult) throws Exception {
@@ -1334,41 +1335,41 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.neg().neg()                  % start(5)",
-                "\"ab\".ucase().ucase()          % start(\"ab\").ucase()",
-                "{1,2,3}.sum().sum()            % start({1,2,3}).sum()",
-                "5.neg().plus(1).neg()          % start(5).neg().plus(1).neg()",
-                "5.plus(3).plus(3)              % start(5).plus(3).plus(3)",
-                "{1,2,3}.count().else(0)        % start({1,2,3}).count()",
-                "{1,2,3}.count().else(neg())    % start({1,2,3}).count()",
-                "{1,2,3}.else(0).count()        % start({1,2,3}).else(0).count()",
-                "{1,2,3}.count().plus(1).else(0) % start({1,2,3}).count().plus(1).else(0)",
-                // the map rewrites come first, so an unwrapped pair meets the involution rewrite in the same pass
-                "5.map(neg)                     % start(5).neg()",
-                "5.neg().map(neg)               % start(5)",
-                // map_nest runs before form_map_unwrap, so a nested mapping unwraps whole in one pass
-                "5.map(map(neg))                % start(5).neg()",
-                "{1,2,3}.map(sum())             % start({1,2,3}).map(sum())",
-                // what the hole captured is gated, not whatever else the chain names
-                "{1,2,3}.neg().map(sum())       % start({1,2,3}).neg().map(sum())",
-                // the poset row keeps the stricter bound, whichever side it is on
-                "{1,2,3,4,5}.is(gt(1)).is(gt(3))  % start({1,2,3,4,5}).is(gt(3))",
-                "{1,2,3,4,5}.is(gt(3)).is(gt(1))  % start({1,2,3,4,5}).is(gt(3))",
-                "{1,2,3,4,5}.range(1,4)         % start({1,2,3,4,5}).skip(1).take(4)",
-                // a computed bound is no int, so the window stays range
-                "{1,2,3,4,5}.range(1,plus(3))   % start({1,2,3,4,5}).range(1,plus(3))",
-                // an absorbing op swallows the run before it, the longest the gate admits, and never the seed
-                "5.plus(3).zero()               % start(5).zero()",
-                "5.plus(1).zero().plus(2).zero() % start(5).zero()",
-                "5.zero()                       % start(5).zero()",
-                "{1,2,3}.is(gt(1)).zero()       % start({1,2,3}).is(gt(1)).zero()",
-                // an instruction handed an effect is never swallowed: the absorbing op would drop the print with it
-                "5.plus(print(_)).zero()        % start(5).plus(print(_)).zero()",
-                // a scaled instruction is no term of the rule, so it stops the run. Shape only: evaluated, zero drops a
-                // bulked
-                // obj's coefficient today ({2}8.zero() is 0, where {2}8.neg() is {2}-8), so the chain answers 0 either
-                // way
-                "5.plus{2}(3).plus(1).zero()    % start(5).plus{2}(3).zero()",
+                    "5.neg().neg()                  % start(5)",
+                    "\"ab\".ucase().ucase()          % start(\"ab\").ucase()",
+                    "{1,2,3}.sum().sum()            % start({1,2,3}).sum()",
+                    "5.neg().plus(1).neg()          % start(5).neg().plus(1).neg()",
+                    "5.plus(3).plus(3)              % start(5).plus(3).plus(3)",
+                    "{1,2,3}.count().else(0)        % start({1,2,3}).count()",
+                    "{1,2,3}.count().else(neg())    % start({1,2,3}).count()",
+                    "{1,2,3}.else(0).count()        % start({1,2,3}).else(0).count()",
+                    "{1,2,3}.count().plus(1).else(0) % start({1,2,3}).count().plus(1).else(0)",
+                    // the map rewrites come first, so an unwrapped pair meets the involution rewrite in the same pass
+                    "5.map(neg)                     % start(5).neg()",
+                    "5.neg().map(neg)               % start(5)",
+                    // map_nest runs before form_map_unwrap, so a nested mapping unwraps whole in one pass
+                    "5.map(map(neg))                % start(5).neg()",
+                    "{1,2,3}.map(sum())             % start({1,2,3}).map(sum())",
+                    // what the hole captured is gated, not whatever else the chain names
+                    "{1,2,3}.neg().map(sum())       % start({1,2,3}).neg().map(sum())",
+                    // the poset row keeps the stricter bound, whichever side it is on
+                    "{1,2,3,4,5}.is(gt(1)).is(gt(3))  % start({1,2,3,4,5}).is(gt(3))",
+                    "{1,2,3,4,5}.is(gt(3)).is(gt(1))  % start({1,2,3,4,5}).is(gt(3))",
+                    "{1,2,3,4,5}.range(1,4)         % start({1,2,3,4,5}).skip(1).take(4)",
+                    // a computed bound is no int, so the window stays range
+                    "{1,2,3,4,5}.range(1,plus(3))   % start({1,2,3,4,5}).range(1,plus(3))",
+                    // an absorbing op swallows the run before it, the longest the gate admits, and never the seed
+                    "5.plus(3).zero()               % start(5).zero()",
+                    "5.plus(1).zero().plus(2).zero() % start(5).zero()",
+                    "5.zero()                       % start(5).zero()",
+                    "{1,2,3}.is(gt(1)).zero()       % start({1,2,3}).is(gt(1)).zero()",
+                    // an instruction handed an effect is never swallowed: the absorbing op would drop the print with it
+                    "5.plus(print(_)).zero()        % start(5).plus(print(_)).zero()",
+                    // a scaled instruction is no term of the rule, so it stops the run. Shape only: evaluated, zero drops a
+                    // bulked
+                    // obj's coefficient today ({2}8.zero() is 0, where {2}8.neg() is {2}-8), so the chain answers 0 either
+                    // way
+                    "5.plus{2}(3).plus(1).zero()    % start(5).plus{2}(3).zero()",
             },
             delimiter = '%')
     void testEachRuleIsARewrite(final String code, final String expected) {
@@ -1424,58 +1425,58 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "involution  % plus(1).neg().neg().plus(2)   % plus(1).plus(2)",
-                "involution  % neg().neg().neg()             % neg()",
-                "involution  % neg().not()                   % neg().not()",
-                "idempotent  % ucase().ucase()               % ucase()",
-                "idempotent  % plus(3).plus(3)               % plus(3)",
-                // the operands are pinned: a pair with different operands is no f·f
-                "idempotent  % plus(3).plus(4)               % plus(3).plus(4)",
-                "monoidic    % sum().sum().plus(1)           % sum().plus(1)",
-                // a law with no local equation has no rewrite
-                "commutative % plus(1).plus(2)               % plus(1).plus(2)",
-                // ungated, the poset pair keeps its second bound: only the gate reads which bound is the stricter
-                "poset       % is(gt(1)).is(gt(3))           % is(gt(3))",
-                // one claimant binds both filters, so two comparisons never pair
-                "poset       % is(gt(1)).is(lt(3))           % is(gt(1)).is(lt(3))",
-                "units       % plus(1).plus(0).mult(1).plus(2)  % plus(1).plus(2)",
-                "units       % plus(\"\").plus(false).id().neg()  % neg()",
-                // a match type-tests the operand, so a computed one passes as the unit here; the rewrite compares it
-                // (testDerivationContraction folds plus(3.neg()) instead)
-                "units       % plus(map(3).neg())            % id()",
-                // end is the additive group's id, composition's zero, never the identity morphism
-                "units       % end()                         % end()",
-                // code's add_monoid binds branch, whose operands are lanes: branch(a, end) = a is no chain rule, so it
-                // binds nothing and the lane stays
-                "units       % branch(end).plus(1)           % branch(end).plus(1)",
-                "inverses    % plus(3).minus(3).plus(2)      % plus(2)",
-                "inverses    % mult(2).div(2).neg()          % neg()",
-                "inverses    % plus(3).minus(4)              % plus(3).minus(4)",
-                // a⁻¹·a = 1 as well as a·a⁻¹ = 1: the group states both sides
-                "inverses    % minus(3).plus(3).plus(2)      % plus(2)",
-                "inverses    % div(2).mult(2)                % id()",
-                // an involution's pair is the involution law's, not the group's
-                "inverses    % neg().neg()                   % neg().neg()",
-                "mapper      % map(neg()).plus(1)            % neg().plus(1)",
-                "mapper      % map(plus(2))                  % plus(2)",
-                // the op symbol a chain carries before resolution is the instruction it names
-                "mapper      % map(neg)                      % neg()",
-                // ungated, the hole takes a stream's fold too: only the form gate keeps it
-                "mapper      % map(sum())                    % sum()",
-                "map_nest    % map(map(plus(2))).neg()       % map(plus(2)).neg()",
-                // a map of a map is the map whatever it maps, a stream's fold among them
-                "map_nest    % map(map(sum()))               % map(sum())",
-                // a window is a skip and a take, its offset skip's count and its length take's (Marko, 2026-11-26)
-                "range_skip_take % range(2,5).plus(1)        % skip(2).take(5).plus(1)",
-                // a spanned element, {+}#, is a run of one or more instructions of any name and arguments: ungated, the
-                // op
-                // swallows the longest run before it, an absorbing op of its own kind among them, and nothing after it
-                "absorbing   % plus(1).neg().zero()          % zero()",
-                "absorbing   % zero().plus(1).zero()         % zero()",
-                "absorbing   % plus(1).zero().neg()          % zero().neg()",
-                "absorbing   % plus(1).end()                 % end()",
-                // {+} takes one at least, so a lone op has no run
-                "absorbing   % zero()                        % zero()",
+                    "involution  % plus(1).neg().neg().plus(2)   % plus(1).plus(2)",
+                    "involution  % neg().neg().neg()             % neg()",
+                    "involution  % neg().not()                   % neg().not()",
+                    "idempotent  % ucase().ucase()               % ucase()",
+                    "idempotent  % plus(3).plus(3)               % plus(3)",
+                    // the operands are pinned: a pair with different operands is no f·f
+                    "idempotent  % plus(3).plus(4)               % plus(3).plus(4)",
+                    "monoidic    % sum().sum().plus(1)           % sum().plus(1)",
+                    // a law with no local equation has no rewrite
+                    "commutative % plus(1).plus(2)               % plus(1).plus(2)",
+                    // ungated, the poset pair keeps its second bound: only the gate reads which bound is the stricter
+                    "poset       % is(gt(1)).is(gt(3))           % is(gt(3))",
+                    // one claimant binds both filters, so two comparisons never pair
+                    "poset       % is(gt(1)).is(lt(3))           % is(gt(1)).is(lt(3))",
+                    "units       % plus(1).plus(0).mult(1).plus(2)  % plus(1).plus(2)",
+                    "units       % plus(\"\").plus(false).id().neg()  % neg()",
+                    // a match type-tests the operand, so a computed one passes as the unit here; the rewrite compares it
+                    // (testDerivationContraction folds plus(3.neg()) instead)
+                    "units       % plus(map(3).neg())            % id()",
+                    // end is the additive group's id, composition's zero, never the identity morphism
+                    "units       % end()                         % end()",
+                    // code's add_monoid binds branch, whose operands are lanes: branch(a, end) = a is no chain rule, so it
+                    // binds nothing and the lane stays
+                    "units       % branch(end).plus(1)           % branch(end).plus(1)",
+                    "inverses    % plus(3).minus(3).plus(2)      % plus(2)",
+                    "inverses    % mult(2).div(2).neg()          % neg()",
+                    "inverses    % plus(3).minus(4)              % plus(3).minus(4)",
+                    // a⁻¹·a = 1 as well as a·a⁻¹ = 1: the group states both sides
+                    "inverses    % minus(3).plus(3).plus(2)      % plus(2)",
+                    "inverses    % div(2).mult(2)                % id()",
+                    // an involution's pair is the involution law's, not the group's
+                    "inverses    % neg().neg()                   % neg().neg()",
+                    "mapper      % map(neg()).plus(1)            % neg().plus(1)",
+                    "mapper      % map(plus(2))                  % plus(2)",
+                    // the op symbol a chain carries before resolution is the instruction it names
+                    "mapper      % map(neg)                      % neg()",
+                    // ungated, the hole takes a stream's fold too: only the form gate keeps it
+                    "mapper      % map(sum())                    % sum()",
+                    "map_nest    % map(map(plus(2))).neg()       % map(plus(2)).neg()",
+                    // a map of a map is the map whatever it maps, a stream's fold among them
+                    "map_nest    % map(map(sum()))               % map(sum())",
+                    // a window is a skip and a take, its offset skip's count and its length take's (Marko, 2026-11-26)
+                    "range_skip_take % range(2,5).plus(1)        % skip(2).take(5).plus(1)",
+                    // a spanned element, {+}#, is a run of one or more instructions of any name and arguments: ungated, the
+                    // op
+                    // swallows the longest run before it, an absorbing op of its own kind among them, and nothing after it
+                    "absorbing   % plus(1).neg().zero()          % zero()",
+                    "absorbing   % zero().plus(1).zero()         % zero()",
+                    "absorbing   % plus(1).zero().neg()          % zero().neg()",
+                    "absorbing   % plus(1).end()                 % end()",
+                    // {+} takes one at least, so a lone op has no run
+                    "absorbing   % zero()                        % zero()",
             },
             delimiter = '%')
     void testALawsEquationsAreData(final String table, final String chain, final String expected) {
@@ -1503,7 +1504,7 @@ public class catInstSetTest extends AbstractInstSetTest {
             case "inverses" -> Law.Helper.rules(GROUP_THEORY_TID);
             case "mapper", "map_nest", "range_skip_take" -> List.of(stated.get(table));
             default ->
-                stated.containsKey(table) ? Law.Helper.claimed(stated.get(table), Law.valueOf(table)) : List.<Rec>of();
+                    stated.containsKey(table) ? Law.Helper.claimed(stated.get(table), Law.valueOf(table)) : List.<Rec>of();
         };
         for (final Rec rule : rules) out = Call.Helper.update(out, rule);
         checkEquality(LOG, ObjmtronSerializer.parse(expected), code(out).tryToInst(), true);
@@ -1518,12 +1519,12 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.neg{2}().neg{2}()              % start(5).neg{2}().neg{2}()              % {4}5",
-                "\"ab\".ucase().ucase{2}()          % start(\"ab\").ucase().ucase{2}()          % {2}\"AB\"",
-                "6.plus{2}(3.neg())               % start(6).plus{2}(3.neg())               % {2}3",
-                "5.plus{2}(0)                     % start(5).plus{2}(0)                     % {2}5",
-                // and an unscaled run beside a scaled one still folds
-                "5.neg().neg().neg{2}()           % start(5).neg{2}()                       % {2}-5",
+                    "5.neg{2}().neg{2}()              % start(5).neg{2}().neg{2}()              % {4}5",
+                    "\"ab\".ucase().ucase{2}()          % start(\"ab\").ucase().ucase{2}()          % {2}\"AB\"",
+                    "6.plus{2}(3.neg())               % start(6).plus{2}(3.neg())               % {2}3",
+                    "5.plus{2}(0)                     % start(5).plus{2}(0)                     % {2}5",
+                    // and an unscaled run beside a scaled one still folds
+                    "5.neg().neg().neg{2}()           % start(5).neg{2}()                       % {2}-5",
             },
             delimiter = '%')
     void testAnEquationsTermsAreUnscaled(final String code, final String expected, final String expectedResult) {
@@ -1547,13 +1548,13 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "range(2,5).count().else(0)              % skip(2).take(5).count()",
-                "range(2,5).count().else(0).plus{2}(1)   % skip(2).take(5).count().plus{2}(1)",
-                // the unscaled check reads the run its own equation matched: a scaled else stays
-                "range(2,5).count().else{2}(0)           % skip(2).take(5).count().else{2}(0)",
-                // the scan is each equation's own: a chain that holds no range still drops its dead else
-                "count().else(0)                         % count()",
-                "count().else(0).range(2,5)              % count().skip(2).take(5)",
+                    "range(2,5).count().else(0)              % skip(2).take(5).count()",
+                    "range(2,5).count().else(0).plus{2}(1)   % skip(2).take(5).count().plus{2}(1)",
+                    // the unscaled check reads the run its own equation matched: a scaled else stays
+                    "range(2,5).count().else{2}(0)           % skip(2).take(5).count().else{2}(0)",
+                    // the scan is each equation's own: a chain that holds no range still drops its dead else
+                    "count().else(0)                         % count()",
+                    "count().else(0).range(2,5)              % count().skip(2).take(5)",
             },
             delimiter = '%')
     void testEachEquationRunsOnItsOwn(final String chain, final String expected) {
@@ -1573,25 +1574,25 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.plus(3).zero()    % start(5).zero()   % 0",
-                "5.mult(2).zero()    % start(5).zero()   % 0",
-                "5.plus(3).plus(4).zero()  % start(5).zero()  % 0",
-                "{1,2,3}.plus(1).zero()               % start({1,2,3}).zero()               % {3}0",
-                // a filter drops objs a strict absorber never sees, a fold changes the count, a cast changes the
-                // carrier
-                "{1,2,3}.is(gt(1)).zero()             % start({1,2,3}).is(gt(1)).zero()     % {2}0",
-                "{1,2,3}.sum().zero()                 % start({1,2,3}).sum().zero()         % 0",
-                "5.as(str::T).zero()                  % start(5).as(str::T).zero()          % \"\"",
-                // an instruction that does not declare pure is effectful, so it stays
-                "5.side(plus(1)).zero()               % start(5).side(plus(1)).zero()       % 0",
-                // the run stops at the first instruction it may not take
-                "5.plus(1).is(gt(0)).plus(2).zero()   % start(5).plus(1).is(gt(0)).zero()   % 0",
-                // every absorber takes its own run, in one pass
-                "5.plus(1).zero().plus(2).zero()      % start(5).zero()                     % 0",
-                // the longest run holds the effectful side, so the run after it is taken
-                "5.plus(1).side(plus(1)).plus(2).zero()  % start(5).plus(1).side(plus(1)).zero()  % 0",
-                // a scaled instruction is no term of the rule, so a scaled absorber stays
-                "5.plus(3).zero{2}()                  % start(5).plus(3).zero{2}()          % {2}0",
+                    "5.plus(3).zero()    % start(5).zero()   % 0",
+                    "5.mult(2).zero()    % start(5).zero()   % 0",
+                    "5.plus(3).plus(4).zero()  % start(5).zero()  % 0",
+                    "{1,2,3}.plus(1).zero()               % start({1,2,3}).zero()               % {3}0",
+                    // a filter drops objs a strict absorber never sees, a fold changes the count, a cast changes the
+                    // carrier
+                    "{1,2,3}.is(gt(1)).zero()             % start({1,2,3}).is(gt(1)).zero()     % {2}0",
+                    "{1,2,3}.sum().zero()                 % start({1,2,3}).sum().zero()         % 0",
+                    "5.as(str::T).zero()                  % start(5).as(str::T).zero()          % \"\"",
+                    // an instruction that does not declare pure is effectful, so it stays
+                    "5.side(plus(1)).zero()               % start(5).side(plus(1)).zero()       % 0",
+                    // the run stops at the first instruction it may not take
+                    "5.plus(1).is(gt(0)).plus(2).zero()   % start(5).plus(1).is(gt(0)).zero()   % 0",
+                    // every absorber takes its own run, in one pass
+                    "5.plus(1).zero().plus(2).zero()      % start(5).zero()                     % 0",
+                    // the longest run holds the effectful side, so the run after it is taken
+                    "5.plus(1).side(plus(1)).plus(2).zero()  % start(5).plus(1).side(plus(1)).zero()  % 0",
+                    // a scaled instruction is no term of the rule, so a scaled absorber stays
+                    "5.plus(3).zero{2}()                  % start(5).plus(3).zero{2}()          % {2}0",
             },
             delimiter = '%')
     public void testAbsorbing(final String code, final String expected, final String expectedResult) throws Exception {
@@ -1781,17 +1782,17 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.plus(1).neg()                 % # /m/int /m/int",
-                "5.5.as(int::T).div(2).mult(2)   % # /m/real /m/int /m/int",
-                "5.as(real::T).inv().inv()       % # /m/int /m/real /m/real",
-                "5.as(str::T).zero()             % # /m/int /m/str",
-                "{1,2,3}.is(gt(1)).neg()         % # /m/int /m/int",
-                "5.plus(1).is(gt(0)).plus(2).zero()   % # /m/int /m/int /m/int /m/int",
-                "{1,2,3}.is(gt(1)).plus(2).zero()     % # /m/int /m/int /m/int",
-                // order's lst[{*}A{*}] binds A, and merge's A{*}<=lst[{**}A{*}] reads it back: the objs merge unrolls
-                // are ints
-                "{1,2,3}.order().merge().plus(1)              % # /m/int /m/lst /m/int",
-                "{1,2,3}.order(neg()).merge().plus(1).sum()   % # /m/int /m/lst /m/int /m/int",
+                    "5.plus(1).neg()                 % # /m/int /m/int",
+                    "5.5.as(int::T).div(2).mult(2)   % # /m/real /m/int /m/int",
+                    "5.as(real::T).inv().inv()       % # /m/int /m/real /m/real",
+                    "5.as(str::T).zero()             % # /m/int /m/str",
+                    "{1,2,3}.is(gt(1)).neg()         % # /m/int /m/int",
+                    "5.plus(1).is(gt(0)).plus(2).zero()   % # /m/int /m/int /m/int /m/int",
+                    "{1,2,3}.is(gt(1)).plus(2).zero()     % # /m/int /m/int /m/int",
+                    // order's lst[{*}A{*}] binds A, and merge's A{*}<=lst[{**}A{*}] reads it back: the objs merge unrolls
+                    // are ints
+                    "{1,2,3}.order().merge().plus(1)              % # /m/int /m/lst /m/int",
+                    "{1,2,3}.order(neg()).merge().plus(1).sum()   % # /m/int /m/lst /m/int /m/int",
             },
             delimiter = '%')
     void testCarriers(final String code, final String expected) {
@@ -1817,13 +1818,13 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "start({1,2,3}).mult(20).sum()        % initial mapper reducer    % - endo endo",
-                "5.cc(3).cc()                         % initial reducer reducer   % - endo endo",
-                "start('mtron').cc(3).cc()            % initial reducer reducer   % - endo -",
-                "start({1,2,3}).is(gt(1)).sum()       % initial filter reducer  % - endo endo",
-                "start({1,2,3}).filter(gt(1)).sum()   % initial filter reducer  % - endo endo",
-                "start({1,2,3}).side(plus(1)).sum()   % initial mapper reducer    % - endo endo",
-                "5.plus(0).neg()                      % initial mapper mapper     % - endo endo,iso,auto,section,retraction,mono,epi",
+                    "start({1,2,3}).mult(20).sum()        % initial mapper reducer    % - endo endo",
+                    "5.cc(3).cc()                         % initial reducer reducer   % - endo endo",
+                    "start('mtron').cc(3).cc()            % initial reducer reducer   % - endo -",
+                    "start({1,2,3}).is(gt(1)).sum()       % initial filter reducer  % - endo endo",
+                    "start({1,2,3}).filter(gt(1)).sum()   % initial filter reducer  % - endo endo",
+                    "start({1,2,3}).side(plus(1)).sum()   % initial mapper reducer    % - endo endo",
+                    "5.plus(0).neg()                      % initial mapper mapper     % - endo endo,iso,auto,section,retraction,mono,epi",
             },
             delimiter = '%')
     void testAbstractionReadsEachContractsShape(final String code, final String forms, final String classes) {
@@ -1859,10 +1860,10 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "start(5)        % initial    % -",
-                "is(gt(1))       % filter     % endo",
-                "filter(gt(1))   % filter     % endo",
-                "side(plus(1))   % mapper     % endo",
+                    "start(5)        % initial    % -",
+                    "is(gt(1))       % filter     % endo",
+                    "filter(gt(1))   % filter     % endo",
+                    "side(plus(1))   % mapper     % endo",
             },
             delimiter = '%')
     void testBareMorphismGleansItsShapeFromItsRegistrations(final String inst, final String form, final String clazz) {
@@ -1883,8 +1884,8 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "start?int{3}<=noobj{0}({1,2,3})   % initial  % -",
-                "plus?int<=int(1)                  % mapper   % endo",
+                    "start?int{3}<=noobj{0}({1,2,3})   % initial  % -",
+                    "plus?int<=int(1)                  % mapper   % endo",
             },
             delimiter = '%')
     void testTypedMorphismLiftsWithoutEvaluatingIt(final String inst, final String form, final String clazz) {
@@ -1903,8 +1904,8 @@ public class catInstSetTest extends AbstractInstSetTest {
     private static String classLabels(final Rec morphism) {
         return morphism.has(uri(CLASS))
                 ? morphism.at(CLASS).asLst().lstValue().stream()
-                        .map(l -> l.uriValue().name())
-                        .collect(Collectors.joining(","))
+                .map(l -> l.uriValue().name())
+                .collect(Collectors.joining(","))
                 : "-";
     }
 
@@ -1916,15 +1917,15 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "plus   % /m/int  % /m/int   % true",
-                "neg    % /m/int  % /m/int   % true",
-                "gt     % /m/int  % /m/bool  % true",
-                "plus   % /m/real % /m/real  % true",
-                "side   % /m/int  % /m/int   % false",
-                // a declared-pure filter floats by its form (A => A{?}); is is pure too, but its A{?} dom is no
-                // filter's form
-                "filter % A       % A{?}     % true",
-                "is     % A{?}    % A{?}     % true",
+                    "plus   % /m/int  % /m/int   % true",
+                    "neg    % /m/int  % /m/int   % true",
+                    "gt     % /m/int  % /m/bool  % true",
+                    "plus   % /m/real % /m/real  % true",
+                    "side   % /m/int  % /m/int   % false",
+                    // a declared-pure filter floats by its form (A => A{?}); is is pure too, but its A{?} dom is no
+                    // filter's form
+                    "filter % A       % A{?}     % true",
+                    "is     % A{?}    % A{?}     % true",
             },
             delimiter = '%')
     void testFloatableRequiresPure(final String op, final String dom, final String rng, final boolean floats) {
@@ -1939,8 +1940,8 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "{1,2,3}.sum().sum()     % start({1,2,3}).sum()    % 6",
-                "{1,2,3}.prod().prod()   % start({1,2,3}).prod()   % 6",
+                    "{1,2,3}.sum().sum()     % start({1,2,3}).sum()    % 6",
+                    "{1,2,3}.prod().prod()   % start({1,2,3}).prod()   % 6",
             },
             delimiter = '%')
     public void testMonoidic(final String code, final String expected, final String expectedResult) throws Exception {
@@ -1954,25 +1955,25 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "{1,2,3,4,5}.is(gt(1)).is(gt(3))            % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
-                "{1,2,3,4,5}.is(gt(3)).is(gt(1))            % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
-                "{1,2,3,4,5}.is(lt(4)).is(lt(2))            % start({1,2,3,4,5}).is(lt(2))            % 1",
-                "{1,2,3,4,5}.is(gte(2)).is(gte(4))          % start({1,2,3,4,5}).is(gte(4))           % {4,5}",
-                "{1,2,3,4,5}.is(lte(4)).is(lte(2))          % start({1,2,3,4,5}).is(lte(2))           % {1,2}",
-                // the comparison decides which bound is stricter: the first bound wins when it is the one ordered past
-                "{1,2,3,4,5}.is(lt(2)).is(lt(4))            % start({1,2,3,4,5}).is(lt(2))            % 1",
-                // a strict comparison orders neither of two equal bounds past the other: either one is the pair
-                "{1,2,3,4,5}.is(gt(3)).is(gt(3))            % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
-                "{1,2,3,4,5}.filter(gt(1)).filter(gt(3))    % start({1,2,3,4,5}).filter(gt(3))        % {4,5}",
-                "{1.0,2.5,3.5}.is(gt(1.5)).is(gt(2.0))      % start({1.0,2.5,3.5}).is(gt(2.0))        % {2.5,3.5}",
-                "{\"a\",\"m\",\"z\"}.is(gt(\"b\")).is(gt(\"n\"))    % start({\"a\",\"m\",\"z\"}).is(gt(\"n\"))    % \"z\"",
-                // only the same comparison composes
-                "{1,2,3,4,5}.is(gt(1)).is(lt(4))            % start({1,2,3,4,5}).is(gt(1)).is(lt(4))  % {2,3}",
-                "{1,2,3,4,5}.is(gt(1)).is(gte(3))           % start({1,2,3,4,5}).is(gt(1)).is(gte(3)) % {3,4,5}",
-                // a run of filters composes pair by pair to the strictest
-                "{1,2,3,4,5}.is(gt(1)).is(gt(3)).is(gt(2))  % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
-                // an is and a filter are different filters
-                "{1,2,3,4,5}.is(gt(1)).filter(gt(3))        % start({1,2,3,4,5}).is(gt(1)).filter(gt(3)) % {4,5}",
+                    "{1,2,3,4,5}.is(gt(1)).is(gt(3))            % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
+                    "{1,2,3,4,5}.is(gt(3)).is(gt(1))            % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
+                    "{1,2,3,4,5}.is(lt(4)).is(lt(2))            % start({1,2,3,4,5}).is(lt(2))            % 1",
+                    "{1,2,3,4,5}.is(gte(2)).is(gte(4))          % start({1,2,3,4,5}).is(gte(4))           % {4,5}",
+                    "{1,2,3,4,5}.is(lte(4)).is(lte(2))          % start({1,2,3,4,5}).is(lte(2))           % {1,2}",
+                    // the comparison decides which bound is stricter: the first bound wins when it is the one ordered past
+                    "{1,2,3,4,5}.is(lt(2)).is(lt(4))            % start({1,2,3,4,5}).is(lt(2))            % 1",
+                    // a strict comparison orders neither of two equal bounds past the other: either one is the pair
+                    "{1,2,3,4,5}.is(gt(3)).is(gt(3))            % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
+                    "{1,2,3,4,5}.filter(gt(1)).filter(gt(3))    % start({1,2,3,4,5}).filter(gt(3))        % {4,5}",
+                    "{1.0,2.5,3.5}.is(gt(1.5)).is(gt(2.0))      % start({1.0,2.5,3.5}).is(gt(2.0))        % {2.5,3.5}",
+                    "{\"a\",\"m\",\"z\"}.is(gt(\"b\")).is(gt(\"n\"))    % start({\"a\",\"m\",\"z\"}).is(gt(\"n\"))    % \"z\"",
+                    // only the same comparison composes
+                    "{1,2,3,4,5}.is(gt(1)).is(lt(4))            % start({1,2,3,4,5}).is(gt(1)).is(lt(4))  % {2,3}",
+                    "{1,2,3,4,5}.is(gt(1)).is(gte(3))           % start({1,2,3,4,5}).is(gt(1)).is(gte(3)) % {3,4,5}",
+                    // a run of filters composes pair by pair to the strictest
+                    "{1,2,3,4,5}.is(gt(1)).is(gt(3)).is(gt(2))  % start({1,2,3,4,5}).is(gt(3))            % {4,5}",
+                    // an is and a filter are different filters
+                    "{1,2,3,4,5}.is(gt(1)).filter(gt(3))        % start({1,2,3,4,5}).is(gt(1)).filter(gt(3)) % {4,5}",
             },
             delimiter = '%')
     public void testPoset(final String code, final String expected, final String expectedResult) throws Exception {
@@ -1988,9 +1989,9 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "\"m\".gt(\"a\").gt(\"z\")   % start(\"m\").gt(\"a\").gt(\"z\")",
-                "\"m\".lt(\"z\").lt(\"a\")   % start(\"m\").lt(\"z\").lt(\"a\")",
-                "5.gt(1).gt(3)              % start(5).gt(1).gt(3)",
+                    "\"m\".gt(\"a\").gt(\"z\")   % start(\"m\").gt(\"a\").gt(\"z\")",
+                    "\"m\".lt(\"z\").lt(\"a\")   % start(\"m\").lt(\"z\").lt(\"a\")",
+                    "5.gt(1).gt(3)              % start(5).gt(1).gt(3)",
             },
             delimiter = '%')
     void testPosetLeavesComparisons(final String code, final String expected) {
@@ -2006,14 +2007,14 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.plus(3).minus(3)     % start(5)   % 5",
-                "6.mult(2).div(2)       % start(6).mult(2).div(2)   % 6",
-                "5.minus(3).plus(3)     % start(5)   % 5",
-                // a declared inverse is one-sided: int div truncates, so div·mult must not cancel
-                "5.div(2).mult(2)       % start(5).div(2).mult(2)   % 4",
-                // read at each position's type, not the seed's: after the cast to int, div has no inverse
-                "5.5.as(int::T).div(2).mult(2)   % start(5.5).as(int::T).div(2).mult(2)   % 4",
-                "5.as(real::T).mult(2).div(2)    % start(5).as(real::T)                   % 5.0",
+                    "5.plus(3).minus(3)     % start(5)   % 5",
+                    "6.mult(2).div(2)       % start(6).mult(2).div(2)   % 6",
+                    "5.minus(3).plus(3)     % start(5)   % 5",
+                    // a declared inverse is one-sided: int div truncates, so div·mult must not cancel
+                    "5.div(2).mult(2)       % start(5).div(2).mult(2)   % 4",
+                    // read at each position's type, not the seed's: after the cast to int, div has no inverse
+                    "5.5.as(int::T).div(2).mult(2)   % start(5.5).as(int::T).div(2).mult(2)   % 4",
+                    "5.as(real::T).mult(2).div(2)    % start(5).as(real::T)                   % 5.0",
             },
             delimiter = '%')
     public void testInverseCancellation(final String code, final String expected, final String expectedResult)
@@ -2029,7 +2030,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.0.mult(0.0).div(0.0)    % start(5.0).mult(0.0).div(0.0)",
+                    "5.0.mult(0.0).div(0.0)    % start(5.0).mult(0.0).div(0.0)",
             },
             delimiter = '%')
     void testInverseKeepsTheZero(final String code, final String expected) {
@@ -2049,7 +2050,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "nat::5.plus(nat::3).minus(nat::3)   % start(nat::5)",
+                    "nat::5.plus(nat::3).minus(nat::3)   % start(nat::5)",
             },
             delimiter = '%')
     void testAlgebraAtTheRuleSite(final String code, final String expected) {
@@ -2069,17 +2070,17 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.map(neg)                % start(5).neg()                  % -5",
-                "5.map(neg).map(neg)       % start(5)                        % 5",
-                "5.map(neg())              % start(5).neg()                  % -5",
-                "5.map(plus(2))            % start(5).plus(2)                % 7",
-                "5.map(map(neg))           % start(5).neg()                  % -5",
-                "{1,2,3}.map(sum())        % start({1,2,3}).map(sum())       % {1,2,3}",
-                "{1,2,3}.map(map(sum()))   % start({1,2,3}).map(sum())       % {1,2,3}",
-                "{1,2,3}.map(is(gt(1)))    % start({1,2,3}).map(is(gt(1)))   % {2,3}",
-                "{1,2,3}.neg().map(sum())  % start({1,2,3}).neg().map(sum()) % {-1,-2,-3}",
-                // a value is no function: map applies it, and the mapping stays
-                "5.map(6)                  % start(5).map(6)                 % 6",
+                    "5.map(neg)                % start(5).neg()                  % -5",
+                    "5.map(neg).map(neg)       % start(5)                        % 5",
+                    "5.map(neg())              % start(5).neg()                  % -5",
+                    "5.map(plus(2))            % start(5).plus(2)                % 7",
+                    "5.map(map(neg))           % start(5).neg()                  % -5",
+                    "{1,2,3}.map(sum())        % start({1,2,3}).map(sum())       % {1,2,3}",
+                    "{1,2,3}.map(map(sum()))   % start({1,2,3}).map(sum())       % {1,2,3}",
+                    "{1,2,3}.map(is(gt(1)))    % start({1,2,3}).map(is(gt(1)))   % {2,3}",
+                    "{1,2,3}.neg().map(sum())  % start({1,2,3}).neg().map(sum()) % {-1,-2,-3}",
+                    // a value is no function: map applies it, and the mapping stays
+                    "5.map(6)                  % start(5).map(6)                 % 6",
             },
             delimiter = '%')
     public void testMapUnwrap(final String code, final String expected, final String expectedResult) throws Exception {
@@ -2095,7 +2096,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "{1,2,3,4}.inst(_,+1,+2){ *0.plus(*1).plus(*2) }        % {6,9,12,15}",
+                    "{1,2,3,4}.inst(_,+1,+2){ *0.plus(*1).plus(*2) }        % {6,9,12,15}",
             },
             delimiter = '%')
     public void testMapUnfolding(final String code, final String expected) {
@@ -2109,15 +2110,15 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "6.plus(3.neg())                                % 6.minus(3)                                     % 3",
-                "6.plus(3.neg())                                % start(6).minus(3)                              % 3",
-                "start(6).plus(3.neg())                         % start(6).minus(3)                              % 3",
-                // real — both derivations (minus = plus·neg, div = mult·inv)
-                "6.0.plus(3.0.neg())                            % start(6.0).minus(3.0)                          % 3.0",
-                "6.0.mult(2.0.inv())                            % start(6.0).div(2.0)                            % 3.0",
-                // cmplx — both derivations over the field (the derived op is a lst::T.poly)
-                "cmplx::[1.0,2.0].plus(cmplx::[3.0,4.0].neg())  % start(cmplx::[1.0,2.0]).minus(cmplx::[3.0,4.0])  % cmplx::[-2.0,-2.0]",
-                "cmplx::[1.0,2.0].mult(cmplx::[1.0,1.0].inv())  % start(cmplx::[1.0,2.0]).div(cmplx::[1.0,1.0])    % cmplx::[1.5,0.5]",
+                    "6.plus(3.neg())                                % 6.minus(3)                                     % 3",
+                    "6.plus(3.neg())                                % start(6).minus(3)                              % 3",
+                    "start(6).plus(3.neg())                         % start(6).minus(3)                              % 3",
+                    // real — both derivations (minus = plus·neg, div = mult·inv)
+                    "6.0.plus(3.0.neg())                            % start(6.0).minus(3.0)                          % 3.0",
+                    "6.0.mult(2.0.inv())                            % start(6.0).div(2.0)                            % 3.0",
+                    // cmplx — both derivations over the field (the derived op is a lst::T.poly)
+                    "cmplx::[1.0,2.0].plus(cmplx::[3.0,4.0].neg())  % start(cmplx::[1.0,2.0]).minus(cmplx::[3.0,4.0])  % cmplx::[-2.0,-2.0]",
+                    "cmplx::[1.0,2.0].mult(cmplx::[1.0,1.0].inv())  % start(cmplx::[1.0,2.0]).div(cmplx::[1.0,1.0])    % cmplx::[1.5,0.5]",
             },
             delimiter = '%')
     public void testDerivationContraction(final String code, final String expected, final String expectedResult)
@@ -2135,20 +2136,20 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // int's truncating div declares no equation, and real's div ≡ mult·inv does not speak for an int
-                "7.mult(2.inv())                          % start(7).mult(2.inv())                          % <ERROR>",
-                // lst's minus removes slots and declares none: int's minus ≡ plus·neg does not speak for a lst, so the
-                // chain
-                // runs as written, the word ring's sum of [1,2,3] and -[2]
-                "[1,2,3].plus([2].neg())                  % start([1,2,3]).plus([2].neg())                  % [{[1,2,3],{-1}2}]",
-                // the declaring contract runs, so its equation folds back
-                "6.0.mult(2.0.inv())                      % start(6.0).div(2.0)                             % 3.0",
-                // a refinement runs its ancestor's contract: nat dispatches minus to int's, so int's equation speaks
-                "nat::6.plus(3.neg())                     % start(nat::6).minus(3)                          % nat::3",
-                // a generic's equation speaks at every carrier: count ≡ map(1).sum() over strs
-                "{'a','b'}.map(1).sum()                   % start({'a','b'}).count()                        % 2",
-                // one chain, two carriers: the window over reals folds back, the window over count's int does not
-                "{6.0,2.0}.mult(2.0.inv()).count().mult(2.inv())  % start({6.0,2.0}).div(2.0).count().mult(2.inv())  % <ERROR>",
+                    // int's truncating div declares no equation, and real's div ≡ mult·inv does not speak for an int
+                    "7.mult(2.inv())                          % start(7).mult(2.inv())                          % <ERROR>",
+                    // lst's minus removes slots and declares none: int's minus ≡ plus·neg does not speak for a lst, so the
+                    // chain
+                    // runs as written, the word ring's sum of [1,2,3] and -[2]
+                    "[1,2,3].plus([2].neg())                  % start([1,2,3]).plus([2].neg())                  % [{[1,2,3],{-1}2}]",
+                    // the declaring contract runs, so its equation folds back
+                    "6.0.mult(2.0.inv())                      % start(6.0).div(2.0)                             % 3.0",
+                    // a refinement runs its ancestor's contract: nat dispatches minus to int's, so int's equation speaks
+                    "nat::6.plus(3.neg())                     % start(nat::6).minus(3)                          % nat::3",
+                    // a generic's equation speaks at every carrier: count ≡ map(1).sum() over strs
+                    "{'a','b'}.map(1).sum()                   % start({'a','b'}).count()                        % 2",
+                    // one chain, two carriers: the window over reals folds back, the window over count's int does not
+                    "{6.0,2.0}.mult(2.0.inv()).count().mult(2.inv())  % start({6.0,2.0}).div(2.0).count().mult(2.inv())  % <ERROR>",
             },
             delimiter = '%')
     void testAnEquationSpeaksWhereItsContractRuns(
@@ -2169,46 +2170,46 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // a duplicate pair among three collapses; the distinct survivor keeps its position
-                "1+2.branch(+2,+4,+2)  % start(1).plus(2).branch(plus{2}(2),plus(4))      % {{2}5,7}",
-                // a survivor before the pair stays before it
-                "1+2.branch(+4,+2,+2)  % start(1).plus(2).branch(plus(4),plus{2}(2))      % {{2}5,7}",
-                // three equal members sum to the coefficient 3, and the single survivor then inlines (branch_inline)
-                "1+2.branch(+2,+2,+2)  % start(1).plus(2).plus{3}(2)                     % {3}5",
-                // no equal members — the law is the identity on distinct addition
-                "1+2.branch(+2,+4,+8)  % start(1).plus(2).branch(plus(2),plus(4),plus(8)) % {5,7,11}",
-                // like terms at different multiplicities — the coefficient is summed, not part of the identity
-                "1.branch({3}10,{2}10,13)  % start(1).branch({5}10,13)  % {{5}10,13}",
-                // a zero-pointed first member is still the representative, and the sum is written onto it (Marko,
-                // 2026-11-10: 5.branch(id{0}(),id()) answered nothing, as the collapse kept id{0}() for the sum 1)
-                "1.branch(plus{0}(2),plus(2))     % start(1).plus(2)     % 3",
-                "1.branch(plus(2),plus{0}(2))     % start(1).plus(2)     % 3",
-                "1.branch(plus{0}(2),plus{2}(2))  % start(1).plus{2}(2)  % {2}3",
-                // mixed: a code pair and an inst trio each sum their own like terms, the distinct singletons
-                // keep their positions, and with four members left the branch stays (no inline)
-                "1.branch(+2.+2,+2.plus{2}(2),plus(2),plus{4}(2),plus(3),plus(2),mult(10))  % start(1).branch(plus(2).plus{3}(2),plus{6}(2),plus(3),mult(10))  % {{3}5,{6}3,4,10}",
-                // a code member's multiplicity is the point of its LAST inst, on its output: a summed point at the head
-                // floated
-                // past the reducer, so plus{2}(1).count() answered 2, not {2}1
-                "5.branch(plus(1).count(),plus(1).count())          % start(5).plus(1).count{2}()                          % {2}1",
-                "1.branch(plus(1).mult{2}(3),plus(1).mult(3))        % start(1).plus(1).mult{3}(3)                          % {3}6",
-                "1.branch(plus(1).mult{2}(3),plus(1).mult{0}(3))     % start(1).plus(1).mult{2}(3)                          % {2}6",
-                // a point ahead of the last inst is part of the function, as a reducer reads it: no like terms
-                "5.branch(plus(1).count(),plus{2}(1).count())       % start(5).branch(plus(1).count(),plus{2}(1).count())  % {1,2}",
-                "1.branch(+2.+2,plus{2}(2).+2)                      % start(1).branch(plus(2).plus(2),plus{2}(2).plus(2))  % {3}5",
-                // a span is part of the term, a type's and a value's as an instruction's (Marko, 2026-11-18): {0}int::T
-                // is the
-                // identity and no int::T, {2}int::T a run of the filter, and 6{2} a run the branch keeps curled. Only
-                // the
-                // point is summed
-                "true.branch({0}int::T,int::T)                      % start(true).branch({0}int::T,int::T)                 % true",
-                "1.branch({2}int::T,int::T)                         % start(1).branch({2}int::T,int::T)                    % {2}1",
-                "1.branch(int{3}::T,int::T,str::T)                  % start(1).branch(int{4}::T,str::T)                    % {4}1",
-                "true.branch({0}int::T,{0}int::T,str::T)            % start(true).branch({0}int{2}::T,str::T)              % {2}true",
-                "5.branch(6{2},6)                                   % start(5).branch(6{2},6)                              % {6{2},6}",
-                "5.branch(6{2},6{2},7)                              % start(5).branch({2}6{2},7)                           % {{2}6{2},7}",
-                // an instruction of another span is another term, as a type's or a value's is
-                "1.branch({2}plus(1),plus(1))                       % start(1).branch({2}plus(1),plus(1))                  % {3,2}",
+                    // a duplicate pair among three collapses; the distinct survivor keeps its position
+                    "1+2.branch(+2,+4,+2)  % start(1).plus(2).branch(plus{2}(2),plus(4))      % {{2}5,7}",
+                    // a survivor before the pair stays before it
+                    "1+2.branch(+4,+2,+2)  % start(1).plus(2).branch(plus(4),plus{2}(2))      % {{2}5,7}",
+                    // three equal members sum to the coefficient 3, and the single survivor then inlines (branch_inline)
+                    "1+2.branch(+2,+2,+2)  % start(1).plus(2).plus{3}(2)                     % {3}5",
+                    // no equal members — the law is the identity on distinct addition
+                    "1+2.branch(+2,+4,+8)  % start(1).plus(2).branch(plus(2),plus(4),plus(8)) % {5,7,11}",
+                    // like terms at different multiplicities — the coefficient is summed, not part of the identity
+                    "1.branch({3}10,{2}10,13)  % start(1).branch({5}10,13)  % {{5}10,13}",
+                    // a zero-pointed first member is still the representative, and the sum is written onto it (Marko,
+                    // 2026-11-10: 5.branch(id{0}(),id()) answered nothing, as the collapse kept id{0}() for the sum 1)
+                    "1.branch(plus{0}(2),plus(2))     % start(1).plus(2)     % 3",
+                    "1.branch(plus(2),plus{0}(2))     % start(1).plus(2)     % 3",
+                    "1.branch(plus{0}(2),plus{2}(2))  % start(1).plus{2}(2)  % {2}3",
+                    // mixed: a code pair and an inst trio each sum their own like terms, the distinct singletons
+                    // keep their positions, and with four members left the branch stays (no inline)
+                    "1.branch(+2.+2,+2.plus{2}(2),plus(2),plus{4}(2),plus(3),plus(2),mult(10))  % start(1).branch(plus(2).plus{3}(2),plus{6}(2),plus(3),mult(10))  % {{3}5,{6}3,4,10}",
+                    // a code member's multiplicity is the point of its LAST inst, on its output: a summed point at the head
+                    // floated
+                    // past the reducer, so plus{2}(1).count() answered 2, not {2}1
+                    "5.branch(plus(1).count(),plus(1).count())          % start(5).plus(1).count{2}()                          % {2}1",
+                    "1.branch(plus(1).mult{2}(3),plus(1).mult(3))        % start(1).plus(1).mult{3}(3)                          % {3}6",
+                    "1.branch(plus(1).mult{2}(3),plus(1).mult{0}(3))     % start(1).plus(1).mult{2}(3)                          % {2}6",
+                    // a point ahead of the last inst is part of the function, as a reducer reads it: no like terms
+                    "5.branch(plus(1).count(),plus{2}(1).count())       % start(5).branch(plus(1).count(),plus{2}(1).count())  % {1,2}",
+                    "1.branch(+2.+2,plus{2}(2).+2)                      % start(1).branch(plus(2).plus(2),plus{2}(2).plus(2))  % {3}5",
+                    // a span is part of the term, a type's and a value's as an instruction's (Marko, 2026-11-18): {0}int::T
+                    // is the
+                    // identity and no int::T, {2}int::T a run of the filter, and 6{2} a run the branch keeps curled. Only
+                    // the
+                    // point is summed
+                    "true.branch({0}int::T,int::T)                      % start(true).branch({0}int::T,int::T)                 % true",
+                    "1.branch({2}int::T,int::T)                         % start(1).branch({2}int::T,int::T)                    % {2}1",
+                    "1.branch(int{3}::T,int::T,str::T)                  % start(1).branch(int{4}::T,str::T)                    % {4}1",
+                    "true.branch({0}int::T,{0}int::T,str::T)            % start(true).branch({0}int{2}::T,str::T)              % {2}true",
+                    "5.branch(6{2},6)                                   % start(5).branch(6{2},6)                              % {6{2},6}",
+                    "5.branch(6{2},6{2},7)                              % start(5).branch({2}6{2},7)                           % {{2}6{2},7}",
+                    // an instruction of another span is another term, as a type's or a value's is
+                    "1.branch({2}plus(1),plus(1))                       % start(1).branch({2}plus(1),plus(1))                  % {3,2}",
             },
             delimiter = '%')
     public void testBranchCollapse(final String code, final String expected, final String expectedResult)
@@ -2252,28 +2253,28 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // a shared head is shared ahead of the branch
-                "1.branch(plus(1).mult(2),plus(1).mult(3))         % start(1).plus(1).branch(mult(2),mult(3))                  % {4,6}",
-                // a reducer in a remainder still reads one obj at a time, inside the branch as before
-                "{1,2}.branch(plus(1).count(),plus(1).sum())       % start({1,2}).plus(1).branch(count(),sum())                % {{2}1,2,3}",
-                // a shared reducer is never shared: ahead of the branch it would count the stream, 2, where each member
-                // counts 1
-                "{1,2}.branch(count().plus(1),count().plus(2))     % start({1,2}).branch(count().plus(1),count().plus(2))      % {{2}2,{2}3}",
-                // equal instructions under different spans share the shorter run, the longer keeping the rest of its
-                // own (a span
-                // stays on its instruction, Marko 2026-11-15: a^m.b + a^n.c = a^m.(b + a^(n-m).c))
-                "1.branch({2}plus(1).mult(3),{3}plus(1).mult(4))   % start(1).{2}plus(1).branch(mult(3),plus(1).mult(4))       % {9,16}",
-                "1.branch({3}plus(1).mult(4),{2}plus(1).mult(3))   % start(1).{2}plus(1).branch(plus(1).mult(4),mult(3))       % {16,9}",
-                "1.branch({2}plus(1).mult(3),{3}plus(1).mult(4),{4}plus(1).mult(5)) % start(1).{2}plus(1).branch(mult(3),plus(1).mult(4),{2}plus(1).mult(5)) % {9,16,25}",
-                "1.branch({2}plus(1).mult(3),{2}plus(1).mult(4))   % start(1).{2}plus(1).branch(mult(3),mult(4))               % {9,12}",
-                // a range is no prefix of a run: a ranged span beside an exact one stays as written
-                "1.branch({?}plus(1).mult(3),{2}plus(1).mult(4))   % start(1).branch({?}plus(1).mult(3),{2}plus(1).mult(4))    % {3,6,12}",
-                // unlike heads, heads at different points, and a member with no remainder stay as written
-                "1.branch(plus(1).mult(2),plus(2).mult(3))         % start(1).branch(plus(1).mult(2),plus(2).mult(3))          % {4,9}",
-                "1.branch(plus{2}(1).mult(2),plus(1).mult(3))      % start(1).branch(plus{2}(1).mult(2),plus(1).mult(3))       % {{2}4,6}",
-                "1.branch(plus(1).mult(2),plus(1))                 % start(1).branch(plus(1).mult(2),plus(1))                  % {4,2}",
-                // an effectful head is never shared
-                "1.branch(to(x).plus(1),to(x).plus(2))             % start(1).branch(to(x).plus(1),to(x).plus(2))              % {2,3}",
+                    // a shared head is shared ahead of the branch
+                    "1.branch(plus(1).mult(2),plus(1).mult(3))         % start(1).plus(1).branch(mult(2),mult(3))                  % {4,6}",
+                    // a reducer in a remainder still reads one obj at a time, inside the branch as before
+                    "{1,2}.branch(plus(1).count(),plus(1).sum())       % start({1,2}).plus(1).branch(count(),sum())                % {{2}1,2,3}",
+                    // a shared reducer is never shared: ahead of the branch it would count the stream, 2, where each member
+                    // counts 1
+                    "{1,2}.branch(count().plus(1),count().plus(2))     % start({1,2}).branch(count().plus(1),count().plus(2))      % {{2}2,{2}3}",
+                    // equal instructions under different spans share the shorter run, the longer keeping the rest of its
+                    // own (a span
+                    // stays on its instruction, Marko 2026-11-15: a^m.b + a^n.c = a^m.(b + a^(n-m).c))
+                    "1.branch({2}plus(1).mult(3),{3}plus(1).mult(4))   % start(1).{2}plus(1).branch(mult(3),plus(1).mult(4))       % {9,16}",
+                    "1.branch({3}plus(1).mult(4),{2}plus(1).mult(3))   % start(1).{2}plus(1).branch(plus(1).mult(4),mult(3))       % {16,9}",
+                    "1.branch({2}plus(1).mult(3),{3}plus(1).mult(4),{4}plus(1).mult(5)) % start(1).{2}plus(1).branch(mult(3),plus(1).mult(4),{2}plus(1).mult(5)) % {9,16,25}",
+                    "1.branch({2}plus(1).mult(3),{2}plus(1).mult(4))   % start(1).{2}plus(1).branch(mult(3),mult(4))               % {9,12}",
+                    // a range is no prefix of a run: a ranged span beside an exact one stays as written
+                    "1.branch({?}plus(1).mult(3),{2}plus(1).mult(4))   % start(1).branch({?}plus(1).mult(3),{2}plus(1).mult(4))    % {3,6,12}",
+                    // unlike heads, heads at different points, and a member with no remainder stay as written
+                    "1.branch(plus(1).mult(2),plus(2).mult(3))         % start(1).branch(plus(1).mult(2),plus(2).mult(3))          % {4,9}",
+                    "1.branch(plus{2}(1).mult(2),plus(1).mult(3))      % start(1).branch(plus{2}(1).mult(2),plus(1).mult(3))       % {{2}4,6}",
+                    "1.branch(plus(1).mult(2),plus(1))                 % start(1).branch(plus(1).mult(2),plus(1))                  % {4,2}",
+                    // an effectful head is never shared
+                    "1.branch(to(x).plus(1),to(x).plus(2))             % start(1).branch(to(x).plus(1),to(x).plus(2))              % {2,3}",
             },
             delimiter = '%')
     public void testBranchFactor(final String code, final String expected, final String expectedResult)
@@ -2313,27 +2314,27 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // a lone hand-written branch unwraps, no identical pair needed
-                "1.branch(+2)      % start(1).plus(2)        % 3",
-                // a lone chain member unwraps by its insts
-                "1.branch(+2.neg()) % start(1).plus(2).neg()  % -3",
-                // a non-call member unwraps as the map that emits it
-                "1.branch(2)       % start(1).map(2)          % 2",
-                // the collapse's single survivor is inlined with its summed coefficient
-                "1.branch(+2,+2)   % start(1).plus{2}(2)      % {2}3",
-                // the collapse's chain survivor is inlined with its summed coefficient at the last inst
-                "1.branch(2.neg(),2.neg())  % start(1).map(2).neg{2}()  % {2}-2",
-                // two distinct members stay branched
-                "1.branch(+2,+4)   % start(1).branch(plus(2),plus(4))   % {3,5}",
-                // an inst member and a code member that start the same are distinct — no collapse
-                "1.branch(+2,+2.+2)  % start(1).branch(plus(2),plus(2).plus(2))  % {3,5}",
-                // a fully-duplicate chain pair collapses, then inlines
-                "1.branch(+2.+2,+2.+2)  % start(1).plus(2).plus{2}(2)  % {2}5",
-                // like chains already carrying last-inst coefficients sum their multiplicities (1 + 10)
-                "1.branch(+2.+2,+2.plus{10}(2))  % start(1).plus(2).plus{11}(2)  % {11}5",
-                // a fully-duplicate scalar pair inlines into the map that emits the summed term
-                "1.branch(10,10)      % start(1).map({2}10)  % {2}10",
-                "1.branch({2}10,{3}10)  % start(1).map({5}10)  % {5}10",
+                    // a lone hand-written branch unwraps, no identical pair needed
+                    "1.branch(+2)      % start(1).plus(2)        % 3",
+                    // a lone chain member unwraps by its insts
+                    "1.branch(+2.neg()) % start(1).plus(2).neg()  % -3",
+                    // a non-call member unwraps as the map that emits it
+                    "1.branch(2)       % start(1).map(2)          % 2",
+                    // the collapse's single survivor is inlined with its summed coefficient
+                    "1.branch(+2,+2)   % start(1).plus{2}(2)      % {2}3",
+                    // the collapse's chain survivor is inlined with its summed coefficient at the last inst
+                    "1.branch(2.neg(),2.neg())  % start(1).map(2).neg{2}()  % {2}-2",
+                    // two distinct members stay branched
+                    "1.branch(+2,+4)   % start(1).branch(plus(2),plus(4))   % {3,5}",
+                    // an inst member and a code member that start the same are distinct — no collapse
+                    "1.branch(+2,+2.+2)  % start(1).branch(plus(2),plus(2).plus(2))  % {3,5}",
+                    // a fully-duplicate chain pair collapses, then inlines
+                    "1.branch(+2.+2,+2.+2)  % start(1).plus(2).plus{2}(2)  % {2}5",
+                    // like chains already carrying last-inst coefficients sum their multiplicities (1 + 10)
+                    "1.branch(+2.+2,+2.plus{10}(2))  % start(1).plus(2).plus{11}(2)  % {11}5",
+                    // a fully-duplicate scalar pair inlines into the map that emits the summed term
+                    "1.branch(10,10)      % start(1).map({2}10)  % {2}10",
+                    "1.branch({2}10,{3}10)  % start(1).map({5}10)  % {5}10",
             },
             delimiter = '%')
     public void testBranchInline(final String code, final String expected, final String expectedResult)
@@ -2354,22 +2355,22 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // the member's own branch (1 + 3) reduces to its term, which then sums with its twin (1) to 5
-                "1.branch(+2,branch(+2,plus{3}(2)))    % start(1).plus{5}(2)  % {5}3",
-                // two equal NESTED branches are like terms too, once each is reduced — multiplicity 2 + 2 = 4
-                "1.branch(branch(+2,+2),branch(+2,+2))  % start(1).plus{4}(2)  % {4}3",
-                // a lone lane keyed to this machine (<~>) runs where the code stands, so its key drops and it inlines
-                "1.branch(<~> => plus(2))               % start(1).plus(2)     % 3",
-                // A MEMBER REWRITTEN TO NOTHING IS THE UNIT, NEVER THE ZERO: neg().neg() and plus(0) pass their obj on,
-                // so
-                // the emptied member is id() and keeps its path (it was noobj: {1,-1}, 2 and -1 below), and an id()
-                // beside
-                // it is a like term, so the two collapse and bulk (Marko, 2026-11-10: a rewrite also aligns a member
-                // with
-                // its parallel branches)
-                "1.branch(id(),neg(),neg().neg())       % start(1).branch(id{2}(),neg())  % {{2}1,-1}",
-                "1.branch(plus(0),plus(1))              % start(1).branch(id(),plus(1))   % {1,2}",
-                "1.branch(neg().neg(),neg())            % start(1).branch(id(),neg())     % {1,-1}",
+                    // the member's own branch (1 + 3) reduces to its term, which then sums with its twin (1) to 5
+                    "1.branch(+2,branch(+2,plus{3}(2)))    % start(1).plus{5}(2)  % {5}3",
+                    // two equal NESTED branches are like terms too, once each is reduced — multiplicity 2 + 2 = 4
+                    "1.branch(branch(+2,+2),branch(+2,+2))  % start(1).plus{4}(2)  % {4}3",
+                    // a lone lane keyed to this machine (<~>) runs where the code stands, so its key drops and it inlines
+                    "1.branch(<~> => plus(2))               % start(1).plus(2)     % 3",
+                    // A MEMBER REWRITTEN TO NOTHING IS THE UNIT, NEVER THE ZERO: neg().neg() and plus(0) pass their obj on,
+                    // so
+                    // the emptied member is id() and keeps its path (it was noobj: {1,-1}, 2 and -1 below), and an id()
+                    // beside
+                    // it is a like term, so the two collapse and bulk (Marko, 2026-11-10: a rewrite also aligns a member
+                    // with
+                    // its parallel branches)
+                    "1.branch(id(),neg(),neg().neg())       % start(1).branch(id{2}(),neg())  % {{2}1,-1}",
+                    "1.branch(plus(0),plus(1))              % start(1).branch(id(),plus(1))   % {1,2}",
+                    "1.branch(neg().neg(),neg())            % start(1).branch(id(),neg())     % {1,-1}",
             },
             delimiter = '%')
     public void testBranchFixpoint(final String code, final String expected, final String expectedResult) {
@@ -2402,30 +2403,30 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // the additive normalizers read the branch's member count: like terms need a pair (whether the two are
-                // alike is the value residue, so an unlike pair still licenses the collapse), a lone member inlines
-                "start(1).branch(+2,+2)                                    % branch_collapse  % true",
-                // since 604cfed59 an edge is decided by EVALUATION (catTypes: a rewrite that leaves the code equal is
-                // no
-                // edge), and an unlike pair is left equal by the collapse. Under the a-priori profile this row was
-                // true:
-                // the profile cannot see that +2 and +4 differ
-                "start(1).branch(+2,+4)                                    % branch_collapse  % false",
-                "start(1).branch(+2)                                       % branch_collapse  % false",
-                "start(1).branch(+2)                                       % branch_inline    % true",
-                "start(1).branch(+2,+2)                                    % branch_inline    % false",
-                // a lane keyed to a peer or to another machine runs THERE, so it is never inlined; a lone lane keyed to
-                // this
-                // machine (<~>) runs here and inlines; and a keyed pair never collapses (lanes under different keys run
-                // at
-                // different places)
-                "start(1).branch(<loop://self> => plus(2))                 % branch_inline    % false",
-                "start(1).branch(<::> => plus(2))                          % branch_inline    % false",
-                "start(1).branch(<~> => plus(2))                           % branch_inline    % true",
-                "start(1).branch(<loop://x> => plus(2), <loop://y> => plus(2)) % branch_collapse % false",
-                // a chain with no branch carries neither edge
-                "start(5).plus(0).neg().neg()                              % branch_collapse  % false",
-                "start(5).plus(0).neg().neg()                              % branch_inline    % false",
+                    // the additive normalizers read the branch's member count: like terms need a pair (whether the two are
+                    // alike is the value residue, so an unlike pair still licenses the collapse), a lone member inlines
+                    "start(1).branch(+2,+2)                                    % branch_collapse  % true",
+                    // since 604cfed59 an edge is decided by EVALUATION (catTypes: a rewrite that leaves the code equal is
+                    // no
+                    // edge), and an unlike pair is left equal by the collapse. Under the a-priori profile this row was
+                    // true:
+                    // the profile cannot see that +2 and +4 differ
+                    "start(1).branch(+2,+4)                                    % branch_collapse  % false",
+                    "start(1).branch(+2)                                       % branch_collapse  % false",
+                    "start(1).branch(+2)                                       % branch_inline    % true",
+                    "start(1).branch(+2,+2)                                    % branch_inline    % false",
+                    // a lane keyed to a peer or to another machine runs THERE, so it is never inlined; a lone lane keyed to
+                    // this
+                    // machine (<~>) runs here and inlines; and a keyed pair never collapses (lanes under different keys run
+                    // at
+                    // different places)
+                    "start(1).branch(<loop://self> => plus(2))                 % branch_inline    % false",
+                    "start(1).branch(<::> => plus(2))                          % branch_inline    % false",
+                    "start(1).branch(<~> => plus(2))                           % branch_inline    % true",
+                    "start(1).branch(<loop://x> => plus(2), <loop://y> => plus(2)) % branch_collapse % false",
+                    // a chain with no branch carries neither edge
+                    "start(5).plus(0).neg().neg()                              % branch_collapse  % false",
+                    "start(5).plus(0).neg().neg()                              % branch_inline    % false",
             },
             delimiter = '%')
     void testAprioriPruning(final String code, final String rule, final boolean live) {
@@ -2443,17 +2444,17 @@ public class catInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "start(5).plus(0).neg().neg()      % law_involution          % start(5).plus(0)",
-                "start(5).plus(0).neg().neg()      % theory_unit_removal     % start(5).neg().neg()",
-                "start(5).plus(3).minus(3)         % inverse_cancellation    % start(5)",
-                "start(6).plus(3.neg())            % derivation_contraction  % start(6).minus(3)",
-                "start({1,2,3}).count().else(0)    % else_after_count        % start({1,2,3}).count()",
-                "start({1,2,3,4,5}).range(1,4)     % range_skip_take         % start({1,2,3,4,5}).skip(1).take(4)",
-                "start(1).branch(+2,+2)            % branch_collapse         % start(1).branch(plus{2}(2))",
-                // a rule that leaves the chain as it is, is no edge
-                "start(5).plus(1)                  % theory_unit_removal     % noobj",
-                "start(5).div(2).mult(2)           % inverse_cancellation    % noobj",
-                "start({1,2,3}).count()            % else_after_count        % noobj",
+                    "start(5).plus(0).neg().neg()      % law_involution          % start(5).plus(0)",
+                    "start(5).plus(0).neg().neg()      % theory_unit_removal     % start(5).neg().neg()",
+                    "start(5).plus(3).minus(3)         % inverse_cancellation    % start(5)",
+                    "start(6).plus(3.neg())            % derivation_contraction  % start(6).minus(3)",
+                    "start({1,2,3}).count().else(0)    % else_after_count        % start({1,2,3}).count()",
+                    "start({1,2,3,4,5}).range(1,4)     % range_skip_take         % start({1,2,3,4,5}).skip(1).take(4)",
+                    "start(1).branch(+2,+2)            % branch_collapse         % start(1).branch(plus{2}(2))",
+                    // a rule that leaves the chain as it is, is no edge
+                    "start(5).plus(1)                  % theory_unit_removal     % noobj",
+                    "start(5).div(2).mult(2)           % inverse_cancellation    % noobj",
+                    "start({1,2,3}).count()            % else_after_count        % noobj",
             },
             delimiter = '%')
     void testAnEdgeReachesItsRulesVertex(final String code, final String rule, final String reached) {
@@ -2469,11 +2470,11 @@ public class catInstSetTest extends AbstractInstSetTest {
                 edge.isNoObj()
                         ? edge
                         : edge.asRec()
-                                .at(uri(RESULT))
-                                .asRec()
-                                .atDirect(OBJ)
-                                .asCode()
-                                .tryToInst(),
+                        .at(uri(RESULT))
+                        .asRec()
+                        .atDirect(OBJ)
+                        .asCode()
+                        .tryToInst(),
                 true);
     }
 
