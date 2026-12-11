@@ -74,14 +74,25 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 
 # Introduction
 
-**Intent.** The provocation, the thesis and the spine. RFC 3986 tells you how to write an address and how to resolve one
-against another; it never tells you how to add two. A fURI is a polynomial over three dimensions, network `//`,
-machine `::` and data `/`, so you compute with it before it names anything. The article follows the life of an address:
-before the read (arithmetic on the term), across places (location and data), at the read (evaluation) and after the read
-(the walk comes back as data). Open on the hero figure.
+**Intent.** The provocation, the thesis and the spine (Marko: the opening paragraph "describes exactly the line it should
+take").
+- [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) tells you how to write an address and
+  how to resolve one against another. But how do you compute with it?
+- The realization to offer the reader (Marko): references can become objects of computation. Computing with uris
+  before resolution can reduce the search space dramatically.
+  - Two uris projected onto a corpus interfere, constructively or destructively, and the interference prunes the read.
+  - A uri's taxonomic characteristics are refined further through its interactions with other uris.
+  - That is why periodicity and frequency matter here: a corpus that repeats lets a read fold to one period.
+- A fURI is a polynomial over three dimensions, network `//`, machine `::` and data `/`, so you compute with it before
+  it names anything.
+- The article follows the life of an address: before the read (arithmetic on the term), across places (location and
+  data), at the read (evaluation), and after the read (the walk comes back as data).
+- Open on the hero figure; the payoff arrives in Search Before You Read.
 
 **Seeds.**
 - A URL is a string; a fURI is a polynomial, and a read evaluates it where its terms live.
+- A read pays only for what survives the arithmetic: cancellation, factoring, meets and periods all shrink the read
+  before any space is touched.
 - One address docks at many sites of a cluster: a host, a machine, a record, a field, and through `!*` references other
   records and other machines, the way a folded protein docks its residues into their sites.
 - Every distributed operation metatron performs on an address is ring arithmetic on that polynomial.
@@ -456,6 +467,65 @@ probes/{voyager1,voyager2}/launched -> 1977      [-- a branch write writes every
 On peers the same read runs where the data lives: the Quick Start's `*<//+/x> + 25` (to bring live with harvested
 peers aliased as planets).
 
+# Search Before You Read
+
+**Intent.** The payoff of the article, and Marko's realization: references are objects of computation, and computing
+with them before resolution shrinks the search space. The read is linear, so every identity applied to the polynomial
+before the read is work the read never does, and the answer is unchanged. Two uris projected onto a corpus interfere:
+constructively, where their points add, and destructively, where they cancel. A uri's taxonomy is refined through
+its interactions with other uris. A corpus that repeats folds the read to one period.
+
+**Definitions.**
+- A corpus is a space read as a function $S$ from paths to values. A read pairs a reference with it:
+  $\ast P = \sum_u p_u\,S(u)$, linear in $P$.
+- The cost of a read is the support $\{u : p_u \neq 0\}$ of $P$ expanded, or the trie of $P$ factored: a shared prefix
+  is resolved once.
+- A corpus is periodic along a path $w$ with period $T$ when $S(v\,w^{T}) = S(v)$. The read then factors through the
+  quotient ring $\mathcal C[w]/(w^T - 1)$.
+
+**Seeds.**
+- **Destructive interference.** Signed points cancel paths before the read: subtract Europa from the Galilean moons, and
+  the read never visits Europa.
+- **Constructive interference.** Equal paths add their points: one lookup, counted twice.
+- **Factoring is a plan.** The trie resolves each shared prefix once, so lookups count trie nodes rather than the sum of
+  path lengths. Across places, a shared hop is traveled once (`//jupiter//{io,europa}` dials Jupiter once).
+- **Periodic corpora fold.**
+  - On a corpus with period $T$, reduce $P$ modulo $w^T - 1$ first. Terms whose spans agree modulo $T$ merge
+    (constructive) or cancel (destructive).
+  - The Galilean configuration repeats every 4 Io orbits (periods 1 : 2 : 4). A read of its first 1001 ticks folds to 4
+    lookups with points 251, 250, 250, 250.
+  - The difference of two overlapping windows folds to what changed between them.
+  - On $\mathcal C[w]/(w^T-1)$ the DFT diagonalizes the read, each frequency an independent channel: this is where
+    "Points and Spans as Waves" pays off.
+- **Beats.** Two periods interfere at their difference frequency, $T_{\text{syn}} = T_1T_2/|T_2-T_1|$.
+  - Earth and Mars beat every 780 days: the 26-month launch windows and the retrograde loops.
+  - `<sun/earth>{-1} * <sun/mars>` is the geocentric walk whose displacement beats at that frequency.
+- **Taxonomic refinement.** Patterns form a lattice under $\mathcal L(u) \subseteq \mathcal L(v)$. Their meet refines
+  both before any read: `bodies/+/moons/io` meets `bodies/jupiter/moons/+` at `bodies/jupiter/moons/io`. Sums
+  generalize.
+- **Bindings prune.** A repeated tag keeps only the walks that agree (the resonance join).
+
+**Green fields.**
+- **Spaces that declare their symmetry.** A period, or a group acting on its addresses, so that the planner folds a
+  read in the quotient ring. A typed scheme (Outlook) could carry the relation, as in `orbit://io/…`.
+- **A meet instruction on uri patterns, and the Hadamard product.** The pointwise product of two uri polynomials is
+  their intersection with weights; under the DFT it is dual to the convolution of "Points and Spans as Waves".
+- **A cost model.** Count lookups for the expanded, factored and folded forms of one read.
+- **Infix precedence.** `<u> + <v>.neg()` negates the whole sum: a trailing instruction takes everything before it.
+  Write `<u>.plus(<v>.neg())`.
+
+**Witnesses.**
+
+```mtron_pre
+<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg())   [-- Europa cancels before the read --]
+<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()).-<.count()
+from(<bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>.plus(<bodies/jupiter/moons/europa/radius>.neg()))   [-- three lookups, not four --]
+<a> + <a>                                   [-- constructive: one path, counted twice --]
+{{-7}abc,{5}abc,{4}abc}                     [-- interference among stream values --]
+*bodies/earth/period.mult(*bodies/mars/period).div(*bodies/mars/period.minus(*bodies/earth/period))   [-- the synodic beat, in days --]
+<sun/earth>{-1} * <sun/mars>                [-- the geocentric walk --]
+```
+
 # The Walk Comes Back
 
 **Intent.** Bindings, the first pass's strongest section, kept and moved to the solar theme. A tag names a walk; arms
@@ -505,9 +575,9 @@ field of the answer.
 3. [Uniform Resource Identifiers](../tractatus/uri.html), the metatron tractatus.
 4. Lam, T.Y., *A First Course in Noncommutative Rings*, Graduate Texts in Mathematics 131, Springer, 1991.
 5. Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” *Comptes Rendus de l'Académie des Sciences de Paris*, Série A 271, pages 824–827, 1970.
+6. Berners-Lee, T., Fielding, R., Masinter, L., [“Uniform Resource Identifier (URI): Generic Syntax,”](https://www.rfc-editor.org/rfc/rfc3986) RFC 3986, Internet Engineering Task Force, 2005.
 
 <!-- to add as the sections are written:
-Berners-Lee, T., Fielding, R., Masinter, L., "Uniform Resource Identifier (URI): Generic Syntax," RFC 3986, 2005.
 Lyndon, R.C., Schützenberger, M.-P., "The equation a^M = b^N c^P in a free group," Michigan Math. J. 9, 289–298, 1962.
 Bergman, G.M., "Centralizers in free associative algebras," Trans. AMS 137, 327–344, 1969.
 Cartier, P., Foata, D., Problèmes combinatoires de commutation et réarrangements, LNM 85, Springer, 1969.
