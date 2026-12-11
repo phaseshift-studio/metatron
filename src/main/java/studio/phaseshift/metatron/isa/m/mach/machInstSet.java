@@ -2367,10 +2367,12 @@ public class machInstSet extends AbstractInstSet {
                                                                     // it persists its move as an untimed cut does
                                                                     if (null != timeout) {
                                                                         final Obj seconds = Helper.seconds(timeout);
-                                                                        final Inst untimed = instB(
-                                                                                inst.tid()
-                                                                                        .removeQ(TIMEOUT),
-                                                                                inst.args());
+                                                                        // the bare cut, as a sum's lane is: the dom this one
+                                                                        // states counts the stream, which the gathered lhs,
+                                                                        // applied whole, does not resolve against ({1,2,3} is
+                                                                        // no int{3} there), and its point and span are the
+                                                                        // outer call's
+                                                                        final Inst untimed = instB(CUT_INST_TID, inst.args());
                                                                         final VirtualThread run = VirtualThread.virtual(
                                                                                 instLambda((l, i) ->
                                                                                         untimed.apply(lhs)));

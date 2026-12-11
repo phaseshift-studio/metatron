@@ -403,6 +403,11 @@ public class MoveRemoteTest extends AbstractMetatronTest {
             "{1,2,3,4}.count{2,3}().count()                                                                       % 3",
             "2.5.branch(sum().move(<//self>).plus(1.0))                                                           % 3.5",
             "2.5.branch(sum().plus(1.0))                                                                          % 3.5",
+            // a timed cut runs the bare cut over the stream it gathered, so it answers as its untimed twin does
+            "{1,2,3}.move?timeout=5(<//self>).sum()                                                               % 6",
+            "{1,2,3,4}.move?timeout=5(<//self>).count()                                                           % 4",
+            "{1,2,3}.move?timeout=5(<::>).sum()                                                                   % 6",
+            "5.move{3}?timeout=5(<//self>).count()                                                                % 3",
             // a tail of one instruction may run any number of times, none included. The absent tail answers nothing
             // and ships nothing: to a place no peer is dialed at, the same cut with a tail fails
             "5.move(<//self>).{?}plus(1)                                                                          % {5,6}",
