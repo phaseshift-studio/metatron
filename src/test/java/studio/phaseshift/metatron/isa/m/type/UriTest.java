@@ -822,6 +822,10 @@ public class UriTest extends AbstractObjTest {
             "<//a//b/x/y>.conv()                       % <//a//b/y/x>",
             "<//a//b/x/y>.conv().eq(<//a/y/x/b//>)     % false",
             "<//a//b/x/y>.conv().conv()                % <//a//b/x/y>",
+            // a factored sum whose branch holds a word of two segments reverses each term whole, where the raw path's
+            // reversal flipped the factors and left the word as it was (<mars/{earth,{-1}mars/earth}>)
+            "<{earth,{-1}mars/earth}>.mult(mars).conv()               % <mars/earth{,{-1}/mars}>",
+            "<{earth,{-1}mars/earth}>.mult(mars).conv().eq(<{earth,{-1}mars/earth}>.mult(mars).pow(-1)) % true",
     }, delimiter = '%')
     public void testConvKeepsWhatTheSpanKeeps(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
