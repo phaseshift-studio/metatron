@@ -4,6 +4,8 @@ import { f } from '../sdk/furi.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { ICONS } from '../ui/mtron-dom.js';
 import { typesetMath } from '../ui/mathjax.js';
+import { cardKey, openSession } from './portal-session.js';
+import { write as writeObj } from '../sdk/obj_mtron_serializer.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
 
@@ -36,6 +38,14 @@ const localBase = f().scheme(secure ? "wss" : "ws").host(host).port(8555).path([
 /* the console obj the page reads its banner from: the drstynx boot writes it here, and the
    shipped page (default.mtron) names the same address on its console card */
 const CONSOLE = {tid: "/m/sys/ui/console", vid: "/usr/marko/console"};
+
+// A linked machine may supply card values. Executable panels come from the page's
+// own machine or an origin explicitly named by the application serving this page.
+function canLoadRenderers(instance) {
+    const origin = new URL(instance.wsBase).origin;
+    return origin === new URL(localBase).origin
+        || metaContent("metatron:renderer-origins").split(/\s+/).includes(origin);
+}
 
 /* the machine the page boots on: ?ws= (or the meta tag), else this machine.
    activating a tab rewrites ?ws=, so a reload reopens the same machine. */
@@ -805,7 +815,8 @@ function enableJson(host) {
 function ensurePretty(objCard, host) {
     const env = objCard.env;
     if (!env) return;
-    if (!env.vid) {
+    if (env.vid && !env.value && f(env.vid).hasQ("subq")) return;
+    if (!env.vid || env.value) {
         if (!objCard.views.mtron) setObjCardView(objCard, host, "mtron", env.raw, "res");
         return;
     }
@@ -814,6 +825,7 @@ function ensurePretty(objCard, host) {
     setObjCardView(objCard, host, "mtron", "pretty-printing…", "sys");
     objCardDot(host, "busy");
     readPrettyOn(instOf(host), env.vid).then((text) => {
+        if (objCard.sessionRaw != null) return;
         objCardDot(host, "up");
         setObjCardView(objCard, host, "mtron", text, "res");
     }).catch(() => {
@@ -831,6 +843,7 @@ function ensureJson(objCard, host) {
     objCardDot(host, "busy");
     readJsonOn(instOf(host), env.vid).then((value) => {
         objCardDot(host, "up");
+        if (objCard.sessionRaw != null) return;
         if (value === null) setObjCardView(objCard, host, "json", "noobj", "sys");
         else if (typeof value === "string") setObjCardView(objCard, host, "json", value, "res");
         else setObjCardView(objCard, host, "json", JSON.stringify(value, null, 2), "json");
@@ -907,8 +920,8 @@ function mountObjPanel(objCard, host, env) {
     const api = {
         /* aborts when the card lets this panel go: its polls and listeners end with it */
         signal: objCard.life.signal,
-        json: () => env.vid ? readJsonOn(owner, env.vid) : Promise.resolve(null),
-        pretty: () => env.vid ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
+        json: () => env.value ? Promise.resolve(plain(env.value)) : env.vid ? readJsonOn(owner, env.vid) : Promise.resolve(null),
+        pretty: () => env.vid && !env.value ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
         /* a panel that acts on the machine does it over that machine's mtron socket */
         eval: (expr) => owner.console.evaluateThen(expr),
         evalJson: (expr) => evalJsonOn(owner, expr),
@@ -944,9 +957,9 @@ function mountObjPanel(objCard, host, env) {
     objCard.panelApi = api;
     objCard.panelViews = factory.views || null;
     Promise.resolve().then(() => factory(env, api)).then((node) => {
-        if (node) setObjCardView(objCard, host, "panel", node, "dom");
+        if (node && !api.signal.aborted) setObjCardView(objCard, host, "panel", node, "dom");
     }).catch((error) => {
-        setObjCardView(objCard, host, "panel", String(error && error.message ? error.message : error), "err");
+        if (!api.signal.aborted) setObjCardView(objCard, host, "panel", String(error && error.message ? error.message : error), "err");
     });
 }
 
@@ -1028,9 +1041,15 @@ function updateBack(objCard, host) {
 function inspectObjCard(objCard, host, env, options) {
     resetObjCard(objCard, host, options && options.keepHistory);
     objCard.env = env;
+    if (env.vid && !env.value && f(env.vid).hasQ("subq")) {
+        if (host.at) host.at.textContent = env.vid;
+        setObjCardView(objCard, host, "mtron", "Waiting for a publication", "sys");
+        renderObjCard(objCard, host);
+        return;
+    }
     /* a type obj serializes as tid::T[…]@vid — route it to the type panel
        regardless of which tid (base type) it refines */
-    objCard.objPanel = MtronObjPanels.resolve(env.isType ? "type" : env.tid, env.base);
+    objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve(env.isType ? "type" : env.tid, env.base, instOf(host)?.renderers);
     if (objCard.objPanel) {
         const button = objCardButton(host, "panel");
         button.hidden = false;
@@ -1084,7 +1103,7 @@ function probeRecPanel(objCard, host, env) {
             return;
         }
         if (!value || !value.isRec || !value.isRec()) return;
-        objCard.objPanel = MtronObjPanels.resolve("rec");
+        objCard.objPanel = (instOf(host)?.panelLibrary || MtronObjPanels).resolve("rec");
         if (!objCard.objPanel) return;
         const button = objCardButton(host, "panel");
         if (button) {
@@ -1412,6 +1431,31 @@ function mountPinnedObjCard(env, options) {
     };
     const objCard = emptyObjCard();
     CARDS.set(root, objCard);
+    objCard.sessionCard = (record, address) => {
+        if (!record.isRec()) return;
+        const signature = writeObj(record);
+        if (objCard.sessionSignature === signature) return;
+        objCard.sessionSignature = signature;
+        const card = plain(record);
+        const value = record.at("value");
+        const tab = objCard.tab;
+        const next = {...env, card, address, tid: card.tid || env.tid};
+        objCard.sessionRaw = null;
+        if (!value.isNoObj()) {
+            next.value = value;
+            next.raw = writeObj(value);
+            objCard.sessionRaw = next.raw;
+        }
+        inspectObjCard(objCard, host, next, {open: false});
+        if (next.value) {
+            objCard.prettyLoaded = objCard.jsonLoaded = true;
+            setObjCardView(objCard, host, "mtron", next.raw, "res");
+            setObjCardView(objCard, host, "json", JSON.stringify(plain(value), null, 2), "json");
+        }
+        objCardTabTo(objCard, host, tab);
+        if (host.title) host.title.textContent = card.label || root.dataset.label;
+        host.at.title = address;
+    };
     /* EXPAND: the same object, in the modal — the card stays pinned underneath, and the
        modal is the resizeable form (its corner grip). the modal reads from the ACTIVE
        machine, so a card of another instance is activated first. */
@@ -2457,7 +2501,7 @@ document.addEventListener("click", (ev) => {
         button.setAttribute("aria-expanded", "false");
     };
     const open = () => {
-        const entries = MtronObjPanels.registered();
+        const entries = (active?.panelLibrary || MtronObjPanels).registered();
         menu.textContent = "";
         const head = document.createElement("div");
         head.className = "panel-menu-head";
@@ -2774,6 +2818,91 @@ function createPage(instance) {
         return cards ? cards.length : 0;
     }
 
+    let connection;
+    let retry;
+    let lastPage;
+    let sentLayout;
+    function pageText() {
+        return "portal_page::[title=>" + quote(String(page.title || "metatron"))
+            + ",layout=>[" + pageCards().map(serializeCard).join(",") + "]]";
+    }
+    function sendLayout() {
+        if (connection?.socket.readyState !== 1) return;
+        const layout = pageText();
+        if (layout === sentLayout) return;
+        sentLayout = layout;
+        pageEval(layout + ".to(" + angleQuoted(connection.address + "/page") + ")").then(reply => {
+            if (/^fail::/.test(String(reply))) throw new Error(reply);
+        }).catch(error => { sentLayout = null; instance.console.line("err", String(error)); });
+    }
+    function connectPortal() {
+        if (connection && connection.socket.readyState < 2) {
+            if (instance.main.dataset.session) sendLayout();
+            return;
+        }
+        let initialized = false;
+        connection = openSession(instance.wsBase, pageEval, async (snapshot, address) => {
+            const first = !initialized;
+            if (first) {
+                initialized = true;
+                instance.renderers = new Map();
+                instance.panelLibrary = null;
+                const library = snapshot.at("library").at("js");
+                const localRenderers = canLoadRenderers(instance);
+                if (localRenderers && library.isStr()) {
+                    try {
+                        instance.panelLibrary = await MtronObjPanels.loadLibrary(library.js);
+                    } catch (error) { instance.console.line("err", "portal panel library: " + error.message); }
+                }
+                const renderers = snapshot.at("renderer");
+                if (localRenderers && renderers.isRec()) for (const [tid, implementations] of renderers.js) {
+                    const js = implementations.at("js");
+                    if (!js.isStr() && !js.isBytes()) continue;
+                    const source = js.isStr() ? js.js : new TextDecoder().decode(js.js);
+                    try {
+                        instance.renderers.set(String(tid), MtronObjPanels.sourcePanel(source));
+                    } catch (error) { instance.console.line("err", String(tid) + ": " + error.message); }
+                }
+                instance.main.dataset.session = address;
+                instance.console.line("sys", "portal session " + angleQuoted(address));
+            }
+            const state = snapshot.at("page");
+            if (first && !params.get("snapshot")) {
+                const layout = pageCards();
+                applyCards(layout);
+                sendLayout();
+                return;
+            }
+            if (!state.isRec()) return;
+            const spelling = writeObj(state);
+            if (spelling !== lastPage) {
+                const config = plain(state);
+                if (!Array.isArray(config.layout)) return;
+                page.title = String(config.title);
+                loadedGrid.replaceChildren();
+                config.layout.forEach(item => mountLayoutCard(item, loadedGrid));
+                lastPage = spelling;
+                sentLayout = pageText();
+            }
+            for (const el of loadedGrid.querySelectorAll(".obj-card[data-vid]")) {
+                const key = cardKey(el.dataset.vid);
+                const record = snapshot.at("card").at(key);
+                const cardAddress = address + "/card/" + key;
+                el.dataset.sessionCard = cardAddress;
+                const label = el.querySelector(".obj-card-vid");
+                if (label) label.title = cardAddress;
+                CARDS.get(el)?.sessionCard(record, cardAddress);
+            }
+        }, error => instance.console.line("err", String(error)), params.get("snapshot"));
+        connection.socket.addEventListener("close", event => {
+            initialized = false;
+            delete instance.main.dataset.session;
+            lastPage = sentLayout = null;
+            clearTimeout(retry);
+            if (event.code !== 4004 && event.code !== 3000) retry = setTimeout(connectPortal, 4000);
+        });
+    }
+
     function pageCards() {
         if (loadedGrid && !loadedGrid.hidden) {
             return readCards(loadedGrid);
@@ -2807,7 +2936,8 @@ function createPage(instance) {
         const span = spanOf(rec.span);
         const view = wordOf(rec.view) || "panel";
         if (cardVid) {
-            return mountPinnedObjCard({tid: cardTid, vid: cardVid, raw: ""}, {
+            return mountPinnedObjCard({tid: cardTid, vid: cardVid, card: rec,
+                address: instance.main.dataset.session ? instance.main.dataset.session + "/card/" + cardKey(cardVid) : null, raw: ""}, {
                 label: rec.label ? String(rec.label) : tid,
                 view: view,
                 col: span.col,
@@ -2954,6 +3084,7 @@ function createPage(instance) {
         /* the browser may hold this page's edited layout: it comes back here */
         restoreBrowser().then(() => {
             page.ready = true;
+            connectPortal();
             clearTimeout(page.loadTimer);
             page.loadTimer = setTimeout(() => {
                 page.loading = false;
@@ -3055,6 +3186,7 @@ function createPage(instance) {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
             const cards = readCards(loadedGrid);
+            if (!fromLoad) sendLayout();
             if (!cards.length) return;
             writePage(browserKey(), {
                 cards: cards,
@@ -3353,7 +3485,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         const input = document.createElement("input");
         input.type = "text";
         input.className = "side-add-input";
-        input.placeholder = "tid@vid  (or a tid this page knows)";
+        input.placeholder = "tid@vid or address?subq";
         input.title = "a card is an object: give its type and address as tid@vid";
         input.spellcheck = false;
         input.autocapitalize = "off";
@@ -3373,12 +3505,13 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
             const raw = input.value.trim();
             if (!raw) return;
             const at = raw.indexOf("@");
-            const tid = (at > 0 ? raw.slice(0, at) : raw).trim();
-            const vid = at > 0 ? raw.slice(at + 1).trim() || null : null;
+            const subscription = at < 0 && raw.endsWith("?subq");
+            const tid = subscription ? "/m/rec" : (at > 0 ? raw.slice(0, at) : raw).trim();
+            const vid = subscription ? raw : (at > 0 ? raw.slice(at + 1).trim() || null : null);
             if (!tid) return;
             /* a card without a vid only mounts when the page already knows its tid (a
                static card); otherwise there is no address for the machine to read */
-            const el = instance.page.mountCard({tid: tid, vid: vid, label: null, view: "panel", col: 1, row: null}, afterEl);
+            const el = instance.page.mountCard({tid: tid, vid: vid, label: null, view: subscription ? "mtron" : "panel", col: 1, row: null}, afterEl);
             if (!el) {
                 note.textContent = vid ? "cannot mount " + tid : "needs a vid";
                 return;

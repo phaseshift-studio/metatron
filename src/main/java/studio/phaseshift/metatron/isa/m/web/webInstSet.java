@@ -76,6 +76,7 @@ import static studio.phaseshift.metatron.isa.m.web.space.stdio.handler.mcp_stdio
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_emulator_wsHandler.WS_MCP_EMULTATOR_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandler.WS_MCP_HANDLER_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler.WS_MTRON_HANDLER_TYPE;
+import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.*;
 import static studio.phaseshift.metatron.isa.m.web.type.mcpMetatronBuilder.MCP_MTRON_SERVER_TYPE;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -118,6 +119,7 @@ public class webInstSet extends AbstractInstSet {
     public static final fURI OBJ_XSV_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_xsv");
     public static final fURI OBJ_ZIP_SERIALIZER_TID = OBJ_SERIALIZER_TID.extend("obj_zip");
 
+    public static final fURI PORTAL_TID = WEB_ISA_TID.extend("portal");
     public static final fURI PORTAL_PAGE_TID = WEB_ISA_TID.extend("portal_page");
     public static final fURI OBJ_CARD_TID = PORTAL_PAGE_TID.extend("obj_card");
     public static final Type XML_TYPE = TypeBuilder.build()
@@ -586,6 +588,10 @@ public class webInstSet extends AbstractInstSet {
                                         "http_server::[host=><http://0.0.0.0:8777>,route=>[/=><metatronfs:docs/website>,/mcp=>mcp_mtron]]           [-- serve the site and mcp on 8777 --]",
                                         "http_server::[host=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[/=><metatronfs:docs/website>]] [-- the site over tls --]"),
                                 /////////////////////////////////////////////////////////////////////////////////////////////////////
+                                docWrap(TypeBuilder.build().tid(SPACE_TID).vid(PORTAL_TID)
+                                                .constructor(config -> PortalSpace.of(config.asRec())).create(),
+                                        "a routed space for portal card definitions and live session records; each session pins its renderer sources. "
+                                                + "write a session record to /portal/snapshot/<name>, then reconnect with ?snapshot=<name> to restore it"),
                                 docWrap(WS_WEBSOCKET_TYPE, "a generic websocket obj which can be refined with useful behaviors"),
                                 docWrap(WS_HANDLER_TYPE, "a websocket server which should be refined to implement protocol specs"),
                                 docWrap(WS_CLIENT_TYPE, "an websocket client which should be refined to implement protocol specs"),

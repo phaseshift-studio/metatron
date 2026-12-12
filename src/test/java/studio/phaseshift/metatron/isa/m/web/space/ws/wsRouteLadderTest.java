@@ -18,16 +18,30 @@
 
 package studio.phaseshift.metatron.isa.m.web.space.ws;
 
+import java.net.URI;
+import java.net.http.WebSocket;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.ORIGIN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -63,11 +77,119 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
 
     @Override
     protected Listener createWSServer() {
+        studio.phaseshift.metatron.isa.m.sys.space.fsSpace.of(java.nio.file.FileSystems.getDefault(),
+                rec("pattern", uri("cardfs:#"), "route", rec(uri("cardfs:"), uri(java.nio.file.Path.of("").toAbsolutePath().toString()))),
+                f("~::mem/space/fs/cards"));
+        final PortalSpace portal = Machine.evaluate("portal::[pattern=></portal/#>,"
+                + "library=>[js=></portal/js/cards/panels.js>],"
+                + "route=>[</portal/js/cards/panels.js>=><cardfs:docs/website/js/ui/mtron-obj-panels.js>,"
+                + "</portal/js/cards>=><cardfs:boot/space/web/cards>]]@~::mem/space/portal").as();
         return wsServer.of(rec(mutableMap(
                 uri(ORIGIN), uri(f("ws://127.0.0.1:" + generatePort())),
                 uri(ROUTE), rec(
                         uri(f("/mcp")), uri(f("mcp_mtron")),
+                        uri(f("/portal")), uri(portal.vid()),
                         uri(f("/mtron")), uri(f("mtron_ws"))))));
+    }
+
+    @Test
+    void testNativeClientReadsTuiRendererAndReleasesItsBranch() {
+        final PortalSpace portal = Machine.read(f("~::mem/space/portal")).as();
+        final var updates = new java.util.concurrent.atomic.AtomicInteger();
+        final PortalSpace.Client client = new PortalSpace.Client() {
+            public void changed() { updates.incrementAndGet(); }
+            public void close() { }
+        };
+        Machine.write(f("/portal/tui/cards/counter"), str("counter widget"));
+        Machine.write(f("/portal/card"), rec("counter", rec("tui", uri("/portal/tui/cards/counter"))));
+        final var session = portal.connect(f("/portal").q("session", UUID.randomUUID().toString()), client);
+        try {
+            assertEquals("counter widget", Machine.read(session.extend("renderer/counter/tui")).strValue());
+            Machine.write(session.extend("page"), rec("title", str("TUI"), "layout", lst()));
+            assertEquals(1, updates.get());
+        } finally {
+            portal.disconnect(session, client);
+        }
+        assertTrue(Machine.read(session).isNoObj());
+    }
+
+    @Test
+    void testPortalSessionsPinTheirRenderer() throws Exception {
+        final String id = UUID.randomUUID().toString();
+        final String address = "/portal/session/" + id;
+        Machine.write(f("/portal/module"), str("first"));
+        Machine.write(f("/portal/card"), rec("counter", rec("js", uri("/portal/module"))));
+        connectToServer("/portal?session=" + id);
+        assertTrue(sendAndReceive("*<" + address + "/renderer/counter/js>").contains("first"));
+        Machine.write(f("/portal/module"), str("second"));
+        assertTrue(sendAndReceive("*<" + address + "/renderer/counter/js>").contains("first"));
+        this.webSocket.sendClose(1000, "test complete").join();
+        final String next = UUID.randomUUID().toString();
+        connectToServer("/portal?session=" + next);
+        assertTrue(sendAndReceive("*</portal/session/" + next + "/renderer/counter/js>").contains("second"));
+    }
+
+    @Test
+    void testConsoleWritesSessionPageAndSnapshotsIt() throws Exception {
+        final String id = UUID.randomUUID().toString();
+        final String root = "/portal/session/" + id;
+        final var frames = new LinkedBlockingQueue<String>();
+        final var ready = new CountDownLatch(1);
+        final var socket = this.httpClient.newWebSocketBuilder().buildAsync(
+                URI.create("ws://" + this.wsHost + ":" + this.wsPort + "/portal?session=" + id),
+                new WebSocket.Listener() {
+                    private final StringBuilder message = new StringBuilder();
+
+                    @Override
+                    public CompletionStage<?> onText(final WebSocket peer,
+                                                                           final CharSequence data, final boolean last) {
+                        this.message.append(data);
+                        if (last) {
+                            final String frame = this.message.toString();
+                            this.message.setLength(0);
+                            if (frame.contains("reply(")) {
+                                frames.add(frame);
+                                final var reply = ObjmtronSerializer.parse(frame).asInst();
+                                peer.sendText("true@<" + reply.arg(1).uriValue() + ">", true);
+                            } else ready.countDown();
+                        }
+                        peer.request(1);
+                        return null;
+                    }
+                }).join();
+        try {
+            socket.sendText("*<" + root + ">", true).join();
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            Machine.write(f(root + "/page"), rec("title", str("operations"), "layout",
+                    lst(rec("tid", uri("/m/int"), "vid", uri("counter")))));
+            final String frame = frames.poll(10, TimeUnit.SECONDS);
+            assertNotNull(frame, "the existing to() override must reach the browser");
+            assertTrue(frame.contains("/session"), frame);
+            assertEquals("counter", Machine.read(f(root + "/card/counter/vid")).uriValue().toString());
+            Machine.write(f(root + "/card/counter/value"), str("42"));
+            assertEquals("42", Machine.read(f(root + "/card/counter/value")).strValue());
+            Machine.write(f("/portal/snapshot/operations"), Machine.read(f(root)));
+        } finally {
+            socket.sendClose(1000, "done").join();
+        }
+        final String next = UUID.randomUUID().toString();
+        connectToServer("/portal?session=" + next + "&snapshot=operations");
+        final String restored = sendAndReceive("*</portal/session/" + next + "/card/counter/value>");
+        assertTrue(restored.contains("42"), restored);
+    }
+
+    @Test
+    void testPortalBrowserSubscribesThroughTheSession() throws Exception {
+        Machine.write(f("/portal/card"), rec(uri("/m/web/portal_page/hello"), rec("js", uri("/portal/js/cards/hello.js"))));
+        Machine.evaluate("memspace::[pattern=></events/#>,q=>[subq::[=>]]]@~::mem/space/events");
+        final Process peer = new ProcessBuilder("node", "src/test/js/portal_session_peer.mjs",
+                "ws://" + this.wsHost + ":" + this.wsPort + "/mtron").redirectErrorStream(true).start();
+        try {
+            assertTrue(peer.waitFor(25, TimeUnit.SECONDS));
+            assertEquals(0, peer.exitValue(), new String(peer.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+        } finally {
+            peer.destroyForcibly();
+        }
     }
 
     /**

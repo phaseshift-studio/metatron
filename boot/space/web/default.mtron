@@ -20,8 +20,8 @@ portal_page::[
         obj_card::[tid => </m/ai/llm/agent>,             vid => <dr>,                  label => 'agent',                view => panel, span => [col => 2, row => 2]],
         obj_card::[tid => </m/db/tble/space/tblespace>,  vid => <::mem/space/usr/dr>,  label => 'persistence',         view => panel, span => [col => 4, row => 2]]
     ]],
-obj_card::[tid => </m/web/portal_page/js_card>,
-           vid => <fs:boot/space/web/cards/hello.js>,
+obj_card::[tid => </m/web/portal_page/hello>,
+           vid => <boot/file>,
            label => 'hello', view => panel, span => [col => 2, row => 1]]
   ]
 ]

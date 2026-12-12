@@ -241,8 +241,8 @@ public abstract class AbstractWebSocketServerIntegrationTest extends AbstractMet
             final Obj type = Machine.current().memory().read(r.second().uriValue());
             assertFalse(type.isNoObj(),
                     "Type should be registered in Router at " + r.second().uriValue());
-            assertTrue(type.isType(),
-                    "Registered object should be a Type, got: " + type);
+            assertTrue(wsServer.RouteLane.resolve(type, null).kind() != wsServer.RouteLane.Kind.NONE,
+                    "Expected a websocket route handler, got: " + type);
         });
     }
 

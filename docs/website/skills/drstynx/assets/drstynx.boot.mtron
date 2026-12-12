@@ -197,8 +197,16 @@ tblespace::[pattern    => </log/metatron/#>,
             table      => [,],
             q          => [incrq::[=>],subq::[=>],mimeq::[=>]],
             route      => [/log/metatron/ => <>]]@<~::mem/space/log/metatron>;
+portal::[pattern => </portal/#>,
+         library => [js => </portal/js/cards/panels.js>],
+         default_page => <fs:boot/space/web/default.mtron>,
+         q => [subq::[=>]],
+         route => [</portal/js/cards/panels.js> => <fs:docs/website/js/ui/mtron-obj-panels.js>,
+                   </portal/js/cards> => <fs:boot/space/web/cards>]]@~::mem/space/portal;
+[</m/web/portal_page/hello> => [js => </portal/js/cards/hello.js>]]@</portal/card>;
 ws_server::[origin     => !*<boot/args/external/web/ws>,
-            route      => [/drstynx => *dr.as(skill::T).as(mcp_server::T),
+            route      => [/portal => <~::mem/space/portal>,
+                           /drstynx => *dr.as(skill::T).as(mcp_server::T),
                            /mcp     => mcp_mtron,
                            /message => mcp_message,
                            /mtron   => mtron_ws]]@~::net/listener/web/ws;

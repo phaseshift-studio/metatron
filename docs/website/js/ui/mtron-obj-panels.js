@@ -70,9 +70,10 @@ const { from_, move_ } = StartLess;
 
     /** the nearest registered panel on the tid's chain; a rec whose tid has none — and none on
         its parents — wears the default rec panel. `base` is the base type the value spells. */
-    function resolve(tid, base) {
+    function resolve(tid, base, session) {
         let at = tid;
         for (let guard = 0; at && guard < 40; guard += 1) {
+            if (session?.has(at)) return session.get(at);
             if (panels.has(at)) return panels.get(at);
             at = parentOf(at);
         }
@@ -5117,8 +5118,7 @@ async function jsCardPanel(env, api) {
         /* the module is a function of (env, api) returning the card's node; it may be async.
            a file ends its expression with `;` (and a newline) — that terminator belongs to
            the file's statement, not inside the call */
-        const body = source.replace(/[\s;]+$/, "");
-        const factory = new Function("env", "api", "return (" + body + ")(env, api);");
+        const factory = sourcePanel(source);
         const mounted = await factory(env, api);
         if (mounted) box.appendChild(mounted);
         else box.appendChild(node("div", "mpanel-empty", "the module returned no node"));
@@ -5136,4 +5136,25 @@ async function jsCardPanel(env, api) {
 
 register("/m/web/portal_page/js_card", jsCardPanel, "js_card");
 
-export { register, registered, resolve, pollPanel, binderRows, transportEndpoint, SERVER_TRANSPORTS };
+function sourcePanel(source) {
+    const body = source.replace(/[\s;]+$/, "");
+    return new Function("env", "api", "return (" + body + ")(env, api);");
+}
+
+// The version held by a session is a module value. Its relative imports still
+// resolve beside the installed panel module, exactly as in the static import.
+async function loadLibrary(source) {
+    const absolute = source.replace(/^(import\s+[^\n]+?\sfrom\s+)(['"])(\.{1,2}\/[^'"]+)\2/gm,
+        (_, head, delimiter, specifier) => head + JSON.stringify(new URL(specifier, import.meta.url).href));
+    const url = URL.createObjectURL(new Blob([absolute], {type: "text/javascript"}));
+    try {
+        const library = await import(url);
+        if (typeof library.resolve !== "function" || typeof library.registered !== "function")
+            throw new Error("a panel library must export resolve and registered");
+        return library;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+export { loadLibrary, sourcePanel, register, registered, resolve, pollPanel, binderRows, transportEndpoint, SERVER_TRANSPORTS };

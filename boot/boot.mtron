@@ -47,8 +47,16 @@ import(/m/db/tble);
                           /          => <metatronfs:boot/space/home>]];
  http_client::[host   => <http://#>];
  http_client::[host   => <https://#>];
- ws_server::[origin   => !*boot/args/web/ws/origin,
-             route    => [/mtron    => mtron_ws,
+ portal::[pattern => </portal/#>,
+         library => [js => </portal/js/cards/panels.js>],
+         default_page => <metatronfs:boot/space/web/default.mtron>,
+         q => [subq::[=>]],
+         route => [</portal/js/cards/panels.js> => <metatronfs:docs/website/js/ui/mtron-obj-panels.js>,
+                   </portal/js/cards> => <metatronfs:boot/space/web/cards>]]@~::mem/space/portal;
+[</m/web/portal_page/hello> => [js => </portal/js/cards/hello.js>]]@</portal/card>;
+ws_server::[origin   => !*boot/args/web/ws/origin,
+             route    => [/portal => <~::mem/space/portal>,
+                           /mtron    => mtron_ws,
                           /mcp      => mcp_mtron]];
 mdns_discovery::[=>];
 console::[=>]@/usr/ui/console;

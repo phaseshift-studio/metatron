@@ -38,6 +38,8 @@ import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandler;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler;
+import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
+import studio.phaseshift.metatron.isa.m.web.space.ws.handler.portal_wsHandler;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.mcpServer;
 import studio.phaseshift.metatron.isa.m.web.webHelper;
@@ -203,7 +205,7 @@ public final class wsServer extends Listener {
      */
     public record RouteLane(Kind kind, Obj target) {
 
-        public enum Kind {MCP, CONSTRUCT, RETAG, NONE}
+        public enum Kind {PORTAL, MCP, CONSTRUCT, RETAG, NONE}
 
         static RouteLane of(final Kind kind, final Obj target) {
             return new RouteLane(kind, target);
@@ -228,6 +230,7 @@ public final class wsServer extends Listener {
                 if (!mcp.isFail())
                     target = mcp;
             }
+            if (target instanceof PortalSpace) return RouteLane.of(RouteLane.Kind.PORTAL, target);
             if (target instanceof mcpServer)
                 return RouteLane.of(RouteLane.Kind.MCP, target);
             if (target.isType() && target.asType().hasConstructor())
@@ -251,6 +254,7 @@ public final class wsServer extends Listener {
                 uri(IN), request.hasQ(IN) ? uri(request.q(IN)) : noobj(),
                 uri(OUT), request.hasQ(OUT) ? uri(request.q(OUT)) : noobj()));
         final Obj handler;
+        if (wsHandlerType instanceof PortalSpace portal) return new portal_wsHandler(portal, config, request, vid);
         if (wsHandlerType instanceof mcpServer) {
             handler = new mcp_wsHandler(new LinkedHashMap<>(((mcpServer) wsHandlerType).jvm()), WS_MCP_HANDLER_TID, vid);
         } else if (wsHandlerType.asType().hasConstructor()) {

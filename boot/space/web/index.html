@@ -50,7 +50,8 @@
   ~    metatron:page       the page object to load      default fs:boot/space/web/default.mtron
   ~    metatron:boot       the boot file named in the top bar
   ~    metatron:highlight  where highlight.min.js + languages/mtron.min.js live (/highlight/)
-  ~    metatron:style      where portal.css lives (/css/portal.css)
+  ~    metatron:renderer-origins   additional trusted websocket origins serving executable card renderers
+    metatron:style      where portal.css lives (/css/portal.css)
   ~
   ~ beyond its own origin the page fetches only MathJax (cdn.jsdelivr.net), and only
   ~ when a panel shows LaTeX (js/ui/mathjax.js). the syntax colour is an optional
