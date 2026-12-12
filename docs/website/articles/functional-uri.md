@@ -501,6 +501,99 @@ mtron> </jupiter/moons/{io,europa,ganymede}/radius> << <{europa,ganymede}/radius
 mtron> </jupiter/moons/{io,europa,ganymede}/radius> << <{io,europa,ganymede}/radius>
 ==></jupiter/moons{3}>
 ```
+<aside class="deep-dive">
+
+**A Sum Is a Table**
+
+A sum of paths is a table, a row for each path and a column for each segment, and its points are one more column.
+Figure 4's craft are the table `status(planet, craft, readings)`, two readings from each craft at Jupiter and three at
+Mars, in an SQLite database the page mounts as a `tblespace` and calls `lite`. SQL is run off the space, a string
+handed to the database, and mtron is run in it, on the paths themselves. They answer the same questions, SQL in rows
+and mtron in a sum it prints factored.
+
+```mtron
+mtron> </jupiter/{{2}orbiter,{2}lander}/status>.plus(</mars/{{3}orbiter,{3}lander}/status>).to(readings)
+...
+[== SQL: four rows, each a path and its readings ==]
+mtron> *lite.sql("SELECT planet || '/' || craft AS path, readings FROM status")
+==>[path=>'jupiter/orbiter',readings=>2]
+==>[path=>'jupiter/lander',readings=>2]
+==>[path=>'mars/orbiter',readings=>3]
+==>[path=>'mars/lander',readings=>3]
+[== mtron: one sum, printed as a product ==]
+mtron> *readings
+==></{{2}jupiter,{3}mars}/{lander,orbiter}/status>
+```
+**The pinch is a mix.** The craft pinch when every planet holds the same mix of them (Proposition 1). In SQL the mix
+is a window, each craft's share of its planet's readings: one mix, and the sum is a product. With Mars' lander at one
+reading there are two mixes, and only `status` still pinches.
+
+```mtron
+[== SQL: each craft's share of its planet, one mix ==]
+mtron> *lite.sql("SELECT planet || '/' || craft AS path,
+                  readings * 1.0 / SUM(readings) OVER (PARTITION BY planet) AS mix FROM status")
+==>[path=>'jupiter/orbiter',mix=>0.5]
+==>[path=>'jupiter/lander',mix=>0.5]
+==>[path=>'mars/orbiter',mix=>0.5]
+==>[path=>'mars/lander',mix=>0.5]
+[== SQL: Mars' lander at one reading, a second mix ==]
+mtron> *lite.sql("UPDATE status SET readings = 1 WHERE planet = 'mars' AND craft = 'lander';
+                  SELECT planet || '/' || craft AS path,
+                  readings * 1.0 / SUM(readings) OVER (PARTITION BY planet) AS mix FROM status")
+==>[path=>'jupiter/orbiter',mix=>0.5]
+==>[path=>'jupiter/lander',mix=>0.5]
+==>[path=>'mars/orbiter',mix=>0.75]
+==>[path=>'mars/lander',mix=>0.25]
+[== mtron: two mixes, and only status pinches ==]
+mtron> </jupiter/{{2}orbiter,{2}lander}/status> + </mars/{{3}orbiter,lander}/status>
+==></{{2}jupiter/lander,{2}jupiter/orbiter,mars/lander,{3}mars/orbiter}/status>
+```
+**A quotient is a filter and a group.** Dividing by a sum keeps the rows that end in one of its paths, drops those
+columns, and adds the points of what is left (Definition 2): a `WHERE … IN` and a `GROUP BY`.
+
+```mtron
+[== SQL: divided by the orbiters' and the landers' status ==]
+mtron> *lite.sql("SELECT planet, SUM(readings) AS point FROM status
+                  WHERE craft IN ('orbiter', 'lander') GROUP BY planet")
+==>[planet=>'jupiter',point=>4]
+==>[planet=>'mars',point=>6]
+[== mtron ==]
+mtron> *readings << <{orbiter,lander}/status>
+==></{{4}jupiter,{6}mars}>
+```
+**The converse is the other index.** A table indexed on `(planet, craft)` reads a planet's rows as a prefix, the left
+quotient, but has to scan for a craft's rows, a suffix. Proposition 2 says what to do: index the converse,
+`(craft, planet)`, and the suffix becomes a prefix. SQLite's own query plan shows the scan turn into a search.
+
+```mtron
+[== SQL: Jupiter's rows, a prefix ==]
+mtron> *lite.sql("SELECT craft, readings FROM status WHERE planet = 'jupiter'")
+==>[craft=>'orbiter',readings=>2]
+==>[craft=>'lander',readings=>2]
+[== mtron: the left quotient, through the converse ==]
+mtron> *readings.conv().lshift(<jupiter>).conv()
+==></{lander,orbiter}/status{2}>
+[== SQL: the landers' rows, a suffix ==]
+mtron> *lite.sql("SELECT planet, readings FROM status WHERE craft = 'lander'")
+==>[planet=>'jupiter',readings=>2]
+==>[planet=>'mars',readings=>3]
+[== mtron: the right quotient ==]
+mtron> *readings << <lander/status>
+==></{{2}jupiter,{3}mars}>
+[== SQL: the suffix under the prefix index, a scan ==]
+mtron> *lite.sql("CREATE INDEX fwd ON status (planet, craft);
+                  EXPLAIN QUERY PLAN SELECT * FROM status WHERE craft = 'lander'")>>detail
+==>'SCAN status'
+[== SQL: under the converse's index, a search ==]
+mtron> *lite.sql("CREATE INDEX rev ON status (craft, planet);
+                  EXPLAIN QUERY PLAN SELECT * FROM status WHERE craft = 'lander'")>>detail
+==>'SEARCH status USING INDEX rev (craft=?)'
+```
+**Where SQL stops.** SQL answers in rows. The product mtron prints, `</{{2}jupiter,{3}mars}/{lander,orbiter}/status>`,
+has no SQL spelling: a factored result is the ring's own.
+
+</aside>
+
 **Products extend, and spans repeat.** The product concatenates paths in order. Points multiply along a path (Claim 1
 of [[7]](#sec-references)), and a product of branches is a grid. A span is a power: `<io/europa>{3}` is the path three
 times, a span of zero is the empty path `<>`, and a negative span repeats the converse (Definition 3 of
