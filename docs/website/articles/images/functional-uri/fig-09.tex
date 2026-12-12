@@ -1,0 +1,57 @@
+% a query mapped into the grid of fURIs (Search Before You Read, the Web Search for a Planet box, Figure 9). Marko,
+% 2026-12-11: "mapping an inverted index and a query string into the grid." The grid is Figure 8's, the rows in the same
+% places. The columns together are the inverted index, a posting list per planet. The query, the giant planets,
+% comes in from the top and selects four columns (the accent, #d65c5c); the posting lists add along each row, and each
+% row ends in its term of the quotient as metatron prints it. Voyager 2 alone holds the query's full mass. No italics
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[
+        dot/.style={circle, fill, inner sep=1.6pt},
+        hot/.style={circle, fill=lanecolor, inner sep=1.9pt},
+        rail/.style={opacity=0.35},
+        hotrail/.style={draw=lanecolor, line width=0.9pt},
+        planet/.style={font=\small\ttfamily, anchor=south, inner sep=2pt},
+        craft/.style={font=\small\ttfamily, anchor=east, inner sep=2pt},
+        uri/.style={font=\small\ttfamily, anchor=west, inner sep=2pt},
+        note/.style={font=\small, align=center, inner sep=2pt}
+    ]
+        % the query, written as a uri, comes in from the top and selects four columns
+        \node[note, anchor=south] at (1.95, 1.75) {the query};
+        \node[font=\small\ttfamily, text=lanecolor, anchor=south, inner sep=2pt] at (1.95, 1.3)
+            {<\char123jupiter,saturn,uranus,neptune\char125>};
+        \foreach \x in {0, 1.3, 2.6, 3.9}
+            \draw[->, draw=lanecolor] (\x, 1.3) -- (\x, 0.8);
+        % the columns, one posting list per planet: the four the query selects, and Pluto's
+        \foreach \x in {0, 1.3, 2.6, 3.9}
+            \draw[hotrail] (\x, 0.3) -- (\x, -5.4);
+        \draw[rail] (5.2, 0.3) -- (5.2, -5.4);
+        \foreach \p/\x in {jupiter/0, saturn/1.3, uranus/2.6, neptune/3.9}
+            \node[planet, text=lanecolor] at (\x, 0.35) {\p};
+        \node[planet, opacity=0.5] at (5.2, 0.35) {pluto};
+        % the rows, one per craft, in Figure 8's places
+        \foreach \c/\y in {pioneer10/0, pioneer11/-0.6, voyager1/-1.2, voyager2/-1.8, galileo/-2.7, ulysses/-3.3,
+                           cassini/-3.9, newhorizons/-4.5, juno/-5.1} {
+            \draw[rail] (-0.3, \y) -- (5.5, \y);
+            \node[craft] at (-0.4, \y) {\c};
+        }
+        % the sixteen paths: those in the query's columns add along their row
+        \foreach \x/\y in {0/0, 0/-0.6, 1.3/-0.6, 0/-1.2, 1.3/-1.2, 0/-1.8, 1.3/-1.8, 2.6/-1.8, 3.9/-1.8, 0/-2.7,
+                           0/-3.3, 0/-3.9, 1.3/-3.9, 0/-4.5, 0/-5.1}
+            \node[hot] at (\x, \y) {};
+        \node[dot, opacity=0.5] at (5.2, -4.5) {};
+        % each row's term of the quotient, as printed
+        \node[note, anchor=south west] at (5.9, 0.35) {each craft, counted};
+        \node[uri] at (5.9, 0) {pioneer10};
+        \node[uri] at (5.9, -0.6) {\char123 2\char125 pioneer11};
+        \node[uri] at (5.9, -1.2) {\char123 2\char125 voyager1};
+        \node[uri, text=lanecolor] at (5.9, -1.8) {\char123 4\char125 voyager2};
+        \node[uri] at (5.9, -2.7) {galileo};
+        \node[uri] at (5.9, -3.3) {ulysses};
+        \node[uri] at (5.9, -3.9) {\char123 2\char125 cassini};
+        \node[uri] at (5.9, -4.5) {newhorizons};
+        \node[uri] at (5.9, -5.1) {juno};
+        % the columns together are the inverted index
+        \draw[opacity=0.6] (-0.15, -5.55) -- (-0.15, -5.7) -- (5.35, -5.7) -- (5.35, -5.55);
+        \node[note, anchor=north] at (2.6, -5.75) {the inverted index, a posting list per planet};
+    \end{tikzpicture}
+\end{equation*}

@@ -1,0 +1,65 @@
+% the visits as a grid of fURIs (Search Before You Read, the Web Search for a Planet box, Figure 8). Marko, 2026-12-11:
+% "a strip of furis side by side. Then another one that comes in from the side and traverses all of the other's 1
+% segment ... a grid." Each row is a craft's fURI as the dataset writes it, the rows split into the shards early and
+% late; each column comes in from the side and crosses every row at one planet. A dot is a path craft/planet, sixteen
+% in all. Saturn's column, a right quotient, and Voyager 2's row, a left quotient, are in the accent (#d65c5c); they
+% cross at voyager2/saturn. No italics
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[
+        dot/.style={circle, fill, inner sep=1.6pt},
+        hot/.style={circle, fill=lanecolor, inner sep=1.9pt},
+        rail/.style={opacity=0.35},
+        hotrail/.style={draw=lanecolor, line width=0.9pt},
+        planet/.style={font=\small\ttfamily, anchor=south, inner sep=2pt},
+        craft/.style={font=\small\ttfamily, anchor=east, inner sep=2pt},
+        uri/.style={font=\small\ttfamily, anchor=west, inner sep=2pt},
+        note/.style={font=\small, align=center, inner sep=2pt},
+        shard/.style={font=\small\ttfamily, rotate=90, inner sep=2pt}
+    ]
+        % the columns, one per planet, each crossing every row
+        \foreach \p/\x in {jupiter/0, saturn/1.3, uranus/2.6, neptune/3.9, pluto/5.2} {
+            \coordinate (\p) at (\x, 0);
+        }
+        \foreach \x in {0, 2.6, 3.9, 5.2}
+            \draw[rail] (\x, 0.3) -- (\x, -5.4);
+        \draw[hotrail] (1.3, 0.3) -- (1.3, -5.4);
+        \node[planet] at (0, 0.35) {jupiter};
+        \node[planet, text=lanecolor] at (1.3, 0.35) {saturn};
+        \node[planet] at (2.6, 0.35) {uranus};
+        \node[planet] at (3.9, 0.35) {neptune};
+        \node[planet] at (5.2, 0.35) {pluto};
+        % the rows, one per craft, written as the dataset writes them; the shards early (above) and late (below)
+        \foreach \c/\y in {pioneer10/0, pioneer11/-0.6, voyager1/-1.2, galileo/-2.7, ulysses/-3.3, cassini/-3.9,
+                           newhorizons/-4.5, juno/-5.1} {
+            \draw[rail] (-0.3, \y) -- (5.5, \y);
+            \node[craft] at (-0.4, \y) {\c};
+        }
+        \draw[hotrail] (-0.3, -1.8) -- (5.5, -1.8);
+        \node[craft, text=lanecolor] at (-0.4, -1.8) {voyager2};
+        % the sixteen paths craft/planet
+        \foreach \x/\y in {0/0, 0/-0.6, 0/-1.2, 0/-2.7, 0/-3.3, 0/-3.9, 0/-4.5, 0/-5.1, 5.2/-4.5}
+            \node[dot] at (\x, \y) {};
+        \foreach \x/\y in {1.3/-0.6, 1.3/-1.2, 0/-1.8, 1.3/-1.8, 2.6/-1.8, 3.9/-1.8, 1.3/-3.9}
+            \node[hot] at (\x, \y) {};
+        % the row fURIs as written
+        \node[uri] at (5.9, 0) {pioneer10/jupiter};
+        \node[uri] at (5.9, -0.6) {pioneer11/\char123jupiter,saturn\char125};
+        \node[uri] at (5.9, -1.2) {voyager1/\char123jupiter,saturn\char125};
+        \node[uri, text=lanecolor] at (5.9, -1.8) {voyager2/\char123jupiter,saturn,uranus,neptune\char125};
+        \node[uri] at (5.9, -2.7) {galileo/jupiter};
+        \node[uri] at (5.9, -3.3) {ulysses/jupiter};
+        \node[uri] at (5.9, -3.9) {cassini/\char123jupiter,saturn\char125};
+        \node[uri] at (5.9, -4.5) {newhorizons/\char123jupiter,pluto\char125};
+        \node[uri] at (5.9, -5.1) {juno/jupiter};
+        \node[note, anchor=south west] at (5.9, 0.35) {a row: what a craft reached};
+        % the shards
+        \draw[dashed, opacity=0.5] (-2.6, -2.25) -- (12.5, -2.25);
+        \node[shard] at (-2.75, -0.9) {early};
+        \node[shard] at (-2.75, -3.9) {late};
+        % a column read: who reached Saturn
+        \node[note, anchor=north] at (1.3, -5.65)
+            {a column: who reached Saturn\\
+            \texttt{\textcolor{lanecolor}{<\char123cassini,pioneer11,voyager1,voyager2\char125>}}};
+    \end{tikzpicture}
+\end{equation*}

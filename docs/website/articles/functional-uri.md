@@ -1570,6 +1570,141 @@ mtron> <bodies/jupiter/moons/{io,{-1}europa}/radius>.join(<noobj>)
 mtron> <bodies/jupiter/moons/{io,{-1}europa}/radius>.meet(<noobj>)
 ==><bodies/jupiter/moons/europa/radius{-1}>
 ```
+<aside class="deep-dive">
+
+**Web Search for a Planet**
+
+A search engine is a quotient. The archive records which spacecraft reached which outer planet: nine reached Jupiter,
+four reached Saturn, Voyager 2 alone reached Uranus and Neptune, and New Horizons reached Pluto
+[[22]](#sec-references). It writes them in two shards, the craft launched in the 1970s and those launched since, and
+`visits` is their sum, sixteen paths `craft/planet`. A record holds each craft's launch year.
+
+```mtron
+mtron> <{pioneer10/jupiter,pioneer11/{jupiter,saturn},voyager1/{jupiter,saturn}}>
+                     .plus(<voyager2/{jupiter,saturn,uranus,neptune}>).to(early)
+...
+mtron> <{galileo/jupiter,ulysses/jupiter,cassini/{jupiter,saturn}}>
+                     .plus(<{newhorizons/{jupiter,pluto},juno/jupiter}>).to(late)
+...
+mtron> visits -> (*early + *late)
+...
+mtron> launched -> [pioneer10=>1972,pioneer11=>1973,voyager1=>1977,voyager2=>1977,galileo=>1989,
+                                ulysses=>1990,cassini=>1997,newhorizons=>2006,juno=>2011]
+...
+```
+**The paths are a grid.** The points of `visits` are the matrix $C$ of Proposition 1, nine craft by five planets, with
+$c_{xy} = 1$ where craft $x$ reached planet $y$ (Figure 8). A row is a left quotient, what a craft reached, and a
+column is a right quotient, who reached a planet. A column is the planet's *posting list*, and the columns together
+are an *inverted index* [[23]](#sec-references). By Proposition 2 a column of `visits` is a prefix of its converse, so
+a store sorted on the converse finds each column in one place. Bigtable keys web pages by host names written
+backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](#sec-references).
+
+<!-- figure source: images/functional-uri/fig-08.tex (the PDF surface typesets it; the svg is its render) -->
+![The visits as a grid of fURIs. Each row is a craft's paths as the archive writes them, the rows split into the shards early and late, and each column crosses every row at one planet. A dot is a path, sixteen in all. Voyager 2's row, a left quotient, and Saturn's column, a right quotient, cross at voyager2/saturn. Below, Saturn's column as metatron prints it.](images/functional-uri/fig-08.svg)
+
+```mtron
+[== who reached Saturn: a column ==]
+mtron> *visits << <saturn>
+==><{cassini,pioneer11,voyager1,voyager2}>
+[== where Voyager 2 went: a row, through the converse ==]
+mtron> *visits.conv().lshift(<voyager2>).conv()
+==><{jupiter,neptune,saturn,uranus}>
+[== the converse keeps Saturn's column under one prefix ==]
+mtron> *visits.conv().meet(<saturn/+>)
+==><saturn/{cassini,pioneer11,voyager1,voyager2}>
+```
+**A query is a quotient.** A divisor that is a sum divides by each of its paths, and the quotients add
+(Definition 2):
+
+$$
+\begin{equation*}
+E \ll \sum_y q_y\, y \;=\; \sum_y q_y\,(E \ll y) .
+\end{equation*}
+$$
+
+Divided by a query of planets, a craft's point counts the planets of the query it reached, what retrieval calls its
+coordination level. With weights on the query it is the inner product of Salton's vector space model
+[[25]](#sec-references): the quotient is the product $C\,q$ of the matrix and the query, the posting lists added term
+at a time. A craft at the query's full mass reached every planet in it. That is Codd's relational division
+[[26]](#sec-references), the relational algebra's quotient, and it is the meet of the posting lists (Definition 12):
+Voyager 2, the only craft to fly the Grand Tour. Figure 9 maps the query into the grid.
+
+```mtron
+mtron> giants -> <{jupiter,saturn,uranus,neptune}>
+==><{jupiter,saturn,uranus,neptune}>
+[== the giant planets as a query ==]
+mtron> *visits << *giants
+==><{{2}cassini,galileo,juno,newhorizons,pioneer10,{2}pioneer11,ulysses,{2}voyager1,{4}voyager2}>
+[== term at a time: the four posting lists add ==]
+mtron> *visits.lshift(<jupiter>).plus(*visits.lshift(<saturn>)).plus(*visits.lshift(<uranus>))
+              .plus(*visits.lshift(<neptune>)).eq(*visits << *giants)
+==>true
+[== every giant planet: the meet of the posting lists ==]
+mtron> *visits.lshift(<jupiter>).meet(*visits.lshift(<saturn>)).meet(*visits.lshift(<uranus>))
+              .meet(*visits.lshift(<neptune>))
+==>voyager2
+```
+<!-- figure source: images/functional-uri/fig-09.tex (the PDF surface typesets it; the svg is its render) -->
+![A query mapped into the grid. The columns of Figure 8 are the inverted index, a posting list per planet. The query, the giant planets written as a uri, selects four columns, and the posting lists add along each row. Each row ends in its term of the quotient as metatron prints it, and Voyager 2 alone holds the query's full mass, four. Pluto's column is not in the query.](images/functional-uri/fig-09.svg)
+
+**Not is interference.** A query term with the point $-1$ cancels what it shares (Proposition 13). Saturn less Jupiter
+cancels the four craft that reached Saturn and leaves at $-1$ the five that reached Jupiter but not Saturn, so its
+positive part (Proposition 14) is empty: every craft that reached Saturn reached Jupiter on the way. The read comes
+after the search and looks up only what survives (Definition 11): four launch years for Saturn, and none for Saturn
+less Jupiter.
+
+```mtron
+[== Saturn less Jupiter ==]
+mtron> *visits << <{saturn,{-1}jupiter}>
+==><{galileo,juno,newhorizons,pioneer10,ulysses}{-1}>
+[== its positive part: no craft ==]
+mtron> *visits.lshift(<{saturn,{-1}jupiter}>).join(<noobj>)
+==><noobj>
+[== the launch years of the craft that reached Saturn: four lookups ==]
+mtron> from(<launched>.mult(*visits << <saturn>))
+==>1997
+==>1973
+==>{2}1977
+[== Saturn less Jupiter: no lookups ==]
+mtron> from(<launched>.mult(*visits.lshift(<{saturn,{-1}jupiter}>).join(<noobj>)))
+```
+**A row is a query.** Divided by a craft's own row, the grid counts every craft by the planets the two share:
+$E \ll \partial_x E$ is row $x$ of $C\,C^{\mathsf T}$. Library science calls it bibliographic coupling, two papers
+coupled by the references they share [[27]](#sec-references), and a join index stores such pairs ahead of the query
+[[28]](#sec-references). Voyager 2's row is the giant planets, so the craft most like Voyager 2 are the answer above.
+
+```mtron
+[== the craft most like Voyager 2 ==]
+mtron> *visits.lshift(*visits.conv().lshift(<voyager2>).conv()).eq(*visits << *giants)
+==>true
+```
+**Linear on either side.** The quotient is linear in the store and in the query, and these are the two ways a search
+engine divides its index among machines. Linear in the store, each shard divides alone and the answers add. That is
+*document partitioning*, how Google's cluster divides the web [[29]](#sec-references), and here each craft, a machine,
+could keep its own log. Linear in the query, each posting list answers alone, as the term-at-a-time line above shows.
+That is *term partitioning*: each planet, a place, keeps a log of its visitors, and the query of the giant planets
+dials four places rather than nine machines.
+
+```mtron
+[== document partitioning: each shard divides alone ==]
+mtron> *early.lshift(*giants).plus(*late.lshift(*giants)).eq(*visits << *giants)
+==>true
+```
+**An index keeps itself.** Linearity also maintains every standing query: an arrival adds its own quotient, and
+nothing is rebuilt. When Europa Clipper reaches Jupiter in 2030 [[22]](#sec-references), the query of the giant planets
+gains one craft at 1, and Voyager 2 still stands alone at 4. A row of $C\,C^{\mathsf T}$ is quadratic in the store and
+changes by the product rule, the delta processing of Koch's ring of databases [[30]](#sec-references).
+
+```mtron
+[== Europa Clipper's own quotient ==]
+mtron> <clipper/jupiter> << *giants
+==>clipper
+[== added to the standing answer, it answers for the grown archive ==]
+mtron> *visits.plus(<clipper/jupiter>).lshift(*giants).eq(*visits.lshift(*giants).plus(<clipper>))
+==>true
+```
+</aside>
+
 **A periodic corpus folds.** A corpus can repeat. In the Laplace resonance, idealized to periods 1 : 2 : 4, one orbit
 of Io takes Europa half way round and Ganymede a quarter, so four orbits of Io bring all three back. The configuration
 after each orbit of Io is one of four records. Each holds Europa's and Ganymede's angles, Io's at 0°, and refers to
@@ -1992,3 +2127,12 @@ mtron> *<resonance/{io:A,ganymede:A}>
 19. Rodriguez, M.A., Dr. Stynx, [An M ⊗_R N Computing Machine](./tensor-product-computing-machine.md).
 20. Fischer, M.J., Paterson, M.S., “String-matching and other products,” in *Complexity of Computation*, SIAM-AMS Proceedings 7, pages 113–125, 1974.
 21. Rodriguez, M.A., Dr. Stynx, [Parametric Identities in Ring Theory](./parametric-identities-in-ring-theory.md).
+22. NASA Science, [“Jupiter Exploration”](https://science.nasa.gov/jupiter/exploration/) and [“Saturn: Exploration”](https://science.nasa.gov/saturn/exploration/), and the mission pages of [Voyager 2](https://science.nasa.gov/mission/voyager/voyager-2/), [Ulysses](https://science.nasa.gov/mission/ulysses/) and [New Horizons](https://science.nasa.gov/mission/new-horizons/).
+23. Zobel, J., Moffat, A., “Inverted Files for Text Search Engines,” *ACM Computing Surveys* 38(2), article 6, 2006.
+24. Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E., “Bigtable: A Distributed Storage System for Structured Data,” *ACM Transactions on Computer Systems* 26(2), pages 1–26, 2008.
+25. Salton, G., Wong, A., Yang, C.S., “A Vector Space Model for Automatic Indexing,” *Communications of the ACM* 18(11), pages 613–620, 1975.
+26. Codd, E.F., “Relational Completeness of Data Base Sublanguages,” in Rustin, R. (ed.), *Data Base Systems*, Courant Computer Science Symposia Series 6, Prentice-Hall, pages 65–98, 1972.
+27. Kessler, M.M., “Bibliographic Coupling between Scientific Papers,” *American Documentation* 14(1), pages 10–25, 1963.
+28. Valduriez, P., “Join Indices,” *ACM Transactions on Database Systems* 12(2), pages 218–246, 1987.
+29. Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” *IEEE Micro* 23(2), pages 22–28, 2003.
+30. Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in *Proceedings of the 29th ACM SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems*, pages 87–98, 2010.
