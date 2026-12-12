@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.web.space.ws.handler;
 
 import org.java_websocket.WebSocket;
+import org.java_websocket.handshake.Handshakedata;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -40,6 +41,12 @@ public final class portal_wsHandler extends mtron_wsHandler implements PortalSpa
         super(mutableMap(config.jvm()), vid);
         this.portal = portal;
         this.session = portal.connect(request, this);
+    }
+
+    @Override
+    public void onOpen(final WebSocket conn, final Handshakedata handshake) {
+        super.onOpen(conn, handshake);
+        this.send(uri(this.session));
     }
 
     @Override

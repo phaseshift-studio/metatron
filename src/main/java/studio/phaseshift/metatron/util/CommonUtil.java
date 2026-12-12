@@ -309,7 +309,7 @@ public final class CommonUtil {
             if (concept.endsWith("ses") || concept.endsWith("xes") || concept.endsWith("ches") || concept.endsWith("shes")) {
                 concept = concept.substring(0, concept.length() - 2);
             } else {
-                // Default to stripping "s" if it ends in "es" but not one of the above? 
+                // Default to stripping "s" if it ends in "es" but not one of the above?
                 // e.g., "apples" -> "apple" (ends in es)
                 concept = concept.substring(0, concept.length() - 1);
             }
@@ -513,10 +513,15 @@ public final class CommonUtil {
      * (Marko, 2026-11-22). The collision check reads the id as spelled.
      */
     public static fURI mintShortUUID(final fURI baseURI, final boolean retryIfCollision, final boolean prefixHexCode) {
+        return mintShortUUID(baseURI, retryIfCollision, prefixHexCode, 8);
+    }
+
+    /** Mint a UUID prefix, checking the resulting address at the requested length. */
+    public static fURI mintShortUUID(final fURI baseURI, final boolean retryIfCollision, final boolean prefixHexCode, final int length) {
+        if (length < 1 || length > 8) throw new IllegalArgumentException("short UUID length must be between 1 and 8");
         fURI shortId;
         do {
-            final UUID uuid = UUID.randomUUID();
-            final String hex = Long.toHexString(uuid.getMostSignificantBits()).substring(0, 8); // first 8 hex of the MSB
+            final String hex = UUID.randomUUID().toString().substring(0, length);
             final String segment = prefixHexCode ? "0x" + hex : hex;
             // A null base means "no parent", so mint absolutely — exactly as mintUUID does. Without this, extend()
             // NPEs, which is how a machine with no vid surfaced: Machine.push() mints from this.vid().

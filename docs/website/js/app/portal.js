@@ -2829,7 +2829,7 @@ function createPage(instance) {
             + ",layout=>[" + pageCards().map(serializeCard).join(",") + "]]";
     }
     function sendLayout() {
-        if (connection?.socket.readyState !== 1) return;
+        if (!connection?.address || connection.socket.readyState !== 1) return;
         const layout = pageText();
         if (layout === sentLayout) return;
         sentLayout = layout;

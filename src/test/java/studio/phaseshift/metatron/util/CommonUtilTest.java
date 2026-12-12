@@ -56,6 +56,20 @@ public class CommonUtilTest extends AbstractMetatronTest {
     private static final GraphittyLogger LOG = Graphitty.log(CommonUtilTest.class);
     private static final Path ROOT = Path.of("/tmp/common_utils_test");
 
+    @Test
+    void testShortUUIDChecksTheAddressAtTheRequestedLength() {
+        final var base = f("~/_short_uuid_test");
+        try {
+            for (int i = 0; i < 15; i++)
+                Machine.write(base.extend(Integer.toHexString(i)), uri("occupied"));
+            assertEquals(base.extend("f"), CommonUtil.mintShortUUID(base, true, false, 1));
+            assertTrue(CommonUtil.mintShortUUID(base, true).name().matches("[0-9a-f]{8}"));
+        } finally {
+            for (int i = 0; i < 15; i++)
+                Machine.write(base.extend(Integer.toHexString(i)), noobj());
+        }
+    }
+
     /**
      * Deterministic fake directory tree.
      * <pre>

@@ -24,7 +24,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -110,7 +109,7 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
         };
         Machine.write(f("/portal/tui/cards/counter"), str("counter widget"));
         Machine.write(f("/portal/card/m/demo/counter"), rec("tui", uri("/portal/tui/cards/counter")));
-        final var session = portal.connect(f("/portal").q("session", UUID.randomUUID().toString()), client);
+        final var session = portal.connect(f("/portal"), client);
         try {
             assertEquals("counter widget", Machine.read(session.extend("renderer")).asRec().jvm().get(uri("/m/demo/counter")).asRec().at("tui").strValue());
             Machine.write(session.extend("page"), rec("title", str("TUI"), "layout", lst()));
@@ -129,7 +128,7 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
             public void changed() { }
             public void close() { }
         };
-        final var request = f("/desk").q("session", UUID.randomUUID().toString());
+        final var request = f("/desk");
         portal.write(f("/desk/card/demo"), rec("js", uri("/catalog/module")));
         Machine.write(f("/catalog/module"), str("first"));
         final var session = portal.connect(request, client);
@@ -138,9 +137,9 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
         portal.write(f("/desk/snapshot/demo"), portal.read(session));
         portal.disconnect(session, client);
         Machine.write(f("/catalog/module"), str("second"));
-        portal.connect(request.q("snapshot", "demo"), client);
-        assertEquals("first", portal.read(session.extend("renderer/demo/js")).strValue());
-        portal.disconnect(session, client);
+        final var restored = portal.connect(request.q("snapshot", "demo"), client);
+        assertEquals("first", portal.read(restored.extend("renderer/demo/js")).strValue());
+        portal.disconnect(restored, client);
         portal.write(f("/desk/snapshot/demo/renderer/demo/js"), str("unregistered"));
         assertThrows(studio.phaseshift.metatron.util.MTronException.class, () -> portal.connect(request.q("snapshot", "demo"), client));
         assertTrue(portal.read(session).isNoObj());
@@ -153,9 +152,11 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
             public void changed() { }
             public void close() { }
         };
-        final var request = f("/feed").q("session", UUID.randomUUID().toString());
+        final var request = f("/feed");
         final var first = portal.connect(request, client);
-        final var second = portal.connect(request.q("session", UUID.randomUUID().toString()), client);
+        final var second = portal.connect(request, client);
+        assertFalse(first.equals(second));
+        assertTrue(first.name().matches("[0-9a-f]{5}"), first.toString());
         final var feed = f("/feed/#?subq");
         try {
             final var page = rec("layout", lst(rec("vid", uri(feed))));
@@ -201,28 +202,25 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
 
     @Test
     void testPortalSessionsPinTheirRenderer() throws Exception {
-        final String id = UUID.randomUUID().toString();
-        final String address = "/portal/session/" + id;
         Machine.write(f("/portal/module"), str("first"));
         Machine.write(f("/portal/card"), rec("counter", rec("js", uri("/portal/module"))));
-        connectToServer("/portal?session=" + id);
+        connectToServer("/portal");
+        final String address = ObjmtronSerializer.parse(awaitResponse()).uriValue().toString();
         assertTrue(sendAndReceive("*<" + address + "/renderer/counter/js>").contains("first"));
         Machine.write(f("/portal/module"), str("second"));
         assertTrue(sendAndReceive("*<" + address + "/renderer/counter/js>").contains("first"));
         this.webSocket.sendClose(1000, "test complete").join();
-        final String next = UUID.randomUUID().toString();
-        connectToServer("/portal?session=" + next);
-        assertTrue(sendAndReceive("*</portal/session/" + next + "/renderer/counter/js>").contains("second"));
+        connectToServer("/portal");
+        final String next = ObjmtronSerializer.parse(awaitResponse()).uriValue().toString();
+        assertTrue(sendAndReceive("*<" + next + "/renderer/counter/js>").contains("second"));
     }
 
     @Test
     void testConsoleWritesSessionPageAndSnapshotsIt() throws Exception {
-        final String id = UUID.randomUUID().toString();
-        final String root = "/portal/session/" + id;
         final var frames = new LinkedBlockingQueue<String>();
-        final var ready = new CountDownLatch(1);
+        final var opened = new java.util.concurrent.CompletableFuture<String>();
         final var socket = this.httpClient.newWebSocketBuilder().buildAsync(
-                URI.create("ws://" + this.wsHost + ":" + this.wsPort + "/portal?session=" + id),
+                URI.create("ws://" + this.wsHost + ":" + this.wsPort + "/portal"),
                 new WebSocket.Listener() {
                     private final StringBuilder message = new StringBuilder();
 
@@ -237,15 +235,14 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
                                 frames.add(frame);
                                 final var reply = ObjmtronSerializer.parse(frame).asInst();
                                 peer.sendText("true@<" + reply.arg(1).uriValue() + ">", true);
-                            } else ready.countDown();
+                            } else opened.complete(frame);
                         }
                         peer.request(1);
                         return null;
                     }
                 }).join();
         try {
-            socket.sendText("*<" + root + ">", true).join();
-            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            final String root = ObjmtronSerializer.parse(opened.get(10, TimeUnit.SECONDS)).uriValue().toString();
             Machine.write(f(root + "/page"), rec("title", str("operations"), "layout",
                     lst(rec("tid", uri("/m/int"), "vid", uri("counter")))));
             final String frame = frames.poll(10, TimeUnit.SECONDS);
@@ -258,9 +255,9 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
         } finally {
             socket.sendClose(1000, "done").join();
         }
-        final String next = UUID.randomUUID().toString();
-        connectToServer("/portal?session=" + next + "&snapshot=operations");
-        final String restored = sendAndReceive("*</portal/session/" + next + "/card/counter/value>");
+        connectToServer("/portal?snapshot=operations");
+        final String next = ObjmtronSerializer.parse(awaitResponse()).uriValue().toString();
+        final String restored = sendAndReceive("*<" + next + "/card/counter/value>");
         assertTrue(restored.contains("42"), restored);
     }
 

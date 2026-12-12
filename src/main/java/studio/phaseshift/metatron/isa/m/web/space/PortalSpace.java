@@ -46,6 +46,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.PORTAL_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mintShortUUID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /** A portal's shared definitions and the session records served through its websocket route. */
@@ -74,13 +75,6 @@ public final class PortalSpace extends memSpace {
     }
 
     public fURI connect(final fURI request, final Client connection) {
-        final String id = request.q(SESSION);
-        try {
-            if (!UUID.fromString(id).toString().equals(id)) throw new IllegalArgumentException();
-        } catch (final RuntimeException e) {
-            throw MTronException.of("portal requires a session UUID");
-        }
-        final fURI address = this.pattern().retract(1).extend(SESSION).extend(id);
         final Rec catalog = rec("renderer", this.pinRenderers());
         final Obj library = this.at("library");
         if (library.isRec()) catalog.jvm().put(uri("library"), this.pin(library.asRec()));
@@ -105,7 +99,7 @@ public final class PortalSpace extends memSpace {
         }
         synchronized (this.sessions) {
             if (this.closed) throw MTronException.of("portal is closed");
-            if (this.sessions.containsKey(address)) throw MTronException.of("portal session already open: %s", address);
+            final fURI address = mintShortUUID(this.pattern().retract(1).extend(SESSION), true, false, 5);
             super.write(address, initial);
             this.sessions.put(address, connection);
             try {
@@ -115,8 +109,8 @@ public final class PortalSpace extends memSpace {
                 this.disconnect(address, connection);
                 throw e;
             }
+            return address;
         }
-        return address;
     }
 
     private static Obj copy(final Obj value) {

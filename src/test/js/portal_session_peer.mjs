@@ -26,6 +26,7 @@ const done = new Promise((resolve, reject) => { complete = resolve; fail = rejec
 const timer = setTimeout(() => fail(new Error("portal session timed out at phase " + phase)), 15000);
 const portal = openSession(process.argv[2], expr => control.request(expr), async (snapshot, root) => {
     if (phase === 0) {
+        assert.match(root, /^\/portal\/session\/[a-f0-9]{5}$/);
         assert.match(String(snapshot.at("library").at("js").js), /function register\(/);
         assert.match(String(snapshot.at("renderer").at("/m/web/portal_page/hello").at("js").js), /js-card-demo/);
         phase++;

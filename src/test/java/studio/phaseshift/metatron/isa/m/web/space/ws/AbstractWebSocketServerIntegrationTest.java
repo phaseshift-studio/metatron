@@ -212,6 +212,10 @@ public abstract class AbstractWebSocketServerIntegrationTest extends AbstractMet
         this.responseLatch = new CountDownLatch(1);
         this.lastResponse.set(null);
         this.webSocket.sendText(message, true);
+        return awaitResponse();
+    }
+
+    protected String awaitResponse() throws InterruptedException {
         this.responseLatch.await(getWsTimeoutSeconds(), TimeUnit.SECONDS);
         return this.lastResponse.get();
     }

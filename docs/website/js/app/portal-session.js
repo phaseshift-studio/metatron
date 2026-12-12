@@ -46,21 +46,14 @@ export function notification(text) {
 export function openSession(endpoint, evaluate, receive, report, snapshot) {
     const url = new URL(codecUrl(endpoint, "application/x-mtron", "application/x-mtron"));
     url.pathname = url.pathname.replace(/[^/]*$/, "portal");
-    // A UUID also works on LAN HTTP origins where randomUUID() isn't exposed.
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 15) | 64;
-    bytes[8] = (bytes[8] & 63) | 128;
-    const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-    const id = [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join("-");
-    url.search += "&session=" + id;
     if (snapshot) url.search += "&snapshot=" + encodeURIComponent(snapshot);
-    const address = "/portal/session/" + id;
+    let address;
     const socket = new WebSocket(url);
     let pending = false;
     let reading = false;
     async function refresh() {
         pending = true;
-        if (reading) return;
+        if (opening || reading) return;
         reading = true;
         try {
             while (pending && socket.readyState === 1) {
@@ -75,13 +68,19 @@ export function openSession(endpoint, evaluate, receive, report, snapshot) {
         }
     }
     let opening = true;
-    socket.addEventListener("open", () => socket.send(deref(address)));
     socket.addEventListener("message", async event => {
         try {
             const text = await frameText(event.data);
             const message = notification(text);
             if (opening && !message) {
                 const state = parse(text);
+                if (!address) {
+                    if (!state.isUri() || !/^\/(?:[^/?#<>]+\/)*session\/[0-9a-f]{5}$/.test(String(state.js)))
+                        throw new Error("invalid portal session address");
+                    address = String(state.js);
+                    socket.send(deref(address));
+                    return;
+                }
                 if (!state.isRec()) throw new Error("portal session did not open: " + text);
                 await receive(state, address);
                 opening = false;
@@ -95,5 +94,5 @@ export function openSession(endpoint, evaluate, receive, report, snapshot) {
             }
         } catch (error) { report(error); }
     });
-    return {address, socket, refresh};
+    return {get address() { return address; }, socket, refresh};
 }
