@@ -1758,8 +1758,8 @@ public interface Obj
                                                                Machine.write(lhs.vid(), result);
                                                            return result; // .selfVID(lhs.vid());
                                                        }).create(), InstBuilder.build().tid(EXPLAIN_INST_TID).dom(ALL.maybe(), "any obj")
-                                                       .rng(EXPLANATION_TID, "an explanation::T analysis of the expression").argLst()
-                                                       .desc("a structured explanation of the expression (an explanation::T with desc/per_inst/format)")
+                                                       .rng(EXPLAIN_REPORT_TID, "an explain_report::T description of the expression").argLst()
+                                                       .desc("a structured explanation of the expression (an explain_report::T with desc/per_inst/format)")
                                                        .body((lhs, inst) -> {
                                                            // explain_rewrite handles normal case; bare explain() is a no-op
                                                            return lhs;

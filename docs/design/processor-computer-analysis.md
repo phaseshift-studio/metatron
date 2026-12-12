@@ -446,7 +446,7 @@ evaluation while the processor's `profile` setting is on. Either is held by the 
 probes are read at `~/processor/computer/<n>/analyzer/analysis`.
 
 The status line's wire gauge (`↓ ↑`) and the network panel's summary read the network analyzer's `wire/recv` and
-`wire/sent`, and the panel repaints as a `?subq` subscriber to it. `profile()` builds its whole `profiling::T` report
+`wire/sent`, and the panel repaints as a `?subq` subscriber to it. `profile()` builds its whole `profile_report::T` report
 from its scoped analyzer, the `cache` section included: the type graph's hits and misses during the timed runs.
 
 **Retired.** The analyzer's `enabled` setting (2026-11-23): off is a `noobj` write, at the analyzer or at one probe of

@@ -3884,9 +3884,9 @@ public final class mInsts {
                                 InstBuilder.build()
                                         .tid(
                                                 PROFILE_INST_TID,
-                                                "generates a profiling::T analysis of the current expression")
+                                                "generates a profile_report::T analysis of the current expression")
                                         .dom(ALL.maybe(), "the expression being profiled")
-                                        .rng(PROFILING_TID, "a profiling::T analysis of the expression")
+                                        .rng(PROFILE_REPORT_TID, "a profile_report::T analysis of the expression")
                                         // SINGLE MACHINE OR DISTRIBUTED, profile() IS A REDUCER: it is the barrier the
                                         // monads stream into, and ONE compressed report comes out the other side. The
                                         // form
@@ -3905,7 +3905,7 @@ public final class mInsts {
                                         // the profile_analysis rewrite does the work; bare profile() is a no-op
                                         .body((lhs, inst) -> lhs)
                                         .desc("""
-                                                      a profiling::T analysis of prior instruction in the code —
+                                                      a profile_report::T analysis of prior instruction in the code —
                                                       every monad the run produced up to the marker is aggregated into one compressed report (stages, per-instruction times, rewrite rules, flow, cache)""")
                                         .example(
                                                 "*<http://markorodriguez.com>.as(rec::T)>>html/head/title.profile()",

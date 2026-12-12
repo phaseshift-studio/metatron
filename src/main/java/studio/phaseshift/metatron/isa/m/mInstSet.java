@@ -682,9 +682,13 @@ public class mInstSet extends AbstractInstSet {
             .desc("storage systems structured as uri addressed objs")
             .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko").create();
 
-    public static final fURI EXPLANATION_TID = EXPLAIN_INST_TID.extend("explanation");
-    public static final Type EXPLANATION_TYPE =
-            TypeBuilder.build().tid(REC_TID).vid(EXPLANATION_TID).isaPredicate(rec(uri(FORMAT), STR_TYPE,
+    public static final fURI REPORT_TID = M_ISA_TID.extend("report");
+    public static final Type REPORT_TYPE = TypeBuilder.build().tid(REC_TID).vid(REPORT_TID)
+            .isaPredicate(rec(uri(FORMAT), STR_TYPE), Map.of(uri(FORMAT), "the report rendered as text"))
+            .desc("a structured report with a string representation of its data").create();
+    public static final fURI EXPLAIN_REPORT_TID = REPORT_TID.extend("explain_report");
+    public static final Type EXPLAIN_REPORT_TYPE =
+            TypeBuilder.build().tid(REPORT_TID).vid(EXPLAIN_REPORT_TID).isaPredicate(rec(uri(FORMAT), STR_TYPE,
                                                                                    // dom/rng/rewrite/f are optional keys: the rec builder drops a noobj field (and cleanMap
                                                                                    // drops the whole key with it), and every one of these is legitimately noobj — `dom` for
                                                                                    // any expression starting at a literal, `rewrite` when the submitted code is the last
@@ -692,7 +696,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                    // type_pred check.
                                                                                    uri(DESC),
                                                                                    rec(uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE, uri(INSTS), INT_TYPE,
-                                                                                       uri(REWRITE).maybe().asUri(), T(EXPLANATION_TID.maybe())), uri(PER_INST),
+                                                                                       uri(REWRITE).maybe().asUri(), T(EXPLAIN_REPORT_TID.maybe())), uri(PER_INST),
                                                                                    lst(rec(uri(OP), URI_TYPE, uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE,
                                                                                            uri(ARGS), union_(LST_TYPE, REC_TYPE).tryToInst(), uri(Tokens.F).maybe().asUri(), ALL_TYPE,
                                                                                            uri(FORM), URI_TYPE,
@@ -718,7 +722,7 @@ public class mInstSet extends AbstractInstSet {
                     .example(
                             "6.plus(0).explain()>>desc>>rewrite  [-- the SUBMITTED rec: >>insts is 2 (start, plus), the expression as written --]")
                     .create();
-    public static final fURI PROFILING_TID = PROFILE_INST_TID.extend("profiling");
+    public static final fURI PROFILE_REPORT_TID = REPORT_TID.extend("profile_report");
 
     /**
      * THE ADDRESSABLE FORM OF A URI — {@code fURI#pathEncoding} stated as a type, so a machine's origin can be
@@ -729,7 +733,7 @@ public class mInstSet extends AbstractInstSet {
      */
     public static final fURI PATH_ENCODING_TID = URI_TID.extend("path_encoding");
 
-    public static final Type PROFILING_TYPE = TypeBuilder.build().tid(REC_TID).vid(PROFILING_TID).isaPredicate(
+    public static final Type PROFILE_REPORT_TYPE = TypeBuilder.build().tid(REPORT_TID).vid(PROFILE_REPORT_TID).isaPredicate(
                     rec(uri(FORMAT), STR_TYPE, uri(STAGE),
                         rec(uri(REWRITE), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(RESOLVE),
                             rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(APPLY),
@@ -746,8 +750,8 @@ public class mInstSet extends AbstractInstSet {
                             INT_TYPE), uri(CACHE),
                         rec(uri(HITS), INT_TYPE, uri(MISSES), INT_TYPE, uri(HIT_RATE), REAL_TYPE),
                         // RECURSIVE -- A COLLATED REPORT IS AN INDEX OF REPORTS: <path-encoded machine uri> =>
-                        // profiling::T. T(PROFILING_TID.maybe()) is a FORWARD REFERENCE to this very type, which is
-                        // why the entry is written T(PROFILING_TID) and never PROFILING_TYPE: the Java field does
+                        // profile_report::T. T(PROFILE_REPORT_TID.maybe()) is a FORWARD REFERENCE to this very type, which is
+                        // why the entry is written T(PROFILE_REPORT_TID) and never PROFILE_REPORT_TYPE: the Java field does
                         // not exist yet while this predicate is being built, and the tid resolves through the type
                         // graph at test time. The key is a PATH-ENCODED uri so a shard's origin is ONE addressable
                         // segment (ws/localhost/1112/mtron, never ws://localhost:1112/mtron) and the rec is
@@ -761,7 +765,7 @@ public class mInstSet extends AbstractInstSet {
                         // own failed every report, a local profile() included (measured 2026-11-19): a pattern's
                         // key is required unless it is optional (Rec#test), and a lane's report holds none of a
                         // collated report's entries.
-                        T(PATH_ENCODING_TID.maybe()), T(PROFILING_TID.maybe())),
+                        T(PATH_ENCODING_TID.maybe()), T(PROFILE_REPORT_TID.maybe())),
                     Map.ofEntries(Map.entry(uri(FORMAT), "lazily constructed pretty print format"),
                                   Map.entry(uri(STAGE), "per-pipeline-stage min/max wall-clock timings (rewrite/resolve/apply)"),
                                   Map.entry(uri(INSTS), "the resolved instruction count"),
@@ -862,6 +866,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  "law::commutative      [-- a law: commutative is one of the union's labels --]",
                                                                  "law::not_a_law        [-- no law: the union names no such label          --]",
                                                                  "*/m/law/+             [-- every stored process law                       --]"),
+                                                         REPORT_TYPE, EXPLAIN_REPORT_TYPE, PROFILE_REPORT_TYPE,
                                                          THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
@@ -1038,7 +1043,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                     profileAnalysis(precedingCode) : profileCollate(precedingCode));
                                                             if (profileInst.get0() + 1 < insts.size()) {
                                                                 final Inst capInst = insts.get(profileInst.get0() + 1);
-                                                                bundledCode.add(capInst.dom(PROFILING_TYPE));
+                                                                bundledCode.add(capInst.dom(PROFILE_REPORT_TYPE));
                                                                 if (profileInst.get0() + 2 < insts.size()) {
                                                                     bundledCode.addAll(
                                                                             insts.subList(profileInst.get0() + 2, profileInst.get0() + 3));
@@ -1927,11 +1932,11 @@ public class mInstSet extends AbstractInstSet {
                                                             // explanation{2} and a double-width
                                                             // >>format.
                                                             bundledCode.add(instC(M_ISA_INST_TID.extend("explain_analysis").dom(ALL.maybe())
-                                                                                          .rng(EXPLANATION_TID), lst(),
+                                                                                          .rng(EXPLAIN_REPORT_TID), lst(),
                                                                                   (lhs, inst) -> explainRec(reported, submitted)));
                                                             if (explainInst.get0() + 1 < insts.size()) {
                                                                 final Inst capInst = insts.get(explainInst.get0() + 1);
-                                                                bundledCode.add(capInst.dom(EXPLANATION_TYPE));
+                                                                bundledCode.add(capInst.dom(EXPLAIN_REPORT_TYPE));
                                                                 if (explainInst.get0() + 2 < insts.size()) {
                                                                     bundledCode.addAll(insts.subList(explainInst.get0() + 2, insts.size()));
                                                                 }
@@ -1971,7 +1976,7 @@ public class mInstSet extends AbstractInstSet {
                                     final List<Inst> asked = new ArrayList<>(insts.subList(0, marker));
                                     final List<Inst> extended = new ArrayList<>(insts);
                                     extended.add(marker + 1,
-                                                 instC(extension.dom(ALL.maybe()).rng(EXPLANATION_TID), lst(), (lhs, inst) -> {
+                                                 instC(extension.dom(ALL.maybe()).rng(EXPLAIN_REPORT_TID), lst(), (lhs, inst) -> {
                                                      if (!lhs.isRec()) return lhs;
                                                      final String written = Equation.of(MCode.of(new ArrayList<>(asked)));
                                                      final Code plan = MCode.of(new ArrayList<>(asked)).rewrite().resolve(noobj());
@@ -2007,7 +2012,7 @@ public class mInstSet extends AbstractInstSet {
                                     final List<Inst> asked = new ArrayList<>(insts.subList(0, marker));
                                     final List<Inst> extended = new ArrayList<>(insts);
                                     extended.add(marker + 1,
-                                                 instC(extension.dom(ALL.maybe()).rng(EXPLANATION_TID), lst(), (lhs, inst) -> {
+                                                 instC(extension.dom(ALL.maybe()).rng(EXPLAIN_REPORT_TID), lst(), (lhs, inst) -> {
                                                      final Obj topology = Topology.explain(
                                                              MCode.of(new ArrayList<>(asked)).rewrite().resolve(noobj()));
                                                      if (topology.isNoObj() || !lhs.isRec()) return lhs;
@@ -2314,7 +2319,7 @@ public class mInstSet extends AbstractInstSet {
     }
 
     /**
-     * Build the explanation::T rec of the COMPILED instructions in {@code code}: expression-level
+     * Build the explain_report::T rec of the COMPILED instructions in {@code code}: expression-level
      * metadata (desc), per-instruction stages (per_inst), and a lazily constructed format
      * (today's text table) — with the rewrite chain wired, {@code desc.rewrite} being the
      * explanation of {@code submitted}, the chain as the user wrote it. Terminal-free — suitable
@@ -2344,7 +2349,7 @@ public class mInstSet extends AbstractInstSet {
                 mutableMap(uri(FORMAT), auto_(instLambda(ALL.maybe(), STR_TID, (lhs, inst) -> str(explainTable(code)))),
                            uri(DESC), rec(uri(DOM), domRngValue(explainTypes(insts.getFirst()).dom()), uri(RNG),
                                           domRngValue(explainTypes(insts.getLast()).rng()), uri(INSTS), jnt(insts.size()),
-                                          uri(REWRITE), submittedRec), uri(PER_INST), lst(perInstRecs)), EXPLANATION_TID, null);
+                                          uri(REWRITE), submittedRec), uri(PER_INST), lst(perInstRecs)), EXPLAIN_REPORT_TID, null);
     }
 
     /**
@@ -2382,7 +2387,7 @@ public class mInstSet extends AbstractInstSet {
         return InstBuilder.build().tid(PROFILE_ANALYSIS_TID,
                                        "the analysis stage profile() mints: aggregate the monads up to the marker into one compressed report")
                 .dom(ALL.maybe(), "the monads the run produced up to the profile marker")
-                .rng(PROFILING_TID, "the compressed profile report").args(lst(preceding))
+                .rng(PROFILE_REPORT_TID, "the compressed profile report").args(lst(preceding))
                 .body((lhs, inst) -> profileTable(preceding, new AtomicReference<>()))
                 .law(Law.monoidic, Law.commutative, Law.pure)
                 // THE FORM IS DECLARED, not derived: Form.of reads a many-to-one dom as a reducer, and this
@@ -2396,15 +2401,15 @@ public class mInstSet extends AbstractInstSet {
 
     /**
      * THE COLLATION INSTRUCTION — {@code profile_collate(run)}: the master's half of a DISTRIBUTED profile, and the
-     * reason {@code profiling::T} is recursive.
+     * reason {@code profile_report::T} is recursive.
      * <p>
      * THE MASTER'S RUN IS TIMED AROUND ITS BRANCH. A profiled cut ships lanes that end in {@code profile()}, so each
      * answers a report instead of a partial, and ends the master's run with a bare {@code profile_collate()}. The
      * {@code profile_analysis} rule, which runs after the distribution rule, captures the run before that marker as it
      * captures a local one and mints this instruction over it. The body times the run as {@code profile()} times a
-     * local run (one warm-up, five timed runs), so the master's own report is an ordinary profiling::T whose
+     * local run (one warm-up, five timed runs), so the master's own report is an ordinary profile_report::T whose
      * {@code apply} holds the branch's gather wait, the one number no lane can report. The reports the last timed run
-     * gathered nest under it: ONE report, {@code place => [<path-encoded machine> => profiling::T, …]}.
+     * gathered nest under it: ONE report, {@code place => [<path-encoded machine> => profile_report::T, …]}.
      * <p>
      * KEYED, NEVER POSITIONAL — a reader must be able to say WHICH machine owns a number without reconstructing the
      * fan-out order, and the topologies differ (a star's flat fan-out, a tree's hops, a divide-and-conquer plan), so the
@@ -2433,7 +2438,7 @@ public class mInstSet extends AbstractInstSet {
     public static Inst profileCollate(final Code run) {
         return InstBuilder.build().tid(PROFILE_COLLATE_TID,
                                        "the master's half of a distributed profile: its run timed around the branch, the lanes' reports nested under it")
-                .dom(ALL.maybe(), "the monads the master's run produced up to the marker").rng(PROFILING_TID,
+                .dom(ALL.maybe(), "the monads the master's run produced up to the marker").rng(PROFILE_REPORT_TID,
                                                                                                "the master's own report, each lane's report under place, keyed by the place it was dealt to")
                 .args(lst(run)).form(Inst.Form.reducer).law(Law.monoidic, Law.commutative, Law.pure)
                 .body((lhs, inst) -> {
@@ -2520,7 +2525,7 @@ public class mInstSet extends AbstractInstSet {
                     profileText(rec(fields), true).lines().forEach(line -> root.append("  ").append(line).append('\n'));
                     final String text = root.toString();
                     fields.put(uri(FORMAT), auto_(instLambda(ALL.maybe(), STR_TID, (self, format) -> str(text))));
-                    return rec(fields, PROFILING_TID, null);
+                    return rec(fields, PROFILE_REPORT_TID, null);
                 })
                 .desc("the master's half of a distributed profile: the plan ends a profiled master's run in a bare profile_collate(), and the profile_analysis rule mints this instruction over the run before it. It times the master's run as profile() times a local run, so its apply holds the branch's gather wait, and nests the report each lane answered under place, keyed by the place it was dealt to, named as the topology names it (//0, else //host:port). A tree nests like the tree, and the figures of the whole tree (depth, leaf, level, path) fold bottom-up as each node collates. Same laws as profile(): monoidic, commutative, pure.")
                 .create();
@@ -2569,7 +2574,7 @@ public class mInstSet extends AbstractInstSet {
         // one host is a root machine on the same OS host, so they all answer `<host>/.` -- a collated profile
         // then cannot tell a shard's report from the master's, `merge` BULKS the two indistinguishable values
         // and the index collapses to one row labelled `master`. Measured: two local peers produced
-        // [master => profiling::[insts=>3]] where insts=3 was a SLAVE's chain.
+        // [master => profile_report::[insts=>3]] where insts=3 was a SLAVE's chain.
         // The pid rides the PATH, not a `?q`: the collation key is pathEncoding(), which renders the path.
         return uri(composed.uriValue().toString() + "/" + ProcessHandle.current().pid());
     }
@@ -2715,7 +2720,7 @@ public class mInstSet extends AbstractInstSet {
         final Map<Obj, Obj> report =
                 mutableMap(uri(FORMAT), auto_(instLambda(ALL.maybe(), STR_TID, (lhs, inst) -> str("\n" + text))));
         report.putAll(fields);
-        return rec(report, PROFILING_TID, null);
+        return rec(report, PROFILE_REPORT_TID, null);
     }
 
     /**

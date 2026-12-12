@@ -1234,7 +1234,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         // hardcoded noobj, which left the compiled stage unreachable), and that rec is the chain's last
         final Obj submitted = ObjmtronSerializer.eval("6.plus(0).explain()>>desc>>rewrite");
         assertFalse(submitted.isNoObj(), () -> "desc.rewrite should carry the pre-analysis stage's rec: " + submitted);
-        assertTrue(submitted.isRec(), () -> "desc.rewrite should be an explanation::T rec: " + submitted);
+        assertTrue(submitted.isRec(), () -> "desc.rewrite should be an explain_report::T rec: " + submitted);
         assertTrue(
                 ObjmtronSerializer.eval("6.plus(0).explain()>>desc>>rewrite>>desc>>rewrite")
                         .isNoObj(),

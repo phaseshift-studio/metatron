@@ -2132,8 +2132,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             output = "{{{expected}}}")
     @ParameterizedTest
     @CsvSource(value = {
-            // TODO? why now      "map(1.plus(2).explain()).type().tid()               % /m/rec       % explanation is a rec (refinement rides the value: @explanation)",
-            "map(1.plus(2).explain()).type().vid()               % /m/inst/explain/explanation % the refinement is the explanation vid",
+            "map(1.plus(2).explain()).type().vid()               % /m/report/explain_report % the refinement is the explanation vid",
             "1.plus(2).explain()>>desc>>rng                      % int          % expression-level head (whole rng)",
             "1.plus(2).explain()>>desc>>dom                      % noobj{0}     % expression-level start (whole dom)",
             "1.plus(2).explain()>>desc>>insts                    % 2            % inst count in desc metadata",
@@ -2239,10 +2238,11 @@ public class mInstSetTest extends AbstractInstSetTest {
     @Training.SkipTraining(reason = "asserts the evaluated result's type vid after the console's compile-then-processor walk; the CSV column is a type vid, not the value the expression yields")
     @ParameterizedTest
     @CsvSource(value = {
-            "1.plus(2).explain()       % /m/inst/explain/explanation",
+            "1.plus(2).explain()       % /m/report/explain_report",
             "1.plus(2).explain()>>format % /m/str",
-            "1.plus(2).profile()       % /m/inst/profile/profiling",
-            "map(1.plus(2).explain())  % /m/inst/explain/explanation",
+            "1.plus(2).profile()       % /m/report/profile_report",
+            "1.plus(2).profile()>>format % /m/str",
+            "map(1.plus(2).explain())  % /m/report/explain_report",
     }, delimiter = '%')
     public void testAnalysisSurvivesTheProcessorWalk(final String code, final String expectedVID) {
         // the console's path: compile, then run the compiled chain on the processor
@@ -2253,6 +2253,10 @@ public class mInstSetTest extends AbstractInstSetTest {
         final Obj result = Machine.current().processor().apply(compiled).apply(noobj());
         assertFalse(result.isFail(), code + " must not fail: " + result);
         assertEquals(expectedVID, result.type().vid().toString(), code + " => " + result);
+        if (expectedVID.startsWith("/m/report/")) {
+            assertEquals(mInstSet.REPORT_TID, result.type().tid().basePath());
+            assertTrue(result.asRec().at("format").isStr());
+        }
     }
 
     @ParameterizedTest

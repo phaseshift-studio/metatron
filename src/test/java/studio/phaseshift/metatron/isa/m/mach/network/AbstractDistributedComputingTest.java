@@ -1399,7 +1399,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     /**
      * U -- profile collation: p̂(a ⊎ b) = p̂(a) ⊕ p̂(b). A report is a commutative monoid (its places index by machine,
      * its figures add or fold), so a profile distributes for the same reason A does: each lane ends in
-     * {@code profile()} and answers its own report, and the master answers ONE profiling::T, its own run timed around
+     * {@code profile()} and answers its own report, and the master answers ONE profile_report::T, its own run timed around
      * the branch (so its apply holds the gather wait no lane can report), with each lane's report under {@code place},
      * keyed by the place it was dealt to, named as the topology names it ({@code //localhost:<port>} here, where this
      * machine names its peers nothing).
@@ -1444,9 +1444,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                       lst(compiled.insts().stream().map(inst -> (Obj) uri(inst.tid().basePath())).toList()), true);
         final Inst layout = compiled.insts().getFirst().arg(0).asCode().insts().getLast();
         checkEquality(LOG, bool(true), bool(BranchInst.isLayout(layout)), true);
-        // COLUMN 3 -- THE NEST: one profiling::T at the root, the master's own run ending in its branch
+        // COLUMN 3 -- THE NEST: one profile_report::T at the root, the master's own run ending in its branch
         final Rec report = Machine.evaluate(Machine.parse(code).asCode()).asRec();
-        checkEquality(LOG, uri(PROFILING_TID), uri(report.tid().basePath()), true);
+        checkEquality(LOG, uri(PROFILE_REPORT_TID), uri(report.tid().basePath()), true);
         checkEquality(LOG, uri(layout.tid().basePath().name()), report.at(uri(PER_INST)).elements().reduce((a, b) -> b).orElseThrow().asRec().at(uri(NAME)), true);
         // THE FIGURES: the leaves are the master's two lanes -- the plan states no budget, so no place below it re-plans
         // a lane -- and the objs they carried are the sixteen survivors, conserved by the collation
@@ -1454,7 +1454,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 uri(DEPTH), report.at(uri(DEPTH)),
                 uri(LEAF), rec(uri(COUNT), report.at(uri(f(LEAF).extend(COUNT))), uri(C_SUM), report.at(uri(f(LEAF).extend(C_SUM)))),
                 uri(LEVEL), lst(report.at(uri(LEVEL)).elements().map(level -> (Obj) level.asRec().at(uri(COUNT))).toList())), true);
-        // EVERY PLACE AT EVERY LEVEL: a profiling::T keyed by the machine that made it, naming its machine, its insts and
+        // EVERY PLACE AT EVERY LEVEL: a profile_report::T keyed by the machine that made it, naming its machine, its insts and
         // its stages; the critical path starts at one of the root's places
         final List<Rec> nest = new ArrayList<>(List.of(report));
         final List<Obj> named = new ArrayList<>();

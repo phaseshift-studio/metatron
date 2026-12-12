@@ -285,7 +285,7 @@ public final class Shard {
             if (0 > cut && 0 > run)
                 break;
             // PROFILING IS AN END CAP, NOT A TAIL: when the instruction after the cut is profile(), each lane answers a
-            // profiling::T, and the master's run is timed around its branch and nests the reports (emit), so the run
+            // profile_report::T, and the master's run is timed around its branch and nests the reports (emit), so the run
             // reaches the end
             final boolean profiling = 0 <= cut && insts.size() > cut + 1
                     && PROFILE_INST_TID.equals(insts.get(cut + 1).tid().basePath());

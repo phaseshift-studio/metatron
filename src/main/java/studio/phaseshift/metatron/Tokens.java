@@ -554,7 +554,7 @@ public final class Tokens {
     public static final String RECV = "recv";
     public static final String SELECTOR = "selector";
     public static final String BINDER = "binder";
-    // profiling::T rec keys — the structured profile() report
+    // profile_report::T rec keys — the structured profile() report
     public static final String RESOLVE = "resolve";
     public static final String APPLY = "apply";
     public static final String SPLIT = "split";

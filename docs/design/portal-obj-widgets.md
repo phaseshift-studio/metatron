@@ -235,7 +235,7 @@ commutative monoid operators (counts add, maxima take the max), into one shape, 
 - **Live.** The analysis is the push source §7 needs: `~/+/analyzer/analysis?subq` already publishes each
   analyzer's reading once per `step` (250 ms by default). The widget renders on publication, never on a timer.
 - **A function, profiled, while it runs.** An analyzer attached to an instruction of a running job measures that
-  instruction alone, as `profile()` measures a whole evaluation (the `profiling::T` keys: apply, flow, per_inst,
+  instruction alone, as `profile()` measures a whole evaluation (the `profile_report::T` keys: apply, flow, per_inst,
   resolve, rewrite, repeat). The explain table and the topology widget (§5.3) show each instruction's reading
   beside its row and its node: a profiler at the level of a single function, live.
 - **Click an instruction, attach an analyzer.** Every instruction the portal draws, an explain row, a topology
