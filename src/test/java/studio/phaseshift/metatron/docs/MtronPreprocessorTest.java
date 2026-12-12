@@ -140,6 +140,18 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
                 preprocessor.process(source));
     }
 
+    /// A statement keeps every % it holds, a format specifier or a bare percent sign: the listing shows the statement
+    /// as written, and the result is what that statement evaluates to.
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "~'%s'~             % ~'%s'~",
+            "~'100%'~           % ~'100%'~",
+            "~{'50','%'}.sum()~ % ~'50%'~",
+    })
+    void testStatementKeepsPercent(final String statement, final String result) {
+        assertEquals("[source,mtron]\n----\nmtron> " + statement + "\n==>" + result + "\n----", process(statement));
+    }
+
     /// [HIDDEN] hides the entire multi-line statement (input and output).
     @Test
     public void testHiddenDirectiveMultiLineStatement() {

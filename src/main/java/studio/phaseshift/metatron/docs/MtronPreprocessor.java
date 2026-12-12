@@ -495,7 +495,7 @@ public final class MtronPreprocessor {
 
             acc.append(raw);
             // Remove any inline directives and strip the statement's edges.
-            String expr = HIDDEN.matcher(acc).replaceAll("").replace("%", "");
+            String expr = HIDDEN.matcher(acc).replaceAll("");
             expr = ERROR.matcher(expr).replaceAll("");
             expr = NOHDR.matcher(expr).replaceAll("");
             expr = TABLE.matcher(expr).replaceAll("");
