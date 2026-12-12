@@ -19,7 +19,9 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator;
 
 import static studio.phaseshift.metatron.Tokens.APPLY;
+import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.Tokens.PARTS;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VALIDATOR_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
@@ -32,7 +34,11 @@ import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Stru
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Validator;
@@ -40,7 +46,7 @@ import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
-/** Validate the place and address of each read part without reading the data. */
+/** Validate placed read addresses and compare the logical walks through two views. */
 public final class AddressValidator extends Component.Base implements Validator {
 
     public AddressValidator(final fURI vid) {
@@ -48,13 +54,32 @@ public final class AddressValidator extends Component.Base implements Validator 
     }
 
     public AddressValidator(final Rec overrides, final fURI vid) {
-        super(configured(mutableMap(uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0)))), overrides),
+        super(configured(mutableMap(
+                uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0))),
+                uri("sample"), instLambda(lst(T(LST_TID), T(REC_TID), T(REC_TID)),
+                        (_, inst) -> compare(inst.arg(0).asLst(), inst.arg(1).asRec(), inst.arg(2).asRec()))), overrides),
                 MACH_ADDRESS_VALIDATOR_TID, vid);
     }
 
     @Override
     public Bool apply(final Obj source) {
         return invoke(this, APPLY, source).asBool();
+    }
+
+    @Override
+    public Rec sample(final Lst walks, final Rec reference, final Rec view) {
+        return this.atDirect("sample").asInst().args(lst(walks, reference, view)).apply(noobj()).asRec();
+    }
+
+    private static Rec compare(final Lst walks, final Rec reference, final Rec view) {
+        final Map<Obj, Obj> mismatches = new LinkedHashMap<>();
+        for (final Obj walk : walks.lstValue()) {
+            final Obj expected = Space.Helper.strip(reference.at(walk));
+            final Obj actual = Space.Helper.strip(view.at(walk));
+            if (!expected.equals(actual))
+                mismatches.put(walk, rec("expected", expected, "actual", actual));
+        }
+        return rec("walks", walks, "mismatches", rec(mismatches));
     }
 
     private static Bool validate(final Obj source) {

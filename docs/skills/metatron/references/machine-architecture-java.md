@@ -273,6 +273,13 @@ pass ordered parts inside records. The partitioner produces logical read address
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose
 in mtron. The `/m/mach/struct` types describe the ordered parts and the lanes built from them.
 
+The structure compiler's `decide(reference, reads, layouts)` compares one full scan of each named layout.
+Each layout maps logical keys to stored subtree addresses. The scan fetches each distinct address once,
+then projects the subtrees back onto their logical keys. The validator compares the requested relative
+walks against the reference record. A per-candidate analyzer counts subtree reads. Among layouts that
+preserve every sampled answer, the decision selects the fewest reads, keeping the first on a tie.
+If every candidate has a mismatch, the decision has no selection.
+
 `~::compiler/structure/create` takes a record with optional `projection`, `router`, and `rewrite` instructions
 and creates fresh stage records for a run. The default projection reads the last segment of the value's vid.
 The router receives the key anchored at the logical write address so it can use the space's matching route.

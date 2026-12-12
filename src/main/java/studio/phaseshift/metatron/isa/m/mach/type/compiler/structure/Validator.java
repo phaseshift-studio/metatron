@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -28,4 +29,7 @@ public interface Validator extends Component, Rec {
 
     @Override
     Bool apply(Obj source);
+
+    /** Compare the full answers at each logical walk, preserving keys, order and multiplicity. */
+    Rec sample(Lst walks, Rec reference, Rec view);
 }

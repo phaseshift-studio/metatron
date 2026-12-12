@@ -1104,7 +1104,7 @@ needs an order. The companion article derives the corresponding rules for distri
 
 Read the Menu as a sequence of experiments on the same structure. In each experiment, specify the public
 read or write, change the layout or its routes, and give an expression that would detect a wrong answer.
-A check in the *mtron* column marks an available operation. Entries A–E also have two-peer cases in
+A check in the *mtron* column marks an available operation. Entries A–E and U also have two-peer cases in
 `AbstractDistributedStructuresTest`. [Split the stations](#sec-placing-a-station-by-field) for C,
 [sum across partitions](#sec-summing-across-partitions) for D, and [add and remove the replica](#sec-reading-a-replica)
 for E.
@@ -1142,7 +1142,7 @@ exclude one that changes a required answer.
 | **R** | $\checkmark$ | in-place anchored mutation             | $v@p \xrightarrow{f} f(v)@p$                                                                                       | carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space                    |
 | **S** | $\checkmark$ | staged & reversible programs           | $\mathrm{fold}(u\,v)=\mathrm{fold}(u)\,\mathrm{fold}(v),\quad\mathrm{fold}(u+v)=\mathrm{fold}(u)+\mathrm{fold}(v)$ | for distributive steps, the fold carries list concatenation to composition and list sum to branch (Claim 22)                          |
 | **T** | $\checkmark$ | pattern subsumption & specificity      | $u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)$                                                             | wildcards (`+`, `#`) induce a `poset_theory` on `uri::T` for route priority (`order()`), ACL filtering (`?`), and disjoint writes     |
-| **U** |              | minimal automaton / layout optimizer   | $\min_{\text{admissible layouts }L}\mathrm{cost}(L)$                                                               | price the layouts that preserve the required reads, for example by counting objects or weighting cross-peer reads                     |
+| **U** | $\checkmark$ | minimal automaton / layout optimizer   | $\min_{\text{admissible layouts }L}\mathrm{cost}(L)$                                                               | price the layouts that preserve the required reads, for example by counting objects or weighting cross-peer reads                     |
 | **V** |              | Peirce block partitioning              | $D = \sum_{i,j} \pi_i D \pi_j$                                                                                     | cutting the reference graph by orthogonal idempotents isolates cross-place `!*` glues in off-diagonal blocks $\text{min-cut}$         |
 | **W** | $\checkmark$ | point-share load balancing             | $n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)$                                           | splitting an object's point multiplicity across places distributes weighted/replicated entries evenly (Claim 10)                      |
 | **X** |              | sorted merge / interleaving            | $u \; \text{shuffle} \; v,\quad \mathrm{take}(k)$                                                                  | lifting list concatenation to the shuffle algebra models sorted merges (`kmerge`) and causal top $k$ push-downs                       |

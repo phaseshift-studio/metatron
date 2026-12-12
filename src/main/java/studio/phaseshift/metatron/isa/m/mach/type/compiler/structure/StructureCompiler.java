@@ -19,7 +19,14 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_OWNER_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.rshift_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.split_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -45,6 +52,9 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
@@ -119,6 +129,69 @@ public final class StructureCompiler extends Component.Base {
     public Rec owners(final Obj address) {
         return Helper.owners(this, address, owner -> Network.Helper.reachesSelf(owner)
                 ? fURI.Singleton.f("~") : owner);
+    }
+
+    private static final fURI REQUESTS = fURI.Singleton.f("requests");
+
+    /** Compare supplied layouts for one full scan. A layout maps each logical key to its stored subtree address. */
+    public Rec decide(final Rec reference, final Lst reads, final Rec layouts) {
+        if (reads.lstValue().isEmpty() || !reads.lstValue().stream().allMatch(read ->
+                read.isUri() && read.uriValue().isRelative() && !read.uriValue().hasScheme() && !read.uriValue().hasMachine()))
+            throw MTronException.of("expected relative logical reads: %s", reads);
+        final Validator validator = this.atDirect(VALIDATOR).as();
+        final Map<Obj, Obj> candidates = new LinkedHashMap<>();
+        Obj choice = noobj();
+        long minimum = Long.MAX_VALUE;
+        for (final var layout : layouts.recValue().entrySet()) {
+            if (!layout.getKey().isUri() || !layout.getValue().isRec())
+                throw MTronException.of("expected a named layout: %s", layout);
+            final Rec candidate = scan(validator, reference, reads, layout.getValue().asRec());
+            candidates.put(layout.getKey(), candidate);
+            final Obj requests = candidate.at("cost/per_operation/scan/requests");
+            if (!requests.isNoObj() && requests.intValue() < minimum) {
+                choice = layout.getKey();
+                minimum = requests.intValue();
+            }
+        }
+        final Rec decision = rec("reads", reads, "workload", rec("scan", jnt(1)), "resources", rec(),
+                "objective", rec(MIN, uri(REQUESTS)), "candidates", rec(candidates));
+        if (!choice.isNoObj())
+            decision.jvm().put(uri("selection"), rec("choice", choice, REASON,
+                    str("fewest subtree reads per scan among layouts preserving the required walks")));
+        return decision.tid(MACH_DECISION_TID).asRec();
+    }
+
+    private static Rec scan(final Validator validator, final Rec reference, final Lst reads, final Rec layout) {
+        final BasicAnalyzer analyzer = new BasicAnalyzer();
+        analyzer.incr(REQUESTS, 0);
+        final Map<Obj, Obj> slotByAddress = new LinkedHashMap<>();
+        final Map<Obj, Obj> fetch = new LinkedHashMap<>();
+        final Map<Obj, Obj> parts = new LinkedHashMap<>();
+        final Map<Obj, Obj> projection = new LinkedHashMap<>();
+        layout.recValue().forEach((key, address) -> {
+            if (!key.isUri() || key.uriValue().segmentLength() != 1 || !address.isUri())
+                throw MTronException.of("expected a logical key and subtree address: %s => %s", key, address);
+            final Obj slot = slotByAddress.computeIfAbsent(address, _ -> {
+                final Code read = from_(address);
+                fetch.put(key, read.tryToInst());
+                analyzer.incr(REQUESTS, 1);
+                final Obj value = Machine.evaluate(read);
+                if (value.isUncaughtFail())
+                    throw MTronException.of("subtree read failed at %s: %s", address, value);
+                parts.put(key, value);
+                return key;
+            });
+            projection.put(key, rshift_(slot).tryToInst());
+        });
+        final Rec project = rec(projection);
+        final Code plan = start_(rec()).split_(rec(fetch)).split_(project);
+        final Rec view = Machine.evaluate(rec(parts), split_(project)).asRec();
+        final Rec validation = validator.sample(reads, reference, view);
+        final Analysis analysis = analyzer.analysis();
+        final Rec perOperation = validation.atDirect("mismatches").recValue().isEmpty()
+                ? rec("scan", rec("requests", jnt(analysis.at(REQUESTS).intValue()))) : rec();
+        return rec(STRUCTURE, layout, CODE, plan, ANALYSIS, analysis, "validation", validation,
+                COST, rec("setup", rec(), "per_operation", perOperation));
     }
 
     public static final class Helper {

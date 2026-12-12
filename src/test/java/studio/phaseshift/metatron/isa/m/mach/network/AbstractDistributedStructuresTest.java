@@ -33,7 +33,12 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import java.io.File;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -351,9 +356,44 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Give equivalent layouts an explicit cost. Verify that sharing identical subtrees preserves
      * every leaf read and that the optimizer chooses the least-cost layout among the candidates.
      */
-    @Disabled("menu row U awaits test cases")
+    @TestData({
+            "//0/data/new/first -> [temp=>18,unit=>celsius]",
+            "//1/data/new/copy -> [temp=>18,unit=>celsius]",
+            "//1/data/new/last -> [temp=>23,unit=>celsius]"
+    })
     @Test
     void test_U_minimal_automaton_and_layout_optimizer() {
+        final String reference = "[a=>[temp=>18,unit=>celsius],b=>[temp=>18,unit=>celsius],c=>[temp=>23,unit=>celsius]]";
+        final String walks = "[a/temp,a/unit,b/temp,b/unit,c/temp,c/unit,c/,<+/temp>]";
+        final String copied = "[a=>//0/data/new/first,b=>//1/data/new/copy,c=>//1/data/new/last]";
+        final String shared = "[a=>//0/data/new/first,b=>//0/data/new/first,c=>//1/data/new/last]";
+        final String collapsed = "[a=>//0/data/new/first,b=>//0/data/new/first,c=>//0/data/new/first]";
+        final String swapped = "[a=>//1/data/new/last,b=>//0/data/new/first,c=>//0/data/new/first]";
+        final String decide = "(*::compiler/structure).decide(" + reference + "," + walks + ",";
+        final Rec decision = Machine.evaluate(decide + "[copied=>" + copied + ",shared=>" + shared
+                + ",collapsed=>" + collapsed + ",swapped=>" + swapped + "])").asRec();
+        checkEquality(LOG, decision.type(), T(MACH_DECISION_TID), true);
+        checkEquality(LOG, decision.at("selection/choice"), uri("shared"), true);
+        checkEquality(LOG, decision.at("selection/reason"),
+                str("fewest subtree reads per scan among layouts preserving the required walks"), true);
+        final Rec candidates = decision.at("candidates");
+        checkEquality(LOG, candidates.at("copied/cost/per_operation/scan/requests"), jnt(3), true);
+        checkEquality(LOG, candidates.at("shared/cost/per_operation/scan/requests"), jnt(2), true);
+        checkEquality(LOG, candidates.at("shared/analysis/requests"), Machine.evaluate("counter::2"), true);
+        checkEquality(LOG, candidates.at("collapsed/analysis/requests"), Machine.evaluate("counter::1"), true);
+        checkEquality(LOG, candidates.at("collapsed/cost/per_operation"), rec(), true);
+        final Rec swappedMismatches = candidates.at("swapped/validation/mismatches");
+        checkEquality(LOG, swappedMismatches.recValue().get(uri("c/")),
+                rec("expected", Machine.evaluate("c=>[temp=>23,unit=>celsius]"),
+                        "actual", Machine.evaluate("c=>[temp=>18,unit=>celsius]")), true);
+        checkEquality(LOG, swappedMismatches.recValue().getOrDefault(uri("+/temp"), noobj()), noobj(), true);
+        final Rec mismatches = candidates.at("collapsed/validation/mismatches");
+        checkEquality(LOG, mismatches.recValue().get(uri("c/temp")), rec("expected", jnt(23), "actual", jnt(18)), true);
+        checkEquality(LOG, candidates.at("shared/validation/mismatches"), rec(), true);
+        checkEquality(LOG, Machine.evaluate(candidates.atDirect("shared").asRec().atDirect("code").asCode()),
+                Machine.evaluate(reference), true);
+        final Rec rejected = Machine.evaluate(decide + "[swapped=>" + swapped + "])").asRec();
+        checkEquality(LOG, rejected.atDirect("selection"), noobj(), true);
     }
 
     /**

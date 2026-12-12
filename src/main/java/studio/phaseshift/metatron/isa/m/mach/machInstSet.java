@@ -749,7 +749,8 @@ public class machInstSet extends AbstractInstSet {
                                                         .tid(MACH_MACHINE_COMPONENT_TID)
                                                         .vid(MACH_VALIDATOR_TID, "the compiler stage that checks a read arrangement")
                                                         .isaPredicate(
-                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from an arrangement to its validity as a bool"))
+                                                                TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from an arrangement to its validity as a bool"),
+                                                                TypeBuilder.DocArg.of(uri("sample").maybe(), INST_TYPE, "compares logical walks through the reference and candidate views and returns their mismatches"))
                                                         .constructor(arg -> new AddressValidator(arg.asRec(), arg.vid()))
                                                         .create(),
                                                 MACH_ADDRESS_VALIDATOR_TYPE = TypeBuilder.build()
@@ -771,6 +772,11 @@ public class machInstSet extends AbstractInstSet {
                                                                 lst(ALL_TYPE, T(URI_TID.maybe())),
                                                                 (lhs, inst) -> rec(CODE, lhs.<StructureCompiler>as().lower(inst.arg(0), inst.arg(1))),
                                                                 "return one value's write program in a code field, optionally appending its key to a supplied destination root")
+                                                        .inst(
+                                                                MACH_INST_TID.extend("decide").dom(MACH_STRUCTURE_TID).rng(MACH_DECISION_TID),
+                                                                lst(REC_TYPE, LST_TYPE, REC_TYPE),
+                                                                (lhs, inst) -> lhs.<StructureCompiler>as().decide(inst.arg(0).asRec(), inst.arg(1).asLst(), inst.arg(2).asRec()),
+                                                                "compare named layouts mapping logical keys to subtree addresses for one scan; sample the relative reads against the reference record and select the admissible layout with the fewest subtree reads")
                                                         .inst(
                                                                 MACH_STRUCTURE_OWNERS_INST_TID.dom(MACH_STRUCTURE_TID).rng(REC_TID),
                                                                 lst(URI_TYPE),
