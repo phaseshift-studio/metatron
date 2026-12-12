@@ -142,7 +142,7 @@
             <!----------------------------------------------------------------------------------------------------------
             ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown download-menu">
                 <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
                    data-bs-toggle="dropdown" aria-expanded="false">
                     download
@@ -151,7 +151,7 @@
                     <li>
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-danger">only linux tested</span>
-                            <pre><code class="language-bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
                         </div>
                     </li>
                     <li>
@@ -165,7 +165,7 @@
                              to manage. Keep them; a tidier line is not worth losing dckrspace. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker</span>
-                            <pre><code class="language-bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -178,7 +178,7 @@
                              healthy but blind to every container it was supposed to manage. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker compose</span>
-                            <pre><code class="language-bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
                         </div>
                     </li>
@@ -593,18 +593,12 @@ mtron&gt; http_server::[origin     =&gt; http://localhost:8777,
                      pattern  =&gt; &lt;http://#&gt;,
                      route    =&gt; [/mcp     =&gt; mcp_mtron_http,
                                    /       =&gt; &lt;&gt;]]
-==&gt;http_server::[origin=&gt;http://localhost:8777,
-                 route=&gt;[/mcp=&gt;mcp_mtron_http,/=&gt;&lt;&gt;],
-                 status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-                 q=&gt;[
-                  analq::[
-                   pattern=&gt;analq,
-                   pre_read=&gt;inst(uri::T){&lt;j&gt;},
-                   pre_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                   qless_write=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                   qless_read=&gt;inst(uri::T,#::T){&lt;j&gt;},
-                   obj=&gt;analyzer::[analysis=&gt;!λ(#{*}::T){&lt;j&gt;},mute=&gt;!λ(#{*}::T){&lt;j&gt;},cap=&gt;[=&gt;]]],
-                  mimeq::[pattern=&gt;mimeq,post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]]]
+==&gt;fail::[parse error at line 1, col 1: unable to construct http_server::T: fail::['inst apply failure: unable to bind http://localhost:8777: Address already in use [Net&lt;-2&gt;] (at /m/inst/ctor) [Net&lt;-2&gt;]']
+   	while parsing: http_server::[origin     =&gt; http://localhost:8777,
+                        q        =&gt; [mimeq::[=&gt;]],
+                        pattern  =&gt; &lt;http://#&gt;,
+                        route    =&gt; [/mcp     =&gt; mcp_mtron_http,
+                                      /       =&gt; &lt;&gt;]]]
 mtron&gt; ws_server::[host     =&gt; ws://localhost:8555,
                    pattern  =&gt; &lt;ws://#&gt;,
                    q        =&gt; [docq::[=&gt;],subq::[=&gt;]],
@@ -955,7 +949,7 @@ agent::[
                                                                        llm          =&gt; !*qwen/name].to(/usr/dr/model))),
                       response      =&gt; [complete =&gt; println?rec&lt;=rec("{{y}}{{:horse:}} ${&gt;&gt;chat}")]],
   think_feature::::::[on_agent_ctor =&gt; inst(a=&gt;agent::T){
-                                          accordion_widget::[title =&gt; "thoughts", 
+                                          accordion_widget::[title =&gt; "thoughts",
                                                              body  =&gt; "",
                                                              style =&gt; style::[
                                                                anchor=&gt;top_middle,
@@ -972,7 +966,7 @@ agent::[
                                          &lt;fs:.metatron/skills/mtron&gt;,
                                          &lt;fs:.metatron/skills/ide&gt;]],
   lucene_concept_feature::::[=&gt;],
-  audit_feature::::::[on_before_chat  =&gt; inst(a=&gt;agent::T) {   
+  audit_feature::::::[on_before_chat  =&gt; inst(a=&gt;agent::T) {
                                          accordion_widget::[title  =&gt; "audit",
                                                             body   =&gt; "",
                                                             style  =&gt; style::[
@@ -1021,7 +1015,7 @@ agent::[
                                                                    width=&gt;100]].to(tool_widget)).
                                            side(w -&gt; -&lt;accordion_widget::[title=&gt;"""{{r}}&gt;&gt;{{/r}}{{m}}${*a&gt;&gt;name}{{g}}({{/g}}${*a&gt;&gt;arguments}{{g}}){{/g}}{{/m}}""",
                                                                           body=&gt;"""{{y}}${*a&gt;&gt;result}{{/y}}"""]).
-                                           @&lt;tool_widget/grid&gt; &gt;&gt;=(+(-&lt;[-&lt;[ !*w ]]))                          
+                                           @&lt;tool_widget/grid&gt; &gt;&gt;=(+(-&lt;[-&lt;[ !*w ]]))
                                            .side(@tool_widget.display()).end() }],
   cost_feature:::::::[rate          =&gt; [in  =&gt; usd_currency::0.435,
                                         out =&gt; usd_currency::0.870]],
@@ -1105,8 +1099,79 @@ As such, an MCP client has an natural mapping to an LLM tool feature.
 [source,mtron]
 ----
 mtron> mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron
-==>fail::[parse error at line 1, col 1: unable to construct mcp_client::T: fail::['inst apply failure: java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.net.ConnectException. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). (at /m/inst/ctor) [SocketChannelImpl<204>]']['java.util.concurrent.ExecutionException: java.lang.RuntimeException: java.util.concurrent.ExecutionException: java.net.ConnectException. The server answered neither the 2025-03-26 protocol detection request nor the 2025-03-26 initialization that followed it. If the server does not tolerate being sent a method it does not know, skip detection by setting the protocol version explicitly, for example .protocolVersion("2025-03-26"). [SocketChannelImpl<204>]']['fail']['fail']
-   	while parsing: mcp_client::[host => ws://localhost:8555/mcp]@/usr/ai/mcp/mtron]
+==>mcp_client::[host=>ws://localhost:8555/mcp,
+                status=>!λstatus?bool<=(){<j>},
+                tool=>[
+                 m_web_mcp_mcp_mtron_write_memory=>tool::[
+                  inst=>inst(current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
+                             previous_memory=>'a previous memory vid to chain current memory to'){<j>},
+                  name=>m_web_mcp_mcp_mtron_write_memory,
+                  desc=>'(experimental) returns a memory re...',
+                  arg=>[
+                   current_memory=>'the memory to remember -- e.g. a s...',
+                   previous_memory=>'a previous memory vid to chain cur...']],
+                 m_web_mcp_mcp_mtron_read_memory=>tool::[
+                  inst=>inst(memory_vid=>'the vid of the memory to read'){<j>},
+                  name=>m_web_mcp_mcp_mtron_read_memory,
+                  desc=>'(experimental) returns the result ...',
+                  arg=>[memory_vid=>'the vid of the memory to read']],
+                 m_web_mcp_mcp_mtron_eval_mtron=>tool::[
+                  inst=>inst(code=>'mtron code to evaluate',
+                             mime=>'result mime type (default application/x-mtron); common: application/x-mtron, application/json, application/x-mtron-ui, text/plain'){<j>},
+                  name=>m_web_mcp_mcp_mtron_eval_mtron,
+                  desc=>'returns the result of evaluating t...',
+                  arg=>[
+                   code=>'mtron code to evaluate',
+                   mime=>'result mime type (default applicat...']],
+                 m_web_mcp_mcp_mtron_list_space=>tool::[
+                  inst=>inst(){<j>},
+                  name=>m_web_mcp_mcp_mtron_list_space,
+                  desc=>'[filter] returns a rec identifying...',
+                  arg=>[=>]],
+                 m_web_mcp_mcp_mtron_machine_info=>tool::[
+                  inst=>inst(){<j>},
+                  name=>m_web_mcp_mcp_mtron_machine_info,
+                  desc=>'[filter] returns what the running ...',
+                  arg=>[=>]],
+                 m_web_mcp_mcp_mtron_find_inst=>tool::[
+                  inst=>inst(pattern=>'the inst tid to match',
+                             dom=>'the dom of inst to match (can be added to pattern arg)',
+                             rng=>'the rng of inst to match (can be added to pattern arg'){<j>},
+                  name=>m_web_mcp_mcp_mtron_find_inst,
+                  desc=>'[filter] returns a lst of all inst...',
+                  arg=>[
+                   pattern=>'the inst tid to match',
+                   dom=>'the dom of inst to match (can be a...',
+                   rng=>'the rng of inst to match (can be a...']],
+                 m_web_mcp_mcp_mtron_console_submit=>tool::[
+                  inst=>inst(code=>'mtron code to run on the shared console',
+                             user=>'who is submitting (default agent)',
+                             console=>'the console to share (default the live console)',
+                             mime=>'result mime type (default application/x-mtron-ui)'){<j>},
+                  name=>m_web_mcp_mcp_mtron_console_submit,
+                  desc=>'run a job on the shared console: i...',
+                  arg=>[
+                   code=>'mtron code to run on the shared co...',
+                   user=>'who is submitting (default agent)',
+                   console=>'the console to share (default the ...',
+                   mime=>'result mime type (default applicat...']],
+                 ...(6 more)],
+                inst=>[
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_write_memory=>inst(current_memory=>'the memory to remember -- e.g. a str::T, a markdown::T, etc.',
+                                                                       previous_memory=>'a previous memory vid to chain current memory to'){<j>},
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_read_memory=>inst(memory_vid=>'the vid of the memory to read'){<j>},
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_eval_mtron=>inst(code=>'mtron code to evaluate',
+                                                                     mime=>'result mime type (default application/x-mtron); common: application/x-mtron, application/json, application/x-mtron-ui, text/plain'){<j>},
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_list_space=>inst(){<j>},
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_machine_info=>inst(){<j>},
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_find_inst=>inst(pattern=>'the inst tid to match',
+                                                                    dom=>'the dom of inst to match (can be added to pattern arg)',
+                                                                    rng=>'the rng of inst to match (can be added to pattern arg'){<j>},
+                 /m/ai/llm/tool/m_web_mcp_mcp_mtron_console_submit=>inst(code=>'mtron code to run on the shared console',
+                                                                         user=>'who is submitting (default agent)',
+                                                                         console=>'the console to share (default the live console)',
+                                                                         mime=>'result mime type (default application/x-mtron-ui)'){<j>},
+                 ...(9 more)]]@/usr/ai/mcp/mtron
 mtron> doc_model(aix).>>=+
         [feature =>[
           tool      => [!*/usr/ai/mcp/mtron],
@@ -1283,7 +1348,7 @@ mtron> *a
 mtron> 1.at(a) + 2 + 3
 ==>6@a
 mtron> *a
-==>6
+==>1
 ----
 
 <1> `.to()` saves a snapshot at `a` but the `@vid` is **not** carried through the chain.

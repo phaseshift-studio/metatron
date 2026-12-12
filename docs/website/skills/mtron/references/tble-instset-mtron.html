@@ -142,7 +142,7 @@
             <!----------------------------------------------------------------------------------------------------------
             ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown download-menu">
                 <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
                    data-bs-toggle="dropdown" aria-expanded="false">
                     download
@@ -151,7 +151,7 @@
                     <li>
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-danger">only linux tested</span>
-                            <pre><code class="language-bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
                         </div>
                     </li>
                     <li>
@@ -165,7 +165,7 @@
                              to manage. Keep them; a tidier line is not worth losing dckrspace. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker</span>
-                            <pre><code class="language-bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -178,7 +178,7 @@
                              healthy but blind to every container it was supposed to manage. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker compose</span>
-                            <pre><code class="language-bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
                         </div>
                     </li>
@@ -667,6 +667,10 @@ keeps what SQL cannot say:</p>
     base_vid=&gt;'/m/inst',
     obj_tid=&gt;'/m/inst/auto_from?args=[/m/uri]',
     ref_table=&gt;'person']
+==&gt;[table_name=&gt;'note',
+    column_name=&gt;'$table',
+    base_vid=&gt;'/m/rec',
+    obj_tid=&gt;'/m/rec']
 ==&gt;[table_name=&gt;'person',
     column_name=&gt;'age',
     base_vid=&gt;'/m/int',
@@ -675,10 +679,6 @@ keeps what SQL cannot say:</p>
     column_name=&gt;'name',
     base_vid=&gt;'/m/str',
     obj_tid=&gt;'/m/str']
-==&gt;[table_name=&gt;'note',
-    column_name=&gt;'$table',
-    base_vid=&gt;'/m/rec',
-    obj_tid=&gt;'/m/rec']
 ==&gt;[table_name=&gt;'note',
     column_name=&gt;'body',
     base_vid=&gt;'/m/str',
@@ -996,14 +996,16 @@ mtron&gt; *tbledoc:person/5
 database says <em>what its key is</em>. Two things have to be true for it to work: the space must declare the <code>incrq</code> query
 processor (<code>q =&gt; [incrq::[=&gt;]]</code>, in the setup block above), and the write must ask for it with <code>?incrq</code>:</p>
 <pre><code class="language-mtron">mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'a note with a database-assigned key']
-==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/3
+==&gt;[body=&gt;'a note with a database-assigned key']@tbledoc:note/5
 mtron&gt; tbledoc:note/_?incrq -&gt; [body=&gt;'another one']
-==&gt;[body=&gt;'another one']@tbledoc:note/4
+==&gt;[body=&gt;'another one']@tbledoc:note/6
 mtron&gt; *tbledoc:note/+/id                                    [-- the keys the backend picked --]
 ==&gt;1
 ==&gt;2
 ==&gt;3
 ==&gt;4
+==&gt;5
+==&gt;6
 </code></pre>
 <h3>taking the space down</h3>
 <p>A space is a <strong>mount</strong>, not a copy. Writing <code>noobj</code> to its vid takes it down: the pattern stops routing, the JDBC

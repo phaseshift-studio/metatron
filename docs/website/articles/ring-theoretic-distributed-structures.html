@@ -142,7 +142,7 @@
             <!----------------------------------------------------------------------------------------------------------
             ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown download-menu">
                 <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
                    data-bs-toggle="dropdown" aria-expanded="false">
                     download
@@ -151,7 +151,7 @@
                     <li>
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-danger">only linux tested</span>
-                            <pre><code class="language-bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
                         </div>
                     </li>
                     <li>
@@ -165,7 +165,7 @@
                              to manage. Keep them; a tidier line is not worth losing dckrspace. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker</span>
-                            <pre><code class="language-bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -178,7 +178,7 @@
                              healthy but blind to every container it was supposed to manage. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker compose</span>
-                            <pre><code class="language-bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
                         </div>
                     </li>
@@ -730,8 +730,8 @@ mtron&gt; {0,1}.clstr:harvest()
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111/mtron,
-    //1=&gt;ws://localhost:1112/mtron]
+==&gt;[//0=&gt;ws://localhost:1111,
+    //1=&gt;ws://localhost:1112]
 mtron&gt; *//0::net/prefix
 ==&gt;[//0=&gt;ws://localhost:1111,
     //1=&gt;ws://localhost:1112,
@@ -843,16 +843,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[8861,//1/data/weather]
-==&gt;[2951,//0/data/weather]
-==&gt;[3961,//1/data/weather]
-==&gt;[8296,//1/data/weather]
-==&gt;[4915,//0/data/weather]
-==&gt;[1626,//0/data/weather]
-==&gt;[9158,//0/data/weather]
-==&gt;[6769,//1/data/weather]
-==&gt;[8765,//1/data/weather]
-==&gt;[5245,//1/data/weather]
+==&gt;[678,//1/data/weather]
+==&gt;[857,//0/data/weather]
+==&gt;[7226,//1/data/weather]
+==&gt;[8867,//0/data/weather]
+==&gt;[4403,//0/data/weather]
+==&gt;[926,//1/data/weather]
+==&gt;[4756,//1/data/weather]
+==&gt;[5312,//1/data/weather]
+==&gt;[6584,//1/data/weather]
+==&gt;[2854,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>

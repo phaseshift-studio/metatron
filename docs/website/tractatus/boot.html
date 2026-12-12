@@ -142,7 +142,7 @@
             <!----------------------------------------------------------------------------------------------------------
             ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown download-menu">
                 <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
                    data-bs-toggle="dropdown" aria-expanded="false">
                     download
@@ -151,7 +151,7 @@
                     <li>
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-danger">only linux tested</span>
-                            <pre><code class="language-bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
                         </div>
                     </li>
                     <li>
@@ -165,7 +165,7 @@
                              to manage. Keep them; a tidier line is not worth losing dckrspace. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker</span>
-                            <pre><code class="language-bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -178,7 +178,7 @@
                              healthy but blind to every container it was supposed to manage. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker compose</span>
-                            <pre><code class="language-bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
                         </div>
                     </li>
@@ -619,16 +619,16 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 ==&gt;[stdin=&gt;block(/sys/io/stdin?str&lt;=(){&lt;j&gt;}),
     stdout=&gt;/sys/io/stdout?#{?}&lt;=(#{?}::T){&lt;j&gt;}]
 ==&gt;[executor=&gt;thread_executor::[
-     stop=&gt;[!*/sys/thread/4da09775],
+     stop=&gt;[!*/sys/thread/eaf62895],
      run=&gt;[!*/sys/thread/main]]@/sys/thread/executor,
-    &lt;4da09775&gt;=&gt;virtual::[
-     code=&gt;λ(#{*}::T){&lt;j&gt;},
-     source=&gt;!*::proc/analyzer,
-     time=&gt;datetime::&lt;//2026.12:10/01/17/18/553?tz=-0700&gt;,
-     rhs=&gt;noobj]@/sys/thread/4da09775,
     main=&gt;core::[
      code=&gt;λ(#{*}::T){&lt;j&gt;},
-     time=&gt;datetime::&lt;//2026.12:10/01/17/18/671?tz=-0700&gt;]@/sys/thread/main]
+     time=&gt;datetime::&lt;//2026.12:11/16/07/45/476?tz=-0700&gt;]@/sys/thread/main,
+    eaf62895=&gt;virtual::[
+     code=&gt;λ(#{*}::T){&lt;j&gt;},
+     source=&gt;!*::proc/analyzer,
+     time=&gt;datetime::&lt;//2026.12:11/16/07/45/355?tz=-0700&gt;,
+     rhs=&gt;noobj]@/sys/thread/eaf62895]
 ==&gt;[PATH=&gt;'/home/killswitch/.local/bin:/home/...',
     XAUTHORITY=&gt;'/home/killswitch/.Xauthority',
     XMODIFIERS=&gt;'@im=ibus',
@@ -636,7 +636,7 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     XDG_DATA_DIRS=&gt;'/usr/share/cinnamon:/home/killswit...',
     HSA_OVERRIDE_GFX_VERSION=&gt;'10.3.0',
     HERMES_HOME=&gt;'/home/killswitch/.hermes_clone',
-    ...(66 more)]</code></pre>
+    ...(65 more)]</code></pre>
 </div>
 </div></div></td>
 <td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">

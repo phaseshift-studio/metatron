@@ -710,6 +710,46 @@ em {
     }
 }
 
+/* THE DOWNLOAD MENU is a small panel of install commands, not one of the wide
+   left-anchored trees (the bar unsets the position of a .dropdown so those span from the
+   edge): it drops from its own button, right-aligned, and hugs its longest command. */
+.navbar .nav-item.download-menu {
+    position: relative;
+}
+
+.navbar .nav-item.download-menu .dropdown-menu {
+    right: 0;
+    left: auto;
+    width: max-content;
+    max-width: min(34rem, calc(100vw - 2rem));
+}
+
+/* its items: the badge, then a terminal block inset like the badge and framed so the
+   command reads as a block instead of running to the panel's edges */
+.navbar .download-menu .dropdown-menu > li {
+    padding: .2rem .6rem;
+}
+
+.navbar .download-menu .click-to-copy pre {
+    margin: .25rem 0 0;
+    padding: .5rem .7rem;
+    border: 1px solid rgba(122, 37, 24, .28);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .03);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: .72rem;
+    line-height: 1.5;
+}
+
+.navbar .download-menu .click-to-copy code {
+    padding: 0;
+    background: none;
+    color: var(--light);
+    font: inherit;
+}
+
 /* A dropdown taller than the viewport scrolls inside the panel instead of clipping
    past the bottom edge (the instruction-sets tree and agent-skills accordion are the
    tall ones).  120px leaves the fixed navbar and a breathing margin above. */
@@ -2760,4 +2800,89 @@ h6:hover .heading-anchor {
     display: inline-flex;
     vertical-align: middle;
     margin: .4rem .5rem .4rem 0;
+}
+
+/* ── the animated character (the quick start) ─────────────────────────────
+   the retro splash's character, floated into start.adoc: it breathes, and on
+   hover glitches from the drawn svg into the ANSI rendering. scoped to the
+   adoc wrapper, so the splash's own character is untouched. */
+.adoc-char {
+    float: right;
+    position: relative;
+    width: 390px;
+    max-width: 58vw;
+    margin: 0 0 .75rem 1.5rem;
+    animation: adocCharBreathe 8s ease-in-out infinite;
+}
+
+.adoc-char img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* the drawn character fades at its edges into the page */
+.adoc-char .char-svg {
+    mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, .85) 25%, rgba(0, 0, 0, .5) 50%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, .85) 25%, rgba(0, 0, 0, .5) 50%, transparent 78%);
+}
+
+/* the ANSI rendering sits exactly over the SVG, hidden until the hover */
+.adoc-char .char-ansi {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.adoc-char:hover .char-svg {
+    animation: adocCharGlitchMorph .6s steps(8) forwards;
+}
+
+.adoc-char:hover .char-ansi {
+    animation: adocCharGlitchReveal .6s steps(8) forwards;
+}
+
+@keyframes adocCharBreathe {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+}
+
+@keyframes adocCharGlitchMorph {
+    0%   { opacity: 1; transform: translateX(0); }
+    10%  { opacity: 0.7; transform: translateX(-3px); }
+    20%  { opacity: 0.3; transform: translateX(4px); }
+    25%  { opacity: 0.8; transform: translateX(-1px); }
+    35%  { opacity: 0.1; transform: translateX(6px); clip-path: inset(0 0 60% 0); }
+    45%  { opacity: 0.5; transform: translateX(-5px); clip-path: inset(40% 0 0 0); }
+    55%  { opacity: 0.0; transform: translateX(2px); clip-path: inset(0 0 0 0); }
+    65%  { opacity: 0.4; transform: translateX(-4px); }
+    75%  { opacity: 0.05; transform: translateX(8px); }
+    85%  { opacity: 0.15; transform: translateX(-2px); clip-path: inset(30% 0 30% 0); }
+    100% { opacity: 0; transform: translateX(0); clip-path: inset(0 0 0 0); }
+}
+
+@keyframes adocCharGlitchReveal {
+    0%   { opacity: 0; transform: translateX(0); }
+    15%  { opacity: 0.2; transform: translateX(-4px); }
+    30%  { opacity: 0.6; transform: translateX(3px); clip-path: inset(50% 0 0 0); }
+    40%  { opacity: 0.1; transform: translateX(-6px); clip-path: inset(0 0 40% 0); }
+    50%  { opacity: 0.7; transform: translateX(1px); clip-path: inset(0 0 0 0); }
+    60%  { opacity: 0.0; transform: translateX(5px); }
+    70%  { opacity: 0.5; transform: translateX(-3px); }
+    80%  { opacity: 0.85; transform: translateX(2px); }
+    90%  { opacity: 0.4; transform: translateX(-1px); clip-path: inset(20% 0 20% 0); }
+    100% { opacity: 1; transform: translateX(0); clip-path: inset(0 0 0 0); }
+}
+
+/* a narrow page gives the character the smaller size and no breathing (its hover
+   still glitches) */
+@media (max-width: 720px) {
+    .adoc-char {
+        width: 260px;
+        max-width: 78vw;
+        animation: none;
+    }
 }

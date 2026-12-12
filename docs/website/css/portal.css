@@ -1059,6 +1059,61 @@ dialog.save-as .actions {
     padding: .8rem .9rem .9rem;
 }
 
+/* the panel registry's source dialog: the factory's own code, scrollable, and the
+   registration copyable as JSON */
+dialog.panel-source {
+    width: min(920px, calc(100vw - 2rem));
+    max-height: 82vh;
+    padding: 0;
+    border: 1px solid var(--line-hi);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: var(--fg);
+    font: 12px/1.5 var(--mono);
+}
+
+dialog.panel-source::backdrop {
+    background: rgba(0, 0, 0, .66);
+}
+
+dialog.panel-source header {
+    display: flex;
+    gap: .6rem;
+    align-items: baseline;
+    padding: .7rem .9rem;
+    border-bottom: 1px solid var(--line);
+}
+
+dialog.panel-source h2 {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: .06em;
+}
+
+dialog.panel-source .meta {
+    margin-left: auto;
+    color: var(--faint);
+    font-size: 10.5px;
+}
+
+dialog.panel-source .panel-source-out {
+    margin: 0;
+    padding: .8rem .9rem;
+    max-height: 58vh;
+    overflow: auto;
+    white-space: pre;
+    color: var(--dim);
+    font: 11.5px/1.5 var(--mono);
+}
+
+dialog.panel-source .actions {
+    display: flex;
+    gap: .5rem;
+    justify-content: flex-end;
+    padding: .7rem .9rem;
+    border-top: 1px solid var(--line);
+}
+
 /* the card's view switch: a hairline row, not chrome. the widget is the subject;
    these are just the encodings it can be read in. */
 .popup-tabs {
@@ -3061,6 +3116,28 @@ button.machine-tile:focus-visible {
 /* the origin opens the server card whose route table this socket holds */
 .network-listener .network-target.door { cursor: pointer; }
 
+/* A STATUS LED beside a name (a listener's socket, a roster discovery source): 75% of the
+   page's status dot, a muted green, and no more than a faint halo */
+.network-led {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    margin-right: .35rem;
+    background: var(--faint);
+}
+
+.network-led.up {
+    background: #2f7d47;
+    box-shadow: 0 0 4px rgba(47, 125, 71, .35);
+}
+
+.network-led.bad {
+    background: #b8413a;
+    box-shadow: 0 0 4px rgba(184, 65, 58, .35);
+}
+
 /* a roster machine's reach, nested as the machine says it: protocol / transport / uri.
    one line per uri; the protocol and transport cells are blank on a transport's
    continuation lines, so "mcp => https://… / ws://… / http://…" reads as one group. */
@@ -3815,6 +3892,44 @@ dialog.popup .actions {
 
 .hljs-punctuation {
     color: var(--faint);
+}
+
+/* the JavaScript grammar's classes (the panel registry's source dialog): the same slots
+   as mtron's — keyword red, title yellow, built-in cyan, comment the dim ground */
+.hljs-keyword {
+    color: #ff7b72;
+}
+
+.hljs-built_in {
+    color: #56d4dd;
+}
+
+.hljs-title {
+    color: #e3b341;
+}
+
+.hljs-comment {
+    color: #8b949e;
+}
+
+.hljs-variable {
+    color: #c792ea;
+}
+
+.hljs-property {
+    color: #7aa2f7;
+}
+
+.hljs-regexp {
+    color: #7ee787;
+}
+
+.hljs-meta {
+    color: #e3b341;
+}
+
+.hljs-operator {
+    color: var(--dim);
 }
 
 .hl-note {
@@ -4840,6 +4955,119 @@ dialog.save-as.cluster textarea {
 .page-menu[aria-expanded="true"] {
     color: var(--fg);
     border-color: var(--line);
+}
+
+/* THE PANEL REGISTRY: the wrench mark sits with the machine facts, just left of the boot
+   file, and opens the list of every panel type the page can wear. the wrapper anchors the
+   list; the mark's SVG is the one mtron-dom draws (ICONS.tools), sized for the small line. */
+.panel-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: 0 .4rem 0 0;
+    vertical-align: -3px;
+}
+
+.status-meta .page-menu {
+    margin-top: 0;
+    padding: 0 .15rem;
+}
+
+.panel-menu-wrap .page-menu svg {
+    width: 11px;
+    height: 11px;
+    vertical-align: -1px;
+}
+
+.panel-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: auto;
+    z-index: 200;
+    min-width: 20rem;
+    max-width: min(40rem, 80vw);
+    max-height: 60vh;
+    overflow: auto;
+    margin-top: .25rem;
+    padding: .25rem;
+    background: #0d1117;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+    text-align: left;
+}
+
+.panel-menu-head {
+    /* the umber red names the subject — as the page's panel titles do */
+    color: var(--mred);
+    font-size: 10px;
+    letter-spacing: .04em;
+    padding: .2rem .35rem .3rem;
+    margin-bottom: .15rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.panel-menu-row {
+    display: flex;
+    gap: .6rem;
+    align-items: baseline;
+    width: 100%;
+    padding: .18rem .35rem;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.panel-menu-row:hover { background: var(--panel); }
+
+/* the full name is the whole card's code; each pill is that one view's code */
+.panel-menu-name {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.panel-menu-name:hover .panel-menu-tid { text-decoration: underline; }
+
+.panel-menu-tid {
+    color: var(--fg);
+    font: 11px/1.5 var(--mono);
+    overflow-wrap: anywhere;
+}
+
+/* the card tabs the panel implements, as little pills beside its name — [panel] always,
+   then the views the panel declares ([graph], [topology]) */
+.panel-menu-pills {
+    display: inline-flex;
+    gap: .2rem;
+    margin-left: .1rem;
+}
+
+.panel-menu-pill {
+    padding: 0 .3rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    color: var(--dim);
+    font: 9px/1.5 var(--mono);
+    letter-spacing: .02em;
+    cursor: pointer;
+}
+
+.panel-menu-pill:hover {
+    color: var(--fg);
+    border-color: var(--dim);
+}
+
+/* the names the panel also answers to, at the row's far end */
+.panel-menu-alias {
+    margin-left: auto;
+    color: var(--faint);
+    font: 10px/1.5 var(--mono);
 }
 
 /* ── the profiling panel's rule groups: one accordion per prefix ────────── */

@@ -142,7 +142,7 @@
             <!----------------------------------------------------------------------------------------------------------
             ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
             ----------------------------------------------------------------------------------------------------------->
-            <li class="nav-item dropdown">
+            <li class="nav-item dropdown download-menu">
                 <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
                    data-bs-toggle="dropdown" aria-expanded="false">
                     download
@@ -151,7 +151,7 @@
                     <li>
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-danger">only linux tested</span>
-                            <pre><code class="language-bash">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
                         </div>
                     </li>
                     <li>
@@ -165,7 +165,7 @@
                              to manage. Keep them; a tidier line is not worth losing dckrspace. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker</span>
-                            <pre><code class="language-bash">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --group-add $(stat -c '%g' /var/run/docker.sock) \
   ghcr.io/phaseshift-studio/metatron:latest</code></pre>
@@ -178,7 +178,7 @@
                              healthy but blind to every container it was supposed to manage. -->
                         <div class="click-to-copy" title="click to copy">
                             <span class="badge bg-primary">docker compose</span>
-                            <pre><code class="language-bash">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
 METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
                         </div>
                     </li>
@@ -1125,7 +1125,7 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <div class="paragraph">
 <p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
 Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{b}}m{{y}}e{{b}}t{{y}}A{{r}}T{{y}}r{{m}}O{{c}}N{{X}}.</p>
+This is the foundation for all other <code>objs</code> in {{y}}M{{m}}E{{c}}T{{y}}a{{c}}T{{m}}R{{c}}O{{g}}N{{X}}.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
@@ -1212,11 +1212,9 @@ mtron&gt; fuzzy_laid    -&gt; datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;
 mtron&gt; *snowbutt_laid.lt(*punky_laid)     ​4​
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;}.order()     ​5​
-==&gt;[datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,
-    datetime::&lt;//2026.12:2/1/30/00/000?tz=-0700&gt;,
-    datetime::&lt;//2026.12:2/9/30/00/000?tz=+0000&gt;]
+==&gt;fail::[inst apply failure: datetime::T declares no order (at /m/inst/order@1)]@::proc/fail/8
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()     ​6​
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]</code></pre>
+==&gt;fail::[inst apply failure: str::T and datetime::T share no order (at /m/inst/order@1)]@::proc/fail/10</code></pre>
 </div>
 </div>
 <div class="colist arabic">
@@ -1266,9 +1264,9 @@ mtron&gt; /farm/grams::61.5 + /farm/grams::57.25     ​4​
 mtron&gt; */m/math/time/hour?decq.eq(*/m/real?decq)     ​5​
 ==&gt;true
 mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
-==&gt;[hour::26.0,hour::27.0]
+==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
-==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/16
 mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))     ​8​
 ==&gt;true</code></pre>
 </div>
@@ -1319,7 +1317,7 @@ A structural type that declares nothing therefore reads its parent&#8217;s algeb
 mtron&gt; */farm/age?decq.eq(*/m/math/nat?decq)     ​2​
 ==&gt;true
 mtron&gt; {/farm/age::29,/farm/age::7}.order()     ​3​
-==&gt;[/farm/age::7,/farm/age::29]
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/18
 mtron&gt; /farm/age::100 + 30     ​4​
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; */m/math/nat?decq     ​5​

@@ -36,7 +36,10 @@
 == Quick Start
 
 ++++
-<img src="images/metatron-character-ansi.png" width="350px" style="float:right; margin:10px;"></a>
+<div class="adoc-char">
+    <img class="char-svg" src="images/metatron-character-small.svg" alt="metatron character">
+    <img class="char-ansi" src="images/metatron-character-ansi.png" alt="metatron character ANSI">
+</div>
 ++++
 
 **metatron** is an algebraically specified distributed virtual machine. +

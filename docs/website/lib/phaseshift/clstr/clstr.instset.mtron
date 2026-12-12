@@ -6,17 +6,23 @@
 | ==]
 /m/instset::[
   pattern=>clstr:#,
+  type=>[
+    rec::T[?[{?}name    => str::T,
+             prefix     => [uri::T => uri::T],
+             {?}machine => uri::T]]@clstr:cluster
+  ],
   inst=>[
+    [== create a pool of local node, isolate core metatron vms ==]
     clstr:inst/harvest?rec<=int{*}(uri{?}::T){
       -<[prefix=><//${_}>,
          listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
            -<[host=>_].as(ws_client::T).barrier()>>host].
         (member=>rec::T){
-          *member.rshift(prefix).(key=>uri::T){ 1-<[*key=>*member.rshift(listener)] }
-        }.
-        sum?rec<=rec{*}()./m/mach/inst/clique(false)
+          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
+        }.sum?rec<=rec{*}()
     },
-    clstr:inst/clique?rec<=rec(){ /m/mach/inst/clique(true) },
+    [== have all the prefixes in rec dial each other ==]
+    clstr:inst/clique?rec<=rec(){ dom().to(d).*lhs.move(*d).to(::net/prefix)>-.-<[host=>rng()].as(ws_client::T) },
     clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
     },

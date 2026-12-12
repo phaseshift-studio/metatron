@@ -180,8 +180,8 @@ The peers acknowledge no peers.
 
 ```mtron
 mtron> *::net/prefix
-==>[//0=>ws://localhost:1111/mtron,
-    //1=>ws://localhost:1112/mtron]
+==>[//0=>ws://localhost:1111,
+    //1=>ws://localhost:1112]
 mtron> *//0::net/prefix
 ==>[//0=>ws://localhost:1111,
     //1=>ws://localhost:1112,
@@ -310,16 +310,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[8861,//1/data/weather]
-==>[2951,//0/data/weather]
-==>[3961,//1/data/weather]
-==>[8296,//1/data/weather]
-==>[4915,//0/data/weather]
-==>[1626,//0/data/weather]
-==>[9158,//0/data/weather]
-==>[6769,//1/data/weather]
-==>[8765,//1/data/weather]
-==>[5245,//1/data/weather]
+==>[678,//1/data/weather]
+==>[857,//0/data/weather]
+==>[7226,//1/data/weather]
+==>[8867,//0/data/weather]
+==>[4403,//0/data/weather]
+==>[926,//1/data/weather]
+==>[4756,//1/data/weather]
+==>[5312,//1/data/weather]
+==>[6584,//1/data/weather]
+==>[2854,//1/data/weather]
 ```
 </aside>
 

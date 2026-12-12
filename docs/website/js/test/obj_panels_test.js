@@ -18,7 +18,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { register, resolve, pollPanel, transportEndpoint, SERVER_TRANSPORTS } from '../ui/mtron-obj-panels.js';
+import { register, registered, resolve, pollPanel, transportEndpoint, SERVER_TRANSPORTS } from '../ui/mtron-obj-panels.js';
 import { f } from '../sdk/furi.js';
 
 /* the panels read document.hidden; node has no document, so the test stands one in */
@@ -62,6 +62,40 @@ test('panels — a second registration for a tid or an alias is refused, and reg
     assert.throws(() => register('/m/test/elsewhere', panel, 'machine'), /already registered for machine/);
     assert.equal(resolve('/m/test/elsewhere'), null, 'the refused call left no half registration');
     assert.notEqual(resolve('machine'), panel);
+});
+
+test('panels — the registry lists every registered tid once, with the aliases it answers to', () => {
+    const entries = registered();
+    assert.ok(entries.length >= 20, 'the page registers its panel types: ' + entries.length);
+    const tids = entries.map((entry) => entry.tid);
+    assert.deepEqual(tids, [...tids].sort((left, right) => left.localeCompare(right)),
+        'the list is ordered by tid');
+    assert.equal(new Set(tids).size, tids.length, 'one entry per registered tid');
+    /* a registration keeps its aliases beside its tid, and resolve() agrees with them */
+    const mqtt = entries.find((entry) => entry.tid === '/m/iot/mqtt/mqtt_server');
+    assert.ok(mqtt, 'a panel is listed under the tid it was registered with');
+    assert.deepEqual(mqtt.aliases, ['mqtt_server'], 'its alias sits beside it');
+    assert.equal(resolve('mqtt_server'), resolve(mqtt.tid), 'an alias resolves to its panel');
+    /* two types may share one factory; they are still two registered tids */
+    assert.ok(entries.some((entry) => entry.tid === '/m/space/memspace'), 'the memory space');
+    assert.ok(entries.some((entry) => entry.tid === '/m/space/space'), 'the plain space');
+    assert.ok(entries.some((entry) => entry.tid === 'type' && entry.aliases.length === 0),
+        'a panel registered by a bare name is its own tid');
+    /* the card tabs it implements (its [panel] first) and the factory that draws it */
+    const network = entries.find((entry) => entry.tid === '/m/mach/component/network');
+    assert.deepEqual(network.views, ['panel', 'topology'], 'a panel implements its own tab first');
+    assert.equal(network.name, 'networkPanel', 'the factory that draws it is named');
+    assert.equal(typeof network.factory, 'function', 'the entry carries the factory itself');
+    assert.ok(network.factory.toString().includes('function networkPanel'),
+        'the factory source is readable, so a row can show the code');
+    assert.equal(typeof network.factory.views.topology, 'function',
+        'a declared view keeps its own factory, so its pill can show that code');
+    assert.deepEqual(entries.find((entry) => entry.tid === '/m/space/memspace').views, ['panel', 'graph'],
+        'the memory space adds a graph tab beside its panel');
+    assert.deepEqual(entries.find((entry) => entry.tid === '/m/rec').views, ['panel'],
+        'a panel with no tab of its own implements just its panel view');
+    assert.ok(entries.filter((entry) => entry.views.length > 1).length >= 4,
+        'the spaces and the network grow tabs: ' + entries.filter((entry) => entry.views.length > 1).length);
 });
 
 test('panels — mqtt_server answers to its tid and its alias', () => {
@@ -807,7 +841,18 @@ test('network panel — the listeners are the sockets the machine serves, each a
         const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
             mtron: (expr) => {
                 calls.push(expr);
-                return Promise.resolve(expr === '*<::net/listener>' ? text : '');
+                if (expr === '*<::net/listener>') return Promise.resolve(text);
+                /* the sockets' states, mapped in ONE expression: 8777 live, 8555 released */
+                if (expr === '*<::net/listener> >-.-<[dom()=>rng().status()].sum()')
+                    return Promise.resolve('[http/localhost/8777=>true,ws/localhost/8555=>false]');
+                /* the roster: a machine table, and a discover STREAM of two utilities */
+                if (expr === '*<::net/roster>')
+                    return Promise.resolve('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}],'
+                        + 'other_discovery::[status=>!λ?bool<=(){<j>}]},'
+                        + 'machine=>[<chibi.local>=>[mtron=>[ws=><ws://192.168.1.37:8555/mtron>]]]]');
+                /* their states, asked for as a status() call over the stream */
+                if (expr === '*<::net/roster/discover>.status()') return Promise.resolve('{true,false}');
+                return Promise.resolve('');
             },
             currentFrame: () => null,
             signal: life.signal,
@@ -816,19 +861,48 @@ test('network panel — the listeners are the sockets the machine serves, each a
         await pause(20);
         const parts = elementsIn(panel);
         assert.ok(calls.includes('*<::net/listener>'), 'the panel reads the listener table at the network');
+        assert.ok(calls.includes('*<::net/listener> >-.-<[dom()=>rng().status()].sum()'),
+            'every socket state comes in one read, not one read per socket');
         assert.ok(parts.some((el) => el.className === 'network-title' && el.textContent === 'listener'),
             'the section head names the listeners');
         assert.ok(parts.some((el) => el.className === 'network-sub' && el.textContent === 'bound'),
             'the sub says what a listener is');
-        assert.ok(parts.some((el) => el.className === 'network-key' && el.textContent === 'http/localhost/8777'),
+        assert.ok(parts.some((el) => el.className === 'network-name' && el.textContent === 'http/localhost/8777'),
             'the socket key is the row label');
-        assert.ok(parts.some((el) => el.className === 'network-key' && el.textContent === 'ws/localhost/8555'));
+        assert.ok(parts.some((el) => el.className === 'network-name' && el.textContent === 'ws/localhost/8555'));
+        /* the name wears its socket's state: green while status() is true, red while false */
+        const keyOf = (name) => parts.find((el) => el.className === 'network-key'
+            && el.children.some((child) => child.className === 'network-name' && child.textContent === name));
+        assert.ok(keyOf('http/localhost/8777').children.some((child) => child.className === 'network-led up'),
+            'a live socket shows a green LED beside its name');
+        assert.ok(keyOf('ws/localhost/8555').children.some((child) => child.className === 'network-led bad'),
+            'a released socket shows a red LED beside its name');
+        const listenerLeds = parts.filter((el) => el.className === 'network-key')
+            .flatMap((cell) => cell.children)
+            .filter((child) => /^network-led /.test(child.className));
+        assert.equal(listenerLeds.length, 2, 'one LED per listener, never a guessed third');
         assert.ok(parts.some((el) => el.textContent === 'http://0.0.0.0:8777'),
             'the row target is the origin the listener declares');
         assert.ok(parts.some((el) => el.textContent === '3 routes'), 'the route count adds every level row');
         assert.ok(parts.some((el) => el.textContent === '1 route'), 'one route says route, not routes');
         assert.ok(parts.some((el) => el.className === 'network-count' && el.textContent === '2'),
             'the section head carries the listener count');
+        /* THE ROSTER'S DISCOVERY SOURCES: one row per utility in the discover stream, its
+           name from the type it is, and the LED its status() answered */
+        assert.ok(calls.includes('*<::net/roster/discover>.status()'),
+            'each discovery source state is asked for as a status() call, not read as a field');
+        const discoverRows = parts.filter((el) => el.className === 'mpanel-row'
+            && el.children.some((child) => child.className === 'mpanel-k' && child.textContent === 'discover'));
+        assert.equal(discoverRows.length, 2, 'one row per discovery source: ' + discoverRows.length);
+        const cellOf = (rowEl) => rowEl.children.find((child) => child.className === 'mpanel-v');
+        const ledOf = (rowEl) => cellOf(rowEl).children.find((child) => /^network-led /.test(child.className));
+        const textOf = (rowEl) => cellOf(rowEl).children.map((child) => child.textContent).join('');
+        assert.equal(textOf(discoverRows[0]), 'mdns_discovery', 'the discovery names itself by its type');
+        assert.equal(textOf(discoverRows[1]), 'other_discovery', 'every member of the stream is a row');
+        assert.equal(ledOf(discoverRows[0]).className, 'network-led up', 'a live source is green');
+        assert.equal(ledOf(discoverRows[1]).className, 'network-led bad', 'a source that answers false is red');
+        assert.ok(parts.some((el) => el.className === 'mpanel-k' && el.textContent === 'chibi.local'),
+            'the machine table is still the roster\'s rows');
         /* the origin is the door into the server card that holds this socket's routes */
         const doors = parts.filter((el) => el.className === 'network-target' && el.classList.contains('door'));
         assert.equal(doors.length, 2, 'each known server type is a door');

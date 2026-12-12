@@ -26,6 +26,10 @@ import { Inst } from '../sdk/mtron-obj.js';
 const { from_, move_ } = StartLess;
 
     const panels = new Map();
+    /* every registration, in the order the page made them: the list the page shows, which
+       the map cannot answer alone — two types may share one factory (a space and a table
+       space are one panel), and they are still two registered tids */
+    const registrations = [];
 
     /* ONE PANEL PER TYPE. a type registers under its tid and, where answers spell it by
        name (`machine::[…]`), under that alias too. a second registration for any key is
@@ -36,7 +40,26 @@ const { from_, move_ } = StartLess;
         const taken = keys.find((key) => panels.has(key));
         if (taken) throw new Error("a panel is already registered for " + taken);
         keys.forEach((key) => panels.set(key, factory));
+        registrations.push({tid, aliases: [...aliases], factory});
         return factory;
+    }
+
+    /* THE REGISTRY AS A LIST: one entry per registration — its tid, the aliases it also
+       answers to, the card tabs it gives the panel ([panel] always, then the views it
+       declares beside it — a space's [graph], a network's [topology]) and the factory that
+       draws it — ordered by tid, so the page can show its panel types without knowing
+       which type is which. */
+    function registered() {
+        return registrations
+            .map(({tid, aliases, factory}) => ({
+                tid,
+                aliases: [...aliases],
+                views: ["panel", ...Object.keys(factory.views || {})],
+                name: factory.name || "",
+                /* the function itself, so a caller can read its source on demand */
+                factory
+            }))
+            .sort((left, right) => left.tid.localeCompare(right.tid));
     }
 
     function parentOf(tid) {
@@ -775,17 +798,24 @@ const { from_, move_ } = StartLess;
            the frame: an absolute ::a::b::net reads only the child's own slot, but
            the roster and peers are shared, so they live at the parent */
         const base = declared.replace(/\/+$/, "") || "::net";
-        const readFresh = async (vid) => {
+        /* THE PARSED ANSWER, not its plain projection: a value that carries a type (a
+           listener's server, a roster discovery) needs its tid, and plain() hands back the
+           entries alone. no write() here — rendering an obj can resolve an auto inst. */
+        const readTyped = async (vid) => {
             const expr = (dynamic && frame)
                 ? "move(<" + frame + ">).*<" + vid + ">"
                 : deref(vid);
             const text = String((await evalMtron(expr)) || "").trim();
             if (!text) return null;
             try {
-                return plain(parse(text));
+                return parse(text);
             } catch (ignored) {
                 return null;
             }
+        };
+        const readFresh = async (vid) => {
+            const value = await readTyped(vid);
+            return value == null || (value.isNoObj && value.isNoObj()) ? null : plain(value);
         };
         let token = 0;
 
@@ -837,6 +867,19 @@ const { from_, move_ } = StartLess;
             const el = node("div", "mpanel-row");
             el.appendChild(node("span", "mpanel-k", label));
             el.appendChild(node("span", "mpanel-v", value));
+            return el;
+        }
+
+        /* A DISCOVERY SOURCE: the roster's `discover` stream holds the protocols that fill
+           the machine table (mdns_discovery today) — one row each, its name from the type
+           it is (a discovery::T refinement) and the LED its status() answers. */
+        function discoverRow(name, status) {
+            const el = node("div", "mpanel-row");
+            el.appendChild(node("span", "mpanel-k", "discover"));
+            const cell = node("span", "mpanel-v");
+            if (typeof status === "boolean") cell.appendChild(statusLed(status, "discovery source"));
+            cell.appendChild(document.createTextNode(name));
+            el.appendChild(cell);
             return el;
         }
 
@@ -979,11 +1022,65 @@ const { from_, move_ } = StartLess;
             mqtts: "/m/iot/mqtt/mqtt_server"
         };
 
-        function listenerRow(key, value) {
+        /* A STATUS LED beside a name: green while its status() answers true, red while it
+           answers false, and nothing when the machine did not answer (never a guess). */
+        function statusLed(status, what) {
+            const led = node("span", "network-led " + (status ? "up" : "bad"));
+            led.title = status
+                ? "status() is true — the " + what + " is live"
+                : "status() is false — the " + what + " is not running";
+            led.setAttribute("aria-label", status ? "live" : "not running");
+            return led;
+        }
+
+        /* THE ROSTER'S DISCOVERY SOURCES: a stream of `discovery::T` values (mdns_discovery
+           today). Their status() is called in ONE read — the machine applies it to every
+           member of the stream — and the answers pair back with the names by position. Each
+           is its own utility, so the names come from the stream's tids, never from the field. */
+        async function readDiscoveryStatuses() {
+            if (!api || typeof api.mtron !== "function") return null;
+            const expr = (dynamic && frame ? "move(<" + frame + ">)." : "")
+                + deref(base + "/roster/discover") + ".status()";
+            try {
+                const text = String((await evalMtron(expr)) || "").trim();
+                if (!text || text === "noobj" || /^fail::/.test(text)) return null;
+                const states = [...parse(text).stream()]
+                    .map((member) => (member && member.isBool && member.isBool() ? member.js : null));
+                return states.length && states.every((state) => typeof state === "boolean") ? states : null;
+            } catch (ignored) {
+                return null;
+            }
+        }
+
+        /* A SOCKET'S STATE, ONE READ FOR THE WHOLE TABLE: every listener answers status()
+           (true while its socket is live, false once it has been released), and the machine
+           can map the table in one expression — `*<~::net/listener> >-.-<[dom()=>rng().status()].sum()`
+           — so a panel with four sockets pays one read, not four. A status table that will
+           not read leaves the LEDs off; it must never fail the panel. */
+        async function readStatuses() {
+            if (!api || typeof api.mtron !== "function") return null;
+            const expr = (dynamic && frame ? "move(<" + frame + ">)." : "")
+                + deref(base + "/listener") + " >-.-<[dom()=>rng().status()].sum()";
+            try {
+                const text = String((await evalMtron(expr)) || "").trim();
+                if (!text || text === "noobj" || /^fail::/.test(text)) return null;
+                const value = plain(parse(text));
+                return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+            } catch (ignored) {
+                return null;
+            }
+        }
+
+        /* A LISTENER ANSWERS `status()` WHILE ITS SOCKET IS LIVE: true is up, false is a
+           socket that has been released. The LED sits beside the name, and a status the
+           machine did not answer leaves the name bare rather than guessing. */
+        function listenerRow(key, value, status) {
             const member = value && typeof value === "object" ? value : {};
             const rowEl = node("div", "network-listener");
-            const keyEl = node("span", "network-key", key);
+            const keyEl = node("span", "network-key");
             keyEl.title = key;
+            if (typeof status === "boolean") keyEl.appendChild(statusLed(status, "socket"));
+            keyEl.appendChild(node("span", "network-name", key));
             rowEl.appendChild(keyEl);
             /* the ORIGIN is the socket's own address (a bind wildcard, as the listener
                declares it), so it is the row's target cell, never the key repeated */
@@ -1160,25 +1257,44 @@ const { from_, move_ } = StartLess;
                 if (my !== token) return;
                 const sockets = listeners && typeof listeners === "object" && !Array.isArray(listeners)
                     ? Object.entries(listeners) : [];
+                const statuses = sockets.length ? await readStatuses() : null;
+                if (my !== token) return;
                 sectionHead(listenerHead, "listener", "bound", sockets.length);
                 listenerRows.textContent = "";
                 sockets
                     .sort(([a], [b]) => String(a).localeCompare(String(b)))
-                    .forEach(([key, value]) => listenerRows.appendChild(listenerRow(String(key), value)));
+                    .forEach(([key, value]) => listenerRows.appendChild(listenerRow(String(key), value,
+                        statuses && typeof statuses[String(key)] === "boolean" ? statuses[String(key)] : null)));
                 if (!sockets.length) listenerRows.appendChild(node("div", "mpanel-empty", "no listeners"));
-                const roster = await readFresh(base + "/roster");
+                /* THE ROSTER IS READ PARSED, NOT PLAIN: its `discover` field is a stream of
+                   typed discovery values whose names live in their tids, and the machine
+                   table is the one plain projection this panel needs. rendering the discover
+                   values would resolve them; their status is ASKED for, one read for all. */
+                const roster = await readTyped(base + "/roster");
                 if (my !== token) return;
-                const machines = roster && roster.machine && typeof roster.machine === "object" ? roster.machine : {};
+                const rec = roster && roster.isRec && roster.isRec() ? roster : null;
+                const machineRec = rec ? rec.at("machine") : null;
+                const machines = machineRec && machineRec.isRec && machineRec.isRec() ? plain(machineRec) : {};
+                const discoverField = rec ? rec.at("discover") : null;
+                /* one stream, one code path: a singleton arrives as its member, many as a
+                   stream of members — either way each member is one discovery::T value */
+                const discoveries = discoverField
+                    ? [...discoverField.stream()]
+                        .filter((obj) => obj && obj.isRec && obj.isRec())
+                        .map((obj) => (obj.tid && obj.tid.name ? obj.tid.name() : "discovery"))
+                    : [];
+                const discoverStatuses = discoveries.length ? await readDiscoveryStatuses() : null;
+                if (my !== token) return;
+                /* the answers pair with the names by position; a mismatch is no basis for a LED */
+                const states = discoverStatuses && discoverStatuses.length === discoveries.length
+                    ? discoverStatuses : null;
                 const authorities = Object.keys(machines).sort();
                 knownRows.textContent = "";
-                const discover = roster && roster.discover && typeof roster.discover === "object" ? roster.discover : null;
                 authorities.forEach((authority) => knownRows.appendChild(valueRow(authority, machines[authority])));
                 /* discover is how the names got here, so it closes the section it explains */
-                if (discover) {
-                    const sources = Object.keys(discover).sort();
-                    if (sources.length) knownRows.appendChild(row("discover", sources.join(" · ")));
-                }
-                if (!discover && !authorities.length) knownRows.appendChild(node("div", "mpanel-empty", "no roster"));
+                discoveries.forEach((name, index) =>
+                    knownRows.appendChild(discoverRow(name, states ? states[index] : null)));
+                if (!discoveries.length && !authorities.length) knownRows.appendChild(node("div", "mpanel-empty", "no roster"));
                 sectionHead(knownHead, "roster", "known", authorities.length);
 
                 const peers = await readFresh(base + "/peer");
@@ -4935,4 +5051,4 @@ register("/m/inst/explain/explanation", explanationPanel, "explanation");
 
 register("/m/mach/component/compiler", compilerPanel, "compiler");
 
-export { register, resolve, pollPanel, binderRows, transportEndpoint, SERVER_TRANSPORTS };
+export { register, registered, resolve, pollPanel, binderRows, transportEndpoint, SERVER_TRANSPORTS };
