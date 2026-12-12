@@ -1226,6 +1226,61 @@ mtron&gt; s -&gt; (map(&lt;earth&gt;).{0,4}map(mult(mars).conv().cc(-1)).sum())
 mtron&gt; *o.plus(*s)
 ==&gt;&lt;{earth,mars/earth/mars,mars/mars/earth/mars/mars}{2}&gt;
 </code></pre>
+<aside class="deep-dive">
+<p><strong>An Orbit Is a Recursive Query</strong></p>
+<p>A span range iterates a map, and SQL iterates with <code>WITH RECURSIVE</code>: a seed, and a step that every new row goes back
+through. Earth wrapped by Mars is the seed <code>earth</code> and a step that puts <code>mars</code> on both ends, and the recursive query
+lists the three palindromes the span emits. A view keeps the query for the next block.</p>
+<pre><code class="language-mtron">[== SQL: a seed and a step ==]
+mtron&gt; *lite.sql(&quot;CREATE VIEW wrap AS WITH RECURSIVE w(n, path) AS (SELECT 0, 'earth'
+                  UNION ALL SELECT n + 1, 'mars/' || path || '/mars' FROM w WHERE n &lt; 2)
+                  SELECT path FROM w; SELECT path FROM wrap&quot;)
+==&gt;[path=&gt;'earth']
+==&gt;[path=&gt;'mars/earth/mars']
+==&gt;[path=&gt;'mars/mars/earth/mars/mars']
+[== mtron: the span ==]
+mtron&gt; &lt;earth&gt;.{0,2}map(mult(mars).conv().mult(mars).conv())
+==&gt;earth
+==&gt;mars/earth/mars
+==&gt;mars/mars/earth/mars/mars
+</code></pre>
+<p><strong>Proposition 3 is the query's equation.</strong> A recursive query computes the \(S\) with \(S = x + f(S)\): its rows are the
+seed and the step applied to its rows. Bounded at depth \(N\), the step's last iterate falls outside, Proposition 3's
+\(f^{N+1}(x)\). Read backwards, the orbit less its step is its two ends, and with the points in a column SQL telescopes
+the same way: six rows cancel to two, Earth at \(+1\) and the next palindrome at \(-1\).</p>
+<pre><code class="language-mtron">[== SQL: the rows less the step, points in a column ==]
+mtron&gt; *lite.sql(&quot;SELECT path, SUM(point) AS point FROM (SELECT path, 1 AS point FROM wrap
+                  UNION ALL SELECT 'mars/' || path || '/mars', -1 FROM wrap)
+                  GROUP BY path HAVING SUM(point) &lt;&gt; 0&quot;)
+==&gt;[path=&gt;'earth',point=&gt;1]
+==&gt;[path=&gt;'mars/mars/mars/earth/mars/mars/mars',
+    point=&gt;-1]
+[== mtron: the wrap less its next production ==]
+mtron&gt; *w.minus(&lt;mars&gt;.mult(*w).mult(&lt;mars&gt;))
+==&gt;&lt;{earth,{-1}mars/mars/mars/earth/mars/mars/mars}&gt;
+</code></pre>
+<p><strong>Where SQL stops.</strong> SQL has no converse of a path. The orbit of <code>mult(mars).conv()</code> turns its path around at every
+step, and SQL follows it only because every segment that moves is <code>mars</code>: a string <code>replace</code> stands in for the
+converse, and on any other path it would fail.</p>
+<pre><code class="language-mtron">[== SQL: the turn-around, faked with a replace ==]
+mtron&gt; *lite.sql(&quot;WITH RECURSIVE o(n, l, r) AS (SELECT 0, '', '' UNION ALL
+                  SELECT n + 1, replace(r || '/mars', '/mars', 'mars/'),
+                  replace(l, 'mars/', '/mars') FROM o WHERE n &lt; 4)
+                  SELECT l || 'earth' || r AS path FROM o&quot;)
+==&gt;[path=&gt;'earth']
+==&gt;[path=&gt;'mars/earth']
+==&gt;[path=&gt;'mars/earth/mars']
+==&gt;[path=&gt;'mars/mars/earth/mars']
+==&gt;[path=&gt;'mars/mars/earth/mars/mars']
+[== mtron: the converse itself ==]
+mtron&gt; &lt;earth&gt;.{0,4}map(mult(mars).conv())
+==&gt;earth
+==&gt;mars/earth
+==&gt;mars/earth/mars
+==&gt;mars/mars/earth/mars
+==&gt;mars/mars/earth/mars/mars
+</code></pre>
+</aside>
 <!--
 GREEN FIELDS (from the notes, 2026-12-10): weights other than ±1 along an orbit, to give binomial and Fibonacci families
 their generating functions; which families (regular, context-free, beyond) a span-iterated map can name, and how a
@@ -1404,6 +1459,71 @@ mtron&gt; &lt;io/europa/ganymede&gt;.rot(1).conv()
 mtron&gt; &lt;io/europa/ganymede&gt;.conv().rot(-1)
 ==&gt;europa/io/ganymede
 </code></pre>
+<aside class="deep-dive">
+<p><strong>A Mask Is a SELECT List</strong></p>
+<p>A path of fixed length is a row with a column for each position, <code>paths(s0, s1, s2, s3)</code>, and a mask is the SELECT
+list over it. <code>_</code> keeps a column, a segment replaces it with a constant, <code>&lt;&gt;</code> drops it, and a match is a <code>WHERE</code>: the
+hole is the row the <code>WHERE</code> leaves out. A SELECT runs on every row, which is why the select is linear (Definition 4).
+Each SQL list below joins its slots with <code>/</code>, in the mask's order.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;/bodies/jupiter/moons/{io,europa}&gt;.plus(&lt;/bodies/mars/moons/{phobos,deimos}&gt;).to(paths)
+...
+[== SQL: replace a slot ==]
+mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || 'saturn' || '/' || s2 || '/' || s3 AS path FROM paths&quot;)
+==&gt;[path=&gt;'bodies/saturn/moons/io']
+==&gt;[path=&gt;'bodies/saturn/moons/europa']
+==&gt;[path=&gt;'bodies/saturn/moons/phobos']
+==&gt;[path=&gt;'bodies/saturn/moons/deimos']
+[== mtron ==]
+mtron&gt; *paths ==[_,saturn,_,_]
+==&gt;&lt;/bodies/saturn/moons/{deimos,europa,io,phobos}&gt;
+[== SQL: drop a slot ==]
+mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || s1 || '/' || s3 AS path FROM paths&quot;)
+==&gt;[path=&gt;'bodies/jupiter/io']
+==&gt;[path=&gt;'bodies/jupiter/europa']
+==&gt;[path=&gt;'bodies/mars/phobos']
+==&gt;[path=&gt;'bodies/mars/deimos']
+[== mtron ==]
+mtron&gt; *paths ==[_,_,&lt;&gt;,_]
+==&gt;&lt;/bodies/{jupiter/europa,jupiter/io,mars/deimos,mars/phobos}&gt;
+[== SQL: a match is a WHERE ==]
+mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || s1 || '/' || s2 || '/' || s3 AS path FROM paths
+                  WHERE s1 = 'jupiter'&quot;)
+==&gt;[path=&gt;'bodies/jupiter/moons/io']
+==&gt;[path=&gt;'bodies/jupiter/moons/europa']
+[== mtron: the others fall into the hole ==]
+mtron&gt; *paths ==[_,?(jupiter),_,_]
+==&gt;&lt;/bodies/jupiter/moons/{europa,io}&gt;
+</code></pre>
+<p><strong>A turn is a column permutation.</strong> <code>rot(k)</code> cycles the columns, the necklace is the <code>UNION ALL</code> of every turn, and
+Proposition 5 is a fact about column lists: turning and then reversing <code>(s0, s1, s2)</code> lists the columns as reversing
+and then turning back does, <code>(s1, s0, s2)</code>.</p>
+<pre><code class="language-mtron">[== SQL: one turn ==]
+mtron&gt; *lite.sql(&quot;SELECT s2 || '/' || s0 || '/' || s1 AS path FROM chain&quot;)
+==&gt;[path=&gt;'ganymede/io/europa']
+[== mtron ==]
+mtron&gt; &lt;io/europa/ganymede&gt;.rot(1)
+==&gt;ganymede/io/europa
+[== SQL: the necklace, every turn ==]
+mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || s1 || '/' || s2 AS path FROM chain
+                  UNION ALL SELECT s2 || '/' || s0 || '/' || s1 FROM chain
+                  UNION ALL SELECT s1 || '/' || s2 || '/' || s0 FROM chain&quot;)
+==&gt;[path=&gt;'io/europa/ganymede']
+==&gt;[path=&gt;'ganymede/io/europa']
+==&gt;[path=&gt;'europa/ganymede/io']
+[== mtron ==]
+mtron&gt; &lt;io/europa/ganymede&gt;.{0,2}map(rot(1)).sum()
+==&gt;&lt;{europa/ganymede/io,ganymede/io/europa,io/europa/ganymede}&gt;
+[== SQL: the one column list of Proposition 5 ==]
+mtron&gt; *lite.sql(&quot;SELECT s1 || '/' || s0 || '/' || s2 AS path FROM chain&quot;)
+==&gt;[path=&gt;'europa/io/ganymede']
+[== mtron: both sides of Proposition 5 ==]
+mtron&gt; &lt;io/europa/ganymede&gt;.rot(1).conv().eq(&lt;io/europa/ganymede&gt;.conv().rot(-1))
+==&gt;true
+</code></pre>
+<p><strong>Where SQL stops.</strong> A row has a fixed width. A sum holds paths of any length, and a mask can insert a segment into
+some of them, so SQL needs a table for each length, or a row for each segment. The shuffle of this section, every
+interleaving of two timelines, is a product SQL has no operator for.</p>
+</aside>
 <!--
 GREEN FIELDS: sums of shifts (the group ring Z[t,t^-1]), which would move rot from monoid_action_theory to
 action_theory (until then a massed shift, rot({2}1), is refused); Lyndon words as a necklace's
@@ -1537,6 +1657,62 @@ which reads \(u\) only through the counts \(n_\sigma(u)\). ◻
 <p>So <code>io/europa</code> and <code>europa/io</code> have one wave and are two addresses. The transform forgets exactly what makes an address
 an address. It is exact on each island, where order never matters, and blind across islands, where order is the
 address.</p>
+<aside class="deep-dive">
+<p><strong>A Wave Is a Table of Amplitudes</strong></p>
+<p>On an island a reference is a polynomial in one path, and a polynomial is a table <code>(k, c)</code>, a row for each span <code>k</code>
+and its point <code>c</code>. SQL multiplies such tables the schoolbook way, a join on every pair of terms grouped by the sum of
+their spans, and that is the convolution the product computes. Pascal's row counts walks: four factors of
+\(\varepsilon + w\) give sixteen walks, and grouped by how often each takes \(w\) they number \(1, 4, 6, 4, 1\), the points
+<code>&lt;{,rev}&gt;{4}</code> prints.</p>
+<pre><code class="language-mtron">[== SQL: every pair of terms, grouped by the sum of their spans ==]
+mtron&gt; *lite.sql(&quot;SELECT a.k + b.k AS k, SUM(a.c * b.c) AS c FROM box3 a, box4 b GROUP BY a.k + b.k&quot;)
+==&gt;[k=&gt;0,c=&gt;1]
+==&gt;[k=&gt;1,c=&gt;2]
+==&gt;[k=&gt;2,c=&gt;3]
+==&gt;[k=&gt;3,c=&gt;3]
+==&gt;[k=&gt;4,c=&gt;2]
+==&gt;[k=&gt;5,c=&gt;1]
+[== mtron: two boxes convolve ==]
+mtron&gt; &lt;&gt;.{0,2}mult(rev).sum().mult(&lt;&gt;.{0,3}mult(rev).sum())
+==&gt;&lt;{,{2}rev,{3}rev/rev,{3}rev/rev/rev,{2}rev/rev/rev/rev,rev/rev/rev/rev/rev}&gt;
+[== SQL: sixteen walks through four factors, grouped by their revolutions ==]
+mtron&gt; *lite.sql(&quot;WITH RECURSIVE s(n, k) AS (SELECT 0, 0 UNION ALL
+                  SELECT n + 1, k + b FROM s, (SELECT 0 AS b UNION ALL SELECT 1) WHERE n &lt; 4)
+                  SELECT k, COUNT(*) AS c FROM s WHERE n = 4 GROUP BY k&quot;)
+==&gt;[k=&gt;0,c=&gt;1]
+==&gt;[k=&gt;1,c=&gt;4]
+==&gt;[k=&gt;2,c=&gt;6]
+==&gt;[k=&gt;3,c=&gt;4]
+==&gt;[k=&gt;4,c=&gt;1]
+[== mtron: Pascal's row ==]
+mtron&gt; &lt;{,rev}&gt;{4}
+==&gt;&lt;{,{4}rev,{6}rev/rev,{4}rev/rev/rev,rev/rev/rev/rev}&gt;
+</code></pre>
+<p><strong>An aggregate is a character.</strong> A <code>GROUP BY</code> reads a path through how often each segment occurs in it, as a character
+does (Proposition 8), so to SQL's aggregate <code>io/europa</code> and <code>europa/io</code> are one bag of segments. Order is a column the
+aggregate has to be told about, and in mtron it is the address itself.</p>
+<pre><code class="language-mtron">[== SQL: one bag of segments ==]
+mtron&gt; *lite.sql(&quot;SELECT path, group_concat(seg) AS segments FROM
+                  (SELECT path, seg FROM segs ORDER BY path, seg) GROUP BY path&quot;)
+==&gt;[path=&gt;'europa/io',
+    segments=&gt;'europa,io']
+==&gt;[path=&gt;'io/europa',
+    segments=&gt;'europa,io']
+[== SQL: order, given as a column ==]
+mtron&gt; *lite.sql(&quot;SELECT path, group_concat(seg) AS segments FROM
+                  (SELECT path, seg FROM segs ORDER BY path, pos) GROUP BY path&quot;)
+==&gt;[path=&gt;'europa/io',
+    segments=&gt;'europa,io']
+==&gt;[path=&gt;'io/europa',
+    segments=&gt;'io,europa']
+[== mtron: two addresses ==]
+mtron&gt; &lt;io/europa&gt;.eq(&lt;europa/io&gt;)
+==&gt;false
+</code></pre>
+<p><strong>Where SQL stops, and mtron for now.</strong> A wave's value is complex, \(e^{ik\theta}\), and SQL has no complex numbers.
+Neither do metatron's points yet: both hold the amplitudes and multiply them, and the transform waits for complex
+points.</p>
+</aside>
 <!--
 GREEN FIELDS (from the notes): two-dimensional spectra (location letters commute with data letters, so an island can be
 C[x] ⊗ C[w]); a ranged span after brackets, refused today (<b>{0,2} is a parse error) while record spans take ranges,
