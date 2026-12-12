@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import studio.phaseshift.metatron.furi.fURI;
@@ -38,6 +39,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
@@ -104,7 +107,13 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final Analyzer analyzer = this.activeAnalyzer();
         if (null != analyzer) {
             analyzer.incr(StructureCompiler.Helper.LOWER_KEYS, 1);
-            analyzer.incr(StructureCompiler.Helper.PAYLOAD_BYTES, ObjmtronSerializer.single().outputBytes(payload).remaining());
+            final List<Inst> steps = write.insts();
+            for (int i = 1; i < steps.size(); i++) {
+                final Inst start = steps.get(i - 1);
+                if (START_INST_TID.equals(start.tid().basePath()) && TO_INST_TID.equals(steps.get(i).tid().basePath())
+                        && start.args().count() == 1 && !start.arg(0).isObjCall())
+                    analyzer.incr(StructureCompiler.Helper.PAYLOAD_BYTES, ObjmtronSerializer.single().outputBytes(start.arg(0)).remaining());
+            }
         }
         return write;
     }

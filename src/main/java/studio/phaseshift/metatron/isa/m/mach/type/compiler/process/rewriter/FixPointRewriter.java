@@ -118,7 +118,7 @@ public class FixPointRewriter extends AbstractRewriter {
                     final int size = rewritten.get().insts().size();
                     if (null != profile) recordRule(profile, rule, in, size, elapsed);
                     if (null != analyzer) {
-                        final fURI path = f(PROCESS).extend(rule);
+                        final fURI path = f(PROCESS).extend(REWRITE).extend("rules").extend(r.tid().name());
                         recordRule(analyzer, path, in, size, elapsed);
                         if (!input.equals(rewritten.get().insts())) analyzer.incr(path.extend(COUNT), 1);
                     }

@@ -76,7 +76,7 @@ public class CompilerTest extends AbstractMetatronTest {
         final Code replacement = ObjmtronSerializer.parse("start(1).plus(1)");
         final Inst replace = InstSet.Helper.rewriter(f("/test/rewrite/replace"), code ->
                 code.insts().size() == 2 ? replacement : code);
-        final Inst identity = InstSet.Helper.rewriter(f("/test/rewrite/identity"), code -> code);
+        final Inst identity = InstSet.Helper.rewriter(f("/test/rewrite/passes"), code -> code);
         final Rewriter rewriter = new FixPointRewriter() {
             @Override
             public Set<Inst> rewrites() {
@@ -95,12 +95,12 @@ public class CompilerTest extends AbstractMetatronTest {
         assertEquals(2L, analysis.at("process/code/count").intValue());
         assertEquals((long) instructions, analysis.at("process/inst/count").intValue());
         assertEquals(instructions / 2.0, analysis.at("process/inst_per_code").realValue());
-        assertEquals(1L, analysis.at("process/rewrite/replace/count").intValue());
-        assertTrue(analysis.at("process/rewrite/identity/count").isNoObj());
+        assertEquals(1L, analysis.at("process/rewrite/rules/replace/count").intValue());
+        assertTrue(analysis.at("process/rewrite/rules/passes/count").isNoObj());
         assertEquals(1L, analysis.at("process/rewriter/fixpoint_rewriter/count").intValue());
         assertTrue(analysis.at("process/rewrite/passes").intValue() >= 2L);
-        assertEquals(analysis.at("process/rewrite/identity/in").intValue(), analysis.at("process/rewrite/identity/out").intValue());
-        assertTrue(analysis.at("process/rewrite/identity/time/count").intValue() > 0L);
+        assertEquals(analysis.at("process/rewrite/rules/passes/in").intValue(), analysis.at("process/rewrite/rules/passes/out").intValue());
+        assertTrue(analysis.at("process/rewrite/rules/passes/time/count").intValue() > 0L);
         process.analyzer(null);
         process.apply(unchanged);
         assertEquals(2L, analyzer.analysis().at("process/code/count").intValue());
@@ -119,7 +119,12 @@ public class CompilerTest extends AbstractMetatronTest {
             assertEquals(2.0, Machine.read(address.extend("analysis/structure/partition/parts")).realValue());
             assertEquals(1.0, Machine.read(address.extend("analysis/structure/placement/owners")).realValue());
             final Analyzer installed = structure.analyzer();
-            Machine.write(address.extend("state"), uri("inactive"));
+            final BasicAnalyzer settings = new BasicAnalyzer();
+            settings.active(false);
+            Machine.write(address, settings);
+            assertFalse(installed.active());
+            assertTrue(Machine.evaluate("[sample=>3,state=>unknown].to(~::compiler/analyzer)").isFail());
+            assertTrue(installed.at("sample").isNoObj());
             assertFalse(installed.active());
             structure.apply(uri("/g/paused"));
             assertEquals(2L, installed.analysis().at("structure/partition/keys").intValue());
@@ -131,6 +136,12 @@ public class CompilerTest extends AbstractMetatronTest {
             structure.lower(payload.clone().selfVID(target), noobj());
             assertEquals(1L, Machine.read(address.extend("analysis/structure/lower/keys")).intValue());
             assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining(),
+                         Machine.read(address.extend("analysis/structure/lower/payload_bytes")).intValue());
+            final Code substitute = ObjmtronSerializer.parse("start('café au lait').to(</g/elsewhere>)");
+            structure.referencer().at("rewrite", studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda((lhs, inst) -> substitute), Poly.MUTABLE);
+            structure.lower(payload.clone().selfVID(target), noobj());
+            assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining()
+                                 + ObjmtronSerializer.single().outputBytes(substitute.insts().getFirst().arg(0)).remaining(),
                          Machine.read(address.extend("analysis/structure/lower/payload_bytes")).intValue());
             final String table = Machine.read(address.extend("format")).strValue();
             assertTrue(table.contains("structure/lower/payload_bytes"), table);

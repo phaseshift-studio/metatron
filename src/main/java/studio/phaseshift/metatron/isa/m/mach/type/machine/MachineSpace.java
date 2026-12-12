@@ -661,11 +661,14 @@ public final class MachineSpace extends memSpace {
                 else if (analysis) analyzer.mute(f(String.join("/", field.subList(1, field.size()))), obj.isNoObj());
                 else if (field.equals(List.of(STATE))) analyzer.active(Analyzer.activeState(Space.Helper.strip(obj)));
                 else if (!field.isEmpty()) analyzer.at(uri(String.join("/", field)), Space.Helper.strip(obj), MUTABLE);
-                else if (obj.isRec())
-                    Space.Helper.strip(obj).asRec().jvm().forEach((key, value) -> {
-                        if (uri(STATE).equals(key)) analyzer.active(Analyzer.activeState(value));
-                        else if (!uri(FORMAT).equals(key) && !uri(ANALYSIS).equals(key) && !Analyzer.MUTE.equals(key)) analyzer.at(key, value, MUTABLE);
+                else if (obj.isRec()) {
+                    final Rec settings = Space.Helper.strip(obj).asRec();
+                    if (settings.jvm().containsKey(uri(STATE))) analyzer.active(Analyzer.activeState(settings.at(STATE)));
+                    settings.jvm().forEach((key, value) -> {
+                        if (!uri(STATE).equals(key) && !uri(FORMAT).equals(key) && !uri(ANALYSIS).equals(key) && !Analyzer.MUTE.equals(key))
+                            analyzer.at(key, value, MUTABLE);
                     });
+                }
                 return obj;
             });
         }

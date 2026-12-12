@@ -200,9 +200,9 @@ coalesces changes over its `step` interval (250 ms by default).
 | process | `inst/count` | Total top-level instructions entering those rewrites |
 | process | `inst_per_code` | Mean number of input instructions per program |
 | process | `rewriter/<name>/count` | Programs whose instruction sequence the named rewriter changed |
-| process | `rewrite/<rule>/count` | Individual fixpoint rule applications that changed the instruction sequence, including nested branches |
-| process | `rewrite/<rule>/in`, `out` | Total instructions entering and leaving the rule across all applications |
-| process | `rewrite/<rule>/time` | Timer for all completed applications of the rule |
+| process | `rewrite/rules/<rule>/count` | Individual fixpoint rule applications that changed the instruction sequence, including nested branches |
+| process | `rewrite/rules/<rule>/in`, `out` | Total instructions entering and leaving the rule across all applications |
+| process | `rewrite/rules/<rule>/time` | Timer for all completed applications of the rule |
 | process | `rewrite/passes` | Fixpoint passes entered, including nested code |
 | process | `parse/fail`, `rewrite/fail`, `resolve/fail`, `type/fail` | Exceptions or uncaught failures reported by each scheduled stage |
 | structure | `placement/owners` | Distinct owners in the latest validated arrangement, with local aliases counted together |
@@ -212,7 +212,7 @@ coalesces changes over its `step` interval (250 ms by default).
 | structure | `partition/keys` | Cumulative number of logical parts in validated read arrangements |
 | structure | `partition/parts` | Number of parts in the most recently validated arrangement |
 | structure | `lower/keys` | Number of projected keys for which the compiler produced write code |
-| structure | `lower/payload_bytes` | Cumulative UTF-8 size of the detached mtron payload supplied to write lowering, counted when it produces code |
+| structure | `lower/payload_bytes` | Cumulative UTF-8 size of literal mtron payloads in emitted `start(value).to(target)` pairs. Dynamic payload sizes are unknown at compile time |
 
 ### parse
 
