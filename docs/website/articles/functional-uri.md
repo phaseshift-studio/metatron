@@ -1570,7 +1570,8 @@ mtron> *lite.sql("SELECT '//europa' || machine || data AS uri FROM addr")
 mtron> <//io::lander::/quakes//.//..//europa>
 ==>//europa::lander::/quakes
 [== SQL: up from Io, a join on the parent ==]
-mtron> *lite.sql("SELECT p.body, p.radius FROM bodies m JOIN bodies p ON m.orbits = p.body WHERE m.body = 'io'")
+mtron> *lite.sql("SELECT p.body, p.radius FROM bodies m JOIN bodies p ON m.orbits = p.body
+                  WHERE m.body = 'io'")
 ==>[body=>'jupiter',radius=>69911]
 [== mtron ==]
 mtron> *<bodies/jupiter/moons/io/../../radius>
@@ -2018,6 +2019,35 @@ nothing.
 | each posting list answers alone                         | each planet's rows live on one server, and the query visits four                                               | sharding by key             |
 | `<clipper/jupiter> << *giants`                          | an `INSERT` changes each count by its own count                                                                | incremental view maintenance |
 
+The SQL runs off the space, against `lite`, and its rows are the answers the quotients below compute in the space.
+
+```mtron
+[== SQL: who reached Saturn ==]
+mtron> *lite.sql("SELECT craft FROM visits WHERE planet = 'saturn'")
+==>[craft=>'pioneer11']
+==>[craft=>'voyager1']
+==>[craft=>'voyager2']
+==>[craft=>'cassini']
+[== SQL: the giant planets, a count for each craft ==]
+mtron> *lite.sql("SELECT craft, COUNT(*) AS n FROM visits
+                  WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune') GROUP BY craft")
+==>[craft=>'cassini',n=>2]
+==>[craft=>'galileo',n=>1]
+==>[craft=>'juno',n=>1]
+==>[craft=>'newhorizons',n=>1]
+==>[craft=>'pioneer10',n=>1]
+==>[craft=>'pioneer11',n=>2]
+==>[craft=>'ulysses',n=>1]
+==>[craft=>'voyager1',n=>2]
+==>[craft=>'voyager2',n=>4]
+[== SQL: every giant planet, the division ==]
+mtron> *lite.sql("SELECT craft FROM visits WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune')
+                  GROUP BY craft HAVING COUNT(*) = 4")
+==>[craft=>'voyager2']
+[== SQL: Saturn, not Jupiter, an anti-join with no rows ==]
+mtron> *lite.sql("SELECT craft FROM visits WHERE planet = 'saturn'
+                  EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'")
+```
 **The paths are a grid.** The points of `visits` are the matrix $C$ of Proposition 1, nine craft by five planets, with
 $c_{xy} = 1$ where craft $x$ reached planet $y$ (Figure 8). A row is a left quotient, what a craft reached, and a
 column is a right quotient, who reached a planet. A column is the planet's *posting list*, and the columns together
@@ -2272,6 +2302,56 @@ is a sum over channels, and a corpus whose spectrum is known and sparse reads in
 which hold no primitive $T$-th root of unity for $T > 2$, so the channels wait for complex points. Bindings prune too,
 by agreement rather than arithmetic, as [The Walk Comes Back](#sec-the-walk-comes-back) shows.
 
+<aside class="deep-dive">
+
+**A Fold Is an Early GROUP BY**
+
+A periodic read folds (Proposition 15): reduce the reference modulo its period first, and the read looks up each phase
+once, with its count as the point. SQL folds the same way once its author knows the period. Grouped by phase, the
+thirteen orbits of the view `io13`, 0 to 12, are four phases at the points 4, 3, 3 and 3, the folded window. Read
+through the Laplace configurations, the table `laplace`, joining first looks up thirteen rows and grouping first looks
+up four, what databases call eager aggregation, and both give the angle the two reads give. The Deep Space Network's
+thousand and one rosters are three turns.
+
+```mtron
+[== SQL: thirteen orbits, grouped by phase ==]
+mtron> *lite.sql("SELECT CAST(mod(k, 4) AS INT) AS phase, COUNT(*) AS point FROM io13 GROUP BY phase")
+==>[phase=>0,point=>4]
+==>[phase=>1,point=>3]
+==>[phase=>2,point=>3]
+==>[phase=>3,point=>3]
+[== mtron: the folded window ==]
+mtron> <>.{0,3}mult(next).sum().mult(<{3}>).plus(<>)
+==><{{4},{3}next,{3}next/next,{3}next/next/next}>
+[== SQL: join, then add: thirteen lookups ==]
+mtron> *lite.sql("SELECT SUM(l.ganymede) AS angle FROM io13 r JOIN laplace l ON l.t = mod(r.k, 4)")
+==>[angle=>1620]
+[== SQL: add, then join: four lookups ==]
+mtron> *lite.sql("SELECT SUM(f.point * l.ganymede) AS angle FROM
+                  (SELECT mod(k, 4) AS phase, COUNT(*) AS point FROM io13 GROUP BY phase) f
+                  JOIN laplace l ON l.t = f.phase")
+==>[angle=>1620]
+[== mtron: both reads ==]
+mtron> **window.sum()
+==>1620
+mtron> **folded.sum()
+==>1620
+[== SQL: a thousand and one rosters, three turns ==]
+mtron> *lite.sql("WITH RECURSIVE r(k) AS (SELECT 0 UNION ALL SELECT k + 1 FROM r WHERE k < 1000)
+                  SELECT CAST(mod(k, 3) AS INT) AS turn, COUNT(*) AS rosters FROM r GROUP BY turn")
+==>[turn=>0,rosters=>334]
+==>[turn=>1,rosters=>334]
+==>[turn=>2,rosters=>333]
+[== mtron ==]
+mtron> <goldstone/madrid/canberra>.{0,1000}map(rot(1)).sum()
+==><{{334}canberra/goldstone/madrid,{334}goldstone/madrid/canberra,{333}madrid/canberra/goldstone}>
+```
+**Where SQL stops.** The fold is the author's. SQL has no way for a table to declare its period, and no planner that
+would use one, where a space that declares its symmetry would let the planner fold a read before it runs (Outlook).
+The beats and the channels need complex values in both.
+
+</aside>
+
 <!--
 GREEN FIELDS (from the notes): spaces that declare their symmetry, a period or a group acting on their addresses, so
 that the planner folds a read in the quotient ring (a typed scheme, Outlook, could carry it, as in orbit://io/…); a
@@ -2387,6 +2467,50 @@ $$
 If Io's resonance is held at one place and Ganymede's at another, their shared Europa lies in a cross term. Neither
 place can bind it, and the binding waits where the two reads meet. That is why the bindings of Search Before You Read
 prune at the read rather than before it: the walks agree or disagree only once their values are in one place.
+
+<aside class="deep-dive">
+
+**A Binding Is a Join Variable**
+
+The resonance is the table `resonance(moon, partner)`. A sum forgets its keys as a projection does: SQL's two rows for
+Europa come back as one rec at point 2, as the sum reads Europa twice. A repeated tag is a join variable, the shared
+`X` of the conjunctive query `q(X) :- resonance(io, X), resonance(ganymede, X)`, an equijoin (Definition 14), and two
+tagged fields that must agree are an equality between columns. Like a join, a binding is a barrier (Proposition 16):
+a distributed database shuffles the two inputs of a join to where their keys meet, while a sum of reads needs no
+shuffle.
+
+```mtron
+[== SQL: a projection forgets its keys ==]
+mtron> *lite.sql("SELECT partner FROM resonance WHERE moon IN ('io', 'ganymede')")
+==>{2}[partner=>'europa']
+[== mtron ==]
+mtron> *<resonance/{io,ganymede}>
+==>{2}europa
+[== SQL: a repeated tag is a join variable ==]
+mtron> *lite.sql("SELECT a.partner FROM resonance a JOIN resonance b ON a.partner = b.partner
+                  WHERE a.moon = 'io' AND b.moon = 'ganymede'")
+==>[partner=>'europa']
+[== mtron ==]
+mtron> *<resonance/{io:A,ganymede:A}>
+==>resonance=>[A=>{io=>europa,ganymede=>europa}]
+[== SQL: Io and Europa share no partner ==]
+mtron> *lite.sql("SELECT COUNT(*) AS n FROM resonance a JOIN resonance b ON a.partner = b.partner
+                  WHERE a.moon = 'io' AND b.moon = 'europa'")
+==>[n=>0]
+[== mtron ==]
+mtron> *<resonance/{io:A,europa:A}>.count()
+==>0
+[== SQL: two columns that must agree ==]
+mtron> *lite.sql("SELECT t FROM laplace WHERE europa = ganymede")
+==>[t=>2]
+[== mtron ==]
+mtron> *<laplace/+/{europa:A,ganymede:A}>
+==>t2=>[A=>{europa=>180,ganymede=>180}]
+```
+**Where SQL stops.** A key column is a value. A tag's key comes back as a uri, and extended by it the head names the
+reading again: what was found is an address.
+
+</aside>
 
 **After the read.** What comes back is data. A key is a uri, a record holds the walks a reference took, and a binding
 holds the values its arms share. What was address before the read is answer after it, and an answer can be written,
