@@ -40,6 +40,11 @@
 # ...and the stylesheets, for the same reason: css/ is hand-authored source (the portal's
 # stylesheet lives there with the site's own), not a rendered page
 !/css
+# ...and the syntax highlighter: the vendored highlight.js build and the language
+# grammars the pages load from /highlight (the mtron grammar is rendered from
+# conf/nanorc, the others are vendored source).  Committed and served by the deploy,
+# so a new grammar shows in git status instead of needing git add -f.
+!/highlight/
 # The mtron training corpus is a build product: the extractor writes the corpus, its manifest,
 # the verification report, and the verified train/dev split. Regenerated on demand before a run,
 # never committed — see docs/skills/mtron/references/unsloth-training-mtron.md §1.
