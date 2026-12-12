@@ -47,12 +47,10 @@ import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.config
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -72,8 +70,7 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
                 uri(PARTITIONER), new AddressPartitioner(null),
                 uri(ASSIGNER), new RouteAssigner(null),
                 uri(REFERENCER), new AddressReferencer(null),
-                uri(VALIDATOR), new AddressValidator(null),
-                uri("create"), instLambda(lst(T(REC_TID.maybe())), (_, inst) -> StructureCompiler.Helper.create(inst.arg(0).asRec())));
+                uri(VALIDATOR), new AddressValidator(null));
     }
 
     @Override

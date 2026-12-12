@@ -286,8 +286,10 @@ preserve every sampled answer, the decision selects the fewest reads, keeping th
 A failed subtree read is recorded under the candidate's `validation/errors` by address. A candidate with
 a read error or a mismatch is ineligible. If all candidates are ineligible, the decision has no selection.
 
-`~::compiler/structure/create` takes a record with optional `projection`, `router`, and `rewrite` instructions
-and creates fresh stage records for a run. The default projection reads the last segment of the value's vid.
+Write a stage directly to its slot, for example `route_assigner::[router=>hash(<//0>)].to(~::compiler/structure/assigner)`.
+The installed compiler keeps its analyzer across that replacement. For private stages construct a separate
+`structure::[assigner=>route_assigner::[router=>hash(<//0>)]]`. Configure `projection` on the partitioner,
+`router` on the assigner, and `rewrite` on the referencer. The default projection reads the last segment of the value's vid.
 The router receives the key anchored at the logical write address so it can use the space's matching route.
 The rewrite receives the placed part and returns write code. `lower` applies these hooks to one value and
 returns the program in a `code` field so callers can inspect it before execution. Supply a projection and a

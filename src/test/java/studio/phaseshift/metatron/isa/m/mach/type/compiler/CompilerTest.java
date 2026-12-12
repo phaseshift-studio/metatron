@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.*;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.FirstFindSelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
@@ -138,7 +139,9 @@ public class CompilerTest extends AbstractMetatronTest {
             assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining(),
                          Machine.read(address.extend("analysis/structure/lower/payload_bytes")).intValue());
             final Code substitute = ObjmtronSerializer.parse("start('café au lait').to(</g/elsewhere>)");
-            structure.referencer().at("rewrite", studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda((lhs, inst) -> substitute), Poly.MUTABLE);
+            final var replacement = new AddressReferencer(rec("rewrite", studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda((lhs, inst) -> substitute)), null);
+            Machine.write(f("~::compiler/structure/referencer"), replacement);
+            assertSame(installed, structure.analyzer());
             structure.lower(payload.clone().selfVID(target), noobj());
             assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining()
                                  + ObjmtronSerializer.single().outputBytes(substitute.insts().getFirst().arg(0)).remaining(),

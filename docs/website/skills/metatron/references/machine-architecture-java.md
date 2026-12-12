@@ -256,9 +256,9 @@ small→big.
 address the machine answers with **its own rec keys** (`at`, never `read` — a read would come straight back here and
 re-enter), which is what makes `/` the root with no space mounted inside itself.
 
-## The compiler (four stages)
+## The process and structure compilers
 
-`Compiler.apply` is the default schedule `parse → rewrite → resolve → type` over four overridable stage components:
+`Compiler.apply` delegates to its process compiler, whose default schedule is `parse → rewrite → resolve → type` over four overridable stage components:
 
 - **parse** — `Parser` (default `mtronParser`, `mtron_parser::T`; the language seam — see below).
 - **rewrite** — `Rewriter` (default `FixPointRewriter`, fixpoint over the rewrite rules). The rules' applied order —
@@ -269,17 +269,27 @@ re-enter), which is what makes `/` the root with no space mounted inside itself.
   per-candidate selection, so there is no separate binder).
 - **type** — `Typer` (default `BasicTyper`, runtime type assertions).
 
-`BasicCompiler.defaultStages()` supplies the four process stages and the `structure` entry. `BasicCompiler.stages`
-merges a caller's entries over the defaults, so `compiler::[=>]` mints the default compiler and
-`compiler::[rewriter=>fixpoint_rewriter::[max=>3]]` overrides one process stage.
+`BasicCompiler` mounts a `BasicProcessCompiler` at `process` and a `BasicStructureCompiler` at `structure`.
+A bare `compiler::[=>]` constructs both. `compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]`
+overrides the process rewriter.
 
 `BasicStructureCompiler` supplies the partitioner, assigner, referencer, and validator for read placement. The stages
 pass ordered parts inside records. The partitioner produces logical read addresses, the assigner places them,
 and the referencer derives owner-local addresses. The Java stages call the same instruction slots they expose
 in mtron. The `/m/mach/struct` types describe the ordered parts and the lanes built from them.
 
-`~::compiler/structure/create` takes a record with optional `projection`, `router`, and `rewrite` instructions
-and creates fresh stage records for a run. The default projection reads the last segment of the value's vid.
+The structure compiler's `decide(reference, reads, layouts)` compares one full scan of each named layout.
+Each layout maps logical keys to stored subtree addresses. The scan fetches each distinct address once,
+then projects the subtrees back onto their logical keys. The validator compares the requested relative
+walks against the reference record. A per-candidate analyzer counts subtree reads. Among layouts that
+preserve every sampled answer, the decision selects the fewest reads, keeping the first on a tie.
+A failed subtree read is recorded under the candidate's `validation/errors` by address. A candidate with
+a read error or a mismatch is ineligible. If all candidates are ineligible, the decision has no selection.
+
+Write a stage directly to its slot, for example `route_assigner::[router=>hash(<//0>)].to(~::compiler/structure/assigner)`.
+The installed compiler keeps its analyzer across that replacement. For private stages construct a separate
+`structure::[assigner=>route_assigner::[router=>hash(<//0>)]]`. Configure `projection` on the partitioner,
+`router` on the assigner, and `rewrite` on the referencer. The default projection reads the last segment of the value's vid.
 The router receives the key anchored at the logical write address so it can use the space's matching route.
 The rewrite receives the placed part and returns write code. `lower` applies these hooks to one value and
 returns the program in a `code` field so callers can inspect it before execution. Supply a projection and a
@@ -288,7 +298,7 @@ destination root for a value with no vid. The processor executes the program thr
 `Parser` is where a **language is hosted**. Its contract is `Code apply(Obj source)`: read source text, emit
 `code::T`. Because the three stages after it, the processor and the distributed runtime all take code, a parser that
 emits mtron code *is* another language on metatron — no new instruction set, no new evaluator, no new type system;
-wire it as `compiler::[parser=>my_parser::T]`. mtron is a deliberate substrate for this (Turing complete, rich type
+wire it as `compiler::[process=>process::[parser=>my_parser::T]]`. mtron is a deliberate substrate for this (Turing complete, rich type
 system, object-oriented and functional), so a new surface syntax lowers into a language worth lowering into rather
 than into an IR. A language whose syntax is elaborate but whose semantics are mtron's is a parser and nothing else:
 the default rewriter already runs on the code it produced. The stage is total over objs — an obj that is not a `str`
@@ -364,7 +374,7 @@ deleted at its vid, and so is its doc, which holds the thread (`QCollection.docD
 
 `machInstSet.setup()` registers the whole `machine::T` family under `/m/mach/component/…` — `processor::T`,
 `monad_processor::T`, `swarm_processor::T`, `compiler::T` (with its `BasicCompiler` constructor, so
-`compiler::[parser=>…,rewriter=>…,resolver=>…,typer=>…]` mints one), the parser family (`parser::T`,
+`compiler::[process=>process::[=>],structure=>structure::[=>]]` mints one), the parser family (`parser::T`,
 `mtron_parser::T`), the rewriter/resolver/typer families,
 `memory::T`, `network::T`, and `machine::T` (whose shape is `instset`/`compiler`/`memory`/`network`/`processor`). The
 default machine lives at `/sys/mach/default` (a `const` built by `BasicMachine.of`). `sum_gather` — the rewrite that

@@ -87,7 +87,7 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         final String[] lines = written.split("\n");
         final int stageColumn = Arrays.stream(lines).filter(line -> line.stripLeading().startsWith("partitioner=>"))
                 .findFirst().orElseThrow(() -> new AssertionError(written)).indexOf("partitioner=>");
-        for (final String stage : new String[]{"assigner", "referencer", "validator", "create"})
+        for (final String stage : new String[]{"assigner", "referencer", "validator"})
             Assertions.assertTrue(Arrays.stream(lines).anyMatch(line -> line.startsWith(" ".repeat(stageColumn) + stage + "=>")), written);
     }
 

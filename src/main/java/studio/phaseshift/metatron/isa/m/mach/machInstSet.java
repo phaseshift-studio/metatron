@@ -794,7 +794,6 @@ public class machInstSet extends AbstractInstSet {
                                                         "group owner-local read addresses by their owner, combining each owner's URI terms")
                                                 .example(
                                                         "structure::[=>]",
-                                                        "~::compiler/structure/create([=>]) [-- fresh stages with default write hooks --]",
                                                         "structure::[assigner=>route_assigner::[=>]]")
                                                 .create(),
                                         MACH_PROCESS_TYPE = TypeBuilder.build()

@@ -33,9 +33,6 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -51,7 +48,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * The compiler's structure axis — a schedule over four atomic, overridable stages, each a machine
@@ -161,26 +157,6 @@ public interface StructureCompiler extends Compiler.Branch {
 
         private Helper() {
             // static only
-        }
-
-        /**
-         * Mint independent stage records for one structure compilation.
-         */
-        public static BasicStructureCompiler create(final Rec hooks) {
-            return new BasicStructureCompiler(
-                    mutableMap(
-                            uri(PARTITIONER), new AddressPartitioner(hook(hooks, PROJECTION), null),
-                            uri(ASSIGNER), new RouteAssigner(hook(hooks, ROUTER), null),
-                            uri(REFERENCER), new AddressReferencer(hook(hooks, REWRITE), null)), null);
-        }
-
-        private static Rec hook(final Rec hooks, final String name) {
-            final Obj value = hooks.atDirect(name);
-            if (value.isNoObj())
-                return rec();
-            if (!value.isObjInst())
-                throw MTronException.of("%s must be an instruction: %s", name, value);
-            return rec(name, value);
         }
 
         /**

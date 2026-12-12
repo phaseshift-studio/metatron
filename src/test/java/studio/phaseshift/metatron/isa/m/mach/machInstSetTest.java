@@ -30,6 +30,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -227,26 +230,25 @@ public class machInstSetTest extends AbstractInstSetTest {
     @TestData("memspace::[pattern=>/struct_lower/#]@::mem/space/struct_lower")
     @ParameterizedTest
     @CsvSource(value = {
-            "~::compiler/structure/create([=>]).type() % structure::T",
-            "~::compiler/structure/create().type() % structure::T",
-            "~::compiler/structure/create([projection=>1]) % <ERROR>",
-            "~::compiler/structure/create([=>]).lower([name=>marko]) % <ERROR>",
+            "structure::[=>].type() % structure::T",
+            "*~::compiler/structure/create % noobj",
+            "structure::[=>].lower([name=>marko]) % <ERROR>",
     }, delimiter = '%')
-    void testStructureWriteFactory(final String expression, final String expected) {
+    void testStructureWriteConstruction(final String expression, final String expected) {
         checkCodeParseApply(LOG, expression, expected);
     }
 
     @TestData("memspace::[pattern=>/struct_lower/#]@::mem/space/struct_lower")
     @Test
-    void testStructureFactoryLowersFromMtron() {
+    void testStructureLowersFromMtron() {
         Machine.Helper.evalAt(Machine.current(), () -> {
             final Obj planned = Machine.evaluate(Machine.parse("""
-                                                                       ~::compiler/structure/create([=>]).lower([name=>marko]@/struct_lower/marko)
+                                                                       structure::[=>].lower([name=>marko]@/struct_lower/marko)
                                                                        """).asCode());
             checkEquality(LOG, bool(true), bool(planned.isRec()), true);
             checkEquality(LOG, uri("/struct_lower/marko"), planned.asRec().atDirect(CODE).asCode().insts().getLast().arg(0), true);
             final Obj custom = Machine.evaluate(Machine.parse("""
-                                                                      ~::compiler/structure/create([projection=>map(7),router=>hash(<//0>)]).lower([name=>marko],</struct_lower>)
+                                                                      structure::[partitioner=>address_partitioner::[projection=>map(7)],assigner=>route_assigner::[router=>hash(<//0>)]].lower([name=>marko],</struct_lower>)
                                                                       """).asCode());
             checkEquality(LOG, bool(true), bool(custom.isRec()), true);
             checkEquality(LOG, uri("//0/struct_lower/7"), custom.asRec().atDirect(CODE).asCode().insts().getLast().arg(0), true);
@@ -257,20 +259,20 @@ public class machInstSetTest extends AbstractInstSetTest {
     @Test
     void testStructureWriteHooksUseFreshStagesAndKeepTheSourceAddress() {
         Machine.Helper.evalAt(Machine.current(), () -> {
-            final BasicStructureCompiler structure = StructureCompiler.Helper.create(rec(
-                    PROJECTION, instLambda((lhs, inst) -> jnt(7)),
-                    ROUTER, instLambda((lhs, inst) -> {
+            final BasicStructureCompiler structure = new BasicStructureCompiler(rec(
+                    PARTITIONER, new AddressPartitioner(rec(PROJECTION, instLambda((lhs, inst) -> jnt(7))), null),
+                    ASSIGNER, new RouteAssigner(rec(ROUTER, instLambda((lhs, inst) -> {
                         checkEquality(LOG, uri("7"), lhs.vid(null), true);
                         checkEquality(LOG, uri("g:V/7"), uri(lhs.vid()), true);
                         return uri("//0");
-                    }),
-                    REWRITE, instLambda((lhs, inst) -> {
+                    })), null),
+                    REFERENCER, new AddressReferencer(rec(REWRITE, instLambda((lhs, inst) -> {
                         final Rec part = lhs.asRec();
                         checkEquality(LOG, uri("g:V/1"), part.atDirect(SOURCE), true);
                         checkEquality(LOG, uri("//0//g:V/7"), part.atDirect(TARGET), true);
                         checkEquality(LOG, uri("7"), part.atDirect(KEY), true);
                         return code(List.of(instB(START_INST_TID, lst(part.<Obj>atDirect(OBJ)))));
-                    })));
+                    })), null)).jvm(), null);
             final Rec value = rec("name", uri("marko"));
             final Obj source = value.clone().selfVID(f("g:V/1"));
             final Code program = structure.lower(source, noobj());
@@ -278,7 +280,7 @@ public class machInstSetTest extends AbstractInstSetTest {
             checkEquality(LOG, noobj(), program.insts().getFirst().arg(0).hasVID()
                     ? uri(program.insts().getFirst().arg(0).vid()) : noobj(), true);
             checkEquality(LOG, uri("g:V/1"), uri(source.vid()), true);
-            final BasicStructureCompiler other = StructureCompiler.Helper.create(rec());
+            final BasicStructureCompiler other = new BasicStructureCompiler();
             checkEquality(LOG, uri("1"), other.atDirect(PARTITIONER).asRec()
                     .atDirect(PROJECTION).asInst().apply(source), true);
             return noobj();
@@ -292,7 +294,7 @@ public class machInstSetTest extends AbstractInstSetTest {
                                                        uri("/struct_stage/remote"), instB(HASH_INST_TID, lst(uri("//0/struct_stage/remote"))))),
                                                f("::mem/space/struct_stage"));
             try {
-                final BasicStructureCompiler structure = StructureCompiler.Helper.create(rec());
+                final BasicStructureCompiler structure = new BasicStructureCompiler();
                 final Obj value = rec("name", uri("marko"));
                 final Code remote = structure.lower(value.clone().selfVID(f("/struct_stage/remote/marko")), noobj());
                 checkEquality(LOG, uri("//0/struct_stage/remote/marko?hop=0"),
