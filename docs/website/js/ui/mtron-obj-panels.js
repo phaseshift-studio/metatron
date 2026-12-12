@@ -2930,7 +2930,7 @@ const { from_, move_ } = StartLess;
        round trip the page's section was empty for good ("loads, then goes blank"). */
     register("/m/sys/ui/console", async function (env, api) {
         const box = node("div", "mpanel console-panel");
-        const section = document.querySelector("#console-card");
+        const section = api.consoleElement || document.querySelector("#console-card");
         if (!section) {
             box.appendChild(node("div", "mpanel-empty", "no console"));
             return box;
@@ -2944,12 +2944,13 @@ const { from_, move_ } = StartLess;
            the shell keeps #console-card HIDDEN until a view hosts it (the `hidden`
            attribute wins over any display rule), so hosting shows it and the hand-back
            restores the shell's own state */
+        if (api.signal?.aborted) return box;
         const from = section.parentNode;
         const wasHidden = section.hidden;
         section.hidden = false;
         box.appendChild(section);
         const giveBack = () => {
-            if (!from || !from.isConnected) return;
+            if (section.parentNode !== box || !from || !from.isConnected) return;
             from.appendChild(section);
             section.hidden = wasHidden;
         };

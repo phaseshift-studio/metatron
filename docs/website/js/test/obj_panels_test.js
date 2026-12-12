@@ -1317,7 +1317,7 @@ test('console panel — closing the modal hands the terminal back only when the 
     try {
         const factory = resolve("/m/sys/ui/console");
         const env = {tid: "/m/sys/ui/console", vid: "/usr/marko/console"};
-        const api = {json: () => Promise.reject(new Error("no header")), mtron: () => Promise.resolve("")};
+        const api = {consoleElement: terminal, json: () => Promise.reject(new Error("no header")), mtron: () => Promise.resolve("")};
         const inCard = card.appendChild(await factory(env, api));
         assert.deepEqual([terminal.parentNode === inCard, terminal.hidden], [true, false], "the card hosts the terminal");
         popup.dispatch("close");
@@ -1328,6 +1328,16 @@ test('console panel — closing the modal hands the terminal back only when the 
         popup.dispatch("close");
         assert.deepEqual([terminal.parentNode === inCard, terminal.hidden], [true, false],
             "closing the modal that hosts it hands the terminal back to the card");
+        new Place("detached grid").appendChild(card);
+        found["#console-card"] = null;
+        const replacement = page.appendChild(await factory(env, api));
+        assert.equal(terminal.parentNode, replacement, "replacing the grid recovers this machine's terminal");
+
+        const stale = new AbortController();
+        const pending = factory(env, {...api, signal: stale.signal});
+        stale.abort();
+        await pending;
+        assert.equal(terminal.parentNode, replacement, "a discarded panel cannot reclaim the terminal");
     } finally {
         globalThis.document = savedDocument;
     }

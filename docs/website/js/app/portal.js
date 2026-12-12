@@ -920,6 +920,7 @@ function mountObjPanel(objCard, host, env) {
     const api = {
         /* aborts when the card lets this panel go: its polls and listeners end with it */
         signal: objCard.life.signal,
+        consoleElement: owner.consoleElement,
         allowModule: vid => canLoadRenderers(owner) && /^\/(?:portal\/js\/cards|fs\/boot\/space\/web\/cards)\/[A-Za-z0-9_-]+\.js$/.test(vid),
         json: () => env.value ? Promise.resolve(plain(env.value)) : env.vid ? readJsonOn(owner, env.vid) : Promise.resolve(null),
         pretty: () => env.vid && !env.value ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
@@ -1950,6 +1951,7 @@ function createInstance(name, endpoint) {
         /* DOM handles are cached per instance: detaching a <main> does not
            invalidate a node reference, so they survive every attach/detach. */
         out: main.querySelector("#out"),
+        consoleElement: main.querySelector("#console-card"),
         expr: main.querySelector("#expr"),
         replForm: main.querySelector("#repl"),
         clearButton: main.querySelector("#clear"),
