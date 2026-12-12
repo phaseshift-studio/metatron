@@ -1106,7 +1106,43 @@ mtron&gt; *lite.sql(&quot;CREATE INDEX rev ON status (craft, planet);
 ==&gt;'SEARCH status USING INDEX rev (craft=?)'
 </code></pre>
 <p><strong>Where SQL stops.</strong> SQL answers in rows. The product mtron prints, <code>&lt;/{{2}jupiter,{3}mars}/{lander,orbiter}/status&gt;</code>,
-has no SQL spelling: a factored result is the ring's own.</p>
+has no SQL spelling: SQL has no factored result.</p>
+</aside>
+<aside class="deep-dive">
+<p><strong>How a Reference Grows</strong></p>
+<p>A query does not grow with its data. <code>*readings &lt;&lt; &lt;{orbiter,lander}/status&gt;</code> is as long over four rows as over four
+billion, and so is the SQL beside it. What makes it the shorter of the two is how much one operator does: the quotient
+is a <code>WHERE</code>, a projection and a <code>GROUP BY</code> in one symbol, a span is a <code>WITH RECURSIVE</code>, and the converse is a second
+index. That ratio holds at every scale.</p>
+<p>A reference held as data does grow, less what factoring shares. A product of branches is the best case: \(k\) branches of
+\(m\) segments name \(m^k\) paths in \(km\) segments, the 1024 paths of <code>&lt;{a,b}&gt;{10}</code> in twenty. A sum with no product in it
+is the worst: three of a rectangle's four corners stay three terms. Between the two, a trie shares prefixes, points
+absorb duplicates, spans absorb repetition, and a rule names an unbounded family in a few symbols (<a href="#sec-generated-patterns">Generated
+Patterns</a>). How far factoring goes is a rank. A sum \(\sum_{i,j} c_{ij}\, x_i y_j\) written as
+\(r\) products has a point matrix \(C\) of rank at most \(r\), so it needs at least as many products as \(C\) has rank, and
+Proposition 1 is the rank-one case. Structured data has a low rank, and data without structure has nothing to share.</p>
+<pre><code class="language-mtron">[== ten branches of two: 1024 paths in twenty segments ==]
+mtron&gt; &lt;{a,b}&gt;{10}
+==&gt;&lt;{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}&gt;
+mtron&gt; &lt;{a,b}&gt;{10}.-&lt;.count()
+==&gt;1024
+[== three of a rectangle's corners: no product names them ==]
+mtron&gt; &lt;/{jupiter/orbiter,jupiter/lander,mars/orbiter}/status&gt;
+==&gt;&lt;/{jupiter/orbiter,jupiter/lander,mars/orbiter}/status&gt;
+</code></pre>
+<p>This is the territory of factorised databases <a href="#sec-references">[31]</a>. A factored sum is a factorised representation
+in Olteanu and Závodný's sense, its positions their attributes and its points multiplicities: the left factoring is
+their f-representation, and a node the right factoring shares is the sharing of their d-representations. Their tight
+bounds, powers of the database size set by a query's fractional edge covers and hypertree decompositions, apply to a
+uri as to any factorised representation. A factored sum is as small as the best factorisation of what it names, and no
+smaller. Only a rule steps past those bounds: a span names \(n + 1\) paths in a few symbols, and a span is a rule, not a
+factorisation. What the ring adds within the bounds is that the factored form is a term to compute with, not only a
+format to store.</p>
+<p>None of this beats a database's asymptotics. A one-line quotient over a large stored reference is a scan, as SQL
+without an index is, and at scale the catalog lives in a space whose planner pushes the read into its indexes, as the
+table space's rewrites turn a select into SQL's <code>WHERE</code>. What the ring adds is the algebra before the read:
+cancellation, folding and factoring shrink the set of addresses a read must touch (Definition 11), work the read never
+does.</p>
 </aside>
 <p><strong>Products extend, and spans repeat.</strong> The product concatenates paths in order. Points multiply along a path (Claim 1
 of <a href="#sec-references">[7]</a>), and a product of branches is a grid. A span is a power: <code>&lt;io/europa&gt;{3}</code> is the path three
@@ -2935,6 +2971,7 @@ mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
 <li>Valduriez, P., “Join Indices,” <em>ACM Transactions on Database Systems</em> 12(2), pages 218–246, 1987.</li>
 <li>Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” <em>IEEE Micro</em> 23(2), pages 22–28, 2003.</li>
 <li>Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in <em>Proceedings of the 29th ACM SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems</em>, pages 87–98, 2010.</li>
+<li>Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” <em>ACM Transactions on Database Systems</em> 40(1), pages 1–44, 2015.</li>
 </ol>
 
     </div>

@@ -533,7 +533,49 @@ quotient, but has to scan for a craft's rows, a suffix. Proposition 2 says what 
 ```
 
 **Where SQL stops.** SQL answers in rows. The product mtron prints, `</{{2}jupiter,{3}mars}/{lander,orbiter}/status>`,
-has no SQL spelling: a factored result is the ring's own.
+has no SQL spelling: SQL has no factored result.
+
+</aside>
+
+<aside class="deep-dive">
+
+**How a Reference Grows**
+
+A query does not grow with its data. `*readings << <{orbiter,lander}/status>` is as long over four rows as over four
+billion, and so is the SQL beside it. What makes it the shorter of the two is how much one operator does: the quotient
+is a `WHERE`, a projection and a `GROUP BY` in one symbol, a span is a `WITH RECURSIVE`, and the converse is a second
+index. That ratio holds at every scale.
+
+A reference held as data does grow, less what factoring shares. A product of branches is the best case: $k$ branches of
+$m$ segments name $m^k$ paths in $km$ segments, the 1024 paths of `<{a,b}>{10}` in twenty. A sum with no product in it
+is the worst: three of a rectangle's four corners stay three terms. Between the two, a trie shares prefixes, points
+absorb duplicates, spans absorb repetition, and a rule names an unbounded family in a few symbols ([Generated
+Patterns](#sec-generated-patterns)). How far factoring goes is a rank. A sum $\sum_{i,j} c_{ij}\, x_i y_j$ written as
+$r$ products has a point matrix $C$ of rank at most $r$, so it needs at least as many products as $C$ has rank, and
+Proposition 1 is the rank-one case. Structured data has a low rank, and data without structure has nothing to share.
+
+```mtron_pre
+[NO_PROMPT] [== ten branches of two: 1024 paths in twenty segments ==]
+<{a,b}>{10}
+<{a,b}>{10}.-<.count()
+[NO_PROMPT] [== three of a rectangle's corners: no product names them ==]
+</{jupiter/orbiter,jupiter/lander,mars/orbiter}/status>
+```
+
+This is the territory of factorised databases [[31]](#sec-references). A factored sum is a factorised representation
+in Olteanu and Závodný's sense, its positions their attributes and its points multiplicities: the left factoring is
+their f-representation, and a node the right factoring shares is the sharing of their d-representations. Their tight
+bounds, powers of the database size set by a query's fractional edge covers and hypertree decompositions, apply to a
+uri as to any factorised representation. A factored sum is as small as the best factorisation of what it names, and no
+smaller. Only a rule steps past those bounds: a span names $n + 1$ paths in a few symbols, and a span is a rule, not a
+factorisation. What the ring adds within the bounds is that the factored form is a term to compute with, not only a
+format to store.
+
+None of this beats a database's asymptotics. A one-line quotient over a large stored reference is a scan, as SQL
+without an index is, and at scale the catalog lives in a space whose planner pushes the read into its indexes, as the
+table space's rewrites turn a select into SQL's `WHERE`. What the ring adds is the algebra before the read:
+cancellation, folding and factoring shrink the set of addresses a read must touch (Definition 11), work the read never
+does.
 
 </aside>
 
@@ -2344,3 +2386,4 @@ The spellings the article uses, each with its place in the ring and the section 
 28. Valduriez, P., “Join Indices,” *ACM Transactions on Database Systems* 12(2), pages 218–246, 1987.
 29. Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” *IEEE Micro* 23(2), pages 22–28, 2003.
 30. Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in *Proceedings of the 29th ACM SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems*, pages 87–98, 2010.
+31. Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” *ACM Transactions on Database Systems* 40(1), pages 1–44, 2015.
