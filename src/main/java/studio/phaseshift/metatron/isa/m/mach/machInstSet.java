@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
@@ -275,6 +276,8 @@ public class machInstSet extends AbstractInstSet {
     // the compiler family — structural apply(source)->code contract, then the four stage families it composes
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
     public static Type MACH_COMPILER_TYPE;
+    public static final fURI MACH_PROCESS_TID = MACH_MACHINE_COMPONENT_TID.extend(PROCESS);
+    public static Type MACH_PROCESS_TYPE;
     public static final fURI MACH_DECISION_TID = MACH_COMPILER_TID.extend("decision");
 
     // the structure branch and its stage contracts, each with a concrete default
@@ -790,53 +793,24 @@ public class machInstSet extends AbstractInstSet {
                                                         "~::compiler/structure/create([=>]) [-- fresh stages with default write hooks --]",
                                                         "structure::[assigner=>route_assigner::[=>]]")
                                                 .create(),
-                                        // the compiler family — structural apply(source)->code contract holding
-                                        // its four stages
+                                        MACH_PROCESS_TYPE = TypeBuilder.build()
+                                                .tid(MACH_MACHINE_COMPONENT_TID)
+                                                .vid(MACH_PROCESS_TID, "compiles source by parsing, rewriting, resolving and typing")
+                                                .isaPredicate(
+                                                        TypeBuilder.DocArg.of(uri(PARSER).maybe(), T(MACH_PARSER_TID), "parses source into an obj"),
+                                                        TypeBuilder.DocArg.of(uri(REWRITER).maybe(), T(MACH_REWRITER_TID), "rewrites the parsed code"),
+                                                        TypeBuilder.DocArg.of(uri(RESOLVER).maybe(), T(MACH_RESOLVER_TID), "resolves instructions"),
+                                                        TypeBuilder.DocArg.of(uri(TYPER).maybe(), T(MACH_TYPER_TID), "checks types"))
+                                                .constructor(arg -> new BasicProcessCompiler(arg.asRec().jvm(), arg.vid()))
+                                                .create(),
                                         MACH_COMPILER_TYPE = TypeBuilder.build()
                                                 .tid(MACH_MACHINE_COMPONENT_TID)
-                                                .vid(
-                                                        MACH_COMPILER_TID,
-                                                        "the compiler contract of machine::T — a machine's lowering axis, source to code::T, composed of four atomic overridable stages: the stages are the vocabulary and these rec entries are the wiring, all optional and each defaulting when absent, so a compiler is its composition rather than an algorithm. compiler.apply runs the default schedule — parse → rewrite → resolve → type — each stage handed the whole of what the last produced and returning the same, and the processor is the sibling that then runs what the compiler produced. Only the parse stage accepts anything but code — source text, or an already-parsed obj it lifts as it stands instead of re-reading; every stage returns code::T. A compiler is constructed from its stages, and a bare compiler::[=>] is the default compiler.")
+                                                .vid(MACH_COMPILER_TID, "the machine's process and structure compilers")
                                                 .isaPredicate(
-                                                        rec(
-                                                                uri(PARSER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                T(MACH_PARSER_TID),
-                                                                uri(REWRITER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                T(MACH_REWRITER_TID),
-                                                                uri(RESOLVER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                T(MACH_RESOLVER_TID),
-                                                                uri(TYPER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                T(MACH_TYPER_TID),
-                                                                uri(STRUCTURE).maybe().asUri(),
-                                                                T(MACH_STRUCTURE_TID)),
-                                                        Map.of(
-                                                                uri(PARSER)
-                                                                        .maybe(),
-                                                                "the first stage — source text to obj, and the identity for anything that is not a str, so a compiler accepts a program's text or its parsed obj alike: mtron_parser::T by default",
-                                                                uri(REWRITER)
-                                                                        .maybe(),
-                                                                "the second stage — the code::T to code::T lowering that runs before any type is resolved: fixpoint_rewriter::T by default (every registered rewrite rule to a stable fixpoint), identity_rewriter::T for a compiler that wants no rewrites",
-                                                                uri(RESOLVER)
-                                                                        .maybe(),
-                                                                "the third stage — the walk that threads each inst's range into the next inst's domain, delegating per inst to a selector (which candidates) and a binder (make one concrete): scoring_resolver::T by default",
-                                                                uri(TYPER)
-                                                                        .maybe(),
-                                                                "the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler/typer/check}, not a global registry",
-                                                                uri(STRUCTURE).maybe(),
-                                                                "the structure branch, whose stages describe and place reads"))
+                                                        TypeBuilder.DocArg.of(uri(PROCESS).maybe(), T(MACH_PROCESS_TID), "compiles source to code"),
+                                                        TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), T(MACH_STRUCTURE_TID), "arranges reads and lowers writes"))
                                                 .constructor(arg -> new BasicCompiler(arg.asRec().jvm(), arg.vid()))
-                                                .example(
-                                                        "compiler::[rewriter=>fixpoint_rewriter::[max=>3],resolver=>scoring_resolver::[=>]]   [-- wire the stages that matter; parser and typer default --]",
-                                                        "compiler::[parser=>mtron_parser::[=>]]   [-- name the read stage explicitly --]",
-                                                        "compiler::[=>]   [-- the default compiler: mtron parse, fixpoint, scoring, typer --]")
+                                                .example("compiler::[=>]", "compiler::[process=>process::[rewriter=>identity_rewriter::[=>]]]")
                                                 .create(),
                                         // the parser family — structural contract, one concrete language (mtron
                                         // itself)

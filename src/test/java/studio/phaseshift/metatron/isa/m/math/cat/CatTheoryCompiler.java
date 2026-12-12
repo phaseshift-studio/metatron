@@ -19,11 +19,14 @@
 package studio.phaseshift.metatron.isa.m.math.cat;
 
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 
+import static studio.phaseshift.metatron.Tokens.PROCESS;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CODE_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
@@ -39,17 +42,15 @@ public class CatTheoryCompiler extends BasicCompiler {
     private static final CatTheoryCompiler INSTANCE = new CatTheoryCompiler();
 
     public CatTheoryCompiler() {
-        super(mutableMap(), null);
-    }
-
-    public Code apply(final Obj code) {
-        Type.Helper.typeCheck(code, CODE_TYPE);
-        Code c = code.asCode();
-        c = this.process().resolver().apply(c);
-        c = this.process().rewriter().apply(c);
-        c = this.process().resolver().apply(c);
-        c = this.process().typer().apply(c);
-        return c;
+        super(mutableMap(uri(PROCESS), new BasicProcessCompiler() {
+            @Override
+            public Code apply(final Obj code) {
+                Type.Helper.typeCheck(code, CODE_TYPE);
+                final Code resolved = this.resolver().apply(code.asCode());
+                final Code rewritten = this.rewriter().apply(resolved);
+                return this.typer().apply(this.resolver().apply(rewritten));
+            }
+        }), null);
     }
 
     public static CatTheoryCompiler single() {

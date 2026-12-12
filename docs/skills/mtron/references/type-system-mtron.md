@@ -415,7 +415,7 @@ A declaration is not documentation, and mtron acts on it:
 | identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                           |
 | comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf` |
 | rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)     |
-| verification    | the laws you name                       | `~::compiler/typer/verify(T,[laws])` (see *the typer*)       |
+| verification    | the laws you name                       | `~::compiler/process/typer/verify(T,[laws])` (see *the typer*)       |
 
 ### inheritance
 
@@ -459,7 +459,7 @@ ring and must state its own:
 ```mtron_pre
 int::T[?>=0]@/farm/eggs
 /farm/eggs?decq -> decs::[obj=>/farm/eggs::T,theory=>[rig=>rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1],add_monoid=>monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0],mul_monoid=>monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>1],poset=>poset_theory::[order=>id()]]]
-~::compiler/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
+~::compiler/process/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
 ```
 
 A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
@@ -537,8 +537,8 @@ derivations that `derivation_contraction` reads, and the rewrites that distribut
 The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
 
 ```mtron_pre
-~::compiler/typer/audit(/farm/grams::T)
-~::compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
+~::compiler/process/typer/audit(/farm/grams::T)
+~::compiler/process/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
 ```
 
 | key          | answers                                                                                                                |
@@ -553,8 +553,8 @@ The typer stage answers two questions about a type's algebra. `audit(T)` reports
 failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
 
 ```mtron_pre
-~::compiler/typer/verify(str::T,[commutative])>>failed
-~::compiler/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
+~::compiler/process/typer/verify(str::T,[commutative])>>failed
+~::compiler/process/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
 ```
 
 ## poly types: three readings of the bracket

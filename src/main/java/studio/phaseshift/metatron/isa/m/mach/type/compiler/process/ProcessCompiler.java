@@ -18,10 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import static studio.phaseshift.metatron.Tokens.*;
 
@@ -38,9 +37,9 @@ import static studio.phaseshift.metatron.Tokens.*;
  *   <li>{@link #typer()} — the runtime type assertions.</li>
  * </ul>
  * The stages are the rec entries themselves, never Java-side fallbacks: a write under
- * {@code ~::compiler/<stage>} replaces one in place and mtron reads it back.
+ * {@code ~::compiler/process/<stage>} replaces one in place and mtron reads it back.
  */
-public interface ProcessCompiler extends Rec {
+public interface ProcessCompiler extends Component {
 
     // ======================== schedule ========================
 
@@ -69,35 +68,28 @@ public interface ProcessCompiler extends Rec {
      * parser metatron ships
      */
     default Parser parser() {
-        return this.at(PARSER).orThrow("compiler has no parser: %s", this);
+        return this.atDirect(PARSER).as();
     }
 
     /**
      * @return the rewriter stage component ({@code rewriter::T}) — fixpoint_rewriter::T by default
      */
     default Rewriter rewriter() {
-        return this.at(REWRITER).orThrow("compiler has no rewriter: %s", this);
+        return this.atDirect(REWRITER).as();
     }
 
     /**
      * @return the resolver stage component ({@code resolver::T}) — scoring_resolver::T by default
      */
     default Resolver resolver() {
-        return this.at(RESOLVER).orThrow("compiler has no resolver: %s", this);
+        return this.atDirect(RESOLVER).as();
     }
 
     /**
      * @return the typer stage component ({@code typer::T}) — the rec entry, which CARRIES THE STATE
-     * ({@code ::compiler/typer/check})
+     * ({@code ::compiler/process/typer/check})
      */
     default Typer typer() {
-        return this.at(TYPER).orThrow("compiler has no typer: %s", this);
-    }
-
-    /**
-     * @return the structure branch that derives the places a logical read names
-     */
-    default StructureCompiler structure() {
-        return this.at(STRUCTURE).orThrow("compiler has no structure compiler: %s", this);
+        return this.atDirect(TYPER).as();
     }
 }

@@ -1105,11 +1105,11 @@ public class mathInstSetTest extends AbstractInstSetTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "~::compiler/typer/audit(second::T)>>structural     % false",
-                    "~::compiler/typer/audit(second::T)>>order          % true",
-                    "~::compiler/typer/audit(nat::T)>>structural        % false",
-                    "~::compiler/typer/audit(nat::T)>>order             % true",
-                    "~::compiler/typer/audit(cmplx::T)>>order           % false",
+                    "~::compiler/process/typer/audit(second::T)>>structural     % false",
+                    "~::compiler/process/typer/audit(second::T)>>order          % true",
+                    "~::compiler/process/typer/audit(nat::T)>>structural        % false",
+                    "~::compiler/process/typer/audit(nat::T)>>order             % true",
+                    "~::compiler/process/typer/audit(cmplx::T)>>order           % false",
             },
             delimiter = '%')
     public void testTheAuditOfTheMathTypes(final String code, final String expected) {

@@ -128,7 +128,7 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 */m/mach/component/compiler?docq
 ```
 
-`compiler::T` composes four optional stages, each a rec entry with a default, each handed the whole output of the last:
+`compiler::T` holds a `process::T` and a `structure::T`. The process compiler composes four optional stages, each a rec entry with a default, each handed the whole output of the last:
 
 $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite} \circ \mathrm{parse}$$
 
@@ -146,12 +146,12 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 code; every later stage maps `code::T` to `code::T`.
 
 ```mtron_pre
-compiler::[parser=>mtron_parser::[=>]]
-compiler::[rewriter=>fixpoint_rewriter::[max=>3]]
+compiler::[process=>process::[parser=>mtron_parser::[=>]]]
+compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]
 ```
 
 The typer also answers two questions about a type's algebra, as calls to its entries.
-`~::compiler/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/typer/audit(T)`
+`~::compiler/process/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/process/typer/audit(T)`
 reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
 `noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
 `theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
@@ -159,8 +159,8 @@ declaration, so that `T`'s operations can leave it while a rewrite still uses th
 compared. Audited over an instruction set's types, it is the report of what each of them is missing.
 
 ```mtron_pre
-~::compiler/typer/audit(int::T)>>structural
-~::compiler/typer/audit(int::T)>>order
+~::compiler/process/typer/audit(int::T)>>structural
+~::compiler/process/typer/audit(int::T)>>order
 ```
 
 ### a machine's compiler
@@ -172,12 +172,12 @@ by the stage being installed:
 
 ```mtron
 push(~::literal::)
-~::compiler/rewriter -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
+~::compiler/process/rewriter -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
 pop()
 ```
 
 **Not yet**: a stage of the wrong kind is refused when written, with one exception. An instruction is admitted into a
-structural stage slot (`~::compiler/resolver -> |plus(1)`), because a call is tested against a structural type by its
+structural stage slot (`~::compiler/process/resolver -> |plus(1)`), because a call is tested against a structural type by its
 coefficient only; the nominal `rewriter::T` refuses it by name.
 
 ### parse
@@ -250,15 +250,15 @@ semi-resolved, not failed.
 
 ### type
 
-`typer::T` holds the frame's check points at `~::compiler/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
+`typer::T` holds the frame's check points at `~::compiler/process/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile
 overrides points with `typer/check => [code_resolve => true]`. The state is changed by a nested write and, since each
 machine owns its compiler, the change is the frame's own:
 
 ```mtron_pre
 push(~::lenient::)
-@~::compiler/typer/check >>= [inst_dom => false]
-*~::compiler/typer/check
+@~::compiler/process/typer/check >>= [inst_dom => false]
+*~::compiler/process/typer/check
 pop()
 ```
 
@@ -266,7 +266,7 @@ The stages query the state through `Typer.Helper`: the processor before invoking
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
-Beside `check`, `~::compiler/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
+Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
@@ -276,7 +276,7 @@ walk). A span past its bound fails, so a cycle's closure does, and a boot profil
 `typer/unfold => [uri => 1000]`:
 
 ```mtron_pre
-*~::compiler/typer/unfold
+*~::compiler/process/typer/unfold
 <a/b>{2}
 [5{3}]
 [a=>b,b=>c]{+}

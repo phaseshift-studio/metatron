@@ -20,34 +20,45 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/**
- * The machine's compiler ({@code compiler::T}). A compiler IS its process compiler: the four process
- * stages and the structure branch are its own rec entries, so a write under {@code ~::compiler/<stage>}
- * replaces a stage in place instead of leaving it behind in a Java field.
- *
- * @author Marko A. Rodriguez (http://markorodriguez.com)
- */
-public class BasicCompiler extends BasicProcessCompiler implements Compiler {
+/** The machine's compiler with independently configurable process and structure branches. */
+public class BasicCompiler extends Component.Base implements Compiler {
 
     public BasicCompiler() {
         this(mutableMap(), null);
     }
 
     public BasicCompiler(final Map<Obj, Obj> overrides, final fURI vid) {
-        super(overrides, vid);
+        super(branches(overrides), MACH_COMPILER_TID, vid);
     }
 
-    /**
-     * The default compiler — the five default stages as rec entries.
-     */
+    private static Map<Obj, Obj> branches(final Map<Obj, Obj> overrides) {
+        final Map<Obj, Obj> branches = new LinkedHashMap<>(overrides);
+        // Load compiler records written before the process stages moved under process.
+        final Map<Obj, Obj> stages = new LinkedHashMap<>();
+        for (final String stage : List.of(PARSER, REWRITER, RESOLVER, TYPER)) {
+            final Obj key = uri(stage);
+            if (branches.containsKey(key)) stages.put(key, branches.remove(key));
+        }
+        branches.computeIfAbsent(uri(PROCESS), _ -> new BasicProcessCompiler(stages, null));
+        branches.computeIfAbsent(uri(STRUCTURE), _ -> new BasicStructureCompiler());
+        return branches;
+    }
+
     public static BasicCompiler defaults() {
-        return new BasicCompiler(mutableMap(), null);
+        return new BasicCompiler();
     }
 }

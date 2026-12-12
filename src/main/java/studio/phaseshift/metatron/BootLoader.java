@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.BasicProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
@@ -670,10 +671,11 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // Machine.current().memory().addSpace(sysSpace.self(sysSpace.jvm(), sysSpace.tid(),
             // SYS_VID.extend("space/sys")).as());
             LOG.debug("router location: %s", ROOT_MACHINE.vid());
-            // the typer is the compiler's fourth stage, so its state lives at ::compiler/typer — install the instance
+            // the typer is the compiler's fourth stage, so its state lives at ::compiler/process/typer — install the instance
             // the boot configured rather than a global registry
-            ROOT_MACHINE.compiler(new BasicCompiler(mutableMap(), null));
-            // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/typer
+            final BasicProcessCompiler process = new BasicProcessCompiler(mutableMap(uri(TYPER), typer), null);
+            ROOT_MACHINE.compiler(new BasicCompiler(mutableMap(uri(PROCESS), process), null));
+            // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/process/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
 

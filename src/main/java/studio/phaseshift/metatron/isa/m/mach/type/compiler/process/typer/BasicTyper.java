@@ -107,7 +107,7 @@ public class BasicTyper extends Component.Base implements Typer {
         }));
         // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate
         // stands
-        // between (AlgebraTool.audit), called as ~::compiler/typer/audit(age::T)
+        // between (AlgebraTool.audit), called as ~::compiler/process/typer/audit(age::T)
         this.jvm()
                 .put(
                         uri(AUDIT),

@@ -20,34 +20,25 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 
-/**
- * Compiler — a machine's lowering axis, in two:
- * <ul>
- *   <li>{@link #process()} — the {@link ProcessCompiler}: the schedule {@code parse → rewrite → resolve →
- *       type} over four atomic, overridable stages ({@code parser::T}, {@code rewriter::T},
- *       {@code resolver::T}, {@code typer::T});</li>
- *   <li>{@link ProcessCompiler#structure()} — the {@link StructureCompiler}: the stages that describe and
- *       place reads ({@code partitioner::T}, {@code assigner::T}, {@code referencer::T},
- *       {@code validator::T}).</li>
- * </ul>
- * BOTH ARE THE COMPILER'S OWN REC ENTRIES — the process stages directly ({@code ~::compiler/parser},
- * {@code ~::compiler/typer}, …) so a write under {@code ~::compiler/<stage>} replaces one in place, and
- * the structure branch as {@code ~::compiler/structure}. Nothing defaults in Java: a compiler is its rec.
- * <p>
- * <b>Java first, inst-ify later.</b> The stage components are mtron recs now; the composition
- * {@code typer(resolver(rewriter(parse(source))))} is expressible in mtron once the stage insts
- * exist.
- *
- * @author Marko A. Rodriguez (http://markorodriguez.com)
- */
-public interface Compiler extends Component, ProcessCompiler {
+import static studio.phaseshift.metatron.Tokens.PROCESS;
+import static studio.phaseshift.metatron.Tokens.STRUCTURE;
 
-    /**
-     * @return this compiler's process axis — the rec itself, since a compiler's process stages ARE its
-     * own entries
-     */
+/** The machine's process and structure compilers. */
+public interface Compiler extends Component {
+
     default ProcessCompiler process() {
-        return this;
+        return this.atDirect(PROCESS).as();
+    }
+
+    default StructureCompiler structure() {
+        return this.atDirect(STRUCTURE).as();
+    }
+
+    @Override
+    default Code apply(final Obj source) {
+        return this.process().apply(source);
     }
 }

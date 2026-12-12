@@ -42,7 +42,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * the resolver and the processor call, at compile time or at run time, with the typer's own STATE deciding how far
  * the assertions go.
  * <p>
- * THE STATE IS THE TYPER'S REC ({@code ::compiler/typer}), not a registry: a {@code check} field holds one flag per
+ * THE STATE IS THE TYPER'S REC ({@code ::compiler/process/typer}), not a registry: a {@code check} field holds one flag per
  * type-check point ({@link #CODE_RESOLVE}, {@link #INST_RNG}, {@link #INST_DOM}, {@link #TYPE_PRED},
  * {@link #OBJ_WRITE}). Each flag is a {@code bool::T} today — a more fine-grained realization later (a level, a
  * predicate) is a stronger value at the same key, not a new grammar — and grouping them under {@code check} leaves
@@ -400,7 +400,7 @@ public interface Typer extends Component {
         // ======================== the state gateway ========================
 
         /**
-         * THE CURRENT MACHINE'S TYPE-CHECK STATE — read off {@code ::compiler/typer/check}. The state is the typer's
+         * THE CURRENT MACHINE'S TYPE-CHECK STATE — read off {@code ::compiler/process/typer/check}. The state is the typer's
          * rec, not a registry, so a pushed frame (its own machine) or a test boot carries its own degree of checking.
          */
         /**
@@ -432,8 +432,7 @@ public interface Typer extends Component {
             if (!Machine.loaded()) return noobj();
             final Machine machine = Machine.current();
             if (null == machine) return noobj();
-            final Obj compiler = raw(machine, COMPILER);
-            final Obj stage = compiler.isRec() ? raw(compiler.asRec(), TYPER) : noobj();
+            final Obj stage = typer(machine);
             return stage.isRec() ? raw(stage.asRec(), field.name()) : noobj();
         }
 
@@ -448,7 +447,7 @@ public interface Typer extends Component {
 
         /**
          * MAY THIS SPAN UNFOLD? A span of n unfolds into |n| copies, and the bound is the current machine's
-         * {@code ::compiler/typer/unfold} entry for {@code carrier} ({@link #UNFOLD_URI}, {@link #UNFOLD_LST}, {@link #UNFOLD_REC}),
+         * {@code ::compiler/process/typer/unfold} entry for {@code carrier} ({@link #UNFOLD_URI}, {@link #UNFOLD_LST}, {@link #UNFOLD_REC}),
          * {@link #UNFOLD_DEFAULT} when the state names none, read raw as the check points are, since it is asked while
          * objs are being built. A span of at most one copy (the unit, the obj itself, its converse, which reverses each
          * brace and sub-word a lst holds once) unfolds nothing, so it is never refused and reads no state.
@@ -466,7 +465,7 @@ public interface Typer extends Component {
             final long most = bound.isInt() ? bound.intValue() : UNFOLD_DEFAULT;
             if (copies > most)
                 throw MTronException.of(
-                        "%s copies unfold past the typer's bound for %s: ::compiler/typer/%s/%s is %s",
+                        "%s copies unfold past the typer's bound for %s: ::compiler/process/typer/%s/%s is %s",
                         copies, carrier.name(), UNFOLD.name(), carrier.name(), most);
             return span;
         }
@@ -496,7 +495,7 @@ public interface Typer extends Component {
          * is the ordinary nested write — {@code Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE,
          * MUTABLE)} — and the mtron spelling is the same act:
          * <pre>
-         * &#64;::compiler/typer/check >>= +[inst_dom => true]
+         * &#64;::compiler/process/typer/check >>= +[inst_dom => true]
          * </pre>
          * The console, the docs runner and the tests therefore all write the place the stages read.
          */
@@ -504,11 +503,14 @@ public interface Typer extends Component {
             if (!Machine.loaded()) return;
             final Machine machine = Machine.current();
             if (null == machine) return;
+            final Obj stage = typer(machine);
+            if (stage.isRec()) stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
+        }
+
+        private static Obj typer(final Machine machine) {
             final Obj compiler = raw(machine, COMPILER);
-            if (compiler.isNoObj() || !compiler.isRec()) return;
-            final Obj stage = raw(compiler.asRec(), TYPER);
-            if (stage.isNoObj() || !stage.isRec()) return;
-            stage.asRec().at(uri(CHECK.name() + "/" + flag.name()), bool(value), MUTABLE);
+            final Obj process = compiler.isRec() ? raw(compiler.asRec(), PROCESS) : noobj();
+            return process.isRec() ? raw(process.asRec(), TYPER) : noobj();
         }
 
         /**

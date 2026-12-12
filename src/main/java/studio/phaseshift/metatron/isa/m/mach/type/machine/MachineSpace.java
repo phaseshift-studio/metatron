@@ -85,7 +85,7 @@ import studio.phaseshift.metatron.util.MTronException;
  *     <li>{@code ::a::proc/…} — the processor, read live and written in place: the computers it indexes
  *     ({@code comp/<n>}) and the fail stacks, the machine's ({@code fail}) and each evaluation's under the computer
  *     that ran it ({@code comp/<n>/fail}), whose {@code ?incrq} keys this space's q-processors mint;</li>
- *     <li>{@code ::a::compiler/…} — written in place: the typer's state lives at {@code ::a::compiler/typer/check};</li>
+ *     <li>{@code ::a::compiler/…} — written in place: the typer's state lives at {@code ::a::compiler/process/typer/check};</li>
  *     <li>{@code ::a::<component>/analyzer/…} — a measuring component's analyzer (the network's, the processor's): read
  *     live through the component that carries it, written in place (a write declares its settings, never replaces it),
  *     and subscribed to here, so one {@code ?subq} registry hears every analyzer's publication. A data space's metrics

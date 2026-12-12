@@ -81,8 +81,8 @@ public class CompilerTest extends AbstractMetatronTest {
                 assertFalse(Typer.Helper.instDom(), "both start as the parent's were at the push");
 
                 // the typer first: a first-find selector, once in force, checks every later compiler write first-match
-                Machine.write(f("~::compiler/typer/check/inst_dom"), BOOL_TRUE);
-                Machine.write(f("~::compiler/resolver/selector"), new FirstFindSelector());
+                Machine.write(f("~::compiler/process/typer/check/inst_dom"), BOOL_TRUE);
+                Machine.write(f("~::compiler/process/resolver/selector"), new FirstFindSelector());
                 assertInstanceOf(
                         FirstFindSelector.class,
                         child.compiler().process().resolver().selector(),
@@ -114,7 +114,7 @@ public class CompilerTest extends AbstractMetatronTest {
         assertTrue(Resolver.Helper.RESOLVE_CACHE.containsValue(byParent), "the parent's resolution is cached");
         final Machine child = parent.push(f("~::own_resolution::"));
         try {
-            Machine.write(f("~::compiler/resolver/selector"), new SpecificitySelector() {
+            Machine.write(f("~::compiler/process/resolver/selector"), new SpecificitySelector() {
                 @Override
                 public Inst apply(final Obj lhs, final Inst userInst, final Binder binder) {
                     asked.incrementAndGet();
@@ -188,7 +188,7 @@ public class CompilerTest extends AbstractMetatronTest {
         final AtomicInteger starts = new AtomicInteger();
         final Machine child = Machine.current().push(f("~::held_members::"));
         try {
-            Machine.write(f("~::compiler/resolver/selector"), new SpecificitySelector() {
+            Machine.write(f("~::compiler/process/resolver/selector"), new SpecificitySelector() {
                 @Override
                 public Inst apply(final Obj lhs, final Inst userInst, final Binder binder) {
                     if (START_INST_TID.equals(userInst.tid().basePath())) starts.incrementAndGet();

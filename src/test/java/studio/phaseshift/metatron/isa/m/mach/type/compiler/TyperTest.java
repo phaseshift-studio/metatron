@@ -24,11 +24,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * THE TYPER'S STATE IS THE TYPER'S REC, at {@code ::compiler/typer/check}, and there are exactly two ways to change
+ * THE TYPER'S STATE IS THE TYPER'S REC, at {@code ::compiler/process/typer/check}, and there are exactly two ways to change
  * it — both the ordinary nested write:
  * <pre>
  * java:  Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE)
- * mtron: &#64;::compiler/typer/check >>= [inst_dom => false]
+ * mtron: &#64;::compiler/process/typer/check >>= [inst_dom => false]
  * <p>
  * The write REPLACES, which is what setting a flag means. A MERGE ({@code >>= +[inst_dom => true]}) is not a setter:
  * the rec merge turns the flag into a coefficient ({@code bool{2}::T}), and the typer's type refuses it.
@@ -54,10 +54,10 @@ public class TyperTest extends AbstractMetatronTest {
         assertTrue(Typer.Helper.instDom(), "and on again");
 
         // the mtron spelling: the same act through the space
-        ObjmtronSerializer.parse("@::compiler/typer/check >>= [inst_dom => false]")
+        ObjmtronSerializer.parse("@::compiler/process/typer/check >>= [inst_dom => false]")
                 .apply();
         assertFalse(Typer.Helper.instDom(), "the mtron write turns a check point off");
-        ObjmtronSerializer.parse("@::compiler/typer/check >>= [inst_dom => true]")
+        ObjmtronSerializer.parse("@::compiler/process/typer/check >>= [inst_dom => true]")
                 .apply();
         assertTrue(Typer.Helper.instDom(), "and on again");
 
@@ -74,7 +74,7 @@ public class TyperTest extends AbstractMetatronTest {
     public void aTyperBuiltAfterBootIsATyper() {
         assertTrue(new BasicTyper().asserts(Typer.TYPE_PRED), "a typer built after boot seeds the boot default");
         assertTrue(
-                BasicCompiler.defaults().typer().asserts(Typer.TYPE_PRED),
+                BasicCompiler.defaults().process().typer().asserts(Typer.TYPE_PRED),
                 "a compiler built after boot builds its typer");
     }
 
@@ -162,7 +162,7 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                    "*::compiler/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
+                    "*::compiler/process/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
                     "<a>{100}.count()                 % 1",
                     "<a>{-100}.count()                % 1",
                     "<a>{101}                         % <ERROR>",
@@ -210,14 +210,14 @@ public class TyperTest extends AbstractMetatronTest {
         try {
             Machine.current().compiler().process().typer().at("unfold/lst", jnt(200), Poly.MUTABLE);
             checkCodeParseApply(LOG, "[5{101}]>-.count()", "101");
-            ObjmtronSerializer.parse("@::compiler/typer/unfold >>= [uri => 2]").apply();
+            ObjmtronSerializer.parse("@::compiler/process/typer/unfold >>= [uri => 2]").apply();
             checkCodeParseApply(LOG, "<a>{2}", "a/a");
             checkCodeParseApply(LOG, "<a>{3}", "<ERROR>");
             checkCodeParseApply(LOG, "a.pow(-3)", "<ERROR>");
-            checkCodeParseApply(LOG, "@::compiler/typer/unfold >>= [uri => 'many']", "<ERROR>");
+            checkCodeParseApply(LOG, "@::compiler/process/typer/unfold >>= [uri => 'many']", "<ERROR>");
             // a rec's bound counts the powers a span joins, and an open span's closure is refused at the first power
             // past it
-            ObjmtronSerializer.parse("@::compiler/typer/unfold >>= [rec => 2]").apply();
+            ObjmtronSerializer.parse("@::compiler/process/typer/unfold >>= [rec => 2]").apply();
             checkCodeParseApply(LOG, "[a=>b,b=>c]{2}", "[a=>(b=>c)]");
             checkCodeParseApply(LOG, "[a=>b,b=>c]{+}", "[a=>{b,(b=>c)},b=>c]");
             checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "<ERROR>");

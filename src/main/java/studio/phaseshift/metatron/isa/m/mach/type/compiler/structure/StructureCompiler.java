@@ -18,11 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
@@ -68,7 +69,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The stages are the rec entries themselves, never Java-side fallbacks: a write under
  * {@code ~::compiler/structure/<stage>} replaces one in place and mtron reads it back.
  */
-public interface StructureCompiler extends Rec {
+public interface StructureCompiler extends Component {
 
     // ======================== schedule ========================
 
@@ -90,28 +91,28 @@ public interface StructureCompiler extends Rec {
      * @return the partition stage component ({@code partitioner::T}) — address_partitioner::T by default
      */
     default Partitioner partitioner() {
-        return this.at(PARTITIONER).orThrow("structure compiler has no partitioner: %s", this);
+        return this.atDirect(PARTITIONER).as();
     }
 
     /**
      * @return the assign stage component ({@code assigner::T}) — route_assigner::T by default
      */
     default Assigner assigner() {
-        return this.at(ASSIGNER).orThrow("structure compiler has no assigner: %s", this);
+        return this.atDirect(ASSIGNER).as();
     }
 
     /**
      * @return the reference stage component ({@code referencer::T}) — address_referencer::T by default
      */
     default Referencer referencer() {
-        return this.at(REFERENCER).orThrow("structure compiler has no referencer: %s", this);
+        return this.atDirect(REFERENCER).as();
     }
 
     /**
      * @return the validate stage component ({@code validator::T}) — address_validator::T by default
      */
     default Validator validator() {
-        return this.at(VALIDATOR).orThrow("structure compiler has no validator: %s", this);
+        return this.atDirect(VALIDATOR).as();
     }
 
     // ======================== structure operations ========================

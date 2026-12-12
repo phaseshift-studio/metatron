@@ -51,64 +51,24 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/**
- * The structure axis of {@code compiler::T} — its stages as rec entries, each defaulting to the
- * component metatron ships, so the rec is the whole wiring and nothing defaults in Java.
- */
+/** The default structure compiler and its stage entries. */
 public class BasicStructureCompiler extends Component.Base implements StructureCompiler {
 
     public BasicStructureCompiler() {
         this(mutableMap(), null);
     }
 
-    /**
-     * The default stages with {@code overrides} merged over them (an override wins) — the constructor a
-     * subclass reaches for, so it cannot accidentally be handed a bare map and then read {@code noobj}
-     * for a stage.
-     */
     public BasicStructureCompiler(final Map<Obj, Obj> overrides, final fURI vid) {
-        super(stages(overrides), MACH_STRUCTURE_TID, vid);
+        super(configured(defaultStages(), overrides), MACH_STRUCTURE_TID, vid);
     }
 
-    @Override
-    public Partitioner partitioner() {
-        return this.atDirect(PARTITIONER).as();
-    }
-
-    @Override
-    public Assigner assigner() {
-        return this.atDirect(ASSIGNER).as();
-    }
-
-    @Override
-    public Referencer referencer() {
-        return this.atDirect(REFERENCER).as();
-    }
-
-    @Override
-    public Validator validator() {
-        return this.atDirect(VALIDATOR).as();
-    }
-
-    /**
-     * The default stage entries — address partition, route assignment, address reference, and the
-     * arrangement check. Every stage a write can reach is the compiler's own (a write under
-     * {@code ~::compiler/structure} changes it in place), so nothing is shared between compilers.
-     */
-    public static Map<Obj, Obj> defaultStages() {
+    private static Map<Obj, Obj> defaultStages() {
         return mutableMap(
                 uri(PARTITIONER), new AddressPartitioner(null),
                 uri(ASSIGNER), new RouteAssigner(null),
                 uri(REFERENCER), new AddressReferencer(null),
                 uri(VALIDATOR), new AddressValidator(null),
                 uri("create"), instLambda(lst(T(REC_TID.maybe())), (_, inst) -> StructureCompiler.Helper.create(inst.arg(0).asRec())));
-    }
-
-    /**
-     * The default stages with {@code overrides} merged over them (an override wins).
-     */
-    public static Map<Obj, Obj> stages(final Map<Obj, Obj> overrides) {
-        return configured(defaultStages(), overrides);
     }
 
     @Override

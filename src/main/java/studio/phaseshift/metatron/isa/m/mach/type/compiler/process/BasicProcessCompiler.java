@@ -24,80 +24,32 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronP
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.ScoringResolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_PROCESS_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/**
- * The process axis of {@code compiler::T} — its stages as rec entries, each defaulting to the component
- * metatron ships, so the rec is the whole wiring and nothing defaults in Java.
- */
+/** The default process compiler and its stage entries. */
 public class BasicProcessCompiler extends Component.Base implements ProcessCompiler {
 
     public BasicProcessCompiler() {
         this(mutableMap(), null);
     }
 
-    /**
-     * The default stages with {@code overrides} merged over them (an override wins) — the constructor a
-     * subclass reaches for, so it cannot accidentally be handed a bare map and then read {@code noobj}
-     * for a stage.
-     */
     public BasicProcessCompiler(final Map<Obj, Obj> overrides, final fURI vid) {
-        super(stages(overrides), MACH_COMPILER_TID, vid);
+        super(configured(defaultStages(), overrides), MACH_PROCESS_TID, vid);
     }
 
-    @Override
-    public Parser parser() {
-        return this.atDirect(PARSER).as();
-    }
-
-    @Override
-    public Rewriter rewriter() {
-        return this.atDirect(REWRITER).as();
-    }
-
-    @Override
-    public Resolver resolver() {
-        return this.atDirect(RESOLVER).as();
-    }
-
-    @Override
-    public Typer typer() {
-        return this.atDirect(TYPER).as();
-    }
-
-    @Override
-    public StructureCompiler structure() {
-        return this.atDirect(STRUCTURE).as();
-    }
-
-    /**
-     * The default stage entries — mtron parse, fixpoint rewrite, scoring resolution, type assertions, and
-     * the structure branch. Every stage a write can reach is the compiler's own (a write under
-     * {@code ~::compiler} changes it in place), so only the stateless parser is shared.
-     */
-    public static Map<Obj, Obj> defaultStages() {
+    private static Map<Obj, Obj> defaultStages() {
         return mutableMap(
                 uri(PARSER), mtronParser.single(),
                 uri(REWRITER), new FixPointRewriter(),
                 uri(RESOLVER), new ScoringResolver(),
-                uri(TYPER), new BasicTyper(),
-                uri(STRUCTURE), new BasicStructureCompiler());
-    }
-
-    /**
-     * The default stages with {@code overrides} merged over them (an override wins).
-     */
-    public static Map<Obj, Obj> stages(final Map<Obj, Obj> overrides) {
-        return configured(defaultStages(), overrides);
+                uri(TYPER), new BasicTyper());
     }
 }

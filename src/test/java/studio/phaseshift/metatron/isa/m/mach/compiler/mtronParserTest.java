@@ -133,12 +133,12 @@ public class mtronParserTest extends AbstractMetatronTest {
     @Test
     public void testDefaultStagesCarryAllFourInTheRec() {
         final Compiler compiler = BasicCompiler.defaults();
-        assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "the parse stage is a rec entry, not a fallback");
+        assertInstanceOf(mtronParser.class, compiler.process().at(uri(PARSER)), "the parse stage is a rec entry, not a fallback");
         assertInstanceOf(Parser.class, compiler.process().parser(), "the accessor reads it back");
         assertEquals(MACH_MTRON_PARSER_TID, compiler.process().parser().tid(), "the default parse stage is mtron_parser::T");
-        assertFalse(compiler.at(uri(REWRITER)).isNoObj(), "the rewrite stage is present");
-        assertFalse(compiler.at(uri(RESOLVER)).isNoObj(), "the resolve stage is present");
-        assertFalse(compiler.at(uri(TYPER)).isNoObj(), "the type stage is present");
+        assertFalse(compiler.process().at(uri(REWRITER)).isNoObj(), "the rewrite stage is present");
+        assertFalse(compiler.process().at(uri(RESOLVER)).isNoObj(), "the resolve stage is present");
+        assertFalse(compiler.process().at(uri(TYPER)).isNoObj(), "the type stage is present");
     }
 
     /**
@@ -148,24 +148,26 @@ public class mtronParserTest extends AbstractMetatronTest {
      */
     @Test
     public void testBareCompilerGetsAllFourDefaults() {
-        // the load-bearing claim: an EMPTY rec is enough. The type's constructor runs the rec through
-        // BasicCompiler.stages, which merges defaultStages() — so the defaulting is the constructor's
-        // job and does not need the predicate to carry an else-default for each field. (The predicate
-        // only has to make an absent field LEGAL, which the {?} key does.)
         final Compiler compiler = ObjmtronSerializer.parse("compiler::[=>]");
+        assertEquals(MACH_PROCESS_TID, compiler.process().tid());
+        assertEquals(MACH_STRUCTURE_TID, compiler.structure().tid());
+        assertEquals(MACH_ADDRESS_PARTITIONER_TID, compiler.structure().partitioner().tid());
+        assertEquals(MACH_ROUTE_ASSIGNER_TID, compiler.structure().assigner().tid());
+        assertEquals(MACH_ADDRESS_REFERENCER_TID, compiler.structure().referencer().tid());
+        assertEquals(MACH_ADDRESS_VALIDATOR_TID, compiler.structure().validator().tid());
         assertInstanceOf(BasicCompiler.class, compiler, "compiler::[=>] mints the rec-backed compiler");
         assertInstanceOf(
-                mtronParser.class, compiler.at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
+                mtronParser.class, compiler.process().at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
         assertEquals(MACH_MTRON_PARSER_TID, compiler.process().parser().tid(), "the default parse stage is mtron_parser::T");
         assertEquals(
                 MACH_FIXPOINT_REWRITER_TID,
-                compiler.at(uri(REWRITER)).tid(),
+                compiler.process().at(uri(REWRITER)).tid(),
                 "the default rewriter is fixpoint_rewriter::T");
         assertEquals(
                 MACH_SCORING_RESOLVER_TID,
-                compiler.at(uri(RESOLVER)).tid(),
+                compiler.process().at(uri(RESOLVER)).tid(),
                 "the default resolver is scoring_resolver::T");
-        assertEquals(MACH_TYPER_TID, compiler.at(uri(TYPER)).tid(), "the default typer is typer::T");
+        assertEquals(MACH_TYPER_TID, compiler.process().at(uri(TYPER)).tid(), "the default typer is typer::T");
     }
 
     /**
@@ -176,8 +178,9 @@ public class mtronParserTest extends AbstractMetatronTest {
         final Parser parser = ObjmtronSerializer.parse("mtron_parser::[=>]");
         assertInstanceOf(mtronParser.class, parser, "mtron_parser::[=>] constructs the parser");
         assertEquals(MACH_MTRON_PARSER_TID, parser.tid());
-        final Compiler compiler = ObjmtronSerializer.parse("compiler::[parser=>mtron_parser::[=>]]");
-        assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "a compiler wired to a parser keeps it");
+        final Compiler compiler = ObjmtronSerializer.parse("compiler::[process=>process::[parser=>mtron_parser::[=>],rewriter=>identity_rewriter::[=>]]]");
+        assertEquals(MACH_IDENTITY_REWRITER_TID, compiler.process().rewriter().tid());
+        assertInstanceOf(mtronParser.class, compiler.process().at(uri(PARSER)), "a compiler wired to a parser keeps it");
     }
 
     /**
