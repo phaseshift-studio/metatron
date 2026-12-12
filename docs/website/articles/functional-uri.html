@@ -605,15 +605,16 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 <p><strong>Draft, 2026-12-10.</strong> This article is currently in development. This note will be removed when the final version is
 published.</p>
 </blockquote>
-<p>The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A bewildering barrage of
-dashing thoughts here to there, a dereference unending in a web where loops abound. In search of ever more interesting
+<p>The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A dereference unending in
+a web where loops abound. In search of ever more interesting
 ways to refer to this or that, the mind basks. In service of that (never)end, the fURI...</p>
 <h2 id="sec-the-running-example">The Running Example</h2>
-<p>A uniform resource identifier has a planet as its host. Traveling to a planet is a function of resolving the reference.</p>
-<p><strong>The cluster.</strong> The planets are places the reader dials by name (<code>//mercury</code> … <code>//neptune</code>). Each planet names its own
+<p>The planets are places referred to by name (<code>//mercury</code> … <code>//neptune</code>). Each planet names its own
 moons, so a moon is a hop from its planet (<code>//mars//phobos</code>, <code>//jupiter//io</code>). Earth names its three Deep Space Network
-complexes, <code>//earth//{goldstone,madrid,canberra}</code>, built about 120° apart so that Earth's turn hands a spacecraft from one
-to the next. Spacecraft and landers are machines at a place and instruments are their children: <code>//jupiter::juno::jiram::</code>
+complexes, <code>//earth//{goldstone,madrid,canberra}</code>, built about 120° apart so that Earth's turn hands a spacecraft from
+one
+to the next. Spacecraft and landers are machines at a place and instruments are their children:
+<code>//jupiter::juno::jiram::</code>
 (Juno's infrared mapper), <code>//mars::perseverance::supercam::</code>, and a lander on each Galilean moon, <code>//io::lander::arm::</code>.
 An archive machine holds names and history: <code>::archive::/astronomers/galileo</code>.</p>
 <table>
@@ -638,7 +639,8 @@ An archive machine holds names and history: <code>::archive::/astronomers/galile
 <tr><td>Callisto</td><td>Jupiter</td><td align="right">2410</td><td align="right">16.689</td><td align="right">1.883</td></tr>
 </tbody>
 </table>
-<p>The planets' numbers are NASA's <a href="#sec-references">[15]</a>, and the moons' are NASA's and JPL's <a href="#sec-references">[15, 16]</a>.</p>
+<p>The planets' numbers are NASA's <a href="#sec-references">[15]</a>, and the moons' are NASA's and
+JPL's <a href="#sec-references">[15, 16]</a>.</p>
 <p><strong>The ratios.</strong> Io, Europa and Ganymede are locked in the Laplace resonance: while Ganymede orbits once, Europa orbits
 twice and Io four times (NASA's periods are in the ratio 1 : 2.007 : 4.044). Fifteen Earth years are close to eight
 Mars years. One-way light time to Mars runs from about 3 to 22 minutes, which is what a <code>//</code> hop to Mars costs.</p>
@@ -956,8 +958,10 @@ for \(\partial_v\). For a reference \(v = \sum_j d_j\, v_j\), a finite sum of pa
 :::</p>
 <p>::: <em>Proof.</em> By Claim 3 of <a href="#sec-references">[7]</a>, the converse is additive, conjugates coefficients, reverses
 products, and restores a path when applied twice. Write \(\overline{c}\) for the conjugate of \(c \in \mathcal C\), which is
-\(c\) unless \(\mathcal C\) is complex. Then \(\big(\sum_i c_i\, x_i\big)^{\smile} = \sum_i \overline{c_i}\, x_i^{\smile}\) for
-references \(x_i\), \(0^{\smile} = 0\), and \(x^{\smile\smile} = x\) for every reference \(x\). First, let \(v\) be a path. For every
+\(c\) unless \(\mathcal C\) is complex. Then \(\big(\sum_i c_i\, x_i\big)^{\smile} = \sum_i \overline{c_i}\, x_i^{\smile}\)
+for
+references \(x_i\), \(0^{\smile} = 0\), and \(x^{\smile\smile} = x\) for every reference \(x\). First, let \(v\) be a path. For
+every
 path \(w\),
 \[
 \begin{equation*}
@@ -1589,7 +1593,8 @@ mtron&gt; &lt;europa&gt; * &lt;io&gt;
 ==&gt;europa/io
 </code></pre>
 <p>::: <strong>Definition 6</strong> (Island). The <em>primitive root</em> of a nonempty path \(u\) is the shortest path \(w\) with \(u = w^k\). The
-<em>island</em> of a primitive path \(w\) is the subring \(\mathcal C[w] = \{\sum_k c_k\, w^k\}\) of \(\mathcal C\langle\Sigma\rangle\),
+<em>island</em> of a primitive path \(w\) is the subring \(\mathcal C[w] = \{\sum_k c_k\, w^k\}\)
+of \(\mathcal C\langle\Sigma\rangle\),
 and the <em>wave</em> of \(\sum_k c_k\, w^k\) is the trigonometric polynomial \(\sum_k c_k\, e^{ik\theta}\), its value at
 \(w = e^{i\theta}\).
 :::</p>
@@ -1679,7 +1684,8 @@ mtron&gt; &lt;earth/mars&gt;.mult(&lt;earth/mars&gt;{-1}).{0,1}map(conv().cc(-1)
 </code></pre>
 <p><strong>The boundary.</strong> A wave is a character: it sends each segment to a number and a path to the product of its segments'
 numbers. Numbers commute, so a character cannot see order.</p>
-<p>::: <strong>Proposition 8</strong> (A character forgets order). If \(\chi\) sends each segment to a nonzero complex number and each path
+<p>::: <strong>Proposition 8</strong> (A character forgets order). If \(\chi\) sends each segment to a nonzero complex number and each
+path
 to the product \(\chi(\sigma_1 \cdots \sigma_k) = \chi(\sigma_1) \cdots \chi(\sigma_k)\), then \(\chi(u)\) depends only on
 how often each segment occurs in \(u\).
 :::</p>
@@ -1866,7 +1872,8 @@ mtron&gt; *&lt;bodies/jupiter/moons/io/../../radius&gt;
 ==&gt;69911
 </code></pre>
 <p>::: <strong>Definition 8</strong> (Dot monoid). The <em>dot monoid</em> of the segments \(\Sigma\) is
-\(\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \text{ for every } \sigma \in \Sigma \rangle\), where \(q\) is <code>..</code>,
+\(\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \text{ for every } \sigma \in \Sigma \rangle\), where \(q\) is
+<code>..</code>,
 a step back that names no segment. It belongs to the bicyclic family <a href="#sec-references">[5]</a>. Its <em>depth</em> \(d\) sends each
 segment to \(+1\) and \(q\) to \(-1\).
 :::</p>
@@ -1911,8 +1918,7 @@ carrier is the complex numbers, \(\mathcal C = \mathbb C\) with \(i^2 = -1\). Th
 by the rule \(i^2 = -1\), and the product distributes over the sum:
 \[
 \begin{equation*}
-\begin{array}{lcl} (a + bi) + (c + di) &amp;=&amp; (a + c) + (b + d)\,i \\
-(a + bi)\,(c + di) &amp;=&amp; (ac - bd) + (ad + bc)\,i \\
+\begin{array}{lcl} (a + bi) + (c + di) &amp;=&amp; (a + c) + (b + d)\,i \\ (a + bi)\,(c + di) &amp;=&amp; (ac - bd) + (ad + bc)\,i \\
 z\,(w + v) &amp;=&amp; z\,w + z\,v.
 \end{array}
 \end{equation*}
@@ -2043,7 +2049,8 @@ mtron&gt; &lt;//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,
 <p>Figure 7 draws the trie, each planet's part boxed.</p>
 <!-- figure source: images/functional-uri/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/functional-uri/fig-07.svg" alt="The solar topology as its trie. From the cluster's root the stops //earth, //mars and //jupiter reach the planets, and from each planet a stop reaches each of its moons, read at /radius: seven routes. Each planet's part of the trie, what it receives, is boxed. Below, the topology //{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius." /></p>
-<p>::: <strong>Definition 9</strong> (Topology). A <em>topology</em> is a polynomial \(t \in \mathcal C\langle L\rangle\) in the stops. For a stop
+<p>::: <strong>Definition 9</strong> (Topology). A <em>topology</em> is a polynomial \(t \in \mathcal C\langle L\rangle\) in the stops. For a
+stop
 \(h\), the <em>derivative</em> \(\partial_h t\) is the left quotient of Definition 2 read over the stops: the routes of \(t\) that
 begin with \(h\), less \(h\).
 :::</p>
@@ -2243,18 +2250,18 @@ Io, Europa and Ganymede twice, seven radii read with four lookups.</p>
 mtron&gt; chain -&gt; &lt;bodies/jupiter/moons/{io,europa,ganymede}/radius&gt;
 ==&gt;&lt;bodies/jupiter/moons/{io,europa,ganymede}/radius&gt;
 [== destructive: Europa cancels before the read ==]
-mtron&gt; *galilean.minus(&lt;bodies/jupiter/moons/europa/radius&gt;)
+mtron&gt; *galilean - &lt;bodies/jupiter/moons/europa/radius&gt;
 ==&gt;&lt;bodies/jupiter/moons/{callisto,ganymede,io}/radius&gt;
 [== three lookups ==]
-mtron&gt; from(*galilean.minus(&lt;bodies/jupiter/moons/europa/radius&gt;))
+mtron&gt; *(*galilean - &lt;bodies/jupiter/moons/europa/radius&gt;)
 ==&gt;2410
 ==&gt;2631
 ==&gt;1822
 [== constructive: the Laplace chain twice ==]
-mtron&gt; *galilean.plus(*chain)
+mtron&gt; *galilean +  *chain
 ==&gt;&lt;bodies/jupiter/moons/{callisto,{2}europa,{2}ganymede,{2}io}/radius&gt;
 [== seven radii, four lookups ==]
-mtron&gt; from(*galilean.plus(*chain))
+mtron&gt; *(*galilean + *chain)
 ==&gt;2410
 ==&gt;{2}1561
 ==&gt;{2}2631
@@ -2413,8 +2420,7 @@ mtron&gt; *visits.conv().lshift(&lt;voyager2&gt;).conv()
 mtron&gt; *visits.conv().meet(&lt;saturn/+&gt;)
 ==&gt;&lt;saturn/{cassini,pioneer11,voyager1,voyager2}&gt;
 </code></pre>
-<p><strong>A query is a quotient.</strong> A divisor that is a sum divides by each of its paths, and the quotients add
-(Definition 2):</p>
+<p><strong>A query is a quotient.</strong> A divisor that is a sum divides by each of its paths, and the quotients add (Definition 2):</p>
 <p>\[
 \begin{equation*}
 E \ll \sum_y q_y\, y \;=\; \sum_y q_y\,(E \ll y) .
@@ -2800,7 +2806,8 @@ reading again: what was found is an address.</p>
 </aside>
 <p><strong>After the read.</strong> What comes back is data. A key is a uri, a record holds the walks a reference took, and a binding
 holds the values its arms share. What was address before the read is answer after it, and an answer can be written,
-moved and read again, the questions of <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a>
+moved and read again, the questions
+of <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a>
 <a href="#sec-references">[7]</a>.</p>
 <!--
 GREEN FIELDS (from the notes): is a binding a generic instantiated at a walk? A link to [Parametric Identities in Ring
@@ -2884,7 +2891,7 @@ mtron&gt; &lt;a/b&gt;{-1}
 ==&gt;b/a
 mtron&gt; &lt;a/b/c&gt; &lt;&lt; &lt;b/c&gt;
 ==&gt;a
-mtron&gt; &lt;a/b/c&gt; ==[_,x,_]
+mtron&gt; &lt;a/b/c&gt;==[_,x,_]
 ==&gt;a/x/c
 mtron&gt; &lt;a/b/c&gt;.rot(1)
 ==&gt;c/a/b
@@ -2942,36 +2949,61 @@ mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
 <h2 id="sec-references">References</h2>
 <ol>
 <li>Rodriguez, M.A., <a href="./stream-ring-theory.html">Stream Ring Theory</a>.</li>
-<li>Rodriguez, M.A., Dr. Stynx, <a href="./span-and-point-coefficient-algebra.html">A Span and Point Coefficient Algebra for Stream Rings</a>.</li>
+<li>Rodriguez, M.A., Dr.
+Stynx, <a href="./span-and-point-coefficient-algebra.html">A Span and Point Coefficient Algebra for Stream Rings</a>.</li>
 <li><a href="../tractatus/uri.html">Uniform Resource Identifiers</a>, the metatron tractatus.</li>
 <li>Lam, T.Y., <em>A First Course in Noncommutative Rings</em>, Graduate Texts in Mathematics 131, Springer, 1991.</li>
-<li>Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” <em>Comptes Rendus de l'Académie des Sciences de Paris</em>, Série A 271, pages 824–827, 1970.</li>
-<li>Berners-Lee, T., Fielding, R., Masinter, L., <a href="https://www.rfc-editor.org/rfc/rfc3986">“Uniform Resource Identifier (URI): Generic Syntax,”</a> RFC 3986, Internet Engineering Task Force, 2005.</li>
+<li>Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” <em>Comptes Rendus de l'Académie des Sciences de
+Paris</em>, Série A 271, pages 824–827, 1970.</li>
+<li>Berners-Lee, T., Fielding, R., Masinter,
+L., <a href="https://www.rfc-editor.org/rfc/rfc3986">“Uniform Resource Identifier (URI): Generic Syntax,”</a> RFC 3986, Internet
+Engineering Task Force, 2005.</li>
 <li>Rodriguez, M.A., Dr. Stynx, <a href="./ring-theoretic-distributed-structures.html">Ring Theoretic Distributed Structures</a>.</li>
 <li>Brzozowski, J.A., “Derivatives of Regular Expressions,” <em>Journal of the ACM</em> 11(4), pages 481–494, 1964.</li>
-<li>Lyndon, R.C., Schützenberger, M.-P., “The equation \(a^M = b^N c^P\) in a free group,” <em>Michigan Mathematical Journal</em> 9, pages 289–298, 1962.</li>
-<li>Bergman, G.M., “Centralizers in free associative algebras,” <em>Transactions of the American Mathematical Society</em> 137, pages 327–344, 1969.</li>
-<li>Cooley, J.W., Tukey, J.W., “An algorithm for the machine calculation of complex Fourier series,” <em>Mathematics of Computation</em> 19, pages 297–301, 1965.</li>
+<li>Lyndon, R.C., Schützenberger, M.-P., “The equation \(a^M = b^N c^P\) in a free group,” <em>Michigan Mathematical Journal</em>
+9, pages 289–298, 1962.</li>
+<li>Bergman, G.M., “Centralizers in free associative algebras,” <em>Transactions of the American Mathematical Society</em> 137,
+pages 327–344, 1969.</li>
+<li>Cooley, J.W., Tukey, J.W., “An algorithm for the machine calculation of complex Fourier series,” <em>Mathematics of
+Computation</em> 19, pages 297–301, 1965.</li>
 <li>Hanson, N.R., “The mathematical power of epicyclical astronomy,” <em>Isis</em> 51(2), pages 150–158, 1960.</li>
-<li>Cartier, P., Foata, D., <em>Problèmes combinatoires de commutation et réarrangements</em>, Lecture Notes in Mathematics 85, Springer, 1969.</li>
+<li>Cartier, P., Foata, D., <em>Problèmes combinatoires de commutation et réarrangements</em>, Lecture Notes in Mathematics 85,
+Springer, 1969.</li>
 <li>Diekert, V., Rozenberg, G. (eds.), <em>The Book of Traces</em>, World Scientific, 1995.</li>
-<li>Williams, D.R., <a href="https://nssdc.gsfc.nasa.gov/planetary/planetfact.html">“Planetary Fact Sheets”</a>, the planets' and the Moon's, and the <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html">“Jovian Satellite Fact Sheet”</a>, NASA Space Science Data Coordinated Archive, Goddard Space Flight Center.</li>
-<li><a href="https://ssd.jpl.nasa.gov/sats/phys_par/">“Planetary Satellite Physical Parameters”</a> and <a href="https://ssd.jpl.nasa.gov/sats/elem/">“Planetary Satellite Mean Elements”</a>, Solar System Dynamics, Jet Propulsion Laboratory.</li>
+<li>Williams, D.R., <a href="https://nssdc.gsfc.nasa.gov/planetary/planetfact.html">“Planetary Fact Sheets”</a>, the planets' and
+the Moon's, and
+the <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html">“Jovian Satellite Fact Sheet”</a>, NASA Space
+Science Data Coordinated Archive, Goddard Space Flight Center.</li>
+<li><a href="https://ssd.jpl.nasa.gov/sats/phys_par/">“Planetary Satellite Physical Parameters”</a>
+and <a href="https://ssd.jpl.nasa.gov/sats/elem/">“Planetary Satellite Mean Elements”</a>, Solar System Dynamics, Jet
+Propulsion Laboratory.</li>
 <li>Rodriguez, M.A., Dr. Stynx, <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>.</li>
 <li>Rodriguez, M.A., Dr. Stynx, <a href="./graph-traversal-rings.html">Graph Traversal Rings</a>.</li>
 <li>Rodriguez, M.A., Dr. Stynx, <a href="./tensor-product-computing-machine.html">An M ⊗_R N Computing Machine</a>.</li>
-<li>Fischer, M.J., Paterson, M.S., “String-matching and other products,” in <em>Complexity of Computation</em>, SIAM-AMS Proceedings 7, pages 113–125, 1974.</li>
+<li>Fischer, M.J., Paterson, M.S., “String-matching and other products,” in <em>Complexity of Computation</em>, SIAM-AMS
+Proceedings 7, pages 113–125, 1974.</li>
 <li>Rodriguez, M.A., Dr. Stynx, <a href="./parametric-identities-in-ring-theory.html">Parametric Identities in Ring Theory</a>.</li>
-<li>NASA Science, <a href="https://science.nasa.gov/jupiter/exploration/">“Jupiter Exploration”</a> and <a href="https://science.nasa.gov/saturn/exploration/">“Saturn: Exploration”</a>, and the mission pages of <a href="https://science.nasa.gov/mission/voyager/voyager-2/">Voyager 2</a>, <a href="https://science.nasa.gov/mission/ulysses/">Ulysses</a> and <a href="https://science.nasa.gov/mission/new-horizons/">New Horizons</a>.</li>
+<li>NASA Science, <a href="https://science.nasa.gov/jupiter/exploration/">“Jupiter Exploration”</a>
+and <a href="https://science.nasa.gov/saturn/exploration/">“Saturn: Exploration”</a>, and the mission pages
+of <a href="https://science.nasa.gov/mission/voyager/voyager-2/">Voyager 2</a>, <a href="https://science.nasa.gov/mission/ulysses/">Ulysses</a>
+and <a href="https://science.nasa.gov/mission/new-horizons/">New Horizons</a>.</li>
 <li>Zobel, J., Moffat, A., “Inverted Files for Text Search Engines,” <em>ACM Computing Surveys</em> 38(2), article 6, 2006.</li>
-<li>Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E., “Bigtable: A Distributed Storage System for Structured Data,” <em>ACM Transactions on Computer Systems</em> 26(2), pages 1–26, 2008.</li>
-<li>Salton, G., Wong, A., Yang, C.S., “A Vector Space Model for Automatic Indexing,” <em>Communications of the ACM</em> 18(11), pages 613–620, 1975.</li>
-<li>Codd, E.F., “Relational Completeness of Data Base Sublanguages,” in Rustin, R. (ed.), <em>Data Base Systems</em>, Courant Computer Science Symposia Series 6, Prentice-Hall, pages 65–98, 1972.</li>
-<li>Kessler, M.M., “Bibliographic Coupling between Scientific Papers,” <em>American Documentation</em> 14(1), pages 10–25, 1963.</li>
+<li>Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E.,
+“Bigtable: A Distributed Storage System for Structured Data,” <em>ACM Transactions on Computer Systems</em> 26(2), pages
+1–26, 2008.</li>
+<li>Salton, G., Wong, A., Yang, C.S., “A Vector Space Model for Automatic Indexing,” <em>Communications of the ACM</em> 18(11),
+pages 613–620, 1975.</li>
+<li>Codd, E.F., “Relational Completeness of Data Base Sublanguages,” in Rustin, R. (ed.), <em>Data Base Systems</em>, Courant
+Computer Science Symposia Series 6, Prentice-Hall, pages 65–98, 1972.</li>
+<li>Kessler, M.M., “Bibliographic Coupling between Scientific Papers,” <em>American Documentation</em> 14(1), pages
+10–25, 1963.</li>
 <li>Valduriez, P., “Join Indices,” <em>ACM Transactions on Database Systems</em> 12(2), pages 218–246, 1987.</li>
-<li>Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” <em>IEEE Micro</em> 23(2), pages 22–28, 2003.</li>
-<li>Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in <em>Proceedings of the 29th ACM SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems</em>, pages 87–98, 2010.</li>
-<li>Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” <em>ACM Transactions on Database Systems</em> 40(1), pages 1–44, 2015.</li>
+<li>Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” <em>IEEE Micro</em> 23(2),
+pages 22–28, 2003.</li>
+<li>Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in <em>Proceedings of the 29th ACM
+SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems</em>, pages 87–98, 2010.</li>
+<li>Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” <em>ACM Transactions on
+Database Systems</em> 40(1), pages 1–44, 2015.</li>
 </ol>
 
     </div>

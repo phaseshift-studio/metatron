@@ -23,18 +23,18 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 > **Draft, 2026-12-10.** This article is currently in development. This note will be removed when the final version is
 > published.
 
-The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A bewildering barrage of
-dashing thoughts here to there, a dereference unending in a web where loops abound. In search of ever more interesting
+The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A dereference unending in
+a web where loops abound. In search of ever more interesting
 ways to refer to this or that, the mind basks. In service of that (never)end, the fURI...
 
 # The Running Example
 
-A uniform resource identifier has a planet as its host. Traveling to a planet is a function of resolving the reference.
-
-**The cluster.** The planets are places the reader dials by name (`//mercury` … `//neptune`). Each planet names its own
+The planets are places referred to by name (`//mercury` … `//neptune`). Each planet names its own
 moons, so a moon is a hop from its planet (`//mars//phobos`, `//jupiter//io`). Earth names its three Deep Space Network
-complexes, `//earth//{goldstone,madrid,canberra}`, built about 120° apart so that Earth's turn hands a spacecraft from one
-to the next. Spacecraft and landers are machines at a place and instruments are their children: `//jupiter::juno::jiram::`
+complexes, `//earth//{goldstone,madrid,canberra}`, built about 120° apart so that Earth's turn hands a spacecraft from
+one
+to the next. Spacecraft and landers are machines at a place and instruments are their children:
+`//jupiter::juno::jiram::`
 (Juno's infrared mapper), `//mars::perseverance::supercam::`, and a lander on each Galilean moon, `//io::lander::arm::`.
 An archive machine holds names and history: `::archive::/astronomers/galileo`.
 
@@ -56,7 +56,8 @@ An archive machine holds names and history: `::archive::/astronomers/galileo`.
 | Ganymede | Jupiter |             2631 |                  7.155 |                          1.070 |
 | Callisto | Jupiter |             2410 |                 16.689 |                          1.883 |
 
-The planets' numbers are NASA's [[15]](#sec-references), and the moons' are NASA's and JPL's [[15, 16]](#sec-references).
+The planets' numbers are NASA's [[15]](#sec-references), and the moons' are NASA's and
+JPL's [[15, 16]](#sec-references).
 
 **The ratios.** Io, Europa and Ganymede are locked in the Laplace resonance: while Ganymede orbits once, Europa orbits
 twice and Io four times (NASA's periods are in the ratio 1 : 2.007 : 4.044). Fifteen Earth years are close to eight
@@ -197,6 +198,7 @@ and the span how many in a row. Both are coefficients, and the rest of this arti
 int 5 at `a`), and `#` is a wildcard, so a fURI has no fragment: after a query, a `#` is part of the query's value.
 
 ::: **Definition 1** (fURI). A fURI is a tuple $u = (s, \sigma, \lambda, \delta, \pi, p, q)$ of
+
 - a scheme $\sigma$, or none;
 - a location $\lambda = h_1 h_2 \cdots h_n$, a word of stops. A stop $h = \texttt{//}\,\eta\,\mu$ is a host $\eta$, with
   an optional port, followed by a machine part $\mu = \texttt{::}\ell_1\texttt{::}\cdots\texttt{::}\ell_k\texttt{::}$
@@ -205,7 +207,7 @@ int 5 at `a`), and `#` is a wildcard, so a fURI has no fragment: after a query, 
 - a poly $\pi$, a list of types;
 - a span $s$ and a point $p$, coefficients in $\mathcal C$;
 - a query $q$, a finite map from keys to values.
-:::
+  :::
 
 Figure 3 sets the two grammars side by side as syntax diagrams.
 
@@ -390,8 +392,10 @@ $\partial_v\, p = \big(p^{\smile} \ll v^{\smile}\big)^{\smile}$.
 
 ::: *Proof.* By Claim 3 of [[7]](#sec-references), the converse is additive, conjugates coefficients, reverses
 products, and restores a path when applied twice. Write $\overline{c}$ for the conjugate of $c \in \mathcal C$, which is
-$c$ unless $\mathcal C$ is complex. Then $\big(\sum_i c_i\, x_i\big)^{\smile} = \sum_i \overline{c_i}\, x_i^{\smile}$ for
-references $x_i$, $0^{\smile} = 0$, and $x^{\smile\smile} = x$ for every reference $x$. First, let $v$ be a path. For every
+$c$ unless $\mathcal C$ is complex. Then $\big(\sum_i c_i\, x_i\big)^{\smile} = \sum_i \overline{c_i}\, x_i^{\smile}$
+for
+references $x_i$, $0^{\smile} = 0$, and $x^{\smile\smile} = x$ for every reference $x$. First, let $v$ be a path. For
+every
 path $w$,
 $$
 \begin{equation*}
@@ -1016,7 +1020,8 @@ island has a single axis of frequency.
 ```
 
 ::: **Definition 6** (Island). The *primitive root* of a nonempty path $u$ is the shortest path $w$ with $u = w^k$. The
-*island* of a primitive path $w$ is the subring $\mathcal C[w] = \{\sum_k c_k\, w^k\}$ of $\mathcal C\langle\Sigma\rangle$,
+*island* of a primitive path $w$ is the subring $\mathcal C[w] = \{\sum_k c_k\, w^k\}$
+of $\mathcal C\langle\Sigma\rangle$,
 and the *wave* of $\sum_k c_k\, w^k$ is the trigonometric polynomial $\sum_k c_k\, e^{ik\theta}$, its value at
 $w = e^{i\theta}$.
 :::
@@ -1114,7 +1119,8 @@ cancels.
 **The boundary.** A wave is a character: it sends each segment to a number and a path to the product of its segments'
 numbers. Numbers commute, so a character cannot see order.
 
-::: **Proposition 8** (A character forgets order). If $\chi$ sends each segment to a nonzero complex number and each path
+::: **Proposition 8** (A character forgets order). If $\chi$ sends each segment to a nonzero complex number and each
+path
 to the product $\chi(\sigma_1 \cdots \sigma_k) = \chi(\sigma_1) \cdots \chi(\sigma_k)$, then $\chi(u)$ depends only on
 how often each segment occurs in $u$.
 :::
@@ -1307,7 +1313,8 @@ as it walks: two steps up from Io is Jupiter.
 ```
 
 ::: **Definition 8** (Dot monoid). The *dot monoid* of the segments $\Sigma$ is
-$\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \text{ for every } \sigma \in \Sigma \rangle$, where $q$ is `..`,
+$\mathbb D(\Sigma) = \langle \Sigma, q \mid \sigma q = 1 \text{ for every } \sigma \in \Sigma \rangle$, where $q$ is
+`..`,
 a step back that names no segment. It belongs to the bicyclic family [[5]](#sec-references). Its *depth* $d$ sends each
 segment to $+1$ and $q$ to $-1$.
 :::
@@ -1354,8 +1361,7 @@ carrier is the complex numbers, $\mathcal C = \mathbb C$ with $i^2 = -1$. There 
 by the rule $i^2 = -1$, and the product distributes over the sum:
 $$
 \begin{equation*}
-\begin{array}{lcl} (a + bi) + (c + di) &=& (a + c) + (b + d)\,i \\
-(a + bi)\,(c + di) &=& (ac - bd) + (ad + bc)\,i \\
+\begin{array}{lcl} (a + bi) + (c + di) &=& (a + c) + (b + d)\,i \\ (a + bi)\,(c + di) &=& (ac - bd) + (ad + bc)\,i \\
 z\,(w + v) &=& z\,w + z\,v.
 \end{array}
 \end{equation*}
@@ -1476,7 +1482,8 @@ Figure 7 draws the trie, each planet's part boxed.
 <!-- figure source: images/functional-uri/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
 ![The solar topology as its trie. From the cluster's root the stops //earth, //mars and //jupiter reach the planets, and from each planet a stop reaches each of its moons, read at /radius: seven routes. Each planet's part of the trie, what it receives, is boxed. Below, the topology //{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius.](images/functional-uri/fig-07.svg)
 
-::: **Definition 9** (Topology). A *topology* is a polynomial $t \in \mathcal C\langle L\rangle$ in the stops. For a stop
+::: **Definition 9** (Topology). A *topology* is a polynomial $t \in \mathcal C\langle L\rangle$ in the stops. For a
+stop
 $h$, the *derivative* $\partial_h t$ is the left quotient of Definition 2 read over the stops: the routes of $t$ that
 begin with $h$, less $h$.
 :::
@@ -1691,13 +1698,13 @@ Io, Europa and Ganymede twice, seven radii read with four lookups.
 galilean -> <bodies/jupiter/moons/{io,europa,ganymede,callisto}/radius>
 chain -> <bodies/jupiter/moons/{io,europa,ganymede}/radius>
 [NO_PROMPT] [== destructive: Europa cancels before the read ==]
-*galilean.minus(<bodies/jupiter/moons/europa/radius>)
+*galilean - <bodies/jupiter/moons/europa/radius>
 [NO_PROMPT] [== three lookups ==]
-from(*galilean.minus(<bodies/jupiter/moons/europa/radius>))
+*(*galilean - <bodies/jupiter/moons/europa/radius>)
 [NO_PROMPT] [== constructive: the Laplace chain twice ==]
-*galilean.plus(*chain)
+*galilean +  *chain
 [NO_PROMPT] [== seven radii, four lookups ==]
-from(*galilean.plus(*chain))
+*(*galilean + *chain)
 ```
 
 ::: **Proposition 13** (Interference). If $P$ and $Q$ are references, $I = \mathrm{supp}(P) \cap \mathrm{supp}(Q)$ the
@@ -1793,17 +1800,17 @@ box is one a database reader already writes. The difference is where it runs: me
 reference, before it reads what the reference names, so the read fetches only the hits, and Saturn less Jupiter reads
 nothing.
 
-| the box                                                 | SQL over `visits(craft, planet)`                                                                               | in database terms           |
-|---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|-----------------------------|
-| `*visits << <saturn>`                                   | `SELECT craft FROM visits WHERE planet = 'saturn'`                                                             | an inverted-index lookup    |
-| `*visits.conv().lshift(<voyager2>).conv()`              | `SELECT planet FROM visits WHERE craft = 'voyager2'`                                                           | a primary-key range scan    |
-| `*visits << *giants`                                    | `SELECT craft, COUNT(*) FROM visits WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune') GROUP BY craft` | ranked retrieval            |
-| the meet of the four posting lists                      | the same, with `HAVING COUNT(*) = 4`                                                                           | relational division         |
-| `*visits << <{saturn,{-1}jupiter}>`, its positive part  | `SELECT craft FROM visits WHERE planet = 'saturn' EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'`    | an anti-join                |
-| Voyager 2's row as the divisor                          | `SELECT b.craft, COUNT(*) FROM visits a JOIN visits b USING (planet) WHERE a.craft = 'voyager2' GROUP BY b.craft` | a self-join, "more like this" |
-| `early` and `late` divide alone, and the answers add    | each server groups its own rows, and the counts add                                                            | sharding by row             |
-| each posting list answers alone                         | each planet's rows live on one server, and the query visits four                                               | sharding by key             |
-| `<clipper/jupiter> << *giants`                          | an `INSERT` changes each count by its own count                                                                | incremental view maintenance |
+| the box                                                | SQL over `visits(craft, planet)`                                                                                  | in database terms             |
+|--------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|-------------------------------|
+| `*visits << <saturn>`                                  | `SELECT craft FROM visits WHERE planet = 'saturn'`                                                                | an inverted-index lookup      |
+| `*visits.conv().lshift(<voyager2>).conv()`             | `SELECT planet FROM visits WHERE craft = 'voyager2'`                                                              | a primary-key range scan      |
+| `*visits << *giants`                                   | `SELECT craft, COUNT(*) FROM visits WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune') GROUP BY craft`    | ranked retrieval              |
+| the meet of the four posting lists                     | the same, with `HAVING COUNT(*) = 4`                                                                              | relational division           |
+| `*visits << <{saturn,{-1}jupiter}>`, its positive part | `SELECT craft FROM visits WHERE planet = 'saturn' EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'`       | an anti-join                  |
+| Voyager 2's row as the divisor                         | `SELECT b.craft, COUNT(*) FROM visits a JOIN visits b USING (planet) WHERE a.craft = 'voyager2' GROUP BY b.craft` | a self-join, "more like this" |
+| `early` and `late` divide alone, and the answers add   | each server groups its own rows, and the counts add                                                               | sharding by row               |
+| each posting list answers alone                        | each planet's rows live on one server, and the query visits four                                                  | sharding by key               |
+| `<clipper/jupiter> << *giants`                         | an `INSERT` changes each count by its own count                                                                   | incremental view maintenance  |
 
 The SQL runs off the space, against `lite`, and its rows are the answers the quotients below compute in the space.
 
@@ -1841,8 +1848,7 @@ backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](
 *visits.conv().meet(<saturn/+>)
 ```
 
-**A query is a quotient.** A divisor that is a sum divides by each of its paths, and the quotients add
-(Definition 2):
+**A query is a quotient.** A divisor that is a sum divides by each of its paths, and the quotients add (Definition 2):
 
 $$
 \begin{equation*}
@@ -2228,7 +2234,8 @@ reading again: what was found is an address.
 
 **After the read.** What comes back is data. A key is a uri, a record holds the walks a reference took, and a binding
 holds the values its arms share. What was address before the read is answer after it, and an answer can be written,
-moved and read again, the questions of [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md)
+moved and read again, the questions
+of [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md)
 [[7]](#sec-references).
 
 <!--
@@ -2289,22 +2296,22 @@ The spellings the article uses, each with its place in the ring and the section 
 
 **The reference ring.**
 
-| spelling          | example                   | in the ring                                         | section                                                           |
-|-------------------|---------------------------|-----------------------------------------------------|-------------------------------------------------------------------|
-| a path            | `a/b/c`                   | the product $a\,b\,c$                               | [Anatomy of an Address](#sec-anatomy-of-an-address)               |
-| a branch          | `{a/b,c/d}`, `a/{b,c}/d`  | the sums $a\,b + c\,d$ and $a\,(b + c)\,d$          | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the empty uri     | `<>`                      | the one, $\varepsilon$                              | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the hole          | `<noobj>`                 | the zero                                            | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| a point           | `<a/b{2}>`, `a/{b,{2}c}`  | a coefficient, $2\,a\,b$                            | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| copies            | `{2}<a/b>`                | two copies of the uri value, read as $2\,a\,b$      | [The Read Evaluates](#sec-the-read-evaluates)                     |
-| a span            | `<a/b>{2}`, `<a/b>{-1}`   | a power, $(a\,b)^2$, and the converse, $b\,a$       | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| a span over a map | `<earth>.{0,4}map(f)`     | an orbit (Definition 3)                             | [Generated Patterns](#sec-generated-patterns)                     |
-| the split         | `u.-<`                    | the terms of a sum                                  | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the quotient      | `u << v`                  | the right quotient (Definition 2)                   | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
-| the select        | `u ==[_,x,_]`             | a mask, segment by segment (Definition 4)           | [Segments as Positions](#sec-segments-as-positions)               |
-| a rotation        | `u.rot(k)`                | a cyclic shift (Definition 5)                       | [Segments as Positions](#sec-segments-as-positions)               |
-| the shuffle       | `u.shuffle(v)`            | every interleaving                                  | [Segments as Positions](#sec-segments-as-positions)               |
-| meet and join     | `u.meet(v)`, `u.join(v)`  | the lesser and the greater point (Definition 12)    | [Search Before You Read](#sec-search-before-you-read)             |
+| spelling          | example                  | in the ring                                      | section                                                          |
+|-------------------|--------------------------|--------------------------------------------------|------------------------------------------------------------------|
+| a path            | `a/b/c`                  | the product $a\,b\,c$                            | [Anatomy of an Address](#sec-anatomy-of-an-address)              |
+| a branch          | `{a/b,c/d}`, `a/{b,c}/d` | the sums $a\,b + c\,d$ and $a\,(b + c)\,d$       | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| the empty uri     | `<>`                     | the one, $\varepsilon$                           | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| the hole          | `<noobj>`                | the zero                                         | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| a point           | `<a/b{2}>`, `a/{b,{2}c}` | a coefficient, $2\,a\,b$                         | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| copies            | `{2}<a/b>`               | two copies of the uri value, read as $2\,a\,b$   | [The Read Evaluates](#sec-the-read-evaluates)                    |
+| a span            | `<a/b>{2}`, `<a/b>{-1}`  | a power, $(a\,b)^2$, and the converse, $b\,a$    | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| a span over a map | `<earth>.{0,4}map(f)`    | an orbit (Definition 3)                          | [Generated Patterns](#sec-generated-patterns)                    |
+| the split         | `u.-<`                   | the terms of a sum                               | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| the quotient      | `u << v`                 | the right quotient (Definition 2)                | [Sums Factor, Products Extend](#sec-sums-factor-products-extend) |
+| the select        | `u ==[_,x,_]`            | a mask, segment by segment (Definition 4)        | [Segments as Positions](#sec-segments-as-positions)              |
+| a rotation        | `u.rot(k)`               | a cyclic shift (Definition 5)                    | [Segments as Positions](#sec-segments-as-positions)              |
+| the shuffle       | `u.shuffle(v)`           | every interleaving                               | [Segments as Positions](#sec-segments-as-positions)              |
+| meet and join     | `u.meet(v)`, `u.join(v)` | the lesser and the greater point (Definition 12) | [Search Before You Read](#sec-search-before-you-read)            |
 
 ```mtron_pre
 <a/b> * <c/d>
@@ -2312,7 +2319,7 @@ The spellings the article uses, each with its place in the ring and the section 
 <a/b> + <a/b{-1}>
 <a/b>{-1}
 <a/b/c> << <b/c>
-<a/b/c> ==[_,x,_]
+<a/b/c>==[_,x,_]
 <a/b/c>.rot(1)
 <a>.shuffle(<b>)
 <a/+>.meet(<+/b>)
@@ -2320,15 +2327,15 @@ The spellings the article uses, each with its place in the ring and the section 
 
 **Places.**
 
-| spelling       | example                                    | in the ring                                    | section                                                         |
-|----------------|--------------------------------------------|------------------------------------------------|-----------------------------------------------------------------|
-| a stop         | `//jupiter`                                | a letter of the location (Definition 7)        | [Location and Data](#sec-location-and-data)                     |
-| a hop          | `//jupiter//juno`                          | a word of stops                                | [Location and Data](#sec-location-and-data)                     |
-| a machine      | `::juno::`, `::lander::arm::`              | a stop's machine part                          | [Anatomy of an Address](#sec-anatomy-of-an-address)             |
-| a dot          | `..`                                       | a step back, the dot monoid (Definition 8)     | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
-| a crossroads   | `//io::lander::/quakes//.//..//europa`     | a move along one dimension                     | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
-| a topology     | `//{earth//moon,mars//{phobos,deimos}}`    | a polynomial in stops (Definition 9)           | [Topologies are Polynomials](#sec-topologies-are-polynomials)   |
-| a place's part | `u.localize()`                             | the derivative $\partial_h$                    | [Topologies are Polynomials](#sec-topologies-are-polynomials)   |
+| spelling       | example                                 | in the ring                                | section                                                             |
+|----------------|-----------------------------------------|--------------------------------------------|---------------------------------------------------------------------|
+| a stop         | `//jupiter`                             | a letter of the location (Definition 7)    | [Location and Data](#sec-location-and-data)                         |
+| a hop          | `//jupiter//juno`                       | a word of stops                            | [Location and Data](#sec-location-and-data)                         |
+| a machine      | `::juno::`, `::lander::arm::`           | a stop's machine part                      | [Anatomy of an Address](#sec-anatomy-of-an-address)                 |
+| a dot          | `..`                                    | a step back, the dot monoid (Definition 8) | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
+| a crossroads   | `//io::lander::/quakes//.//..//europa`  | a move along one dimension                 | [Here, Back, and the Crossroads](#sec-here-back-and-the-crossroads) |
+| a topology     | `//{earth//moon,mars//{phobos,deimos}}` | a polynomial in stops (Definition 9)       | [Topologies are Polynomials](#sec-topologies-are-polynomials)       |
+| a place's part | `u.localize()`                          | the derivative $\partial_h$                | [Topologies are Polynomials](#sec-topologies-are-polynomials)       |
 
 ```mtron_pre
 <//jupiter/moons/io> * <//juno>
@@ -2338,15 +2345,15 @@ The spellings the article uses, each with its place in the ring and the section 
 
 **Reads.**
 
-| spelling          | example            | in the ring                                  | section                                             |
-|-------------------|--------------------|----------------------------------------------|-----------------------------------------------------|
-| the read          | `*u`, `from(u)`    | linear, counted as $u$ counts (Definition 10) | [The Read Evaluates](#sec-the-read-evaluates)       |
-| the anchored read | `@u`               | the read, its address kept                   | [The Read Evaluates](#sec-the-read-evaluates)       |
-| a wildcard        | `+`, `#`           | a sum the space supplies (Proposition 12)    | [The Read Evaluates](#sec-the-read-evaluates)       |
-| a descent         | `*a>>b`            | the data as a module                         | [The Read Evaluates](#sec-the-read-evaluates)       |
-| a reference       | `!*<u>`            | the walk re-docks at $u$                      | [Introduction](#sec-introduction)                   |
-| a tag             | `a/+:X/b`          | a named walk (Definition 14)                 | [The Walk Comes Back](#sec-the-walk-comes-back)     |
-| a key             | `a/+/b/`           | the walk's key, a uri                        | [The Walk Comes Back](#sec-the-walk-comes-back)     |
+| spelling          | example         | in the ring                                   | section                                         |
+|-------------------|-----------------|-----------------------------------------------|-------------------------------------------------|
+| the read          | `*u`, `from(u)` | linear, counted as $u$ counts (Definition 10) | [The Read Evaluates](#sec-the-read-evaluates)   |
+| the anchored read | `@u`            | the read, its address kept                    | [The Read Evaluates](#sec-the-read-evaluates)   |
+| a wildcard        | `+`, `#`        | a sum the space supplies (Proposition 12)     | [The Read Evaluates](#sec-the-read-evaluates)   |
+| a descent         | `*a>>b`         | the data as a module                          | [The Read Evaluates](#sec-the-read-evaluates)   |
+| a reference       | `!*<u>`         | the walk re-docks at $u$                      | [Introduction](#sec-introduction)               |
+| a tag             | `a/+:X/b`       | a named walk (Definition 14)                  | [The Walk Comes Back](#sec-the-walk-comes-back) |
+| a key             | `a/+/b/`        | the walk's key, a uri                         | [The Walk Comes Back](#sec-the-walk-comes-back) |
 
 ```mtron_pre
 *<bodies/+/radius>
@@ -2357,33 +2364,58 @@ The spellings the article uses, each with its place in the ring and the section 
 # References
 
 1. Rodriguez, M.A., [Stream Ring Theory](./stream-ring-theory.md).
-2. Rodriguez, M.A., Dr. Stynx, [A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md).
+2. Rodriguez, M.A., Dr.
+   Stynx, [A Span and Point Coefficient Algebra for Stream Rings](./span-and-point-coefficient-algebra.md).
 3. [Uniform Resource Identifiers](../tractatus/uri.html), the metatron tractatus.
 4. Lam, T.Y., *A First Course in Noncommutative Rings*, Graduate Texts in Mathematics 131, Springer, 1991.
-5. Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” *Comptes Rendus de l'Académie des Sciences de Paris*, Série A 271, pages 824–827, 1970.
-6. Berners-Lee, T., Fielding, R., Masinter, L., [“Uniform Resource Identifier (URI): Generic Syntax,”](https://www.rfc-editor.org/rfc/rfc3986) RFC 3986, Internet Engineering Task Force, 2005.
+5. Nivat, M., Perrot, J.-F., “Une généralisation du monoïde bicyclique,” *Comptes Rendus de l'Académie des Sciences de
+   Paris*, Série A 271, pages 824–827, 1970.
+6. Berners-Lee, T., Fielding, R., Masinter,
+   L., [“Uniform Resource Identifier (URI): Generic Syntax,”](https://www.rfc-editor.org/rfc/rfc3986) RFC 3986, Internet
+   Engineering Task Force, 2005.
 7. Rodriguez, M.A., Dr. Stynx, [Ring Theoretic Distributed Structures](./ring-theoretic-distributed-structures.md).
 8. Brzozowski, J.A., “Derivatives of Regular Expressions,” *Journal of the ACM* 11(4), pages 481–494, 1964.
-9. Lyndon, R.C., Schützenberger, M.-P., “The equation $a^M = b^N c^P$ in a free group,” *Michigan Mathematical Journal* 9, pages 289–298, 1962.
-10. Bergman, G.M., “Centralizers in free associative algebras,” *Transactions of the American Mathematical Society* 137, pages 327–344, 1969.
-11. Cooley, J.W., Tukey, J.W., “An algorithm for the machine calculation of complex Fourier series,” *Mathematics of Computation* 19, pages 297–301, 1965.
+9. Lyndon, R.C., Schützenberger, M.-P., “The equation $a^M = b^N c^P$ in a free group,” *Michigan Mathematical Journal*
+   9, pages 289–298, 1962.
+10. Bergman, G.M., “Centralizers in free associative algebras,” *Transactions of the American Mathematical Society* 137,
+    pages 327–344, 1969.
+11. Cooley, J.W., Tukey, J.W., “An algorithm for the machine calculation of complex Fourier series,” *Mathematics of
+    Computation* 19, pages 297–301, 1965.
 12. Hanson, N.R., “The mathematical power of epicyclical astronomy,” *Isis* 51(2), pages 150–158, 1960.
-13. Cartier, P., Foata, D., *Problèmes combinatoires de commutation et réarrangements*, Lecture Notes in Mathematics 85, Springer, 1969.
+13. Cartier, P., Foata, D., *Problèmes combinatoires de commutation et réarrangements*, Lecture Notes in Mathematics 85,
+    Springer, 1969.
 14. Diekert, V., Rozenberg, G. (eds.), *The Book of Traces*, World Scientific, 1995.
-15. Williams, D.R., [“Planetary Fact Sheets”](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), the planets' and the Moon's, and the [“Jovian Satellite Fact Sheet”](https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html), NASA Space Science Data Coordinated Archive, Goddard Space Flight Center.
-16. [“Planetary Satellite Physical Parameters”](https://ssd.jpl.nasa.gov/sats/phys_par/) and [“Planetary Satellite Mean Elements”](https://ssd.jpl.nasa.gov/sats/elem/), Solar System Dynamics, Jet Propulsion Laboratory.
+15. Williams, D.R., [“Planetary Fact Sheets”](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), the planets' and
+    the Moon's, and
+    the [“Jovian Satellite Fact Sheet”](https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html), NASA Space
+    Science Data Coordinated Archive, Goddard Space Flight Center.
+16. [“Planetary Satellite Physical Parameters”](https://ssd.jpl.nasa.gov/sats/phys_par/)
+    and [“Planetary Satellite Mean Elements”](https://ssd.jpl.nasa.gov/sats/elem/), Solar System Dynamics, Jet
+    Propulsion Laboratory.
 17. Rodriguez, M.A., Dr. Stynx, [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md).
 18. Rodriguez, M.A., Dr. Stynx, [Graph Traversal Rings](./graph-traversal-rings.md).
 19. Rodriguez, M.A., Dr. Stynx, [An M ⊗_R N Computing Machine](./tensor-product-computing-machine.md).
-20. Fischer, M.J., Paterson, M.S., “String-matching and other products,” in *Complexity of Computation*, SIAM-AMS Proceedings 7, pages 113–125, 1974.
+20. Fischer, M.J., Paterson, M.S., “String-matching and other products,” in *Complexity of Computation*, SIAM-AMS
+    Proceedings 7, pages 113–125, 1974.
 21. Rodriguez, M.A., Dr. Stynx, [Parametric Identities in Ring Theory](./parametric-identities-in-ring-theory.md).
-22. NASA Science, [“Jupiter Exploration”](https://science.nasa.gov/jupiter/exploration/) and [“Saturn: Exploration”](https://science.nasa.gov/saturn/exploration/), and the mission pages of [Voyager 2](https://science.nasa.gov/mission/voyager/voyager-2/), [Ulysses](https://science.nasa.gov/mission/ulysses/) and [New Horizons](https://science.nasa.gov/mission/new-horizons/).
+22. NASA Science, [“Jupiter Exploration”](https://science.nasa.gov/jupiter/exploration/)
+    and [“Saturn: Exploration”](https://science.nasa.gov/saturn/exploration/), and the mission pages
+    of [Voyager 2](https://science.nasa.gov/mission/voyager/voyager-2/), [Ulysses](https://science.nasa.gov/mission/ulysses/)
+    and [New Horizons](https://science.nasa.gov/mission/new-horizons/).
 23. Zobel, J., Moffat, A., “Inverted Files for Text Search Engines,” *ACM Computing Surveys* 38(2), article 6, 2006.
-24. Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E., “Bigtable: A Distributed Storage System for Structured Data,” *ACM Transactions on Computer Systems* 26(2), pages 1–26, 2008.
-25. Salton, G., Wong, A., Yang, C.S., “A Vector Space Model for Automatic Indexing,” *Communications of the ACM* 18(11), pages 613–620, 1975.
-26. Codd, E.F., “Relational Completeness of Data Base Sublanguages,” in Rustin, R. (ed.), *Data Base Systems*, Courant Computer Science Symposia Series 6, Prentice-Hall, pages 65–98, 1972.
-27. Kessler, M.M., “Bibliographic Coupling between Scientific Papers,” *American Documentation* 14(1), pages 10–25, 1963.
+24. Chang, F., Dean, J., Ghemawat, S., Hsieh, W.C., Wallach, D.A., Burrows, M., Chandra, T., Fikes, A., Gruber, R.E.,
+    “Bigtable: A Distributed Storage System for Structured Data,” *ACM Transactions on Computer Systems* 26(2), pages
+    1–26, 2008.
+25. Salton, G., Wong, A., Yang, C.S., “A Vector Space Model for Automatic Indexing,” *Communications of the ACM* 18(11),
+    pages 613–620, 1975.
+26. Codd, E.F., “Relational Completeness of Data Base Sublanguages,” in Rustin, R. (ed.), *Data Base Systems*, Courant
+    Computer Science Symposia Series 6, Prentice-Hall, pages 65–98, 1972.
+27. Kessler, M.M., “Bibliographic Coupling between Scientific Papers,” *American Documentation* 14(1), pages
+    10–25, 1963.
 28. Valduriez, P., “Join Indices,” *ACM Transactions on Database Systems* 12(2), pages 218–246, 1987.
-29. Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” *IEEE Micro* 23(2), pages 22–28, 2003.
-30. Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in *Proceedings of the 29th ACM SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems*, pages 87–98, 2010.
-31. Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” *ACM Transactions on Database Systems* 40(1), pages 1–44, 2015.
+29. Barroso, L.A., Dean, J., Hölzle, U., “Web Search for a Planet: The Google Cluster Architecture,” *IEEE Micro* 23(2),
+    pages 22–28, 2003.
+30. Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in *Proceedings of the 29th ACM
+    SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems*, pages 87–98, 2010.
+31. Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” *ACM Transactions on
+    Database Systems* 40(1), pages 1–44, 2015.
