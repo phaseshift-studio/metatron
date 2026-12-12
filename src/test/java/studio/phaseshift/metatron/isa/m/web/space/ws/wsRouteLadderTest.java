@@ -22,6 +22,8 @@ import java.net.URI;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
@@ -35,6 +37,7 @@ import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -42,6 +45,8 @@ import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PUB_TID;
 import static studio.phaseshift.metatron.Tokens.ORIGIN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -142,40 +147,55 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
     }
 
     @Test
-    void testSubscriptionDeliveryStopsAfterOneForwardAndAfterRemoval() {
-        Machine.evaluate("memspace::[pattern=></events/#>,q=>[subq::[=>]]]@~::mem/space/events");
-        final PortalSpace portal = Machine.read(f("~::mem/space/portal")).as();
-        final var updates = new java.util.concurrent.atomic.AtomicInteger();
+    void testSubscriptionDeliveryStopsAfterOneForwardAndAfterRemoval() throws InterruptedException {
+        final PortalSpace portal = Machine.evaluate("portal::[pattern=></feed/#>,q=>[subq::[=>]]]@~::mem/space/feed").as();
         final PortalSpace.Client client = new PortalSpace.Client() {
-            public void changed() { updates.incrementAndGet(); }
+            public void changed() { }
             public void close() { }
         };
-        final var request = f("/portal").q("session", UUID.randomUUID().toString());
+        final var request = f("/feed").q("session", UUID.randomUUID().toString());
         final var first = portal.connect(request, client);
         final var second = portal.connect(request.q("session", UUID.randomUUID().toString()), client);
+        final var feed = f("/feed/#?subq");
         try {
-            final var page = rec("layout", lst(rec("vid", uri("/events/value?subq"))));
+            final var page = rec("layout", lst(rec("vid", uri(feed))));
             portal.write(first.extend("page"), page);
             portal.write(second.extend("page"), page);
-            final var callbacks = Machine.read(f("/events/value?subq")).lstValue().stream()
+            final var callbacks = Machine.read(feed).lstValue().stream()
                     .map(sub -> sub.asRec().atDirect("code").asInst()).toList();
             assertEquals(2, callbacks.size());
-            final var origin = first.extend("page/title");
-            final var publication = lst(List.of(uri(origin), str("title")), SUBQ_PUB_TID, null);
-            callbacks.forEach(callback -> callback.apply(publication));
-            assertEquals(4, updates.get());
-            final var card = first.extend("card").extend(portal.read(first.extend("card")).asRec().elements().findFirst().orElseThrow().first().uriValue());
-            final var delivery = lst(List.of(uri(card.extend("value")), publication), SUBQ_PUB_TID, null);
-            callbacks.forEach(callback -> callback.apply(delivery));
-            assertEquals(4, updates.get());
+            final var key = portal.read(first.extend("card")).asRec().elements().findFirst().orElseThrow().first().uriValue();
+            final var firstValue = first.extend("card").extend(key).extend("value");
+            final var secondValue = second.extend("card").extend(key).extend("value");
+            final var origin = first.extend("message");
+            final var delivered = new CountDownLatch(2);
+            final var repeated = new CountDownLatch(1);
+            final Set<studio.phaseshift.metatron.furi.fURI> recipients = ConcurrentHashMap.newKeySet();
+            Machine.write(feed, instLambda((event, inst) -> {
+                final var at = event.lstValue().getFirst().uriValue();
+                if (!firstValue.equals(at) && !secondValue.equals(at)) return noobj();
+                final var value = event.lstValue().getLast();
+                if (!SUBQ_PUB_TID.equals(value.tid().basePath())) return noobj();
+                if (origin.equals(value.lstValue().getFirst().uriValue())) {
+                    if (recipients.add(at)) delivered.countDown();
+                    else repeated.countDown();
+                } else if (SUBQ_PUB_TID.equals(value.lstValue().getLast().tid().basePath())) repeated.countDown();
+                return noobj();
+            }));
+            Machine.write(origin, str("hello"));
+            assertTrue(delivered.await(10, TimeUnit.SECONDS), recipients.toString());
+            assertFalse(repeated.await(500, TimeUnit.MILLISECONDS), "a delivery to a card was forwarded again");
             portal.write(first.extend("page"), rec("layout", lst()));
             portal.write(second.extend("page"), rec("layout", lst()));
+            // A callback already queued before removal may still run.
+            final var publication = lst(List.of(uri(origin), str("queued")), SUBQ_PUB_TID, null);
             callbacks.forEach(callback -> callback.apply(publication));
-            assertTrue(portal.read(card).isNoObj());
-            assertEquals(6, updates.get());
+            assertTrue(portal.read(firstValue.retract(1)).isNoObj());
+            assertTrue(portal.read(secondValue.retract(1)).isNoObj());
         } finally {
             portal.disconnect(first, client);
             portal.disconnect(second, client);
+            Machine.write(feed, noobj());
         }
     }
 
