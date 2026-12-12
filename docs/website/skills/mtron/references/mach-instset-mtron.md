@@ -148,30 +148,37 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 ```mtron
 mtron> */m/mach/component/compiler?docq
 ==>docs::[obj=>component::T[?[
-     {?}parser=>parser::T,
-     {?}rewriter=>rewriter::T,
-     {?}resolver=>resolver::T,
-     {?}typer=>typer::T,
+     {?}analyzer=>component::T[?[
+      {?}state=>uri::T,
+      {?}format=><#>::T,
+      {?}analysis=><#>::T,
+      {?}step=>int::T,
+      {?}profile=>bool::T,
+      {?}mute=><#>::T,
+      {?}cap=><#>::T,
+      ...(1 more)]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer,
+     {?}process=>component::T[?[
+      {?}parser=>parser::T,
+      {?}rewriter=>rewriter::T,
+      {?}resolver=>resolver::T,
+      {?}typer=>typer::T]][ctor?process<=(#{*}::T){<j>}]@/m/mach/component/process,
      {?}structure=>component::T[?[
       {?}partitioner=>component::T[?[
        {?}apply=>inst::T,
        {?}projection=>inst::T]][ctor?partitioner<=(#{*}::T){<j>}]@/m/mach/component/structure/partitioner,
       {?}assigner=>component::T[?[{?}apply=>inst::T,{?}router=>inst::T]][ctor?assigner<=(#{*}::T){<j>}]@/m/mach/component/structure/assigner,
       {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
-      {?}validator=>component::T[?[{?}apply=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
+      {?}validator=>component::T[?[{?}apply=>inst::T,{?}sample=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
-           {?}resolver=>'the third stage — the walk that th...',
-           {?}structure=>'the structure branch, whose stages...',
-           {?}rewriter=>'the second stage — the code::T to ...',
-           {?}parser=>'the first stage — source text to o...',
-           {?}typer=>'the fourth stage — the per-machine...'],
-          desc=>'the compiler contract of machine::...',
+           {?}analyzer=>'lifetime process and structure sta...',
+           {?}process=>'compiles source to code',
+           {?}structure=>'arranges reads and lowers writes'],
+          desc=>"the machine's process and structur...",
           example=>[
-           'compiler::[rewriter=>fixpoint_rewr...',
-           'compiler::[parser=>mtron_parser::[...',
-           'compiler::[=>]   [-- the default c...']]
+           'compiler::[=>]',
+           'compiler::[process=>process::[rewr...']]
 ```
-`compiler::T` composes four optional stages, each a rec entry with a default, each handed the whole output of the last:
+`compiler::T` holds a `process::T` and a `structure::T`. The process compiler composes four optional stages, each a rec entry with a default, each handed the whole output of the last:
 
 $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite} \circ \mathrm{parse}$$
 
@@ -189,11 +196,11 @@ $$\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite}
 code; every later stage maps `code::T` to `code::T`.
 
 ```mtron
-mtron> compiler::[parser=>mtron_parser::[=>]]
-mtron> compiler::[rewriter=>fixpoint_rewriter::[max=>3]]
+mtron> compiler::[process=>process::[parser=>mtron_parser::[=>]]]
+mtron> compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]
 ```
 The typer also answers two questions about a type's algebra, as calls to its entries.
-`~::compiler/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/typer/audit(T)`
+`~::compiler/process/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/process/typer/audit(T)`
 reports where `T`'s algebra comes from: `obj`, the type that declared the algebra `T` reads (`T` itself, an ancestor, or
 `noobj` when nothing on its path declares one; a one-off type, bound by a relative name, reads its parent's);
 `theory`, the names of that declaration's instances; `structural`, whether a predicate stands between `T` and that
@@ -201,9 +208,9 @@ declaration, so that `T`'s operations can leave it while a rewrite still uses th
 compared. Audited over an instruction set's types, it is the report of what each of them is missing.
 
 ```mtron
-mtron> ~::compiler/typer/audit(int::T)>>structural
+mtron> ~::compiler/process/typer/audit(int::T)>>structural
 ==>false
-mtron> ~::compiler/typer/audit(int::T)>>order
+mtron> ~::compiler/process/typer/audit(int::T)>>order
 ==>true
 ```
 ### a machine's compiler
@@ -215,13 +222,47 @@ by the stage being installed:
 
 ```mtron
 push(~::literal::)
-~::compiler/rewriter -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
+~::compiler/process/rewriter -> |identity_rewriter::[=>]   [-- this frame compiles without rewrites --]
 pop()
 ```
 
 **Not yet**: a stage of the wrong kind is refused when written, with one exception. An instruction is admitted into a
-structural stage slot (`~::compiler/resolver -> |plus(1)`), because a call is tested against a structural type by its
+structural stage slot (`~::compiler/process/resolver -> |plus(1)`), because a call is tested against a structural type by its
 coefficient only; the nominal `rewriter::T` refuses it by name.
+
+### compiler statistics
+
+Each machine's compiler owns one analyzer at `~::compiler/analyzer`. Its `analysis` record holds the
+`process` and `structure` measurements below. Counters accumulate across compilations. A pushed machine
+inherits the analyzer settings and starts its own counts. Write `~::compiler/analyzer/state -> inactive`
+to pause both branches. The readings remain available. Write `~::compiler/analyzer/state -> active`
+to resume from those values with the same subscriptions. Write `noobj` at the analyzer to detach it.
+Writing a settings record there installs it again.
+
+Read `*~::compiler/analyzer/format` for a Graphitty table of process and structure meters. Timer rows give count and total, minimum and maximum nanoseconds.
+Read `*~::compiler/analyzer/analysis/process/code/count` for a snapshot. Subscribe at
+`~::compiler/analyzer/analysis?subq` to receive the complete analysis after a change. The analyzer
+coalesces changes over its `step` interval (250 ms by default).
+
+| Branch | Probe | Measurement |
+|--------|-------|-------------|
+| process | `code/count` | Number of programs that completed the rewrite stage |
+| process | `inst/count` | Total top-level instructions entering those rewrites |
+| process | `inst_per_code` | Mean number of input instructions per program |
+| process | `rewriter/<name>/count` | Programs whose instruction sequence the named rewriter changed |
+| process | `rewrite/rules/<rule>/count` | Individual fixpoint rule applications that changed the instruction sequence, including nested branches |
+| process | `rewrite/rules/<rule>/in`, `out` | Total instructions entering and leaving the rule across all applications |
+| process | `rewrite/rules/<rule>/time` | Timer for all completed applications of the rule |
+| process | `rewrite/passes` | Fixpoint passes entered, including nested code |
+| process | `parse/fail`, `rewrite/fail`, `resolve/fail`, `type/fail` | Exceptions or uncaught failures reported by each scheduled stage |
+| structure | `placement/owners` | Distinct owners in the latest validated arrangement, with local aliases counted together |
+| structure | `decide/candidates` | Layout candidates evaluated |
+| structure | `decide/requests` | Distinct subtree reads summed across candidates. Each decision retains the count per candidate |
+| structure | `validation/mismatches` | Sampled walk mismatches summed across candidates |
+| structure | `partition/keys` | Cumulative number of logical parts in validated read arrangements |
+| structure | `partition/parts` | Number of parts in the most recently validated arrangement |
+| structure | `lower/keys` | Number of projected keys for which the compiler produced write code |
+| structure | `lower/payload_bytes` | Cumulative UTF-8 size of literal mtron payloads in emitted `start(value).to(target)` pairs. Dynamic payload sizes are unknown at compile time |
 
 ### parse
 
@@ -291,20 +332,20 @@ semi-resolved, not failed.
 
 ### type
 
-`typer::T` holds the frame's check points at `~::compiler/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
+`typer::T` holds the frame's check points at `~::compiler/process/typer/check`, one `bool::T` each: `code_resolve`, `inst_rng`,
 `inst_dom`, `type_pred`, `obj_write`. The boot default enables every point except `code_resolve`; a boot profile
 overrides points with `typer/check => [code_resolve => true]`. The state is changed by a nested write and, since each
 machine owns its compiler, the change is the frame's own:
 
 ```mtron
 mtron> push(~::lenient::)
-mtron> @~::compiler/typer/check >>= [inst_dom => false]
+mtron> @~::compiler/process/typer/check >>= [inst_dom => false]
 ==>[inst_dom=>false,
     code_resolve=>false,
     inst_rng=>false,
     type_pred=>true,
     obj_write=>true]
-mtron> *~::compiler/typer/check
+mtron> *~::compiler/process/typer/check
 ==>[inst_dom=>false,
     code_resolve=>false,
     inst_rng=>false,
@@ -316,7 +357,7 @@ The stages query the state through `Typer.Helper`: the processor before invoking
 a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
-Beside `check`, `~::compiler/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
+Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
 default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
@@ -326,7 +367,7 @@ walk). A span past its bound fails, so a cycle's closure does, and a boot profil
 `typer/unfold => [uri => 1000]`:
 
 ```mtron
-mtron> *~::compiler/typer/unfold
+mtron> *~::compiler/process/typer/unfold
 ==>[uri=>100,lst=>100,rec=>100]
 mtron> <a/b>{2}
 ==>a/b/a/b
@@ -343,8 +384,8 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}tracer=>"the processor's diagnostics (trace...",
            {?}analyzer=>"the processor's statistics (analyz...",
+           {?}tracer=>"the processor's diagnostics (trace...",
            comp=>'the computers this processor minte...',
            fail=>"the machine's fail stack: an uncau..."],
           desc=>'the processor contract of machine:...']
@@ -450,10 +491,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           {?}rhs=>'the right-hand side: the last resu...',
-           {?}loop=>'delay to repeat code evaluation (d...',
+           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread wa...',
-           code=>"the thread's executing code"],
+           {?}loop=>'delay to repeat code evaluation (d...',
+           {?}rhs=>'the right-hand side: the last resu...'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -521,13 +562,13 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}listener=>'the sockets this machine serves th...',
-           {?}analyzer=>"the network's statistics (analyzer...",
-           {?}pattern=>'the branch this network answers as...',
-           {?}status=>'the health method — an auto inst c...',
-           {?}roster=>'what the system knows, connectionl...',
+           {?}peer=>"machine's own connections, one per...",
            {?}topology=>'the directed topology visible from...',
-           {?}peer=>"machine's own connections, one per..."],
+           {?}roster=>'what the system knows, connectionl...',
+           {?}status=>'the health method — an auto inst c...',
+           {?}pattern=>'the branch this network answers as...',
+           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}listener=>'the sockets this machine serves th...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',
@@ -644,17 +685,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>ws_client::[pattern=>ws://localhost:8555/mtron,
-               host=>ws://localhost:8555/mtron,
-               send=>λ(){<j>},
-               send_recv=>λ(){<j>},
-               inst=>[
-                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-                /m/inst/from=>*uri::T,
-                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-               status=>!λstatus?bool<=(){<j>},
-               close=>λ(){<j>},
-               ...(1 more)]
+==>[pattern=>ws://localhost:8555/mtron,
+    host=>ws://localhost:8555/mtron,
+    send=>λ(){<j>},
+    send_recv=>λ(){<j>},
+    inst=>[
+     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+     /m/inst/from=>*uri::T,
+     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+    status=>!λstatus?bool<=(){<j>},
+    close=>λ(){<j>},
+    ...(1 more)]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -785,12 +826,16 @@ mtron> push(~::xyz::)
 mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
-==>/phaseshift
-==>/deref-example
 ==>/sys
 ==>/m
 mtron> <::xyz::>.>>
 ==>::xyz::/sys
+==>::xyz::/pattern
+==>::xyz::/mem
+==>::xyz::/net
+==>::xyz::/instset
+==>::xyz::/compiler
+==>::xyz::/proc
 mtron> *<::route>.dom()
 ==>::xyz::
 mtron> pop()
@@ -899,7 +944,7 @@ service authority.
 
 ```mtron
 mtron> *~::net/host
-==>booger
+==><2a38d6108307>
 ```
 ## appendix — registered types
 
