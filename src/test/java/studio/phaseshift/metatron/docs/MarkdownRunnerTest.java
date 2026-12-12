@@ -140,7 +140,7 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
 
     @Test
     public void testRenderedSiteFileOptsIntoLegend(@TempDir final Path tmp) throws IOException {
-        // A [legend] line opts the page into the floating toc and its heading anchors;
+        // A [legend] line opts the page into the contents nav and its heading anchors;
         // a sibling without the flag gets neither.
         final Path references = tmp.resolve("skills").resolve("mtron").resolve("references");
         Files.createDirectories(references);
@@ -172,9 +172,21 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         final String guide = Files.readString(references.resolve("guide.html"));
         final String plain = Files.readString(references.resolve("plain.html"));
 
-        assertTrue(guide.contains("<div class=\"legend-index\">"), "the [legend] flag injects the legend: " + guide);
+        final int nav = guide.indexOf("<nav class=\"legend-index");
+        assertTrue(nav >= 0, "the [legend] flag injects the legend: " + guide);
+        assertEquals("""
+                <nav class="legend-index legend-right" aria-label="Contents">
+                <details>
+                <summary>Contents</summary>
+                <ul>
+                <li class="legend-lvl-3"><a href="#sec-setup">Setup</a></li>
+                <li class="legend-lvl-3"><a href="#sec-teardown">Teardown</a></li>
+                </ul>
+                </details>
+                </nav>""", guide.substring(nav, guide.indexOf("</nav>", nav) + "</nav>".length()),
+                "the legend links each shifted heading's anchor");
         assertTrue(guide.contains("<h3 id=\"sec-setup\">Setup</h3>"), "headings gain anchors: " + guide);
-        assertTrue(guide.contains("<a href=\"#sec-setup\">Setup</a>"), "the legend links the anchor: " + guide);
+        assertTrue(guide.contains("<h3 id=\"sec-teardown\">Teardown</h3>"), "headings gain anchors: " + guide);
         assertFalse(guide.contains("[legend]"), "the flag itself must not reach the page: " + guide);
 
         assertFalse(plain.contains("legend-index"), "no flag, no legend: " + plain);
