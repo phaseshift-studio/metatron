@@ -251,8 +251,8 @@ class webInstSetTest extends AbstractMetatronTest {
                 .map(Obj::asRec)
                 .filter(card -> "server".equals(card.<Obj>at(uri("label")).strValue()))
                 .findFirst().orElseThrow();
-        assertEquals(List.of("/m/web/http/http_server@~::net/web/http", "/m/web/ws/ws_server@~::net/web/ws",
-                        "/m/web/mcp/mcp_server@~::net/web/mcp", "/m/iot/mqtt/mqtt_server@~::net/web/mqtt"),
+        assertEquals(List.of("/m/web/http/http_server@~::net/listener/web/http", "/m/web/ws/ws_server@~::net/listener/web/ws",
+                        "/m/web/mcp/mcp_server@mcp_dsh_mirror", "/m/iot/mqtt/mqtt_server@~::net/listener/web/mqtt"),
                 server.<Obj>at(uri("card")).asLst().lstValue().stream()
                         .map(Obj::asRec)
                         .map(card -> card.<Obj>at(uri("tid")).uriValue() + "@" + card.<Obj>at(uri("vid")).uriValue())
