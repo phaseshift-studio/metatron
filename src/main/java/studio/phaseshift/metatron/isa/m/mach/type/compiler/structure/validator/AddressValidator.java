@@ -74,12 +74,19 @@ public final class AddressValidator extends Component.Base implements Validator 
     private static Rec compare(final Lst walks, final Rec reference, final Rec view) {
         final Map<Obj, Obj> mismatches = new LinkedHashMap<>();
         for (final Obj walk : walks.lstValue()) {
-            final Obj expected = Space.Helper.strip(reference.at(walk));
-            final Obj actual = Space.Helper.strip(view.at(walk));
+            final Obj expected = answer(reference, walk);
+            final Obj actual = answer(view, walk);
             if (!expected.equals(actual))
                 mismatches.put(walk, rec("expected", expected, "actual", actual));
         }
         return rec("walks", walks, "mismatches", rec(mismatches));
+    }
+
+    private static Obj answer(final Rec view, final Obj walk) {
+        final fURI path = walk.uriValue();
+        final Obj answer = path.hasBranches() || path.firstTag() != null
+                ? Space.Helper.readPaths(path, term -> view.at(uri(term))) : view.at(walk);
+        return Space.Helper.strip(answer);
     }
 
     private static Bool validate(final Obj source) {

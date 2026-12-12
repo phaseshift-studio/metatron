@@ -278,7 +278,8 @@ Each layout maps logical keys to stored subtree addresses. The scan fetches each
 then projects the subtrees back onto their logical keys. The validator compares the requested relative
 walks against the reference record. A per-candidate analyzer counts subtree reads. Among layouts that
 preserve every sampled answer, the decision selects the fewest reads, keeping the first on a tie.
-If every candidate has a mismatch, the decision has no selection.
+A failed subtree read is recorded under the candidate's `validation/errors` by address. A candidate with
+a read error or a mismatch is ineligible. If all candidates are ineligible, the decision has no selection.
 
 `~::compiler/structure/create` takes a record with optional `projection`, `router`, and `rewrite` instructions
 and creates fresh stage records for a run. The default projection reads the last segment of the value's vid.

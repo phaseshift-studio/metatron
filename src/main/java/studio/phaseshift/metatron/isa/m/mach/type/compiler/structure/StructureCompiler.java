@@ -167,6 +167,7 @@ public final class StructureCompiler extends Component.Base {
         final Map<Obj, Obj> slotByAddress = new LinkedHashMap<>();
         final Map<Obj, Obj> fetch = new LinkedHashMap<>();
         final Map<Obj, Obj> parts = new LinkedHashMap<>();
+        final Map<Obj, Obj> errors = new LinkedHashMap<>();
         final Map<Obj, Obj> projection = new LinkedHashMap<>();
         layout.recValue().forEach((key, address) -> {
             if (!key.isUri() || key.uriValue().segmentLength() != 1 || !address.isUri())
@@ -177,18 +178,20 @@ public final class StructureCompiler extends Component.Base {
                 analyzer.incr(REQUESTS, 1);
                 final Obj value = Machine.evaluate(read);
                 if (value.isUncaughtFail())
-                    throw MTronException.of("subtree read failed at %s: %s", address, value);
-                parts.put(key, value);
+                    errors.put(address, str(value.asFail().message()));
+                else
+                    parts.put(key, value);
                 return key;
             });
             projection.put(key, rshift_(slot).tryToInst());
         });
         final Rec project = rec(projection);
         final Code plan = start_(rec()).split_(rec(fetch)).split_(project);
-        final Rec view = Machine.evaluate(rec(parts), split_(project)).asRec();
-        final Rec validation = validator.sample(reads, reference, view);
+        final Rec validation = errors.isEmpty()
+                ? validator.sample(reads, reference, Machine.evaluate(rec(parts), split_(project)).asRec())
+                : rec("walks", lst(), "mismatches", rec(), "errors", rec(errors));
         final Analysis analysis = analyzer.analysis();
-        final Rec perOperation = validation.atDirect("mismatches").recValue().isEmpty()
+        final Rec perOperation = errors.isEmpty() && validation.atDirect("mismatches").recValue().isEmpty()
                 ? rec("scan", rec("requests", jnt(analysis.at(REQUESTS).intValue()))) : rec();
         return rec(STRUCTURE, layout, CODE, plan, ANALYSIS, analysis, "validation", validation,
                 COST, rec("setup", rec(), "per_operation", perOperation));

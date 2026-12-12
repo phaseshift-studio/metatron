@@ -35,6 +35,7 @@ import java.io.File;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
@@ -370,13 +371,20 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         final String collapsed = "[a=>//0/data/new/first,b=>//0/data/new/first,c=>//0/data/new/first]";
         final String swapped = "[a=>//1/data/new/last,b=>//0/data/new/first,c=>//0/data/new/first]";
         final String decide = "(*::compiler/structure).decide(" + reference + "," + walks + ",";
-        final Rec decision = Machine.evaluate(decide + "[copied=>" + copied + ",shared=>" + shared
+        final var failed = fail("row U subtree unavailable");
+        final Rec decision = Machine.evaluate(decide + "[failed=>[a=><" + failed.vid() + ">],copied=>" + copied
+                + ",shared=>" + shared + ",tied=>" + shared
                 + ",collapsed=>" + collapsed + ",swapped=>" + swapped + "])").asRec();
         checkEquality(LOG, decision.type(), T(MACH_DECISION_TID), true);
         checkEquality(LOG, decision.at("selection/choice"), uri("shared"), true);
         checkEquality(LOG, decision.at("selection/reason"),
                 str("fewest subtree reads per scan among layouts preserving the required walks"), true);
         final Rec candidates = decision.at("candidates");
+        checkEquality(LOG, candidates.at("failed/cost/per_operation"), rec(), true);
+        checkEquality(LOG, candidates.at("failed/validation/errors").recValue().get(uri(failed.vid())),
+                str(failed.message()), true);
+        failed.caught();
+        checkEquality(LOG, candidates.at("tied/cost/per_operation/scan/requests"), jnt(2), true);
         checkEquality(LOG, candidates.at("copied/cost/per_operation/scan/requests"), jnt(3), true);
         checkEquality(LOG, candidates.at("shared/cost/per_operation/scan/requests"), jnt(2), true);
         checkEquality(LOG, candidates.at("shared/analysis/requests"), Machine.evaluate("counter::2"), true);
@@ -392,7 +400,11 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkEquality(LOG, candidates.at("shared/validation/mismatches"), rec(), true);
         checkEquality(LOG, Machine.evaluate(candidates.atDirect("shared").asRec().atDirect("code").asCode()),
                 Machine.evaluate(reference), true);
-        final Rec rejected = Machine.evaluate(decide + "[swapped=>" + swapped + "])").asRec();
+        final Rec rejected = Machine.evaluate("(*::compiler/structure).decide(" + reference
+                + ",[<+/temp:T>],[swapped=>" + swapped + "])").asRec();
+        final Rec tagged = rejected.at("candidates/swapped/validation/mismatches").recValue().get(uri("+/temp:T")).asRec();
+        checkEquality(LOG, tagged.atDirect("expected"),
+                Machine.evaluate("{a=>[T=>temp=>18],b=>[T=>temp=>18],c=>[T=>temp=>23]}"), true);
         checkEquality(LOG, rejected.atDirect("selection"), noobj(), true);
     }
 

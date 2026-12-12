@@ -376,6 +376,7 @@ public class machInstSet extends AbstractInstSet {
                 uri(ANALYSIS), MACH_ANALYSIS_TYPE,
                 uri("validation"), rec(
                         uri("walks"), T(MACH_STRUCT_PARTITION_TID),
+                        uri("errors").maybe(), REC_TYPE,
                         uri("mismatches"), decisionEntries(rec(
                                 uri("expected"), T(ALL_STAR), uri("actual"), T(ALL_STAR)))),
                 uri(COST), rec(uri("setup"), cost, uri("per_operation"), decisionEntries(cost)));
