@@ -2180,7 +2180,7 @@ public class mInstSetTest extends AbstractInstSetTest {
             "6.id().explain()>>desc>>rewrite>>desc>>rewrite      % noobj        % ... and that rec terminates the chain",
             // EXPLAIN EXTENSIONS (Marko, 2026-11-20): each is a rewrite that writes its rec at ext/<name>. The topology
             // extension draws a chain that fans out, and a chain that runs in one place has none to draw
-            "1.plus(2).explain()>>ext                            % noobj        % a chain that fans out nowhere has no topology",
+            "1.plus(2).explain()>>ext/topology                   % noobj        % a chain that fans out nowhere has no topology",
             "1.plus(2).explain()>>ext/topology/format            % noobj        % ... so it has no drawing to read",
             "1.plus(2).explain()>>format.has('//local').count()  % 0            % ... and its table has nothing appended",
             // a head branch's seed: lanes that start from parts of it sum to it, lanes that start from one seed hold it
@@ -2242,6 +2242,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "1.plus(2).explain()>>format % /m/str",
             "1.plus(2).profile()       % /m/report/profile_report",
             "1.plus(2).profile()>>format % /m/str",
+            "1.plus(2).explain()>>ext/equation % /m/report",
+            "branch?<={0}(<~> => start(1), <::> => start(2)).explain()>>ext/topology % /m/report",
             "map(1.plus(2).explain())  % /m/report/explain_report",
     }, delimiter = '%')
     public void testAnalysisSurvivesTheProcessorWalk(final String code, final String expectedVID) {

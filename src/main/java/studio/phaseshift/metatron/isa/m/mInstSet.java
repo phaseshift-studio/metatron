@@ -683,8 +683,10 @@ public class mInstSet extends AbstractInstSet {
             .example("memspace::[pattern=>/usr/marko/#,q=>[mimeq::[=>]]]@~::mem/space/usr/marko").create();
 
     public static final fURI REPORT_TID = M_ISA_TID.extend("report");
+    private static final Rec REPORT_EXTENSIONS = rec(T(URI_TID.maybe()), T(REPORT_TID.maybe()));
     public static final Type REPORT_TYPE = TypeBuilder.build().tid(REC_TID).vid(REPORT_TID)
-            .isaPredicate(rec(uri(FORMAT), STR_TYPE), Map.of(uri(FORMAT), "the report rendered as text"))
+            .isaPredicate(rec(uri(FORMAT), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS),
+                          Map.of(uri(FORMAT), "the report rendered as text", uri(EXT), "named child reports, each with its own format"))
             .desc("a structured report with a string representation of its data").create();
     public static final fURI EXPLAIN_REPORT_TID = REPORT_TID.extend("explain_report");
     public static final Type EXPLAIN_REPORT_TYPE =
@@ -703,7 +705,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                            // omitted when the coefficient is unbounded below (cc's A.any()): such a
                                                                                            // range has no least count
                                                                                            uri(C_DOM).maybe().asUri(), INT_TYPE, uri(C_RNG).maybe().asUri(), INT_TYPE)),
-                                                                                   uri(EQUATION).maybe().asUri(), STR_TYPE, uri(EXT).maybe().asUri(), REC_TYPE), Map.of(uri(FORMAT),
+                                                                                   uri(EQUATION).maybe().asUri(), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS), Map.of(uri(FORMAT),
                                                                                                                                                                         "lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively",
                                                                                                                                                                         uri(DESC),
                                                                                                                                                                         "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
@@ -734,7 +736,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI PATH_ENCODING_TID = URI_TID.extend("path_encoding");
 
     public static final Type PROFILE_REPORT_TYPE = TypeBuilder.build().tid(REPORT_TID).vid(PROFILE_REPORT_TID).isaPredicate(
-                    rec(uri(FORMAT), STR_TYPE, uri(STAGE),
+                    rec(uri(FORMAT), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS, uri(STAGE),
                         rec(uri(REWRITE), rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(RESOLVE),
                             rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE), uri(APPLY),
                             rec(uri(MIN), MILLIS_TYPE, uri(MAX), MILLIS_TYPE)), uri(INSTS), INT_TYPE, uri(RESOLVE),
@@ -1985,7 +1987,10 @@ public class mInstSet extends AbstractInstSet {
                                                      final String equation =
                                                              written.equals(planned) ? written : written + " = " + planned;
                                                      final String table = lhs.asRec().at(uri(FORMAT)).strValue();
-                                                     final Rec equated = lhs.asRec().at(f(EQUATION), str(equation), Poly.MUTABLE);
+                                                     final Rec child = rec(uri(FORMAT), str(equation), uri("submitted"), str(written),
+                                                                           uri("compiled"), str(planned)).tid(REPORT_TID);
+                                                     final Rec equated = lhs.asRec().at(f(EQUATION), str(equation), Poly.MUTABLE)
+                                                             .at(f(EXT).extend(EQUATION), child, Poly.MUTABLE);
                                                      final Rec explained = equated.at(uri(f(DESC).extend(REWRITE))).isRec() ?
                                                              equated.at(f(DESC).extend(REWRITE).extend(EQUATION), str(written),
                                                                         Poly.MUTABLE) : equated;
@@ -1997,7 +2002,7 @@ public class mInstSet extends AbstractInstSet {
                                                  }));
                                     return code.jvm(extended);
                                 }),
-                                "an explain extension: the equation the chain realizes, in unicode, at explain()>>equation, the " +
+                                "an explain extension: the equation the chain realizes, in unicode, at explain()>>ext/equation/format and explain()>>equation, the " +
                                         "expression as written = the plan that runs (a place's part is Δ₁g, the whole read by address g, a " +
                                         "layout's lanes Σₚ), the term as written at explain()>>desc>>rewrite>>equation, and rendered after " +
                                         "explain()>>format's table when the plan lays out lanes or is not the expression as written"),
@@ -2018,7 +2023,7 @@ public class mInstSet extends AbstractInstSet {
                                                      if (topology.isNoObj() || !lhs.isRec()) return lhs;
                                                      final String table = lhs.asRec().at(uri(FORMAT)).strValue();
                                                      final String drawing = topology.asRec().at(uri(FORMAT)).strValue();
-                                                     return lhs.asRec().at(f(EXT).extend(TOPOLOGY), topology, Poly.MUTABLE)
+                                                     return lhs.asRec().at(f(EXT).extend(TOPOLOGY), topology.tid(REPORT_TID), Poly.MUTABLE)
                                                              .at(f(FORMAT), auto_(() -> str(table + drawing)), Poly.MUTABLE);
                                                  }));
                                     return code.jvm(extended);
