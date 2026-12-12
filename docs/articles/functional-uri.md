@@ -1422,6 +1422,23 @@ four reached Saturn, Voyager 2 alone reached Uranus and Neptune, and New Horizon
                          ulysses=>1990,cassini=>1997,newhorizons=>2006,juno=>2011]
 ```
 
+**Every query here is SQL.** Read `visits` as a table `visits(craft, planet)` of sixteen rows, and each query in this
+box is one a database reader already writes. The difference is where it runs: metatron computes it as arithmetic on a
+reference, before it reads what the reference names, so the read fetches only the hits, and Saturn less Jupiter reads
+nothing.
+
+| the box                                                 | SQL over `visits(craft, planet)`                                                                               | in database terms           |
+|---------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|-----------------------------|
+| `*visits << <saturn>`                                   | `SELECT craft FROM visits WHERE planet = 'saturn'`                                                             | an inverted-index lookup    |
+| `*visits.conv().lshift(<voyager2>).conv()`              | `SELECT planet FROM visits WHERE craft = 'voyager2'`                                                           | a primary-key range scan    |
+| `*visits << *giants`                                    | `SELECT craft, COUNT(*) FROM visits WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune') GROUP BY craft` | ranked retrieval            |
+| the meet of the four posting lists                      | the same, with `HAVING COUNT(*) = 4`                                                                           | relational division         |
+| `*visits << <{saturn,{-1}jupiter}>`, its positive part  | `SELECT craft FROM visits WHERE planet = 'saturn' EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'`    | an anti-join                |
+| Voyager 2's row as the divisor                          | `SELECT b.craft, COUNT(*) FROM visits a JOIN visits b USING (planet) WHERE a.craft = 'voyager2' GROUP BY b.craft` | a self-join, "more like this" |
+| `early` and `late` divide alone, and the answers add    | each server groups its own rows, and the counts add                                                            | sharding by row             |
+| each posting list answers alone                         | each planet's rows live on one server, and the query visits four                                               | sharding by key             |
+| `<clipper/jupiter> << *giants`                          | an `INSERT` changes each count by its own count                                                                | incremental view maintenance |
+
 **The paths are a grid.** The points of `visits` are the matrix $C$ of Proposition 1, nine craft by five planets, with
 $c_{xy} = 1$ where craft $x$ reached planet $y$ (Figure 8). A row is a left quotient, what a craft reached, and a
 column is a right quotient, who reached a planet. A column is the planet's *posting list*, and the columns together

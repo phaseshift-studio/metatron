@@ -1954,6 +1954,26 @@ mtron&gt; launched -&gt; [pioneer10=&gt;1972,pioneer11=&gt;1973,voyager1=&gt;197
                                 ulysses=&gt;1990,cassini=&gt;1997,newhorizons=&gt;2006,juno=&gt;2011]
 ...
 </code></pre>
+<p><strong>Every query here is SQL.</strong> Read <code>visits</code> as a table <code>visits(craft, planet)</code> of sixteen rows, and each query in this
+box is one a database reader already writes. The difference is where it runs: metatron computes it as arithmetic on a
+reference, before it reads what the reference names, so the read fetches only the hits, and Saturn less Jupiter reads
+nothing.</p>
+<table>
+<thead>
+<tr><th>the box</th><th>SQL over <code>visits(craft, planet)</code></th><th>in database terms</th></tr>
+</thead>
+<tbody>
+<tr><td><code>*visits &lt;&lt; &lt;saturn&gt;</code></td><td><code>SELECT craft FROM visits WHERE planet = 'saturn'</code></td><td>an inverted-index lookup</td></tr>
+<tr><td><code>*visits.conv().lshift(&lt;voyager2&gt;).conv()</code></td><td><code>SELECT planet FROM visits WHERE craft = 'voyager2'</code></td><td>a primary-key range scan</td></tr>
+<tr><td><code>*visits &lt;&lt; *giants</code></td><td><code>SELECT craft, COUNT(*) FROM visits WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune') GROUP BY craft</code></td><td>ranked retrieval</td></tr>
+<tr><td>the meet of the four posting lists</td><td>the same, with <code>HAVING COUNT(*) = 4</code></td><td>relational division</td></tr>
+<tr><td><code>*visits &lt;&lt; &lt;{saturn,{-1}jupiter}&gt;</code>, its positive part</td><td><code>SELECT craft FROM visits WHERE planet = 'saturn' EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'</code></td><td>an anti-join</td></tr>
+<tr><td>Voyager 2's row as the divisor</td><td><code>SELECT b.craft, COUNT(*) FROM visits a JOIN visits b USING (planet) WHERE a.craft = 'voyager2' GROUP BY b.craft</code></td><td>a self-join, &quot;more like this&quot;</td></tr>
+<tr><td><code>early</code> and <code>late</code> divide alone, and the answers add</td><td>each server groups its own rows, and the counts add</td><td>sharding by row</td></tr>
+<tr><td>each posting list answers alone</td><td>each planet's rows live on one server, and the query visits four</td><td>sharding by key</td></tr>
+<tr><td><code>&lt;clipper/jupiter&gt; &lt;&lt; *giants</code></td><td>an <code>INSERT</code> changes each count by its own count</td><td>incremental view maintenance</td></tr>
+</tbody>
+</table>
 <p><strong>The paths are a grid.</strong> The points of <code>visits</code> are the matrix \(C\) of Proposition 1, nine craft by five planets, with
 \(c_{xy} = 1\) where craft \(x\) reached planet \(y\) (Figure 8). A row is a left quotient, what a craft reached, and a
 column is a right quotient, who reached a planet. A column is the planet's <em>posting list</em>, and the columns together
