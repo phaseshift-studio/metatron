@@ -1684,8 +1684,9 @@ reference, and a read that reaches one follows it, re-docking the walk at the re
 A read runs on whatever space owns its address. Here the space is `lite`, an SQLite database mounted as a `tblespace`
 at the namespace prefix `solar:`, a shortname its route table resolves, and the path maps onto the database as
 DataPath lays it out: `solar:planets` is a table, `earth` a row and `radius` a column. mtron declares the table before
-it holds a row. A moon is a rec with an `int` radius, a planet one with an `int` radius and perhaps its moons, and the
-table's type, `{2}planet{*}::T` at `solar:planets?typeq`, holds any number of planets one level below it. Then both
+it holds a row, in one statement: a planet is a rec with a `nat` radius and perhaps its moons, keyed by name, each a
+moon with a `nat` radius of its own, and the table's type, `{2}planet{*}::T` at `solar:planets?typeq`, holds any
+number of planets one level below it. Then both
 languages write to the table and both read from it. mtron writes three planets and SQL reads them as rows; SQL inserts
 five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and mtron reads the new value; mtron
 restores Pluto and SQL's next query finds it, while Vulcan, written with a radius of `'unknown'`, is refused by the
@@ -1694,8 +1695,8 @@ type. A read that SQL can say is handed to SQL: summed in the space, the radii a
 ```mtron_pre
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS planets; SELECT 1")
 [NO_PROMPT] [== mtron declares the table ==]
-rec::T[?[radius=>int::T]]@moon
-rec::T[?[radius=>int::T,{?}moons=>rec::T[?[uri{?}::T=>moon::T]]]]@planet
+rec::T[?[radius=>nat::T,  /
+         {?}moons=>[uri::T=>rec::T[?[radius=>nat::T]]@moon]]]@planet
 solar:planets?typeq -> {2}planet{*}::T
 [NO_PROMPT] [== mtron writes three rows ==]
 solar:planets/earth -> [radius=>6371,moons=>[moon=>[radius=>1737]]]

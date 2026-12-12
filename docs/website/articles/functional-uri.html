@@ -2239,15 +2239,16 @@ reference, and a read that reaches one follows it, re-docking the walk at the re
 <p>A read runs on whatever space owns its address. Here the space is <code>lite</code>, an SQLite database mounted as a <code>tblespace</code>
 at the namespace prefix <code>solar:</code>, a shortname its route table resolves, and the path maps onto the database as
 DataPath lays it out: <code>solar:planets</code> is a table, <code>earth</code> a row and <code>radius</code> a column. mtron declares the table before
-it holds a row. A moon is a rec with an <code>int</code> radius, a planet one with an <code>int</code> radius and perhaps its moons, and the
-table's type, <code>{2}planet{*}::T</code> at <code>solar:planets?typeq</code>, holds any number of planets one level below it. Then both
+it holds a row, in one statement: a planet is a rec with a <code>nat</code> radius and perhaps its moons, keyed by name, each a
+moon with a <code>nat</code> radius of its own, and the table's type, <code>{2}planet{*}::T</code> at <code>solar:planets?typeq</code>, holds any
+number of planets one level below it. Then both
 languages write to the table and both read from it. mtron writes three planets and SQL reads them as rows; SQL inserts
 five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and mtron reads the new value; mtron
 restores Pluto and SQL's next query finds it, while Vulcan, written with a radius of <code>'unknown'</code>, is refused by the
 type. A read that SQL can say is handed to SQL: summed in the space, the radii are SQL's <code>SUM</code>, as <code>explain()</code> shows.</p>
 <pre><code class="language-mtron">[== mtron declares the table ==]
-mtron&gt; rec::T[?[radius=&gt;int::T]]@moon
-mtron&gt; rec::T[?[radius=&gt;int::T,{?}moons=&gt;rec::T[?[uri{?}::T=&gt;moon::T]]]]@planet
+mtron&gt; rec::T[?[radius=&gt;nat::T,
+                {?}moons=&gt;[uri::T=&gt;rec::T[?[radius=&gt;nat::T]]@moon]]]@planet
 mtron&gt; solar:planets?typeq -&gt; {2}planet{*}::T
 [== mtron writes three rows ==]
 mtron&gt; solar:planets/earth -&gt; [radius=&gt;6371,moons=&gt;[moon=&gt;[radius=&gt;1737]]]
