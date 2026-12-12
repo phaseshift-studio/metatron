@@ -23,6 +23,10 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 > **Draft, 2026-12-10.** This article is currently in development. This note will be removed when the final version is
 > published.
 
+The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A bewildering barrage of
+dashing thoughts here to there, a dereference unending in a web where loops abound. In search of ever more interesting
+ways to refer to this or that, the mind basks. In service of that (never)end, the fURI...
+
 # The Running Example
 
 A uniform resource identifier has a planet as its host. Traveling to a planet is a function of resolving the reference.
