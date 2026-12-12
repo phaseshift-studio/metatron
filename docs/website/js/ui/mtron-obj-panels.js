@@ -5070,6 +5070,10 @@ async function jsCardPanel(env, api) {
         box.appendChild(node("div", "mpanel-empty", "no module address"));
         return box;
     }
+    if (api?.allowModule && !api.allowModule(vid)) {
+        box.appendChild(node("div", "mpanel-empty", "module address outside the portal card catalog"));
+        return box;
+    }
     if (!api || typeof api.mtron !== "function") {
         box.appendChild(node("div", "mpanel-empty", "no machine to read the module from"));
         return box;

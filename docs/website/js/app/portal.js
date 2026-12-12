@@ -4,7 +4,7 @@ import { f } from '../sdk/furi.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { ICONS } from '../ui/mtron-dom.js';
 import { typesetMath } from '../ui/mathjax.js';
-import { cardKey, openSession } from './portal-session.js';
+import { cardKey, openSession, useBrowserLayout } from './portal-session.js';
 import { write as writeObj } from '../sdk/obj_mtron_serializer.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
@@ -920,6 +920,7 @@ function mountObjPanel(objCard, host, env) {
     const api = {
         /* aborts when the card lets this panel go: its polls and listeners end with it */
         signal: objCard.life.signal,
+        allowModule: vid => canLoadRenderers(owner) && /^\/(?:portal\/js\/cards|fs\/boot\/space\/web\/cards)\/[A-Za-z0-9_-]+\.js$/.test(vid),
         json: () => env.value ? Promise.resolve(plain(env.value)) : env.vid ? readJsonOn(owner, env.vid) : Promise.resolve(null),
         pretty: () => env.vid && !env.value ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
         /* a panel that acts on the machine does it over that machine's mtron socket */
@@ -2400,7 +2401,7 @@ loadHighlighter();
 
 const homeSource = params.get("page") || params.get("vid");
 if (homeSource) {
-    home.page.loadPage(homeSource).catch((error) => {
+    home.page.loadPage(homeSource, true).catch((error) => {
         line("err", "page load: " + (error && error.message ? error.message : error));
     });
 } else {
@@ -2819,6 +2820,7 @@ function createPage(instance) {
     }
 
     let connection;
+    let explicitPage = false;
     let retry;
     let lastPage;
     let sentLayout;
@@ -2867,7 +2869,7 @@ function createPage(instance) {
                 instance.console.line("sys", "portal session " + angleQuoted(address));
             }
             const state = snapshot.at("page");
-            if (first && !params.get("snapshot")) {
+            if (first && useBrowserLayout(state.isRec(), explicitPage, params.get("snapshot"))) {
                 const layout = pageCards();
                 applyCards(layout);
                 sendLayout();
@@ -2878,8 +2880,10 @@ function createPage(instance) {
             if (spelling !== lastPage) {
                 const config = plain(state);
                 if (!Array.isArray(config.layout)) return;
-                page.title = String(config.title);
+                page.title = String(config.title || "metatron");
+                for (const el of instance.main.children) el.hidden = el !== loadedGrid;
                 loadedGrid.replaceChildren();
+                page.ready = true;
                 config.layout.forEach(item => mountLayoutCard(item, loadedGrid));
                 lastPage = spelling;
                 sentLayout = pageText();
@@ -2996,7 +3000,7 @@ function createPage(instance) {
         return root;
     }
 
-    async function loadPage(source) {
+    async function loadPage(source, explicit = false) {
         /* a load mounts and restores: while it runs (and briefly after) a grid change is
            the page arriving, not the user editing it */
         page.ready = false;
@@ -3044,7 +3048,11 @@ function createPage(instance) {
                 last = error;
             }
         }
-        if (!config) throw last || new Error("no page at " + vid);
+        if (!config) {
+            if (!explicit && !connection) connectPortal();
+            throw last || new Error("no page at " + vid);
+        }
+        explicitPage = explicit;
         const layout = Array.isArray(config.layout) ? config.layout : [];
         loadedGrid.textContent = "";
         layout.forEach((rec) => mountLayoutCard(rec, loadedGrid));
@@ -3360,7 +3368,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         if (!uri || !active) return;
         dialog.close();
         reset();
-        active.page.loadPage(uri).catch((error) => {
+        active.page.loadPage(uri, true).catch((error) => {
             line("err", "page load: " + (error && error.message ? error.message : error));
         });
     });

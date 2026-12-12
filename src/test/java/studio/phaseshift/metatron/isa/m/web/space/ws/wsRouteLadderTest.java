@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.web.space.ws;
 import java.net.URI;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
@@ -36,6 +37,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PUB_TID;
 import static studio.phaseshift.metatron.Tokens.ORIGIN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -111,6 +114,69 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
             portal.disconnect(session, client);
         }
         assertTrue(Machine.read(session).isNoObj());
+    }
+
+    @Test
+    void testSnapshotsRequireKnownRenderersAndSessionsOverridePrefixRoutes() {
+        Machine.evaluate("memspace::[pattern=></catalog/#>]@~::mem/space/catalog");
+        final PortalSpace portal = Machine.evaluate("portal::[pattern=></desk/#>,route=>[</desk>=></catalog>]]@~::mem/space/desk").as();
+        final PortalSpace.Client client = new PortalSpace.Client() {
+            public void changed() { }
+            public void close() { }
+        };
+        final var request = f("/desk").q("session", UUID.randomUUID().toString());
+        portal.write(f("/desk/card/demo"), rec("js", uri("/catalog/module")));
+        Machine.write(f("/catalog/module"), str("first"));
+        final var session = portal.connect(request, client);
+        portal.write(session.extend("page"), rec("title", str("saved"), "layout", lst()));
+        assertEquals("saved", portal.read(session.extend("page/title")).strValue());
+        portal.write(f("/desk/snapshot/demo"), portal.read(session));
+        portal.disconnect(session, client);
+        Machine.write(f("/catalog/module"), str("second"));
+        portal.connect(request.q("snapshot", "demo"), client);
+        assertEquals("first", portal.read(session.extend("renderer/demo/js")).strValue());
+        portal.disconnect(session, client);
+        portal.write(f("/desk/snapshot/demo/renderer/demo/js"), str("unregistered"));
+        assertThrows(studio.phaseshift.metatron.util.MTronException.class, () -> portal.connect(request.q("snapshot", "demo"), client));
+        assertTrue(portal.read(session).isNoObj());
+    }
+
+    @Test
+    void testSubscriptionDeliveryStopsAfterOneForwardAndAfterRemoval() {
+        Machine.evaluate("memspace::[pattern=></events/#>,q=>[subq::[=>]]]@~::mem/space/events");
+        final PortalSpace portal = Machine.read(f("~::mem/space/portal")).as();
+        final var updates = new java.util.concurrent.atomic.AtomicInteger();
+        final PortalSpace.Client client = new PortalSpace.Client() {
+            public void changed() { updates.incrementAndGet(); }
+            public void close() { }
+        };
+        final var request = f("/portal").q("session", UUID.randomUUID().toString());
+        final var first = portal.connect(request, client);
+        final var second = portal.connect(request.q("session", UUID.randomUUID().toString()), client);
+        try {
+            final var page = rec("layout", lst(rec("vid", uri("/events/value?subq"))));
+            portal.write(first.extend("page"), page);
+            portal.write(second.extend("page"), page);
+            final var callbacks = Machine.read(f("/events/value?subq")).lstValue().stream()
+                    .map(sub -> sub.asRec().atDirect("code").asInst()).toList();
+            assertEquals(2, callbacks.size());
+            final var origin = first.extend("page/title");
+            final var publication = lst(List.of(uri(origin), str("title")), SUBQ_PUB_TID, null);
+            callbacks.forEach(callback -> callback.apply(publication));
+            assertEquals(4, updates.get());
+            final var card = first.extend("card").extend(portal.read(first.extend("card")).asRec().elements().findFirst().orElseThrow().first().uriValue());
+            final var delivery = lst(List.of(uri(card.extend("value")), publication), SUBQ_PUB_TID, null);
+            callbacks.forEach(callback -> callback.apply(delivery));
+            assertEquals(4, updates.get());
+            portal.write(first.extend("page"), rec("layout", lst()));
+            portal.write(second.extend("page"), rec("layout", lst()));
+            callbacks.forEach(callback -> callback.apply(publication));
+            assertTrue(portal.read(card).isNoObj());
+            assertEquals(6, updates.get());
+        } finally {
+            portal.disconnect(first, client);
+            portal.disconnect(second, client);
+        }
     }
 
     @Test

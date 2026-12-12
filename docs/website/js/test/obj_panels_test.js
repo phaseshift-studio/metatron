@@ -98,6 +98,21 @@ test('panels — the registry lists every registered tid once, with the aliases 
         'the spaces and the network grow tabs: ' + entries.filter((entry) => entry.views.length > 1).length);
 });
 
+test('js card panel checks the module address before reading any code', async () => {
+    withFakeDocument();
+    try {
+        let reads = 0;
+        await resolve('/m/web/portal_page/js_card')({vid: '/portal/snapshot/demo/source'}, {
+            allowModule: () => false,
+            readAs: () => { reads++; },
+            mtron: () => { reads++; }
+        });
+        assert.equal(reads, 0);
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('js card panel — the card\'s code is read from the machine and run with the panel api', async () => {
     withFakeDocument();
     try {

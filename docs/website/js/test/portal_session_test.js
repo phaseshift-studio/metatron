@@ -17,7 +17,7 @@
  */
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cardKey, notification} from "../app/portal-session.js";
+import {cardKey, notification, useBrowserLayout} from "../app/portal-session.js";
 
 test("card keys distinguish complete source addresses", () => {
     assert.equal(cardKey("dr"), "dr");
@@ -31,4 +31,11 @@ test("only the session write invalidates the displayed snapshot", () => {
     assert.equal(notification("reply(start(true).to(</other>),<0x1234>)").changed, false);
     assert.equal(notification("reply(start(true).to(</session>),</other>)"), null);
     assert.equal(notification("42"), null);
+});
+
+test("new sessions honor the server page, explicit page selections and snapshot restores", () => {
+    assert.equal(useBrowserLayout(true, false, null), false);
+    assert.equal(useBrowserLayout(false, false, null), true);
+    assert.equal(useBrowserLayout(true, true, null), true);
+    assert.equal(useBrowserLayout(true, true, "saved"), false);
 });

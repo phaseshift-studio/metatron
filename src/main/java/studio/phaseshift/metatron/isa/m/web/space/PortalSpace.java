@@ -19,7 +19,10 @@
 package studio.phaseshift.metatron.isa.m.web.space;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -54,6 +57,7 @@ public final class PortalSpace extends memSpace {
     }
 
     private boolean closed;
+    private final Set<String> rendererRevisions = ConcurrentHashMap.newKeySet();
     private final Analyzer analyzer = new BasicAnalyzer("portal");
     private final Map<fURI, Client> sessions = new ConcurrentHashMap<>();
 
@@ -77,24 +81,27 @@ public final class PortalSpace extends memSpace {
             throw MTronException.of("portal requires a session UUID");
         }
         final fURI address = this.pattern().retract(1).extend(SESSION).extend(id);
+        final Rec catalog = rec("renderer", this.pinRenderers());
+        final Obj library = this.at("library");
+        if (library.isRec()) catalog.jvm().put(uri("library"), this.pin(library.asRec()));
+        this.rendererRevisions.add(rendererRevision(catalog));
         final Obj initial;
         if (request.hasQ("snapshot")) {
             final String name = request.q("snapshot");
             if (!name.matches("[A-Za-z0-9_-]+")) throw MTronException.of("invalid snapshot name: %s", name);
-            final Obj saved = this.read(this.pattern().retract(1).extend("snapshot").extend(name));
-            if (!saved.isRec() || !saved.asRec().at("page").isRec() || !saved.asRec().at("renderer").isRec())
-                throw MTronException.of("invalid portal snapshot: %s", name);
-            initial = copy(saved);
+            final Obj saved = copy(this.read(this.pattern().retract(1).extend("snapshot").extend(name)));
+            if (!saved.isRec() || !saved.asRec().atDirect("page").isRec()
+                    || !this.rendererRevisions.contains(rendererRevision(saved.asRec())))
+                throw MTronException.of("invalid portal snapshot or unknown renderer revision: %s", name);
+            initial = saved;
         } else {
-            final Rec state = rec("renderer", this.pinRenderers(), CARD, rec());
+            catalog.jvm().put(uri(CARD), rec());
             final Obj page = this.at(DEFAULT_PAGE);
             if (page.isUri()) {
                 final Obj layout = Machine.read(page.uriValue());
-                if (layout.isRec()) state.jvm().put(uri("page"), copy(layout));
+                if (layout.isRec()) catalog.jvm().put(uri("page"), copy(layout));
             }
-            final Obj library = this.at("library");
-            if (library.isRec()) state.jvm().put(uri("library"), this.pin(library.asRec()));
-            initial = state;
+            initial = catalog;
         }
         synchronized (this.sessions) {
             if (this.closed) throw MTronException.of("portal is closed");
@@ -114,6 +121,17 @@ public final class PortalSpace extends memSpace {
 
     private static Obj copy(final Obj value) {
         return ObjmtronSerializer.parse(ObjmtronSerializer.single().write(Space.Helper.strip(value)));
+    }
+
+    private static String rendererRevision(final Rec state) {
+        final Rec revision = rec("renderer", state.<Obj>atDirect("renderer"), "library", state.<Obj>atDirect("library"));
+        try {
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(ObjmtronSerializer.single().outputBytes(revision));
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (final NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private Rec pinRenderers() {
@@ -219,10 +237,20 @@ public final class PortalSpace extends memSpace {
             final Subscription sub = new Subscription(source, f("portal_" + UUID.randomUUID().toString().replace("-", "")));
             this.subscriptions.put(address, sub);
             final Obj callback = instLambda((pub, inst) -> {
+                final Client client;
+                final Obj result;
                 synchronized (this.sessions) {
-                    if (this.subscriptions.get(address) != sub || pub.lstValue().getFirst().uriValue().hasPrefix(root)) return noobj();
+                    if (this.subscriptions.get(address) != sub) return noobj();
+                    final fURI origin = pub.lstValue().getFirst().uriValue();
+                    // A subscription card stores the publication itself. Do not forward that delivery again.
+                    if (origin.hasPrefix(root.retract(1)) && origin.segmentLength() == address.segmentLength() + 1
+                            && origin.retract(2).name().equals(CARD) && origin.name().equals(VALUE)
+                            && QCollection.SUBQ_PUB_TID.equals(pub.lstValue().getLast().tid().basePath())) return noobj();
+                    client = this.sessions.get(root);
+                    result = super.write(address.extend(VALUE), pub);
                 }
-                return this.write(address.extend(VALUE), pub);
+                if (!result.isFail()) client.changed();
+                return result;
             });
             final Obj registered = Machine.write(source.addQ(SUBQ),
                     rec(mutableMap(uri(CODE), callback), QCollection.SUBQ_SUB_TID, sub.id()));
@@ -232,6 +260,7 @@ public final class PortalSpace extends memSpace {
 
     @Override
     public Obj read(final fURI address) {
+        if (address.hasPrefix(this.pattern().retract(1).extend(SESSION))) return super.read(address);
         final fURI target = Space.Helper.routeFromSpace(address, this.routes());
         return target.equals(address) ? super.read(address) : Machine.read(target);
     }
