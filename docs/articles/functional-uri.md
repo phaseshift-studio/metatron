@@ -77,6 +77,10 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS bodies; CREATE TABLE bodies (body TEXT PRIMARY KEY, orbits TEXT, radius INT, period REAL, distance REAL); INSERT INTO bodies VALUES ('mercury','sun',2440,87.969,57.9),('venus','sun',6052,224.701,108.2),('earth','sun',6371,365.256,149.6),('mars','sun',3390,686.980,228.0),('jupiter','sun',69911,4332.589,778.5),('saturn','sun',58232,10755.699,1432.0),('uranus','sun',25362,30685.400,2867.0),('neptune','sun',24622,60189.018,4515.0),('moon','earth',1737,27.322,0.384),('phobos','mars',11,0.319,0.0094),('deimos','mars',6,1.262,0.0235),('io','jupiter',1822,1.769,0.422),('europa','jupiter',1561,3.551,0.671),('ganymede','jupiter',2631,7.155,1.070),('callisto','jupiter',2410,16.689,1.883); SELECT 1")
 ```
 
+> **Side note.** The planets also live in an SQLite database the page mounts at the scheme `solar:` and calls `lite`.
+> [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading them from SQL and from mtron alike: one
+> table, two languages, as a read runs on whatever space owns its address.
+
 # Introduction
 
 [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) specifies how to write a uniform resource
@@ -1669,6 +1673,57 @@ every planet and the second every moon of it: the join of `bodies` with itself, 
 
 **Where SQL stops.** A foreign key holds a key, and a query joins only where it says to. A `!*` field holds a
 reference, and a read that reaches one follows it, re-docking the walk at the referent, wherever that lives.
+
+</aside>
+
+<aside class="deep-dive">
+
+**Same Data, Two Languages**
+
+A read runs on whatever space owns its address. Here the space is `lite`, an SQLite database mounted as a `tblespace`
+at the scheme `solar:`, and the path maps onto the database as DataPath lays it out: `solar:planets` is a table,
+`earth` a row and `radius` a column. Both languages write to it and both read from it. mtron writes three planets and
+SQL reads them as rows; SQL inserts five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and
+mtron reads the new value; mtron restores Pluto and SQL's next query finds it. A read that SQL can say is handed to
+SQL: summed in the space, the radii are SQL's `SUM`, as `explain()` shows. The table's schema comes back as a type
+too, `planets::T` at `solar:planets?typeq`, with an `int` radius among its columns.
+
+```mtron_pre
+[HIDDEN] *lite.sql("DROP TABLE IF EXISTS planets; SELECT 1")
+[NO_PROMPT] [== mtron writes three rows ==]
+solar:planets/earth -> [radius=>6371,moons=>[moon=>[radius=>1737]]]
+solar:planets/mars -> [radius=>3390,moons=>[phobos=>[radius=>11],deimos=>[radius=>6]]]
+solar:planets/jupiter -> [radius=>69911,moons=>[io=>[radius=>1822],europa=>[radius=>1561],  /
+                          ganymede=>[radius=>2631],callisto=>[radius=>2410]]]
+[NO_PROMPT] [== SQL reads them ==]
+*lite.sql("SELECT id, radius FROM planets")
+[NO_PROMPT] [== SQL writes five more ==]
+*lite.sql("INSERT INTO planets (id, radius) VALUES ('mercury', 2440), ('venus', 6052),  /
+           ('saturn', 58232), ('uranus', 25362), ('neptune', 24622);  /
+           SELECT COUNT(*) AS n FROM planets")
+[NO_PROMPT] [== mtron reads all eight ==]
+*solar:planets/+/radius
+[NO_PROMPT] [== SQL sets Jupiter to its equatorial radius, and mtron reads it ==]
+*lite.sql("UPDATE planets SET radius = 71492 WHERE id = 'jupiter';  /
+           SELECT id, radius FROM planets WHERE id = 'jupiter'")
+*solar:planets/jupiter/radius
+[NO_PROMPT] [== mtron restores Pluto, and SQL finds it ==]
+solar:planets/pluto -> [radius=>1188]
+*lite.sql("SELECT id, radius FROM planets WHERE radius < 3000")
+[NO_PROMPT] [== summed in the space, the read is SQL's SUM ==]
+*solar:planets/+/radius.sum()
+*solar:planets/+/radius.sum().explain()>>format
+```
+
+**Where SQL stops.** A planet's moons ride in one column. To SQL the cell is a string of text, and mtron walks into
+it: the address goes on past the column, into the rec the cell holds.
+
+```mtron_pre
+[NO_PROMPT] [== SQL: one cell of text ==]
+*lite.sql("SELECT typeof(moons) AS kind FROM planets WHERE id = 'jupiter'")
+[NO_PROMPT] [== mtron: into the column ==]
+*solar:planets/jupiter/moons/+/radius
+```
 
 </aside>
 
