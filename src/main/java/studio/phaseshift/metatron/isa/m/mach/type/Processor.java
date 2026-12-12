@@ -256,13 +256,6 @@ public interface Processor extends Component {
         }
 
         /**
-         * The function application itself (ensure-f, applyArgs, f().apply, error funnel, range check, fail
-         * propagation), which {@link #invoke(Obj, Inst, Inst)} hands off to once its guards have passed.
-         * <p>
-         * Private with a single caller, so it is a readability split rather than an override seam — the old
-         * name {@code invokeCore} suggested otherwise.
-         */
-        /**
          * Whether {@code inst} reads its uri argument: from, at and pure_from, the instructions a read's homogeneity
          * applies to ({@link #read}).
          */
@@ -282,7 +275,8 @@ public interface Processor extends Component {
          */
         private static Obj read(final Obj lhs, final Inst inst) {
             final Obj arg = inst.arg(0);
-            final cInt copies = arg.c();
+            // copies count as a term's point does: exactly, and a ranged count ({?}) is read as written
+            final cInt copies = Helper.counts(arg.c()) ? arg.c() : cInt.ONE();
             if (copies.isZero()) return noobj();
             final fURI uri = arg.uriValue();
             final List<fURI> terms = uri.hasBranches() ? uri.branches().toList() : List.of(uri);
@@ -308,6 +302,13 @@ public interface Processor extends Component {
             return !point.isOne() && point.isExact() && null != point.min() && !point.isVariable();
         }
 
+        /**
+         * The function application itself (ensure-f, applyArgs, f().apply, error funnel, range check, fail
+         * propagation), which {@link #invoke(Obj, Inst, Inst)} hands off to once its guards have passed.
+         * <p>
+         * Private with a single caller, so it is a readability split rather than an override seam — the old
+         * name {@code invokeCore} suggested otherwise.
+         */
         private static Obj applyFunction(final Obj clhs, Inst cinst, final Inst original, final boolean isMonadicInst) {
             Obj rhs;
             if (!clhs.isFail() || cinst.isCatch()) {

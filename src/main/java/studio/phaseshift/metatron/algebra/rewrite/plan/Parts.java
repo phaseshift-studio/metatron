@@ -165,7 +165,9 @@ public final class Parts {
     private static Rec placement(final Obj read, final Assigner assigner) {
         final Inst from = read.isInst() ? read.asInst()
                 : read.isCode() && 1 == read.asCode().insts().size() ? read.asCode().insts().getFirst() : null;
-        if (null == from || !FROM_INST_TID.equals(from.tid().basePath()) || 1 != from.args().count() || !from.arg(0).isUri())
+        // a uri holding copies its address could not take (Space.Helper.folded) is read at home, counted there
+        if (null == from || !FROM_INST_TID.equals(from.tid().basePath()) || 1 != from.args().count() || !from.arg(0).isUri()
+                || !from.arg(0).c().isOne())
             return rec();
         final fURI address = written(from.arg(0).uriValue());
         if (address.hasHost() || address.hasTemplates())

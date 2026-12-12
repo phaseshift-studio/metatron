@@ -3741,7 +3741,9 @@ public final class mInsts {
                                         "*abc        [-- obj at abc                            --]",
                                         "abc.*_      [-- obj at abc via dynamic arg generation --]",
                                         "c.*<ab${_}> [-- obj at abc via uri template parameter --]",
-                                        "from(abc)   [-- obj at abc non-sugar form             --]"),
+                                        "from(abc)   [-- obj at abc non-sugar form             --]",
+                                        "*({2}<abc>) [-- two copies of the obj at abc          --]",
+                                        "*<abc{2}>   [-- two copies, by the address's point    --]"),
                                 // A READ THAT ANSWERS THE SAME ON EVERY MACHINE (Marko, 2026-11-28). from() is read
                                 // where it runs: a
                                 // relative uri names that machine's variable stack, a rooted one its spaces, a //name a

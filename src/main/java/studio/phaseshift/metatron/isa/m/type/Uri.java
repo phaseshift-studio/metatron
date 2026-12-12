@@ -204,7 +204,8 @@ public interface Uri extends Mono, Comparable<Uri> {
     default Obj apply(final Obj lhs) {
         if (!this.hasTemplates())
             return Mono.super.apply(lhs);
-        return uri(expandTemplate(this, lhs));
+        // the expansion is this uri with its template filled, its count kept, as an untemplated uri answers itself
+        return uri(expandTemplate(this, lhs)).c(this.c());
     }
 
     /**

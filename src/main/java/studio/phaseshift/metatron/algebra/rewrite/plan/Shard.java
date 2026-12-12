@@ -146,7 +146,9 @@ public final class Shard {
 
     private static Inst pureInst(final Inst inst) {
         if (FROM_INST_TID.equals(inst.tid().basePath()) && inst.args().isLst() && 1 == inst.args().asLst().lstValue().size()
-                && inst.arg(0).isUri() && !written(inst.arg(0).uriValue()).hasTemplates()) {
+                && inst.arg(0).isUri() && !written(inst.arg(0).uriValue()).hasTemplates()
+                // a uri holding copies its address could not take (Space.Helper.folded) is read at home, counted there
+                && inst.arg(0).c().isOne()) {
             final StructureCompiler structure = Machine.current().compiler().structure();
             final List<fURI> terms = structure.apply(inst.arg(0)).atDirect(PARTS).lstValue().stream()
                     .map(part -> part.asRel().secondDirect().uriValue())
@@ -573,7 +575,7 @@ public final class Shard {
      */
     private static Lst ownerReads(final Inst head, final Placement route, final Env env) {
         if (!FROM_INST_TID.equals(head.tid().basePath()) || 1 != head.args().count() || !head.arg(0).isUri()
-                || head.arg(0).uriValue().hasTemplates())
+                || head.arg(0).uriValue().hasTemplates() || !head.arg(0).c().isOne())
             return lst();
         return StructureCompiler.Helper.executableOwners(Machine.current().compiler().structure(), head.arg(0), env, route.inst());
     }

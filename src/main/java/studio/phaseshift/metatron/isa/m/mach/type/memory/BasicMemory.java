@@ -563,7 +563,8 @@ public class BasicMemory extends Component.Base implements Memory {
             if (!retryVID.equals(readableVID) && !retryVID.equals(vid))
                 return this.read(retryVID);
         }
-        // todo c(mult vid.c())
+        // NO COUNT HERE (Marko, 2026-12-11): the door has no reading obj. A read counts in the processor
+        // (Processor.Helper.read), its copies folded into its address by the parser (Space.Helper.folded)
         return obj;
     }
 }

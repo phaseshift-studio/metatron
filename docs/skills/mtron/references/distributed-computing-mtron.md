@@ -698,7 +698,7 @@ where `h` is the superstep's height, one when unstated, so a lane is `f?hop=0` u
   an explain extension as the topology is): the expression as written = the plan that runs, and
   `explain()>>desc>>rewrite>>equation` the term as written. A read of one place's part is that part, `Δ₁g`, indexed
   by the name the network calls the place; a read by address, or of every place's part, is the whole, `g`, and a
-  read counts as its uri counts, so a counted read writes its count (`2b`, `2b+c`, `3(2b+c)`, `b−c`). A walk
+  read counts as its uri counts, so a counted read writes its count (`2b`, `2b+c`, `6b+3c`, `b−c`; a read's copies fold into its address's points, so `{3}<a/{{2}b,c}>` is `6b+3c`). A walk
   join is `·` and a sum `Σ`. A layout's lanes are summed over the places, `Σₚ`, when they differ only in their place
   (a lane's own part is its `Δₚ`), else written out place by place, and a lone lane is its place's term. A partition
   by a walk's tail sends each place `x·Δₚ`, a deal `xₚ`. Over a graph routed by `hash(<//{0,1}>)`,

@@ -1099,6 +1099,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             "*<//{{2}1,2}/n/data>.sum()                                                                  % 444",
             "@({2}<//1/n/data>).count()                                                                  % 6",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum()                                              % 898",
+            // ... and copies the address cannot take (a ranged point) keep the read at home, where they are counted
+            "{1,2,3,4}.plus(*({2}<//1/n/data{?}>).sum()).sum()                                           % 898",
             "{1,2,3,4}.plus(*({2}<//1/n/data>).sum()).sum().explain()>>format.has('pure_from').count()    % 1",
             "{1,2,3,4}.plus(*/n/data.sum()).sum()                                                        % 70",
             "{1,2,3,4}.plus(*/n/data.sum()).sum().explain()>>format.has('pure_from').count()              % 0",

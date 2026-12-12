@@ -811,8 +811,9 @@ public interface Space extends Addressable, Rec, Closeable {
          * both points): {@code uri} with its copies folded into every term's point, {@code {2}<a/{{3}b,c}>} as
          * {@code <a/{{6}b,{2}c}>}, the same read (the processor counts both: Processor.Helper.read). The parser folds a
          * read's argument as it lays it, so whatever re-addresses the read (a planner's lanes, a peer) carries its count
-         * in the address it already carries. A term whose point is no exact count, a template, or a count that is no
-         * exact one keeps the copies on the uri.
+         * in the address it already carries. A named read (its arms are joined, not summed), a term whose point is no
+         * exact count, a template, or a count that is no exact one keeps the copies on the uri, where the processor
+         * counts them, and the planner reads such a uri at home.
          */
         public static Obj folded(final Obj uri) {
             final cInt copies = uri.c();
@@ -821,7 +822,10 @@ public interface Space extends Addressable, Rec, Closeable {
             final fURI address = uri.uriValue();
             if (address.hasTemplates()) return uri;
             final List<fURI> terms = address.hasBranches() ? address.branches().toList() : List.of(address);
-            if (terms.stream().anyMatch(term -> !term.p().isExact() || null == term.p().min() || term.p().isVariable()))
+            // a named read's arms are joined, not summed, so a count folded into each arm would multiply on the join:
+            // its copies stay on the uri, counted once on what the walks answer
+            if (terms.stream().anyMatch(term -> null != term.firstTag()
+                    || !term.p().isExact() || null == term.p().min() || term.p().isVariable()))
                 return uri;
             return uri(fURI.Helper.sum(terms.stream().map(term -> term.p(term.p().mult(copies)))));
         }

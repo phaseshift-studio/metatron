@@ -258,7 +258,8 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
      * at and a pattern alike, and the store is not written. Each row: the expression % its answer.
      */
     @ParameterizedTest()
-    @TestData(value = {"/t/br/{a,b}/c -> 23", "/t/ref -> {2}</t/br/a/c>", "/t/refs -> {2}</t/br/{{3}a,b}/c>"})
+    @TestData(value = {"/t/br/{a,b}/c -> 23", "/t/ref -> {2}</t/br/a/c>", "/t/refs -> {2}</t/br/{{3}a,b}/c>",
+            "/t/members -> {[station=>[temp=>18]],[station=>[temp=>23]]}"})
     @CsvSource(value = {
             // a term's own point
             "*</t/br/a/c{2}>                       % {2}23",
@@ -296,6 +297,11 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "*</t/br/{{?}a,b}/c>                   % {2}23",
             // nothing counted is nothing
             "*({2}</t/absent>)                     % noobj",
+            // a template's expansion keeps the uri's copies (Uri.apply), and @ anchors a point it does not count bare
+            "c.*({2}</t/br/a/${_}>)                % {2}23",
+            "@</t/br/a/c{?}>.vid()                 % </t/br/a/c>",
+            // a named read's arms are joined, not summed: its copies count once, on what the walks answer
+            "*({2}</t/members/{+:B/,+/temp:T}>).count() % *</t/members/{+:B/,+/temp:T}>.count().mult(2)",
             // a counted read writes nothing, anchored or not
             "*</t/br/a/c{2}>; */t/br/a/c           % 23",
             "@({2}</t/br/a/c>); */t/br/a/c         % 23",

@@ -2537,8 +2537,10 @@ public class machInstSet extends AbstractInstSet {
                                                                     // mqtt topic, a //name) is no address at this
                                                                     // place, and a template is expanded only
                                                                     // where a program runs. ONE OBJ IS ONE READ OR
-                                                                    // WRITE, as it stands: {3}5.to(</x>) writes {3}5,
-                                                                    // and nothing reads once or writes nothing. Several
+                                                                    // WRITE, by the instruction's own rule as it runs
+                                                                    // anywhere: {3}5.to(</x>) writes 5 and answers {3}5,
+                                                                    // {3}5.to?{*}(</x>) writes {3}5, and nothing reads
+                                                                    // once or writes nothing. Several
                                                                     // objs are a read or a write apiece, a
                                                                     // run, as any other span is ({2}from(</x>)
                                                                     // multiplies each step's answer by its lhs's

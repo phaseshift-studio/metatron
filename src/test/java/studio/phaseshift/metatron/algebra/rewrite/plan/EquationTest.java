@@ -66,7 +66,7 @@ public class EquationTest extends AbstractMetatronTest {
             "*({2}<a/b>).explain()>>equation               % '2b'",
             "*<a/{{2}b,c}>.explain()>>equation             % '2b+c'",
             "*({3}<a/{{2}b,c}>).explain()>>equation        % '6b+3c'",
-            // the copies fold into the address's points where the read is bound (SpecificitySelector.folded)
+            // the copies fold into the address's points as the parser lays the read (Space.Helper.folded)
             "*({3}<a/b{2}>).explain()>>equation            % '6b'",
             // a negative point is a difference
             "*<a/{b,{-1}c}>.explain()>>equation            % 'b−c'",

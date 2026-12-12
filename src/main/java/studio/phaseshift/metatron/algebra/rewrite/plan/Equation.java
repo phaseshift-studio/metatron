@@ -40,7 +40,8 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
  * THE EQUATION A PLAN REALIZES (Marko, 2026-11-30), in unicode: the term a code answers, read off its instructions. A
  * read of one place's part is that part, {@code Δ₁g}, indexed by the name the network calls the place, and a read by
  * address, or of several places' parts, is the whole, {@code g}. A read counts as its uri counts
- * (Processor.Helper.read), so a counted read writes its count: {@code 2b}, {@code 2b+c}, {@code 3(2b+c)}, and
+ * (Processor.Helper.read), so a counted read writes its count: {@code 2b}, {@code 2b+c}, {@code 6b+3c} (its copies folded into its
+ * address's points as the parser lays it), and
  * {@code b−c} for a negative point. A walk join is {@code ·} and a sum {@code Σ}. A
  * layout's lanes are summed over the places, {@code Σₚ}, when they differ only in their place (a lane's own part is
  * its {@code Δₚ}), else written out place by place, and a lone lane is its place's term. The input a lane joins is the
