@@ -18,6 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import java.util.Map;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -40,5 +43,39 @@ public interface Compiler extends Component {
     @Override
     default Code apply(final Obj source) {
         return this.process().apply(source);
+    }
+
+    /** A branch records into its owning compiler's analyzer. */
+    interface Branch extends Component {
+        Branch bind(Compiler compiler);
+
+        abstract class Base extends Component.Base implements Branch {
+            private Compiler compiler;
+
+            protected Base(final Map<Obj, Obj> stages, final fURI tid, final fURI vid) {
+                super(stages, tid, vid);
+            }
+
+            @Override
+            public Branch bind(final Compiler owner) {
+                if (this.compiler == owner) return this;
+                // A compiler copy may share its stage records. Keep the original branch bound to its owner.
+                final Compiler.Branch.Base branch = null == this.compiler ? this : this.clone().as();
+                branch.compiler = owner;
+                return branch;
+            }
+
+            @Override
+            public Analyzer analyzer() {
+                return null == this.compiler ? super.analyzer() : this.compiler.analyzer();
+            }
+
+            @Override
+            public Analyzer.Aggregator analyzer(final Analyzer analyzer) {
+                if (null == this.compiler) return super.analyzer(analyzer);
+                this.compiler.analyzer(analyzer);
+                return this;
+            }
+        }
     }
 }

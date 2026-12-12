@@ -90,6 +90,40 @@ public class AnalyzerTest extends AbstractMetatronTest {
      */
     private static final long PUBLISHED_MS = 4 * BasicAnalyzer.DEFAULT_STEP;
 
+    @Test
+    void shouldRetainMeasurementsWhileInactive() {
+        final Analyzer analyzer = new BasicAnalyzer();
+        final AtomicInteger samples = new AtomicInteger();
+        analyzer.incr(f("events"), 2).record(f("duration"), 7).mean(f("average"), 4);
+        analyzer.gauge(f("sample"), samples::incrementAndGet);
+        assertEquals(1.0, analyzer.analysis().at("sample").realValue());
+        analyzer.active(false);
+        analyzer.incr(f("events"), 9).record(f("duration"), 11).mean(f("average"), 10).set(f("new"), 3);
+        final Analysis paused = analyzer.analysis();
+        assertEquals(2L, read(paused, "events"));
+        assertEquals(7L, read(paused, "duration/total"));
+        assertEquals(4.0, paused.at("average").realValue());
+        assertEquals(1.0, paused.at("sample").realValue());
+        assertTrue(paused.at("new").isNoObj());
+        analyzer.active(true).incr(f("events"), 1).mean(f("average"), 6);
+        final Analysis resumed = analyzer.analysis();
+        assertEquals(3L, read(resumed, "events"));
+        assertEquals(5.0, resumed.at("average").realValue());
+        assertEquals(2.0, resumed.at("sample").realValue());
+    }
+
+    @Test
+    void testMeanGauge() {
+        final Analyzer analyzer = new BasicAnalyzer();
+        final fURI probe = f("inst_per_code");
+        analyzer.mean(probe, 0).mean(probe, 3);
+        assertEquals(1.5d, analyzer.analysis().at(uri(probe)).realValue());
+        analyzer.set(probe, 7);
+        assertEquals(7.0d, analyzer.analysis().at(uri(probe)).realValue());
+        analyzer.mute(probe, true).mean(probe, 20).mute(probe, false).mean(probe, 4);
+        assertEquals(4.0d, analyzer.analysis().at(uri(probe)).realValue());
+    }
+
     private static Analysis measured(final long sent, final long... splits) {
         final Analyzer analyzer = new BasicAnalyzer();
         analyzer.incr(f(WIRE).extend(f(SENT)), sent);
@@ -345,6 +379,28 @@ public class AnalyzerTest extends AbstractMetatronTest {
      * THE PUBLICATION IS A STEP, NOT AN ECHO: a burst of changes rides one publication, which carries every change
      * before it, and a quiet analyzer publishes nothing.
      */
+    @Test
+    void shouldPublishBothCompilerBranchesInOneAnalysis() {
+        final Machine machine = Machine.current().push(f("~::compiler_feed::"));
+        final fURI address = f("~::compiler/analyzer/analysis");
+        final AtomicReference<Obj> latest = new AtomicReference<>(noobj());
+        try {
+            Machine.write(address.addQ(SUBQ), instLambda((pub, inst) -> {
+                latest.set(pub.asLst().lstValue().get(1));
+                return noobj();
+            }));
+            machine.compiler().apply(ObjmtronSerializer.parse("start(1).plus(1)"));
+            machine.compiler().structure().apply(uri("/g/{a,b}"));
+            await(() -> latest.get().isRec() && read(latest.get(), "structure/partition/keys") == 2,
+                  "compiler publication after partitioning two keys");
+            assertTrue(read(latest.get(), "process/code/count") > 0);
+            assertEquals(2L, read(Machine.read(address), "structure/partition/keys"));
+        } finally {
+            Machine.write(address.addQ(SUBQ), noobj());
+            machine.pop();
+        }
+    }
+
     @Test
     void shouldPublishOneAnalysisPerStepAfterAChange() {
         final Machine machine = Machine.current().push(f("~::analyzer_publish::"));

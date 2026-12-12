@@ -180,6 +180,39 @@ pop()
 structural stage slot (`~::compiler/process/resolver -> |plus(1)`), because a call is tested against a structural type by its
 coefficient only; the nominal `rewriter::T` refuses it by name.
 
+### compiler statistics
+
+Each machine's compiler owns one analyzer at `~::compiler/analyzer`. Its `analysis` record holds the
+`process` and `structure` measurements below. Counters accumulate across compilations. A pushed machine
+inherits the analyzer settings and starts its own counts. Write `~::compiler/analyzer/state -> inactive`
+to pause both branches. The readings remain available. Write `~::compiler/analyzer/state -> active`
+to resume from those values with the same subscriptions. Write `noobj` at the analyzer to detach it.
+Writing a settings record there installs it again.
+
+Read `*~::compiler/analyzer/analysis/process/code/count` for a snapshot. Subscribe at
+`~::compiler/analyzer/analysis?subq` to receive the complete analysis after a change. The analyzer
+coalesces changes over its `step` interval (250 ms by default).
+
+| Branch | Probe | Measurement |
+|--------|-------|-------------|
+| process | `code/count` | Number of programs that completed the rewrite stage |
+| process | `inst/count` | Total top-level instructions entering those rewrites |
+| process | `inst_per_code` | Mean number of input instructions per program |
+| process | `rewriter/<name>/count` | Programs whose instruction sequence the named rewriter changed |
+| process | `rewrite/<rule>/count` | Individual fixpoint rule applications that changed the instruction sequence, including nested branches |
+| process | `rewrite/<rule>/in`, `out` | Total instructions entering and leaving the rule across all applications |
+| process | `rewrite/<rule>/time` | Timer for all completed applications of the rule |
+| process | `rewrite/passes` | Fixpoint passes entered, including nested code |
+| process | `parse/fail`, `rewrite/fail`, `resolve/fail`, `type/fail` | Exceptions or uncaught failures reported by each scheduled stage |
+| structure | `placement/owners` | Distinct owners in the latest validated arrangement, with local aliases counted together |
+| structure | `decide/candidates` | Layout candidates evaluated |
+| structure | `decide/requests` | Distinct subtree reads summed across candidates. Each decision retains the count per candidate |
+| structure | `validation/mismatches` | Sampled walk mismatches summed across candidates |
+| structure | `partition/keys` | Cumulative number of logical parts in validated read arrangements |
+| structure | `partition/parts` | Number of parts in the most recently validated arrangement |
+| structure | `lower/keys` | Number of projected keys for which the compiler produced write code |
+| structure | `lower/payload_bytes` | Cumulative UTF-8 size of the detached mtron payload supplied to write lowering, counted when it produces code |
+
 ### parse
 
 `parser::T` hosts a language: a parser that emits `code::T` reuses rewriting, resolution, the type system, the

@@ -21,11 +21,15 @@ package studio.phaseshift.metatron.isa.m.mach.type.analyzer;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
+import static studio.phaseshift.metatron.Tokens.ACTIVE;
 import static studio.phaseshift.metatron.Tokens.ANALYZER;
+import static studio.phaseshift.metatron.Tokens.INACTIVE;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
@@ -33,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * 2026-11-13). Its STATE is the {@link Analysis} it has measured, derived as it is read, and its SETTINGS sit beside
  * that state:
  * <pre>
- * analyzer::[analysis => analysis::T, step => int::T, profile => bool::T]
+ * analyzer::[state => active, analysis => analysis::T, step => int::T, profile => bool::T]
  * </pre>
  * <ul>
  *   <li><b>recording</b> is the producer's, in Java, where the thing it counts happens, through the verbs of
@@ -116,6 +120,9 @@ public interface Analyzer extends Rec {
      */
     Analyzer set(fURI probe, double value);
 
+    /** Observe an integer sample. The gauge reads the arithmetic mean of its samples. */
+    Analyzer mean(fURI probe, long value);
+
     /**
      * a {@code gauge} at {@code probe} whose value is {@code sample}'s, taken each time the analysis is built. Nothing
      * records it, so it can never miss an event; a mute of its probe hides it rather than dropping it, because nothing
@@ -137,6 +144,21 @@ public interface Analyzer extends Rec {
      * read at {@link #MUTE}, and an analyzer built from another's rec (a pushed machine's) mutes what that one did.
      */
     Analyzer mute(fURI probe, boolean muted);
+
+    /** Whether producers should collect new measurements. */
+    boolean active();
+
+    /** Pause or resume recording while keeping the meters and settings. */
+    Analyzer active(boolean active);
+
+    static boolean activeState(final Obj state) {
+        if (state.isUri()) {
+            if (state.uriValue().equals(f(ACTIVE))) return true;
+            if (state.uriValue().equals(f(INACTIVE))) return false;
+        }
+        throw MTronException.of("expected analyzer state active or inactive: %s", state);
+    }
+
 
     /**
      * DROP WHAT {@code probe} AND ITS SUBTREE COUNTED, mutes untouched: the probe counts again from zero at its next
@@ -167,6 +189,12 @@ public interface Analyzer extends Rec {
          */
         default Analyzer analyzer() {
             return this.jvm().get(KEY) instanceof Analyzer analyzer ? analyzer : null;
+        }
+
+        /** The analyzer currently collecting observations for this component. */
+        default Analyzer activeAnalyzer() {
+            final Analyzer analyzer = this.analyzer();
+            return null != analyzer && analyzer.active() ? analyzer : null;
         }
 
         /**
@@ -230,7 +258,7 @@ public interface Analyzer extends Rec {
          * clock is never read and {@code work} runs bare.
          */
         public static <R> R timed(final Analyzer analyzer, final fURI probe, final Supplier<R> work) {
-            if (null == analyzer)
+            if (null == analyzer || !analyzer.active())
                 return work.get();
             final long t0 = System.nanoTime();
             try {
@@ -245,14 +273,14 @@ public interface Analyzer extends Rec {
          * never reads the clock
          */
         public static long start(final Analyzer analyzer) {
-            return null == analyzer ? 0L : System.nanoTime();
+            return null == analyzer || !analyzer.active() ? 0L : System.nanoTime();
         }
 
         /**
          * one more observation at {@code probe}: the nanos since {@code t0}, the clock {@link #start} answered
          */
         public static void stop(final Analyzer analyzer, final fURI probe, final long t0) {
-            if (null != analyzer)
+            if (null != analyzer && 0L != t0)
                 analyzer.record(probe, System.nanoTime() - t0);
         }
 

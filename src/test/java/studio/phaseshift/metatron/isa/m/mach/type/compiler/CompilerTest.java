@@ -26,11 +26,17 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.*;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.FirstFindSelector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
@@ -40,6 +46,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -63,6 +70,84 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * stays the child's, and a write the parent makes after the push stays the parent's.
  */
 public class CompilerTest extends AbstractMetatronTest {
+
+    @Test
+    void testProcessAnalysisCountsChangedRewrites() {
+        final Code replacement = ObjmtronSerializer.parse("start(1).plus(1)");
+        final Inst replace = InstSet.Helper.rewriter(f("/test/rewrite/replace"), code ->
+                code.insts().size() == 2 ? replacement : code);
+        final Inst identity = InstSet.Helper.rewriter(f("/test/rewrite/identity"), code -> code);
+        final Rewriter rewriter = new FixPointRewriter() {
+            @Override
+            public Set<Inst> rewrites() {
+                return Set.of(identity, replace);
+            }
+        };
+        final ProcessCompiler process = new BasicProcessCompiler(mutableMap(uri("rewriter"), rewriter), null);
+        final Analyzer analyzer = new BasicAnalyzer();
+        final Code unchanged = Parser.Helper.toCode(ObjmtronSerializer.parse("plus(1)"));
+        final Code changed = ObjmtronSerializer.parse("start(1).plus(0)");
+        final int instructions = unchanged.insts().size() + changed.insts().size();
+        process.analyzer(analyzer);
+        process.apply(unchanged);
+        process.apply(changed);
+        final Analysis analysis = analyzer.analysis();
+        assertEquals(2L, analysis.at("process/code/count").intValue());
+        assertEquals((long) instructions, analysis.at("process/inst/count").intValue());
+        assertEquals(instructions / 2.0, analysis.at("process/inst_per_code").realValue());
+        assertEquals(1L, analysis.at("process/rewrite/replace/count").intValue());
+        assertTrue(analysis.at("process/rewrite/identity/count").isNoObj());
+        assertEquals(1L, analysis.at("process/rewriter/fixpoint_rewriter/count").intValue());
+        assertTrue(analysis.at("process/rewrite/passes").intValue() >= 2L);
+        assertEquals(analysis.at("process/rewrite/identity/in").intValue(), analysis.at("process/rewrite/identity/out").intValue());
+        assertTrue(analysis.at("process/rewrite/identity/time/count").intValue() > 0L);
+        process.analyzer(null);
+        process.apply(unchanged);
+        assertEquals(2L, analyzer.analysis().at("process/code/count").intValue());
+    }
+
+    @Test
+    void testStructureAnalysisAtItsMachineAddress() {
+        final Machine frame = Machine.current().push(f("~::compiler_metrics::"));
+        try {
+            final fURI address = f("~::compiler/analyzer");
+            assertSame(frame.compiler().analyzer(), frame.compiler().process().analyzer());
+            assertSame(frame.compiler().analyzer(), frame.compiler().structure().analyzer());
+            final StructureCompiler structure = frame.compiler().structure();
+            structure.apply(uri("/g/{a,b}"));
+            assertEquals(2L, Machine.read(address.extend("analysis/structure/partition/keys")).intValue());
+            assertEquals(2.0, Machine.read(address.extend("analysis/structure/partition/parts")).realValue());
+            assertEquals(1.0, Machine.read(address.extend("analysis/structure/placement/owners")).realValue());
+            final Analyzer installed = structure.analyzer();
+            Machine.write(address.extend("state"), uri("inactive"));
+            assertFalse(installed.active());
+            structure.apply(uri("/g/paused"));
+            assertEquals(2L, installed.analysis().at("structure/partition/keys").intValue());
+            Machine.write(address, rec("state", uri("active")));
+            assertSame(installed, structure.analyzer());
+            assertTrue(installed.active());
+            final Obj payload = ObjmtronSerializer.parse("[name=>'café']");
+            final fURI target = f("/g/payload");
+            structure.lower(payload.clone().selfVID(target), noobj());
+            assertEquals(1L, Machine.read(address.extend("analysis/structure/lower/keys")).intValue());
+            assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining(),
+                         Machine.read(address.extend("analysis/structure/lower/payload_bytes")).intValue());
+            assertTrue(Machine.read(target).isNoObj());
+            final Machine child = frame.push(f("~::child_metrics::"));
+            try {
+                assertTrue(child.compiler().structure().analyzer().analysis().at("structure/partition/keys").isNoObj());
+                child.compiler().structure().apply(uri("/g/a"));
+                assertEquals(1L, Machine.read(address.extend("analysis/structure/partition/keys")).intValue());
+            } finally {
+                child.pop();
+            }
+            assertEquals(2L, Machine.read(address.extend("analysis/structure/partition/keys")).intValue());
+            Machine.write(address, noobj());
+            assertNull(structure.analyzer());
+        } finally {
+            frame.pop();
+        }
+    }
 
     @Test
     public void testAPushedMachineOwnsItsCompiler() {

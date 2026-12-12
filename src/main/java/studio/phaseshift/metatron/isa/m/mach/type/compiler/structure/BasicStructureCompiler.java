@@ -18,22 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
@@ -52,7 +54,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /** The default structure compiler and its stage entries. */
-public class BasicStructureCompiler extends Component.Base implements StructureCompiler {
+public class BasicStructureCompiler extends Compiler.Branch.Base implements StructureCompiler {
 
     public BasicStructureCompiler() {
         this(mutableMap(), null);
@@ -92,12 +94,19 @@ public class BasicStructureCompiler extends Component.Base implements StructureC
         final fURI target = routed.uriValue();
         final fURI address = target.segmentLength() == 0 && (target.hasHost() || target.hasMachine())
                 ? Space.Helper.atPlace(target, logical) : target;
+        final Obj payload = value.vid(null);
         final Rec part = rec(KEY, uri(key), SOURCE, value.hasVID() ? uri(value.vid()) : noobj(),
-                             TARGET, uri(address), OBJ, value.vid(null));
+                             TARGET, uri(address), OBJ, payload);
         final Obj rewritten = this.referencer().atDirect(REWRITE).asInst().apply(part);
         if (!rewritten.isObjCall())
             throw MTronException.of("rewrite must yield write code: %s", rewritten);
-        return code(rewritten.asCall());
+        final Code write = code(rewritten.asCall());
+        final Analyzer analyzer = this.activeAnalyzer();
+        if (null != analyzer) {
+            analyzer.incr(StructureCompiler.Helper.LOWER_KEYS, 1);
+            analyzer.incr(StructureCompiler.Helper.PAYLOAD_BYTES, ObjmtronSerializer.single().outputBytes(payload).remaining());
+        }
+        return write;
     }
 
     @Override
@@ -107,6 +116,7 @@ public class BasicStructureCompiler extends Component.Base implements StructureC
             throw MTronException.of("expected relative logical reads: %s", reads);
         final Validator validator = this.validator();
         final Map<Obj, Obj> candidates = new LinkedHashMap<>();
+        final Analyzer analyzer = this.activeAnalyzer();
         Obj choice = noobj();
         long minimum = Long.MAX_VALUE;
         for (final var layout : layouts.recValue().entrySet()) {
@@ -114,6 +124,12 @@ public class BasicStructureCompiler extends Component.Base implements StructureC
                 throw MTronException.of("expected a named layout: %s", layout);
             final Rec candidate = scan(validator, reference, reads, layout.getValue().asRec());
             candidates.put(layout.getKey(), candidate);
+            if (null != analyzer) {
+                final long fetched = candidate.at("analysis/requests").intValue();
+                analyzer.incr(fURI.Singleton.f("structure/decide/candidates"), 1);
+                analyzer.incr(fURI.Singleton.f("structure/decide/requests"), fetched);
+                analyzer.incr(fURI.Singleton.f("structure/validation/mismatches"), candidate.at("validation/mismatches").recValue().size());
+            }
             final Obj requests = candidate.at("cost/per_operation/scan/requests");
             if (!requests.isNoObj() && requests.intValue() < minimum) {
                 choice = layout.getKey();

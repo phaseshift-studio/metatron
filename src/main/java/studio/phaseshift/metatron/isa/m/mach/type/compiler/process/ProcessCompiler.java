@@ -18,11 +18,18 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import java.util.List;
+import java.util.function.Supplier;
+
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /**
  * The compiler's process axis — a schedule over four atomic, overridable stages, each a machine
@@ -39,7 +46,11 @@ import static studio.phaseshift.metatron.Tokens.*;
  * The stages are the rec entries themselves, never Java-side fallbacks: a write under
  * {@code ~::compiler/process/<stage>} replaces one in place and mtron reads it back.
  */
-public interface ProcessCompiler extends Component {
+public interface ProcessCompiler extends Compiler.Branch {
+
+    fURI CODE_COUNT = f(PROCESS).extend(CODE).extend(COUNT);
+    fURI INST_COUNT = f(PROCESS).extend(INST).extend(COUNT);
+    fURI INST_PER_CODE = f(PROCESS).extend("inst_per_code");
 
     // ======================== schedule ========================
 
@@ -55,10 +66,38 @@ public interface ProcessCompiler extends Component {
      */
     @Override
     default Code apply(final Obj source) {
-        return this.typer()
-                .apply(this.resolver()
-                               .apply(this.rewriter()
-                                              .apply(Parser.Helper.toCode(this.parser().apply(source)))));
+        final Analyzer analyzer = this.activeAnalyzer();
+        final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source)));
+        final Rewriter rewriter = this.rewriter();
+        final Code rewritten;
+        if (null == analyzer && !Rewriter.Helper.ANALYZER.isBound()) {
+            rewritten = rewriter.apply(parsed);
+        } else {
+            final List<Inst> input = null == analyzer ? List.of() : List.copyOf(parsed.insts());
+            rewritten = ScopedValue.where(Rewriter.Helper.ANALYZER, analyzer).call(() -> stage(analyzer, "rewrite", () -> rewriter.apply(parsed)));
+            if (null != analyzer) {
+                analyzer.incr(CODE_COUNT, 1);
+                analyzer.incr(INST_COUNT, input.size());
+                analyzer.mean(INST_PER_CODE, input.size());
+                if (!input.equals(rewritten.insts()))
+                    analyzer.incr(f(PROCESS).extend(REWRITER).extend(rewriter.tid().name()).extend(COUNT), 1);
+            }
+        }
+        final Code resolved = stage(analyzer, "resolve", () -> this.resolver().apply(rewritten));
+        return stage(analyzer, "type", () -> this.typer().apply(resolved));
+    }
+
+    private static <T extends Obj> T stage(final Analyzer analyzer, final String name, final Supplier<T> operation) {
+        if (null == analyzer) return operation.get();
+        final T result;
+        try {
+            result = operation.get();
+        } catch (final RuntimeException failure) {
+            analyzer.incr(f(PROCESS).extend(name).extend("fail"), 1);
+            throw failure;
+        }
+        if (result.isUncaughtFail()) analyzer.incr(f(PROCESS).extend(name).extend("fail"), 1);
+        return result;
     }
 
     // ======================== stage components ========================

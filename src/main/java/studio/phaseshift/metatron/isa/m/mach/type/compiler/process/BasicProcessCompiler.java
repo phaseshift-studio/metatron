@@ -19,7 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.ScoringResolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
@@ -35,7 +35,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /** The default process compiler and its stage entries. */
-public class BasicProcessCompiler extends Component.Base implements ProcessCompiler {
+public class BasicProcessCompiler extends Compiler.Branch.Base implements ProcessCompiler {
 
     public BasicProcessCompiler() {
         this(mutableMap(), null);

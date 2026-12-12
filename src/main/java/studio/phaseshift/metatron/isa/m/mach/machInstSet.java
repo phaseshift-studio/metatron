@@ -654,6 +654,7 @@ public class machInstSet extends AbstractInstSet {
                                                 // still empty (MObj's constructor)
                                                 .isaPredicate(
                                                         rec(
+                                                                uri(STATE).maybe().asUri(), URI_TYPE,
                                                                 uri(ANALYSIS)
                                                                         .maybe()
                                                                         .asUri(),
@@ -677,6 +678,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         .asUri(),
                                                                 ALL_TYPE),
                                                         Map.of(
+                                                                uri(STATE).maybe(), "active records measurements (default); inactive pauses and preserves the readings",
                                                                 uri(ANALYSIS)
                                                                         .maybe(),
                                                                 "the analysis::T the component has measured, built from its meters each time it is read",
@@ -807,6 +809,7 @@ public class machInstSet extends AbstractInstSet {
                                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                                 .vid(MACH_COMPILER_TID, "the machine's process and structure compilers")
                                                 .isaPredicate(
+                                                        TypeBuilder.DocArg.of(uri(ANALYZER).maybe(), T(MACH_ANALYZER_TID), "lifetime process and structure statistics at ~::compiler/analyzer/analysis"),
                                                         TypeBuilder.DocArg.of(uri(PROCESS).maybe(), T(MACH_PROCESS_TID), "compiles source to code"),
                                                         TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), T(MACH_STRUCTURE_TID), "arranges reads and lowers writes"))
                                                 .constructor(arg -> new BasicCompiler(arg.asRec().jvm(), arg.vid()))

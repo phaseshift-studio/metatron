@@ -18,18 +18,19 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -66,6 +67,9 @@ public interface Rewriter extends Component {
      * the compiler has resolved anything.
      */
     class Helper {
+
+        /** The process compiler observing this rewrite, including nested branch members. */
+        public static final ScopedValue<Analyzer> ANALYZER = ScopedValue.newInstance();
 
         private Helper() {
             // do nothing

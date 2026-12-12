@@ -18,13 +18,21 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
@@ -35,13 +43,6 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.UnaryOperator;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
@@ -69,7 +70,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * The stages are the rec entries themselves, never Java-side fallbacks: a write under
  * {@code ~::compiler/structure/<stage>} replaces one in place and mtron reads it back.
  */
-public interface StructureCompiler extends Component {
+public interface StructureCompiler extends Compiler.Branch {
 
     // ======================== schedule ========================
 
@@ -79,9 +80,21 @@ public interface StructureCompiler extends Component {
      */
     @Override
     default Rec apply(final Obj source) {
-        final Rec arrangement = this.referencer().apply(this.assigner().apply(this.partitioner().apply(source)));
+        final Rec partition = this.partitioner().apply(source);
+        final Rec arrangement = this.referencer().apply(this.assigner().apply(partition));
         if (!this.validator().apply(arrangement).boolValue())
             throw MTronException.of("invalid read arrangement: %s", arrangement);
+        final Analyzer analyzer = this.activeAnalyzer();
+        if (null != analyzer) {
+            final int parts = partition.atDirect(PARTS).lstValue().size();
+            analyzer.incr(Helper.PARTITION_KEYS, parts);
+            analyzer.set(Helper.PARTITION_PARTS, arrangement.atDirect(PARTS).lstValue().size());
+            final long owners = arrangement.atDirect(PARTS).lstValue().stream()
+                    .map(part -> part.asRel().first().uriValue())
+                    .map(owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner) ? fURI.Singleton.f("~") : owner)
+                    .distinct().count();
+            analyzer.set(fURI.Singleton.f("structure/placement/owners"), owners);
+        }
         return arrangement;
     }
 
@@ -140,6 +153,11 @@ public interface StructureCompiler extends Component {
      * they live beside the contract rather than on each implementation.
      */
     final class Helper {
+
+        static final fURI PARTITION_KEYS = fURI.Singleton.f("structure/partition/keys");
+        static final fURI PARTITION_PARTS = fURI.Singleton.f("structure/partition/parts");
+        static final fURI PAYLOAD_BYTES = fURI.Singleton.f("structure/lower/payload_bytes");
+        static final fURI LOWER_KEYS = fURI.Singleton.f("structure/lower/keys");
 
         private Helper() {
             // static only

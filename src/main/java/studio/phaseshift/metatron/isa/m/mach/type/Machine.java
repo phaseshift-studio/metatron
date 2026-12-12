@@ -18,6 +18,16 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -25,6 +35,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -44,16 +56,6 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
-
-import java.io.Closeable;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
 import static studio.phaseshift.metatron.Tokens.*;
@@ -593,7 +595,11 @@ public interface Machine extends Rec, AutoCloseable {
         // push stays this machine's. The child compiles as this machine did at the push. Through the setter, which
         // drops
         // the compiler the clone carried in its cache.
-        child.compiler(Obj.Helper.deepClone(this.compiler()).<Compiler>as());
+        final Compiler compiler = Obj.Helper.deepClone(this.compiler()).as();
+        final Analyzer inherited = compiler.analyzer();
+        if (null != inherited)
+            compiler.jvm().put(Analyzer.KEY, new BasicAnalyzer(new LinkedHashMap<>(inherited.jvm()), inherited.tid(), null));
+        child.compiler(compiler);
         return child;
     }
 

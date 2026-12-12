@@ -105,8 +105,14 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         /**
          * the meter's reading — a sampled gauge's taken now, which throws when what it samples fails
          */
-        private Obj read() {
-            if (null != this.sample) return BasicAnalysis.gauge(this.sample.getAsDouble());
+        private Obj read(final boolean active) {
+            if (null != this.sample) {
+                if (active) {
+                    this.gauge.set(Double.doubleToRawLongBits(this.sample.getAsDouble()));
+                    this.count.increment();
+                } else if (0L == this.count.sum()) return noobj();
+                return BasicAnalysis.gauge(Double.longBitsToDouble(this.gauge.get()));
+            }
             if (Analysis.COUNTER_TID.equals(this.kind)) return BasicAnalysis.counter(this.count.sum());
             if (Analysis.GAUGE_TID.equals(this.kind))
                 return BasicAnalysis.gauge(Double.longBitsToDouble(this.gauge.get()));
@@ -116,6 +122,8 @@ public class BasicAnalyzer extends MRec implements Analyzer {
                     count, this.total.sum(), 0L == count ? 0L : this.min.get(), 0L == count ? 0L : this.max.get());
         }
     }
+
+    private final AtomicBoolean active = new AtomicBoolean(true);
 
     /**
      * probe => meter: one lookup and no allocation once a probe exists
@@ -139,6 +147,12 @@ public class BasicAnalyzer extends MRec implements Analyzer {
      * analyzer that only profiles
      */
     private final String component;
+    /** Publication address for a bound owner, shared by stamped views of this analyzer. */
+    private final AtomicReference<fURI> address = new AtomicReference<>();
+
+    public void publishAt(final fURI address) {
+        this.address.set(address);
+    }
 
     /**
      * An analyzer that publishes nothing: what {@code profile()} times its runs into.
@@ -165,6 +179,9 @@ public class BasicAnalyzer extends MRec implements Analyzer {
     public BasicAnalyzer(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid, final String component) {
         super(jvm, tid, vid);
         this.component = component;
+        final Obj state = this.at(uri(STATE));
+        if (!state.isNoObj()) this.active.set(Analyzer.activeState(state));
+        this.jvm().put(uri(STATE), auto_(instLambda(lhs -> uri(this.active() ? ACTIVE : INACTIVE))).tryToInst());
         // THE ANALYSIS IS DERIVED AS IT IS READ, closing over THIS analyzer's meters: a constructed analyzer is new
         // meters whatever rec it is built from, and only its settings come from the rec. (A copy of the analyzer -- a
         // read may stamp one -- is a java clone, which runs no constructor and shares the cells.)
@@ -186,18 +203,29 @@ public class BasicAnalyzer extends MRec implements Analyzer {
                                 .tryToInst());
     }
 
+    @Override
+    public boolean active() {
+        return this.active.get();
+    }
+
+    @Override
+    public Analyzer active(final boolean active) {
+        this.active.set(active);
+        return this;
+    }
+
     // ======================== recording ========================
 
     @Override
     public Analyzer incr(final fURI probe, final long delta) {
-        if (this.muted(probe)) return this;
+        if (!this.active() || this.muted(probe)) return this;
         this.meter(probe, Analysis.COUNTER_TID).count().add(delta);
         return this.changed();
     }
 
     @Override
     public Analyzer record(final fURI probe, final long nanos) {
-        if (this.muted(probe)) return this;
+        if (!this.active() || this.muted(probe)) return this;
         final Meter meter = this.meter(probe, Analysis.TIMER_TID);
         meter.count().increment();
         meter.total().add(nanos);
@@ -208,8 +236,18 @@ public class BasicAnalyzer extends MRec implements Analyzer {
 
     @Override
     public Analyzer set(final fURI probe, final double value) {
-        if (this.muted(probe)) return this;
+        if (!this.active() || this.muted(probe)) return this;
         this.meter(probe, Analysis.GAUGE_TID).gauge().set(Double.doubleToRawLongBits(value));
+        return this.changed();
+    }
+
+    @Override
+    public Analyzer mean(final fURI probe, final long value) {
+        if (!this.active() || this.muted(probe)) return this;
+        final Meter meter = this.meter(probe, Analysis.GAUGE_TID);
+        meter.total().add(value);
+        meter.count().increment();
+        meter.gauge().updateAndGet(_ -> Double.doubleToRawLongBits((double) meter.total().sum() / meter.count().sum()));
         return this.changed();
     }
 
@@ -298,7 +336,8 @@ public class BasicAnalyzer extends MRec implements Analyzer {
         paths.forEach((path, meter) -> {
             final Obj reading;
             try {
-                reading = meter.read();
+                reading = meter.read(this.active());
+                if (reading.isNoObj()) return;
             } catch (final RuntimeException e) {
                 // a sample that failed is left out of this read: a statistic that can break the read it answers is
                 // worse than none
@@ -344,7 +383,8 @@ public class BasicAnalyzer extends MRec implements Analyzer {
     private Analyzer changed() {
         // an observer's work is counted above and announced never (OBSERVING): the loop it would close is the
         // publication's own delivery measured, published, delivered again
-        if (null == this.component
+        final fURI bound = this.address.get();
+        if ((null == this.component && null == bound)
                 || !Machine.loaded()
                 || OBSERVING.get()
                 || REPLY.get()
@@ -354,7 +394,7 @@ public class BasicAnalyzer extends MRec implements Analyzer {
             this.pending.set(false);
             return this;
         }
-        final fURI analyzer = Machine.Helper.part(machine.vid(), this.component).extend(ANALYZER);
+        final fURI analyzer = null != bound ? bound : Machine.Helper.part(machine.vid(), this.component).extend(ANALYZER);
         final fURI address = analyzer.extend(ANALYSIS);
         // THE PUBLICATION IS AN OBSERVATION: its thread is started marked, so it reads its subscriptions and starts
         // each
@@ -379,10 +419,10 @@ public class BasicAnalyzer extends MRec implements Analyzer {
                                                 }
                                                 try {
                                                     final Obj subscriptions = Machine.read(address.addQ(SUBQ));
-                                                    if (subscriptions.isLst()
-                                                            && !subscriptions
-                                                                    .asLst()
-                                                                    .isEmpty())
+                                                    if (this.active() && subscriptions.isLst()
+                                                            && !subscriptions.asLst().isEmpty()
+                                                            && (null == bound || Machine.read(analyzer) instanceof BasicAnalyzer active
+                                                                    && active.meters == this.meters))
                                                         QCollection.publish(
                                                                 subscriptions
                                                                         .asLst()

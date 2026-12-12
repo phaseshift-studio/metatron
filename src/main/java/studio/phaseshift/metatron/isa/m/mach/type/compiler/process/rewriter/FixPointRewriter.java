@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter;
 
+import static studio.phaseshift.metatron.Tokens.PROCESS;
+import static studio.phaseshift.metatron.Tokens.COUNT;
 import static studio.phaseshift.metatron.Tokens.IN;
 import static studio.phaseshift.metatron.Tokens.MAX;
 import static studio.phaseshift.metatron.Tokens.OUT;
@@ -71,6 +73,12 @@ public class FixPointRewriter extends AbstractRewriter {
         super(jvm, tid, vid);
     }
 
+    private static void recordRule(final Analyzer analyzer, final fURI rule, final int in, final int out, final long elapsed) {
+        analyzer.record(rule.extend(TIME), elapsed);
+        analyzer.incr(rule.extend(IN), in);
+        analyzer.incr(rule.extend(OUT), out);
+    }
+
     @Override
     public Code apply(final Obj code) {
         final Code c = code.asCode();
@@ -88,27 +96,33 @@ public class FixPointRewriter extends AbstractRewriter {
             // a PROFILED run measures each rule, keyed by its leaf name: its time, and the instructions it took in and
             // gave back (rewrite/<rule>/time, in, out) -- the reduction profile() reports
             final Analyzer profile = Analyzer.PROFILE.get();
+            final Analyzer analyzer = Rewriter.Helper.ANALYZER.isBound() ? Rewriter.Helper.ANALYZER.get() : null;
+            if (null != analyzer) analyzer.incr(f("process/rewrite/passes"), 1);
             rules.forEach(r -> {
                 // this.logger().warn("rewrite: %s", r);
                 // this.logger().warn("code: %s", rewritten.get());
-                final long t0 = Analyzer.Helper.start(profile);
+                final long t0 = Analyzer.Helper.start(null != profile ? profile : analyzer);
                 final Code before = rewritten.get();
                 // capture the inst count BEFORE apply: rewriters mutate the code in place
                 // (selfJVM), so reading before.size() after the fact reports the post size.
                 final int in = before.codeValue().size();
+                final List<Inst> input = null == analyzer ? List.of() : List.copyOf(before.insts());
                 final Obj out = r.apply(before);
-                // the rule's probes are named by the rule, so their path is built only while a run is profiled
-                if (null != profile) {
-                    final fURI rule = f(REWRITE).extend(r.tid().name());
-                    Analyzer.Helper.stop(profile, rule.extend(TIME), t0);
-                    Analyzer.Helper.incr(profile, rule.extend(IN), in);
-                    Analyzer.Helper.incr(profile, rule.extend(OUT),
-                                         out.isCode() ? out.asCode().codeValue().size() : in);
-                }
+                final long elapsed = null == profile && null == analyzer ? 0 : System.nanoTime() - t0;
                 if (out.isCode()) rewritten.set(out.asCode());
                 else if (out.isObjInst())
                     // a mtron rule can collapse a chain to one instruction
                     rewritten.set(MCode.of(out.asInst().insts(), before.tid(), before.vid()));
+                if (null != profile || null != analyzer) {
+                    final fURI rule = f(REWRITE).extend(r.tid().name());
+                    final int size = rewritten.get().insts().size();
+                    if (null != profile) recordRule(profile, rule, in, size, elapsed);
+                    if (null != analyzer) {
+                        final fURI path = f(PROCESS).extend(rule);
+                        recordRule(analyzer, path, in, size, elapsed);
+                        if (!input.equals(rewritten.get().insts())) analyzer.incr(path.extend(COUNT), 1);
+                    }
+                }
             });
             // bottom-up after the pass: the rules are flat on the top-level chain, so a call-type inst argument
             // — a branch's member, a map's function — is rewritten by the very same rules before the top-level
