@@ -76,7 +76,8 @@ mtron> resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
     europa=>{io,ganymede},
     ganymede=>europa]
 ```
-> **Side note.** The planets also live in an SQLite database the page mounts at the scheme `solar:` and calls `lite`.
+> **Side note.** The planets also live in an SQLite database the page mounts at the namespace prefix `solar:` and calls
+> `lite`.
 > [The Read Evaluates](#sec-the-read-evaluates) ends by writing and reading them from SQL and from mtron alike: one
 > table, two languages, as a read runs on whatever space owns its address.
 
@@ -1919,14 +1920,20 @@ reference, and a read that reaches one follows it, re-docking the walk at the re
 **Same Data, Two Languages**
 
 A read runs on whatever space owns its address. Here the space is `lite`, an SQLite database mounted as a `tblespace`
-at the scheme `solar:`, and the path maps onto the database as DataPath lays it out: `solar:planets` is a table,
-`earth` a row and `radius` a column. Both languages write to it and both read from it. mtron writes three planets and
-SQL reads them as rows; SQL inserts five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and
-mtron reads the new value; mtron restores Pluto and SQL's next query finds it. A read that SQL can say is handed to
-SQL: summed in the space, the radii are SQL's `SUM`, as `explain()` shows. The table's schema comes back as a type
-too, `planets::T` at `solar:planets?typeq`, with an `int` radius among its columns.
+at the namespace prefix `solar:`, a shortname its route table resolves, and the path maps onto the database as
+DataPath lays it out: `solar:planets` is a table, `earth` a row and `radius` a column. mtron declares the table before
+it holds a row. A moon is a rec with an `int` radius, a planet one with an `int` radius and perhaps its moons, and the
+table's type, `{2}planet{*}::T` at `solar:planets?typeq`, holds any number of planets one level below it. Then both
+languages write to the table and both read from it. mtron writes three planets and SQL reads them as rows; SQL inserts
+five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and mtron reads the new value; mtron
+restores Pluto and SQL's next query finds it, while Vulcan, written with a radius of `'unknown'`, is refused by the
+type. A read that SQL can say is handed to SQL: summed in the space, the radii are SQL's `SUM`, as `explain()` shows.
 
 ```mtron
+[== mtron declares the table ==]
+mtron> rec::T[?[radius=>int::T]]@moon
+mtron> rec::T[?[radius=>int::T,{?}moons=>rec::T[?[uri{?}::T=>moon::T]]]]@planet
+mtron> solar:planets?typeq -> {2}planet{*}::T
 [== mtron writes three rows ==]
 mtron> solar:planets/earth -> [radius=>6371,moons=>[moon=>[radius=>1737]]]
 ==>[radius=>6371,
@@ -1976,6 +1983,9 @@ mtron> solar:planets/pluto -> [radius=>1188]
 mtron> *lite.sql("SELECT id, radius FROM planets WHERE radius < 3000")
 ==>[id=>'mercury',radius=>2440]
 ==>[id=>'pluto',radius=>1188]
+[== the type refuses Vulcan ==]
+mtron> [radius=>'unknown'].to(solar:planets/vulcan).catch('refused')
+==>'refused'
 [== summed in the space, the read is SQL's SUM ==]
 mtron> *solar:planets/+/radius.sum()
 ==>199149
