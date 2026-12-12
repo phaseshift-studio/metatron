@@ -1543,6 +1543,55 @@ mtron> <//europa::lander::arm::/heat//.//..//io>
 mtron> <//io::lander::/quakes//.//..//europa::lander::arm::/heat>
 ==>//europa::lander::arm::/heat
 ```
+<aside class="deep-dive">
+
+**A Uri Is a Row**
+
+A uri is a pair (Proposition 9), so as data it is a row of two columns, its location and its data, and a product
+concatenates each column on its own: the locations chain and the data extends, and the two columns never interleave.
+Its three dimensions are three columns, and a move at the crossroads rewrites one of them while the other two ride
+along. A step back is a join on the parent. The Running Example's table is also the table `bodies` in `lite`, with a
+column `orbits` for the body each body orbits, and going up from Io is one join. Two walks up are two rows, and they
+come back as one rec at point 2, the count the sum keeps.
+
+```mtron
+[== SQL: the product, column by column ==]
+mtron> *lite.sql("SELECT a.location || b.location AS location, a.data || '/' || b.data AS data
+                  FROM pairs a, pairs b WHERE a.location = '//jupiter' AND b.location = '//juno'")
+==>[location=>'//jupiter//juno',
+    data=>'moons/io']
+[== mtron ==]
+mtron> <//jupiter/moons> * <//juno/io>
+==>//jupiter//juno/moons/io
+[== SQL: a move along one dimension, the other two ride along ==]
+mtron> *lite.sql("SELECT '//europa' || machine || data AS uri FROM addr")
+==>[uri=>'//europa::lander::/quakes']
+[== mtron: the network, Io to Europa ==]
+mtron> <//io::lander::/quakes//.//..//europa>
+==>//europa::lander::/quakes
+[== SQL: up from Io, a join on the parent ==]
+mtron> *lite.sql("SELECT p.body, p.radius FROM bodies m JOIN bodies p ON m.orbits = p.body WHERE m.body = 'io'")
+==>[body=>'jupiter',radius=>69911]
+[== mtron ==]
+mtron> *<bodies/jupiter/moons/io/../../radius>
+==>69911
+[== SQL: two walks up, two rows ==]
+mtron> *lite.sql("SELECT p.body FROM bodies m JOIN bodies p ON m.orbits = p.body
+                  WHERE m.body IN ('io', 'europa')")
+==>{2}[body=>'jupiter']
+[== mtron: two walks up, two copies ==]
+mtron> *<bodies/jupiter/moons/{io,europa}/..>
+==>{2}[io=>[radius=>1822,period=>1.769],
+       europa=>[radius=>1561,period=>3.551],
+       ganymede=>[radius=>2631,period=>7.155],
+       callisto=>[radius=>2410,period=>16.689]]
+```
+**Where SQL stops.** Above the root a join finds no row. mtron's three dimensions answer three ways there: the data
+absorbs, a machine goes negative, and a step back across the network waits for the trail of hops a running walk
+leaves.
+
+</aside>
+
 <!--
 GREEN FIELDS (from the notes): one eager normal form (should data dots fold to q^m w when a uri is made? today they
 fold only at read, while hops and machines fold at once); the trail for run-time //.. (design document, open 5).
@@ -1662,6 +1711,41 @@ mtron> <goldstone/madrid/canberra>.rot(1)
 mtron> <goldstone/madrid/canberra>.rot(3)
 ==>goldstone/madrid/canberra
 ```
+<aside class="deep-dive">
+
+**A Place Holds Its Partition**
+
+A topology is a table of routes, `routes(planet, moon)`, a row for each of its seven routes. Its trie is a `GROUP BY`
+on the first stop, the moons of each planet together, and what a place receives, its derivative (Proposition 11), is
+its partition: the rows a database partitioned by planet keeps together. `localize()` is partition pruning, the query
+sent only where its rows live.
+
+```mtron
+[== SQL: seven rows ==]
+mtron> *lite.sql("SELECT COUNT(*) AS routes FROM routes")
+==>[routes=>7]
+[== mtron: seven routes ==]
+mtron> <//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()
+==>7
+[== SQL: the trie's first level, a GROUP BY ==]
+mtron> *lite.sql("SELECT planet, group_concat(moon) AS moons FROM routes GROUP BY planet")
+==>[planet=>'earth',moons=>'moon']
+==>[planet=>'jupiter',
+    moons=>'io,europa,ganymede,callisto']
+==>[planet=>'mars',moons=>'phobos,deimos']
+[== SQL: what Mars holds ==]
+mtron> *lite.sql("SELECT moon FROM routes WHERE planet = 'mars'")
+==>[moon=>'phobos']
+==>[moon=>'deimos']
+[== mtron: what Mars receives ==]
+mtron> <//mars//{phobos,deimos}/radius>.localize()
+==><//{phobos,deimos}/radius>
+```
+**Where SQL stops.** A partition is one level, or two with subpartitions. A trie goes as deep as its routes, and each
+place it reaches receives the rest of every route through it, one hop at a time.
+
+</aside>
+
 <!--
 GREEN FIELDS (from the notes): the landing map onto C[Z_n]; hypercubes and the Walsh–Hadamard transform; live peers in
 the article (harvested peers aliased as planets).
@@ -1738,6 +1822,37 @@ it carries on from the referent: the address re-docks there. That is Figure 1's 
 from a flyby to Io's record and on to an archive machine. A route read moves the walk to the route's place and reads
 there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the way receiving its derivative
 ([Topologies are Polynomials](#sec-topologies-are-polynomials)), so the same read runs where the data lives.
+
+<aside class="deep-dive">
+
+**A Read Is a Join**
+
+A reference is a table of its terms and their points, and a read is a join of that table with the data, linear as a
+join is: each term's point multiplies what it reads, and a sum of references reads as the union of their tables
+(Definition 10). A wildcard is a join the space supplies (Proposition 12). Under `bodies/+/moons/+`, the first `+` is
+every planet and the second every moon of it: the join of `bodies` with itself, from planet to moon.
+
+```mtron
+[== SQL: the reference as a table, read through a join ==]
+mtron> *lite.sql("SELECT SUM(b.radius * r.point) AS radius FROM refs r JOIN bodies b USING (body)")
+==>[radius=>146193]
+[== mtron: Jupiter counted twice ==]
+mtron> *<bodies/{earth,{2}jupiter}/radius>.sum()
+==>146193
+[== SQL: two wildcards, a join from planet to moon ==]
+mtron> *lite.sql("SELECT COUNT(*) AS moons, SUM(m.radius) AS radius
+                  FROM bodies p JOIN bodies m ON m.orbits = p.body")
+==>[moons=>7,radius=>10178]
+[== mtron ==]
+mtron> *<bodies/+/moons/+/radius>.count()
+==>7
+mtron> *<bodies/+/moons/+/radius>.sum()
+==>10178
+```
+**Where SQL stops.** A foreign key holds a key, and a query joins only where it says to. A `!*` field holds a
+reference, and a read that reaches one follows it, re-docking the walk at the referent, wherever that lives.
+
+</aside>
 
 <!--
 GREEN FIELDS (from the notes): !* references that name hosts are resolved where they are read, relative to that

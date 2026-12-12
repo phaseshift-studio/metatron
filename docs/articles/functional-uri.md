@@ -69,6 +69,7 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 [HIDDEN] import(/m/db/tble)
 [HIDDEN] tblespace::[pattern => solar:#,host => <sqlite:/tmp/mtron-functional-uri.db>,driver => <org.sqlite.JDBC>,route => [solar: => <>]]@~::mem/space/solar
 [HIDDEN] lite -> *~::mem/space/solar
+[HIDDEN] *lite.sql("DROP TABLE IF EXISTS bodies; CREATE TABLE bodies (body TEXT PRIMARY KEY, orbits TEXT, radius INT, period REAL, distance REAL); INSERT INTO bodies VALUES ('mercury','sun',2440,87.969,57.9),('venus','sun',6052,224.701,108.2),('earth','sun',6371,365.256,149.6),('mars','sun',3390,686.980,228.0),('jupiter','sun',69911,4332.589,778.5),('saturn','sun',58232,10755.699,1432.0),('uranus','sun',25362,30685.400,2867.0),('neptune','sun',24622,60189.018,4515.0),('moon','earth',1737,27.322,0.384),('phobos','mars',11,0.319,0.0094),('deimos','mars',6,1.262,0.0235),('io','jupiter',1822,1.769,0.422),('europa','jupiter',1561,3.551,0.671),('ganymede','jupiter',2631,7.155,1.070),('callisto','jupiter',2410,16.689,1.883); SELECT 1")
 ```
 
 # Introduction
@@ -1350,6 +1351,45 @@ at a time.
 <//io::lander::/quakes//.//..//europa::lander::arm::/heat>
 ```
 
+<aside class="deep-dive">
+
+**A Uri Is a Row**
+
+A uri is a pair (Proposition 9), so as data it is a row of two columns, its location and its data, and a product
+concatenates each column on its own: the locations chain and the data extends, and the two columns never interleave.
+Its three dimensions are three columns, and a move at the crossroads rewrites one of them while the other two ride
+along. A step back is a join on the parent. The Running Example's table is also the table `bodies` in `lite`, with a
+column `orbits` for the body each body orbits, and going up from Io is one join. Two walks up are two rows, and they
+come back as one rec at point 2, the count the sum keeps.
+
+```mtron_pre
+[HIDDEN] *lite.sql("DROP TABLE IF EXISTS pairs; CREATE TABLE pairs (location TEXT, data TEXT); INSERT INTO pairs VALUES ('//jupiter','moons'),('//juno','io'); DROP TABLE IF EXISTS addr; CREATE TABLE addr (network TEXT, machine TEXT, data TEXT); INSERT INTO addr VALUES ('//io','::lander::','/quakes'); SELECT 1")
+[NO_PROMPT] [== SQL: the product, column by column ==]
+*lite.sql("SELECT a.location || b.location AS location, a.data || '/' || b.data AS data  /
+           FROM pairs a, pairs b WHERE a.location = '//jupiter' AND b.location = '//juno'")
+[NO_PROMPT] [== mtron ==]
+<//jupiter/moons> * <//juno/io>
+[NO_PROMPT] [== SQL: a move along one dimension, the other two ride along ==]
+*lite.sql("SELECT '//europa' || machine || data AS uri FROM addr")
+[NO_PROMPT] [== mtron: the network, Io to Europa ==]
+<//io::lander::/quakes//.//..//europa>
+[NO_PROMPT] [== SQL: up from Io, a join on the parent ==]
+*lite.sql("SELECT p.body, p.radius FROM bodies m JOIN bodies p ON m.orbits = p.body WHERE m.body = 'io'")
+[NO_PROMPT] [== mtron ==]
+*<bodies/jupiter/moons/io/../../radius>
+[NO_PROMPT] [== SQL: two walks up, two rows ==]
+*lite.sql("SELECT p.body FROM bodies m JOIN bodies p ON m.orbits = p.body  /
+           WHERE m.body IN ('io', 'europa')")
+[NO_PROMPT] [== mtron: two walks up, two copies ==]
+*<bodies/jupiter/moons/{io,europa}/..>
+```
+
+**Where SQL stops.** Above the root a join finds no row. mtron's three dimensions answer three ways there: the data
+absorbs, a machine goes negative, and a step back across the network waits for the trail of hops a running walk
+leaves.
+
+</aside>
+
 <!--
 GREEN FIELDS (from the notes): one eager normal form (should data dots fold to q^m w when a uri is made? today they
 fold only at read, while hops and machines fold at once); the trail for run-time //.. (design document, open 5).
@@ -1452,6 +1492,34 @@ broadcast `//+` is the zero frequency, which every hop leaves unchanged. This is
 <goldstone/madrid/canberra>.rot(3)
 ```
 
+<aside class="deep-dive">
+
+**A Place Holds Its Partition**
+
+A topology is a table of routes, `routes(planet, moon)`, a row for each of its seven routes. Its trie is a `GROUP BY`
+on the first stop, the moons of each planet together, and what a place receives, its derivative (Proposition 11), is
+its partition: the rows a database partitioned by planet keeps together. `localize()` is partition pruning, the query
+sent only where its rows live.
+
+```mtron_pre
+[HIDDEN] *lite.sql("DROP TABLE IF EXISTS routes; CREATE TABLE routes (planet TEXT, moon TEXT); INSERT INTO routes VALUES ('earth','moon'),('mars','phobos'),('mars','deimos'),('jupiter','io'),('jupiter','europa'),('jupiter','ganymede'),('jupiter','callisto'); SELECT 1")
+[NO_PROMPT] [== SQL: seven rows ==]
+*lite.sql("SELECT COUNT(*) AS routes FROM routes")
+[NO_PROMPT] [== mtron: seven routes ==]
+<//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius>.-<.count()
+[NO_PROMPT] [== SQL: the trie's first level, a GROUP BY ==]
+*lite.sql("SELECT planet, group_concat(moon) AS moons FROM routes GROUP BY planet")
+[NO_PROMPT] [== SQL: what Mars holds ==]
+*lite.sql("SELECT moon FROM routes WHERE planet = 'mars'")
+[NO_PROMPT] [== mtron: what Mars receives ==]
+<//mars//{phobos,deimos}/radius>.localize()
+```
+
+**Where SQL stops.** A partition is one level, or two with subpartitions. A trie goes as deep as its routes, and each
+place it reaches receives the rest of every route through it, one hop at a time.
+
+</aside>
+
 <!--
 GREEN FIELDS (from the notes): the landing map onto C[Z_n]; hypercubes and the Walsh–Hadamard transform; live peers in
 the article (harvested peers aliased as planets).
@@ -1521,6 +1589,34 @@ it carries on from the referent: the address re-docks there. That is Figure 1's 
 from a flyby to Io's record and on to an archive machine. A route read moves the walk to the route's place and reads
 there: `*//1::c::d::/zzz` is `move(//1::c::d::).*<~/zzz>`, each machine on the way receiving its derivative
 ([Topologies are Polynomials](#sec-topologies-are-polynomials)), so the same read runs where the data lives.
+
+<aside class="deep-dive">
+
+**A Read Is a Join**
+
+A reference is a table of its terms and their points, and a read is a join of that table with the data, linear as a
+join is: each term's point multiplies what it reads, and a sum of references reads as the union of their tables
+(Definition 10). A wildcard is a join the space supplies (Proposition 12). Under `bodies/+/moons/+`, the first `+` is
+every planet and the second every moon of it: the join of `bodies` with itself, from planet to moon.
+
+```mtron_pre
+[HIDDEN] *lite.sql("DROP TABLE IF EXISTS refs; CREATE TABLE refs (body TEXT, point INT); INSERT INTO refs VALUES ('earth',1),('jupiter',2); SELECT 1")
+[NO_PROMPT] [== SQL: the reference as a table, read through a join ==]
+*lite.sql("SELECT SUM(b.radius * r.point) AS radius FROM refs r JOIN bodies b USING (body)")
+[NO_PROMPT] [== mtron: Jupiter counted twice ==]
+*<bodies/{earth,{2}jupiter}/radius>.sum()
+[NO_PROMPT] [== SQL: two wildcards, a join from planet to moon ==]
+*lite.sql("SELECT COUNT(*) AS moons, SUM(m.radius) AS radius  /
+           FROM bodies p JOIN bodies m ON m.orbits = p.body")
+[NO_PROMPT] [== mtron ==]
+*<bodies/+/moons/+/radius>.count()
+*<bodies/+/moons/+/radius>.sum()
+```
+
+**Where SQL stops.** A foreign key holds a key, and a query joins only where it says to. A `!*` field holds a
+reference, and a read that reaches one follows it, re-docking the walk at the referent, wherever that lives.
+
+</aside>
 
 <!--
 GREEN FIELDS (from the notes): !* references that name hosts are resolved where they are read, relative to that
