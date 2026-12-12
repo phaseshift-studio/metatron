@@ -1303,6 +1303,22 @@ dialog.panel-source .actions {
     font-size: 11.5px;
 }
 
+/* A JS CARD THAT FAILS TO COMPILE shows the source it tried to run: the quickest way to
+   tell whether the machine handed over code, a quoted value, or something else */
+.js-card-source {
+    margin: .35rem 0 0;
+    padding: .5rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: rgba(255, 255, 255, .02);
+    color: var(--faint);
+    font: 10.5px/1.45 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 11rem;
+    overflow: auto;
+}
+
 /* a structured value in a server panel: the row names it (type and size), and its
    members sit under that row, one row each, indented with a rule per level — a nested
    rec or list reads as a tree instead of one line of braces */

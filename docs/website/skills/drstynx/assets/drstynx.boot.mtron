@@ -21,19 +21,19 @@
                   obj_write    => false,
                   code_resolve => false],
  header       => """
-   ______          _______ __   {{r}}PhaseShift Studio
+   ______          _______ __   {{r}}PhaseShift Studio                    
   |   _  \ .----. |   _   |  |_.--.--.-----.--.--.
   |.  |  {{y}} \|   ___|   1___|   _|  |  |     |_   _|
   |.  |    |__||__|____   |____|___  |{{b}}__|__|__.__|
-  |:  1    /      |:  1   |    |_____| presents ..
-  |::.. . /       |::.. . |{{g}}       a metatron bomb
-  `------'        `-------'
+  |:  1    /      |:  1   |    |_____| presents ..      
+  |::.. . /       |::.. . |{{g}}       a metatron bomb                       
+  `------'        `-------'          
  """
 ]
 | ==]
 print(*boot/args/header)
 print("{{r}}----{{y}}----{{r}}----\n{{g}}*{{y}}boot/args{{X}}: ",
-      *boot/args,
+      *boot/args, 
      "\n{{y}}----{{r}}----{{y}}----{{X}}\n");
 [== instruction sets ==]
 print("{{y}}loading instruction sets\n{{X}}");
@@ -72,7 +72,7 @@ memspace::[
                typeq::[=>],
                incrq::[=>]]]@<~::mem/space/usr/marko>;
 memspace::[
-  pattern => </dev/#>,
+  pattern => </dev/#>,                                 
         q => [mintq::[=>],
                docq::[=>],
                subq::[=>],
@@ -84,13 +84,13 @@ memspace::[
  memspace::[pattern=>/data/#,
             q      => [incrq::[=>],subq::[=>],mimeq::[=>]],
             route  => [/data/g => hash(<//{0,1}/data/g>)]]@~::mem/space/data;
-        [=====================]
+        [=====================]  
         [====== FILE SYS =====]
-        [=====================]
+        [=====================]    
 fsspace::[
   pattern => root:#,
         q => [mimeq::[=>]],
-    route => [root: => /usr/bin]]@<~::mem/space/fs/root>;
+    route => [root: => /usr/bin]]@<~::mem/space/fs/root>; 
 fsspace::[
   pattern => fs:#,
   q       => [mimeq::[=>],lineq::[=>]],
@@ -115,7 +115,7 @@ http_server::[origin   => !*<boot/args/external/web/http>,
                            /images    => fs:docs/website/images,
                            /docs      => fs:docs/website/,
                            /message   => mcp_message,
-                           /          => fs:boot/space/home]]@~::net/web/http;
+                           /          => fs:boot/space/home]]@~::net/listener/web/http;
 [== the same table over tls: an https host serves the certificate in its keystore (a pkcs12 with a private key), opened with its pass ==]
 http_server::[origin   => !*<boot/args/external/web/https>,
               keystore => *<fs:conf/server.p12>,
@@ -131,11 +131,11 @@ http_server::[origin   => !*<boot/args/external/web/https>,
                            /images    => fs:docs/website/images,
                            /docs      => fs:docs/website/,
                            /message   => mcp_message,
-                           /          => fs:boot/space/home]]@~::net/web/https;
+                           /          => fs:boot/space/home]]@~::net/listener/web/https;
 [== the web gateway: a peer for every http(s) authority, so the web tool's *<url> reads the web ==]
 http_client::[host => <http://#>];
 http_client::[host => <https://#>];
-mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~::net/web/mqtt;
+mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~::net/listener/web/mqtt;
 [==
   spawn a series of sibling jvms on current physical machine.
   make spawns ws_client::T peers.
@@ -201,7 +201,7 @@ ws_server::[origin     => !*<boot/args/external/web/ws>,
             route      => [/drstynx => *dr.as(skill::T).as(mcp_server::T),
                            /mcp     => mcp_mtron,
                            /message => mcp_message,
-                           /mtron   => mtron_ws]]@~::net/web/ws;
+                           /mtron   => mtron_ws]]@~::net/listener/web/ws;
 [== discovery is LAST of the listeners: it announces every surface mounted above, so it must
     come after the web servers or it publishes an incomplete set (http but not ws) ==]
 mdns_discovery::[=>];
@@ -211,8 +211,8 @@ mdns_discovery::[=>];
             route   => [z2m: => z2m/]]@~/network/iot/z2m;==]
         [=====================]
         [======== LLM ========]
-        [=====================]
-
+        [=====================]                
+         
 vecspace::[pattern     => embed:#,
            host        => !*<boot/args/external/embedding>,
            q           => [incrq::[=>],embedq::[=>]],
@@ -221,7 +221,7 @@ vecspace::[pattern     => embed:#,
            config      => [embed => [
  [------------------------------------^--]
  chat_result => inst?lst[real]<=#{?}(doc=>#::T){ *dr/feature/+.filter(tid().has(embed)).>>model.embed(*doc) }
- [------------------------------------^--]
+ [------------------------------------^--]                                  
                           ]]]@~::mem/space/vec/embed;
 grphspace::[pattern   => h:#,
              host     => !*<boot/args/external/knowgraph>,
@@ -244,7 +244,7 @@ grphspace::[pattern  => g:#,
              route    => [g:   => <>]]@<~::mem/space/grph/g>;
         [======================]
         [========= IDE ========]
-        [======================]
+        [======================]     
 <fs:src/test/resources/scratch>@</dev/scratch>.
   as(project::T).
   to(/dev/scratch);
@@ -257,7 +257,7 @@ grphspace::[pattern  => g:#,
      /dev/scratch/code/#?subq -> sub::[code=> >>0.as(rec::T)>>path==[_,_,_,_,_].
                                                     as?uri<=lst(uri::T).to(x).*(_).>>=[location=>none].as(web:java::T).
                                                     to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].print(_)))];
-
+   
 <fs:.>@</usr/marko/metatron>.
         as(project::T).
         update(+([name   =>'metatron',
@@ -274,7 +274,7 @@ grphspace::[pattern  => g:#,
   /usr/marko/metatron/code/#?subq -> sub::[code=> >>0.as(rec::T)>>path==[_,_,_,_,_,_].
                                                  as?uri<=lst(uri::T).to(x).*(_).>>=[location=>none].as(web:java::T).
                                                  to(*(*x.>>location).side(-<[location=>_,user=>/usr/marko,status=>saved,time=>!math:datetime_now()].to(/log/metatron/event/_?incrq)))];
-
+                                                 
 [==
 *<fs:src/test/resources/scratch/project.ide.mtron>.
   else(<fs:src/test/resources/scratch>.
@@ -292,22 +292,22 @@ grphspace::[pattern  => g:#,
   to(/usr/marko/scratch/command);
   /usr/marko/scratch/code/#?subq -> sub::[code=> >>0.as(rec::T)>>path==[_,_,_,_,_,_].
                                                  as?uri<=lst(uri::T).to(x).*(_).>>=[location=>none].as(web:java::T).
-                                                 to(*(*x.>>location))];
+                                                 to(*(*x.>>location))]; 
 ==]
 [==
  content=>"""
 # scratch project
 scratch serves as a example project demonstrating how to use the /m/dev/ide instruction set.
 the project::T is a refinement of /m/ai/llm/skill::T.
-
+          
 ## project structure
 ```ui:tree::T
 scratch
 ├─ SKILL.md                  [-- current file                --]
 ├─ assets
-│  └─ code                   [-- multi-relational code graph --]
+│  └─ code                   [-- multi-relational code graph --] 
 ├─ scripts
-│  ├─ ide:command::mvn_clean [-- clean the project cache     --]
+│  ├─ ide:command::mvn_clean [-- clean the project cache     --] 
 │  └─ ide:command::mvn_build [-- build the project artifacts --]
 └─ references
    └─ !*drstynx              [-- mtron trained agent         --]
@@ -317,7 +317,7 @@ scratch
         [======================]
         [======== AGENT =======]
         [======================]
-[== if the llm session already exists, continue, else create it ==]
+[== if the llm session already exists, continue, else create it ==]    
 [== <drdb:llm_session>.mult(print('\n what session number?: ').stdin().as(uri::T)).to(session_vid) ==]
 [== model::[
   provider => deepseek,
@@ -360,7 +360,7 @@ agent::[
                                                                        llm          => !*qwen/name].to(/usr/dr/model))),
                       response      => [complete => println?rec<=rec("{{y}}{{:horse:}} ${>>chat}")]],
   think_feature::::::[on_agent_ctor => inst(a=>agent::T){
-                                          accordion_widget::[title => "thoughts",
+                                          accordion_widget::[title => "thoughts", 
                                                              body  => "",
                                                              style => style::[
                                                                anchor=>top_middle,
@@ -377,7 +377,7 @@ agent::[
                                          <fs:.metatron/skills/mtron>,
                                          <fs:.metatron/skills/ide>]],
   lucene_concept_feature::::[=>],
-  audit_feature::::::[on_before_chat  => inst(a=>agent::T) {
+  audit_feature::::::[on_before_chat  => inst(a=>agent::T) {   
                                          accordion_widget::[title  => "audit",
                                                             body   => "",
                                                             style  => style::[
@@ -426,15 +426,15 @@ agent::[
                                                                    width=>100]].to(tool_widget)).
                                            side(w -> -<accordion_widget::[title=>"""{{r}}>>{{/r}}{{m}}${*a>>name}{{g}}({{/g}}${*a>>arguments}{{g}}){{/g}}{{/m}}""",
                                                                           body=>"""{{y}}${*a>>result}{{/y}}"""]).
-                                           @<tool_widget/grid> >>=(+(-<[-<[ !*w ]]))
+                                           @<tool_widget/grid> >>=(+(-<[-<[ !*w ]]))                          
                                            .side(@tool_widget.display()).end() }],
   cost_feature:::::::[rate          => [in  => usd_currency::0.435,
                                         out => usd_currency::0.870]],
   system_feature:::::[              => ]]]@<dr>;
 [-- end::asciidoc_tag[] --]
-@~::net/web/http/route  >>= +[/drstynx => |*dr.as(skill::T).as(mcp_server::T)];
-@~::net/web/https/route >>= +[/drstynx => |*dr.as(skill::T).as(mcp_server::T)];
-[== user console ==]
+@~::net/listener/web/http/route  >>= +[/drstynx => |*dr.as(skill::T).as(mcp_server::T)];
+@~::net/listener/web/https/route >>= +[/drstynx => |*dr.as(skill::T).as(mcp_server::T)];
+[== user console ==] 
 console::[header=>!*boot/args/header]@/usr/marko/console;
 [==label_line_widget::[body   =>"[{{r}}m{{b}}]enu bar",
                     key    =>alt_m,
@@ -447,7 +447,7 @@ menu_bar_widget::::[lines  =>[!*ll],
                                             sum?str<=str{*}().
                                             as(markdown::T).
                                             as(skill::T)),==]
-
+                                            
 [==  inst(tok=>rec::T){ -<stack_bar_widget::[
                                                                          style=>[
                                                                            anchor=>top_right,
@@ -463,8 +463,8 @@ menu_bar_widget::::[lines  =>[!*ll],
                                                                                                          div(*</usr/dr/model/context>.
                                                                                                          as(real::T)) * 100.0.as(int::T).print(_).as(str::T))]]],
                                                                          data=>-<[
-                                                                          sys=>>>system,
-                                                                          ai=>>>ai,
-                                                                          user=>>>user,
+                                                                          sys=>>>system, 
+                                                                          ai=>>>ai, 
+                                                                          user=>>>user, 
                                                                           tool=>>>tool_result,
                                                                           <>  =>*</usr/dr/model/context>.-(*tok>>.sum()).else(0).print('here:',_)]]@<token_widget>.display() } ==]

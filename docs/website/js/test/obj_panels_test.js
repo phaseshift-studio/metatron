@@ -98,6 +98,103 @@ test('panels — the registry lists every registered tid once, with the aliases 
         'the spaces and the network grow tabs: ' + entries.filter((entry) => entry.views.length > 1).length);
 });
 
+test('js card panel — the card\'s code is read from the machine and run with the panel api', async () => {
+    withFakeDocument();
+    try {
+        /* the module is a function of (env, api); the machine answers it as a quoted str */
+        const source = '(env, api) => { const box = document.createElement("div"); box.className = "from-machine";'
+            + ' const button = document.createElement("button"); button.textContent = "go";'
+            + ' button.addEventListener("click", () => { api.mtron("*<boot/file>"); });'
+            + ' box.appendChild(button); return box; };'   // a file ends its expression with `;`
+        const calls = [];
+        const panel = await resolve('/m/web/portal_page/js_card')(
+            {tid: '/m/web/portal_page/js_card', vid: '/fs/boot/space/web/cards/hello.js'},
+            {mtron: (expr) => { calls.push(expr); return Promise.resolve("'" + source + "'"); }});
+        const parts = elementsIn(panel);
+        assert.ok(calls.includes('*</fs/boot/space/web/cards/hello.js>'),
+            'the module is read from the machine at the card\'s vid');
+        const mounted = parts.find((el) => el.className === 'from-machine');
+        assert.ok(mounted, 'the module\'s node is mounted as the card');
+        const button = elementsIn(mounted).find((el) => el.tag === 'button');
+        assert.ok(button, 'the module\'s own button is there');
+        button.listeners.click.forEach((fn) => fn({}));
+        assert.ok(calls.includes('*<boot/file>'), 'a button answers by calling the machine');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('js card panel — the module is fetched as its own mime when the page can', async () => {
+    withFakeDocument();
+    try {
+        const source = '(env, api) => { const box = document.createElement("div"); box.className = "from-mime"; return box; }';
+        const asked = [];
+        const panel = await resolve('/m/web/portal_page/js_card')(
+            {tid: '/m/web/portal_page/js_card', vid: '/fs/boot/space/web/cards/hello.js'},
+            {
+                /* the machine answers the code as application/x-mtron+js: raw text, no quoting */
+                readAs: (mime) => { asked.push(mime); return Promise.resolve(source); },
+                mtron: () => { throw new Error('the value read must not be needed'); }
+            });
+        assert.deepEqual(asked, ['application/x-mtron+js'], 'the card asks for the JS mime');
+        assert.ok(elementsIn(panel).find((el) => el.className === 'from-mime'),
+            'the mime-fetched module is mounted');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('js card panel — a quoted answer from the mime read is still source', async () => {
+    withFakeDocument();
+    try {
+        /* a machine without application/x-mtron+js answers the session with its default codec:
+           the mtron spelling of the str, quotes and all. the panel unwraps it either way.
+           (a multi-line source is what the writer spells as a triple-quoted string) */
+        const source = [
+            '() => {',
+            '    const d = document.createElement("div");',
+            '    d.className = "quoted-ok";',
+            '    return d;',
+            '}',
+        ].join('\n');
+        const panel = await resolve('/m/web/portal_page/js_card')(
+            {tid: '/m/web/portal_page/js_card', vid: '/fs/m.js'},
+            {readAs: () => Promise.resolve('"""' + source + '"""'), mtron: () => { throw new Error('unused'); }});
+        assert.ok(elementsIn(panel).find((el) => el.className === 'quoted-ok'),
+            'the quoted value is unwrapped to the source it carries');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('js card panel — a module that does not compile shows what it tried to run', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('/m/web/portal_page/js_card')(
+            {tid: '/m/web/portal_page/js_card', vid: '/fs/m.js'},
+            {readAs: () => Promise.resolve('obj_card::[tid => </x>]'), mtron: () => { throw new Error('unused'); }});
+        assert.ok(elementsIn(panel).some((el) => /the module failed/.test(el.textContent)),
+            'the failure is named');
+        assert.ok(elementsIn(panel).some((el) => el.className === 'js-card-source' && /obj_card::/.test(el.textContent)),
+            'the source it tried is shown, so the read is diagnosable');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('js card panel — a module the machine will not hand over says so', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('/m/web/portal_page/js_card')(
+            {tid: '/m/web/portal_page/js_card', vid: '/fs/x.js'},
+            {mtron: () => Promise.resolve('fail::[no module]')});
+        assert.ok(elementsIn(panel).some((el) => /cannot read the module/.test(el.textContent)),
+            'the card carries the machine\'s fail instead of an empty box');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('panels — mqtt_server answers to its tid and its alias', () => {
     assert.ok(resolve('/m/iot/mqtt/mqtt_server'));
     assert.equal(resolve('mqtt_server'), resolve('/m/iot/mqtt/mqtt_server'));

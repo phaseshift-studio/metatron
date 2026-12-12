@@ -5051,4 +5051,90 @@ register("/m/inst/explain/explanation", explanationPanel, "explanation");
 
 register("/m/mach/component/compiler", compilerPanel, "compiler");
 
+/* ── a JS card — the card's CODE lives on the machine ─────────────────────
+   THE MODULE IS THE CARD: the card's vid names a value in the machine's space holding the
+   module's source (a str, read over x-mtron like any other value). the page compiles that
+   source in the browser and calls it with the same (env, api) a panel gets, so a card can
+   render whatever it likes and answer its own buttons by calling back into the machine.
+   nothing here is a second security boundary: the code is the machine's own, exactly as a
+   served module is — the difference is that it arrives as a VALUE, so it can be read,
+   edited, versioned and mounted from the console. */
+async function jsCardPanel(env, api) {
+    const box = node("div", "mpanel js-card-panel");
+    const vid = env && env.vid ? String(env.vid) : "";
+    const head = node("div", "mpanel-head");
+    head.appendChild(node("span", "mpanel-k", "js card"));
+    head.appendChild(node("span", "mpanel-pattern", vid || "no source"));
+    box.appendChild(head);
+    if (!vid) {
+        box.appendChild(node("div", "mpanel-empty", "no module address"));
+        return box;
+    }
+    if (!api || typeof api.mtron !== "function") {
+        box.appendChild(node("div", "mpanel-empty", "no machine to read the module from"));
+        return box;
+    }
+    /* ONE NORMALIZER FOR EVERY SHAPE THE SOURCE COMES BACK IN: the mime read hands over raw
+       JavaScript, the value read an mtron str (quoted), and a machine without the mime answers
+       a session opened for it with its default codec — so the same read arrives quoted. take
+       the str's text when it parses as one; anything else is the source itself. */
+    const asSource = (text) => {
+        const trimmed = String(text == null ? "" : text).trim();
+        if (!trimmed || trimmed === "noobj" || /^fail::/.test(trimmed)) return "";
+        let value = null;
+        try {
+            value = parse(trimmed);
+        } catch (ignored) {
+            /* not an mtron value: the source itself */
+        }
+        return value && value.isStr && value.isStr() ? String(value.js) : trimmed;
+    };
+
+    let source = "";
+    try {
+        /* THE CODE AS ITS OWN MIME first: api.readAs opens the machine's socket with
+           out=application/x-mtron+js, so a module value is answered as the JavaScript it carries */
+        if (typeof api.readAs === "function") {
+            try {
+                const code = await api.readAs("application/x-mtron+js", vid);
+                source = asSource(typeof code === "string" ? code : (code == null ? "" : JSON.stringify(code)));
+            } catch (ignored) {
+                /* the machine has no such mime: read the value below */
+            }
+        }
+        if (!source) {
+            const text = String((await api.mtron(deref(vid))) || "").trim();
+            if (!text || text === "noobj") throw new Error("no module at " + vid);
+            if (/^fail::/.test(text)) throw new Error(text);
+            source = asSource(text);
+            if (!source) throw new Error("the value at " + vid + " is not source");
+        }
+    } catch (problem) {
+        box.appendChild(node("div", "mpanel-empty",
+            "cannot read the module: " + (problem && problem.message ? problem.message : problem)));
+        return box;
+    }
+    try {
+        /* the module is a function of (env, api) returning the card's node; it may be async.
+           a file ends its expression with `;` (and a newline) — that terminator belongs to
+           the file's statement, not inside the call */
+        const body = source.replace(/[\s;]+$/, "");
+        const factory = new Function("env", "api", "return (" + body + ")(env, api);");
+        const mounted = await factory(env, api);
+        if (mounted) box.appendChild(mounted);
+        else box.appendChild(node("div", "mpanel-empty", "the module returned no node"));
+    } catch (problem) {
+        box.appendChild(node("div", "mpanel-empty",
+            "the module failed: " + (problem && problem.message ? problem.message : problem)));
+        /* WHAT IT TRIED TO RUN: the source's head, escaped — the quickest way to tell whether
+           the read handed over code, a quoted value, or something else entirely */
+        const excerpt = node("pre", "js-card-source");
+        excerpt.textContent = source.length > 600 ? source.slice(0, 600) + "…" : source;
+        box.appendChild(excerpt);
+    }
+    return box;
+}
+
+register("/m/web/portal_page/js_card", jsCardPanel, "js_card");
+
 export { register, registered, resolve, pollPanel, binderRows, transportEndpoint, SERVER_TRANSPORTS };

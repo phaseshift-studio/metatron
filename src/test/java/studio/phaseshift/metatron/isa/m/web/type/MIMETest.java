@@ -23,6 +23,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.db.dcmnt.schema.storage.ObjBSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjHTMLSerializer;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjPlainTextSerializer;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -100,6 +101,21 @@ class MIMETest extends AbstractMetatronTest {
     void testIsMtron() {
         assertTrue(MIME.MIMEType.APPLICATION_MTRON.isMtron());
         assertFalse(MIME.MIMEType.APPLICATION_JSON.isMtron());
+    }
+
+    @Test
+    void testMtronJs() {
+        assertEquals(MIME.MIMEType.APPLICATION_MTRON_JS, MIME.MIMEType.of("application/x-mtron+js"));
+        assertTrue(MIME.MIMEType.APPLICATION_MTRON_JS.isMtronJs());
+        assertFalse(MIME.MIMEType.APPLICATION_MTRON_JSON.isMtronJs());
+        assertTrue(MIME.MIMEType.APPLICATION_MTRON_JS.isText(), "a card's code travels as a text frame");
+        assertInstanceOf(ObjPlainTextSerializer.class, MIME.MIMEType.APPLICATION_MTRON_JS.serializer());
+        // THE WRITE IS THE SOURCE ITSELF, and the read is a str of it: a str-backed module is the code,
+        // not an mtron value — so a page fetches it with ?mimeq=application/x-mtron+js and gets JS back
+        assertEquals("1.+2", new String(MIME.MIMEType.APPLICATION_MTRON_JS.serializer()
+                        .outputBytes(ObjmtronSerializer.parse("'1.+2'")).array(), StandardCharsets.UTF_8));
+        assertEquals("1.+2", MIME.MIMEType.APPLICATION_MTRON_JS
+                .fromBytes("1.+2".getBytes(StandardCharsets.UTF_8)).strValue());
     }
 
     @Test

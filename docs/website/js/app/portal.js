@@ -913,6 +913,9 @@ function mountObjPanel(objCard, host, env) {
         eval: (expr) => owner.console.evaluateThen(expr),
         evalJson: (expr) => evalJsonOn(owner, expr),
         read: (vid) => vid ? readJsonOn(owner, vid) : Promise.resolve(null),
+        /* a read AS a mime: a card's code is fetched as application/x-mtron+js, so the
+           machine answers the source itself rather than an mtron value holding it */
+        readAs: (mime, vid) => vid ? readAsOn(owner, mime, vid) : Promise.resolve(null),
         view: (url) => activateEndpoint(url),
         instance: owner.wsBase,
         fsspaces: () => owner.fsspaces || [],

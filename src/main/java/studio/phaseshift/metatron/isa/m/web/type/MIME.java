@@ -54,6 +54,7 @@ public class MIME {
         APPLICATION_MTRON("application/x-mtron"),
         APPLICATION_MTRON_UI("application/x-mtron-ui"),
         APPLICATION_MTRON_JSON("application/x-mtron+json"),
+        APPLICATION_MTRON_JS("application/x-mtron+js"),
         APPLICATION_YAML("application/yaml"),
         APPLICATION_JAVASCRIPT("application/javascript"),
         TEXT_HTML("text/html"),
@@ -83,7 +84,8 @@ public class MIME {
          */
         private static final Set<MIMEType> TEXT_MIMES =
                 Set.of(APPLICATION_JSON, APPLICATION_LD_JSON, APPLICATION_MTRON, APPLICATION_MTRON_JSON,
-                        APPLICATION_YAML, APPLICATION_JAVASCRIPT, APPLICATION_XML, APPLICATION_XHTML_XML, APPLICATION_ATOM_XML);
+                        APPLICATION_MTRON_JS, APPLICATION_YAML, APPLICATION_JAVASCRIPT, APPLICATION_XML,
+                        APPLICATION_XHTML_XML, APPLICATION_ATOM_XML);
 
         public boolean isText() {
             return this.value.startsWith("text/") || TEXT_MIMES.contains(this);
@@ -181,6 +183,15 @@ public class MIME {
         }
 
         /**
+         * THE OBJ'S JAVASCRIPT FORM: an obj written as the JavaScript source it carries — a card
+         * module is a str whose content IS the code, so this mime is how a page (or anything
+         * else that speaks mime) fetches that code as code, not as an mtron value.
+         */
+        public boolean isMtronJs() {
+            return this.equals(APPLICATION_MTRON_JS);
+        }
+
+        /**
          * Returns the type TID for this MIME type (e.g. TEXT_HTML → HTML_TID).
          * Returns null for MIME types that don't have a corresponding metatron type.
          */
@@ -242,6 +253,10 @@ public class MIME {
             if (this.isMtron()) return ObjmtronSerializer.single();
             if (this.isMtronUI()) return ObjmtronUISerializer.prettyPrint();
             if (this.isMtronJson()) return ObjJSONSerializer.single();
+            // the write direction is the source itself: the plain-text serializer's bytes ARE the
+            // carried text (Str.Helper.cleanString). a TreeSitter JS serializer — ObjJavaSerializer's
+            // shape — can take the read direction over later, parsing JS source into an mtron tree.
+            if (this.isMtronJs()) return ObjPlainTextSerializer.single();
             if (this.isJson()) return ObjJSONSerializer.web();
             if (this.isYaml()) return ObjYAMLSerializer.single();
             if (this.isHtml()) return ObjHTMLSerializer.single();
