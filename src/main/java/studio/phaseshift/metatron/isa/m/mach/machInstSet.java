@@ -273,6 +273,7 @@ public class machInstSet extends AbstractInstSet {
     // the compiler family — structural apply(source)->code contract, then the four stage families it composes
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
     public static Type MACH_COMPILER_TYPE;
+    public static final fURI MACH_DECISION_TID = MACH_COMPILER_TID.extend("decision");
 
     // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
@@ -352,6 +353,45 @@ public class machInstSet extends AbstractInstSet {
 
     public machInstSet() {
         super(mutableMap(uri(PATTERN), uri(MACH_ISA_TID.extend(ALL))), INSTSET_TID, MACH_ISA_TID);
+    }
+
+    // A record pattern with a type as its key asks for one matching entry.
+    // A decision holds every named candidate, operation estimate and mismatch to its declared shape.
+    private static Type decisionEntries(final Rec shape) {
+        return T(REC_TID, null, instLambda(lst(shape), (lhs, inst) ->
+                lhs.isRec() && lhs.asRec().elements().allMatch(entry ->
+                        entry.first().isUri() && entry.second().isRec() && entry.second().test(inst.arg(0)))
+                        ? lhs : noobj()), null);
+    }
+
+    private static Type decisionType() {
+        final Rec cost = rec(
+                uri("requests").maybe().asUri(), INT_TYPE,
+                uri("wire_bytes").maybe(), INT_TYPE,
+                uri("storage_bytes").maybe(), INT_TYPE,
+                uri("latency_ns").maybe(), INT_TYPE);
+        final Rec candidate = rec(
+                uri(STRUCTURE), REC_TYPE,
+                uri(CODE), CODE_TYPE,
+                uri(ANALYSIS), MACH_ANALYSIS_TYPE,
+                uri("validation"), rec(
+                        uri("walks"), T(MACH_STRUCT_PARTITION_TID),
+                        uri("mismatches"), decisionEntries(rec(
+                                uri("expected"), T(ALL_STAR), uri("actual"), T(ALL_STAR)))),
+                uri(COST), rec(uri("setup"), cost, uri("per_operation"), decisionEntries(cost)));
+        return TypeBuilder.build().tid(REC_TID)
+                .vid(MACH_DECISION_TID, "a compiler decision comparing arrangements and their process code")
+                .isaPredicate(
+                        TypeBuilder.DocArg.of(uri("reads"), T(MACH_STRUCT_PARTITION_TID),
+                                "the required logical reads, including walks that recover keys and relationships"),
+                        TypeBuilder.DocArg.of(uri("workload"), REC_TYPE, "the mix and frequencies of operations"),
+                        TypeBuilder.DocArg.of(uri("resources"), REC_TYPE, "the resource measurements for this workload"),
+                        TypeBuilder.DocArg.of(uri("objective"), REC_TYPE, "the criteria used to compare costs"),
+                        TypeBuilder.DocArg.of(uri("candidates"), decisionEntries(candidate),
+                                "each candidate name maps to its layout, process code, merged analysis, sampled walks and mismatches by read, one-time setup and movement cost, and cost per operation"),
+                        TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE),
+                                "the chosen candidate name and reason, supplied after selection"))
+                .create();
     }
 
     @Override
@@ -560,6 +600,7 @@ public class machInstSet extends AbstractInstSet {
                                                         .example(
                                                                 "*~::net/analyzer/analysis/wire   [-- the frames that crossed this machine's sockets, each way --]")
                                                         .create(),
+                                                decisionType(),
                                                 MACH_COUNTER_TYPE = TypeBuilder.build()
                                                         .tid(NAT_TID)
                                                         .vid(

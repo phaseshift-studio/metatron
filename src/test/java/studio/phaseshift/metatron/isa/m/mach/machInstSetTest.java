@@ -126,6 +126,38 @@ public class machInstSetTest extends AbstractInstSetTest {
         checkCodeParseApply(LOG, code, expected);
     }
 
+    private static final String DECISION_INPUTS =
+            "reads=>[</weather/+/{name:A,temp:B}>],workload=>[scan=>4],resources=>[capacity_bytes=>3600],objective=>[min=>wire_bytes]";
+    private static final String CANDIDATE =
+            "[structure=>[parts=>[]],code=>start(1).plus(1),analysis=>analysis::[wire=>[sent=>counter::2]],"
+                    + "validation=>[walks=>[taos],mismatches=>[taos=>[expected=>[taos=>23],actual=>[taos=>15]]]],"
+                    + "cost=>[setup=>[wire_bytes=>80],per_operation=>[scan=>[requests=>1,wire_bytes=>8]]]]";
+    private static final String CANDIDATES = "candidates=>[local=>" + CANDIDATE + "]";
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/m/mach/component/compiler/decision::[" + DECISION_INPUTS + "," + CANDIDATES
+                    + "]>>candidates>>local>>cost>>setup>>wire_bytes % 80",
+            "/m/mach/component/compiler/decision::[" + DECISION_INPUTS + "," + CANDIDATES
+                    + ",selection=>[choice=>local,reason=>'fewest requests']]>>selection>>choice % local",
+            "[" + DECISION_INPUTS + ",candidates=>[local=>" + CANDIDATE + ",remote=>" + CANDIDATE + "]]"
+                    + ".isa(/m/mach/component/compiler/decision::T)>>candidates>>remote>>validation"
+                    + ">>mismatches>>taos>>actual % [taos=>15]",
+            "[" + DECISION_INPUTS + "," + CANDIDATES + "].isa(/m/mach/component/compiler/decision::T)"
+                    + ">>candidates>>local>>analysis>>wire>>sent.type() % counter::T",
+            "[" + DECISION_INPUTS + "," + CANDIDATES
+                    + ",selection=>[choice=>local]].isa(/m/mach/component/compiler/decision::T) % noobj",
+            "[" + DECISION_INPUTS + ",candidates=>[local=>" + CANDIDATE + ",remote=>[structure=>[=>]]]]"
+                    + ".isa(/m/mach/component/compiler/decision::T) % noobj",
+            "[" + DECISION_INPUTS + "," + CANDIDATES + "].isa(/m/mach/component/compiler/decision::T)"
+                    + ">>candidates>>local>>cost>>per_operation>>scan>>wire_bytes % 8",
+            "[" + DECISION_INPUTS + ",candidates=>[local=>[structure=>[=>]]]]"
+                    + ".isa(/m/mach/component/compiler/decision::T) % noobj",
+    }, delimiter = '%')
+    void testCompilerDecision(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     @TestData({"""
             memspace::[pattern=>/placement/#,route=>[
                 /placement/left=>hash(<//{0,1}/placement/left>),
