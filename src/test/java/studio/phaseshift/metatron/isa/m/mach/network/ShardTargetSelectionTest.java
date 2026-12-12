@@ -31,7 +31,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -98,7 +98,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         assertEquals(Set.of(EVAL_INST_TID), Placement.peers(Span.at()).inst(), "so does every distributing shape");
         assertEquals(Set.of(), Placement.local(Span.at()).inst(), "a shape that stays home requires nothing");
         assertEquals(Set.of(EVAL_INST_TID, FROM_INST_TID), Placement.tree(1, Span.at()).inst(FROM_INST_TID).inst(),
-                "a placement adds what its shipped chunk needs to what its shape ships through");
+                     "a placement adds what its shipped chunk needs to what its shape ships through");
     }
 
     @Test
@@ -106,7 +106,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         final Plan shard = PlanInterpreter.SHARD_PLAN;
         final Placement route = shard.where().stream().filter(p -> p.shape().distributes()).findFirst().orElseThrow();
         assertEquals(lst(uri(EVAL_INST_TID)), route.asRec().at(uri(INST)),
-                "the plan says it: inst=>[</m/inst/eval>] on its tree placement");
+                     "the plan says it: inst=>[</m/inst/eval>] on its tree placement");
         assertTrue(shard.test(machInstSet.MACH_PLAN_TYPE), "and it is still a plan::T: " + shard);
         // a placement written as a rec, without inst, still requires what its shape ships through
         assertEquals(Set.of(EVAL_INST_TID), Placement.of(rec(uri(SHAPE), uri("tree"), uri(SPAN), lst()).asRec()).inst());
@@ -116,19 +116,19 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     void testServesNeedsBothOnlineAndEval() {
         final Placement route = Placement.tree(1, Span.at());
         final Obj online = rec(uri(ORIGIN), uri(SERVANT), uri(HOST), uri(SERVANT),
-                uri(CLIENT), client(SERVANT, EVAL_INST_TID, TO_INST_TID));
+                               uri(CLIENT), client(SERVANT, EVAL_INST_TID, TO_INST_TID));
         assertTrue(PlaceResolver.serves(online, route), "online and serving eval: a target");
         final Obj evalOnly = rec(uri(ORIGIN), uri(EVALER), uri(HOST), uri(EVALER),
-                uri(CLIENT), client(EVALER, EVAL_INST_TID));
+                                 uri(CLIENT), client(EVALER, EVAL_INST_TID));
         assertTrue(PlaceResolver.serves(evalOnly, route), "online and serving eval alone: a target — eval is all the route needs");
         final Obj writer = rec(uri(ORIGIN), uri(EVALER), uri(HOST), uri(EVALER),
-                uri(CLIENT), client(EVALER, FROM_INST_TID, TO_INST_TID));
+                               uri(CLIENT), client(EVALER, FROM_INST_TID, TO_INST_TID));
         assertFalse(PlaceResolver.serves(writer, route), "online and serving to, but no eval — a POST writer stores a program, it runs none");
         final Obj offline = rec(uri(ORIGIN), uri(SERVANT), uri(HOST), uri(SERVANT),
-                uri(CLIENT), new DownLink(client(SERVANT, EVAL_INST_TID, TO_INST_TID).asRec().jvm()));
+                                uri(CLIENT), new DownLink(client(SERVANT, EVAL_INST_TID, TO_INST_TID).asRec().jvm()));
         assertFalse(PlaceResolver.serves(offline, route), "serving eval, but its link is down: not a target");
         final Obj silent = rec(uri(ORIGIN), uri(SERVANT), uri(HOST), uri(SERVANT),
-                uri(CLIENT), rec(uri(HOST), uri(SERVANT), uri(INST), client(SERVANT, EVAL_INST_TID, TO_INST_TID).asRec().at(uri(INST))));
+                               uri(CLIENT), rec(uri(HOST), uri(SERVANT), uri(INST), client(SERVANT, EVAL_INST_TID, TO_INST_TID).asRec().at(uri(INST))));
         assertFalse(PlaceResolver.serves(silent, route), "serving eval, but its client never says it is live: not a target");
     }
 
@@ -143,12 +143,12 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
         // above proves -- draws no lane. The lanes come in the order the network reads its members: by key, not by dial
         // (its store keeps no order)
         assertEquals(List.of(SERVANT), DistributedSweep.layout(compiled).routes(),
-                "the shard fans out over the peers that serve eval, and only those a member hashes to: " + compiled);
+                     "the shard fans out over the peers that serve eval, and only those a member hashes to: " + compiled);
         // and NO route is bound in the compiled code: a lane is keyed by its place, and the cut its move compiles to
         // reaches that place's own eval when the lane runs, so a lane ships its program and carries no eval of its own
         assertTrue(DistributedSweep.layout(compiled).lanes().stream()
-                        .noneMatch(lane -> lane.code().insts().stream().anyMatch(inst -> EVAL_INST_TID.equals(inst.tid().basePath()))),
-                "a lane is a program keyed by its place, never a bound route: " + compiled);
+                           .noneMatch(lane -> lane.code().insts().stream().anyMatch(inst -> EVAL_INST_TID.equals(inst.tid().basePath()))),
+                   "a lane is a program keyed by its place, never a bound route: " + compiled);
     }
 
     @Test

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
@@ -43,7 +44,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.IdentityRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
@@ -118,9 +119,9 @@ public abstract class AbstractMachineTest extends AbstractMetatronTest {
         final Obj declaredBoxes = homeBranch.isRec() ? homeBranch.asRec().at(uri(BARRIER)) : noobj();
         final List<fURI> declared = declaredBoxes.isRec()
                 ? declaredBoxes.asRec().jvm().keySet().stream()
-                        .filter(Obj::isUri)
-                        .map(Obj::uriValue)
-                        .toList()
+                .filter(Obj::isUri)
+                .map(Obj::uriValue)
+                .toList()
                 : List.of();
         LOG.info("checkDistributedCode: %d shard(s) declared for %s", declared.size(), code);
 

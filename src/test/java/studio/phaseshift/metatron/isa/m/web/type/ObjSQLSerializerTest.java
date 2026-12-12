@@ -23,14 +23,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.db.tble.space.ExistingTableSchema.ColumnMetadata;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.sys.LogObj;
-import studio.phaseshift.metatron.isa.m.db.tble.space.ExistingTableSchema.ColumnMetadata;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.LOGG;
@@ -160,7 +160,7 @@ public class ObjSQLSerializerTest extends AbstractMetatronTest {
             final Obj result = ObjSQLSerializer.readMaybeJSON("2026-08-07 18:42:12.889");
             assertTrue(result.isUri(), "expected Uri, got " + result.getClass().getSimpleName());
             assertTrue(result.test(T(MATH_DATETIME_TID)),
-                    "expected datetime::T, got " + result.tid());
+                       "expected datetime::T, got " + result.tid());
         }
 
         @Test
@@ -211,7 +211,7 @@ public class ObjSQLSerializerTest extends AbstractMetatronTest {
         }, delimiter = '%', nullValues = "NULL")
         void testDefaults(String columnDefault, boolean expectArray, boolean expectObject, String description) {
             final ColumnMetadata col = new ColumnMetadata("test_col", java.sql.Types.VARCHAR,
-                    "JSON", true, columnDefault);
+                                                          "JSON", true, columnDefault);
             assertEquals(expectArray, col.isDefaultJSONArray(), "isDefaultJSONArray");
             assertEquals(expectObject, col.isDefaultJSONObject(), "isDefaultJSONObject");
         }

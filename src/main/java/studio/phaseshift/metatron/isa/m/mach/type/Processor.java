@@ -20,8 +20,8 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.sys.type.ExecutionStack;
@@ -37,10 +37,7 @@ import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.AT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PURE_FROM_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.transientFail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -119,42 +116,42 @@ public interface Processor extends Component {
             final boolean contract = inst.hasf() && !inst.f().isLambda();
             final Poly cargs = inst.args().isLst() ?
                     lst(inst.args().lstValue()
-                            .stream()
-                            .map(FutureObj::<Obj>resolveFuture)
-                            .map(arg -> {
-                                if (blocking)
-                                    return arg;
-                                else {
-                                    final Obj r = Objs.trySingleton(arg.apply(lhs));
-                                    // an argument that computes to itself is itself: either answer below is this very obj,
-                                    // and testing it against itself walked every entry of a rec (a rewrite's rules, each pass)
-                                    if (null == r || r == arg)
-                                        return r;
-                                    // Allow template expansion: if arg is Uri or Str with templates, always return expanded result
-                                    final boolean isTemplateExpansion = (arg.isUri() && arg.asUri().hasTemplates()) ||
-                                            (arg.isStr() && arg.asStr().hasTemplates());
-                                    // A TYPE THAT DOES NOT HOLD THE LHS IS THE ARGUMENT ITSELF: a type applied answers
-                                    // nothing for a non-member (Type.apply), and nothing tests as a type that admits
-                                    // zero, so many -> int{*}::T@many wrote nothing
-                                    if (!arg.isObjCall() && !isTemplateExpansion &&
-                                            ((arg.isType() && r.isNoObj()) || !r.test(arg))) {
-                                        if (contract && arg.isType() && !arg.c().isZeroable())
-                                            throw MTronException.of("%s is not a %s", lhs, arg);
+                                .stream()
+                                .map(FutureObj::<Obj>resolveFuture)
+                                .map(arg -> {
+                                    if (blocking)
                                         return arg;
+                                    else {
+                                        final Obj r = Objs.trySingleton(arg.apply(lhs));
+                                        // an argument that computes to itself is itself: either answer below is this very obj,
+                                        // and testing it against itself walked every entry of a rec (a rewrite's rules, each pass)
+                                        if (null == r || r == arg)
+                                            return r;
+                                        // Allow template expansion: if arg is Uri or Str with templates, always return expanded result
+                                        final boolean isTemplateExpansion = (arg.isUri() && arg.asUri().hasTemplates()) ||
+                                                (arg.isStr() && arg.asStr().hasTemplates());
+                                        // A TYPE THAT DOES NOT HOLD THE LHS IS THE ARGUMENT ITSELF: a type applied answers
+                                        // nothing for a non-member (Type.apply), and nothing tests as a type that admits
+                                        // zero, so many -> int{*}::T@many wrote nothing
+                                        if (!arg.isObjCall() && !isTemplateExpansion &&
+                                                ((arg.isType() && r.isNoObj()) || !r.test(arg))) {
+                                            if (contract && arg.isType() && !arg.c().isZeroable())
+                                                throw MTronException.of("%s is not a %s", lhs, arg);
+                                            return arg;
+                                        }
+                                        return r;
                                     }
-                                    return r;
-                                }
-                            }).toList()) :
+                                }).toList()) :
                     rec(inst.args().recValue().entrySet()
-                            .stream()
-                            .map(kv -> {
-                                if (blocking)
-                                    return rel(kv.getKey(), kv.getValue());
-                                final Obj value = kv.getValue().apply(lhs);
-                                if (contract && kv.getValue().isType() && value.isNoObj() && !kv.getKey().c().isZeroable())
-                                    throw MTronException.of("%s is not a %s (%s)", lhs, kv.getValue(), kv.getKey());
-                                return rel(kv.getKey().apply(lhs), value);
-                            }));
+                                .stream()
+                                .map(kv -> {
+                                    if (blocking)
+                                        return rel(kv.getKey(), kv.getValue());
+                                    final Obj value = kv.getValue().apply(lhs);
+                                    if (contract && kv.getValue().isType() && value.isNoObj() && !kv.getKey().c().isZeroable())
+                                        throw MTronException.of("%s is not a %s (%s)", lhs, kv.getValue(), kv.getKey());
+                                    return rel(kv.getKey().apply(lhs), value);
+                                }));
             return inst.args(cargs);
         }
 
@@ -318,9 +315,9 @@ public interface Processor extends Component {
                             cinst = cinst.f(Inst.f.of((x, y) -> x.tid(y.arg(0).vid())));
                         } else
                             throw MTronException.of("unable to determine inst function:" +
-                                    "\n\t%-10s  => %s   | [inst]" +
-                                    "\n\t%-10s  => %s   |  \\_dom" +
-                                    "\n\t%-10s %s=> %s   |  \\_args", clhs.toCleanString(), cinst, clhs.type(), cinst.dom(), clhs.type(), cinst.args().elements().allMatch(clhs::test) ? "=" : "X", cinst.args());
+                                                            "\n\t%-10s  => %s   | [inst]" +
+                                                            "\n\t%-10s  => %s   |  \\_dom" +
+                                                            "\n\t%-10s %s=> %s   |  \\_args", clhs.toCleanString(), cinst, clhs.type(), cinst.dom(), clhs.type(), cinst.args().elements().allMatch(clhs::test) ? "=" : "X", cinst.args());
                     }
                     final Inst cin1 = cinst;
                     final Obj clhs1 = clhs;
@@ -356,9 +353,9 @@ public interface Processor extends Component {
                         final Inst cin2 = cinst;
                         final Obj clhs2 = clhs;
                         rhs = ExecutionStack.frame(ExecutionStack.exec(ExecutionStack.ExState.apply_inst, cin2.tid() + ""),
-                                () -> Objs.trySingleton(FutureObj.resolveFuture(Helper.isRead(cin2)
-                                        ? Helper.read(clhs2, cin2)
-                                        : cin2.f().apply(clhs2, cin2))));
+                                                   () -> Objs.trySingleton(FutureObj.resolveFuture(Helper.isRead(cin2)
+                                                                                                           ? Helper.read(clhs2, cin2)
+                                                                                                           : cin2.f().apply(clhs2, cin2))));
                         rhs = null == rhs ? noobj() : rhs;
                         if (rhs.isUncaughtFail())
                             return rhs;
@@ -376,12 +373,12 @@ public interface Processor extends Component {
                             final String diff = ObjmtronUISerializer.diagnostic().write(Poly.Helper.diffObjRecursion(cinst.args(), declared));
                             final int width = Math.max(Math.max(CommonUtil.width(given), CommonUtil.width(wanted)), CommonUtil.width(diff));
                             throw MTronException.of(e, "args do not match %s's args\n%s\n%s\n%s\n%s\n%s",
-                                    cinst.tid().basePath().name(),
-                                    CommonUtil.indent("[" + given, 2),
-                                    CommonUtil.indent("X=>", 6),
-                                    CommonUtil.indent(wanted, 2),
-                                    CommonUtil.indent("─".repeat(width), 2),
-                                    CommonUtil.indent(diff + "]", 2));
+                                                    cinst.tid().basePath().name(),
+                                                    CommonUtil.indent("[" + given, 2),
+                                                    CommonUtil.indent("X=>", 6),
+                                                    CommonUtil.indent(wanted, 2),
+                                                    CommonUtil.indent("─".repeat(width), 2),
+                                                    CommonUtil.indent(diff + "]", 2));
                         }
                         throw MTronException.funnel(e, Inst.Helper.instContext(cinst));
                     } finally {

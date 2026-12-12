@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.math.cat.Place;
@@ -101,8 +101,8 @@ public class LawShardPeerAvailabilityTest extends AbstractWebSocketServerIntegra
             // the self rule drops a service, never a host: a sibling on this host at another port is a place
             Network.Helper.connect(network, NEIGHBOR);
             assertEquals(Set.of(uri("//sibling"), uri("//localhost")),
-                    Set.copyOf(reach().asLst().<Obj>elements().toList()),
-                    () -> "a same-host sibling is reach beside the self-dial: " + reach());
+                         Set.copyOf(reach().asLst().<Obj>elements().toList()),
+                         () -> "a same-host sibling is reach beside the self-dial: " + reach());
         } finally {
             network.drop(NEIGHBOR);
             network.drop(SIBLING);

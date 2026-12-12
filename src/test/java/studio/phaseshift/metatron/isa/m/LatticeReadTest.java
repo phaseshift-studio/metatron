@@ -21,14 +21,14 @@ package studio.phaseshift.metatron.isa.m;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
 
@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.Tokens.REAL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.math.mathInstSet.NAT_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.PLUS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.math.mathInstSet.NAT_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.gt_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.is_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -83,17 +83,17 @@ public class LatticeReadTest extends AbstractInstSetTest {
         if (viaRead.isType()) {
             final Type reg = viaRead.asType();
             LOG.warn("[SAME] same type? " + viaT.equals(reg)
-                    + " | T.tid=" + viaT.tid() + " reg.tid=" + reg.tid()
-                    + " | T.pathIncludes(real)=" + viaT.pathIncludes(T(f("real")))
-                    + " reg.pathIncludes(real)=" + reg.pathIncludes(T(f("real"))));
+                             + " | T.tid=" + viaT.tid() + " reg.tid=" + reg.tid()
+                             + " | T.pathIncludes(real)=" + viaT.pathIncludes(T(f("real")))
+                             + " reg.pathIncludes(real)=" + reg.pathIncludes(T(f("real"))));
         }
         Machine.read(f("plus")).stream()
                 .filter(o -> o.isInst() && o.asInst().dom().vid().toString().contains("real"))
                 .forEach(o -> {
                     final Inst i = o.asInst();
                     LOG.warn("[SAME] real-contract dom: tid=" + i.dom().tid() + " vid=" + i.dom().vid()
-                            + " | T.pathIncludes(it)=" + viaT.pathIncludes(i.dom())
-                            + " | read.pathIncludes(it)=" + (viaRead.isType() ? viaRead.asType().pathIncludes(i.dom()) : "n/a"));
+                                     + " | T.pathIncludes(it)=" + viaT.pathIncludes(i.dom())
+                                     + " | read.pathIncludes(it)=" + (viaRead.isType() ? viaRead.asType().pathIncludes(i.dom()) : "n/a"));
                 });
     }
 
@@ -120,12 +120,12 @@ public class LatticeReadTest extends AbstractInstSetTest {
     @Test
     public void admittedForNatAndIntRngIsTheIntContract() {
         final List<Inst> admitted = admitted(Machine.current().instset()
-                .read(f("plus").dom(f(NAT_TID.name())).rng(f(INT_TID.name()))));
+                                                     .read(f("plus").dom(f(NAT_TID.name())).rng(f(INT_TID.name()))));
         assertFalse(admitted.isEmpty(),
-                "*plus?<=nat&rng=int must admit a contract (the int one); admitted=" + admitted);
+                    "*plus?<=nat&rng=int must admit a contract (the int one); admitted=" + admitted);
         final Type nat = T(f(NAT_TID.name()));
         assertTrue(admitted.stream().allMatch(i -> nat.pathIncludes(i.dom())),
-                "and nothing off nat's path (nat -> int -> #); admitted=" + admitted);
+                   "and nothing off nat's path (nat -> int -> #); admitted=" + admitted);
     }
 
     @Test
@@ -241,9 +241,9 @@ public class LatticeReadTest extends AbstractInstSetTest {
     @Test
     public void deduceTypeInstFailsClosed() {
         assertNull(Typer.Helper.deduceTypeInst(T(f(NAT_TID.name())), instB(f("no_such_op_for_a_type"), lst())),
-                "an unregistered family admits nothing");
+                   "an unregistered family admits nothing");
         assertNull(Typer.Helper.deduceTypeInst(null, instB(PLUS_INST_TID, lst())),
-                "a bare op with no type to deduce from is not a guess");
+                   "a bare op with no type to deduce from is not a guess");
     }
 
     @Test

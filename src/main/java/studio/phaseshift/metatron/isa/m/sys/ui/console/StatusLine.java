@@ -25,10 +25,10 @@ import org.jline.utils.Status;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.Widget;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.MiniWidget;
@@ -140,7 +140,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         this.onSegment(TYPE_CHECK, CommandPalette::cycleTyper);
         // the wire, read off the network's meters (~::net/analyzer/analysis/wire) -- the bar's thread is the root's
         this.addWidget(f("net"), () -> netMarkup(getForegroundColor(), getBackgroundColor(),
-                Analyzer.Helper.analysis(Machine.current().network().analyzer())));
+                                                 Analyzer.Helper.analysis(Machine.current().network().analyzer())));
         // the wire is the panel's subject, so the gauge is the pointer's way in
         this.onSegment("net", CommandPalette::toggleNetworkPanel);
         // THE TIME THE CURRENT EVALUATION IS TAKING — the stopwatch the console has always shown, not a wall
@@ -154,7 +154,7 @@ public class StatusLine implements Runnable, AutoCloseable {
         // forever (the thread never moves), which is why this widget used to say "./" while an evaluation stood in
         // a peer's frame; the published perspective is where the VM actually is (see Machine.perspective()).
         this.addWidget(f("machine"), () -> "{{w}}\uD83D\uDDA5️ {{%s}}%s ".formatted(getForegroundColor(),
-                machineText(MachinePerspective.vid())));
+                                                                                    machineText(MachinePerspective.vid())));
         // THE FRAME IS THE TREE'S SUBJECT: the bar names the machine you stand in, so it is also the way to walk
         // to another one (see CommandPalette.showMachineTree). The whole label answers (columns 0), unlike the
         // envelope's narrow target, because the address behind the glyph is as good a place to aim as the glyph.

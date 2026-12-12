@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.ArrayList;
@@ -133,7 +133,7 @@ public class CompilerSweepTest extends AbstractMetatronTest {
     public static Stream<Case> cases() {
         return KINDS.stream().flatMap(kind -> Stream.of(false, true).flatMap(one -> Stream.concat(
                         Stream.of("", "is(true)", "is(false)", "map(_)", "plus(" + kind.arg() + ")", "plus(map(" + kind.arg() + "))",
-                                "plus(*</usr/sweep/arg>)", "{0,2}plus(" + kind.arg() + ")"),
+                                  "plus(*</usr/sweep/arg>)", "{0,2}plus(" + kind.arg() + ")"),
                         Stream.ofNullable(kind.keeps()).map(keeps -> "is(" + keeps + ")"))
                 .flatMap(step -> FOLDS.stream().map(fold -> new Case(kind, one, step, fold)))));
     }

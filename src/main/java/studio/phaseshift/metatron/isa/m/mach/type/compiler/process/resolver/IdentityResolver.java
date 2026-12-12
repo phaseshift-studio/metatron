@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,32 +16,38 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.Map;
 
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_IDENTITY_REWRITER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_RESOLVER_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /*
- * IdentityRewriter — the no-op {@code rewriter::T}: the default rewriter stage when a compiler does
- * not wire a concrete strategy. {@code rewrite(code) = code}.
+ * IdentityInstResolver — the no-op {@code resolver::T}: the default resolver stage when a compiler
+ * does not wire a concrete strategy. {@code apply(code) = code.asCode()}.
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public class IdentityRewriter extends AbstractRewriter {
+public class IdentityResolver extends Component.Base implements Resolver {
 
-    private static final IdentityRewriter INSTANCE = new IdentityRewriter(mutableMap(), MACH_IDENTITY_REWRITER_TID, null);
+    private static final IdentityResolver INSTANCE = new IdentityResolver(mutableMap(), MACH_RESOLVER_TID, null);
 
-    public static IdentityRewriter single() {
+    public static IdentityResolver single() {
         return INSTANCE;
     }
-    
-    public IdentityRewriter(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
+
+    public IdentityResolver() {
+        this(mutableMap(), MACH_RESOLVER_TID, null);
+    }
+
+    public IdentityResolver(final Map<Obj, Obj> jvm, final fURI tid, final fURI vid) {
         super(jvm, tid, vid);
     }
 

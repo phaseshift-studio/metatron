@@ -26,7 +26,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -41,8 +41,8 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.algebra.Law.Helper.declares;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.carriers;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter.Helper.carriers;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter.Helper.contracts;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Partitioner.Helper.written;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -268,9 +268,9 @@ public final class Shard {
         final InstPattern floats = InstPattern.law(Law.floatable);
         final boolean capped = END_INST_TID.equals(insts.getLast().tid().basePath());
         Axes axes = new Axes(plan.where().stream()
-                .filter(placement -> Placement.Shape.TREE == placement.shape())
-                .map(Placement::hopAxis)
-                .findFirst().orElse(Hop.point()), route.split(), route.place());
+                                     .filter(placement -> Placement.Shape.TREE == placement.shape())
+                                     .map(Placement::hopAxis)
+                                     .findFirst().orElse(Hop.point()), route.split(), route.place());
         final List<Inst> master = new ArrayList<>(insts.size());
         boolean planned = false;
         int from = 0;
@@ -414,7 +414,7 @@ public final class Shard {
             return null;
         final Assigner.Helper.Run run = runAxis ? new Assigner.Helper.Run(range.min(), range.max(), range.point()) : null;
         final Rec lanes = Assigner.Helper.lanes(addressed ? chain.owners() : lst(), chain.env(), chain.route().inst(),
-                axes.place(), fanout, copy, members, run, literal ? head.arg(0) : noobj());
+                                                axes.place(), fanout, copy, members, run, literal ? head.arg(0) : noobj());
         if (lanes.isEmpty())
             return null;
         final Obj hash = lanes.atDirect(ROUTE);
@@ -456,7 +456,7 @@ public final class Shard {
                     final long min = share.getFirst().intValue();
                     final long max = share.getLast().intValue();
                     lane.add(instB(range.point() ? inst.tid().p(cInt.of(max - min + 1))
-                            : inst.tid().s(cInt.of(min, max)), inst.args()));
+                                           : inst.tid().s(cInt.of(min, max)), inst.args()));
                 } else
                     lane.add(inst);
             }
@@ -471,7 +471,7 @@ public final class Shard {
             stampHop(lane, home ? budget : null);
             final Obj program = code(lane).tryToInst();
             routes.add(deals ? rel(home ? arranged.atDirect(KEY) : uri(place.q(HOP, budget)), program)
-                    : home ? program : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), program)));
+                               : home ? program : instB(CUT_INST_TID, lst(uri(place.q(HOP, budget)), program)));
         }
         // lanes seeded with a literal take nothing, so the branch is the initial form; otherwise the layout takes the bag
         // whole (a {*} dom over the carrier flowing into the run): a partition deals it by hash, and a branch copies it
@@ -501,7 +501,7 @@ public final class Shard {
         if (!literal && !addressed)
             master.addAll(insts.subList(from, runIndex));
         master.add(instB(null == lane || fURI.Singleton.ALL.basePath().equals(lane.basePath()) ? layout : layout.rng(lane.maybeSome()),
-                deals ? rec(hash, objs(routes)) : lst(routes)));
+                         deals ? rec(hash, objs(routes)) : lst(routes)));
         if (profiling) {
             // THE MASTER'S RUN IS TIMED AROUND ITS BRANCH, whichever axis the run factored (a seed's members, a span's
             // unrolls, a point's copies): the lanes answer reports, not partials, so no combiner runs, and a bare
@@ -735,7 +735,7 @@ public final class Shard {
             final List<Obj> written = inst.args().elements().toList();
             final List<Obj> placed = null != resolved && resolved.isLst() ? resolved.elements().toList() : List.of();
             args = lst(IntStream.range(0, written.size())
-                    .mapToObj(k -> statedArg(written.get(k), k < placed.size() ? placed.get(k) : null)).toList());
+                               .mapToObj(k -> statedArg(written.get(k), k < placed.size() ? placed.get(k) : null)).toList());
         }
         return instB(Rewriter.Helper.typed(inst.tid().removeQ(ARGS), contract), args);
     }

@@ -47,6 +47,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mSkill;
 import studio.phaseshift.metatron.isa.m.ai.llm.type.mTool;
@@ -55,7 +56,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -260,7 +261,7 @@ public final class mcpMetatronBuilder {
                                             URI_TYPE),
                                     (lhs, inst) -> {
                                         final Obj previousMemory = Machine.read(inst.arg(f("previous_memory"), 1)
-                                                .uriValue());
+                                                                                        .uriValue());
                                         final fURI memoryBasePath =
                                                 previousMemory.vid().retract(1).basePath();
                                         final Obj currentMemory = inst.arg(f("current_memory"), 0)
@@ -349,10 +350,10 @@ public final class mcpMetatronBuilder {
                                                     MIME.MIMEType.APPLICATION_MTRON);
                                             return !mime.isJson()
                                                     ? str(new String(
-                                                            mime.serializer()
-                                                                    .outputBytes(leaving)
-                                                                    .array(),
-                                                            StandardCharsets.UTF_8))
+                                                    mime.serializer()
+                                                            .outputBytes(leaving)
+                                                            .array(),
+                                                    StandardCharsets.UTF_8))
                                                     : leaving;
                                         } catch (final Exception e) {
                                             return fail(e);
@@ -401,9 +402,9 @@ public final class mcpMetatronBuilder {
                                 return rec(
                                         uri(MACHINE), rec(uri(VID), uri(machine.vid()), uri(TID), uri(machine.tid())),
                                         uri("spaces"),
-                                                jnt(Memory.spaces(
-                                                                machine.memory().spaces())
-                                                        .size()),
+                                        jnt(Memory.spaces(
+                                                        machine.memory().spaces())
+                                                    .size()),
                                         // the spellings the vocabulary answers to (math:cos, web:…), and their homes
                                         uri(PREFIX), isaPrefix.isRec() ? isaPrefix : rec(),
                                         // the peers this machine can NAME instead of dial (//ginger/a) — the SPELLING,
@@ -412,42 +413,42 @@ public final class mcpMetatronBuilder {
                                         uri(PEER), machine.network().prefixes(),
                                         // the name index: how big, and which names denote more than one home
                                         uri(REDIRECT),
-                                                rec(
-                                                        uri("rows"),
-                                                                jnt(
-                                                                        redirect.isRec()
-                                                                                ? redirect.asRec()
-                                                                                        .jvm()
-                                                                                        .size()
-                                                                                : 0),
-                                                        uri("ambiguous"),
-                                                                lst(
-                                                                        redirect.isRec()
-                                                                                ? redirect
-                                                                                        .asRec()
-                                                                                        .jvm()
-                                                                                        .entrySet()
-                                                                                        .stream()
-                                                                                        .filter(e ->
-                                                                                                e.getValue().stream()
-                                                                                                                .count()
-                                                                                                        > 1)
-                                                                                        .map(e -> str(e.getKey()
-                                                                                                .uriValue()
-                                                                                                .name()))
-                                                                                        .toList()
-                                                                                        .toArray(Obj[]::new)
-                                                                                : new Obj[0])),
+                                        rec(
+                                                uri("rows"),
+                                                jnt(
+                                                        redirect.isRec()
+                                                                ? redirect.asRec()
+                                                                .jvm()
+                                                                .size()
+                                                                : 0),
+                                                uri("ambiguous"),
+                                                lst(
+                                                        redirect.isRec()
+                                                                ? redirect
+                                                                .asRec()
+                                                                .jvm()
+                                                                .entrySet()
+                                                                .stream()
+                                                                .filter(e ->
+                                                                                e.getValue().stream()
+                                                                                        .count()
+                                                                                        > 1)
+                                                                .map(e -> str(e.getKey()
+                                                                                      .uriValue()
+                                                                                      .name()))
+                                                                .toList()
+                                                                .toArray(Obj[]::new)
+                                                                : new Obj[0])),
                                         // what the components have measured -- the network's wire and peers, and
                                         // the processor's evaluations (eval, time, fail); a switched-off one, nothing
                                         uri(ANALYSIS),
-                                                rec(
-                                                        uri(NET),
-                                                                Analyzer.Helper.analysis(machine.network()
-                                                                        .analyzer()),
-                                                        uri(PROC),
-                                                                Analyzer.Helper.analysis(machine.processor()
-                                                                        .analyzer())));
+                                        rec(
+                                                uri(NET),
+                                                Analyzer.Helper.analysis(machine.network()
+                                                                                 .analyzer()),
+                                                uri(PROC),
+                                                Analyzer.Helper.analysis(machine.processor()
+                                                                                 .analyzer())));
                             }),
                             "noobj lhs",
                             "the machine's vid and tid, its spaces, and the three naming tables it answers to",
@@ -483,9 +484,9 @@ public final class mcpMetatronBuilder {
                                             pattern = pattern.rng(
                                                     inst.arg(f(RNG), 2).uriValue());
                                         return lst(Machine.current().memory().read(pattern.addQ(DOCQ)).stream()
-                                                .map(Obj::asRec)
-                                                .filter(o -> o.at(OBJ).isInst())
-                                                .map(o -> o));
+                                                           .map(Obj::asRec)
+                                                           .filter(o -> o.at(OBJ).isInst())
+                                                           .map(o -> o));
                                     }),
                             "maybe an obj",
                             "lst of inst matching arg specification",
@@ -542,8 +543,8 @@ public final class mcpMetatronBuilder {
                                                 return answer.isFail()
                                                         ? answer
                                                         : mimeRender(
-                                                                rec(uri(STATE), uri(STOP), uri(RESULT), answer),
-                                                                inst.arg(MIME_ARG, 3));
+                                                        rec(uri(STATE), uri(STOP), uri(RESULT), answer),
+                                                        inst.arg(MIME_ARG, 3));
                                             // MOST JOBS ANSWER QUICKLY (Marko, 2026-12-02): waiting SUBMIT_WAIT for the
                                             // answer to land saves the
                                             // agent a status round trip, and a job still running then hands back its
@@ -562,14 +563,14 @@ public final class mcpMetatronBuilder {
                                             return value.isCaughtFail()
                                                     ? transientFail(value.jvm())
                                                     : mimeRender(
-                                                            rec(
-                                                                    uri(MACHINE),
-                                                                    uri(job.vid()),
-                                                                    uri(STATE),
-                                                                    uri(STOP),
-                                                                    uri(RESULT),
-                                                                    value),
-                                                            inst.arg(MIME_ARG, 3));
+                                                    rec(
+                                                            uri(MACHINE),
+                                                            uri(job.vid()),
+                                                            uri(STATE),
+                                                            uri(STOP),
+                                                            uri(RESULT),
+                                                            value),
+                                                    inst.arg(MIME_ARG, 3));
                                         } catch (final Exception e) {
                                             return fail(e);
                                         }
@@ -619,14 +620,14 @@ public final class mcpMetatronBuilder {
                                                 return answer.isCaughtFail()
                                                         ? transientFail(answer.jvm())
                                                         : mimeRender(
-                                                                rec(
-                                                                        uri(MACHINE),
-                                                                        uri(machine),
-                                                                        uri(STATE),
-                                                                        uri(STOP),
-                                                                        uri(RESULT),
-                                                                        answer),
-                                                                inst.arg(MIME_ARG, 2));
+                                                        rec(
+                                                                uri(MACHINE),
+                                                                uri(machine),
+                                                                uri(STATE),
+                                                                uri(STOP),
+                                                                uri(RESULT),
+                                                                answer),
+                                                        inst.arg(MIME_ARG, 2));
                                             }
                                             if (job instanceof Computer running)
                                                 return mimeRender(
@@ -890,25 +891,25 @@ public final class mcpMetatronBuilder {
                             final Rec resource = rec(
                                     uri(URI), uri(sr.relativePath()),
                                     uri(NAME),
-                                            str(frontMatter
-                                                    .getOrDefault(
-                                                            NAME,
-                                                            List.of(Path.of(sr.relativePath())
-                                                                    .getFileName()
-                                                                    .toString()))
-                                                    .getFirst()),
+                                    str(frontMatter
+                                                .getOrDefault(
+                                                        NAME,
+                                                        List.of(Path.of(sr.relativePath())
+                                                                        .getFileName()
+                                                                        .toString()))
+                                                .getFirst()),
                                     uri(DESC),
-                                            str(
-                                                    descriptionList.isEmpty()
-                                                            ? "no description"
-                                                            : descriptionList.getFirst()));
+                                    str(
+                                            descriptionList.isEmpty()
+                                                    ? "no description"
+                                                    : descriptionList.getFirst()));
                             if (sr.content().length() > LARGE_RESOURCE_THRESHOLD) {
                                 // large resource — expose a reference to the file, not its inline content
                                 resource.at(
                                         uri(REFERENCE),
                                         str(skillDir.resolve(sr.relativePath())
-                                                .toAbsolutePath()
-                                                .toString()),
+                                                    .toAbsolutePath()
+                                                    .toString()),
                                         MUTABLE);
                             } else {
                                 resource.at(uri(TEXT), str(sr.content()), MUTABLE);

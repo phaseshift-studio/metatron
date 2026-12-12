@@ -24,6 +24,26 @@ package studio.phaseshift.metatron.isa.m.type;
 /*
 "/t -> [a,[b,[c,d],e],f]                               % */
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
@@ -34,25 +54,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.TestData;
-import studio.phaseshift.metatron.Training;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.isa.AbstractObjTest;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.parser.mParser;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
 
 public class LstTest extends AbstractObjTest {
 
@@ -67,131 +68,131 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // the product: concatenation, its unity [,], and the zero absorbing
-                "[1,2,3] * [4,5,6]                                                            % [1,2,3,4,5,6]",
-                "[1,2,3].mult([4,5,6])                                                        % [1,2,3,4,5,6]",
-                "[,] * [1,2]                                                                  % [1,2]",
-                "[1,2] * [,]                                                                  % [1,2]",
-                "[1,2].one()                                                                  % [,]",
-                "['a','b'].one()                                                              % [1,2].one()",
-                "[1,2] * noobj                                                                % noobj",
-                "[1,2].zero()                                                                 % [noobj]",
-                // the zero is [noobj], the lst of a hole (Marko, 2026-11-25: noobj is not in the carrier set of lst::T,
-                // [noobj]
-                // is), an element of lst::T as the unity is: it absorbs a product on either side and is every power of
-                // itself but the unity; any lst through a hole holds no word, so it is the zero too: a product with it
-                // and
-                // a power of it past one copy answer [noobj], its normal form, as the sum does, while the unity (which
-                // the
-                // rewriter drops), the converse and the negation keep it as it is written
-                "[1,2].zero().isa(lst::T)                                                     % [noobj]",
-                "[1,2].one().isa(lst::T)                                                      % [,]",
-                "[1,2] * [noobj]                                                              % [noobj]",
-                "[noobj] * [1,2]                                                              % [noobj]",
-                "[noobj]{3}                                                                   % [noobj]",
-                "[noobj]{0}                                                                   % [,]",
-                "[noobj] + [1,2]                                                              % [1,2]",
-                "[1,noobj] * [2]                                                              % [noobj]",
-                "[1,2,4] * [noobj,noobj]                                                      % [noobj]",
-                "[noobj,noobj] * [1,2,4]                                                      % [noobj]",
-                "[1,noobj] * [,]                                                              % [1,noobj]",
-                "[,] * [1,noobj]                                                              % [1,noobj]",
-                "[noobj,noobj]{2}                                                             % [noobj]",
-                "[1,noobj]{-1}                                                                % [noobj,1]",
-                "[1,noobj]{1}                                                                 % [1,noobj]",
-                "[1,noobj]{0}                                                                 % [,]",
-                "[1,noobj].neg()                                                              % [{-1}1,noobj]",
-                // the difference is the sum with the additive inverse
-                "[a,b,c] - [a,b,c]                                                            % [noobj]",
-                "[a,b,c] - [a,d,c]                                                            % [a,{b,{-1}d},c]",
-                "[a,b,c] - [noobj]                                                            % [a,b,c]",
-                "[noobj] - [a,b,c]                                                            % [a,b,c].neg()",
-                "[1,2].mult([3]).mult([4,5])                                                  % [1,2].mult([3].mult([4,5]))",
-                "[1,{2,3}] * [{4,5},6]                                                        % [1,{2,3},{4,5},6]",
-                "[a,b] * {2}[c]                                                               % [{2}a,b,c]",
-                // never a letter's own product
-                "[2,3] * [4,5]                                                                % [2,3,4,5]",
-                "[true] * [false]                                                             % [true,false]",
-                "[(a=>2)].mult([(2=>x)])                                                      % [(a=>2),(2=>x)]",
-                "[[a=>b],c] * [[b=>e]]                                                        % [[a=>b],c,[b=>e]]",
-                // the sum: the shared prefix and suffix around a brace of what lies between
-                "[a,b,c] + [a,d,c]                                                            % [a,{b,d},c]",
-                "[a,b] + [c,b]                                                                % [{a,c},b]",
-                "[a,b] + [a,c]                                                                % [a,{b,c}]",
-                "[1,2,3] + [4,5,6]                                                            % [{[1,2,3],[4,5,6]}]",
-                "[1,2,3] + [3,2,1]                                                            % [{[1,2,3],[3,2,1]}]",
-                "[a] + [a,b]                                                                  % [a,{[,],b}]",
-                "[1,2,3] + [2,3]                                                              % [{[,],1},2,3]",
-                "[a,{b,d},c] + [a,e,c]                                                        % [a,{b,d,e},c]",
-                "[{a,b},{c,d}] + [x]                                                          % [{[a,c],[a,d],[b,c],[b,d],x}]",
-                "[x,{[a,b],c},y] + [x,d,y]                                                    % [x,{[a,b],c,d},y]",
-                "[1,2] + noobj                                                                % [1,2]",
-                // commutative: the brace is sorted, a middle before the middles it begins
-                "[a,d,c] + [a,b,c]                                                            % [a,{b,d},c]",
-                "[4,5,6] + [1,2,3]                                                            % [{[1,2,3],[4,5,6]}]",
-                "[a,b,a,b] + [a,b]                                                            % [a,b,{[,],[a,b]}]",
-                // never a letter's own sum
-                "[1] + [2]                                                                    % [{1,2}]",
-                "['a'] + ['b']                                                                % [{'a','b'}]",
-                "[[a=>b],c,d] + [[a=>b],d,e]                                                  % [[a=>b],{[c,d],[d,e]}]",
-                "[plus(1),mult(2)] + [plus(1),plus(3)]                                        % [plus(1),{mult(2),plus(3)}]",
-                // a lst letter stays a letter: alone in a middle, it is a sub-word of one letter
-                "[[1,2]] + [3]                                                                % [{3,[[1,2]]}]",
-                "[[1,2],3] + [[1,2],4]                                                        % [[1,2],{3,4}]",
-                "[x,{[a,b]},y] + [x,c,y]                                                      % [x,{[[a,b]],c},y]",
-                // a brace whose mass bulks to one holds one sub-word at point one, so it is that one-member brace
-                // (open)
-                "[x,{{2}[a,b],{-1}[a,b]}]                                                     % [x,{[a,b]}]",
-                // a sum's mass on its letters (Claim 24): the argument counts by its point, and the lhs's floats
-                "[a,b] + [a,b]                                                                % [{2}a,b]",
-                "[a,b] + [a,b] + [a,b]                                                        % [{3}a,b]",
-                "[a,b,c] + {2}[a,d,c]                                                         % [a,{b,{2}d},c]",
-                "[{2}a,b] + [a,{2}b]                                                          % [{4}a,b]",
-                "[1,2] + {2}[1,2]                                                             % [{3}1,2]",
-                "[a] + [a] + [a,b]                                                            % [a,{{2}[,],b}]",
-                "{2}[1,2] + [1,2]                                                             % {2}[{2}1,2]",
-                "lst{2}::[1,2].plus([3])                                                      % lst{2}::[{[1,2],3}]",
-                "[1].plus(lst{2}::[2,3])                                                      % [{1,{2}[2,3]}]",
-                "[1].plus([{3}2])                                                             % [{1,{3}2}]",
-                // the additive inverse: -1 on the first letter, so a lst and its negation sum to the zero
-                "[1,2,3].neg()                                                                % [{-1}1,2,3]",
-                "[1,2,3].neg().neg()                                                          % [1,2,3]",
-                "[{a,b},c].neg().neg()                                                        % [{a,b},c]",
-                "[{a,b},c].plus([{a,b},c].neg())                                              % [noobj]",
-                "[1,2,3].plus([1,2,3].neg())                                                  % [noobj]",
-                "[{-1}1,2] + [1,2]                                                            % [noobj]",
-                "[a,b] + [a,{-1}b]                                                            % [noobj]",
-                "[a,b,c] + [a,d,c] + [a,{-1}d,c]                                              % [a,b,c]",
-                "[{-1}a] + [{-1}b]                                                            % [{a,b}].neg()",
-                "[{-1}a] + [{-1}b] + [a]                                                      % [{-1}b]",
-                // a hole is the zero letter, so no word runs through it
-                "[1,noobj] + [2]                                                              % [2]",
-                // the unity carries its mass as the sub-word it is, as <> + <> is <{2}>, so its multiples sum and
-                // multiply
-                // associatively
-                "[,] + [,]                                                                    % [{2}[,]]",
-                "[,] + [,] + [a]                                                              % [{{2}[,],a}]",
-                "[,].plus([,].plus([a]))                                                      % [{{2}[,],a}]",
-                "[,] * {2}[,]                                                                 % [{2}[,]]",
-                "[,].mult({2}[,]).mult([a])                                                   % [{2}[,],a]",
-                "[,].mult({2}[,]).mult([a]).plus(noobj)                                       % [{2}a]",
-                "[,].mult({2}[,].mult([a]))                                                   % [{2}a]",
-                "[,].neg()                                                                    % [{-1}[,]]",
-                "[,].neg().neg()                                                              % [,]",
-                "[,].plus([,].neg())                                                          % [noobj]",
-                // a brace of equal sub-words is bulked into one lst with a point, a sub-word with that mass (Definition
-                // 11)
-                "[x,{[a,b],[a,b]}]                                                            % [x,{2}[a,b]]",
-                "[x,{[a,b],[a,b]}] + [x,a,b]                                                  % [{3}x,a,b]",
-                "[x,{2}[a,b]] + [x,{-2}[a,b]]                                                 % [noobj]",
-                "[x,{[a,b],[a,b]},y] + [x,c,y]                                                % [x,{{2}[a,b],c},y]",
-                // the mass never lands on a lst letter: the letter is wrapped as the sub-word that holds it
-                "[[1,2],3] + [[1,2],3]                                                        % [{2}[[1,2]],3]",
-                "[[1,2],3] + [[1,2],3] + [{-1}[[1,2]],3]                                      % [[1,2],3]",
-                "[[1,2],3].plus([[1,2],3].plus([{-1}[[1,2]],3]))                              % [[1,2],3]",
-                "[[1,2],3].neg()                                                              % [{-1}[[1,2]],3]",
-                "[[1,2],3].neg().neg()                                                        % [[1,2],3]",
-                "[{-1}[a,b],c].neg()                                                          % [a,b,c]",
+                    // the product: concatenation, its unity [,], and the zero absorbing
+                    "[1,2,3] * [4,5,6]                                                            % [1,2,3,4,5,6]",
+                    "[1,2,3].mult([4,5,6])                                                        % [1,2,3,4,5,6]",
+                    "[,] * [1,2]                                                                  % [1,2]",
+                    "[1,2] * [,]                                                                  % [1,2]",
+                    "[1,2].one()                                                                  % [,]",
+                    "['a','b'].one()                                                              % [1,2].one()",
+                    "[1,2] * noobj                                                                % noobj",
+                    "[1,2].zero()                                                                 % [noobj]",
+                    // the zero is [noobj], the lst of a hole (Marko, 2026-11-25: noobj is not in the carrier set of lst::T,
+                    // [noobj]
+                    // is), an element of lst::T as the unity is: it absorbs a product on either side and is every power of
+                    // itself but the unity; any lst through a hole holds no word, so it is the zero too: a product with it
+                    // and
+                    // a power of it past one copy answer [noobj], its normal form, as the sum does, while the unity (which
+                    // the
+                    // rewriter drops), the converse and the negation keep it as it is written
+                    "[1,2].zero().isa(lst::T)                                                     % [noobj]",
+                    "[1,2].one().isa(lst::T)                                                      % [,]",
+                    "[1,2] * [noobj]                                                              % [noobj]",
+                    "[noobj] * [1,2]                                                              % [noobj]",
+                    "[noobj]{3}                                                                   % [noobj]",
+                    "[noobj]{0}                                                                   % [,]",
+                    "[noobj] + [1,2]                                                              % [1,2]",
+                    "[1,noobj] * [2]                                                              % [noobj]",
+                    "[1,2,4] * [noobj,noobj]                                                      % [noobj]",
+                    "[noobj,noobj] * [1,2,4]                                                      % [noobj]",
+                    "[1,noobj] * [,]                                                              % [1,noobj]",
+                    "[,] * [1,noobj]                                                              % [1,noobj]",
+                    "[noobj,noobj]{2}                                                             % [noobj]",
+                    "[1,noobj]{-1}                                                                % [noobj,1]",
+                    "[1,noobj]{1}                                                                 % [1,noobj]",
+                    "[1,noobj]{0}                                                                 % [,]",
+                    "[1,noobj].neg()                                                              % [{-1}1,noobj]",
+                    // the difference is the sum with the additive inverse
+                    "[a,b,c] - [a,b,c]                                                            % [noobj]",
+                    "[a,b,c] - [a,d,c]                                                            % [a,{b,{-1}d},c]",
+                    "[a,b,c] - [noobj]                                                            % [a,b,c]",
+                    "[noobj] - [a,b,c]                                                            % [a,b,c].neg()",
+                    "[1,2].mult([3]).mult([4,5])                                                  % [1,2].mult([3].mult([4,5]))",
+                    "[1,{2,3}] * [{4,5},6]                                                        % [1,{2,3},{4,5},6]",
+                    "[a,b] * {2}[c]                                                               % [{2}a,b,c]",
+                    // never a letter's own product
+                    "[2,3] * [4,5]                                                                % [2,3,4,5]",
+                    "[true] * [false]                                                             % [true,false]",
+                    "[(a=>2)].mult([(2=>x)])                                                      % [(a=>2),(2=>x)]",
+                    "[[a=>b],c] * [[b=>e]]                                                        % [[a=>b],c,[b=>e]]",
+                    // the sum: the shared prefix and suffix around a brace of what lies between
+                    "[a,b,c] + [a,d,c]                                                            % [a,{b,d},c]",
+                    "[a,b] + [c,b]                                                                % [{a,c},b]",
+                    "[a,b] + [a,c]                                                                % [a,{b,c}]",
+                    "[1,2,3] + [4,5,6]                                                            % [{[1,2,3],[4,5,6]}]",
+                    "[1,2,3] + [3,2,1]                                                            % [{[1,2,3],[3,2,1]}]",
+                    "[a] + [a,b]                                                                  % [a,{[,],b}]",
+                    "[1,2,3] + [2,3]                                                              % [{[,],1},2,3]",
+                    "[a,{b,d},c] + [a,e,c]                                                        % [a,{b,d,e},c]",
+                    "[{a,b},{c,d}] + [x]                                                          % [{[a,c],[a,d],[b,c],[b,d],x}]",
+                    "[x,{[a,b],c},y] + [x,d,y]                                                    % [x,{[a,b],c,d},y]",
+                    "[1,2] + noobj                                                                % [1,2]",
+                    // commutative: the brace is sorted, a middle before the middles it begins
+                    "[a,d,c] + [a,b,c]                                                            % [a,{b,d},c]",
+                    "[4,5,6] + [1,2,3]                                                            % [{[1,2,3],[4,5,6]}]",
+                    "[a,b,a,b] + [a,b]                                                            % [a,b,{[,],[a,b]}]",
+                    // never a letter's own sum
+                    "[1] + [2]                                                                    % [{1,2}]",
+                    "['a'] + ['b']                                                                % [{'a','b'}]",
+                    "[[a=>b],c,d] + [[a=>b],d,e]                                                  % [[a=>b],{[c,d],[d,e]}]",
+                    "[plus(1),mult(2)] + [plus(1),plus(3)]                                        % [plus(1),{mult(2),plus(3)}]",
+                    // a lst letter stays a letter: alone in a middle, it is a sub-word of one letter
+                    "[[1,2]] + [3]                                                                % [{3,[[1,2]]}]",
+                    "[[1,2],3] + [[1,2],4]                                                        % [[1,2],{3,4}]",
+                    "[x,{[a,b]},y] + [x,c,y]                                                      % [x,{[[a,b]],c},y]",
+                    // a brace whose mass bulks to one holds one sub-word at point one, so it is that one-member brace
+                    // (open)
+                    "[x,{{2}[a,b],{-1}[a,b]}]                                                     % [x,{[a,b]}]",
+                    // a sum's mass on its letters (Claim 24): the argument counts by its point, and the lhs's floats
+                    "[a,b] + [a,b]                                                                % [{2}a,b]",
+                    "[a,b] + [a,b] + [a,b]                                                        % [{3}a,b]",
+                    "[a,b,c] + {2}[a,d,c]                                                         % [a,{b,{2}d},c]",
+                    "[{2}a,b] + [a,{2}b]                                                          % [{4}a,b]",
+                    "[1,2] + {2}[1,2]                                                             % [{3}1,2]",
+                    "[a] + [a] + [a,b]                                                            % [a,{{2}[,],b}]",
+                    "{2}[1,2] + [1,2]                                                             % {2}[{2}1,2]",
+                    "lst{2}::[1,2].plus([3])                                                      % lst{2}::[{[1,2],3}]",
+                    "[1].plus(lst{2}::[2,3])                                                      % [{1,{2}[2,3]}]",
+                    "[1].plus([{3}2])                                                             % [{1,{3}2}]",
+                    // the additive inverse: -1 on the first letter, so a lst and its negation sum to the zero
+                    "[1,2,3].neg()                                                                % [{-1}1,2,3]",
+                    "[1,2,3].neg().neg()                                                          % [1,2,3]",
+                    "[{a,b},c].neg().neg()                                                        % [{a,b},c]",
+                    "[{a,b},c].plus([{a,b},c].neg())                                              % [noobj]",
+                    "[1,2,3].plus([1,2,3].neg())                                                  % [noobj]",
+                    "[{-1}1,2] + [1,2]                                                            % [noobj]",
+                    "[a,b] + [a,{-1}b]                                                            % [noobj]",
+                    "[a,b,c] + [a,d,c] + [a,{-1}d,c]                                              % [a,b,c]",
+                    "[{-1}a] + [{-1}b]                                                            % [{a,b}].neg()",
+                    "[{-1}a] + [{-1}b] + [a]                                                      % [{-1}b]",
+                    // a hole is the zero letter, so no word runs through it
+                    "[1,noobj] + [2]                                                              % [2]",
+                    // the unity carries its mass as the sub-word it is, as <> + <> is <{2}>, so its multiples sum and
+                    // multiply
+                    // associatively
+                    "[,] + [,]                                                                    % [{2}[,]]",
+                    "[,] + [,] + [a]                                                              % [{{2}[,],a}]",
+                    "[,].plus([,].plus([a]))                                                      % [{{2}[,],a}]",
+                    "[,] * {2}[,]                                                                 % [{2}[,]]",
+                    "[,].mult({2}[,]).mult([a])                                                   % [{2}[,],a]",
+                    "[,].mult({2}[,]).mult([a]).plus(noobj)                                       % [{2}a]",
+                    "[,].mult({2}[,].mult([a]))                                                   % [{2}a]",
+                    "[,].neg()                                                                    % [{-1}[,]]",
+                    "[,].neg().neg()                                                              % [,]",
+                    "[,].plus([,].neg())                                                          % [noobj]",
+                    // a brace of equal sub-words is bulked into one lst with a point, a sub-word with that mass (Definition
+                    // 11)
+                    "[x,{[a,b],[a,b]}]                                                            % [x,{2}[a,b]]",
+                    "[x,{[a,b],[a,b]}] + [x,a,b]                                                  % [{3}x,a,b]",
+                    "[x,{2}[a,b]] + [x,{-2}[a,b]]                                                 % [noobj]",
+                    "[x,{[a,b],[a,b]},y] + [x,c,y]                                                % [x,{{2}[a,b],c},y]",
+                    // the mass never lands on a lst letter: the letter is wrapped as the sub-word that holds it
+                    "[[1,2],3] + [[1,2],3]                                                        % [{2}[[1,2]],3]",
+                    "[[1,2],3] + [[1,2],3] + [{-1}[[1,2]],3]                                      % [[1,2],3]",
+                    "[[1,2],3].plus([[1,2],3].plus([{-1}[[1,2]],3]))                              % [[1,2],3]",
+                    "[[1,2],3].neg()                                                              % [{-1}[[1,2]],3]",
+                    "[[1,2],3].neg().neg()                                                        % [[1,2],3]",
+                    "[{-1}[a,b],c].neg()                                                          % [a,b,c]",
             },
             delimiter = '%')
     public void testTheWordRing(final String code, final String expected) {
@@ -208,70 +209,70 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2]{2}                                                                     % [1,2,1,2]",
-                "[1,2]{1}                                                                     % [1,2]",
-                "[1,2]{0}                                                                     % [,]",
-                "[1,2,3]{-1}                                                                  % [3,2,1]",
-                "[1,2]{-2}                                                                    % [2,1,2,1]",
-                "[,]{3}                                                                       % [,]",
-                "[,]{-1}                                                                      % [,]",
-                "[a,{b,c}]{2}                                                                 % [a,{b,c},a,{b,c}]",
-                "[{2}a,b]{2}                                                                  % [{2}a,b,{2}a,b]",
-                // a range is the sum of its powers
-                "[a]{1,2}                                                                     % [a,{[,],a}]",
-                "[a]{0,2}                                                                     % [{[,],a,[a,a]}]",
-                "[1,2]{-1,1}                                                                  % [{[,],[1,2],[2,1]}]",
-                "[1,2]{1,3}                                                                   % [1,2,{[,],[1,2],[1,2,1,2]}]",
-                "[noobj]{*}                                                                   % [,]",
-                "[noobj]{1,2}                                                                 % [noobj]",
-                "[,]{1,2}                                                                     % [{2}[,]]",
-                // a bulked brace reverses as its sub-word
-                "[x,{[a,b],[a,b]}]{-1}                                                        % [{2}[b,a],x]",
-                // the point before the brackets counts copies of the whole power, the vid names it, and the zero stays
-                "{2}[1,2]{2}                                                                  % {2}[1,2,1,2]",
-                "[1,2]{2}@x                                                                   % [1,2,1,2]@x",
-                "lst::[1,2]{2}                                                                % [1,2,1,2]",
-                // a span on a letter inside the brackets repeats it in place, and the brackets' span powers the lst
-                "[3{2}]                                                                       % [3,3]",
-                "[3{2}]{2}                                                                    % [3,3,3,3]",
-                "[{2}3]                                                                       % [{2}3]",
-                "[[1,2]{2}]                                                                   % [[1,2,1,2]]",
-                "[[1,2]]{2}                                                                   % [[1,2],[1,2]]",
-                // the bound
-                "[1,2]{100}>-.count()                                                         % 200",
-                "[1,2]{101}                                                                   % <ERROR>",
-                "[1,2]{-101}                                                                  % <ERROR>",
-                "[1]{1,13}.count()                                                            % 1",
-                "[1]{1,14}                                                                    % <ERROR>",
-                "[1]{-14,-1}                                                                  % <ERROR>",
-                "[1]{0,10}.count()                                                            % 1",
-                "[1]{-10,10}                                                                  % <ERROR>",
-                "[1,2]{*}                                                                     % <ERROR>",
-                "[1,2]{+}                                                                     % <ERROR>",
-                "[1]{-9223372036854775808}                                                    % <ERROR>",
-                // a sum's braces multiply its words, measured before any is built and bounded in copies of the letters
-                // the
-                // lst writes, a nested brace's among them, whatever order its letters and braces come in
-                "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n}].plus([x]).count()                % 1",
-                "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}].plus([y]) % <ERROR>",
-                "[{a,b}]{12}.plus([y])                                                        % <ERROR>",
-                "[{[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v}],z},{w1,x1},{w2,x2},{w3,x3},{w4,x4},{w5,x5},{w6,x6}].plus([y]) % <ERROR>",
-                "[{[{a,b},{c,d}],z},{e,f}].plus([y]).count()                                  % 1",
-                "[0,1,2,3,4,5,6,7,8,9]{10}.mult([{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}]).plus([y]) % <ERROR>",
-                "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}].mult([0,1,2,3,4,5,6,7,8,9]{10}).plus([y]) % <ERROR>",
-                // a range sums its powers' words, each bounded before it is built: its seventh power's braces are
-                // refused
-                "[0{10},1{10},2{10},3{10},4{10},5{10},6{10},7{10},8{10},9{10},{a,b}]{1,11}    % <ERROR>",
-                // a lst without braces is one word, built once: its sum is linear in its length
-                "[0,1,2,3,4,5,6,7,8,9]{100}.pow(100).plus([x]).count()                        % 1",
-                "[0,1,2,3,4,5,6,7,8,9]{100}.pow(100).plus([0,1,2,3,4,5,6,7,8,9]{100}.pow(100).neg()) % [noobj]",
-                // a range is bounded by its farthest power, then by the copies all of them hold, before any is built
-                "[1]{1,10000000000}                                                           % <ERROR>",
-                // the span at run time
-                "[1,2].pow(2)                                                                 % [1,2,1,2]",
-                "[1,2,3].pow(-1)                                                              % [3,2,1]",
-                "[1,2].pow(0)                                                                 % [,]",
-                "[1,2].pow(101)                                                               % <ERROR>",
+                    "[1,2]{2}                                                                     % [1,2,1,2]",
+                    "[1,2]{1}                                                                     % [1,2]",
+                    "[1,2]{0}                                                                     % [,]",
+                    "[1,2,3]{-1}                                                                  % [3,2,1]",
+                    "[1,2]{-2}                                                                    % [2,1,2,1]",
+                    "[,]{3}                                                                       % [,]",
+                    "[,]{-1}                                                                      % [,]",
+                    "[a,{b,c}]{2}                                                                 % [a,{b,c},a,{b,c}]",
+                    "[{2}a,b]{2}                                                                  % [{2}a,b,{2}a,b]",
+                    // a range is the sum of its powers
+                    "[a]{1,2}                                                                     % [a,{[,],a}]",
+                    "[a]{0,2}                                                                     % [{[,],a,[a,a]}]",
+                    "[1,2]{-1,1}                                                                  % [{[,],[1,2],[2,1]}]",
+                    "[1,2]{1,3}                                                                   % [1,2,{[,],[1,2],[1,2,1,2]}]",
+                    "[noobj]{*}                                                                   % [,]",
+                    "[noobj]{1,2}                                                                 % [noobj]",
+                    "[,]{1,2}                                                                     % [{2}[,]]",
+                    // a bulked brace reverses as its sub-word
+                    "[x,{[a,b],[a,b]}]{-1}                                                        % [{2}[b,a],x]",
+                    // the point before the brackets counts copies of the whole power, the vid names it, and the zero stays
+                    "{2}[1,2]{2}                                                                  % {2}[1,2,1,2]",
+                    "[1,2]{2}@x                                                                   % [1,2,1,2]@x",
+                    "lst::[1,2]{2}                                                                % [1,2,1,2]",
+                    // a span on a letter inside the brackets repeats it in place, and the brackets' span powers the lst
+                    "[3{2}]                                                                       % [3,3]",
+                    "[3{2}]{2}                                                                    % [3,3,3,3]",
+                    "[{2}3]                                                                       % [{2}3]",
+                    "[[1,2]{2}]                                                                   % [[1,2,1,2]]",
+                    "[[1,2]]{2}                                                                   % [[1,2],[1,2]]",
+                    // the bound
+                    "[1,2]{100}>-.count()                                                         % 200",
+                    "[1,2]{101}                                                                   % <ERROR>",
+                    "[1,2]{-101}                                                                  % <ERROR>",
+                    "[1]{1,13}.count()                                                            % 1",
+                    "[1]{1,14}                                                                    % <ERROR>",
+                    "[1]{-14,-1}                                                                  % <ERROR>",
+                    "[1]{0,10}.count()                                                            % 1",
+                    "[1]{-10,10}                                                                  % <ERROR>",
+                    "[1,2]{*}                                                                     % <ERROR>",
+                    "[1,2]{+}                                                                     % <ERROR>",
+                    "[1]{-9223372036854775808}                                                    % <ERROR>",
+                    // a sum's braces multiply its words, measured before any is built and bounded in copies of the letters
+                    // the
+                    // lst writes, a nested brace's among them, whatever order its letters and braces come in
+                    "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n}].plus([x]).count()                % 1",
+                    "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}].plus([y]) % <ERROR>",
+                    "[{a,b}]{12}.plus([y])                                                        % <ERROR>",
+                    "[{[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v}],z},{w1,x1},{w2,x2},{w3,x3},{w4,x4},{w5,x5},{w6,x6}].plus([y]) % <ERROR>",
+                    "[{[{a,b},{c,d}],z},{e,f}].plus([y]).count()                                  % 1",
+                    "[0,1,2,3,4,5,6,7,8,9]{10}.mult([{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}]).plus([y]) % <ERROR>",
+                    "[{a,b},{c,d},{e,f},{g,h},{i,j},{k,l},{m,n},{o,p},{q,r},{s,t},{u,v},{w,x}].mult([0,1,2,3,4,5,6,7,8,9]{10}).plus([y]) % <ERROR>",
+                    // a range sums its powers' words, each bounded before it is built: its seventh power's braces are
+                    // refused
+                    "[0{10},1{10},2{10},3{10},4{10},5{10},6{10},7{10},8{10},9{10},{a,b}]{1,11}    % <ERROR>",
+                    // a lst without braces is one word, built once: its sum is linear in its length
+                    "[0,1,2,3,4,5,6,7,8,9]{100}.pow(100).plus([x]).count()                        % 1",
+                    "[0,1,2,3,4,5,6,7,8,9]{100}.pow(100).plus([0,1,2,3,4,5,6,7,8,9]{100}.pow(100).neg()) % [noobj]",
+                    // a range is bounded by its farthest power, then by the copies all of them hold, before any is built
+                    "[1]{1,10000000000}                                                           % <ERROR>",
+                    // the span at run time
+                    "[1,2].pow(2)                                                                 % [1,2,1,2]",
+                    "[1,2,3].pow(-1)                                                              % [3,2,1]",
+                    "[1,2].pow(0)                                                                 % [,]",
+                    "[1,2].pow(101)                                                               % <ERROR>",
             },
             delimiter = '%')
     public void testSpans(final String code, final String expected) {
@@ -286,52 +287,52 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,plus(2),plus(3)]>|                                                        % 6",
-                "{[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|                                  % {6,7}",
-                "[1,{plus(2),mult(2)},{plus(3),plus(5)}]>|                                    % {6,8,5,7}",
-                "[1,{[plus(2),plus(3)],[mult(2),plus(5)]}]>|                                  % {6,7}",
-                "[1,plus(2),plus(3)].plus([1,mult(2),plus(5)])                                % [1,{[mult(2),plus(5)],[plus(2),plus(3)]}]",
-                "[1,{[mult(2),plus(5)],[plus(2),plus(3)]}]>|                                  % {7,6}",
-                "[1].mult([plus(2),plus(3)])>|                                                % 6",
-                "[1,{[,],plus(1)}]>|                                                          % {1,2}",
-                "[1,{{2}[plus(1)],plus(10)}]>|                                                % {{2}2,11}",
-                "[{1,2},plus(1)]>|                                                            % {2,3}",
-                "[1,[plus(1)]]>|                                                              % [plus(1)]",
-                "[1,noobj,plus(1)]>|                                                          % noobj",
-                "[,]>|                                                                        % [,]",
-                "[1,{[plus(1)],[plus(1)]}]>|                                                  % {2}2",
-                // an instruction runs over what reached it as its code runs over a stream: a map on each obj, a reducer
-                // on all
-                "[1,{plus(1),plus(2)},sum()]>|                                                % 5",
-                "[1,{plus(1),plus(2)},count()]>|                                              % 2",
-                "[1,{plus(1),plus(2)},{[sum()],[count()]}]>|                                  % {5,2}",
-                "[1,{plus(1),plus(1)},count()]>|                                              % 2",
-                // records are steps (Claim 28): a record that meets a record is their join, whatever they hold, so a
-                // lst of
-                // records folds to their product, a record's input joins too, and the record unity [_=>_] passes the
-                // walk on
-                "[[a=>b],[b=>e]]>|                                                            % [a=>b=>e]",
-                "[[a=>b],[b=>e],[e=>f]]>|                                                     % [a=>b=>e=>f]",
-                "[[a=>b],[c=>d]]>|                                                            % [=>]",
-                "[[x=>a],{[a=>b],[a=>c]},[b=>e]]>|                                            % [x=>a=>b=>e]",
-                "[[x=>a],{[a=>b],[a=>c]},[c=>e]]>|                                            % [x=>a=>c=>e]",
-                "[[x=>a],{[b=>c],[d=>e]}]>|                                                   % [=>]",
-                "[[x=>a],{[b=>c],[d=>e]}]>|                                                   % [x=>a].mult([b=>c,d=>e])",
-                "[[a=>b],{[b=>c],[x=>y]},5]>|                                                 % 5",
-                "[[a=>5],[nat::T=>x]]>|                                                       % [a=>5] * [nat::T=>x]",
-                "[[a=>5],[?>=0=>x]]>|                                                         % [a=>5] * [?>=0=>x]",
-                "[[a=>5],[?>=0=>x]]>|                                                         % [a=>5=>x]",
-                "[[x=>a],[a=>plus(1)]]>|                                                      % [x=>a] * [a=>plus(1)]",
-                "[[x=>a],[a=>plus(1)]]>|                                                      % [x=>a=>plus(1)]",
-                "[x=>a]>|[[a=>b],[b=>e]]                                                      % [x=>a=>b=>e]",
-                "[[a=>b],[_=>_]]>|                                                            % [a=>b]",
-                "[[a=>b],5]>|                                                                 % 5",
-                "[2,3,4]>|                                                                    % 4",
-                // a rec that holds code joins as the product does, running none of it: the projection -< runs its code
-                "[a=>1]>|[[x=>>>a]]                                                           % [a=>1] * [x=>>>a]",
-                "[a=>1]>|[[x=>[>>a]]]                                                         % [a=>1] * [x=>[>>a]]",
-                "[x=>1]>|[[1=>>>a]]                                                           % [x=>1] * [1=>>>a]",
-                "[a=>1]-<[x=>>>a]                                                             % [x=>1]",
+                    "[1,plus(2),plus(3)]>|                                                        % 6",
+                    "{[1,plus(2),plus(3)],[1,mult(2),plus(5)]}>|                                  % {6,7}",
+                    "[1,{plus(2),mult(2)},{plus(3),plus(5)}]>|                                    % {6,8,5,7}",
+                    "[1,{[plus(2),plus(3)],[mult(2),plus(5)]}]>|                                  % {6,7}",
+                    "[1,plus(2),plus(3)].plus([1,mult(2),plus(5)])                                % [1,{[mult(2),plus(5)],[plus(2),plus(3)]}]",
+                    "[1,{[mult(2),plus(5)],[plus(2),plus(3)]}]>|                                  % {7,6}",
+                    "[1].mult([plus(2),plus(3)])>|                                                % 6",
+                    "[1,{[,],plus(1)}]>|                                                          % {1,2}",
+                    "[1,{{2}[plus(1)],plus(10)}]>|                                                % {{2}2,11}",
+                    "[{1,2},plus(1)]>|                                                            % {2,3}",
+                    "[1,[plus(1)]]>|                                                              % [plus(1)]",
+                    "[1,noobj,plus(1)]>|                                                          % noobj",
+                    "[,]>|                                                                        % [,]",
+                    "[1,{[plus(1)],[plus(1)]}]>|                                                  % {2}2",
+                    // an instruction runs over what reached it as its code runs over a stream: a map on each obj, a reducer
+                    // on all
+                    "[1,{plus(1),plus(2)},sum()]>|                                                % 5",
+                    "[1,{plus(1),plus(2)},count()]>|                                              % 2",
+                    "[1,{plus(1),plus(2)},{[sum()],[count()]}]>|                                  % {5,2}",
+                    "[1,{plus(1),plus(1)},count()]>|                                              % 2",
+                    // records are steps (Claim 28): a record that meets a record is their join, whatever they hold, so a
+                    // lst of
+                    // records folds to their product, a record's input joins too, and the record unity [_=>_] passes the
+                    // walk on
+                    "[[a=>b],[b=>e]]>|                                                            % [a=>b=>e]",
+                    "[[a=>b],[b=>e],[e=>f]]>|                                                     % [a=>b=>e=>f]",
+                    "[[a=>b],[c=>d]]>|                                                            % [=>]",
+                    "[[x=>a],{[a=>b],[a=>c]},[b=>e]]>|                                            % [x=>a=>b=>e]",
+                    "[[x=>a],{[a=>b],[a=>c]},[c=>e]]>|                                            % [x=>a=>c=>e]",
+                    "[[x=>a],{[b=>c],[d=>e]}]>|                                                   % [=>]",
+                    "[[x=>a],{[b=>c],[d=>e]}]>|                                                   % [x=>a].mult([b=>c,d=>e])",
+                    "[[a=>b],{[b=>c],[x=>y]},5]>|                                                 % 5",
+                    "[[a=>5],[nat::T=>x]]>|                                                       % [a=>5] * [nat::T=>x]",
+                    "[[a=>5],[?>=0=>x]]>|                                                         % [a=>5] * [?>=0=>x]",
+                    "[[a=>5],[?>=0=>x]]>|                                                         % [a=>5=>x]",
+                    "[[x=>a],[a=>plus(1)]]>|                                                      % [x=>a] * [a=>plus(1)]",
+                    "[[x=>a],[a=>plus(1)]]>|                                                      % [x=>a=>plus(1)]",
+                    "[x=>a]>|[[a=>b],[b=>e]]                                                      % [x=>a=>b=>e]",
+                    "[[a=>b],[_=>_]]>|                                                            % [a=>b]",
+                    "[[a=>b],5]>|                                                                 % 5",
+                    "[2,3,4]>|                                                                    % 4",
+                    // a rec that holds code joins as the product does, running none of it: the projection -< runs its code
+                    "[a=>1]>|[[x=>>>a]]                                                           % [a=>1] * [x=>>>a]",
+                    "[a=>1]>|[[x=>[>>a]]]                                                         % [a=>1] * [x=>[>>a]]",
+                    "[x=>1]>|[[1=>>>a]]                                                           % [x=>1] * [1=>>>a]",
+                    "[a=>1]-<[x=>>>a]                                                             % [x=>1]",
             },
             delimiter = '%')
     public void testTheFold(final String code, final String expected) {
@@ -362,20 +363,20 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[a,b,c]       % [a,d,c]",
-                "[a,b,c]       % [x,y]",
-                "[a]           % [a,b]",
-                "[a,b]         % [c,b]",
-                "[a,b,c]       % [a,b,c]",
-                "[a,{b,d},c]   % [a,e,c]",
-                "[{a,b},c]     % [a,d]",
-                "[a,{[b,c],d}] % [a,e]",
-                "[a,b]         % [,]",
-                "[a,b]         % {2}[c]",
-                "{2}[a,b]      % [c]",
-                "[a,{2}b]      % {3}[a,b]",
-                "[x,{2}[a,b]]  % [x,a,b]",
-                "[,]           % [,]",
+                    "[a,b,c]       % [a,d,c]",
+                    "[a,b,c]       % [x,y]",
+                    "[a]           % [a,b]",
+                    "[a,b]         % [c,b]",
+                    "[a,b,c]       % [a,b,c]",
+                    "[a,{b,d},c]   % [a,e,c]",
+                    "[{a,b},c]     % [a,d]",
+                    "[a,{[b,c],d}] % [a,e]",
+                    "[a,b]         % [,]",
+                    "[a,b]         % {2}[c]",
+                    "{2}[a,b]      % [c]",
+                    "[a,{2}b]      % {3}[a,b]",
+                    "[x,{2}[a,b]]  % [x,a,b]",
+                    "[,]           % [,]",
             },
             delimiter = '%')
     public void testUriIsTheOracle(final String lhs, final String rhs) {
@@ -401,47 +402,47 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // an open authority is a slot the next name names, whatever type the letters carry: a uri, a str, an
-                // int, a real, a bool
-                "[http://,<a.com>,b,c].as(uri::T)                                   % <http://a.com/b/c>",
-                "[http://,<a.com>,233,c].as(uri::T)                                 % <http://a.com/233/c>",
-                "[http://,'a.com',233,c].as(uri::T)                                 % <http://a.com/233/c>",
-                "['http://','a.com','b','c'].as(uri::T)                             % <http://a.com/b/c>",
-                "['a/b/c','d'].as(uri::T)                                           % <a/b/c/d>",
-                "[a,true,c].as(uri::T)                                              % <a/true/c>",
-                "[a,2.5,c].as(uri::T)                                               % <a/2.5/c>",
-                "[http://,'a.com',233,2.5,true].as(uri::T)                          % <http://a.com/233/2.5/true>",
-                // a hop letter routes the path, a place roots it, and a round trip through its letters keeps the place
-                // and the query
-                "[<//0>,<//1>,data,g].as(uri::T)                                    % <//0//1/data/g>",
-                "<ws://localhost:1111/a?x=1>.as(lst::T).as(uri::T)                  % <ws://localhost:1111/a?x=1>",
-                "<ws://localhost:1111?x=1>.as(lst::T).as(uri::T)                    % <ws://localhost:1111?x=1>",
-                "<http://a.com/b/c>.as(lst::T).as(uri::T)                           % <http://a.com/b/c>",
-                "<http://dev.local:8080/v1/search?q=metatron&debug=true>.as(lst::T).as(uri::T)          % <http://dev.local:8080/v1/search?q=metatron&debug=true>",
-                // a brace is the choice its members stand for: the branch a path writes where the words differ, and a
-                // sum of words sums, a sum that is a product of branches spelled as it (issue 6 of the probe, Marko
-                // 2026-12-10: data factors as locations do)
-                "[a,{b,d},c].as(uri::T)                                             % <a/{b,d}/c>",
-                "[a,b].plus([a,c]).as(uri::T)                                       % <a/{b,c}>",
-                "[{a,b},{c,d}].as(uri::T)                                           % <{a,b}/{c,d}>",
-                "[{a,b},{c,d}].as(uri::T).-<.count()                                % 4",
-                // a lst letter is the word it is, however deep it holds them: an lst is concatenative where a brace is
-                // additive
-                "[a,[b,c],d].as(uri::T)                                             % <a/b/c/d>",
-                "[a,[b,[c,d]],e].as(uri::T)                                         % <a/b/c/d/e>",
-                "[[http://,<a.com>],b].as(uri::T)                                   % <http://a.com/b>",
-                "[x,{[a,b],[c,d]}].as(uri::T)                                       % <x/{a/b,c/d}>",
-                // a word's mass stays the uri's it spells: a point on the word, on its letters, on a span in place
-                "{2}[a,b,c].as(uri::T)                                              % {2}<a/b/c>",
-                "{2}[http://,<a.com>,b].as(uri::T)                                  % {2}<http://a.com/b>",
-                "[233{2},c].as(uri::T)                                              % <233/233/c>",
-                // a lst with no live word says nothing: the lst's unity spells the empty uri, a hole the zero
-                "[,].as(uri::T)                                                     % <>",
-                "[noobj].as(uri::T)                                                 % <noobj>",
-                "[a,noobj,b].as(uri::T)                                             % <noobj>",
-                // a letter that holds no path text spells no component: a rec, an inst, a code
-                "[a,[b=>c],d].as(uri::T)                                            % <ERROR>",
-                "[a,plus(1),d].as(uri::T)                                           % <ERROR>",
+                    // an open authority is a slot the next name names, whatever type the letters carry: a uri, a str, an
+                    // int, a real, a bool
+                    "[http://,<a.com>,b,c].as(uri::T)                                   % <http://a.com/b/c>",
+                    "[http://,<a.com>,233,c].as(uri::T)                                 % <http://a.com/233/c>",
+                    "[http://,'a.com',233,c].as(uri::T)                                 % <http://a.com/233/c>",
+                    "['http://','a.com','b','c'].as(uri::T)                             % <http://a.com/b/c>",
+                    "['a/b/c','d'].as(uri::T)                                           % <a/b/c/d>",
+                    "[a,true,c].as(uri::T)                                              % <a/true/c>",
+                    "[a,2.5,c].as(uri::T)                                               % <a/2.5/c>",
+                    "[http://,'a.com',233,2.5,true].as(uri::T)                          % <http://a.com/233/2.5/true>",
+                    // a hop letter routes the path, a place roots it, and a round trip through its letters keeps the place
+                    // and the query
+                    "[<//0>,<//1>,data,g].as(uri::T)                                    % <//0//1/data/g>",
+                    "<ws://localhost:1111/a?x=1>.as(lst::T).as(uri::T)                  % <ws://localhost:1111/a?x=1>",
+                    "<ws://localhost:1111?x=1>.as(lst::T).as(uri::T)                    % <ws://localhost:1111?x=1>",
+                    "<http://a.com/b/c>.as(lst::T).as(uri::T)                           % <http://a.com/b/c>",
+                    "<http://dev.local:8080/v1/search?q=metatron&debug=true>.as(lst::T).as(uri::T)          % <http://dev.local:8080/v1/search?q=metatron&debug=true>",
+                    // a brace is the choice its members stand for: the branch a path writes where the words differ, and a
+                    // sum of words sums, a sum that is a product of branches spelled as it (issue 6 of the probe, Marko
+                    // 2026-12-10: data factors as locations do)
+                    "[a,{b,d},c].as(uri::T)                                             % <a/{b,d}/c>",
+                    "[a,b].plus([a,c]).as(uri::T)                                       % <a/{b,c}>",
+                    "[{a,b},{c,d}].as(uri::T)                                           % <{a,b}/{c,d}>",
+                    "[{a,b},{c,d}].as(uri::T).-<.count()                                % 4",
+                    // a lst letter is the word it is, however deep it holds them: an lst is concatenative where a brace is
+                    // additive
+                    "[a,[b,c],d].as(uri::T)                                             % <a/b/c/d>",
+                    "[a,[b,[c,d]],e].as(uri::T)                                         % <a/b/c/d/e>",
+                    "[[http://,<a.com>],b].as(uri::T)                                   % <http://a.com/b>",
+                    "[x,{[a,b],[c,d]}].as(uri::T)                                       % <x/{a/b,c/d}>",
+                    // a word's mass stays the uri's it spells: a point on the word, on its letters, on a span in place
+                    "{2}[a,b,c].as(uri::T)                                              % {2}<a/b/c>",
+                    "{2}[http://,<a.com>,b].as(uri::T)                                  % {2}<http://a.com/b>",
+                    "[233{2},c].as(uri::T)                                              % <233/233/c>",
+                    // a lst with no live word says nothing: the lst's unity spells the empty uri, a hole the zero
+                    "[,].as(uri::T)                                                     % <>",
+                    "[noobj].as(uri::T)                                                 % <noobj>",
+                    "[a,noobj,b].as(uri::T)                                             % <noobj>",
+                    // a letter that holds no path text spells no component: a rec, an inst, a code
+                    "[a,[b=>c],d].as(uri::T)                                            % <ERROR>",
+                    "[a,plus(1),d].as(uri::T)                                           % <ERROR>",
             },
             delimiter = '%')
     public void testLstSpellsItsLettersAsUri(final String code, final String expected) {
@@ -455,16 +456,16 @@ public class LstTest extends AbstractObjTest {
     @Test
     public void testTheSumIsBoundedByItsBracesNotItsSize() {
         final Lst wide = lst(objs(java.util.stream.IntStream.rangeClosed(1, 150)
-                .mapToObj(i -> (Obj) jnt(i))
-                .toList()));
+                                          .mapToObj(i -> (Obj) jnt(i))
+                                          .toList()));
         final Lst sum = wide.plus(lst(jnt(151)));
         assertEquals(
                 151L,
                 sum.lstValue().getFirst().stream().count(),
                 () -> "a brace of 150 and a word sum to 151 members: " + sum);
         final Lst narrow = lst(java.util.stream.IntStream.range(0, 12)
-                .mapToObj(i -> objs(jnt(2L * i), jnt(2L * i + 1L)))
-                .toList());
+                                       .mapToObj(i -> objs(jnt(2L * i), jnt(2L * i + 1L)))
+                                       .toList());
         final MTronException refused = assertThrows(
                 MTronException.class,
                 () -> narrow.plus(lst(jnt(-1))),
@@ -486,9 +487,9 @@ public class LstTest extends AbstractObjTest {
                                 0, Math.min(far.length(), farthest.getMessage().length())));
         final Machine machine = Machine.current();
         final Lst unbounded = lst(lst(java.util.stream.IntStream.range(0, 1024)
-                        .mapToObj(i -> objs(jnt(2L * i), jnt(2L * i + 1L)))
-                        .toList())
-                .p(cInt.of(2L)));
+                                              .mapToObj(i -> objs(jnt(2L * i), jnt(2L * i + 1L)))
+                                              .toList())
+                                          .p(cInt.of(2L)));
         final MTronException beyond = assertTimeoutPreemptively(
                 Duration.ofSeconds(10),
                 () -> Machine.Helper.evalAt(
@@ -506,8 +507,8 @@ public class LstTest extends AbstractObjTest {
         // one brace of 1000 members are measured in their slots, where reading its members at every slot read 10^9, and
         // held in 10^9 references, so the words they stand for are refused at the saturated measure over them
         final Obj thousand = objs(java.util.stream.IntStream.rangeClosed(1, 1000)
-                .mapToObj(i -> (Obj) jnt(i))
-                .toList());
+                                          .mapToObj(i -> (Obj) jnt(i))
+                                          .toList());
         final Lst oneBrace = Lst.Helper.power(
                 Lst.Helper.power(Lst.Helper.power(lst(thousand), cInt.of(100L)), cInt.of(100L)), cInt.of(100L));
         final MTronException refusedShared = assertTimeoutPreemptively(
@@ -549,7 +550,7 @@ public class LstTest extends AbstractObjTest {
         for (final String shared : List.of("[{-1}[x,y]{100}]{100}", "[{1,2}]{100}")) {
             final java.util.Set<Obj> distinct = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             distinct.addAll(Lst.Helper.power(ObjmtronSerializer.parse(shared).asLst(), cInt.of(-1L))
-                    .lstValue());
+                                    .lstValue());
             assertEquals(1, distinct.size(), () -> shared + " reversed shares its one slot");
         }
         // an expansion stops at an interrupt, as a timeout's is, the flag left set for whoever owns the thread
@@ -576,8 +577,8 @@ public class LstTest extends AbstractObjTest {
         // word
         // per slot took minutes at this length
         final Lst longest = lst(java.util.stream.IntStream.range(0, 200_000)
-                .mapToObj(i -> (Obj) jnt(i % 10))
-                .toList());
+                                        .mapToObj(i -> (Obj) jnt(i % 10))
+                                        .toList());
         assertTimeoutPreemptively(
                 Duration.ofSeconds(10),
                 () -> Machine.Helper.evalAt(machine, () -> longest.plus(lst(jnt(-1)))),
@@ -596,54 +597,54 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[{a,b}]{100}.pow(11).mult([{2}[,]]).plus([y])                                % <BOUND 4190537045367913>",
-                "[{a,b}]{100}.pow(11).mult([noobj]).plus([y])                                 % [y]",
-                "[{a,b}]{100}.pow(11).mult([y,noobj]).plus([y])                               % [y]",
-                "[{2}[{2}[{a,b}]{100}]{11}] + [y]                                             % <BOUND 43920819223117981>",
-                "[{2}[,],{2}[{2}[{a,b}]{100}]{11}] + [y]                                      % <BOUND 43712663681776189>",
-                "[noobj,{2}[{2}[{a,b}]{100}]{11}] + [y]                                       % [y]",
-                "[{2}[{2}[{a,b}]{100}]{11},noobj] + [y]                                       % [y]",
-                "[{[{2}[{a,b}]{50},noobj],c}] + [y]                                           % [{c,y}]",
-                "[{2}[{2}[{a,b}]{100}]{11}].as(uri::T)                                        % <BOUND 43920819223117981>",
-                "[{2}[{2}[{a,b}]{100}]{11}]{1,2}                                              % <BOUND 43920819223117981>",
-                // a span is bounded by its own copies, so nested spans build, letters or sub-words
-                "[[[0]{17}]{17}]{17}>-.count()                                                % 17",
-                "[[[0]{100}]{100}]{3}>-.count()                                               % 3",
-                "[[[[x,y]{10}]{10}]{10}]{10}>-.count()                                        % 10",
-                "[[x,y]{100}]{100}.pow(2)>-.count()                                           % 200",
-                "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}.pow(-1).count()       % 1",
-                // and a sum of them is bounded by the copies of the lst's own letters it holds, a sub-word held once
-                "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100} + [y]                 % <BOUND 33557047>",
-                "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}.as(uri::T)            % <BOUND 33557047>",
-                "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{1,2}                       % <BOUND 402415>",
-                "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}.pow(-1) + [y]         % <BOUND 33557047>",
-                "[{-1}[{-1}[x,y]{50}]{50}]{50}.count()                                        % 1",
-                "[{-1}[{-1}[x,y]{50}]{50}]{50} + [y]                                          % <BOUND 1263>",
-                // a power's words are bounded by the copies of the letters that power holds, and a range's sum by its
-                // powers' copies together, as a rec's range is by its powers' walks: [{a,b}]{k} is 2^(k-1) copies, so
-                // the
-                // seventh power sums alone, and the first seven together, 127 copies, are refused
-                "[{a,b}]{7}.plus([y])>-.count()                                               % 129",
-                "[{a,b}]{8}.plus([y])                                                         % <BOUND 128>",
-                "[{a,b}]{1,6}>-.count()                                                       % 126",
-                "[{a,b}]{1,7}                                                                 % <BOUND 127>",
-                // a lst letter is one letter however many it holds: 256 words of 9 letters held in 17
-                "[[x,y]{100}].mult([{a,b}]{8}) + [y]                                          % <BOUND 136>",
-                // two spans of 100 over a sub-word hold its 20,000 letters in 299, 67 copies, so they sum, while a lst
-                // letter
-                // is one letter, as the sum lays it out, however many it holds
-                "[{-1}[{-1}[x,y]{100}]{100}].plus([{-1}[{-1}[x,y]{100}]{100}].neg())          % [noobj]",
-                "[[[x,y]{100}]{100}].plus([[[x,y]{100}]{100}].neg())                          % [noobj]",
-                "[{a,b},[[x,y]{100}]{100}] + [y]                                              % [{[a,[[x,y]{100}]{100}],[b,[[x,y]{100}]{100}],y}]",
-                // a sub-word holds its own letters the first time and one, a reference, at every later place:
-                // [{-1}[a,b]]{100}.pow(2) holds its 400 letters in 201, where references held at nothing held 2 and
-                // refused
-                // it, and [{-1}[x,y]{50}]{100} its 10,000 in 199, where a held of the lst's own letters alone, none,
-                // refuses it
-                "[{-1}[a,b]]{100}.pow(2).plus([{-1}[a,b]]{100}.pow(2).neg())                  % [noobj]",
-                "[{-1}[x,y]{50}]{100}.plus([{-1}[x,y]{50}]{100}.neg())                        % [noobj]",
-                // a shared sub-word under the bound sums
-                "[{-1}[x,y]{50}]{2}.plus([{-1}[x,y]{50}]{2}.neg())                            % [noobj]",
+                    "[{a,b}]{100}.pow(11).mult([{2}[,]]).plus([y])                                % <BOUND 4190537045367913>",
+                    "[{a,b}]{100}.pow(11).mult([noobj]).plus([y])                                 % [y]",
+                    "[{a,b}]{100}.pow(11).mult([y,noobj]).plus([y])                               % [y]",
+                    "[{2}[{2}[{a,b}]{100}]{11}] + [y]                                             % <BOUND 43920819223117981>",
+                    "[{2}[,],{2}[{2}[{a,b}]{100}]{11}] + [y]                                      % <BOUND 43712663681776189>",
+                    "[noobj,{2}[{2}[{a,b}]{100}]{11}] + [y]                                       % [y]",
+                    "[{2}[{2}[{a,b}]{100}]{11},noobj] + [y]                                       % [y]",
+                    "[{[{2}[{a,b}]{50},noobj],c}] + [y]                                           % [{c,y}]",
+                    "[{2}[{2}[{a,b}]{100}]{11}].as(uri::T)                                        % <BOUND 43920819223117981>",
+                    "[{2}[{2}[{a,b}]{100}]{11}]{1,2}                                              % <BOUND 43920819223117981>",
+                    // a span is bounded by its own copies, so nested spans build, letters or sub-words
+                    "[[[0]{17}]{17}]{17}>-.count()                                                % 17",
+                    "[[[0]{100}]{100}]{3}>-.count()                                               % 3",
+                    "[[[[x,y]{10}]{10}]{10}]{10}>-.count()                                        % 10",
+                    "[[x,y]{100}]{100}.pow(2)>-.count()                                           % 200",
+                    "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}.pow(-1).count()       % 1",
+                    // and a sum of them is bounded by the copies of the lst's own letters it holds, a sub-word held once
+                    "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100} + [y]                 % <BOUND 33557047>",
+                    "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}.as(uri::T)            % <BOUND 33557047>",
+                    "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{1,2}                       % <BOUND 402415>",
+                    "[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}.pow(-1) + [y]         % <BOUND 33557047>",
+                    "[{-1}[{-1}[x,y]{50}]{50}]{50}.count()                                        % 1",
+                    "[{-1}[{-1}[x,y]{50}]{50}]{50} + [y]                                          % <BOUND 1263>",
+                    // a power's words are bounded by the copies of the letters that power holds, and a range's sum by its
+                    // powers' copies together, as a rec's range is by its powers' walks: [{a,b}]{k} is 2^(k-1) copies, so
+                    // the
+                    // seventh power sums alone, and the first seven together, 127 copies, are refused
+                    "[{a,b}]{7}.plus([y])>-.count()                                               % 129",
+                    "[{a,b}]{8}.plus([y])                                                         % <BOUND 128>",
+                    "[{a,b}]{1,6}>-.count()                                                       % 126",
+                    "[{a,b}]{1,7}                                                                 % <BOUND 127>",
+                    // a lst letter is one letter however many it holds: 256 words of 9 letters held in 17
+                    "[[x,y]{100}].mult([{a,b}]{8}) + [y]                                          % <BOUND 136>",
+                    // two spans of 100 over a sub-word hold its 20,000 letters in 299, 67 copies, so they sum, while a lst
+                    // letter
+                    // is one letter, as the sum lays it out, however many it holds
+                    "[{-1}[{-1}[x,y]{100}]{100}].plus([{-1}[{-1}[x,y]{100}]{100}].neg())          % [noobj]",
+                    "[[[x,y]{100}]{100}].plus([[[x,y]{100}]{100}].neg())                          % [noobj]",
+                    "[{a,b},[[x,y]{100}]{100}] + [y]                                              % [{[a,[[x,y]{100}]{100}],[b,[[x,y]{100}]{100}],y}]",
+                    // a sub-word holds its own letters the first time and one, a reference, at every later place:
+                    // [{-1}[a,b]]{100}.pow(2) holds its 400 letters in 201, where references held at nothing held 2 and
+                    // refused
+                    // it, and [{-1}[x,y]{50}]{100} its 10,000 in 199, where a held of the lst's own letters alone, none,
+                    // refuses it
+                    "[{-1}[a,b]]{100}.pow(2).plus([{-1}[a,b]]{100}.pow(2).neg())                  % [noobj]",
+                    "[{-1}[x,y]{50}]{100}.plus([{-1}[x,y]{50}]{100}.neg())                        % [noobj]",
+                    // a shared sub-word under the bound sums
+                    "[{-1}[x,y]{50}]{2}.plus([{-1}[x,y]{50}]{2}.neg())                            % [noobj]",
             },
             delimiter = '%')
     public void testTheWordsAreBoundedBeforeTheyAreBuilt(final String code, final String expected) {
@@ -665,11 +666,11 @@ public class LstTest extends AbstractObjTest {
                         }
                         final String bound = refusal;
                         final java.util.regex.Pattern copies = java.util.regex.Pattern.compile("(?<![0-9])"
-                                + expected.trim()
-                                        .substring(
-                                                "<BOUND ".length(),
-                                                expected.trim().length() - 1)
-                                + " copies unfold past the typer's bound for lst");
+                                                                                                       + expected.trim()
+                                .substring(
+                                        "<BOUND ".length(),
+                                        expected.trim().length() - 1)
+                                                                                                       + " copies unfold past the typer's bound for lst");
                         assertTrue(copies.matcher(bound).find(), () -> code + " => " + bound);
                     }
                     return noobj();
@@ -685,24 +686,24 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[a,b,a].cycle()            % 1",
-                "[a,b,c].cycle()            % 0",
-                "[a,a,a].cycle()            % 2",
-                "[b,a,a].cycle()            % 0",
-                "[a].cycle()                % 0",
-                "[a,{a,b}].cycle()          % 1",
-                "[{a,b},a].cycle()          % 1",
-                "[{a,b},{a,b}].cycle()      % 2",
-                "[a,{2}a].cycle()           % 2",
-                "{2}[a,a].cycle()           % {2}1",
-                "[a,[b,a]].cycle()          % 0",
-                "[a,{[b,a],c}].cycle()      % 1",
-                "[[a,b],[a,b]].cycle()      % 1",
-                "[a,b,a]{-1}.cycle()        % 1",
-                "[b,a,a]{-1}.cycle()        % 1",
-                "[a,b]{2}.cycle()           % 1",
-                "[,].cycle()                % 0",
-                "[a,b].zero().cycle()       % 0",
+                    "[a,b,a].cycle()            % 1",
+                    "[a,b,c].cycle()            % 0",
+                    "[a,a,a].cycle()            % 2",
+                    "[b,a,a].cycle()            % 0",
+                    "[a].cycle()                % 0",
+                    "[a,{a,b}].cycle()          % 1",
+                    "[{a,b},a].cycle()          % 1",
+                    "[{a,b},{a,b}].cycle()      % 2",
+                    "[a,{2}a].cycle()           % 2",
+                    "{2}[a,a].cycle()           % {2}1",
+                    "[a,[b,a]].cycle()          % 0",
+                    "[a,{[b,a],c}].cycle()      % 1",
+                    "[[a,b],[a,b]].cycle()      % 1",
+                    "[a,b,a]{-1}.cycle()        % 1",
+                    "[b,a,a]{-1}.cycle()        % 1",
+                    "[a,b]{2}.cycle()           % 1",
+                    "[,].cycle()                % 0",
+                    "[a,b].zero().cycle()       % 0",
             },
             delimiter = '%')
     public void testTheCyclesCountTheTailComingBack(final String code, final String expected) {
@@ -796,107 +797,107 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3]>> -1                                                                 % 3",
-                "[1]>> -1                                                                    % 1",
-                "[1,2,3]>> -2                                                                % 2",
-                "[1,2,3]>> -3                                                                % 1",
-                "[1]>> -2                                                                    % noobj",
-                "[1,2,3]>> -4                                                                % noobj",
-                "[1,2,3,4]>> 345                                                             % noobj",
-                "[1,2,3]>>{1,-2}                                                             % {2,2}",
-                "[1,2,3]>>{-1,-2,-3}                                                         % {3,2,1}",
-                "[1,2,3]>>{0,-1,2}                                                           % {1,3,3}",
-                // existing negative-index cases
-                "[a,b,c]>>a                                                                 % noobj",
-                "[a,b,c]>>+                                                                 % {a,b,c}",
-                "[a,b,c]>><+>                                                               % {a,b,c}",
-                "[a,b,c]>>{0,0}                                                             % {2}a",
-                "[a,b,c]>>(-1)                                                              % c",
-                "[a,b,c]>>{-1,-2}                                                           % {c,b}",
-                "[a,b,c]>>{-2,1}                                                            % {2}b",
-                "[a,[b=>1,c=>2],c]>><1/b>                                                   % 1",
-                "[a,[b=>1,c=>2],c]>><1/+>                                                   % {1,2}",
-                "[a,[b=>[d=>3,e=>4],c=>2],c]>><1/+/e>                                       % 4",
-                "[a,[b=>[d=>3,e=>4],c=>2],c]>><1/+/+>                                       % {3,4}",
-                "[{5,8}a,b,{7}c]>>{{4,6}0,0}                                                % {25,56}a", // two zeros
-                // collapse on
-                // the key
-                // select
-                "{2,3}[{5,8}a,b,{7}c]>>{{4,6}0,0}                                           % {50,168}a", // two zeros
-                // collapse on
-                // the key
-                // select
-                "[{5,8}a,b,{7}c]>>{{4,6}0,0}                                                % {25,56}a", // two zeros
-                // collapse on
-                // the key
-                // select
-                "{2,3}[{5,8}a,b,{-7}c]>>{{4,6}0,0}                                          % {50,168}a", // two zeros
-                // collapse on
-                // the key
-                // select
-                //  "{2,3}[{-5,8}a,b,{-7}c]>>?#{*}<=lst{{4,6}0,0}                              % {-50,168}a", // two
-                // zeros collapse on the key select
-                // "{-2,3}[{-5,8}a,b,{-7}c]>>?#{**}<=lst{**}{{4,6}0,0}                             % {50,168}a", // two
-                // zeros collapse on the key select
-                "[a,b,c]>>{<0>,<0>}                                                         % {2}a",
-                "[a,b,c]>>{<0>,0}                                                           % {2}a",
-                "[a,b,c]>>{<+>,0}                                                           % {{2}a,b,c}",
-                "[a,b,c]>>{<+>,{15}<0>}                                                     % {{16}a,b,c}",
-                "[a,b,c]>>{{2}<+>,{15}<0>}                                                  % {{17}a,{2}b,{2}c}",
-                "[a,b,c]>>{{2}<+/>,{15}<0>}                                                 % {{15}a,{2}0=>a,{2}1=>b,{2}2=>c}", // should this be uri keyed? (using indexed stream)
-                "[a,b,c]>>{{2}<+/>,{15}<0>}>>                                               % {{2}a,{2}b,{2}c}",
-                "[a,{3}b,c]>>{{2}<+/>,{15}<0>}>>                                            % {{2}a,{6}b,{2}c}",
-                "[a,{3,5}b,c]>>{{2}<+/>,{15}<0>}>>                                          % {{2}a,{6,10}b,{2}c}",
-                "{10}[a,b,c]>>{{2}<+/>,{15}<0>}>>                                           % {{20}a,{20}b,{20}c}",
-                "[a,b,c]>>{{2}<+/>,{15}<0>}>>.cc().sum()                                    % 6",
-                "[a,b,c]>><+/>                                                              % {0=>a,1=>b,2=>c}", // should this be uri keyed? (using indexed stream)
-                // a trailing '/' names the relation of the whole read, keyed by the whole address (Marko, 2026-11-25),
-                // so a read
-                // that runs through a slot is one rel, into a rec, out of a rec, or through lsts alone. A pattern's
-                // read keys
-                // each match by the step it ends at, as a rec's does, where a space keys it by the whole address
-                "[[a=>[b=>1]]]>><0/a/b/>                                                    % <0/a/b>=>1",
-                "[a=>[[b=>1]]]>>(a/0/b/)                                                    % <a/0/b>=>1",
-                "[[1,2]]>><0/1/>                                                            % <0/1>=>2",
-                "[[1,2]]>><0/5/>                                                            % noobj",
-                "[[1,2],[3,4]]>><+/1/>                                                      % {<1>=>2,<1>=>4}",
-                "[[1,2]]>><0/+/>                                                            % {0=>1,1=>2}",
-                "[a,b,c]>><#>                                                               % {a,b,c}",
-                "[a,b,c]>><#/>                                                              % {0=>a,1=>b,2=>c}", // should this be uri keyed? (using indexed stream)
-                "[a,b,c]>>0                                                                 % a",
-                "[a,b,c]>>1                                                                 % b",
-                "[a,b,c]>>2                                                                 % c",
-                "[a,b,c]>>3                                                                 % noobj",
-                "[a,b,c]>><0/>                                                              % <0>=>a",
-                "[a,b,c]>><1/>                                                              % <1>=>b",
-                "[a,b,c]>><2/>                                                              % <2>=>c",
-                "[a,b,c]>><3/>                                                              % noobj",
-                "[a,b,c]>>{1,2}                                                             % {b,c}",
-                "[a,b,c]>>{1,2,3}                                                           % {b,c}",
-                "[a,b,c]>>{0,1}                                                             % {a,b}",
-                "[a,b,c]>>{0,1,2}                                                           % {a,b,c}",
-                "[a,b,c]>>{0,1,2,3}                                                         % {a,b,c}",
-                "[a,b,c]>>{0,1,2,3,4}                                                       % {a,b,c}",
-                "[a,b,c]>>{<0/>,<1/>}                                                       % {<0>=>a,<1>=>b}",
-                "[a,b,c]>>{<0/>,<1/>,<2/>}                                                  % {<0>=>a,<1>=>b,<2>=>c}",
-                "[a,b,c]>>{<0/>,<1/>,<2/>,<3/>}                                             % {<0>=>a,<1>=>b,<2>=>c}",
-                "[a,b,c]>>{<0/>,<1/>,2,<3>}                                                 % {<0>=>a,<1>=>b,c}",
-                "[a,b,c]>>{0,<1/>,<2>}                                                      % {a,<1>=>b,c}",
-                "[a,b,c]>>{<0>,{23}<1/>,2}                                                  % {a,{23}<1>=>b,c}",
-                "[a,b,c]>>{0,{23}<1/>,2}>>                                                  % {23}b",
-                "{2}[a,b,c]>>{<100>,{23}<1>,34}                                             % {46}b",
-                "{2}[a,b,c]>>{<0>,{23}<1/>,<2>}                                             % {{2}a,{46}<1>=>b,{2}c}",
-                "{2}[a,b,c]>>{<0>,{23}<1/>,<2>}                                             % {2}[a,{23}<1>=>b,c]>-",
-                "{2}[a,b,c]>>{<0>,<1>,2}.<<                                                 % {6}<>",
-                "{2}[a,b,{4}c]>>2                                                           % {8}c",
-                "[1,2,[a=>3],4]>>2.rshift(<..>)                                                       % noobj",
-                "[1,2,[a=>3],4]>>0.<<                                                       % noobj",
-                "[1,2,[a=>3],4]>>0.<<5                                                      % noobj",
-                // a ..-led !* reads the lst holding it, by index
-                "[2,!*<../0>]>>1                                                              % 2",
-                "[[b=>2,c=>!*<../b>]]>>0>>c                                                   % 2",
-                // "{2}[a=>1,b=>2,c=>3]>>{a,{23}b/,c}.<<                                       % {25}[a=>1,b=>2,c=>3]",
-                // // TODO: review: is this the semantics we want?
+                    "[1,2,3]>> -1                                                                 % 3",
+                    "[1]>> -1                                                                    % 1",
+                    "[1,2,3]>> -2                                                                % 2",
+                    "[1,2,3]>> -3                                                                % 1",
+                    "[1]>> -2                                                                    % noobj",
+                    "[1,2,3]>> -4                                                                % noobj",
+                    "[1,2,3,4]>> 345                                                             % noobj",
+                    "[1,2,3]>>{1,-2}                                                             % {2,2}",
+                    "[1,2,3]>>{-1,-2,-3}                                                         % {3,2,1}",
+                    "[1,2,3]>>{0,-1,2}                                                           % {1,3,3}",
+                    // existing negative-index cases
+                    "[a,b,c]>>a                                                                 % noobj",
+                    "[a,b,c]>>+                                                                 % {a,b,c}",
+                    "[a,b,c]>><+>                                                               % {a,b,c}",
+                    "[a,b,c]>>{0,0}                                                             % {2}a",
+                    "[a,b,c]>>(-1)                                                              % c",
+                    "[a,b,c]>>{-1,-2}                                                           % {c,b}",
+                    "[a,b,c]>>{-2,1}                                                            % {2}b",
+                    "[a,[b=>1,c=>2],c]>><1/b>                                                   % 1",
+                    "[a,[b=>1,c=>2],c]>><1/+>                                                   % {1,2}",
+                    "[a,[b=>[d=>3,e=>4],c=>2],c]>><1/+/e>                                       % 4",
+                    "[a,[b=>[d=>3,e=>4],c=>2],c]>><1/+/+>                                       % {3,4}",
+                    "[{5,8}a,b,{7}c]>>{{4,6}0,0}                                                % {25,56}a", // two zeros
+                    // collapse on
+                    // the key
+                    // select
+                    "{2,3}[{5,8}a,b,{7}c]>>{{4,6}0,0}                                           % {50,168}a", // two zeros
+                    // collapse on
+                    // the key
+                    // select
+                    "[{5,8}a,b,{7}c]>>{{4,6}0,0}                                                % {25,56}a", // two zeros
+                    // collapse on
+                    // the key
+                    // select
+                    "{2,3}[{5,8}a,b,{-7}c]>>{{4,6}0,0}                                          % {50,168}a", // two zeros
+                    // collapse on
+                    // the key
+                    // select
+                    //  "{2,3}[{-5,8}a,b,{-7}c]>>?#{*}<=lst{{4,6}0,0}                              % {-50,168}a", // two
+                    // zeros collapse on the key select
+                    // "{-2,3}[{-5,8}a,b,{-7}c]>>?#{**}<=lst{**}{{4,6}0,0}                             % {50,168}a", // two
+                    // zeros collapse on the key select
+                    "[a,b,c]>>{<0>,<0>}                                                         % {2}a",
+                    "[a,b,c]>>{<0>,0}                                                           % {2}a",
+                    "[a,b,c]>>{<+>,0}                                                           % {{2}a,b,c}",
+                    "[a,b,c]>>{<+>,{15}<0>}                                                     % {{16}a,b,c}",
+                    "[a,b,c]>>{{2}<+>,{15}<0>}                                                  % {{17}a,{2}b,{2}c}",
+                    "[a,b,c]>>{{2}<+/>,{15}<0>}                                                 % {{15}a,{2}0=>a,{2}1=>b,{2}2=>c}", // should this be uri keyed? (using indexed stream)
+                    "[a,b,c]>>{{2}<+/>,{15}<0>}>>                                               % {{2}a,{2}b,{2}c}",
+                    "[a,{3}b,c]>>{{2}<+/>,{15}<0>}>>                                            % {{2}a,{6}b,{2}c}",
+                    "[a,{3,5}b,c]>>{{2}<+/>,{15}<0>}>>                                          % {{2}a,{6,10}b,{2}c}",
+                    "{10}[a,b,c]>>{{2}<+/>,{15}<0>}>>                                           % {{20}a,{20}b,{20}c}",
+                    "[a,b,c]>>{{2}<+/>,{15}<0>}>>.cc().sum()                                    % 6",
+                    "[a,b,c]>><+/>                                                              % {0=>a,1=>b,2=>c}", // should this be uri keyed? (using indexed stream)
+                    // a trailing '/' names the relation of the whole read, keyed by the whole address (Marko, 2026-11-25),
+                    // so a read
+                    // that runs through a slot is one rel, into a rec, out of a rec, or through lsts alone. A pattern's
+                    // read keys
+                    // each match by the step it ends at, as a rec's does, where a space keys it by the whole address
+                    "[[a=>[b=>1]]]>><0/a/b/>                                                    % <0/a/b>=>1",
+                    "[a=>[[b=>1]]]>>(a/0/b/)                                                    % <a/0/b>=>1",
+                    "[[1,2]]>><0/1/>                                                            % <0/1>=>2",
+                    "[[1,2]]>><0/5/>                                                            % noobj",
+                    "[[1,2],[3,4]]>><+/1/>                                                      % {<1>=>2,<1>=>4}",
+                    "[[1,2]]>><0/+/>                                                            % {0=>1,1=>2}",
+                    "[a,b,c]>><#>                                                               % {a,b,c}",
+                    "[a,b,c]>><#/>                                                              % {0=>a,1=>b,2=>c}", // should this be uri keyed? (using indexed stream)
+                    "[a,b,c]>>0                                                                 % a",
+                    "[a,b,c]>>1                                                                 % b",
+                    "[a,b,c]>>2                                                                 % c",
+                    "[a,b,c]>>3                                                                 % noobj",
+                    "[a,b,c]>><0/>                                                              % <0>=>a",
+                    "[a,b,c]>><1/>                                                              % <1>=>b",
+                    "[a,b,c]>><2/>                                                              % <2>=>c",
+                    "[a,b,c]>><3/>                                                              % noobj",
+                    "[a,b,c]>>{1,2}                                                             % {b,c}",
+                    "[a,b,c]>>{1,2,3}                                                           % {b,c}",
+                    "[a,b,c]>>{0,1}                                                             % {a,b}",
+                    "[a,b,c]>>{0,1,2}                                                           % {a,b,c}",
+                    "[a,b,c]>>{0,1,2,3}                                                         % {a,b,c}",
+                    "[a,b,c]>>{0,1,2,3,4}                                                       % {a,b,c}",
+                    "[a,b,c]>>{<0/>,<1/>}                                                       % {<0>=>a,<1>=>b}",
+                    "[a,b,c]>>{<0/>,<1/>,<2/>}                                                  % {<0>=>a,<1>=>b,<2>=>c}",
+                    "[a,b,c]>>{<0/>,<1/>,<2/>,<3/>}                                             % {<0>=>a,<1>=>b,<2>=>c}",
+                    "[a,b,c]>>{<0/>,<1/>,2,<3>}                                                 % {<0>=>a,<1>=>b,c}",
+                    "[a,b,c]>>{0,<1/>,<2>}                                                      % {a,<1>=>b,c}",
+                    "[a,b,c]>>{<0>,{23}<1/>,2}                                                  % {a,{23}<1>=>b,c}",
+                    "[a,b,c]>>{0,{23}<1/>,2}>>                                                  % {23}b",
+                    "{2}[a,b,c]>>{<100>,{23}<1>,34}                                             % {46}b",
+                    "{2}[a,b,c]>>{<0>,{23}<1/>,<2>}                                             % {{2}a,{46}<1>=>b,{2}c}",
+                    "{2}[a,b,c]>>{<0>,{23}<1/>,<2>}                                             % {2}[a,{23}<1>=>b,c]>-",
+                    "{2}[a,b,c]>>{<0>,<1>,2}.<<                                                 % {6}<>",
+                    "{2}[a,b,{4}c]>>2                                                           % {8}c",
+                    "[1,2,[a=>3],4]>>2.rshift(<..>)                                                       % noobj",
+                    "[1,2,[a=>3],4]>>0.<<                                                       % noobj",
+                    "[1,2,[a=>3],4]>>0.<<5                                                      % noobj",
+                    // a ..-led !* reads the lst holding it, by index
+                    "[2,!*<../0>]>>1                                                              % 2",
+                    "[[b=>2,c=>!*<../b>]]>>0>>c                                                   % 2",
+                    // "{2}[a=>1,b=>2,c=>3]>>{a,{23}b/,c}.<<                                       % {25}[a=>1,b=>2,c=>3]",
+                    // // TODO: review: is this the semantics we want?
             },
             delimiter = '%')
     public void testAt(final String code, final String expected) {
@@ -906,49 +907,49 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // Step walk vs path walk vs hybrid — all equivalent
-                "[1,2,[3,4,[5,6,7]]]>>2>>2>>0                                            % 5",
-                "[1,2,[3,4,[5,6,7]]]>><2/2/0>                                            % 5",
-                "[1,2,[3,4,[5,6,7]]]>><2/2>>>0                                           % 5",
-                "[1,2,[3,4,[5,6,7]]]>><2>>><2/0>                                         % 5",
-                // Deep nesting
-                "[\"deep\"].>><0>                                                     % \"deep\"",
-                "[[\"deep\"]].>><0/0>                                                 % \"deep\"",
-                "[[[\"deep\"]]].>><0/0/0>                                             % \"deep\"",
-                "[[[[\"deep\"]]]].>><0/0/0/0>                                         % \"deep\"",
-                "[[[[\"deep\"]]]].>><0/0>.>><0/0>                                     % \"deep\"",
-                "[[[[\"deep\"]]]].>><0>.>><0>.>><0>.>><0>                             % \"deep\"",
-                "[\"deep\"].==0                                                       % \"deep\"",
-                "[[\"deep\"]].==0==0                                                  % \"deep\"",
-                "[[[\"deep\"]]].==0==0==0                                             % \"deep\"",
-                "[[[[\"deep\"]]]].==0==0==0==0                                        % \"deep\"",
-                "[[[[\"deep\"]]]].==0==0==0==0                                        % \"deep\"",
-                "[[[[\"deep\"]]]].==<0/0/0/0>                                         % \"deep\"",
-                "[[[[\"deep\"]]]].==<0/+/+/0>                                         % \"deep\"",
-                "[[[[\"deep\",\"seek\"]]]].==<0/0/0/+>                                % {\"deep\",\"seek\"}",
-                "[[[[\"deep\"]]]].==<0/0/0>==0                                        % \"deep\"",
-                "[[[[\"deep\"]]]].==0==<0/0>==0                                       % \"deep\"",
-                "[[[[\"deep\"]]]].==<0>.==<0>.==<0>.==<0>                             % \"deep\"",
-                //  "[[[[\"deep\"]]]].==<#>                                     % \"deep\"",
-                // "[[[[[\"deep\"]]]]].>><0>.>><0>.>><0>.>><0>.>><0>                     % \"deep\"",
-                // "[[[[[\"deep\"]]]]].>><0/0/0/0/0>                                     % \"deep\"",
-                // "[[[[[[[\"deep\"]]]]]]]>><0/0>.>><0/0>.>><0>                          % \"deep\"",
-                // Missing index
-                "[1,2,3]>><2/0>                                                                % noobj",
-                "[1,2,3]>><5>                                                                  % noobj",
-                // The root has no segment to walk
-                "[1,2,3]>></>                                                                  % noobj",
-                // Leaf is not a poly — can't walk further
-                "[1,2,3]>><0/0>                                                                % noobj",
-                // Mixed — walk through rec nested in lst
-                "[[a=>[b=>42]]]>><0/a/b>                                                       % 42",
-                "[[a=>[b=>42]]]>><0>>>a>>b                                                     % 42",
-                // Lst multi-segment URI path walks — parentheses needed so the
-                // parser treats the full path as a single >> argument.
-                "[1,2,[3,4,[5,6,7]]]>><2/2/0>                                                  % 5",
-                "[1,2,[3,4,[5,6,7]]]>><2/2>                                                    % [5,6,7]",
-                "[[3,4,[5,6,7]]]>><0/2>                                                        % [5,6,7]",
-                "[1,2,3]>><0/0>                                                                % noobj",
+                    // Step walk vs path walk vs hybrid — all equivalent
+                    "[1,2,[3,4,[5,6,7]]]>>2>>2>>0                                            % 5",
+                    "[1,2,[3,4,[5,6,7]]]>><2/2/0>                                            % 5",
+                    "[1,2,[3,4,[5,6,7]]]>><2/2>>>0                                           % 5",
+                    "[1,2,[3,4,[5,6,7]]]>><2>>><2/0>                                         % 5",
+                    // Deep nesting
+                    "[\"deep\"].>><0>                                                     % \"deep\"",
+                    "[[\"deep\"]].>><0/0>                                                 % \"deep\"",
+                    "[[[\"deep\"]]].>><0/0/0>                                             % \"deep\"",
+                    "[[[[\"deep\"]]]].>><0/0/0/0>                                         % \"deep\"",
+                    "[[[[\"deep\"]]]].>><0/0>.>><0/0>                                     % \"deep\"",
+                    "[[[[\"deep\"]]]].>><0>.>><0>.>><0>.>><0>                             % \"deep\"",
+                    "[\"deep\"].==0                                                       % \"deep\"",
+                    "[[\"deep\"]].==0==0                                                  % \"deep\"",
+                    "[[[\"deep\"]]].==0==0==0                                             % \"deep\"",
+                    "[[[[\"deep\"]]]].==0==0==0==0                                        % \"deep\"",
+                    "[[[[\"deep\"]]]].==0==0==0==0                                        % \"deep\"",
+                    "[[[[\"deep\"]]]].==<0/0/0/0>                                         % \"deep\"",
+                    "[[[[\"deep\"]]]].==<0/+/+/0>                                         % \"deep\"",
+                    "[[[[\"deep\",\"seek\"]]]].==<0/0/0/+>                                % {\"deep\",\"seek\"}",
+                    "[[[[\"deep\"]]]].==<0/0/0>==0                                        % \"deep\"",
+                    "[[[[\"deep\"]]]].==0==<0/0>==0                                       % \"deep\"",
+                    "[[[[\"deep\"]]]].==<0>.==<0>.==<0>.==<0>                             % \"deep\"",
+                    //  "[[[[\"deep\"]]]].==<#>                                     % \"deep\"",
+                    // "[[[[[\"deep\"]]]]].>><0>.>><0>.>><0>.>><0>.>><0>                     % \"deep\"",
+                    // "[[[[[\"deep\"]]]]].>><0/0/0/0/0>                                     % \"deep\"",
+                    // "[[[[[[[\"deep\"]]]]]]]>><0/0>.>><0/0>.>><0>                          % \"deep\"",
+                    // Missing index
+                    "[1,2,3]>><2/0>                                                                % noobj",
+                    "[1,2,3]>><5>                                                                  % noobj",
+                    // The root has no segment to walk
+                    "[1,2,3]>></>                                                                  % noobj",
+                    // Leaf is not a poly — can't walk further
+                    "[1,2,3]>><0/0>                                                                % noobj",
+                    // Mixed — walk through rec nested in lst
+                    "[[a=>[b=>42]]]>><0/a/b>                                                       % 42",
+                    "[[a=>[b=>42]]]>><0>>>a>>b                                                     % 42",
+                    // Lst multi-segment URI path walks — parentheses needed so the
+                    // parser treats the full path as a single >> argument.
+                    "[1,2,[3,4,[5,6,7]]]>><2/2/0>                                                  % 5",
+                    "[1,2,[3,4,[5,6,7]]]>><2/2>                                                    % [5,6,7]",
+                    "[[3,4,[5,6,7]]]>><0/2>                                                        % [5,6,7]",
+                    "[1,2,3]>><0/0>                                                                % noobj",
             },
             delimiter = '%')
     public void testPathWalking(final String code, final String expected) {
@@ -958,9 +959,9 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[a,b,c,d,e]==[?<2 => * X, ?>=2 => * Y]                % [a/X,b/X,c/Y,d/Y,e/Y]",
-                "[1,2,3,4,5].as(rec::T)?[_ => ?>6].rng()               % noobj",
-                "[1,2,3,4,5].as(rec::T)?[_ => ?<6].rng()>-[,]          % [1,2,3,4,5]"
+                    "[a,b,c,d,e]==[?<2 => * X, ?>=2 => * Y]                % [a/X,b/X,c/Y,d/Y,e/Y]",
+                    "[1,2,3,4,5].as(rec::T)?[_ => ?>6].rng()               % noobj",
+                    "[1,2,3,4,5].as(rec::T)?[_ => ?<6].rng()>-[,]          % [1,2,3,4,5]"
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -974,21 +975,21 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // lst                                 | key                  | value
-                "[a,[b,[c,d],e],f]                     | <>                   | noobj",
-                "[a,[b,[c,d],e],f]                     | </>                  | noobj",
-                "[a,[b,[c,d],e],f]                     | <0>                  | a",
-                "[a,[b,[c,d],e],f]                     | <1/0>                | b",
-                "[a,[b,[c,d],e],f]                     | <1/1/0>              | c",
-                "[a,[b,[c,d],e],f]                     | <1/1/1>              | d",
-                "[a,[b,[c,d],e],f]                     | <1/1/+>              | {c,d}",
-                "[a,[b,[c,d],e],f]                     | <1/+/+>              | {c,d}",
-                "[a,[b,[c,d],[e,f]],g]                 | <1/+/+>              | {c,d,e,f}",
-                "[a,[b,[c,d],[e,[f,g]]],h]             | <1/+/+>              | {c,d,e,[f,g]}",
-                "[a,[b,[c,d],e],f]                     | <1/+>                | {b,[c,d],e}",
-                "[a,[b,[c,d],e],f]                     | <1/+>                | {b,[c,d],e}",
-                "[a,[b,[c,d],e],f]                     | <#>                  | {a,[b,[c,d],e],f}" // TODO: should this
-                // be unrolled?
+                    // lst                                 | key                  | value
+                    "[a,[b,[c,d],e],f]                     | <>                   | noobj",
+                    "[a,[b,[c,d],e],f]                     | </>                  | noobj",
+                    "[a,[b,[c,d],e],f]                     | <0>                  | a",
+                    "[a,[b,[c,d],e],f]                     | <1/0>                | b",
+                    "[a,[b,[c,d],e],f]                     | <1/1/0>              | c",
+                    "[a,[b,[c,d],e],f]                     | <1/1/1>              | d",
+                    "[a,[b,[c,d],e],f]                     | <1/1/+>              | {c,d}",
+                    "[a,[b,[c,d],e],f]                     | <1/+/+>              | {c,d}",
+                    "[a,[b,[c,d],[e,f]],g]                 | <1/+/+>              | {c,d,e,f}",
+                    "[a,[b,[c,d],[e,[f,g]]],h]             | <1/+/+>              | {c,d,e,[f,g]}",
+                    "[a,[b,[c,d],e],f]                     | <1/+>                | {b,[c,d],e}",
+                    "[a,[b,[c,d],e],f]                     | <1/+>                | {b,[c,d],e}",
+                    "[a,[b,[c,d],e],f]                     | <#>                  | {a,[b,[c,d],e],f}" // TODO: should this
+                    // be unrolled?
             },
             delimiter = '|')
     public void testKeyValue(final String lst, final String key, final String value) {
@@ -1004,18 +1005,18 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[a,[b,[c,d],e],f]                                                                   % [a,[b,[c,d],e],f]",
-                "[a,[b,[c,d],e],f]>>0                                                                % a",
-                "[a,[b,[c,d],e],f]>><1/0>                                                            % b",
-                "[a,[b,[c,d],e],f]>><1/1/0>                                                          % c",
-                "[a,[b,[c,d],e],f]>><1/1/1>                                                          % d",
-                "[a,[b,[c,d],e],f]>><1/1/+>                                                          % {c,d}",
-                "[a,[b,[c,d],e],f]>><1/+/+>                                                          % {c,d}",
-                "[a,[b,[c,d],[e,f]],g]>><1/+/+>                                                      % {c,d,e,f}",
-                "[a,[b,[c,d],[e,[f,g]]],h]>><1/+/+>                                                  % {c,d,e,[f,g]}",
-                "[a,[b,[c,d],e],f]>><1/+>                                                            % {b,[c,d],e}",
-                "[a,[b,[c,d],e],f]>><1/+>                                                            % {b,[c,d],e}",
-                "[a,[b,[c,d],e],f]>><#>                                                              % {a,[b,[c,d],e],f}" // TODO: should this be unrolled?
+                    "[a,[b,[c,d],e],f]                                                                   % [a,[b,[c,d],e],f]",
+                    "[a,[b,[c,d],e],f]>>0                                                                % a",
+                    "[a,[b,[c,d],e],f]>><1/0>                                                            % b",
+                    "[a,[b,[c,d],e],f]>><1/1/0>                                                          % c",
+                    "[a,[b,[c,d],e],f]>><1/1/1>                                                          % d",
+                    "[a,[b,[c,d],e],f]>><1/1/+>                                                          % {c,d}",
+                    "[a,[b,[c,d],e],f]>><1/+/+>                                                          % {c,d}",
+                    "[a,[b,[c,d],[e,f]],g]>><1/+/+>                                                      % {c,d,e,f}",
+                    "[a,[b,[c,d],[e,[f,g]]],h]>><1/+/+>                                                  % {c,d,e,[f,g]}",
+                    "[a,[b,[c,d],e],f]>><1/+>                                                            % {b,[c,d],e}",
+                    "[a,[b,[c,d],e],f]>><1/+>                                                            % {b,[c,d],e}",
+                    "[a,[b,[c,d],e],f]>><#>                                                              % {a,[b,[c,d],e],f}" // TODO: should this be unrolled?
             },
             delimiter = '%')
     public void testCode(final String code, final String expected) {
@@ -1025,48 +1026,48 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "lst{10}::[1,2,3]                                                                        % lst{10}::[1,2,3]",
-                "lst{10}::[1,2,3]>-                                                                      % {int{10}::1,int{10}::2,int{10}::3}",
-                "lst{10}::[1,2,3]._/sum()\\_                                                             % lst{10}::[6]",
-                "lst{10}::[1,2,3]._/sum()\\_._/sum()\\_                                                  % lst{10}::[6]",
-                "lst{10}::[1,2,3]._/sum()\\_.>-.-<?lst<=#{*}([_])._/sum()\\_                             % [60]",
-                "lst{10}::[1,2,3]._/sum?int<=int{*}()\\_.>-.-<?lst<=#{*}([_])._/sum?int<=int{*}()\\_     % [60]",
-                "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[_]                                             % [{10}[6]]",
-                "lst{10}::[1,2,3]._/sum()\\_.-<[_]                                                       % {10}[[6]]",
-                "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[_]]                                         % [{10}[[6]]]",
-                "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[_]-<[_]]                                    % [{10}[[[6]]]]",
-                "lst{10}::[1,2,3]._/sum()\\_.-<[-<[_]-<[_]]                                              % {10}[[[[6]]]]",
-                "lst{10}::[1,2,3]._/sum()\\_.-<[-<[-<[_]>-]]                                             % {10}[[[6]]]",
-                //   "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[-<[_]>-]]                                   %
-                // [[{10}[6]]]", //TODO: this is strange
-                "[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[-<[_]>-]]                                            % [[[6]]]",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-]>-                                                % lst{10}::[6]",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]]>-.>-                                               % lst{10}::[6]",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]]>-.>-.>-                                            % int{10}::6",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-]>-.>-                                             % int{10}::6",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-.>-].>-                                            % int{10}::6",
-                "lst::[1,2,3]._/sum()\\_-<[-<[_]>-.>-].>-                                                % int::6",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]]                                                    % {10}[[[6]]]",
-                "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-.>-.>-]                                            % {10}[6]",
-                "lst{10}::[1,2,3]>-.sum?int<=int{*}()                                                    % 60",
-                "lst{10}::[1,2,3]>-.sum().sum()                                                          % 60",
-                "lst{10}::[1,2,3]>-.sum()                                                                % 60",
-                "lst::[1,2,3]>-.sum()                                                                    % 6",
-                "lst::[1,2,3]>-.sum?int<=int{*}()                                                        % 6",
-                "lst::[1,2,3]>-.sum().sum()                                                              % 6",
-                "lst::[1,2,3]>-.sum()                                                                    % 6",
-                // a bulked lst sums as the copies it stands for, the word ring keeping their mass on the first letter
-                "lst{2}::[1,2].sum()                                                                     % [{2}1,2]",
-                "[1,2]-<[_,_]>-.sum()                                                                    % [{2}1,2]",
-                "[1,2]-<[_,_,_]>-.sum()                                                                  % [{3}1,2]",
-                "lst{2}::[{3}1,2].sum()                                                                  % [{6}1,2]",
-                // a lst letter takes no point, since a lst with a point is a brace: it is wrapped as the sub-word that
-                // holds it
-                "lst{2}::[[1,2],3].sum()                                                                 % [{2}[[1,2]],3]",
-                "[[1,2],3]-<[_,_]>-.sum()                                                                % [{2}[[1,2]],3]",
-                // and its product concatenates the copies
-                "lst{2}::[1,2].prod()                                                                    % [1,2,1,2]",
-                "[1,2]-<[_,_,_]>-.prod()                                                                 % [1,2,1,2,1,2]",
+                    "lst{10}::[1,2,3]                                                                        % lst{10}::[1,2,3]",
+                    "lst{10}::[1,2,3]>-                                                                      % {int{10}::1,int{10}::2,int{10}::3}",
+                    "lst{10}::[1,2,3]._/sum()\\_                                                             % lst{10}::[6]",
+                    "lst{10}::[1,2,3]._/sum()\\_._/sum()\\_                                                  % lst{10}::[6]",
+                    "lst{10}::[1,2,3]._/sum()\\_.>-.-<?lst<=#{*}([_])._/sum()\\_                             % [60]",
+                    "lst{10}::[1,2,3]._/sum?int<=int{*}()\\_.>-.-<?lst<=#{*}([_])._/sum?int<=int{*}()\\_     % [60]",
+                    "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[_]                                             % [{10}[6]]",
+                    "lst{10}::[1,2,3]._/sum()\\_.-<[_]                                                       % {10}[[6]]",
+                    "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[_]]                                         % [{10}[[6]]]",
+                    "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[_]-<[_]]                                    % [{10}[[[6]]]]",
+                    "lst{10}::[1,2,3]._/sum()\\_.-<[-<[_]-<[_]]                                              % {10}[[[[6]]]]",
+                    "lst{10}::[1,2,3]._/sum()\\_.-<[-<[-<[_]>-]]                                             % {10}[[[6]]]",
+                    //   "lst{10}::[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[-<[_]>-]]                                   %
+                    // [[{10}[6]]]", //TODO: this is strange
+                    "[1,2,3]._/sum()\\_.-<?lst<=#{*}[-<[-<[_]>-]]                                            % [[[6]]]",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-]>-                                                % lst{10}::[6]",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]]>-.>-                                               % lst{10}::[6]",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]]>-.>-.>-                                            % int{10}::6",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-]>-.>-                                             % int{10}::6",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-.>-].>-                                            % int{10}::6",
+                    "lst::[1,2,3]._/sum()\\_-<[-<[_]>-.>-].>-                                                % int::6",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]]                                                    % {10}[[[6]]]",
+                    "lst{10}::[1,2,3]._/sum()\\_-<[-<[_]>-.>-.>-]                                            % {10}[6]",
+                    "lst{10}::[1,2,3]>-.sum?int<=int{*}()                                                    % 60",
+                    "lst{10}::[1,2,3]>-.sum().sum()                                                          % 60",
+                    "lst{10}::[1,2,3]>-.sum()                                                                % 60",
+                    "lst::[1,2,3]>-.sum()                                                                    % 6",
+                    "lst::[1,2,3]>-.sum?int<=int{*}()                                                        % 6",
+                    "lst::[1,2,3]>-.sum().sum()                                                              % 6",
+                    "lst::[1,2,3]>-.sum()                                                                    % 6",
+                    // a bulked lst sums as the copies it stands for, the word ring keeping their mass on the first letter
+                    "lst{2}::[1,2].sum()                                                                     % [{2}1,2]",
+                    "[1,2]-<[_,_]>-.sum()                                                                    % [{2}1,2]",
+                    "[1,2]-<[_,_,_]>-.sum()                                                                  % [{3}1,2]",
+                    "lst{2}::[{3}1,2].sum()                                                                  % [{6}1,2]",
+                    // a lst letter takes no point, since a lst with a point is a brace: it is wrapped as the sub-word that
+                    // holds it
+                    "lst{2}::[[1,2],3].sum()                                                                 % [{2}[[1,2]],3]",
+                    "[[1,2],3]-<[_,_]>-.sum()                                                                % [{2}[[1,2]],3]",
+                    // and its product concatenates the copies
+                    "lst{2}::[1,2].prod()                                                                    % [1,2,1,2]",
+                    "[1,2]-<[_,_,_]>-.prod()                                                                 % [1,2,1,2,1,2]",
             },
             delimiter = '%')
     public void testCoefficients(final String code, final String expected) {
@@ -1096,26 +1097,26 @@ public class LstTest extends AbstractObjTest {
             oneTime = true)
     @CsvSource(
             value = {
-                "*/sys/tmp/lst_test/0 >>= [a=>2]                                     % [a=>2,b=>[a,b,c]]",
-                "*/sys/tmp/lst_test/0                                                % [a=>1,b=>[a,b,c]]",
-                "@/sys/tmp/lst_test/0 >>= [a=>2]                                     % [a=>2,b=>[a,b,c]]",
-                "*/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c]]",
-                "*/sys/tmp/lst_test/0 >>= +[b=>2]                                    % [a=>2,b=>{2,[a,b,c]}]",
-                // REC MINUS IS THE INVERSE OF REC PLUS (Marko, a50f20251): an entry the rec does not hold is not
-                // removed but
-                // owed -- the copy above wrote nothing back, so b holds no 2 to cancel -- and a written plus then minus
-                // cancels
-                "*/sys/tmp/lst_test/0 >>= -[b=>2]                                    % [a=>2,b=>{[a,b,c],{-1}2}]",
-                "@/sys/tmp/lst_test/0 >>= +[b=>2]                                    % [a=>2,b=>{2,[a,b,c]}]",
-                "@/sys/tmp/lst_test/0 >>= -[b=>2]                                    % [a=>2,b=>[a,b,c]]",
-                "@/sys/tmp/lst_test/0 >>= [b=>_ * [d,e]]                             % [a=>2,b=>[a,b,c,d,e]]",
-                "*/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c,d,e]]",
-                "@/sys/tmp/lst_test/0 >>= [b=>+[x]]                                  % [a=>2,b=>[{[a,b,c,d,e],x}]]",
-                "@/sys/tmp/lst_test/0 >>= [b=>-[x]]                                  % [a=>2,b=>[a,b,c,d,e]]",
-                "*/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c,d,e]]",
-                "@/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c,d,e]]@/sys/tmp/lst_test/0",
-                // "@/sys/tmp/lst_test/0 >>= +[a=>3,b=>_ * [d,e]]                       % [a=>{2,3},b=>[b,c,e,d,e]]",
-                // "*/sys/tmp/lst_test/0                                                % [a=>{2,3},b=>[b,c,e,d,e]]",
+                    "*/sys/tmp/lst_test/0 >>= [a=>2]                                     % [a=>2,b=>[a,b,c]]",
+                    "*/sys/tmp/lst_test/0                                                % [a=>1,b=>[a,b,c]]",
+                    "@/sys/tmp/lst_test/0 >>= [a=>2]                                     % [a=>2,b=>[a,b,c]]",
+                    "*/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c]]",
+                    "*/sys/tmp/lst_test/0 >>= +[b=>2]                                    % [a=>2,b=>{2,[a,b,c]}]",
+                    // REC MINUS IS THE INVERSE OF REC PLUS (Marko, a50f20251): an entry the rec does not hold is not
+                    // removed but
+                    // owed -- the copy above wrote nothing back, so b holds no 2 to cancel -- and a written plus then minus
+                    // cancels
+                    "*/sys/tmp/lst_test/0 >>= -[b=>2]                                    % [a=>2,b=>{[a,b,c],{-1}2}]",
+                    "@/sys/tmp/lst_test/0 >>= +[b=>2]                                    % [a=>2,b=>{2,[a,b,c]}]",
+                    "@/sys/tmp/lst_test/0 >>= -[b=>2]                                    % [a=>2,b=>[a,b,c]]",
+                    "@/sys/tmp/lst_test/0 >>= [b=>_ * [d,e]]                             % [a=>2,b=>[a,b,c,d,e]]",
+                    "*/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c,d,e]]",
+                    "@/sys/tmp/lst_test/0 >>= [b=>+[x]]                                  % [a=>2,b=>[{[a,b,c,d,e],x}]]",
+                    "@/sys/tmp/lst_test/0 >>= [b=>-[x]]                                  % [a=>2,b=>[a,b,c,d,e]]",
+                    "*/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c,d,e]]",
+                    "@/sys/tmp/lst_test/0                                                % [a=>2,b=>[a,b,c,d,e]]@/sys/tmp/lst_test/0",
+                    // "@/sys/tmp/lst_test/0 >>= +[a=>3,b=>_ * [d,e]]                       % [a=>{2,3},b=>[b,c,e,d,e]]",
+                    // "*/sys/tmp/lst_test/0                                                % [a=>{2,3},b=>[b,c,e,d,e]]",
             },
             delimiter = '%')
     public void testUpdate(final String code, final String expected) {
@@ -1125,25 +1126,25 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3].as(rec::T)                                                % [0=>1,1=>2,2=>3]",
-                "[1,2,3,4,5,6].as(rec::T) >>= [5 => 'X']                           % [0=>1,1=>2,2=>3,3=>4,4=>5,5=>\'X\']",
-                "[1,2,3,4,5,6].as(rec::T) >>= [5 => 'X'].as(lst::T)                % [(0=>(0=>1)),(1=>(1=>2)),(2=>(2=>3)),(3=>(3=>4)),(4=>(4=>5)),(5=>(5=>\'X\'))]",
-                "[1,2,3,4,5,6].as(rec::T) == [is(gt(1)).is(lt(5)) => 'X']             % [2=>\'X\',3=>\'X\',4=>\'X\']",
-                "[b=>2,a=>1,c=>3] >>= [c => \'X\'].as(lst::T)                         % [(0=>(c=>\'X\')),(1=>(b=>2)),(2=>(a=>1))]",
-                "lst{10}::[1,2,3].as(rec::T)                                       % rec{10}::[0=>1,1=>2,2=>3]",
-                "lst{10}::[1,2,3].as(rec::T).merge?rel{*}<=rec()                   % {rel{10}::(0=>1),rel{10}::(1=>2),rel{10}::(2=>3)}",
-                "[1,2,3].as(rec::T).>-.isa(rel::T).count()                         % 3",
-                "{10}[1,2,3].as(rec::T).>-.isa(rel::T).count()                     % 30",
-                "[1,2,3].as(rec::T).>-.isa(rel::T).count()                         % 3",
-                "[1,2,3].as(rec::T).>-.>>.isa(int::T).count()                      % 3",
-                "[1,2,3].as(rec::T).>-.>>.sum()                                    % 6",
-                "{10}[1,2,3].as(rec::T).>-.>>.sum()                                % 60",
-                "{10}[{5}1,2,3].as(rec::T).>-.>>.sum()                             % 100",
-                // "{10}[{5}1,{-10}2,{2}3].as(rec::T).>-.>>.sum()                     % -70",
-                "[1,2,3].as(rec::T).as(lst::T)                                     % [(0=>(0=>1)),(1=>(1=>2)),(2=>(2=>3))]",
-                "{35}[1,{2}2,3].as(rec::T).as(lst::T)                              % {35}[(0=>(0=>1)),(1=>(1=>{2}2)),(2=>(2=>3))]",
-                "[1,2,3].as(rec::T).as(rec::T)                                     % [0=>1,1=>2,2=>3]",
-                "[1,2,3].as(rec::T).as(lst::T).as(rec::T)                          % [0=>(0=>(0=>1)),1=>(1=>(1=>2)),2=>(2=>(2=>3))]",
+                    "[1,2,3].as(rec::T)                                                % [0=>1,1=>2,2=>3]",
+                    "[1,2,3,4,5,6].as(rec::T) >>= [5 => 'X']                           % [0=>1,1=>2,2=>3,3=>4,4=>5,5=>\'X\']",
+                    "[1,2,3,4,5,6].as(rec::T) >>= [5 => 'X'].as(lst::T)                % [(0=>(0=>1)),(1=>(1=>2)),(2=>(2=>3)),(3=>(3=>4)),(4=>(4=>5)),(5=>(5=>\'X\'))]",
+                    "[1,2,3,4,5,6].as(rec::T) == [is(gt(1)).is(lt(5)) => 'X']             % [2=>\'X\',3=>\'X\',4=>\'X\']",
+                    "[b=>2,a=>1,c=>3] >>= [c => \'X\'].as(lst::T)                         % [(0=>(c=>\'X\')),(1=>(b=>2)),(2=>(a=>1))]",
+                    "lst{10}::[1,2,3].as(rec::T)                                       % rec{10}::[0=>1,1=>2,2=>3]",
+                    "lst{10}::[1,2,3].as(rec::T).merge?rel{*}<=rec()                   % {rel{10}::(0=>1),rel{10}::(1=>2),rel{10}::(2=>3)}",
+                    "[1,2,3].as(rec::T).>-.isa(rel::T).count()                         % 3",
+                    "{10}[1,2,3].as(rec::T).>-.isa(rel::T).count()                     % 30",
+                    "[1,2,3].as(rec::T).>-.isa(rel::T).count()                         % 3",
+                    "[1,2,3].as(rec::T).>-.>>.isa(int::T).count()                      % 3",
+                    "[1,2,3].as(rec::T).>-.>>.sum()                                    % 6",
+                    "{10}[1,2,3].as(rec::T).>-.>>.sum()                                % 60",
+                    "{10}[{5}1,2,3].as(rec::T).>-.>>.sum()                             % 100",
+                    // "{10}[{5}1,{-10}2,{2}3].as(rec::T).>-.>>.sum()                     % -70",
+                    "[1,2,3].as(rec::T).as(lst::T)                                     % [(0=>(0=>1)),(1=>(1=>2)),(2=>(2=>3))]",
+                    "{35}[1,{2}2,3].as(rec::T).as(lst::T)                              % {35}[(0=>(0=>1)),(1=>(1=>{2}2)),(2=>(2=>3))]",
+                    "[1,2,3].as(rec::T).as(rec::T)                                     % [0=>1,1=>2,2=>3]",
+                    "[1,2,3].as(rec::T).as(lst::T).as(rec::T)                          % [0=>(0=>(0=>1)),1=>(1=>(1=>2)),2=>(2=>(2=>3))]",
             },
             delimiter = '%')
     public void testAs(final String code, final String expected) {
@@ -1158,22 +1159,22 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[a,b,c]{-1}                                                         % [c,b,a]",
-                "[12,bac,25,45,\"_245\"]{-1}                                         % [\"_245\",45,25,bac,12]",
-                "[abc,def,ghi].pow(-1)                                               % [ghi,def,abc]",
-                "['abc','def','ghi'].pow(-1)==[reverse(),reverse(),reverse()]        % ['ihg','fed','cba']",
-                "[a,[b,c],[d,e]]{-1}                                                 % [[d,e],[b,c],a]",
-                "[a,[b,c],[d,e]].pow(-1)==[pow(-1),pow(-1),pow(-1)]                  % [[e,d],[c,b],a]",
-                "[a,[b,c],[d,e]].pow(-1)==[pow(-1),>-.count(),pow(-1)]               % [[e,d],2,a]",
-                "[,]{-1}                                                             % [,]",
-                "[a]{-1}                                                             % [a]",
-                "[a,b].pow(-1).pow(-1)                                               % [a,b]",
-                "[x,{[a,b],[c,d]},y]{-1}                                             % [y,{[b,a],[d,c]},x]",
-                "[{2}a,b]{-1}                                                        % [b,{2}a]",
-                "[plus(1),mult(2)]{-1}                                               % [mult(2),plus(1)]",
-                "[a,b].mult([a,b].pow(-1))                                           % [a,b,b,a]",
-                "[a,b].mult([c]).pow(-1)                                             % [c].pow(-1).mult([a,b].pow(-1))",
-                "[a,b].reverse()                                                     % <ERROR>",
+                    "[a,b,c]{-1}                                                         % [c,b,a]",
+                    "[12,bac,25,45,\"_245\"]{-1}                                         % [\"_245\",45,25,bac,12]",
+                    "[abc,def,ghi].pow(-1)                                               % [ghi,def,abc]",
+                    "['abc','def','ghi'].pow(-1)==[reverse(),reverse(),reverse()]        % ['ihg','fed','cba']",
+                    "[a,[b,c],[d,e]]{-1}                                                 % [[d,e],[b,c],a]",
+                    "[a,[b,c],[d,e]].pow(-1)==[pow(-1),pow(-1),pow(-1)]                  % [[e,d],[c,b],a]",
+                    "[a,[b,c],[d,e]].pow(-1)==[pow(-1),>-.count(),pow(-1)]               % [[e,d],2,a]",
+                    "[,]{-1}                                                             % [,]",
+                    "[a]{-1}                                                             % [a]",
+                    "[a,b].pow(-1).pow(-1)                                               % [a,b]",
+                    "[x,{[a,b],[c,d]},y]{-1}                                             % [y,{[b,a],[d,c]},x]",
+                    "[{2}a,b]{-1}                                                        % [b,{2}a]",
+                    "[plus(1),mult(2)]{-1}                                               % [mult(2),plus(1)]",
+                    "[a,b].mult([a,b].pow(-1))                                           % [a,b,b,a]",
+                    "[a,b].mult([c]).pow(-1)                                             % [c].pow(-1).mult([a,b].pow(-1))",
+                    "[a,b].reverse()                                                     % <ERROR>",
             },
             delimiter = '%')
     public void testReverse(final String code, final String expected) {
@@ -1183,26 +1184,26 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3].merge()                                                     % {1,2,3}",
-                "[a,b,c].merge()                                                     % {a,b,c}",
-                "[,].merge()                                                         % {,}",
-                "[[a,b],[c,d]].merge()                                               % {[a,b],[c,d]}",
-                // AN INDEX HOLDS ANY MASS (Marko, 2026-11-24: merge?A{*}<=lst[{**}A{*}]): the 5s interfere,
-                // constructively
-                // and destructively. Under {*}, zero to unbounded, the domain gate refused the negative point
-                "[{2}5,{3}5,7].merge()                                               % {{5}5,7}",
-                "[{2}5,{-2}5,7].merge()                                              % 7",
-                "[{2}5,{-2}5,7]>-                                                    % 7",
-                // the A the lst binds reaches the reducer after it (two objs fold to one), and a total cancellation
-                // unrolls
-                // to nothing
-                "[{2}5,{-1}5,7]>-.sum()                                              % 12",
-                "[{2}5,{-2}5]>-                                                      % noobj",
-                // the range stays A{*} (Marko, 2026-11-24, domain only), so a negative total is a range fail until
-                // stream
-                // doms take {**}: an A{**} range left the reducer after a merge unbound ([1,2,3]>-.sum() folded per
-                // obj)
-                // "[{-2}5].merge()                                                  % {-2}5",
+                    "[1,2,3].merge()                                                     % {1,2,3}",
+                    "[a,b,c].merge()                                                     % {a,b,c}",
+                    "[,].merge()                                                         % {,}",
+                    "[[a,b],[c,d]].merge()                                               % {[a,b],[c,d]}",
+                    // AN INDEX HOLDS ANY MASS (Marko, 2026-11-24: merge?A{*}<=lst[{**}A{*}]): the 5s interfere,
+                    // constructively
+                    // and destructively. Under {*}, zero to unbounded, the domain gate refused the negative point
+                    "[{2}5,{3}5,7].merge()                                               % {{5}5,7}",
+                    "[{2}5,{-2}5,7].merge()                                              % 7",
+                    "[{2}5,{-2}5,7]>-                                                    % 7",
+                    // the A the lst binds reaches the reducer after it (two objs fold to one), and a total cancellation
+                    // unrolls
+                    // to nothing
+                    "[{2}5,{-1}5,7]>-.sum()                                              % 12",
+                    "[{2}5,{-2}5]>-                                                      % noobj",
+                    // the range stays A{*} (Marko, 2026-11-24, domain only), so a negative total is a range fail until
+                    // stream
+                    // doms take {**}: an A{**} range left the reducer after a merge unbound ([1,2,3]>-.sum() folded per
+                    // obj)
+                    // "[{-2}5].merge()                                                  % {-2}5",
             },
             delimiter = '%')
     public void testMerge(final String code, final String expected) {
@@ -1212,11 +1213,11 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3]>-.count()                                                     % 3",
-                "[a,b]>-.count()                                                       % 2",
-                "[a]>-.count()                                                         % 1",
-                "[,]>-.count()                                                         % 0",
-                "[[a,b],c,[d,e,f]]>-.count()                                           % 3",
+                    "[1,2,3]>-.count()                                                     % 3",
+                    "[a,b]>-.count()                                                       % 2",
+                    "[a]>-.count()                                                         % 1",
+                    "[,]>-.count()                                                         % 0",
+                    "[[a,b],c,[d,e,f]]>-.count()                                           % 3",
             },
             delimiter = '%')
     public void testCount(final String code, final String expected) {
@@ -1231,15 +1232,15 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3].plus([4,5])                                                 % [{[1,2,3],[4,5]}]",
-                "[a,b].plus([c])                                                     % [{[a,b],c}]",
-                "[,].plus([a])                                                       % [{[,],a}]",
-                "[a].plus([,])                                                       % [{[,],a}]",
-                "[1,2,3].mult([4,5])                                                 % [1,2,3,4,5]",
-                "[,].mult([,])                                                       % [,]",
-                "lst{2}::[1,2].plus([3])                                             % lst{2}::[{[1,2],3}]",
-                "[1].plus(lst{2}::[{3}2])                                            % [{1,{6}2}]",
-                "[1].plus({[2,3],[4]})                                               % <ERROR>",
+                    "[1,2,3].plus([4,5])                                                 % [{[1,2,3],[4,5]}]",
+                    "[a,b].plus([c])                                                     % [{[a,b],c}]",
+                    "[,].plus([a])                                                       % [{[,],a}]",
+                    "[a].plus([,])                                                       % [{[,],a}]",
+                    "[1,2,3].mult([4,5])                                                 % [1,2,3,4,5]",
+                    "[,].mult([,])                                                       % [,]",
+                    "lst{2}::[1,2].plus([3])                                             % lst{2}::[{[1,2],3}]",
+                    "[1].plus(lst{2}::[{3}2])                                            % [{1,{6}2}]",
+                    "[1].plus({[2,3],[4]})                                               % <ERROR>",
             },
             delimiter = '%')
     public void testPlus(final String code, final String expected) {
@@ -1252,51 +1253,51 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3]                                     % lst::T                       % true",
-                "[1,2,3]                                     % lst[int,int,int]::T          % true",
-                "[1]                                         % lst[int,int]::T              % false",
-                "[1]                                         % lst[int,{0}int]::T           % true",
-                "[1]                                         % lst[int,{?}int]::T           % true",
-                "[,]                                         % lst[{?}int,{?}int]::T        % true",
-                "[,]                                         % lst[{0}int,{0}int]::T        % true",
-                "[,]                                         % lst[{0}int,int]::T           % false",
-                "[a=>1,b=>2]                                 % lst[str,str]::T              % false",
-                "{1,2,3}                                     % lst[int,int,int]::T          % false",
-                "['a',1,['b',2]]                             % lst[str,int,lst]::T          % true",
-                "['a',{2}1]                                  % lst[{?}str,{2,3}int]::T      % true",
-                "['a',{4}1]                                  % lst[{?}str,{2,3}int]::T      % false",
-                "[{0}1,1,['b',2]]                            % lst[{?}int,int,lst]::T       % true",
-                "[{0}1,1,['b',2]]                            % lst[int,int,lst]::T          % false",
-                "[{1}1,{5}'a',2.01234]                       % lst[int,{+}str,real]::T      % true",
-                "[{1}1,{5}'a',real::T]                       % lst[int,{+}str,real]::T      % true",
-                "lst[int,{+}str,real]::T                     % lst[int,{+}str,real]::T      % true",
-                "lst[int,str,real]::T                        % lst[int,{+}str,real]::T      % true",
-                "lst[int,{0}str,real]::T                     % lst[int,{+}str,real]::T      % false",
-                "[{1,2,3},{'a','b'}]                         % lst[{3}int,{+}str]::T        % true",
-                "[{1,2,3},{'a','b'}]                         % lst[{*}int]::T               % true",
-                // AN INDEX'S LEFT COEFFICIENT IS THE MULTIPLICITY OF THE VALUE AT THAT INDEX, not another index: a
-                // bracket
-                // reads its types as values (Marko, 2026-11-18), so lst[{2}int,str] is a two-index list whose index 0
-                // holds
-                // two ints, {1,2} belongs there and a lone 1 does not, while lst[int{2},str] is three indices. The
-                // boundary
-                // rows read the left coefficient as a multiplicity: {n} exactly n, {n,m} a range, {+} at least one, {?}
-                // zero
-                // or one (the absent form is the shorter list above), {*} zero or more.
-                "[{1,2},'a']                                % lst[{2}int,str]::T           % true",
-                "[{2}1,'a']                                 % lst[{2}int,str]::T           % true",
-                "[1,'a']                                    % lst[{2}int,str]::T           % false",
-                "[{1,2,3},'a']                              % lst[{2}int,str]::T           % false",
-                "[{1,2},'a']                                % lst[{2,3}int,str]::T         % true",
-                "[{1,2,3},'a']                              % lst[{2,3}int,str]::T         % true",
-                "[{1,2,3,4},'a']                            % lst[{2,3}int,str]::T         % false",
-                "[{1,2},'a']                                % lst[{+}int,str]::T           % true",
-                "[{1,2},'a']                                % lst[{*}int,str]::T           % true",
-                "['a',{1,2}]                                % lst[str,{?}int]::T           % false",
-                // a plain entry is exactly one value: two ints at index 0 are not an int
-                "[{1,2},'a']                                % lst[int,str]::T              % false",
-                // a trailing index that admits zero may be unfilled
-                "['a']                                      % lst[str,{?}int]::T           % true",
+                    "[1,2,3]                                     % lst::T                       % true",
+                    "[1,2,3]                                     % lst[int,int,int]::T          % true",
+                    "[1]                                         % lst[int,int]::T              % false",
+                    "[1]                                         % lst[int,{0}int]::T           % true",
+                    "[1]                                         % lst[int,{?}int]::T           % true",
+                    "[,]                                         % lst[{?}int,{?}int]::T        % true",
+                    "[,]                                         % lst[{0}int,{0}int]::T        % true",
+                    "[,]                                         % lst[{0}int,int]::T           % false",
+                    "[a=>1,b=>2]                                 % lst[str,str]::T              % false",
+                    "{1,2,3}                                     % lst[int,int,int]::T          % false",
+                    "['a',1,['b',2]]                             % lst[str,int,lst]::T          % true",
+                    "['a',{2}1]                                  % lst[{?}str,{2,3}int]::T      % true",
+                    "['a',{4}1]                                  % lst[{?}str,{2,3}int]::T      % false",
+                    "[{0}1,1,['b',2]]                            % lst[{?}int,int,lst]::T       % true",
+                    "[{0}1,1,['b',2]]                            % lst[int,int,lst]::T          % false",
+                    "[{1}1,{5}'a',2.01234]                       % lst[int,{+}str,real]::T      % true",
+                    "[{1}1,{5}'a',real::T]                       % lst[int,{+}str,real]::T      % true",
+                    "lst[int,{+}str,real]::T                     % lst[int,{+}str,real]::T      % true",
+                    "lst[int,str,real]::T                        % lst[int,{+}str,real]::T      % true",
+                    "lst[int,{0}str,real]::T                     % lst[int,{+}str,real]::T      % false",
+                    "[{1,2,3},{'a','b'}]                         % lst[{3}int,{+}str]::T        % true",
+                    "[{1,2,3},{'a','b'}]                         % lst[{*}int]::T               % true",
+                    // AN INDEX'S LEFT COEFFICIENT IS THE MULTIPLICITY OF THE VALUE AT THAT INDEX, not another index: a
+                    // bracket
+                    // reads its types as values (Marko, 2026-11-18), so lst[{2}int,str] is a two-index list whose index 0
+                    // holds
+                    // two ints, {1,2} belongs there and a lone 1 does not, while lst[int{2},str] is three indices. The
+                    // boundary
+                    // rows read the left coefficient as a multiplicity: {n} exactly n, {n,m} a range, {+} at least one, {?}
+                    // zero
+                    // or one (the absent form is the shorter list above), {*} zero or more.
+                    "[{1,2},'a']                                % lst[{2}int,str]::T           % true",
+                    "[{2}1,'a']                                 % lst[{2}int,str]::T           % true",
+                    "[1,'a']                                    % lst[{2}int,str]::T           % false",
+                    "[{1,2,3},'a']                              % lst[{2}int,str]::T           % false",
+                    "[{1,2},'a']                                % lst[{2,3}int,str]::T         % true",
+                    "[{1,2,3},'a']                              % lst[{2,3}int,str]::T         % true",
+                    "[{1,2,3,4},'a']                            % lst[{2,3}int,str]::T         % false",
+                    "[{1,2},'a']                                % lst[{+}int,str]::T           % true",
+                    "[{1,2},'a']                                % lst[{*}int,str]::T           % true",
+                    "['a',{1,2}]                                % lst[str,{?}int]::T           % false",
+                    // a plain entry is exactly one value: two ints at index 0 are not an int
+                    "[{1,2},'a']                                % lst[int,str]::T              % false",
+                    // a trailing index that admits zero may be unfilled
+                    "['a']                                      % lst[str,{?}int]::T           % true",
             },
             delimiter = '%')
     public void testPoly(final String list, final String type, final boolean matches) {
@@ -1318,76 +1319,76 @@ public class LstTest extends AbstractObjTest {
     @TestData(value = {"import(/m/math)", "age -> int::T@age"})
     @CsvSource(
             value = {
-                // ---- Marko's relations: a value's span lays indices, its point is mass at one ----
-                "[3{2},5].isa?#{*}<=#{*}([int::T,int::T,int::T])                                       % [3,3,5]",
-                "[3{2},5{2}].isa?#{*}<=#{*}([int::T,int::T,int::T])                                    % [3,3,5,5]",
-                "[3{2}].isa?#{*}<=#{*}([int::T,int::T,int::T])                                         % noobj",
-                "[3{2}].isa?#{*}<=#{*}([int::T])                                                       % [3,3]",
-                "[3{2}].isa?#{*}<=#{*}([{2}int::T])                                                    % [3,3]",
-                "[3{2}].isa?#{*}<=#{*}([{2}3])                                                         % noobj",
-                "[3{2}].isa?#{*}<=#{*}([int{2}::T])                                                    % noobj",
-                "[{2}3].isa?#{*}<=#{*}([int{2}::T])                                                    % [{2}3]",
-                "[{2}3].isa?#{*}<=#{*}([{2}3])                                                         % [{2}3]",
-                "[{2}3,5].isa?#{*}<=#{*}([int::T,int::T,int::T])                                       % noobj",
-                "['a',1,1].isa?#{*}<=#{*}([str::T,int{2}::T])                                          % noobj",
-                "['a',1,1].isa?#{*}<=#{*}([str::T,{2}int::T])                                          % ['a',1,1]",
-                "['a',1,'b'].isa?#{*}<=#{*}([str::T,{2}int::T])                                        % noobj",
-                "['a',1,1].isa?#{*}<=#{*}([str::T,{2}int{2}::T])                                       % noobj",
-                "['a',{2}1,{2}1].isa?#{*}<=#{*}([str::T,{2}int{2}::T])                                 % ['a',{2}1,{2}1]",
-                // ---- the span is extension, the point parallel: {2}int{3}::T is two indices of mass 3, never one of 6
-                // ----
-                "[{3}6,{3}6].isa?#{*}<=#{*}([{2}int{3}::T])                                            % [{3}6,{3}6]",
-                "[{9}6].isa?#{*}<=#{*}([{2}int{3}::T])                                                 % noobj",
-                // ---- a value's span is its run written out ----
-                "[{2}1{3}].isa?#{*}<=#{*}([{2}1,{2}1,{2}1])                                            % [{2}1,{2}1,{2}1]",
-                "[1,1].isa?#{*}<=#{*}([1{2}])                                                          % [1,1]",
-                "[1{2}].isa?#{*}<=#{*}([1,1])                                                          % [1,1]",
-                "[{2}1].isa?#{*}<=#{*}([1,1])                                                          % noobj",
-                "[1,1].isa?#{*}<=#{*}([{2}1])                                                          % noobj",
-                // ---- on an axis a type's span is extension, as a value's is; its point is mass ----
-                "[{3}int::T].isa?#{*}<=#{*}([int::T])                                                  % [{3}int::T]",
-                "[{3}int::T].isa?#{*}<=#{*}([int::T,int::T,int::T])                                    % [int::T,int::T,int::T]",
-                "[int::T,int::T,int::T].isa?#{*}<=#{*}([{3}int::T])                                    % [int::T,int::T,int::T]",
-                "[int::T,int::T].isa?#{*}<=#{*}([{3}int::T])                                           % noobj",
-                "[{3}int::T].isa?#{*}<=#{*}([int{2}::T,int::T])                                        % noobj",
-                "[int{3}::T].isa?#{*}<=#{*}([int{3}::T])                                               % [int{3}::T]",
-                "[int{3}::T].isa?#{*}<=#{*}([int::T])                                                  % noobj",
-                "[5,6].isa?#{*}<=#{*}([{2}nat::T])                                                     % [5,6]",
-                "[5,6].isa?#{*}<=#{*}([nat::T,nat::T])                                                 % [5,6]",
-                "[5,-1].isa?#{*}<=#{*}([nat::T,nat::T])                                                % noobj",
-                "[5,-1].isa?#{*}<=#{*}([nat::T,{0}nat::T])                                             % [5,-1]",
-                "[5,6].isa?#{*}<=#{*}([age::T,age::T])                                                 % [5,6]",
-                "[{2}nat::T].isa?#{*}<=#{*}([str::T,str::T])                                           % noobj",
-                // ---- a stream at an index is mass there, and each of its copies is tested ----
-                "[{1,2},'a'].isa?#{*}<=#{*}([int{2}::T,str::T])                                        % [{1,2},'a']",
-                "[{1,'b'},'a'].isa?#{*}<=#{*}([int{2}::T,str::T])                                      % noobj",
-                // ---- mass zero is an empty index, and an index the lhs leaves out is one ----
-                "[int{0}::T,[3=>'x',5=>'stuff']].isa?#{*}<=#{*}([noobj,[int::T=>str::T]])              % [int{0}::T,[3=>'x',5=>'stuff']]",
-                "[,].isa?#{*}<=#{*}([int{?}::T])                                                       % [,]",
-                "[,].isa?#{*}<=#{*}([int::T])                                                          % noobj",
-                "['a'].isa?#{*}<=#{*}([str::T,int{?}::T])                                              % ['a']",
-                "['a'].isa?#{*}<=#{*}([str::T,int::T])                                                 % noobj",
-                "[1,2].isa?#{*}<=#{*}([int::T,noobj])                                                  % noobj",
-                "[{2}1].isa?#{*}<=#{*}([int{?}::T])                                                    % noobj",
-                "[{2}1].isa?#{*}<=#{*}([int{+}::T])                                                    % [{2}1]",
-                // ---- on an axis a zero span lays nothing: the pattern is gone (id() is the no-axis reading) ----
-                "['a'].isa?#{*}<=#{*}([{0}int::T])                                                     % ['a']",
-                "['a',1].isa?#{*}<=#{*}([{0}int::T,int::T])                                            % noobj",
-                "[1,'a'].isa?#{*}<=#{*}([{0}int::T,int::T])                                            % [1,'a']",
-                "['a',1].isa?#{*}<=#{*}([{0}int{2}::T,int::T])                                         % noobj",
-                "[{2}'a',1].isa?#{*}<=#{*}([{0}int{2}::T,int::T])                                      % noobj",
-                "[,].isa?#{*}<=#{*}([{0}int::T])                                                       % [,]",
-                "['a',1].isa?#{*}<=#{*}([int{0}::T,int::T])                                            % noobj",
-                // ---- an instruction at an index is a predicate each copy meets ----
-                "[1,5].isa?#{*}<=#{*}([_,is(gt(3))])                                                   % [1,5]",
-                "[1,3].isa?#{*}<=#{*}([_,is(gt(3))])                                                   % noobj",
-                // ---- past the last pattern index the lhs is open ----
-                "[int::T,str::T].isa?#{*}<=#{*}([int::T])                                              % [int::T,str::T]",
-                "[1,'a',2].isa?#{*}<=#{*}([{*}int::T,str::T])                                          % [1,'a',2]",
-                "['a',1,'b'].isa?#{*}<=#{*}([str::T,{?}int::T])                                        % ['a',1,'b']",
-                "['a','b'].isa?#{*}<=#{*}([str::T,{?}int::T])                                          % ['a','b']",
-                "[1,2,'a'].isa?#{*}<=#{*}([{2}int::T,{2}str::T])                                       % noobj",
-                "[{*}int::T].isa?#{*}<=#{*}([{*}int::T,str::T])                                        % noobj",
+                    // ---- Marko's relations: a value's span lays indices, its point is mass at one ----
+                    "[3{2},5].isa?#{*}<=#{*}([int::T,int::T,int::T])                                       % [3,3,5]",
+                    "[3{2},5{2}].isa?#{*}<=#{*}([int::T,int::T,int::T])                                    % [3,3,5,5]",
+                    "[3{2}].isa?#{*}<=#{*}([int::T,int::T,int::T])                                         % noobj",
+                    "[3{2}].isa?#{*}<=#{*}([int::T])                                                       % [3,3]",
+                    "[3{2}].isa?#{*}<=#{*}([{2}int::T])                                                    % [3,3]",
+                    "[3{2}].isa?#{*}<=#{*}([{2}3])                                                         % noobj",
+                    "[3{2}].isa?#{*}<=#{*}([int{2}::T])                                                    % noobj",
+                    "[{2}3].isa?#{*}<=#{*}([int{2}::T])                                                    % [{2}3]",
+                    "[{2}3].isa?#{*}<=#{*}([{2}3])                                                         % [{2}3]",
+                    "[{2}3,5].isa?#{*}<=#{*}([int::T,int::T,int::T])                                       % noobj",
+                    "['a',1,1].isa?#{*}<=#{*}([str::T,int{2}::T])                                          % noobj",
+                    "['a',1,1].isa?#{*}<=#{*}([str::T,{2}int::T])                                          % ['a',1,1]",
+                    "['a',1,'b'].isa?#{*}<=#{*}([str::T,{2}int::T])                                        % noobj",
+                    "['a',1,1].isa?#{*}<=#{*}([str::T,{2}int{2}::T])                                       % noobj",
+                    "['a',{2}1,{2}1].isa?#{*}<=#{*}([str::T,{2}int{2}::T])                                 % ['a',{2}1,{2}1]",
+                    // ---- the span is extension, the point parallel: {2}int{3}::T is two indices of mass 3, never one of 6
+                    // ----
+                    "[{3}6,{3}6].isa?#{*}<=#{*}([{2}int{3}::T])                                            % [{3}6,{3}6]",
+                    "[{9}6].isa?#{*}<=#{*}([{2}int{3}::T])                                                 % noobj",
+                    // ---- a value's span is its run written out ----
+                    "[{2}1{3}].isa?#{*}<=#{*}([{2}1,{2}1,{2}1])                                            % [{2}1,{2}1,{2}1]",
+                    "[1,1].isa?#{*}<=#{*}([1{2}])                                                          % [1,1]",
+                    "[1{2}].isa?#{*}<=#{*}([1,1])                                                          % [1,1]",
+                    "[{2}1].isa?#{*}<=#{*}([1,1])                                                          % noobj",
+                    "[1,1].isa?#{*}<=#{*}([{2}1])                                                          % noobj",
+                    // ---- on an axis a type's span is extension, as a value's is; its point is mass ----
+                    "[{3}int::T].isa?#{*}<=#{*}([int::T])                                                  % [{3}int::T]",
+                    "[{3}int::T].isa?#{*}<=#{*}([int::T,int::T,int::T])                                    % [int::T,int::T,int::T]",
+                    "[int::T,int::T,int::T].isa?#{*}<=#{*}([{3}int::T])                                    % [int::T,int::T,int::T]",
+                    "[int::T,int::T].isa?#{*}<=#{*}([{3}int::T])                                           % noobj",
+                    "[{3}int::T].isa?#{*}<=#{*}([int{2}::T,int::T])                                        % noobj",
+                    "[int{3}::T].isa?#{*}<=#{*}([int{3}::T])                                               % [int{3}::T]",
+                    "[int{3}::T].isa?#{*}<=#{*}([int::T])                                                  % noobj",
+                    "[5,6].isa?#{*}<=#{*}([{2}nat::T])                                                     % [5,6]",
+                    "[5,6].isa?#{*}<=#{*}([nat::T,nat::T])                                                 % [5,6]",
+                    "[5,-1].isa?#{*}<=#{*}([nat::T,nat::T])                                                % noobj",
+                    "[5,-1].isa?#{*}<=#{*}([nat::T,{0}nat::T])                                             % [5,-1]",
+                    "[5,6].isa?#{*}<=#{*}([age::T,age::T])                                                 % [5,6]",
+                    "[{2}nat::T].isa?#{*}<=#{*}([str::T,str::T])                                           % noobj",
+                    // ---- a stream at an index is mass there, and each of its copies is tested ----
+                    "[{1,2},'a'].isa?#{*}<=#{*}([int{2}::T,str::T])                                        % [{1,2},'a']",
+                    "[{1,'b'},'a'].isa?#{*}<=#{*}([int{2}::T,str::T])                                      % noobj",
+                    // ---- mass zero is an empty index, and an index the lhs leaves out is one ----
+                    "[int{0}::T,[3=>'x',5=>'stuff']].isa?#{*}<=#{*}([noobj,[int::T=>str::T]])              % [int{0}::T,[3=>'x',5=>'stuff']]",
+                    "[,].isa?#{*}<=#{*}([int{?}::T])                                                       % [,]",
+                    "[,].isa?#{*}<=#{*}([int::T])                                                          % noobj",
+                    "['a'].isa?#{*}<=#{*}([str::T,int{?}::T])                                              % ['a']",
+                    "['a'].isa?#{*}<=#{*}([str::T,int::T])                                                 % noobj",
+                    "[1,2].isa?#{*}<=#{*}([int::T,noobj])                                                  % noobj",
+                    "[{2}1].isa?#{*}<=#{*}([int{?}::T])                                                    % noobj",
+                    "[{2}1].isa?#{*}<=#{*}([int{+}::T])                                                    % [{2}1]",
+                    // ---- on an axis a zero span lays nothing: the pattern is gone (id() is the no-axis reading) ----
+                    "['a'].isa?#{*}<=#{*}([{0}int::T])                                                     % ['a']",
+                    "['a',1].isa?#{*}<=#{*}([{0}int::T,int::T])                                            % noobj",
+                    "[1,'a'].isa?#{*}<=#{*}([{0}int::T,int::T])                                            % [1,'a']",
+                    "['a',1].isa?#{*}<=#{*}([{0}int{2}::T,int::T])                                         % noobj",
+                    "[{2}'a',1].isa?#{*}<=#{*}([{0}int{2}::T,int::T])                                      % noobj",
+                    "[,].isa?#{*}<=#{*}([{0}int::T])                                                       % [,]",
+                    "['a',1].isa?#{*}<=#{*}([int{0}::T,int::T])                                            % noobj",
+                    // ---- an instruction at an index is a predicate each copy meets ----
+                    "[1,5].isa?#{*}<=#{*}([_,is(gt(3))])                                                   % [1,5]",
+                    "[1,3].isa?#{*}<=#{*}([_,is(gt(3))])                                                   % noobj",
+                    // ---- past the last pattern index the lhs is open ----
+                    "[int::T,str::T].isa?#{*}<=#{*}([int::T])                                              % [int::T,str::T]",
+                    "[1,'a',2].isa?#{*}<=#{*}([{*}int::T,str::T])                                          % [1,'a',2]",
+                    "['a',1,'b'].isa?#{*}<=#{*}([str::T,{?}int::T])                                        % ['a',1,'b']",
+                    "['a','b'].isa?#{*}<=#{*}([str::T,{?}int::T])                                          % ['a','b']",
+                    "[1,2,'a'].isa?#{*}<=#{*}([{2}int::T,{2}str::T])                                       % noobj",
+                    "[{*}int::T].isa?#{*}<=#{*}([{*}int::T,str::T])                                        % noobj",
             },
             delimiter = '%')
     public void testIndices(final String code, final String expected) {
@@ -1405,15 +1406,15 @@ public class LstTest extends AbstractObjTest {
     @TestData(value = {"import(/m/math)"})
     @CsvSource(
             value = {
-                // value at the index | bracket entry | pattern     | holds
-                "{2}5                  % {2}int        % int{2}::T   % true",
-                "5                     % {2}int        % int{2}::T   % false",
-                "{1,2}                 % {2}int        % int{2}::T   % true",
-                "{1,'b'}               % {2}int        % int{2}::T   % false",
-                "{3}5                  % int           % int::T      % false",
-                "5                     % nat           % nat::T      % true",
-                "-1                    % nat           % nat::T      % false",
-                "\"a\"                   % int           % int::T      % false",
+                    // value at the index | bracket entry | pattern     | holds
+                    "{2}5                  % {2}int        % int{2}::T   % true",
+                    "5                     % {2}int        % int{2}::T   % false",
+                    "{1,2}                 % {2}int        % int{2}::T   % true",
+                    "{1,'b'}               % {2}int        % int{2}::T   % false",
+                    "{3}5                  % int           % int::T      % false",
+                    "5                     % nat           % nat::T      % true",
+                    "-1                    % nat           % nat::T      % false",
+                    "\"a\"                   % int           % int::T      % false",
             },
             delimiter = '%')
     public void testBothWalksJudgeAnIndexAlike(
@@ -1444,52 +1445,52 @@ public class LstTest extends AbstractObjTest {
     @TestData(value = {"import(/m/math)"})
     @CsvSource(
             value = {
-                // a type, a token, lays along a lst
-                "1-<[int::T]                        % [1]",
-                "1-<[{4}int::T]                     % [1,1,1,1]",
-                "1-<[int{4}::T]                     % [{4}1]",
-                "1-<[{2}int{3}::T]                  % [{3}1,{3}1]",
-                "start([{4}int::T])                 % [int::T,int::T,int::T,int::T]",
-                "start([{0}int::T])                 % [,]",
-                // an instruction's span is its power, laid along code, one slot
-                "1-<[{2}plus(1)]                    % [3]",
-                "1-<[{2}plus(1),{3}mult(2)]         % [3,8]",
-                "start([{2}plus(1)])                % [{2}plus(1)]",
-                "start([{2}plus(1)]).count()        % 1",
-                "1-<[{0,2}plus(1)]                  % [{1,2,3}]",
-                "1-<[{-1}plus(2)]                   % [-1]",
-                "[1,2,3]==[{2}plus(1)]              % [3]",
-                "[1,2,3]==[{2}plus(1).mult(10)]     % [30]",
-                // a zero span is id(), on a lst as in a chain, its point kept
-                "start([{0}plus(1)])                % [id()]",
-                "1-<[{0}plus(1)]                    % [1]",
-                "1-<[{0}plus(1),mult(2)]            % [1,2]",
-                "1-<[{0}plus{3}(1)]                 % [{3}1]",
-                "[1,2,3]==[{0}plus(1),_]            % [1,2]",
-                "{2,1,4,3}.order()==[{0}id()]       % [1]",
-                // the lst's own span lays slots
-                "1-<[plus(1)]{2}                    % [2,2]",
-                "start([plus(1)]{2})                % [plus(1),plus(1)]",
-                "[1,2,3]==[plus(1)]{2}              % [2,3]",
-                "{2,1,4,3}.order()==[_]{2}          % [1,2]",
-                "{2,1,4,3}.order()==[_]{0}          % [,]",
-                // a filter is idempotent, so its power is the filter; every slot is the int-keyed rule
-                "[1,2,3,4,5]==[{5}filter(?>2)]      % [noobj]",
-                "[1,2,3,4,5]==[{*}filter(?>2)]      % [1]",
-                "[1,2,3,4,5]==[filter(?>2)]{5}      % [noobj,noobj,3,4,5]",
-                "[1,2,3,4,5]==[int::T=>filter(?>2)] % [noobj,noobj,3,4,5]",
-                "[1,2,3,4,5]==[int::T=>filter(?>2).else(none)] % [3,4,5]",
-                // an argument list: a type lays, an instruction keeps its span, and a sugar is the call it stands for
-                "1.isa({4}int::T)                   % 1",
-                "1?{4}int::T                        % 1",
-                "3?{2}int::T                        % 3",
-                "1.map({2}plus(1))                  % 3",
-                // no axis: the span is the instruction's run
-                "1.{2}plus(1)                       % 3",
-                "1.branch({2}plus(1),mult(5))       % {3,5}",
-                // no axis: a zero span is the identity, f to the zero, in a chain and in a branch's term alike
-                "1.{0}plus(1).mult(5)               % 5",
-                "1.branch({0}plus(1),mult(5))       % {1,5}",
+                    // a type, a token, lays along a lst
+                    "1-<[int::T]                        % [1]",
+                    "1-<[{4}int::T]                     % [1,1,1,1]",
+                    "1-<[int{4}::T]                     % [{4}1]",
+                    "1-<[{2}int{3}::T]                  % [{3}1,{3}1]",
+                    "start([{4}int::T])                 % [int::T,int::T,int::T,int::T]",
+                    "start([{0}int::T])                 % [,]",
+                    // an instruction's span is its power, laid along code, one slot
+                    "1-<[{2}plus(1)]                    % [3]",
+                    "1-<[{2}plus(1),{3}mult(2)]         % [3,8]",
+                    "start([{2}plus(1)])                % [{2}plus(1)]",
+                    "start([{2}plus(1)]).count()        % 1",
+                    "1-<[{0,2}plus(1)]                  % [{1,2,3}]",
+                    "1-<[{-1}plus(2)]                   % [-1]",
+                    "[1,2,3]==[{2}plus(1)]              % [3]",
+                    "[1,2,3]==[{2}plus(1).mult(10)]     % [30]",
+                    // a zero span is id(), on a lst as in a chain, its point kept
+                    "start([{0}plus(1)])                % [id()]",
+                    "1-<[{0}plus(1)]                    % [1]",
+                    "1-<[{0}plus(1),mult(2)]            % [1,2]",
+                    "1-<[{0}plus{3}(1)]                 % [{3}1]",
+                    "[1,2,3]==[{0}plus(1),_]            % [1,2]",
+                    "{2,1,4,3}.order()==[{0}id()]       % [1]",
+                    // the lst's own span lays slots
+                    "1-<[plus(1)]{2}                    % [2,2]",
+                    "start([plus(1)]{2})                % [plus(1),plus(1)]",
+                    "[1,2,3]==[plus(1)]{2}              % [2,3]",
+                    "{2,1,4,3}.order()==[_]{2}          % [1,2]",
+                    "{2,1,4,3}.order()==[_]{0}          % [,]",
+                    // a filter is idempotent, so its power is the filter; every slot is the int-keyed rule
+                    "[1,2,3,4,5]==[{5}filter(?>2)]      % [noobj]",
+                    "[1,2,3,4,5]==[{*}filter(?>2)]      % [1]",
+                    "[1,2,3,4,5]==[filter(?>2)]{5}      % [noobj,noobj,3,4,5]",
+                    "[1,2,3,4,5]==[int::T=>filter(?>2)] % [noobj,noobj,3,4,5]",
+                    "[1,2,3,4,5]==[int::T=>filter(?>2).else(none)] % [3,4,5]",
+                    // an argument list: a type lays, an instruction keeps its span, and a sugar is the call it stands for
+                    "1.isa({4}int::T)                   % 1",
+                    "1?{4}int::T                        % 1",
+                    "3?{2}int::T                        % 3",
+                    "1.map({2}plus(1))                  % 3",
+                    // no axis: the span is the instruction's run
+                    "1.{2}plus(1)                       % 3",
+                    "1.branch({2}plus(1),mult(5))       % {3,5}",
+                    // no axis: a zero span is the identity, f to the zero, in a chain and in a branch's term alike
+                    "1.{0}plus(1).mult(5)               % 5",
+                    "1.branch({0}plus(1),mult(5))       % {1,5}",
             },
             delimiter = '%')
     public void testASpanOnAnAxisIsExtension(final String code, final String expected) {
@@ -1504,17 +1505,17 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[3{2}]                                       % [3,3]",
-                "[1,3,2,3{2}]                                 % [1,3,2,3,3]",
-                "[{2}1{3}]                                    % [{2}1,{2}1,{2}1]",
-                "[3{2}]==[plus(1),plus(2)]                    % [4,5]",
-                "[1,3,2,3,3].eq([1,3,2,3{2}])                 % true",
-                "[{2}3]==[plus(1),plus(2)]                    % [{2}4]",
-                "[{2}3,5]==[id(),plus(1)]                     % [{2}3,6]",
-                "[3]==[branch(id(),id())]                     % [{2}3]",
-                "[{2}1,{2}2].count()                          % 1",
-                "({2}[1,2]).count()                           % 2",
-                "{{2}1,{2}2}.count()                          % 4",
+                    "[3{2}]                                       % [3,3]",
+                    "[1,3,2,3{2}]                                 % [1,3,2,3,3]",
+                    "[{2}1{3}]                                    % [{2}1,{2}1,{2}1]",
+                    "[3{2}]==[plus(1),plus(2)]                    % [4,5]",
+                    "[1,3,2,3,3].eq([1,3,2,3{2}])                 % true",
+                    "[{2}3]==[plus(1),plus(2)]                    % [{2}4]",
+                    "[{2}3,5]==[id(),plus(1)]                     % [{2}3,6]",
+                    "[3]==[branch(id(),id())]                     % [{2}3]",
+                    "[{2}1,{2}2].count()                          % 1",
+                    "({2}[1,2]).count()                           % 2",
+                    "{{2}1,{2}2}.count()                          % 4",
             },
             delimiter = '%')
     public void testAValuesSpanLaysIndices(final String code, final String expected) {
@@ -1532,18 +1533,18 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "lst[A,B]::[1,'x']                                      % lst[int,str]::[1,'x']",
-                "lst[A,A]::[1,2]                                        % lst[int,int]::[1,2]",
-                "lst[A,A]::[1,'x']                                      % <ERROR>",
-                "lst[A,B]::[1]                                          % <ERROR>",
-                "lst[int,int]::[1,'x']                                  % <ERROR>",
-                "lst[int,int]::[1,2]                                    % lst[int,int]::[1,2]",
-                // a run binds through the same walk the bracket is tested by (Lst.LstType.bindings): its variable takes
-                // the type of every index its run claims, and the bound bracket keeps the run as written
-                "lst[A{*}]::[1,2,3]                                     % lst[int{*}]::[1,2,3]",
-                "lst[str,A{*}]::['x',1,2]                               % lst[str,int{*}]::['x',1,2]",
-                // a lst is open past a bounded last index, so binding takes what the test takes (Marko, 2026-11-18)
-                "lst[A,B]::[1,2,3]                                      % lst[int,int]::[1,2,3]",
+                    "lst[A,B]::[1,'x']                                      % lst[int,str]::[1,'x']",
+                    "lst[A,A]::[1,2]                                        % lst[int,int]::[1,2]",
+                    "lst[A,A]::[1,'x']                                      % <ERROR>",
+                    "lst[A,B]::[1]                                          % <ERROR>",
+                    "lst[int,int]::[1,'x']                                  % <ERROR>",
+                    "lst[int,int]::[1,2]                                    % lst[int,int]::[1,2]",
+                    // a run binds through the same walk the bracket is tested by (Lst.LstType.bindings): its variable takes
+                    // the type of every index its run claims, and the bound bracket keeps the run as written
+                    "lst[A{*}]::[1,2,3]                                     % lst[int{*}]::[1,2,3]",
+                    "lst[str,A{*}]::['x',1,2]                               % lst[str,int{*}]::['x',1,2]",
+                    // a lst is open past a bounded last index, so binding takes what the test takes (Marko, 2026-11-18)
+                    "lst[A,B]::[1,2,3]                                      % lst[int,int]::[1,2,3]",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -1561,21 +1562,21 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,'hello']   & lst[A{2},str]::T      & [A=>int::T]",
-                "[1,'hello']     & lst[A{2},str]::T      & null",
-                "[1,1,'hello']   & lst[A{*},B{?}]::T     & [A=>int::T,B=>str::T]",
-                "[1,1]           & lst[A{*},B{?}]::T     & [A=>int::T]",
-                "[1,'x']         & lst[A,B]::T           & [A=>int::T,B=>str::T]",
-                "[1,2]           & lst[A,A]::T           & [A=>int::T]",
-                "[1,'x']         & lst[A,A]::T           & null",
-                "[1]             & lst[A,B]::T           & null",
-                "[1,2,3]         & lst[A,B]::T           & [A=>int::T,B=>int::T]", // open past B: lst[int,int],
-                // lst[int{2}]
-                "['x',1,2]       & lst[str,A{*}]::T      & [A=>int::T]",
-                "[1,'x']         & lst[A{*}]::T          & null",
-                "[{2}1,3]        & lst[{*}A{*}]::T       & [A=>int::T]",
-                "[{2}1,3]        & lst[A{*}]::T          & null",
-                "[1,2,3]         & lst[int{*}]::T        & [=>]",
+                    "[1,2,'hello']   & lst[A{2},str]::T      & [A=>int::T]",
+                    "[1,'hello']     & lst[A{2},str]::T      & null",
+                    "[1,1,'hello']   & lst[A{*},B{?}]::T     & [A=>int::T,B=>str::T]",
+                    "[1,1]           & lst[A{*},B{?}]::T     & [A=>int::T]",
+                    "[1,'x']         & lst[A,B]::T           & [A=>int::T,B=>str::T]",
+                    "[1,2]           & lst[A,A]::T           & [A=>int::T]",
+                    "[1,'x']         & lst[A,A]::T           & null",
+                    "[1]             & lst[A,B]::T           & null",
+                    "[1,2,3]         & lst[A,B]::T           & [A=>int::T,B=>int::T]", // open past B: lst[int,int],
+                    // lst[int{2}]
+                    "['x',1,2]       & lst[str,A{*}]::T      & [A=>int::T]",
+                    "[1,'x']         & lst[A{*}]::T          & null",
+                    "[{2}1,3]        & lst[{*}A{*}]::T       & [A=>int::T]",
+                    "[{2}1,3]        & lst[A{*}]::T          & null",
+                    "[1,2,3]         & lst[int{*}]::T        & [=>]",
             },
             delimiter = '&',
             quoteCharacter = '~')
@@ -1591,7 +1592,7 @@ public class LstTest extends AbstractObjTest {
         assertNotNull(bindings, lst + " matches " + bracket);
         final java.util.Map<Obj, Obj> bound = new java.util.LinkedHashMap<>();
         bindings.forEach((variable, bindingType) ->
-                bound.put(uri(variable), studio.phaseshift.metatron.isa.m.type.impl.MType.T(bindingType)));
+                                 bound.put(uri(variable), studio.phaseshift.metatron.isa.m.type.impl.MType.T(bindingType)));
         assertEquals(ObjmtronSerializer.parse(expected.trim()), rec(bound), lst + " over " + bracket);
     }
 
@@ -1624,14 +1625,14 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // code                              % the report pairs each index with its value
-                "lst[int,int,str]::[1,2,3.5]         % [==>1,==>2,X=>3.5]",
-                "lst[int,str]::[1,2]                 % [==>1,X=>2]",
-                // an index that admits many elements (int{*}) takes the conforming run (Marko, 2026-12-02): only what
-                // breaks it
-                // is marked
-                "lst[int{*}]::[1,2,a]                % [==>1,==>2,X=>a]",
-                "lst[int{*}]::[1,2,3,a,b]            % [==>1,==>2,==>3,X=>a,X=>b]",
+                    // code                              % the report pairs each index with its value
+                    "lst[int,int,str]::[1,2,3.5]         % [==>1,==>2,X=>3.5]",
+                    "lst[int,str]::[1,2]                 % [==>1,X=>2]",
+                    // an index that admits many elements (int{*}) takes the conforming run (Marko, 2026-12-02): only what
+                    // breaks it
+                    // is marked
+                    "lst[int{*}]::[1,2,a]                % [==>1,==>2,X=>a]",
+                    "lst[int{*}]::[1,2,3,a,b]            % [==>1,==>2,==>3,X=>a,X=>b]",
             },
             delimiter = '%')
     public void testPolyMismatchNamesTheFailingIndex(final String code, final String reported) {
@@ -1657,18 +1658,18 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @TestData(
             value = {
-                "person -> rec::T@person",
-                "pilgrim -> rec::T[?[name=>str::T]]@pilgrim",
-                "pair -> lst[{2}person,str]::T@pair",
+                    "person -> rec::T@person",
+                    "pilgrim -> rec::T[?[name=>str::T]]@pilgrim",
+                    "pair -> lst[{2}person,str]::T@pair",
             })
     @CsvSource(
             value = {
-                "pair::[{person::[name=>'bob'],person::[name=>'kai']},'a']    % pair::[{person::[name=>'bob'],person::[name=>'kai']},'a']",
-                "pair::[person::[name=>'bob'],'a']                            % <ERROR>",
-                "pair::[{person::[name=>'bob'],person::[name=>'kai']},2]      % <ERROR>",
-                "lst[{2}person,str]::[person::[name=>'bob'],'a']              % <ERROR>",
-                "lst[{2}pilgrim,str]::[pilgrim::[name=>'bob'],'a']            % <ERROR>",
-                "lst[pilgrim,str]::[pilgrim::[name=>'bob'],'a']               % lst[pilgrim,str]::[pilgrim::[name=>'bob'],'a']",
+                    "pair::[{person::[name=>'bob'],person::[name=>'kai']},'a']    % pair::[{person::[name=>'bob'],person::[name=>'kai']},'a']",
+                    "pair::[person::[name=>'bob'],'a']                            % <ERROR>",
+                    "pair::[{person::[name=>'bob'],person::[name=>'kai']},2]      % <ERROR>",
+                    "lst[{2}person,str]::[person::[name=>'bob'],'a']              % <ERROR>",
+                    "lst[{2}pilgrim,str]::[pilgrim::[name=>'bob'],'a']            % <ERROR>",
+                    "lst[pilgrim,str]::[pilgrim::[name=>'bob'],'a']               % lst[pilgrim,str]::[pilgrim::[name=>'bob'],'a']",
             },
             delimiter = '%')
     public void testNamedTensorType(final String code, final String expected) {
@@ -1687,29 +1688,29 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // value                      % type                          % matches
-                // ---- each index holds its own type, in order ----
-                "[1,'a',true]                 % lst[int,str,bool]::T          % true",
-                "[1,true,'a']                 % lst[int,str,bool]::T          % false",
-                // ---- a missing index fails unless its entry admits zero ----
-                "[1,'a']                      % lst[int,str,bool]::T          % false",
-                "[1,'a']                      % lst[int,str,{?}bool]::T       % true",
-                "[1]                          % lst[int,{?}str,{?}bool]::T    % true",
-                "[1,'a']                      % lst[int,{?}str,{?}bool]::T    % true",
-                // ---- a present zero-admitting index is still typed ----
-                "[1,2]                        % lst[int,{?}str,{?}bool]::T    % false",
-                // ---- an index's left coefficient is the multiplicity at that index ----
-                "[{1,2,3}]                    % lst[{3}int]::T                % true",
-                "[{1,2,3}]                    % lst[{2,4}int]::T              % true",
-                "[{1,2,3,4,5}]                % lst[{2,4}int]::T              % false",
-                "[{1,2},{'a','b','c'}]        % lst[{+}int,{+}str]::T         % true",
-                "[{1,2},'a']                  % lst[{?}int,str]::T            % false",
-                // ---- a poly at an index is read by its base, not unpacked ----
-                "[[1,2],'a']                  % lst[lst,str]::T               % true",
-                "[[1,2],'a']                  % lst[int,str]::T               % false",
-                "[[[1]]]                      % lst[lst]::T                   % true",
-                "[[a=>1],(1=>2)]              % lst[rec,rel]::T               % true",
-                "[(1=>2),[a=>1]]              % lst[rec,rel]::T               % false",
+                    // value                      % type                          % matches
+                    // ---- each index holds its own type, in order ----
+                    "[1,'a',true]                 % lst[int,str,bool]::T          % true",
+                    "[1,true,'a']                 % lst[int,str,bool]::T          % false",
+                    // ---- a missing index fails unless its entry admits zero ----
+                    "[1,'a']                      % lst[int,str,bool]::T          % false",
+                    "[1,'a']                      % lst[int,str,{?}bool]::T       % true",
+                    "[1]                          % lst[int,{?}str,{?}bool]::T    % true",
+                    "[1,'a']                      % lst[int,{?}str,{?}bool]::T    % true",
+                    // ---- a present zero-admitting index is still typed ----
+                    "[1,2]                        % lst[int,{?}str,{?}bool]::T    % false",
+                    // ---- an index's left coefficient is the multiplicity at that index ----
+                    "[{1,2,3}]                    % lst[{3}int]::T                % true",
+                    "[{1,2,3}]                    % lst[{2,4}int]::T              % true",
+                    "[{1,2,3,4,5}]                % lst[{2,4}int]::T              % false",
+                    "[{1,2},{'a','b','c'}]        % lst[{+}int,{+}str]::T         % true",
+                    "[{1,2},'a']                  % lst[{?}int,str]::T            % false",
+                    // ---- a poly at an index is read by its base, not unpacked ----
+                    "[[1,2],'a']                  % lst[lst,str]::T               % true",
+                    "[[1,2],'a']                  % lst[int,str]::T               % false",
+                    "[[[1]]]                      % lst[lst]::T                   % true",
+                    "[[a=>1],(1=>2)]              % lst[rec,rel]::T               % true",
+                    "[(1=>2),[a=>1]]              % lst[rec,rel]::T               % false",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -1729,39 +1730,39 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // value                      % type                              % matches
-                // ---- spans add up along the axis ----
-                "[3{4}]                       % lst[int{2},int,int]::T            % true",
-                "[3{4}]                       % lst[int{2},int{2}]::T             % true",
-                "[3{4}]                       % lst[int{2},int,int,int]::T        % false",
-                "[3{4}]                       % lst[int{2}]::T                    % true",
-                // ---- mass is not extent ----
-                "[{4}3]                       % lst[int{2},int,int]::T            % false",
-                "[{4}3]                       % lst[int{4}]::T                    % false",
-                "[{4}3]                       % lst[{4}int]::T                    % true",
-                "[{2}5]                       % lst[{2}int]::T                    % true",
-                "[5,5]                        % lst[{2}int]::T                    % false",
-                "[{2}3{2}]                    % lst[{2}int{2}]::T                 % true",
-                "[{2}3{2}]                    % lst[int{2}]::T                    % false",
-                "[{2}3{3}]                    % lst[{2}int{2},{2}int]::T          % true",
-                "[{2}3,{3}3]                  % lst[{*}int{2}]::T                 % true",
-                // ---- a neighbour's coefficient never changes how an entry reads ----
-                "[3,3,'a','a']                % lst[int{2},str{2}]::T             % true",
-                "[3,3,{2}'a']                 % lst[int{2},{2}str]::T             % true",
-                "[3,3,'a','a']                % lst[int{2},{2}str]::T             % false",
-                "[{2}3,'a','a']               % lst[int{2},str{2}]::T             % false",
-                // ---- an unbounded trailing run claims the rest, and a run that lays nothing leaves the tail open ----
-                "[3,'a']                      % lst[int{*}]::T                    % false",
-                "['a',3,'b']                  % lst[str,int{*}]::T                % false",
-                "['a','b']                    % lst[str,int{?}]::T                % true",
-                "['a',1]                      % lst[str,int,bytes{*}]::T          % true",
-                "['a',1,3]                    % lst[str,int,bytes{*}]::T          % false",
-                "['a',1,0x01,3]               % lst[str,int,bytes{*}]::T          % false",
-                "[1,2]                        % lst[int{2},{0}#{*}]::T            % true",
-                "[1,2,3]                      % lst[int{2},{0}#{*}]::T            % false",
-                // ---- a zero span lays no index, a zero mass holds no value ----
-                "[3]                          % lst[int{0}]::T                    % true",
-                "[3]                          % lst[{0}int]::T                    % false",
+                    // value                      % type                              % matches
+                    // ---- spans add up along the axis ----
+                    "[3{4}]                       % lst[int{2},int,int]::T            % true",
+                    "[3{4}]                       % lst[int{2},int{2}]::T             % true",
+                    "[3{4}]                       % lst[int{2},int,int,int]::T        % false",
+                    "[3{4}]                       % lst[int{2}]::T                    % true",
+                    // ---- mass is not extent ----
+                    "[{4}3]                       % lst[int{2},int,int]::T            % false",
+                    "[{4}3]                       % lst[int{4}]::T                    % false",
+                    "[{4}3]                       % lst[{4}int]::T                    % true",
+                    "[{2}5]                       % lst[{2}int]::T                    % true",
+                    "[5,5]                        % lst[{2}int]::T                    % false",
+                    "[{2}3{2}]                    % lst[{2}int{2}]::T                 % true",
+                    "[{2}3{2}]                    % lst[int{2}]::T                    % false",
+                    "[{2}3{3}]                    % lst[{2}int{2},{2}int]::T          % true",
+                    "[{2}3,{3}3]                  % lst[{*}int{2}]::T                 % true",
+                    // ---- a neighbour's coefficient never changes how an entry reads ----
+                    "[3,3,'a','a']                % lst[int{2},str{2}]::T             % true",
+                    "[3,3,{2}'a']                 % lst[int{2},{2}str]::T             % true",
+                    "[3,3,'a','a']                % lst[int{2},{2}str]::T             % false",
+                    "[{2}3,'a','a']               % lst[int{2},str{2}]::T             % false",
+                    // ---- an unbounded trailing run claims the rest, and a run that lays nothing leaves the tail open ----
+                    "[3,'a']                      % lst[int{*}]::T                    % false",
+                    "['a',3,'b']                  % lst[str,int{*}]::T                % false",
+                    "['a','b']                    % lst[str,int{?}]::T                % true",
+                    "['a',1]                      % lst[str,int,bytes{*}]::T          % true",
+                    "['a',1,3]                    % lst[str,int,bytes{*}]::T          % false",
+                    "['a',1,0x01,3]               % lst[str,int,bytes{*}]::T          % false",
+                    "[1,2]                        % lst[int{2},{0}#{*}]::T            % true",
+                    "[1,2,3]                      % lst[int{2},{0}#{*}]::T            % false",
+                    // ---- a zero span lays no index, a zero mass holds no value ----
+                    "[3]                          % lst[int{0}]::T                    % true",
+                    "[3]                          % lst[{0}int]::T                    % false",
             },
             delimiter = '%')
     public void testABracketReadsItsTypesAsValues(final String value, final String type, final boolean matches) {
@@ -1781,25 +1782,25 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @TestData(
             value = {
-                "ticket -> lst[int,str]::T@ticket",
-                "booking -> lst[ticket,ticket]::T@booking",
-                "itinerary -> lst[booking,{?}ticket]::T@itinerary",
+                    "ticket -> lst[int,str]::T@ticket",
+                    "booking -> lst[ticket,ticket]::T@booking",
+                    "itinerary -> lst[booking,{?}ticket]::T@itinerary",
             })
     @CsvSource(
             value = {
-                // ---- a named tensor at an index: its own indices are read in turn ----
-                "booking::[[1,'a'],[2,'b']]                        % booking::[[1,'a'],[2,'b']]",
-                "booking::[[1,'a'],[2,3]]                          % <ERROR>",
-                "booking::[[1,'a']]                                % <ERROR>",
-                "booking::[[1,'a'],[2,'b'],[3,'c']]                % booking::[[1,'a'],[2,'b'],[3,'c']]",
-                // ---- three levels: an itinerary holds a booking, which holds tickets ----
-                "itinerary::[[[1,'a'],[2,'b']]]                    % itinerary::[[[1,'a'],[2,'b']]]",
-                "itinerary::[[[1,'a'],[2,'b']],[3,'c']]            % itinerary::[[[1,'a'],[2,'b']],[3,'c']]",
-                "itinerary::[[[1,'a'],[2,'b']],[3,4]]              % <ERROR>",
-                "itinerary::[[[1,'a'],['b',2]]]                    % <ERROR>",
-                // ---- reading back down through the levels ----
-                "itinerary::[[[1,'a'],[2,'b']],[3,'c']]>>0>>1>>1   % 'b'",
-                "itinerary::[[[1,'a'],[2,'b']],[3,'c']]>>1>>0      % 3",
+                    // ---- a named tensor at an index: its own indices are read in turn ----
+                    "booking::[[1,'a'],[2,'b']]                        % booking::[[1,'a'],[2,'b']]",
+                    "booking::[[1,'a'],[2,3]]                          % <ERROR>",
+                    "booking::[[1,'a']]                                % <ERROR>",
+                    "booking::[[1,'a'],[2,'b'],[3,'c']]                % booking::[[1,'a'],[2,'b'],[3,'c']]",
+                    // ---- three levels: an itinerary holds a booking, which holds tickets ----
+                    "itinerary::[[[1,'a'],[2,'b']]]                    % itinerary::[[[1,'a'],[2,'b']]]",
+                    "itinerary::[[[1,'a'],[2,'b']],[3,'c']]            % itinerary::[[[1,'a'],[2,'b']],[3,'c']]",
+                    "itinerary::[[[1,'a'],[2,'b']],[3,4]]              % <ERROR>",
+                    "itinerary::[[[1,'a'],['b',2]]]                    % <ERROR>",
+                    // ---- reading back down through the levels ----
+                    "itinerary::[[[1,'a'],[2,'b']],[3,'c']]>>0>>1>>1   % 'b'",
+                    "itinerary::[[[1,'a'],[2,'b']],[3,'c']]>>1>>0      % 3",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -1819,19 +1820,19 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @TestData(
             value = {
-                "ticket -> lst[int,str]::T@ticket",
-                "booking -> lst[ticket,ticket]::T@booking",
-                "ticket_name -> |inst?<=ticket(){ >>1 }",
-                "booking_first -> |inst?<=booking(){ >>0 }",
+                    "ticket -> lst[int,str]::T@ticket",
+                    "booking -> lst[ticket,ticket]::T@booking",
+                    "ticket_name -> |inst?<=ticket(){ >>1 }",
+                    "booking_first -> |inst?<=booking(){ >>0 }",
             })
     @CsvSource(
             value = {
-                "ticket::[7,'kai'].ticket_name()                          % 'kai'",
-                "[7,'kai'].ticket_name()                                  % 'kai'",
-                "[7,8].ticket_name()                                      % 8",
-                "booking::[[1,'a'],[2,'b']].booking_first()               % [1,'a']",
-                "booking::[[1,'a'],[2,'b']].booking_first().ticket_name() % 'a'",
-                "booking::[[1,'a'],[2,'b']].ticket_name()                 % <ERROR>",
+                    "ticket::[7,'kai'].ticket_name()                          % 'kai'",
+                    "[7,'kai'].ticket_name()                                  % 'kai'",
+                    "[7,8].ticket_name()                                      % 8",
+                    "booking::[[1,'a'],[2,'b']].booking_first()               % [1,'a']",
+                    "booking::[[1,'a'],[2,'b']].booking_first().ticket_name() % 'a'",
+                    "booking::[[1,'a'],[2,'b']].ticket_name()                 % <ERROR>",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -1845,11 +1846,11 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // MUTABLE set: should mutate original in-place
-                "[1,2,3]   | 1   | 99  | 99 | 3   | true", // middle element
-                "[1,2,3]   | 0   | 99  | 99 | 3   | true", // first element
-                "[1,2,3]   | -1  | 99  | 99 | 3   | true", // negative index (last)
-                "[10,20]   | 0   | 5   | 5  | 2   | true", // singleton result
+                    // MUTABLE set: should mutate original in-place
+                    "[1,2,3]   | 1   | 99  | 99 | 3   | true", // middle element
+                    "[1,2,3]   | 0   | 99  | 99 | 3   | true", // first element
+                    "[1,2,3]   | -1  | 99  | 99 | 3   | true", // negative index (last)
+                    "[10,20]   | 0   | 5   | 5  | 2   | true", // singleton result
             },
             delimiter = '|')
     public void testMutableSet(
@@ -1874,11 +1875,11 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // MUTABLE delete (value = noobj)
-                "[10,20,30] | 1   | 2   | 10 | 30", // delete middle
-                "[10,20,30] | 0   | 2   | 20 | 30", // delete first
-                "[10,20,30] | -1  | 2   | 10 | 20", // delete last via negative
-                "[42]       | 0   | 0   |    |   ", // delete only → empty
+                    // MUTABLE delete (value = noobj)
+                    "[10,20,30] | 1   | 2   | 10 | 30", // delete middle
+                    "[10,20,30] | 0   | 2   | 20 | 30", // delete first
+                    "[10,20,30] | -1  | 2   | 10 | 20", // delete last via negative
+                    "[42]       | 0   | 0   |    |   ", // delete only → empty
             },
             delimiter = '|')
     public void testMutableDelete(
@@ -1905,9 +1906,9 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // IMMUTABLE set: should NOT mutate original
-                "[1,2,3]   | 1   | 99  | 3   | 99", // original unchanged, clone gets value
-                "[1,2,3]   | -1  | 99  | 3   | 99", // negative index
+                    // IMMUTABLE set: should NOT mutate original
+                    "[1,2,3]   | 1   | 99  | 3   | 99", // original unchanged, clone gets value
+                    "[1,2,3]   | -1  | 99  | 3   | 99", // negative index
             },
             delimiter = '|')
     public void testImmutableSet(
@@ -1931,9 +1932,9 @@ public class LstTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                // IMMUTABLE delete: should NOT mutate original
-                "[10,20,30] | 1   | 3   | 2   | 30", // delete middle
-                "[10,20,30] | -1  | 3   | 2   | 20", // delete last via negative
+                    // IMMUTABLE delete: should NOT mutate original
+                    "[10,20,30] | 1   | 3   | 2   | 30", // delete middle
+                    "[10,20,30] | -1  | 3   | 2   | 20", // delete last via negative
             },
             delimiter = '|')
     public void testImmutableDelete(

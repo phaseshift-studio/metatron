@@ -20,14 +20,14 @@ package studio.phaseshift.metatron.algebra;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.TriFunction;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.TriFunction;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,24 +36,18 @@ import java.util.stream.IntStream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.COMPOSE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.GROUP_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.GROUP_THEORY_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.mInstSet.LAW_TYPE;
-import static studio.phaseshift.metatron.isa.m.mInstSet.THEORY_FORM_TYPE;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.sum_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.Tokens.OBJ;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.noobjRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -303,7 +297,8 @@ public enum Law {
             case absorbing -> "an annihilator: a·x = a for every x (absorbing element of the operation)";
             case kleene -> "the reflexive-transitive iterate — aⁿ over the operation (a Kleene closure)";
             case partial -> "pass-through-or-drop ({0,1}); the optional/zeroable lift of a value";
-            case floatable -> "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
+            case floatable ->
+                    "commutes through the stream ring's parallel/serial structure — the coefficient floats off F\\Fr";
             case blocked -> "cannot float past a barrier — a reduce anchors the coefficient in place";
             case pure -> "the effect axis: the result is a function of the lhs and args alone, and applying it changes "
                     + "nothing else — no write, no print, no spawn. Declared, never inferred: an instruction that does not "
@@ -317,16 +312,19 @@ public enum Law {
             case right_distributive -> "distributes over + on the right — (a+b)c = ac+bc";
             case anti_distributive -> "the converse reverses a product — (a·b)ᵀ = bᵀ·aᵀ, with the converse its theory "
                     + "declares beside the product";
-            case modular -> "the modular (Dedekind) law — (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c: the meet with a composite may be "
-                    + "pushed into its left factor before composing (the semijoin pushdown)";
-            case semi_right_distributive -> "distributes over + on the right, with a RE-APPLICATION — (a+b)c = (ac+bc)c: "
-                    + "the reducer's distributivity, and the law a monoidic fold is allowed to declare. A reducer does NOT "
-                    + "obey right_distributive: (a+b)c merges the branches and reduces once, while ac+bc yields two reduced "
-                    + "objects (Lemma 1, so ⟨F_r, +, ·⟩ is a near-ring, left distributive only — Thm 18). The inner "
-                    + "re-application is what makes a shard sound rather than merely partitioned: the partials recombine "
-                    + "through the fold (Thm 19), which law_shard realizes through the fold's computed combiner";
-            case magmadic -> "a bare binary op — a magma: closure only, neither associativity nor an identity demanded (as "
-                    + "monoidic is a monoid). mean is the witness: commutative, but neither associative nor unital";
+            case modular ->
+                    "the modular (Dedekind) law — (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c: the meet with a composite may be "
+                            + "pushed into its left factor before composing (the semijoin pushdown)";
+            case semi_right_distributive ->
+                    "distributes over + on the right, with a RE-APPLICATION — (a+b)c = (ac+bc)c: "
+                            + "the reducer's distributivity, and the law a monoidic fold is allowed to declare. A reducer does NOT "
+                            + "obey right_distributive: (a+b)c merges the branches and reduces once, while ac+bc yields two reduced "
+                            + "objects (Lemma 1, so ⟨F_r, +, ·⟩ is a near-ring, left distributive only — Thm 18). The inner "
+                            + "re-application is what makes a shard sound rather than merely partitioned: the partials recombine "
+                            + "through the fold (Thm 19), which law_shard realizes through the fold's computed combiner";
+            case magmadic ->
+                    "a bare binary op — a magma: closure only, neither associativity nor an identity demanded (as "
+                            + "monoidic is a monoid). mean is the witness: commutative, but neither associative nor unital";
             case monoidic -> "an associative binary op with an identity element";
             case commutative -> "a·b = b·a";
             case causal -> "the first n of the output depend only on the first n of each input — f(x₁,…,xₘ)↾n = "
@@ -337,10 +335,11 @@ public enum Law {
             case poset -> "the carrier is partially ordered, and these insts are its comparisons";
             case unit -> "the identity element — e·x = x·e = x";
             case involution -> "self-inverse — f(f(x)) = x (period two)";
-            case complement -> "the complemented-lattice law — a·inv(a) = inv(id): an element joined with its complement "
-                    + "is the other bound of the lattice (for a Boolean algebra, a∧¬a = ¬⊤ = ⊥ and a∨¬a = ¬⊥ = ⊤). It is "
-                    + "written with the roles involution already reads, so it needs no new role: the binary operation, its "
-                    + "declared inverse, and the operation's bound identity";
+            case complement ->
+                    "the complemented-lattice law — a·inv(a) = inv(id): an element joined with its complement "
+                            + "is the other bound of the lattice (for a Boolean algebra, a∧¬a = ¬⊤ = ⊥ and a∨¬a = ¬⊥ = ⊤). It is "
+                            + "written with the roles involution already reads, so it needs no new role: the binary operation, its "
+                            + "declared inverse, and the operation's bound identity";
             case idempotent -> "f(f(x)) = f(x)";
             case nilpotent -> "some power is zero — fⁿ = 0";
             case zero_divisor -> "nonzero a with a·b = 0 for some nonzero b";
@@ -428,13 +427,13 @@ public enum Law {
     public static void register() {
         // the vocabulary itself, documented once at the type's address beside mInstSet's docWrap of the type
         PendingWrites.write(PendingWrites.docq(LAW_TID),
-                QCollection.Docs.doc("the process-law vocabulary: one uri per law, stored at " + LAW_TID + "/<label>"));
+                            QCollection.Docs.doc("the process-law vocabulary: one uri per law, stored at " + LAW_TID + "/<label>"));
         for (final Law law : Law.values()) {
             final fURI address = law.address();
             PendingWrites.write(address, uri(law.name()));
             PendingWrites.write(PendingWrites.docq(address), QCollection.Docs.doc(law.documentation()));
             PendingWrites.write(PendingWrites.decq(address), rec(mutableMap(uri(OBJ), uri(law.name()),
-                    uri(INST), lst(law.shapes().stream().map(shape -> (Obj) uri(shape)).toList())), QCollection.DECS_TID, null));
+                                                                            uri(INST), lst(law.shapes().stream().map(shape -> (Obj) uri(shape)).toList())), QCollection.DECS_TID, null));
         }
     }
 
@@ -598,7 +597,7 @@ public enum Law {
                                 if (declares(declared, law))
                                     stated.put(law, op);
                             claim = new Claim(inst, claimant.isInst() && Inst.Helper.operationTid(claimant.tid()).equals(operation),
-                                    stored.isRec() ? declaredDerivation(stored.asRec()) : noobjRec(), stated);
+                                              stored.isRec() ? declaredDerivation(stored.asRec()) : noobjRec(), stated);
                         }
                         read.put(inst.tid(), claim);
                         if (!claim.derivation().isNoObj())
@@ -697,7 +696,7 @@ public enum Law {
          */
         private static Inst op(final Inst inst) {
             return instB(inst.tid().basePath(), lst(IntStream.range(0, (int) inst.args().count())
-                    .mapToObj(slot -> (Obj) T(ALL, f("a" + slot), null, null)).toList()));
+                                                            .mapToObj(slot -> (Obj) T(ALL, f("a" + slot), null, null)).toList()));
         }
 
         /**
@@ -1064,7 +1063,7 @@ public enum Law {
                 return typed;
             final Map<Obj, Obj> spec = new LinkedHashMap<>();
             typed.arg(0).asRec().elements().forEach(kv -> spec.put(kv.jvm().get0(),
-                    kv.secondDirect().isInst() ? keyed(kv.secondDirect().asInst(), carrier) : kv.secondDirect()));
+                                                                   kv.secondDirect().isInst() ? keyed(kv.secondDirect().asInst(), carrier) : kv.secondDirect()));
             return typed.args(lst(rec(spec)));
         }
 
@@ -1110,7 +1109,7 @@ public enum Law {
             if (null == holes || !holes.values().stream().allMatch(Helper::massBlind))
                 return null;
             final Inst fold = Call.Helper.update(List.of(keyed),
-                    rec(code(List.of(derived)), code(List.of(derivation.atDirect(uri(RHS)).asCode().insts().getLast())))).getFirst();
+                                                 rec(code(List.of(derived)), code(List.of(derivation.atDirect(uri(RHS)).asCode().insts().getLast())))).getFirst();
             // the definition's last step must itself be a FOLD of the target, declaring the laws -- a mapper that
             // happens to be monoidic and commutative (bool plus) recombines nothing
             final Rec declared = declared(fold.tid().basePath(), keyed.rng());
@@ -1188,7 +1187,7 @@ public enum Law {
             spec.forEach(kv -> lanes.put(kv.first(), code(per.lane())));
             final Call merge = sum_().select_(rec(id_().tryToInst(), 1 == per.home().size() ? per.home().getFirst() : code(per.home())));
             return new Lift(List.of(instB(GROUP_INST_TID, lst(rec(lanes)))),
-                    List.of(keyed(merge.insts().getFirst(), T(REC_TID)), merge.insts().getLast()));
+                            List.of(keyed(merge.insts().getFirst(), T(REC_TID)), merge.insts().getLast()));
         }
 
         /**
@@ -1436,11 +1435,11 @@ public enum Law {
                             .mapToObj(codes::get)
                             .toList();
                     if (!calls.isEmpty() && IntStream.rangeClosed(0, chain.size() - pattern.size()).noneMatch(start ->
-                            IntStream.range(0, pattern.size()).allMatch(k -> chain.get(start + k).tid().basePath().test(pattern.get(k).tid().basePath()))
-                                    && calls.stream().allMatch(place -> {
-                                final Inst inst = chain.get(start + place[0]);
-                                return inst.args().isLst() && place[1] < inst.args().count() && inst.arg(place[1]).isCall();
-                            })))
+                                                                                                                      IntStream.range(0, pattern.size()).allMatch(k -> chain.get(start + k).tid().basePath().test(pattern.get(k).tid().basePath()))
+                                                                                                                              && calls.stream().allMatch(place -> {
+                                                                                                                          final Inst inst = chain.get(start + place[0]);
+                                                                                                                          return inst.args().isLst() && place[1] < inst.args().count() && inst.arg(place[1]).isCall();
+                                                                                                                      })))
                         continue;
                 }
                 // A LITERAL IN A RULE IS THAT VALUE (2026-11-25): the matcher type-tests an argument, and a call tests as any
@@ -1452,10 +1451,10 @@ public enum Law {
                         chain.subList(start, start + length).stream().allMatch(inst -> inst.tid().s().isOne() && inst.tid().p().isOne())
                                 && (!unspanned || IntStream.range(0, length).allMatch(k -> !pattern.get(k).args().isLst()
                                 || IntStream.range(0, (int) pattern.get(k).args().count()).allMatch(slot -> {
-                                    final Obj literal = pattern.get(k).arg(slot);
-                                    return literal.isType() || !literal.isMono() || literal.isUri()
-                                            || literal.equals(chain.get(start + k).arg(slot));
-                                })))
+                            final Obj literal = pattern.get(k).arg(slot);
+                            return literal.isType() || !literal.isMono() || literal.isUri()
+                                    || literal.equals(chain.get(start + k).arg(slot));
+                        })))
                                 && admits.apply(scanned, start, length));
                 out = next.equals(chain) ? scanned : code(next);
             }

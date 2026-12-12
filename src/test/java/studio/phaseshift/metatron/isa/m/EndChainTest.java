@@ -25,10 +25,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.network.DistributedSweep;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.network.DistributedSweep;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -39,9 +39,7 @@ import java.util.stream.IntStream;
 
 import static studio.phaseshift.metatron.Tokens.INT_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MAP_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -242,7 +240,7 @@ class EndChainTest extends AbstractMetatronTest {
         checkEquality(LOG, bool(true), bool(!layouts.isEmpty()), true);
         layouts.forEach(i -> {
             checkEquality(LOG, bool(true), bool(DistributedSweep.layout(code(master.subList(i, master.size()))).lanes().stream()
-                    .allMatch(lane -> END_INST_TID.equals(lane.code().insts().getLast().tid().basePath()))), true);
+                                                        .allMatch(lane -> END_INST_TID.equals(lane.code().insts().getLast().tid().basePath()))), true);
             checkEquality(LOG, bool(true), bool(END_INST_TID.equals(master.get(i + 1).tid().basePath())), true);
         });
         checkEquality(LOG, Machine.evaluate(answer), frame(frame), true);

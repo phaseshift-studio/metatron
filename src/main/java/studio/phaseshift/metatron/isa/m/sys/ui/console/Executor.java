@@ -23,7 +23,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
@@ -133,7 +133,7 @@ public final class Executor extends MRec {
         // WHAT AN AGENT MAY DO through the shared console, by tool: submitting is off until the console turns it on,
         // and halting stays off (an agent that can halt can stop the person's own job)
         this.recValue().put(uri(ALLOW), rec(mutableMap(uri(SUBMIT), bool(false), uri(STATUS), bool(true),
-                uri(HALT), bool(false), uri(HISTORY), bool(true), uri(CHAT), bool(true))));
+                                                       uri(HALT), bool(false), uri(HISTORY), bool(true), uri(CHAT), bool(true))));
         this.recValue().put(uri(OUT), uri(CONSOLE));
         this.defaultUser = null == defaultUser ? uri_noobj() : uri(defaultUser);
         this.console = null == vid ? null : vid.retract(1).extend("#");
@@ -292,7 +292,7 @@ public final class Executor extends MRec {
                 : null != read ? auto_from_(read).tryToInst()
                 : clip(answer);
         this.post(this.history, HISTORY, uri(SUBMIT), submit, uri(USER), user,
-                uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed);
+                  uri(MACHINE), null == machine ? noobj() : uri(machine.vid()), uri(OBJ), landed);
         if (null != machine)
             this.running.remove(machine.vid());
         return answer;
@@ -317,7 +317,7 @@ public final class Executor extends MRec {
         if (size <= LANDED_CLIP)
             return answer;
         return str(clipString(ObjmtronUISerializer.diagnostic().write(answer), LANDED_CLIP, true)
-                + " [clipped " + size + " bytes]");
+                           + " [clipped " + size + " bytes]");
     }
 
     /**
@@ -379,7 +379,7 @@ public final class Executor extends MRec {
         history.addAll(this.history.lstValue());
         if (parts.stream().allMatch(history::contains))
             return this.vid().extend(parts.stream().allMatch(part -> ((Obj) part).asRec().has(uri(CODE))) ? SUBMIT
-                    : parts.stream().allMatch(part -> ((Obj) part).asRec().has(uri(SUBMIT))) ? RESULT
+                                             : parts.stream().allMatch(part -> ((Obj) part).asRec().has(uri(SUBMIT))) ? RESULT
                     : HISTORY);
         final Set<Object> chat = Collections.newSetFromMap(new IdentityHashMap<>());
         chat.addAll(this.chat.lstValue());

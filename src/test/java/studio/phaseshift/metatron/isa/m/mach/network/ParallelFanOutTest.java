@@ -24,16 +24,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.ArrayList;
@@ -105,19 +105,19 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
         // the fan-out is one branch, a keyed lane per peer, then the combiner
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                layout.ops(), "the master fans out then recombines: " + compiled);
+                     layout.ops(), "the master fans out then recombines: " + compiled);
         assertEquals(List.of(SLOW_A, SLOW_B), layout.routes(),
-                "one lane per peer, keyed by its place: " + compiled);
+                     "one lane per peer, keyed by its place: " + compiled);
 
         checkEquality(LOG, jnt(27),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
 
         assertEquals(2, starts.size(), "two peers, two shards");
         final List<Long> ordered = new ArrayList<>(starts);
         Collections.sort(ordered);
         final long gapMs = (ordered.get(1) - ordered.get(0)) / 1_000_000L;
         assertTrue(gapMs < delayMs / 2,
-                "the two shards were dispatched together (gap=" + gapMs + "ms < " + (delayMs / 2) + "ms), not serially: " + starts);
+                   "the two shards were dispatched together (gap=" + gapMs + "ms < " + (delayMs / 2) + "ms), not serially: " + starts);
     }
 
     /**
@@ -143,13 +143,13 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         assertEquals(List.of(PORT_A, PORT_B), DistributedSweep.layout(compiled).routes(), "one lane per place: " + compiled);
         checkEquality(LOG, jnt(expected),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
         assertEquals(1, atA.size(), "the first peer receives one program: " + atA);
         assertEquals(1, atB.size(), "the second peer receives one program: " + atB);
         assertEquals(List.of(sizes.trim().split(",")),
-                List.of(String.valueOf(TransportRewriteHarness.seedOf(atA.getFirst().asCode()).size()),
-                        String.valueOf(TransportRewriteHarness.seedOf(atB.getFirst().asCode()).size())),
-                "each peer starts from its own part: " + atA + " / " + atB);
+                     List.of(String.valueOf(TransportRewriteHarness.seedOf(atA.getFirst().asCode()).size()),
+                             String.valueOf(TransportRewriteHarness.seedOf(atB.getFirst().asCode()).size())),
+                     "each peer starts from its own part: " + atA + " / " + atB);
     }
 
     /**

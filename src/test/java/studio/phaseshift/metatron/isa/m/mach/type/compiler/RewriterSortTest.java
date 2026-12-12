@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 
@@ -114,8 +115,8 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst analysis = rule("alpha_analysis", 1000);
         final Inst yankee = rule("yankee");
         assertIterableEquals(List.of(zulu, yankee, analysis),
-                Rewriter.Helper.sort(rules(zulu, analysis, yankee)),
-                "the analysis rule captures what the others rewrite, so it runs after them");
+                             Rewriter.Helper.sort(rules(zulu, analysis, yankee)),
+                             "the analysis rule captures what the others rewrite, so it runs after them");
     }
 
     /**
@@ -167,8 +168,8 @@ public class RewriterSortTest extends AbstractMetatronTest {
             final Inst zulu = rule("zulu" + i);
             final Inst analysis = rule("alpha" + i + "_analysis", 1000);
             assertIterableEquals(List.of(zulu, analysis),
-                    Rewriter.Helper.sort(rules(analysis, zulu)),
-                    "rule set " + i + " is ordered on its own merits, cached or not");
+                                 Rewriter.Helper.sort(rules(analysis, zulu)),
+                                 "rule set " + i + " is ordered on its own merits, cached or not");
         }
     }
 
@@ -181,8 +182,8 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst spelled = rule("beta_analysis");
         final Inst declared = rule("gamma_analysis", 1000);
         assertIterableEquals(List.of(spelled, declared),
-                Rewriter.Helper.sort(rules(declared, spelled)),
-                "the suffix alone is not the place: the ?zindex query is");
+                             Rewriter.Helper.sort(rules(declared, spelled)),
+                             "the suffix alone is not the place: the ?zindex query is");
     }
 
     /**
@@ -195,8 +196,8 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst capture = rule("capture_analysis", 1000);
         final Inst plain = rule("plain");
         assertIterableEquals(List.of(plain, capture, follower),
-                Rewriter.Helper.sort(rules(follower, capture, plain)),
-                "1001 follows 1000, and both follow the unset 0");
+                             Rewriter.Helper.sort(rules(follower, capture, plain)),
+                             "1001 follows 1000, and both follow the unset 0");
     }
 
     /**
@@ -213,8 +214,8 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst walk = rule("/m/db/grph/inst/rewrite/walk", null, null, 1100);
         final Inst move = rule("/m/mach/inst/rewrite/move", null, null, 900);
         assertIterableEquals(List.of(unit, move, walk, push, shard, capture),
-                Rewriter.Helper.sort(rules(shard, capture, unit, push, walk, move)),
-                "every named family runs before the rule that waits for it, and the capture still follows that rule");
+                             Rewriter.Helper.sort(rules(shard, capture, unit, push, walk, move)),
+                             "every named family runs before the rule that waits for it, and the capture still follows that rule");
     }
 
     /**
@@ -227,7 +228,7 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst move = rule("/m/mach/inst/rewrite/move", null, null, 0);
         final Inst early = rule("/m/math/geo/inst/rewrite/native", null, "[/m/inst/rewrite]", 900);
         assertIterableEquals(List.of(move, early, unit), Rewriter.Helper.sort(rules(unit, move, early)),
-                "the family named by ?post waits for the rule; the unnamed family does not");
+                             "the family named by ?post waits for the rule; the unnamed family does not");
     }
 
     /**
@@ -239,7 +240,7 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst tble = rule("/m/db/tble/inst/rewrite/x", "[/m/math/geo/inst/rewrite]", null, 5);
         final Inst geo = rule("/m/math/geo/inst/rewrite/y", "[/m/db/tble/inst/rewrite]", null, 0);
         assertIterableEquals(List.of(geo, tble), Rewriter.Helper.sort(rules(tble, geo)),
-                "each waits for the other, so neither does, and the lower zindex goes first");
+                             "each waits for the other, so neither does, and the lower zindex goes first");
     }
 
     /**
@@ -253,7 +254,7 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst x = rule("/m/x/inst/rewrite/x", "[/m/y/inst/rewrite,/m/w/inst/rewrite]", null, 0);
         final Inst y = rule("/m/y/inst/rewrite/y", "[/m/x/inst/rewrite]", null, 100);
         assertIterableEquals(List.of(y, w, x), Rewriter.Helper.sort(rules(w, x, y)),
-                "the cycle's declarations are void; X's wait for W is not");
+                             "the cycle's declarations are void; X's wait for W is not");
     }
 
     /**
@@ -267,6 +268,6 @@ public class RewriterSortTest extends AbstractMetatronTest {
         final Inst b = rule("/f1/inst/rewrite/b", null, null, 10);
         final Inst z = rule("/f2/inst/rewrite/z", "[/f1/inst/rewrite/b]", "[/f1/inst/rewrite/a]", 5);
         assertIterableEquals(List.of(a, z, b), Rewriter.Helper.sort(rules(a, b, z)),
-                "a runs before b as its grouping ranks them, so z's contradicting declarations are void");
+                             "a runs before b as its grouping ranks them, so z's contradicting declarations are void");
     }
 }

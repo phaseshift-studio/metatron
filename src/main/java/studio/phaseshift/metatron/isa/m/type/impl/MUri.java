@@ -20,7 +20,7 @@ package studio.phaseshift.metatron.isa.m.type.impl;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -86,7 +86,7 @@ public class MUri extends MObj implements Uri {
                 // contract is to throw a descriptive MTronException: this is the boundary where the
                 // parser's fail::T VALUE becomes an exception
                 throw MTronException.of("failed to parse template expression '${%s}': %s", exprStr,
-                        studio.phaseshift.metatron.isa.m.parser.mParser.faultOf(expr).getMessage());
+                                        studio.phaseshift.metatron.isa.m.parser.mParser.faultOf(expr).getMessage());
             }
             result.add(Tuple.Pair.with(component, expr));
         }

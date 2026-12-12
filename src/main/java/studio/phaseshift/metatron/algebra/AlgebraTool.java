@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -119,7 +119,7 @@ public final class AlgebraTool {
      * takes ({@link #action}). Its unit, {@code x·1 = x}, is the one equation it shares with a binary operation.
      */
     private static final List<Law> TWO_SORTED = List.of(Law.action, Law.absorbing, Law.left_distributive,
-            Law.right_distributive);
+                                                        Law.right_distributive);
 
     /**
      * THE THEORY FORMS THAT STATE A GROUP — the instances an {@code involution} claim may read in its group form. An
@@ -127,7 +127,7 @@ public final class AlgebraTool {
      * the claim is UNCHECKABLE there, never failed.
      */
     private static final List<fURI> GROUP_FORMS = List.of(mInstSet.RING_FORM, mInstSet.FIELD_FORM, mInstSet.NEAR_RING_FORM,
-            mInstSet.ADD_GROUP_FORM, mInstSet.MUL_GROUP_FORM, mInstSet.FREE_GROUPOID_FORM);
+                                                          mInstSet.ADD_GROUP_FORM, mInstSet.MUL_GROUP_FORM, mInstSet.FREE_GROUPOID_FORM);
     /**
      * The additive roles of a theory instance.
      */
@@ -168,7 +168,7 @@ public final class AlgebraTool {
     private static final Map<Pair<fURI, fURI>, Pair<Obj, Obj>> SCALARS = Map.of(
             Pair.with(URI_TID.basePath(), LST_TID.basePath()), Pair.with(
                     lst(uri("e"), objs(instB(mInstSet.PLUS_INST_TID, lst(uri("f"))),
-                            instB(mInstSet.ISA_INST_TID, lst(uri("b"))), uri())),
+                                       instB(mInstSet.ISA_INST_TID, lst(uri("b"))), uri())),
                     lst(uri("g"), instB(mInstSet.ID_INST_TID.s(cInt.MAYBESOME()), lst()))));
 
     /**
@@ -185,14 +185,16 @@ public final class AlgebraTool {
         SAMPLE.merge(key, Pair.with(first, second), AlgebraTool::overlay);
     }
 
-    /** Fill each missing operand in the override from the base pair. */
+    /**
+     * Fill each missing operand in the override from the base pair.
+     */
     private static Pair<Obj, Obj> overlay(final Pair<Obj, Obj> base, final Pair<Obj, Obj> override) {
         if (null == override)
             return base;
         if (null == base || (null != override.get0() && null != override.get1()))
             return override;
         return Pair.with(null == override.get0() ? base.get0() : override.get0(),
-                null == override.get1() ? base.get1() : override.get1());
+                         null == override.get1() ? base.get1() : override.get1());
     }
 
     private static Map<fURI, Pair<Obj, Obj>> sample() {
@@ -304,8 +306,8 @@ public final class AlgebraTool {
                     if (Verdict.holds == verdict.verdict() && !declares)
                         LOG.warn("%s verified but %s doesn't declare it", law, op.inst().tid());
                     results.add(Verdict.failed == verdict.verdict() && !declares && declared
-                            ? Result.uncheckable(law, op.role(), "the instruction declares no " + law + " law")
-                            : verdict);
+                                        ? Result.uncheckable(law, op.role(), "the instruction declares no " + law + " law")
+                                        : verdict);
                 }
             }
             reports.add(report(type, uri(op.inst().tid()), claimed, results));
@@ -325,8 +327,8 @@ public final class AlgebraTool {
         final List<Law> claimed = null == claimedLaws ? List.of() : claimedLaws;
         final Op op = op(type, inst);
         return report(type,
-                null == op ? null : uri(op.inst().tid()),
-                claimed, check(type, op, claimed));
+                      null == op ? null : uri(op.inst().tid()),
+                      claimed, check(type, op, claimed));
     }
 
     /**
@@ -499,9 +501,9 @@ public final class AlgebraTool {
                 ops.add(report.inst());
         }
         return new Report(null == type ? null : type.vid(), ops.isEmpty() ? null : lst(ops),
-                reports.isEmpty() ? lst() : reports.getFirst().claimed(),
-                lst(holds), lst(failed), lst(unchecked), lst(uncheckable),
-                failed.isEmpty() && unchecked.isEmpty());
+                          reports.isEmpty() ? lst() : reports.getFirst().claimed(),
+                          lst(holds), lst(failed), lst(unchecked), lst(uncheckable),
+                          failed.isEmpty() && unchecked.isEmpty());
     }
 
     /* ------------------------------------------------------------------ the report */
@@ -545,9 +547,9 @@ public final class AlgebraTool {
             }
         }
         return new Report(null == type ? null : type.vid(), inst,
-                lst(claimed.stream().map(law -> (Obj) uri(law.name())).toList()),
-                lst(holds), lst(failed), lst(unchecked), lst(uncheckable),
-                failed.isEmpty() && unchecked.isEmpty());
+                          lst(claimed.stream().map(law -> (Obj) uri(law.name())).toList()),
+                          lst(holds), lst(failed), lst(unchecked), lst(uncheckable),
+                          failed.isEmpty() && unchecked.isEmpty());
     }
 
     /* ------------------------------------------------------------------ the algebra */
@@ -595,7 +597,7 @@ public final class AlgebraTool {
             // answers first
             if (address.hasArgs()) {
                 final Inst stated = Typer.Helper.admitted(Machine.current().instset().insts(address).stream(), address,
-                                type, address.hasRng() ? T(address.rng()) : null)
+                                                          type, address.hasRng() ? T(address.rng()) : null)
                         .filter(inst -> address.args().equals(inst.tid().args()))
                         .findFirst()
                         .orElse(null);
@@ -675,7 +677,7 @@ public final class AlgebraTool {
                 if (null == bound || null == bound.basePath() || !bound.basePath().equals(address.basePath()))
                     continue;
                 final Op candidate = new Op(address, inst, role, entry.getKey().uriValue().name(), block,
-                        address.basePath().name(), 1 == inst.args().count());
+                                            address.basePath().name(), 1 == inst.args().count());
                 final int score = (OP.equals(role) ? 4 : 0)
                         + (null != identity(type, candidate) ? 2 : 0)
                         + (null != TheoryHelper.roleAddress(block, INV) ? 1 : 0);
@@ -699,7 +701,7 @@ public final class AlgebraTool {
         final Op bound = bind(type, inst.tid());
         return null != bound ? bound
                 : new Op(inst.tid(), inst, OP, null, MRec.rec0(), inst.tid().basePath().name(),
-                1 == inst.args().count());
+                         1 == inst.args().count());
     }
 
     /* ------------------------------------------------------------------ the roles a law reads */
@@ -811,8 +813,8 @@ public final class AlgebraTool {
             case monoidic:
                 return op.binary()
                         ? List.of(evaluate(law, op.role(),
-                        apply(op.name(), apply(op.name(), A, B), A),
-                        apply(op.name(), A, apply(op.name(), B, A))))
+                                           apply(op.name(), apply(op.name(), A, B), A),
+                                           apply(op.name(), A, apply(op.name(), B, A))))
                         : List.of(notBinary(law, op));
             case commutative:
                 return op.binary()
@@ -831,13 +833,13 @@ public final class AlgebraTool {
                 // no law of it (rec's meet: walks are bounded below, and no rec is above every rec)
                 if (null == identity)
                     return List.of(Law.Helper.declares(op.inst(), type, Law.unit)
-                            ? Result.unchecked(law, ID, "the operation declares no identity")
-                            : Result.uncheckable(law, op.role(), "the operation declares no identity"));
+                                           ? Result.unchecked(law, ID, "the operation declares no identity")
+                                           : Result.uncheckable(law, op.role(), "the operation declares no identity"));
                 // a monoid action's one is the carrier's identity function (Marko, 2026-12-11: a role is of the
                 // carrier, or a function into it), and its identity scalar acts as it: *a.rot(*d) = *a.id()
                 final Obj one = ACTION.equals(op.role()) && null != monoidOf(op) ? value(type, op.block(), ONE) : null;
                 return List.of(evaluate(law, op.role(), apply(op.name(), A, operand(type, "d", identity)),
-                        null != one && one.isInst() ? call(one.tid().basePath().name(), A) : A));
+                                        null != one && one.isInst() ? call(one.tid().basePath().name(), A) : A));
             }
             case absorbing: {
                 if (!op.binary())
@@ -923,8 +925,8 @@ public final class AlgebraTool {
         if (null == identity)
             return List.of(Result.unchecked(law, ID, "the operation declares no identity"));
         return List.of(evaluate(law, op.role(),
-                apply(op.name(), A, call(bound.basePath().name(), A)),
-                call(bound.basePath().name(), operand(type, "d", identity))));
+                                apply(op.name(), A, call(bound.basePath().name(), A)),
+                                call(bound.basePath().name(), operand(type, "d", identity))));
     }
 
     /**
@@ -1004,12 +1006,12 @@ public final class AlgebraTool {
                         return List.of(Result.unchecked(law, MONOID, "the scalars' monoid "
                                 + op.block().atDirect(uri(MONOID)) + " names no operation"));
                     return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"),
-                            apply(act, A, apply(operation.tid().basePath().name(), "*s", "*t"))));
+                                            apply(act, A, apply(operation.tid().basePath().name(), "*s", "*t"))));
                 }
                 final Obj product = compose(scalars.get0(), scalars.get1());
                 if (null == product)
                     return List.of(Result.uncheckable(law, op.role(),
-                            "the scalars compose slot by slot at one length alone"));
+                                                      "the scalars compose slot by slot at one length alone"));
                 slot("st", product);
                 return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"), apply(act, A, "*st")));
             }
@@ -1026,20 +1028,20 @@ public final class AlgebraTool {
                 // the law reads that sum, and is no law of it (uri's rotation, where int's plus adds two shifts)
                 if (!op.block().atDirect(uri(MONOID)).isNoObj())
                     return List.of(Result.uncheckable(law, op.role(),
-                            "the law is about a sum of scalars, and a monoid action has none"));
+                                                      "the law is about a sum of scalars, and a monoid action has none"));
                 final fURI scaled = roles(T(sort.basePath())).add();
                 if (null == scaled || null == sum)
                     return List.of(Result.unchecked(law, ADD, null == sum ? "the type declares no additive operation"
                             : "the scalars declare no sum"));
                 return List.of(evaluate(law, op.role(), apply(act, A, apply(scaled.basePath().name(), "*s", "*t")),
-                        apply(sum.basePath().name(), apply(act, A, "*s"), apply(act, A, "*t"))));
+                                        apply(sum.basePath().name(), apply(act, A, "*s"), apply(act, A, "*t"))));
             }
             default: {
                 if (null == sum)
                     return List.of(Result.unchecked(law, ADD, "the type declares no additive operation"));
                 final String add = sum.basePath().name();
                 return List.of(evaluate(law, op.role(), apply(act, apply(add, A, B), "*s"),
-                        apply(add, apply(act, A, "*s"), apply(act, B, "*s"))));
+                                        apply(add, apply(act, A, "*s"), apply(act, B, "*s"))));
             }
         }
     }
@@ -1149,8 +1151,8 @@ public final class AlgebraTool {
             return List.of(Result.unchecked(law, MEET, "the type declares no meet beside its converse"));
         final String product = apply(mult, A, B);
         return List.of(evaluate(law, op.role(),
-                apply(and, product, product),
-                apply(and, apply(mult, apply(and, A, apply(mult, product, call(flip, B))), B), product)));
+                                apply(and, product, product),
+                                apply(and, apply(mult, apply(and, A, apply(mult, product, call(flip, B))), B), product)));
     }
 
     /**
@@ -1194,7 +1196,7 @@ public final class AlgebraTool {
             against = CommonUtil.ObjComparator.compare(order, probe, partner);
         } catch (final Throwable e) {
             return List.of(new Result(Law.poset, ORDER, Verdict.failed, "order(" + A + ")", "order(" + B + ")", null, null,
-                    "the declared order cannot compare the carrier's values: " + message(e)));
+                                      "the declared order cannot compare the carrier's values: " + message(e)));
         }
         slot("a", probe);
         slot("b", partner);
@@ -1226,7 +1228,8 @@ public final class AlgebraTool {
             case nomadic -> "a declared machine change, not an equation";
             case floatable -> "a stream-ring coefficient law, not an operand equation";
             case blocked -> "a declared barrier, not an equation";
-            case poset -> "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
+            case poset ->
+                    "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
             case action -> "an action needs a monoid acting on the carrier, which no role declares";
             case magmadic -> "closure only — the law demands no equation";
             case causal -> "a prefix property over every truncation length, not a finite operand test";

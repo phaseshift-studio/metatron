@@ -22,7 +22,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.TypeHelper;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MLst;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -339,11 +339,11 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             // the middles in the order of their letters' text, a middle before every middle it begins, as a path sorts. A
             // brace is a sum, so its members may all be negative, as a negated brace's are: it is no stream of objs
             slots.add(objs(live.stream()
-                    .map(word -> Map.entry(word.getKey().subList(prefix, word.getKey().size() - suffix), word.getValue()))
-                    .sorted(Comparator.comparing(middle -> middle.getKey().stream().map(Obj::toString).toArray(String[]::new), Arrays::compare))
-                    .map(middle -> 1 == middle.getKey().size() && !middle.getKey().getFirst().isLst()
-                            ? middle.getKey().getFirst().p(middle.getValue())
-                            : lst(new ArrayList<>(middle.getKey())).p(middle.getValue()))));
+                                   .map(word -> Map.entry(word.getKey().subList(prefix, word.getKey().size() - suffix), word.getValue()))
+                                   .sorted(Comparator.comparing(middle -> middle.getKey().stream().map(Obj::toString).toArray(String[]::new), Arrays::compare))
+                                   .map(middle -> 1 == middle.getKey().size() && !middle.getKey().getFirst().isLst()
+                                           ? middle.getKey().getFirst().p(middle.getValue())
+                                           : lst(new ArrayList<>(middle.getKey())).p(middle.getValue()))));
             slots.addAll(first.subList(first.size() - suffix, first.size()));
             return lst(slots);
         }
@@ -534,8 +534,8 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                 scaled.addAll(0, first.lstValue());
             else
                 scaled.addFirst(first.isLst() && !isSubWord(first, first)
-                        ? lst(first).p(coefficient)
-                        : objs(first.stream().map(member -> member.p(member.tid().p().mult(coefficient)))));
+                                        ? lst(first).p(coefficient)
+                                        : objs(first.stream().map(member -> member.p(member.tid().p().mult(coefficient)))));
             return lst(scaled);
         }
 
@@ -699,7 +699,7 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                     if (alst.jvm().size() <= k.intValue().intValue())
                         return (OBJ) noobj();
                     result = rels ? Stream.of(rel(uri(step),
-                            autoToggle(alst, alst.jvm().get(k.intValue().intValue()), doAuto))) :
+                                                  autoToggle(alst, alst.jvm().get(k.intValue().intValue()), doAuto))) :
                             Stream.of(autoToggle(alst, alst.jvm().get(k.intValue().intValue()), doAuto));
                 }
                 if (key.uriValue().segmentLength() == 1) {
@@ -711,8 +711,8 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                     final fURI next = key.uriValue().pretract(1);
                     final Uri nextKey = uri(isBranch ? next.asBranch() : next);
                     return (OBJ) objs(result.filter(Obj::isPoly).map(x -> (Poly<?, ?>) x.c(c -> c.mult(cKey)))
-                            .map(r -> Poly.Helper.readBelow(doAuto ? alst : null, r,
-                                    child -> doAuto ? child.at(nextKey) : child.atDirect(nextKey))));
+                                              .map(r -> Poly.Helper.readBelow(doAuto ? alst : null, r,
+                                                                              child -> doAuto ? child.at(nextKey) : child.atDirect(nextKey))));
                 }
             } else {
                 throw MTronException.of("unknown key for lst: %s", key);

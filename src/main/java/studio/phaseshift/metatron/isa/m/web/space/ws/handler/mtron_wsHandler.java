@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.isa.m.web.space.ws.handler;
 import org.java_websocket.WebSocket;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -178,9 +178,9 @@ public class mtron_wsHandler extends WebSocketRec {
             // The frame and the recursion's own top frames are logged: a StackOverflowError's first
             // frames name the loop, and a bare class name names nothing.
             LOG.warn("answered a frame whose evaluation escaped with %s: %s [%s]", t.getClass().getName(),
-                    message.length() > 120 ? message.substring(0, 120) : message,
-                    t.getStackTrace().length == 0 ? "no frames"
-                            : t.getStackTrace()[0].toString() + (t.getStackTrace().length > 1 ? " <- " + t.getStackTrace()[1] : ""));
+                     message.length() > 120 ? message.substring(0, 120) : message,
+                     t.getStackTrace().length == 0 ? "no frames"
+                             : t.getStackTrace()[0].toString() + (t.getStackTrace().length > 1 ? " <- " + t.getStackTrace()[1] : ""));
             final Fail failure = fail(t).caughtTransient();
             try {
                 this.send(failure);

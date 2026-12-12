@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -30,6 +30,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import java.util.*;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -229,7 +230,7 @@ public interface Typer extends Component {
             if (null == instSet || null == op || null == op.basePath()) return null;
             final Type dom = null != type ? type : (op.hasDom() ? T(op.dom()) : null);
             if (null == dom) // nothing to deduce from: fail closed
-            return null;
+                return null;
             final Type rng = op.hasRng() ? T(op.rng()) : null;
             // the family alone: a union answers it from its memoized merge, where streaming insts() scanned every
             // instruction of every level per deduction
@@ -303,23 +304,23 @@ public interface Typer extends Component {
             // only the READ path admits generics (a call's contract selection never does)
             final Stream<Inst> candidates = genericDom || genericRng
                     ? family(insts, pattern)
-                            .filter(i -> genericDom
-                                    || null == queriedDom
-                                    || queriedDom.pathIncludes(i.dom())
-                                    || i.dom().isGeneric())
-                            .filter(i -> genericRng
-                                    || (null == queriedRng
-                                            ? (!pattern.hasRng()
-                                                    || i.rng().vidOrTid().test(pattern.rng()))
-                                            : (queriedRng.pathIncludes(i.rng())
-                                                    || i.rng().isGeneric())))
+                    .filter(i -> genericDom
+                            || null == queriedDom
+                            || queriedDom.pathIncludes(i.dom())
+                            || i.dom().isGeneric())
+                    .filter(i -> genericRng
+                            || (null == queriedRng
+                            ? (!pattern.hasRng()
+                            || i.rng().vidOrTid().test(pattern.rng()))
+                            : (queriedRng.pathIncludes(i.rng())
+                            || i.rng().isGeneric())))
                     : family(insts, pattern)
-                            .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
-                            .filter(i -> null == queriedRng
-                                    ? (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng()))
-                                    : (queriedRng.pathIncludes(i.rng())
-                                            && !i.rng().isRootType()
-                                            && !i.rng().isGeneric()));
+                    .filter(i -> null == queriedDom || queriedDom.pathIncludes(i.dom()))
+                    .filter(i -> null == queriedRng
+                            ? (!pattern.hasRng() || i.rng().vidOrTid().test(pattern.rng()))
+                            : (queriedRng.pathIncludes(i.rng())
+                            && !i.rng().isRootType()
+                            && !i.rng().isGeneric()));
             return genericDom || null == queriedDom
                     ? candidates
                     : candidates.sorted(rank(pattern, queriedDom, queriedRng));
@@ -341,7 +342,7 @@ public interface Typer extends Component {
             if (!pattern.hasDom() || pattern.hasPattern()) return candidates;
             final List<Inst> contracts = candidates.stream()
                     .map(candidate ->
-                            pattern.isNode() ? candidate : candidate.asRel().second())
+                                 pattern.isNode() ? candidate : candidate.asRel().second())
                     .filter(Obj::isObjInst)
                     .map(Obj::asInst)
                     .toList();

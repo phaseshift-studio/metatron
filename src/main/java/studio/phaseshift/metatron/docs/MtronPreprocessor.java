@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.docs;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
 import java.util.ArrayList;
@@ -104,7 +104,9 @@ public final class MtronPreprocessor {
             "(?m)^```mtron_pre(?:[ \\t]+([^\\r\\n]*))?[ \\t]*\\R(.*?)^```[ \\t]*(?:\\R|$)",
             Pattern.DOTALL);
 
-    /** The fence attributes a markdown block may carry. */
+    /**
+     * The fence attributes a markdown block may carry.
+     */
     private static final Set<String> FENCE_ATTRIBUTES = Set.of(
             "cast", "cols", "rows", "typing_delay", "speed_rates", "speed_default", "title", "place");
 
@@ -157,14 +159,18 @@ public final class MtronPreprocessor {
     private static final Pattern MAXOUTPUT = Pattern.compile("\\[MAXOUTPUT (\\d+)]");
     private static final Pattern TABLE = Pattern.compile("\\[TABLE]");
     private static final Pattern LEADING_DIRECTIVES = Pattern.compile("^([ \\t]*)(?:(?:"
-            + String.join("|", HIDDEN.pattern(), NOHDR.pattern(), ERROR.pattern(), NOOUT.pattern(),
-                    NOPROMPT.pattern(), MAXOUTPUT.pattern(), TABLE.pattern()) + ")[ \\t]*)+");
-    /** A trailing documentation annotation: shown as a caption, never typed. */
+                                                                              + String.join("|", HIDDEN.pattern(), NOHDR.pattern(), ERROR.pattern(), NOOUT.pattern(),
+                                                                                            NOPROMPT.pattern(), MAXOUTPUT.pattern(), TABLE.pattern()) + ")[ \\t]*)+");
+    /**
+     * A trailing documentation annotation: shown as a caption, never typed.
+     */
     private static final Pattern ANNOTATION = Pattern.compile("\\[--(.*?)--]\\s*$");
 
     private static final String INPUT_PROMPT = "mtron> ";
     private static final String INPUT_CONTINUATION = "\n" + " ".repeat(INPUT_PROMPT.length());
-    /** A table's cell separator: a character mtron never writes, so a {@code |} in code stays in its cell. */
+    /**
+     * A table's cell separator: a character mtron never writes, so a {@code |} in code stays in its cell.
+     */
     private static final String CELL = "¦";
 
     private static final ObjmtronUISerializer SER;
@@ -213,20 +219,20 @@ public final class MtronPreprocessor {
             final String listing = result.table
                     ? (this.adoc ? wrapAdocTable(role, rows) : wrapMarkdownTable(rows))
                     : result.noHeader
-                            ? String.join("\n", lines(result))
-                            : (this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result)));
+                    ? String.join("\n", lines(result))
+                    : (this.adoc ? wrapAdoc(role, lines(result)) : wrapMarkdown(lines(result)));
             final String cast = attributes.get("cast");
             final StringBuilder marker = new StringBuilder();
             if (cast != null) {
                 marker.append("<!-- cast: ").append(cast)
                         .append(attributes.containsKey("speed_rates")
-                                ? " speed_rates=\"" + attributes.get("speed_rates") + "\"" : "")
+                                        ? " speed_rates=\"" + attributes.get("speed_rates") + "\"" : "")
                         .append(attributes.containsKey("speed_default")
-                                ? " speed_default=\"" + attributes.get("speed_default") + "\"" : "")
+                                        ? " speed_default=\"" + attributes.get("speed_default") + "\"" : "")
                         .append(attributes.containsKey("title")
-                                ? " title=\"" + attributes.get("title") + "\"" : "")
+                                        ? " title=\"" + attributes.get("title") + "\"" : "")
                         .append(attributes.containsKey("place")
-                                ? " place=\"" + attributes.get("place") + "\"" : "")
+                                        ? " place=\"" + attributes.get("place") + "\"" : "")
                         .append(" -->\n");
             }
             // in place: the html pass decides whether this pill stays here (inline),
@@ -242,8 +248,8 @@ public final class MtronPreprocessor {
         // replacement is adoc-only.
         final String out = sb.toString();
         return new Result(this.adoc && out.contains("[metatron]")
-                ? out.replace("[metatron]", Graphitty.sillyPrint("metatron", true, true))
-                : out, blocks);
+                                  ? out.replace("[metatron]", Graphitty.sillyPrint("metatron", true, true))
+                                  : out, blocks);
     }
 
     /**
@@ -314,7 +320,9 @@ public final class MtronPreprocessor {
      */
     private record Row(String motif, String code, List<String> results, String description) {
 
-        /** A row per shown statement: a hidden statement is evaluated and makes no row. */
+        /**
+         * A row per shown statement: a hidden statement is evaluated and makes no row.
+         */
         static List<Row> of(final List<Statement> statements) {
             return statements.stream().filter(statement -> !statement.hidden()).map(statement -> {
                 final String caption = null == statement.caption() ? "" : statement.caption();
@@ -372,7 +380,9 @@ public final class MtronPreprocessor {
         return table.append("</tbody>\n</table>").toString();
     }
 
-    /** An escaped {@code <pre><code class="language-mtron">} listing on one physical line, unwrapped if asked. */
+    /**
+     * An escaped {@code <pre><code class="language-mtron">} listing on one physical line, unwrapped if asked.
+     */
     private static String htmlListing(final List<String> lines, final boolean nowrap) {
         return (nowrap ? "<pre class=\"nowrap\">" : "<pre>") + "<code class=\"language-mtron\">"
                 + DocsUtil.esc(Graphitty.strip(String.join("\n", lines))).replace("\n", "&#10;")
@@ -554,7 +564,7 @@ public final class MtronPreprocessor {
             final String listing = (noPrompt ? expr.replace(INPUT_CONTINUATION, "\n") : INPUT_PROMPT + expr)
                     + (calloutNumber == null ? "" : " ".repeat(5) + "\u200B" + calloutNumber + "\u200B");
             statements.add(new Statement(typed, listing, List.copyOf(outputs), hidden, noPrompt,
-                    caption == null || caption.isEmpty() ? null : caption));
+                                         caption == null || caption.isEmpty() ? null : caption));
 
             // statement complete — reset statement-scoped directive state
             noPrompt = false;

@@ -20,7 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 
 import java.util.List;
 

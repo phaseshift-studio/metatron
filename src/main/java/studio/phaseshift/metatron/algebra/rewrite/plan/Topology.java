@@ -24,7 +24,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.util.MTronException;
@@ -161,8 +161,8 @@ public final class Topology {
                 firsts = firsts.plus(stages.getFirst());
                 lasts = lasts.plus(stages.getLast());
                 fan.add(rec(uri(PLACE), uri(lane.home() ? f("~") : lane.place().resolve().qLess()),
-                        uri(STAGE), lst(stages.stream().map(t -> (Obj) label(t)).toList()),
-                        uri(TOPOLOGY), seeded ? theirs(lane) : noobj()));
+                            uri(STAGE), lst(stages.stream().map(t -> (Obj) label(t)).toList()),
+                            uri(TOPOLOGY), seeded ? theirs(lane) : noobj()));
             }
             // a head branch's seed: lanes that all start from one seed hold it once (a copy, or the run axis, whose
             // lanes split a span's exponent), and lanes that start from parts of it sum to it
@@ -220,7 +220,7 @@ public final class Topology {
             asked.add(instB(EXPLAIN_INST_TID, lst()));
             asked.add(instB(RSHIFT_INST_TID, lst(uri(f(EXT).extend(TOPOLOGY).extend(FLOW)))));
             final Obj flow = Machine.Helper.evalAt(Machine.current(), () -> instB(CUT_INST_TID,
-                    lst(uri(Machine.Helper.align(Machine.current(), lane.place())), code(asked))).apply(noobj()));
+                                                                                  lst(uri(Machine.Helper.align(Machine.current(), lane.place())), code(asked))).apply(noobj()));
             return flow.isLst() ? topology(flow.asLst()) : flow.isFail() ? str(flow.toString()) : noobj();
         } catch (final MTronException e) {
             return str(e.getMessage());
@@ -343,7 +343,7 @@ public final class Topology {
                 looped = false;
             } else {
                 blocks.add(new Block(List.of((merged ? "─►" + home + "─" : looped ? "─" : "")
-                        + parts.stream().map(Obj::strValue).collect(Collectors.joining("─"))), 0));
+                                                     + parts.stream().map(Obj::strValue).collect(Collectors.joining("─"))), 0));
                 merged = false;
                 looped = false;
             }
@@ -397,8 +397,8 @@ public final class Topology {
                 final String inner = null == at || !at.hasHost() || at.isLoopbackHost() ? host : at.host();
                 final Block child = block(theirs.get(l).asRec().at(uri(FLOW)).asLst(), places.get(l), inner);
                 blocks.add(new Block(IntStream.range(0, child.rows().size())
-                        .mapToObj(r -> (r == child.main() ? entry : indent) + child.rows().get(r)).toList(),
-                        child.main()));
+                                             .mapToObj(r -> (r == child.main() ? entry : indent) + child.rows().get(r)).toList(),
+                                     child.main()));
             } else {
                 final StringBuilder body = new StringBuilder(entry);
                 for (int j = 0; j < stages.get(l).size(); j++) {
@@ -436,7 +436,7 @@ public final class Topology {
         for (int r = 0; r < rows.size(); r++) {
             final boolean lane = mains.contains(r);
             drawn.add((main == r ? "──" : "  ") + side(r, first, last, main, lane, "┌├┼└┤")
-                    + rows.get(r) + side(r, first, last, main, lane, "┐┤┼┘├"));
+                              + rows.get(r) + side(r, first, last, main, lane, "┐┤┼┘├"));
         }
         return new Block(drawn, main);
     }
@@ -452,7 +452,7 @@ public final class Topology {
         // a body that starts with a run joins the entry through a dash, as a fan's own ── does
         final boolean run = !drawn.rows().get(drawn.main()).startsWith("─");
         final List<String> lines = new ArrayList<>(IntStream.range(0, drawn.rows().size())
-                .mapToObj(r -> (run ? r == drawn.main() ? "─" : " " : "") + drawn.rows().get(r)).toList());
+                                                           .mapToObj(r -> (run ? r == drawn.main() ? "─" : " " : "") + drawn.rows().get(r)).toList());
         // a one-row body (a fan of one lane, a run) gets a row under its main line, where the ▲ stands
         if (lines.size() - 1 == drawn.main())
             lines.add("");

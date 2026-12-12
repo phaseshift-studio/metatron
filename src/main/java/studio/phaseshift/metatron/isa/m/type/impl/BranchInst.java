@@ -26,7 +26,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -150,7 +150,7 @@ public class BranchInst extends MInst {
         // key is refused by name, where a silent copy would hand every lane the whole lhs and double-count its fold
         if (branch.tid().hasQ(SPLIT) || routes(branch).<Rel>elements().anyMatch(route -> route.first().uriValue().hasQ(SPLIT)))
             throw MTronException.of("a branch hands every lane its whole lhs and states no ?%s: deal the lhs by partition(hash(<places>) => {<place> => code, ...}): %s",
-                    SPLIT, branch);
+                                    SPLIT, branch);
         if (branch.args().isRec()) {
             return routes(branch).<Rel>elements().flatMap(route -> {
                 final fURI key = route.first().uriValue();
@@ -172,8 +172,8 @@ public class BranchInst extends MInst {
                     // the hop budget the key states rides with its place
                     final fURI place = null == at || null == key.q(HOP) ? at : at.q(HOP, key.q(HOP));
                     return new Lane(place, program,
-                            null != place ? instB(cut, lst(uri(Machine.Helper.align(Machine.current(), place)), tail))
-                                    : null == key.q(TIMEOUT) && !leaves ? tail : instB(cut, lst(uri(fURI.Singleton.f("~")), tail)));
+                                    null != place ? instB(cut, lst(uri(Machine.Helper.align(Machine.current(), place)), tail))
+                                            : null == key.q(TIMEOUT) && !leaves ? tail : instB(cut, lst(uri(fURI.Singleton.f("~")), tail)));
                 });
             }).toList();
         }
@@ -181,9 +181,9 @@ public class BranchInst extends MInst {
             final List<Inst> insts = program(member);
             final fURI place = insts.isEmpty() ? null : headed(insts.getFirst());
             return new Lane(null != place && !home(place) ? place : null,
-                    null == place ? insts : CUT_INST_TID.equals(insts.getFirst().tid().basePath()) ? program(insts.getFirst().arg(1))
-                            : insts.subList(1, insts.size()),
-                    member);
+                            null == place ? insts : CUT_INST_TID.equals(insts.getFirst().tid().basePath()) ? program(insts.getFirst().arg(1))
+                                    : insts.subList(1, insts.size()),
+                            member);
         }).toList();
     }
 

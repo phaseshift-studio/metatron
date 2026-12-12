@@ -32,7 +32,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -44,20 +45,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static studio.phaseshift.metatron.Tokens.COUNT;
-import static studio.phaseshift.metatron.Tokens.PEER;
-import static studio.phaseshift.metatron.Tokens.REWRITE;
-import static studio.phaseshift.metatron.Tokens.TIME;
-import static studio.phaseshift.metatron.Tokens.TOTAL;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -94,7 +86,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
     private static final int WARMUP = 2;
     private static final int RUNS = Math.max(1, Integer.getInteger("metatron.rewriter.perf.runs", 5));
     private static final String REPORT_PATH = System.getProperty("metatron.rewriter.perf.report",
-            System.getProperty("user.dir") + "/target/rewriter-performance.txt");
+                                                                 System.getProperty("user.dir") + "/target/rewriter-performance.txt");
 
     /**
      * Consumed by every measured body, so the JIT cannot drop work whose answer nothing reads.
@@ -203,12 +195,12 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
         for (final Peers peers : Peers.values()) {
             final double[] totals = TOTALS.getOrDefault(peers, new double[3]);
             report("%-8s totals (sum of the rows' best): rewrite %.3f ms, compile %.3f ms, evaluate %.3f ms",
-                    peers, totals[0], totals[1], totals[2]);
+                   peers, totals[0], totals[1], totals[2]);
             report("%-8s %-28s %10s %12s %12s", peers, "rule", "calls", "total ms", "us/call");
             RULES.getOrDefault(peers, Map.of()).entrySet().stream()
                     .sorted((a, b) -> Long.compare(b.getValue()[1], a.getValue()[1]))
                     .forEach(rule -> report("%-8s %-28s %10d %12.3f %12.1f", peers, rule.getKey(), rule.getValue()[0],
-                            rule.getValue()[1] / 1e6, 0 == rule.getValue()[0] ? 0.0 : rule.getValue()[1] / 1e3 / rule.getValue()[0]));
+                                            rule.getValue()[1] / 1e6, 0 == rule.getValue()[0] ? 0.0 : rule.getValue()[1] / 1e3 / rule.getValue()[0]));
         }
     }
 
@@ -241,7 +233,7 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
                 .toList();
         report("%-8s rewrite %s  compile %s  evaluate %s  top/rewrite %s  :: %s", peers, rewrite, compile, evaluate, top, program);
         report("%-8s rewrites to %s and answers %s", peers, ObjmtronSerializer.single().write(rewritten),
-                ObjmtronSerializer.single().write(Machine.evaluate(program)));
+               ObjmtronSerializer.single().write(Machine.evaluate(program)));
         return rewritten;
     }
 

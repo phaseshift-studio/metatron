@@ -24,8 +24,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.Map;
+
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.IdentityRewriter;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /*

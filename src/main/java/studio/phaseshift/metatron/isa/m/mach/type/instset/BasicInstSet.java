@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.*;
 import java.util.stream.Stream;
+
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -36,7 +37,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.ComponentUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -246,7 +247,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         if (null != cached) return cached;
         final List<InstSet> fresh = this.ownReferences().stream()
                 .filter(isa ->
-                        isLibrary(isa) && !this.unrouted.contains(isa.vid().toString()))
+                                isLibrary(isa) && !this.unrouted.contains(isa.vid().toString()))
                 .toList();
         this.ownLibraries = fresh;
         return fresh;
@@ -320,7 +321,8 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             for (final Obj vid : enclosing.referVids())
                 if (vids.stream()
                         .noneMatch(known ->
-                                known.isUri() && vid.isUri() && known.uriValue().equals(vid.uriValue()))) vids.add(vid);
+                                           known.isUri() && vid.isUri() && known.uriValue().equals(vid.uriValue())))
+                    vids.add(vid);
         return List.copyOf(vids);
     }
 
@@ -439,11 +441,11 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             this.gather(
                     declared
                             ? (isa instanceof BasicInstSet basic
-                                    ? basic.read(pattern, visiting, true)
-                                    : isa.readDeclared(pattern))
+                            ? basic.read(pattern, visiting, true)
+                            : isa.readDeclared(pattern))
                             : (isa instanceof BasicInstSet basic
-                                    ? basic.read(pattern, visiting, false)
-                                    : isa.read(pattern)),
+                            ? basic.read(pattern, visiting, false)
+                            : isa.read(pattern)),
                     candidates,
                     seen);
         if (null != this.previous)
@@ -489,15 +491,15 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
         final String name = door.get(1);
         if (!obj.isNoObj()
                 && !((REWRITE.equals(table) || INST.equals(table)
-                                ? obj.isObjInst()
-                                : TYPE.equals(table) ? obj.isType() : null != obj.vid())
-                        && null != identity(obj)
-                        && name.equals(identity(obj).name())))
+                ? obj.isObjInst()
+                : TYPE.equals(table) ? obj.isType() : null != obj.vid())
+                && null != identity(obj)
+                && name.equals(identity(obj).name())))
             throw MTronException.of("%s/%s holds a %s named %s, not %s", table, name, table, name, obj);
         // this level's own entries the write replaces: all of that name for noobj, else the one of the entry's identity
         final java.util.function.Predicate<Obj> replaced = obj.isNoObj()
                 ? entry ->
-                        null != identity(entry) && name.equals(identity(entry).name())
+                null != identity(entry) && name.equals(identity(entry).name())
                 : entry -> identity(obj).equals(identity(entry));
         this.isaChanged();
         try {

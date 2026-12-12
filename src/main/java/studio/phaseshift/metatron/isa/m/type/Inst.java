@@ -18,6 +18,34 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+import studio.phaseshift.metatron.isa.m.type.impl.MInst;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.IteratorUtil;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
@@ -35,34 +63,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.Tuple.Triplet;
-
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiFunction;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.stream.Stream;
-
-import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.algebra.PendingWrites;
-import studio.phaseshift.metatron.algebra.TheoryHelper;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.Processor;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-import studio.phaseshift.metatron.isa.m.type.impl.MInst;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.IteratorUtil;
-import studio.phaseshift.metatron.util.MTronException;
 
 public interface Inst extends Call {
 
@@ -402,7 +402,7 @@ public interface Inst extends Call {
         if (null != selected) {
             final Inst resolved = selected;
             LOG.trace("%s => %s is %s resolved", lhs, resolved,
-                    CommonUtil.lambda(() -> resolved.isResolved(false) ? "" : "not"));
+                      CommonUtil.lambda(() -> resolved.isResolved(false) ? "" : "not"));
             // Cache disabled - see comment above
             /*if (cacheKey != null) {
                 RESOLUTION_CACHE.putIfAbsent(cacheKey, resolved);
@@ -599,29 +599,29 @@ public interface Inst extends Call {
     final class Helper {
 
         public static final Set<fURI> BLOCKING_INST = new HashSet<>(List.of(BLOCK_INST_TID,
-                // these store thunks (callables) as args and apply them lazily in their
-                // function — they must be blocking so applyArgs does NOT eagerly apply them:
-                //   auto/auto_from/auto_at:  inst.arg(0).apply(lhs)  (lazy payload)
-                //   map:                     inst.arg(0).apply(lhs)  (x.map(f) = f(x))
-                //   select:                  rec arg whose VALUES are per-element projections
-                AUTO_INST_TID, CUT_INST_TID, REPLY_INST_TID,
-                // the anchor stores the SHIPPED PROGRAM as arg(0) and evaluates it in its function: applying
-                // it here would evaluate the payload before the anchor could wrap its answer (and a second
-                // time after), which is the double apply the mtron frame handler documents
-                AUTO_FROM_INST_TID, AUTO_AT_INST_TID,
-                // a profile's minted instruction carries the program it times as its argument and runs it itself, at
-                // home (profileTable): applied here, the program ran once more, untimed and unscoped, and a machine
-                // change in it left the caller in another machine
-                PROFILE_ANALYSIS_TID, PROFILE_COLLATE_TID,
-                // higher order instructions are intended to have code that operates on lhs structures.
-                // thus, their args should not pre-process the structure (their args should operate in the inst body)
-                MAP_INST_TID, FILTER_INST_TID, ORDER_INST_TID, KMERGE_INST_TID, ISA_INST_TID,
-                // args are projections and should operate in the inst body.
-                SUP_INST_TID, INF_INST_TID, SELECT_INST_TID, FORK_INST_TID, UPDATE_INST_TID, GROUP_INST_TID,
-                ////////////////
-                AS_INST_TID, WITHIN_INST_TID, SORTA_INST_TID, REPEAT_INST_TID, TIMEOUT_INST_TID, BRANCH_INST_TID,
-                // a partition applies its function to each member and runs its lanes itself
-                PARTITION_INST_TID, ELSE_INST_TID, CATCH_INST_TID));
+                                                                            // these store thunks (callables) as args and apply them lazily in their
+                                                                            // function — they must be blocking so applyArgs does NOT eagerly apply them:
+                                                                            //   auto/auto_from/auto_at:  inst.arg(0).apply(lhs)  (lazy payload)
+                                                                            //   map:                     inst.arg(0).apply(lhs)  (x.map(f) = f(x))
+                                                                            //   select:                  rec arg whose VALUES are per-element projections
+                                                                            AUTO_INST_TID, CUT_INST_TID, REPLY_INST_TID,
+                                                                            // the anchor stores the SHIPPED PROGRAM as arg(0) and evaluates it in its function: applying
+                                                                            // it here would evaluate the payload before the anchor could wrap its answer (and a second
+                                                                            // time after), which is the double apply the mtron frame handler documents
+                                                                            AUTO_FROM_INST_TID, AUTO_AT_INST_TID,
+                                                                            // a profile's minted instruction carries the program it times as its argument and runs it itself, at
+                                                                            // home (profileTable): applied here, the program ran once more, untimed and unscoped, and a machine
+                                                                            // change in it left the caller in another machine
+                                                                            PROFILE_ANALYSIS_TID, PROFILE_COLLATE_TID,
+                                                                            // higher order instructions are intended to have code that operates on lhs structures.
+                                                                            // thus, their args should not pre-process the structure (their args should operate in the inst body)
+                                                                            MAP_INST_TID, FILTER_INST_TID, ORDER_INST_TID, KMERGE_INST_TID, ISA_INST_TID,
+                                                                            // args are projections and should operate in the inst body.
+                                                                            SUP_INST_TID, INF_INST_TID, SELECT_INST_TID, FORK_INST_TID, UPDATE_INST_TID, GROUP_INST_TID,
+                                                                            ////////////////
+                                                                            AS_INST_TID, WITHIN_INST_TID, SORTA_INST_TID, REPEAT_INST_TID, TIMEOUT_INST_TID, BRANCH_INST_TID,
+                                                                            // a partition applies its function to each member and runs its lanes itself
+                                                                            PARTITION_INST_TID, ELSE_INST_TID, CATCH_INST_TID));
 
         /**
          * Two chain elements are the same operation, whatever their operands — the guard for a law that
@@ -747,8 +747,8 @@ public interface Inst extends Call {
          */
         public static Obj pointed(final Obj answer, final cInt point) {
             return point.isOne() ? answer : objs(answer.stream()
-                    .map(o -> o.tid().s().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) :
-                            o.p(o.tid().p().mult(point))));
+                                                         .map(o -> o.tid().s().isOne() || !o.isMono() ? o.c(c -> c.mult(point)) :
+                                                                 o.p(o.tid().p().mult(point))));
         }
 
         /**
@@ -1018,9 +1018,9 @@ public interface Inst extends Call {
                         // AN ORDERED CALL HAS NO KEYS: it is the positional branch, resolved slot-wise against
                         // the declaration's value spec, exactly as an ordered declaration's call is resolved.
                         return resolveArgs(userInst,
-                                apiInst.args(lst(Collections.nCopies((int) userInst.args().count(), valueSpec))), lhs);
+                                           apiInst.args(lst(Collections.nCopies((int) userInst.args().count(), valueSpec))), lhs);
                     return rec(userInst.args().asRec().elements()
-                            .map(kv -> rel(kv.first(), Helper.bindParam(kv.first(), valueSpec, kv.second()))));
+                                       .map(kv -> rel(kv.first(), Helper.bindParam(kv.first(), valueSpec, kv.second()))));
                 }
                 // NAMED PARAMS: bind the declared entries and KEEP the caller's undeclared keys — a rec is
                 // open-world, so a caller may carry more than the contract names.
@@ -1093,7 +1093,7 @@ public interface Inst extends Call {
                     if (next < given.size()) {
                         final Obj value = given.get(next++);
                         laid.add(!slot.isType() || value.isObjCall() || value.test(type) ? value :
-                                fail("%s is not a %s (arg %s)", value, type, laid.size()));
+                                         fail("%s is not a %s (arg %s)", value, type, laid.size()));
                     } else
                         // an empty slot: an optional type ({?}) is nothing, a type is the lhs (applyArgs applies it)
                         laid.add(!slot.isType() || type.c().isZeroable() ? noobj() : type);
@@ -1101,7 +1101,7 @@ public interface Inst extends Call {
             }
             if (next < given.size()) return lst(
                     List.of(fail("%s takes at most %s args, given %s", definition.tid().basePath().name(),
-                            Arrays.stream(max).sum(), given.size())));
+                                 Arrays.stream(max).sum(), given.size())));
             return lst(laid);
         }
 
@@ -1387,13 +1387,13 @@ public interface Inst extends Call {
          * must meet the same obj, as a generic met twice must meet the same type.
          */
         private static boolean named(final Map<fURI, Obj> names, final Obj element, final Obj matched,
-                final Set<fURI> conflicts) {
+                                     final Set<fURI> conflicts) {
             final fURI name = Helper.name(element);
             return null == name || bindName(names, name, matched, conflicts);
         }
 
         private static boolean bindName(final Map<fURI, Obj> names, final fURI name, final Obj matched,
-                final Set<fURI> conflicts) {
+                                        final Set<fURI> conflicts) {
             final Obj prior = names.putIfAbsent(name, matched);
             final boolean consistent = null == prior || prior.equals(matched);
             // A nested predicate may have a different shape from its match. A conflicting name is different:
@@ -1411,26 +1411,26 @@ public interface Inst extends Call {
          * instruction states none.
          */
         private static boolean coefficients(final Map<fURI, Obj> names, final Obj pattern, final Obj call,
-                final Set<fURI> conflicts) {
+                                            final Set<fURI> conflicts) {
             if (!pattern.isInst() || !call.isInst()) return true;
             final fURI declared = pattern.tid();
             final fURI stated = call.tid();
             return coefficient(names, declared.hasDom() ? declared.dom().c() : null,
-                    stated.hasDom() ? stated.dom().c() : null, conflicts) &&
+                               stated.hasDom() ? stated.dom().c() : null, conflicts) &&
                     coefficient(names, declared.hasRng() ? declared.rng().c() : null,
-                            stated.hasRng() ? stated.rng().c() : null, conflicts);
+                                stated.hasRng() ? stated.rng().c() : null, conflicts);
         }
 
         /**
          * One endpoint's coefficient variable bound to the coefficient the call states there ({@link #coefficients}).
          */
         private static boolean coefficient(final Map<fURI, Obj> names, final cInt variable, final cInt stated,
-                final Set<fURI> conflicts) {
+                                           final Set<fURI> conflicts) {
             if (null == variable || !variable.isVariable()) return true;
             if (null == stated) return false;
             final BiPredicate<String, Long> bind =
                     (name, bound) -> bindName(names, fURI.Singleton.f(name), null == bound ? noobj() : jnt(bound),
-                            conflicts);
+                                              conflicts);
             // a point names both bounds alike, and binds only a point
             if (null != variable.minName() && variable.minName().equals(variable.maxName()))
                 return null != stated.min() && stated.min().equals(stated.max()) &&
@@ -1465,12 +1465,12 @@ public interface Inst extends Call {
          * @return the declaration with its generics bound, or null when the call does not bind it
          */
         public static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst,
-                final Map<fURI, fURI> generics, final Map<fURI, Obj> names) {
+                                        final Map<fURI, fURI> generics, final Map<fURI, Obj> names) {
             return bindGenerics(lhs, apiInst, userInst, generics, names, null);
         }
 
         static Inst bindGenerics(final Obj lhs, final Inst apiInst, final Obj userInst, final Map<fURI, fURI> generics,
-                final Map<fURI, Obj> names, final Set<fURI> conflicts) {
+                                 final Map<fURI, Obj> names, final Set<fURI> conflicts) {
             final GraphittyLogger LOG = Graphitty.log(lhs);
             if (!Helper.named(names, apiInst, userInst, conflicts) ||
                     !Helper.coefficients(names, apiInst, userInst, conflicts)) return null;
@@ -1537,7 +1537,7 @@ public interface Inst extends Call {
                             // arg is a call and we want the result of the call to be the binding,
                             // not the call itself
                             generics.computeIfAbsent(apiArg.typeId().one(),
-                                    k -> userArg.typeId().one()); // beware of int[0] yielding noobj across all bindings
+                                                     k -> userArg.typeId().one()); // beware of int[0] yielding noobj across all bindings
                     }
                     if (apiArg.isObjInst()) { // todo: isCall()?
                         // a nested instruction is part of the same signature, so its generics and names are the
@@ -1553,7 +1553,7 @@ public interface Inst extends Call {
                         final List<Inst> userInsts = userArg.asCall().insts();
                         for (int k = 0; k < Math.min(apiArg.asCode().insts().size(), userInsts.size()); k++)
                             Helper.bindGenerics(noobj(), apiArg.asCode().inst(k), userInsts.get(k), generics, names,
-                                    conflicts);
+                                                conflicts);
                     } else {
                         if (apiArg.typeId().one().isGeneric()) {
                             // A BOUND GENERIC IS ENFORCED. Its binding is written into the argument as the
@@ -1598,7 +1598,7 @@ public interface Inst extends Call {
             if (apiInstTemp.rng().typeId().one().isGeneric()) {
                 apiInstTemp = apiInstTemp.rng(
                         T(generics.getOrDefault(apiInstTemp.rng().typeId().one(), userInst.rng().typeId())
-                                .c(apiInstTemp.rng().c())));
+                                  .c(apiInstTemp.rng().c())));
             }
             // A VARIABLE INSIDE A LST RANGE is the variable outside it (Lst.LstType.bound): order's lst[{*}A{*}] over
             // an int stream answers lst[{*}int{*}], so the instruction after it reads the index type, not an open A
@@ -1649,7 +1649,7 @@ public interface Inst extends Call {
          */
         public static Obj descriptor(final Obj inst) {
             return rec(uri(DOM), inst.dom(), uri(RNG), inst.rng(), uri(ARGS), inst.asInst().args(), uri(TID),
-                    uri(inst.tid()), uri(VID), null == inst.vid() ? noobj() : uri(inst.vid()));
+                       uri(inst.tid()), uri(VID), null == inst.vid() ? noobj() : uri(inst.vid()));
         }
 
         /**

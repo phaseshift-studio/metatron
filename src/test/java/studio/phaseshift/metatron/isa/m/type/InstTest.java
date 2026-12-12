@@ -30,7 +30,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.GenericBinder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
@@ -187,7 +187,7 @@ public class InstTest extends AbstractObjTest {
         assertTrue(resultA.test(INST_TYPE));
         assertNotNull(resultA, () -> String.format("bindGenerics returned null for lhs=%s spec=%s def=%s", lhsA, specA, defA));
         assertTrue(resultA.tid().test(resolutionA.tid()),
-                () -> String.format("result %s not compatible with expected %s", resultA.tid(), resolutionA.tid()));
+                   () -> String.format("result %s not compatible with expected %s", resultA.tid(), resolutionA.tid()));
         if (!resolutionA.equals(resultA))
             LOG.warn("resolution algorithm produces compatible but not equal result — may indicate partially-resolved generics\n\tresult:   %s\n\texpected: %s", resultA, resolutionA);
         else
@@ -227,7 +227,7 @@ public class InstTest extends AbstractObjTest {
         else {
             assertNotNull(unfolded, () -> String.format("%s refused %s", declaration, call));
             assertEquals(ObjmtronSerializer.<Inst>parse(expected.trim()).args().lstValue().stream().map(Obj::tid).toList(),
-                    unfolded.args().lstValue().stream().map(Obj::tid).toList());
+                         unfolded.args().lstValue().stream().map(Obj::tid).toList());
             // the tid's declared args agree with the shape, so the resolution gate reads it as the call's
             assertTrue(Inst.Helper.admitsArgs(unfolded, callInst), () -> String.format("%s does not admit %s", unfolded, call));
         }
@@ -326,7 +326,7 @@ public class InstTest extends AbstractObjTest {
     })
     public void testGenericBinding(final String lhs, final String user, final String candidate, final String bound) {
         final List<Inst> result = GenericBinder.single().apply(ObjmtronSerializer.parse(lhs.trim()),
-                insts(ObjmtronSerializer.parse(user.trim())), insts(ObjmtronSerializer.parse(candidate.trim())));
+                                                               insts(ObjmtronSerializer.parse(user.trim())), insts(ObjmtronSerializer.parse(candidate.trim())));
         if ("null".equals(bound.trim()))
             assertNull(result, () -> "the candidate must be rejected, got " + result);
         else {
@@ -534,11 +534,11 @@ public class InstTest extends AbstractObjTest {
 
         // Verify result value
         assertEquals(expectedObj, result,
-                () -> String.format("%s .%s => %s (expected %s)", lhsObj, chainObj, result, expectedObj));
+                     () -> String.format("%s .%s => %s (expected %s)", lhsObj, chainObj, result, expectedObj));
 
         // Verify rng type propagated correctly through chain
         assertTrue(result.test(T(rngTid)),
-                () -> String.format("%s .%s => result type %s does not satisfy %s::T", lhsObj, chainObj, result.type().tid(), rngTid));
+                   () -> String.format("%s .%s => result type %s does not satisfy %s::T", lhsObj, chainObj, result.type().tid(), rngTid));
 
         LOG.info("%s .%s => {{b}}%s{{/b}} :: {{g}}%s{{/g}} (expected rng: %s)", lhsObj, chainObj, result, result.type().tid(), rngTid);
     }
@@ -647,12 +647,12 @@ public class InstTest extends AbstractObjTest {
         final Obj rhsObj = codeResolved.apply(lhsObj);
         // Verify result value
         assertEquals(expectedRHSObj, rhsObj,
-                () -> String.format("%s .%s => %s (expected %s)", lhsObj, codeResolved, rhsObj, expectedRHSObj));
+                     () -> String.format("%s .%s => %s (expected %s)", lhsObj, codeResolved, rhsObj, expectedRHSObj));
 
         // Verify rng type propagated correctly through chain
         final Type rhsType = finalRngType;
         assertTrue(rhsObj.test(rhsType),
-                () -> String.format("%s .%s => result type %s does not satisfy %s::T", lhsObj, codeResolved, rhsObj.type().tid(), rhsType));
+                   () -> String.format("%s .%s => result type %s does not satisfy %s::T", lhsObj, codeResolved, rhsObj.type().tid(), rhsType));
     }
 
 
@@ -883,7 +883,7 @@ public class InstTest extends AbstractObjTest {
         final Obj declaration = Machine.read(Inst.Helper.operationTid(built.tid()).addQ(QCollection.DECQ));
         assertTrue(declaration.isRec(), "the declaration is a ?decq rec, got " + declaration);
         assertEquals("typer", declaration.asRec().atDirect(uri(Tokens.FORM)).uriValue().name(),
-                "the form is persisted beside the laws, got " + declaration);
+                     "the form is persisted beside the laws, got " + declaration);
         final Inst plain = InstBuilder.build()
                 .tid(f("/m/inst/built_plain_test"))
                 .dom(f("/m/int")).rng(f("/m/int"))
@@ -933,9 +933,9 @@ public class InstTest extends AbstractObjTest {
         final Inst plus = plus_(jnt(1)).tryToInst().asInst();
         assertSame(plus, MCode.of(List.of(plus)).tryToInst(), "a code of coefficient one answers its instruction");
         assertEquals(cInt.of(3L), MCode.of(List.of(plus), Tokens.CODE_TID.c(cInt.of(3L)), null).tryToInst().c(),
-                "the code's coefficient survives the collapse");
+                     "the code's coefficient survives the collapse");
         assertEquals(cInt.of(6L), MCode.of(List.of(plus.c(cInt.of(2L))), Tokens.CODE_TID.c(cInt.of(3L)), null).tryToInst().c(),
-                "and multiplies the instruction's own");
+                     "and multiplies the instruction's own");
         assertEquals(cInt.ONE(), plus.c(), "the instruction inside the code is left as it was");
     }
 

@@ -18,6 +18,26 @@
 
 package studio.phaseshift.metatron.isa;
 
+import studio.phaseshift.metatron.algebra.PendingWrites;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.ObjectMap;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -26,25 +46,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Function;
-import java.util.stream.Stream;
-import studio.phaseshift.metatron.algebra.PendingWrites;
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.furi.q.QCollection;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
-import studio.phaseshift.metatron.isa.m.parser.mParser;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.ObjectMap;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.util.MTronException;
 
 public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? extends Obj>>> implements InstSet {
 
@@ -407,20 +408,20 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         final Set<? extends Obj> table = door.isEmpty() || door.size() > 2
                 ? null
                 : switch (door.getFirst()) {
-                    case REWRITE -> this.rewrites();
-                    case INST -> this.insts();
-                    case TYPE -> this.types();
-                    case CONST -> this.consts();
-                    default -> null;
-                };
+            case REWRITE -> this.rewrites();
+            case INST -> this.insts();
+            case TYPE -> this.types();
+            case CONST -> this.consts();
+            default -> null;
+        };
         if (null == table) return super.at(key);
         return (O)
                 (1 == door.size()
                         ? lst(table.stream().map(entry -> (Obj) entry).toList())
                         : objs(table.stream()
-                                .filter(entry -> null != identity(entry)
-                                        && door.get(1).equals(identity(entry).name()))
-                                .map(entry -> (Obj) entry)));
+                                       .filter(entry -> null != identity(entry)
+                                               && door.get(1).equals(identity(entry).name()))
+                                       .map(entry -> (Obj) entry)));
     }
 
     @Override
@@ -450,20 +451,20 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                 .filter(t -> t.vid() != null)
                 .filter(t -> t.vid().test(this.pattern()))
                 .forEach(t ->
-                        Machine.current().memory().unregisterRedirect(f(t.vid().name()), t.vid()));
+                                 Machine.current().memory().unregisterRedirect(f(t.vid().name()), t.vid()));
         this.consts().stream()
                 .filter(c -> c.vid() != null)
                 .filter(c -> c.vid().test(this.pattern()))
                 .forEach(c ->
-                        Machine.current().memory().unregisterRedirect(f(c.vid().name()), c.vid()));
+                                 Machine.current().memory().unregisterRedirect(f(c.vid().name()), c.vid()));
         this.insts().stream()
                 .filter(i -> i.tid().test(this.pattern()))
                 .forEach(i ->
-                        Machine.current().memory().unregisterRedirect(f(i.tid().name()), i.tid()));
+                                 Machine.current().memory().unregisterRedirect(f(i.tid().name()), i.tid()));
         this.rewrites().stream()
                 .filter(r -> r.tid().test(this.pattern()))
                 .forEach(r ->
-                        Machine.current().memory().unregisterRedirect(f(r.tid().name()), r.tid()));
+                                 Machine.current().memory().unregisterRedirect(f(r.tid().name()), r.tid()));
         super.close();
     }
 
@@ -507,34 +508,34 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             final fURI head = pattern.isNode() ? null : Space.Helper.head(pattern);
             final Function<fURI, Uri> key = at -> uri(Space.Helper.rest(head, at));
             final Obj result = objs(admitted(pattern, queriedDom, queriedRng)
-                            // copy any user qs to api inst
-                            .map(i -> pattern.hasNonDomRngQ()
-                                    ? i.clone().selfTID(i.tid().copyQ(pattern))
-                                    : i)
-                            .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
+                                            // copy any user qs to api inst
+                                            .map(i -> pattern.hasNonDomRngQ()
+                                                    ? i.clone().selfTID(i.tid().copyQ(pattern))
+                                                    : i)
+                                            .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
                     .append(objs(TYPE_TABLE.entrySet().stream()
-                            .filter(kv -> !Objects.isNull(kv.getKey()))
-                            .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
+                                         .filter(kv -> !Objects.isNull(kv.getKey()))
+                                         .filter(kv -> kv.getKey().test(pattern.asNode()))
+                                         .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
                     .append(objs(REWRITE_TABLE.entrySet().stream()
-                            .filter(kv -> !Objects.isNull(kv.getKey()))
-                            .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
+                                         .filter(kv -> !Objects.isNull(kv.getKey()))
+                                         .filter(kv -> kv.getKey().test(pattern.asNode()))
+                                         .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
                     .append(objs(CONST_TABLE.entrySet().stream()
-                            .filter(kv -> !Objects.isNull(kv.getKey()))
-                            .filter(kv -> kv.getKey().test(pattern.asNode()))
-                            .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))));
+                                         .filter(kv -> !Objects.isNull(kv.getKey()))
+                                         .filter(kv -> kv.getKey().test(pattern.asNode()))
+                                         .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))));
             // A PATH BELOW THE SET WALKS ITS REC (Marko, 2026-11-10): what no table holds is the rec's, so
             // */m/math/cat/rewrite answers what */m/math/cat>>rewrite does. A pattern or a query read is the tables'
             // alone
             final int depth = null == this.vid ? 0 : this.vid.segments().size();
             final List<String> below = pattern.segments();
             final Obj walked = result.isNoObj()
-                            && 0 < depth
-                            && !pattern.hasQ()
-                            && !pattern.hasPattern()
-                            && pattern.hasPrefix(this.vid)
-                            && below.size() > depth
+                    && 0 < depth
+                    && !pattern.hasQ()
+                    && !pattern.hasPattern()
+                    && pattern.hasPrefix(this.vid)
+                    && below.size() > depth
                     ? this.at(uri(String.join("/", below.subList(depth, below.size()))))
                     : result;
             return QProc.Helper.processPostRead(this.qs(), pattern, walked);

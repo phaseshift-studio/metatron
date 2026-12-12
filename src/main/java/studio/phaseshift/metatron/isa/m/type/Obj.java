@@ -65,7 +65,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Addressable;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
@@ -176,9 +176,9 @@ public interface Obj
         // the low bound of the copies takes the count's least and the high bound its most (an anti-copy's the other
         // way)
         final cInt head = cInt.of(null == a ? -most : a >= 0L ? Math.min(a, least) : Math.max(-most, a),
-                null == b ? most : b >= 0L ? Math.min(b, most) : Math.max(-least, b));
+                                  null == b ? most : b >= 0L ? Math.min(b, most) : Math.max(-least, b));
         final cInt tail = cInt.of(null == a ? null : a >= 0L ? Math.max(0L, a - most) : Math.min(0L, a + least),
-                null == b ? null : b >= 0L ? Math.max(0L, b - least) : Math.min(0L, b + most));
+                                  null == b ? null : b >= 0L ? Math.max(0L, b - least) : Math.min(0L, b + most));
         return Pair.with(head.isZero() ? noobj() : this.c(head), tail.isZero() ? noobj() : this.c(tail));
     }
 
@@ -1014,7 +1014,7 @@ public interface Obj
                 if (!lhs.isCall() && rhsType.isNominal()) {
                     return Type.Helper.nominalTypeChecker(lhs, rhsType);
                 } else if (!rhs.asType().isBaseType() && Type.Helper.testByIdentity(lhs.tid(),
-                        rhs.vid())) { // identity, not a claim: erasure is explicit here
+                                                                                    rhs.vid())) { // identity, not a claim: erasure is explicit here
                     // a name match says nothing of multiplicity: the coefficient is judged as on the nominal path. A
                     // stream is one of the type only when the type holds every obj in it: a type applied filters a
                     // stream obj by obj (Type.apply), so anything left over said only that SOME obj was one, and a
@@ -1053,7 +1053,7 @@ public interface Obj
             if (lhs.isUri() && rhs.isUri()) return lhs.uriValue().big().test(rhs.uriValue().big());
             if (lhs.isObjs() && rhs.isObjs()) {
                 return Objects.equals(IteratorUtil.set(lhs.objsValue().iterator()),
-                        IteratorUtil.set(rhs.objsValue().iterator()));
+                                      IteratorUtil.set(rhs.objsValue().iterator()));
             }
             return Objects.equals(lhs.jvm(), rhs.jvm());
         }
@@ -1133,10 +1133,10 @@ public interface Obj
                     !obj.isInstSet() && !obj.isFail() &&
                     !ObjFactory.Helper.baseTID(obj).test(obj.type().baseTypeID().basePath()))
                 throw new TypeMismatchException(obj, obj.type(), "%s [%s] is not a %s", obj,
-                        obj.jvm().getClass().getSimpleName().toLowerCase(), obj.type());
+                                                obj.jvm().getClass().getSimpleName().toLowerCase(), obj.type());
             if (!obj.isType() && obj.tid().isGeneric())
                 throw new TypeMismatchException(obj, obj.type(), "%s value can not be typed generic %s::T", obj.jvm(),
-                        obj.tid());
+                                                obj.tid());
             if (Typer.Helper.typePred()) {
                 // A GENERIC POLY BINDS AT CONSTRUCTION. A poly written WITH a value is a declaration, not a free
                 // signature: `lst[A,A]::[1,2]` gives both indices one type, so the value's own elements decide that A
@@ -1196,13 +1196,13 @@ public interface Obj
                         final String objTidString = ObjmtronUISerializer.diagnostic().write(obj.tid(obj.baseTypeID()));
                         final int width =
                                 Math.max(Math.max(CommonUtil.width(matchDiffString), CommonUtil.width(objTypeString)),
-                                        CommonUtil.width(objTidString));
+                                         CommonUtil.width(objTidString));
                         // the bracketed wrapper is what makes indent() reach the FIRST line too: indent() leaves
                         // line one alone, so an unwrapped type would hang at column 0 while its every
                         // continuation sat at column 2.
                         throw new TypeMismatchException(obj, objType, "obj does not match %s::T\n%s\n%s\n%s\n%s\n%s%s",
-                                obj.tid(), indent("[" + objTidString, 2), indent("X=>", 6), indent(objTypeString, 2),
-                                indent("─".repeat(width), 2), indent(matchDiffString + "]", 2), applyNote);
+                                                        obj.tid(), indent("[" + objTidString, 2), indent("X=>", 6), indent(objTypeString, 2),
+                                                        indent("─".repeat(width), 2), indent(matchDiffString + "]", 2), applyNote);
                     } else {
                         // name the level that rejected the value, not just the leaf. A type's constraints are
                         // its whole predicate stack, so for a nested stack the leaf may be the very predicate
@@ -1213,7 +1213,7 @@ public interface Obj
                                 "%n\trejected at the %s level of the predicate stack (%s)".formatted(
                                         null == rejectedAt.vid() ? "root" : rejectedAt.vid().name(), rejectedAt);
                         throw new TypeMismatchException(obj, attemptedType, "%s is not a %s%s",
-                                obj.selfTID(obj.baseTypeID()), attemptedType, level);
+                                                        obj.selfTID(obj.baseTypeID()), attemptedType, level);
                     }
                 }
             }
@@ -1234,7 +1234,7 @@ public interface Obj
         }
 
         public static void objCheckAndSave(final Obj obj, final Object jvm, final fURI tid, final fURI vid,
-                final boolean forceSave) {
+                                           final boolean forceSave) {
             final Object oldJVM = obj.jvm();
             final fURI oldTID = obj.tid();
             final fURI oldVID = obj.vid();
@@ -1251,7 +1251,7 @@ public interface Obj
         }
 
         public static <O extends Obj> O construct(final Class<O> clazz, final Object jvm, final fURI tid,
-                final fURI vid) {
+                                                  final fURI vid) {
             if (null != tid) {
                 final fURI bigTID = tid.big();
                 if (!BASE_TYPES.contains(bigTID.basePath()) && Machine.loaded()) {
@@ -1301,7 +1301,7 @@ public interface Obj
             final int depth = CLONE_DEPTH.get() + 1;
             if (depth > MAX_CLONE_DEPTH)
                 throw MTronException.of("clone depth limit exceeded (%d) — self-referential obj at %s", MAX_CLONE_DEPTH,
-                        obj);
+                                        obj);
             CLONE_DEPTH.set(depth);
             try {
                 // A COUNT IS NOT A CONSTRUCTION: when the target names the SAME type and only the
@@ -1350,7 +1350,7 @@ public interface Obj
                 // name the obj by tid and vid: rendering a cyclic obj trips the serializer's own guard in place of this
                 // one
                 throw MTronException.of("deep clone depth limit exceeded (%d) — self-referential obj %s@%s",
-                        MAX_DEEP_CLONE_DEPTH, obj.tid(), obj.vid());
+                                        MAX_DEEP_CLONE_DEPTH, obj.tid(), obj.vid());
             DEEP_CLONE_DEPTH.set(nested);
             try {
                 if (obj.isObjs())
@@ -1370,7 +1370,7 @@ public interface Obj
                 if (obj.isRel()) {
                     final Pair<Obj, Obj> sides = obj.relValue();
                     return obj.clone().self(Pair.with(deeper(sides.get0(), depth - 1), deeper(sides.get1(), depth - 1)),
-                            obj.tid(), null);
+                                            obj.tid(), null);
                 }
                 return null == obj.vid() ? obj.clone() : obj.clone().selfVID(null);
             } finally {
@@ -1404,63 +1404,63 @@ public interface Obj
             // op, not about one dom/rng registration.
             InstBuilder.declareForm(Inst.Form.typer, AS_INST_TID, TYPE_INST_TID, VID_INST_TID, TID_INST_TID);
             return new LinkedHashSet<>(List.of(InstBuilder.build().tid(NATIVE_INST_TID).dom(A.maybe(), "any obj")
-                            .rng(B.maybeSome(), "the objs parsed from the command output")
-                            .argLst(STR_TYPE, "the command to execute")
-                            .desc("a command execution function \\(f(x) \\mapsto x'\\): executes the arg command and parses its output as objs")
-                            .body((lhs, inst) -> {
-                                final Str command = inst.arg(0).asStr();
-                                return MTronException.wrap(() -> ObjmtronSerializer.parse(new String(
-                                        new ProcessExecutor().commandSplit(command.strValue()).readOutput(true).execute()
-                                                .getOutput().getBytes())));
-                            }).create(), InstBuilder.build().tid(UNION_INST_TID).dom(A, "any obj")
-                            .rng(A.maybe(), "the lhs if any arg type matches, noobj otherwise")
-                            .argLst(T(B), T(B.maybe()), T(B.maybe()), T(B.maybe()), T(B.maybe()), T(B.maybe()), T(B.maybe()),
-                                    T(B.maybe()))
-                            .desc("a union type test function \\(f(x) \\in \\{x, \\emptyset\\}\\): maps the lhs if it matches any of the arg types")
-                            .body((lhs, inst) -> inst.args().lstValue().stream().anyMatch(o -> o.test(lhs)) ? lhs : noobj())
-                            .create(), InstBuilder.build().tid(SERIALIZE_INST_TID).dom(A, "any obj")
-                            .rng(B, "the serial form of the lhs obj")
-                            .argLst(T(OBJ_SERIAL_TID), "the serializer to apply to the lhs")
-                            .desc("a serialization function \\(f(x) \\mapsto x'\\): serializes the lhs obj with the arg serializer")
-                            .body((lhs, inst) -> {
-                                final Object serialization = inst.arg(0).<ObjSerializer<?>>as().write(lhs);
-                                try {
-                                    return MObjFactory.of().toObj(serialization);
-                                } catch (final Exception e) {
-                                    inst.logger().warn("unable to serialize %s with %s: %s", lhs, inst.arg(0), e);
-                                    return str(serialization.toString());
-                                }
-                            }).create(), InstBuilder.build().tid(FORK_INST_TID).dom(A.maybeSome(), "any obj")
-                            .rng(A.maybeSome(), "the lhs obj").argLst(ALL_TYPE, "the code to apply asynchronously to the lhs")
-                            .desc("a fork function \\(f(x) \\mapsto x\\): the arg code applied to the lhs in a virtual thread, immediately yielding the lhs")
-                            .body((lhs, inst) -> {
-                                VirtualThread.virtual(inst.arg(0)).applyAsync(lhs);
-                                return lhs;
-                            }).create(),
-                    InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(NOOBJ_TID.zero(), "noobj").argLst()
-                            .desc("a casting function \\(f(x) \\mapsto \\emptyset\\): casts the lhs obj to noobj")
-                            .body((lhs, inst) -> noobj()).create(),
-                    InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj")
-                            .rng(STR_TID, "a clean str rendering of the lhs obj")
-                            .argLst(STR_TYPE, "the target type (str::T)")
-                            .desc("a string function \\(f(x) \\mapsto s\\): the lhs obj rendered as a clean str")
-                            .body((lhs, inst) -> str(Str.Helper.cleanString(lhs),
-                                    inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null)).create(),
-                    InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
-                            .argLst(ALL_TYPE, "the type to cast to")
-                            .desc("a type casting function \\(f(x) \\mapsto x\\)")
-                            .body((lhs, inst) -> inst.arg(0).isType() ? lhs.as(inst.arg(0).asType()) :
-                                    fail(MTronException.of("%s is not a %s", lhs, inst.arg(0)))).create(),
-                    InstBuilder.build().tid(IMPORT_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(SPACE_TID.maybeSome(), "the imported instset space").argLst(ALL_TYPE,
-                                    "an instruction set object, an instruction set address, or a .instset.mtron source address",
-                                    T(URI_TID.maybe()), "an optional namespace prefix to prevent short name collisions")
-                            .desc("mounts an instruction set object or loads one from an address in the current machine")
-                            .body((lhs, inst) -> MTronException.wrap(() -> objs(InstSet.importInstSetStream(inst.arg(0),
-                                    inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue()).<Obj>map(isa -> isa))))
-                            .create(), InstBuilder.build().tid(BARRIER_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "the objs as a rec").argLst(URI_TYPE, "the rec to merge into")
-                            .desc("a rec merging function \\(f(X) \\mapsto X'\\)").body((lhs, inst) -> {
+                                                       .rng(B.maybeSome(), "the objs parsed from the command output")
+                                                       .argLst(STR_TYPE, "the command to execute")
+                                                       .desc("a command execution function \\(f(x) \\mapsto x'\\): executes the arg command and parses its output as objs")
+                                                       .body((lhs, inst) -> {
+                                                           final Str command = inst.arg(0).asStr();
+                                                           return MTronException.wrap(() -> ObjmtronSerializer.parse(new String(
+                                                                   new ProcessExecutor().commandSplit(command.strValue()).readOutput(true).execute()
+                                                                           .getOutput().getBytes())));
+                                                       }).create(), InstBuilder.build().tid(UNION_INST_TID).dom(A, "any obj")
+                                                       .rng(A.maybe(), "the lhs if any arg type matches, noobj otherwise")
+                                                       .argLst(T(B), T(B.maybe()), T(B.maybe()), T(B.maybe()), T(B.maybe()), T(B.maybe()), T(B.maybe()),
+                                                               T(B.maybe()))
+                                                       .desc("a union type test function \\(f(x) \\in \\{x, \\emptyset\\}\\): maps the lhs if it matches any of the arg types")
+                                                       .body((lhs, inst) -> inst.args().lstValue().stream().anyMatch(o -> o.test(lhs)) ? lhs : noobj())
+                                                       .create(), InstBuilder.build().tid(SERIALIZE_INST_TID).dom(A, "any obj")
+                                                       .rng(B, "the serial form of the lhs obj")
+                                                       .argLst(T(OBJ_SERIAL_TID), "the serializer to apply to the lhs")
+                                                       .desc("a serialization function \\(f(x) \\mapsto x'\\): serializes the lhs obj with the arg serializer")
+                                                       .body((lhs, inst) -> {
+                                                           final Object serialization = inst.arg(0).<ObjSerializer<?>>as().write(lhs);
+                                                           try {
+                                                               return MObjFactory.of().toObj(serialization);
+                                                           } catch (final Exception e) {
+                                                               inst.logger().warn("unable to serialize %s with %s: %s", lhs, inst.arg(0), e);
+                                                               return str(serialization.toString());
+                                                           }
+                                                       }).create(), InstBuilder.build().tid(FORK_INST_TID).dom(A.maybeSome(), "any obj")
+                                                       .rng(A.maybeSome(), "the lhs obj").argLst(ALL_TYPE, "the code to apply asynchronously to the lhs")
+                                                       .desc("a fork function \\(f(x) \\mapsto x\\): the arg code applied to the lhs in a virtual thread, immediately yielding the lhs")
+                                                       .body((lhs, inst) -> {
+                                                           VirtualThread.virtual(inst.arg(0)).applyAsync(lhs);
+                                                           return lhs;
+                                                       }).create(),
+                                               InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(NOOBJ_TID.zero(), "noobj").argLst()
+                                                       .desc("a casting function \\(f(x) \\mapsto \\emptyset\\): casts the lhs obj to noobj")
+                                                       .body((lhs, inst) -> noobj()).create(),
+                                               InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj")
+                                                       .rng(STR_TID, "a clean str rendering of the lhs obj")
+                                                       .argLst(STR_TYPE, "the target type (str::T)")
+                                                       .desc("a string function \\(f(x) \\mapsto s\\): the lhs obj rendered as a clean str")
+                                                       .body((lhs, inst) -> str(Str.Helper.cleanString(lhs),
+                                                                                inst.arg(0).vidOrTid().c(c -> c.mult(lhs.c())), null)).create(),
+                                               InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
+                                                       .argLst(ALL_TYPE, "the type to cast to")
+                                                       .desc("a type casting function \\(f(x) \\mapsto x\\)")
+                                                       .body((lhs, inst) -> inst.arg(0).isType() ? lhs.as(inst.arg(0).asType()) :
+                                                               fail(MTronException.of("%s is not a %s", lhs, inst.arg(0)))).create(),
+                                               InstBuilder.build().tid(IMPORT_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(SPACE_TID.maybeSome(), "the imported instset space").argLst(ALL_TYPE,
+                                                                                                                        "an instruction set object, an instruction set address, or a .instset.mtron source address",
+                                                                                                                        T(URI_TID.maybe()), "an optional namespace prefix to prevent short name collisions")
+                                                       .desc("mounts an instruction set object or loads one from an address in the current machine")
+                                                       .body((lhs, inst) -> MTronException.wrap(() -> objs(InstSet.importInstSetStream(inst.arg(0),
+                                                                                                                                       inst.arg(1).isNoObj() ? null : inst.arg(1).uriValue()).<Obj>map(isa -> isa))))
+                                                       .create(), InstBuilder.build().tid(BARRIER_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(A.maybeSome(), "the objs as a rec").argLst(URI_TYPE, "the rec to merge into")
+                                                       .desc("a rec merging function \\(f(X) \\mapsto X'\\)").body((lhs, inst) -> {
                                 try {
                                     final fURI mailbox = inst.arg(0).uriValue();
                                     // ONE REPORT, FIRST DELIVERY WINS. A report stored between the subscribe and the
@@ -1472,11 +1472,11 @@ public interface Obj
                                     // and a rec applied answers itself, so the barrier's code never ran. The code
                                     // receives the publication, pub::[mailbox, report].
                                     Machine.write(mailbox.addQ(SUBQ_PATTERN.toString()),
-                                            rec(mutableMap(uri(TARGET), uri(mailbox), uri(CODE), instLambda(pub -> {
-                                                final Obj published = pub.asLst().at(1);
-                                                if (!published.isNoObj()) report.complete(published);
-                                                return noobj();
-                                            })), SUBQ_SUB_TID, null));
+                                                  rec(mutableMap(uri(TARGET), uri(mailbox), uri(CODE), instLambda(pub -> {
+                                                      final Obj published = pub.asLst().at(1);
+                                                      if (!published.isNoObj()) report.complete(published);
+                                                      return noobj();
+                                                  })), SUBQ_SUB_TID, null));
                                     // THEN READ, BEFORE WAITING. A peer may have reported before we subscribed, and
                                     // that write is invisible to the subscription -- so reading first is what keeps the
                                     // barrier from waiting forever. Waiting before reading inverts the whole point of
@@ -1488,381 +1488,388 @@ public interface Obj
                                     throw MTronException.of(e);
                                 }
                             }).create(), InstBuilder.build().tid(BARRIER_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "the objs as is").argLst()
-                            .desc("a passthrough function \\(f(X) \\mapsto X\\)").body((lhs, inst) -> lhs).create(),
-                    InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
-                            .argLst(T(B), "the type to construct from the lhs")
-                            .desc("a type construction function \\(f(x) \\mapsto x\\)")
-                            .body((lhs, inst) -> lhs.tid(inst.arg(0).asType().vid())).create(),
-                    InstBuilder.build().tid(LOOP_INST_TID.q(MONAD_IN, "state/loop")).dom(A, "any obj")
-                            .rng(INT_TID, "the unchanged lhs obj").argLst()
-                            .desc("a loop state function \\(f(x) \\mapsto x\\): the loop frame marker over the monad")
-                            .body((lhs, inst) -> lhs).create(),
-                    InstBuilder.build().tid(PATH_INST_TID.q(MONAD_IN, "state/path")).dom(A, "any obj")
-                            .rng(LST_TID, "the unchanged lhs obj").argLst()
-                            .desc("a path state function \\(f(x) \\mapsto x\\): the path frame marker over the monad")
-                            .body((lhs, inst) -> lhs).create(),
-                    InstBuilder.build().tid(AUTO_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
-                            .argLst(T(ALL.maybe()), "the inst to apply to the lhs")
-                            .desc("an auto function \\(f(x) \\mapsto x'\\): the arg applied to the lhs (sugar'd !)")
-                            .body((lhs, inst) -> inst.arg(0).apply(lhs)).create(),
-                    InstBuilder.build().tid(AUTO_FROM_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(ALL.maybeSome(), "the obj at the arg uri")
-                            .argLst(T(ALL.maybe()), "the uri to dereference")
-                            .desc("an auto dereference function: reads the obj at the arg uri upon inst access (sugar'd !*)")
-                            .body((lhs, inst) -> {
-                                final fURI target = inst.arg(0).uriValue();
-                                final Obj resolved;
-                                if (lhs.isPoly() && target.segments(0, "").equals(".."))
-                                    resolved = Poly.Helper.readRelative(lhs.as(), target);
-                                else resolved = Machine.read(target).autoResolve(lhs);
-                                // A TYPE IS ITS NAME, so it comes back as itself, as from() hands back a type: a
-                                // dereferenced value is detached, but a type stripped of its vid is a nameless type
-                                // that no slot can be checked against (an auto_from element in a lst type slot NPE'd
-                                // in Type.Helper.typeCheck). A pattern's answers each carry their own stamp, so each is
-                                // detached (Space.Helper.detach)
-                                return Space.Helper.detach(resolved);
-                            }).create(), InstBuilder.build().tid(AUTO_AT_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(ALL.maybeSome(), "the obj at the arg uri")
-                            .argLst(T(ALL.maybe()), "the uri to dereference")
-                            .desc("an auto dereference function: reads the obj at the arg uri upon inst access, preserving its spatial location (sugar'd !@)")
-                            .body((lhs, inst) -> {
-                                // the anchor is the address read, ~ resolved: an anchor never carries a relative ~
-                                final fURI address =
-                                        Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
-                                return Space.Helper.anchor(Machine.read(address).autoResolve(lhs), address);
-                            }).create(), InstBuilder.build().tid(AUTO_TO_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(ALL, "the uri (if possible) that refers to the obj arg")
-                            .argLst(ALL_TYPE, "the obj to reference")
-                            .desc("like !*(vid), except that the obj arg is converted to an !* reference (an inverse dereference) immediately upon inst access (no inst apply required).")
-                            .body((lhs, inst) -> (null == lhs.vid() || lhs.isAutoFrom()) ? lhs :
-                                    auto_from_(lhs.vid()).tryToInst()).create(),
-                    InstBuilder.build().tid(CATCH_INST_TID).dom(A, "any obj")
-                            .rng(C.maybeSome(), "uncaught fails go to arg, others mapped by identity")
-                            .argLst(T(B.maybeSome()), "the obj triggered on an uncaught fail")
-                            .desc("a catch function f(x)->x").body((lhs, inst) -> lhs.isFail() && !lhs.isCaughtFail() ?
-                                    inst.arg(0).apply(lhs.asFail().caught()).c(c -> c.mult(lhs.c())) : lhs).create(),
-                    InstBuilder.build().tid(END_INST_TID).dom(ALL.any(), "terminal objs").rng(NOOBJ_TID, "noobj")
-                            .argLst().desc("the terminal function \\(f(x) \\mapsto \\emptyset\\)")
-                            .body((lhs, inst) -> noobj()).create(), InstBuilder.build().tid(PRINTLN_INST_TID)
-                            // f(x) ↦ x, typed as to is: see print
-                            .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")
-                            .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
-                            .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> objs(
+                                                       .rng(A.maybeSome(), "the objs as is").argLst()
+                                                       .desc("a passthrough function \\(f(X) \\mapsto X\\)").body((lhs, inst) -> lhs).create(),
+                                               InstBuilder.build().tid(AS_INST_TID).dom(A, "any obj").rng(B, "the lhs obj as the arg type")
+                                                       .argLst(T(B), "the type to construct from the lhs")
+                                                       .desc("a type construction function \\(f(x) \\mapsto x\\)")
+                                                       .body((lhs, inst) -> lhs.tid(inst.arg(0).asType().vid())).create(),
+                                               InstBuilder.build().tid(LOOP_INST_TID.q(MONAD_IN, "state/loop")).dom(A, "any obj")
+                                                       .rng(INT_TID, "the unchanged lhs obj").argLst()
+                                                       .desc("a loop state function \\(f(x) \\mapsto x\\): the loop frame marker over the monad")
+                                                       .body((lhs, inst) -> lhs).create(),
+                                               InstBuilder.build().tid(PATH_INST_TID.q(MONAD_IN, "state/path")).dom(A, "any obj")
+                                                       .rng(LST_TID, "the unchanged lhs obj").argLst()
+                                                       .desc("a path state function \\(f(x) \\mapsto x\\): the path frame marker over the monad")
+                                                       .body((lhs, inst) -> lhs).create(),
+                                               InstBuilder.build().tid(AUTO_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
+                                                       .argLst(T(ALL.maybe()), "the inst to apply to the lhs")
+                                                       .desc("an auto function \\(f(x) \\mapsto x'\\): the arg applied to the lhs (sugar'd !)")
+                                                       .body((lhs, inst) -> inst.arg(0).apply(lhs)).create(),
+                                               InstBuilder.build().tid(AUTO_FROM_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(ALL.maybeSome(), "the obj at the arg uri")
+                                                       .argLst(T(ALL.maybe()), "the uri to dereference")
+                                                       .desc("an auto dereference function: reads the obj at the arg uri upon inst access (sugar'd !*)")
+                                                       .body((lhs, inst) -> {
+                                                           final fURI target = inst.arg(0).uriValue();
+                                                           final Obj resolved;
+                                                           if (lhs.isPoly() && target.segments(0, "").equals(".."))
+                                                               resolved = Poly.Helper.readRelative(lhs.as(), target);
+                                                           else resolved = Machine.read(target).autoResolve(lhs);
+                                                           // A TYPE IS ITS NAME, so it comes back as itself, as from() hands back a type: a
+                                                           // dereferenced value is detached, but a type stripped of its vid is a nameless type
+                                                           // that no slot can be checked against (an auto_from element in a lst type slot NPE'd
+                                                           // in Type.Helper.typeCheck). A pattern's answers each carry their own stamp, so each is
+                                                           // detached (Space.Helper.detach)
+                                                           return Space.Helper.detach(resolved);
+                                                       }).create(), InstBuilder.build().tid(AUTO_AT_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(ALL.maybeSome(), "the obj at the arg uri")
+                                                       .argLst(T(ALL.maybe()), "the uri to dereference")
+                                                       .desc("an auto dereference function: reads the obj at the arg uri upon inst access, preserving its spatial location (sugar'd !@)")
+                                                       .body((lhs, inst) -> {
+                                                           // the anchor is the address read, ~ resolved: an anchor never carries a relative ~
+                                                           final fURI address =
+                                                                   Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
+                                                           return Space.Helper.anchor(Machine.read(address).autoResolve(lhs), address);
+                                                       }).create(), InstBuilder.build().tid(AUTO_TO_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(ALL, "the uri (if possible) that refers to the obj arg")
+                                                       .argLst(ALL_TYPE, "the obj to reference")
+                                                       .desc("like !*(vid), except that the obj arg is converted to an !* reference (an inverse dereference) immediately upon inst access (no inst apply required).")
+                                                       .body((lhs, inst) -> (null == lhs.vid() || lhs.isAutoFrom()) ? lhs :
+                                                               auto_from_(lhs.vid()).tryToInst()).create(),
+                                               InstBuilder.build().tid(CATCH_INST_TID).dom(A, "any obj")
+                                                       .rng(C.maybeSome(), "uncaught fails go to arg, others mapped by identity")
+                                                       .argLst(T(B.maybeSome()), "the obj triggered on an uncaught fail")
+                                                       .desc("a catch function f(x)->x").body((lhs, inst) -> lhs.isFail() && !lhs.isCaughtFail() ?
+                                                               inst.arg(0).apply(lhs.asFail().caught()).c(c -> c.mult(lhs.c())) : lhs).create(),
+                                               InstBuilder.build().tid(END_INST_TID).dom(ALL.any(), "terminal objs").rng(NOOBJ_TID, "noobj")
+                                                       .argLst().desc("the terminal function \\(f(x) \\mapsto \\emptyset\\)")
+                                                       .body((lhs, inst) -> noobj()).create(), InstBuilder.build().tid(PRINTLN_INST_TID)
+                                                       // f(x) ↦ x, typed as to is: see print
+                                                       .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")
+                                                       .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
+                                                       .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> objs(
                                     inst.args().elements()
                                             .peek(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()))
                                             .filter(x -> false).findAny().orElse(lhs).stream()
                                             .peek(x -> inst.logger().none(lineSeparator())))).create(),
-                    InstBuilder.build().tid(PRINT_INST_TID)
-                            // f(x) ↦ x, typed as to is (A{?} ⇒ A{*}): the type it takes is the type it hands on, so a
-                            // plan reads what follows at the carrier, not at # (#{*}<=#{?} lost it, and law_shard could
-                            // not ship a run after print). The {?} dom admits noobj, so print('…') still prints; the
-                            // {*} rng keeps a fold after it folding the stream. A one-obj rng would state what the body
-                            // does, but a {?} generic dom never binds per object over a stream, so the fold after it
-                            // would run per obj ({1,2,3,4}.is(gt(0)).sum() answers {1,2,3,4}), and a one-obj dom skips
-                            // noobj
-                            .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")
-                            .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
-                            .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> objs(
-                                    inst.args().elements()
-                                            .peek(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()))
-                                            .reduce(noobj(), (a, b) -> noobj()).orElse(lhs))).create(),
-                    InstBuilder.build().tid(CASCADE_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
-                            .argLst(T(LST_TID.maybe()), "the inst to apply to the lhs")
-                            .desc("an auto function \\(f(x) \\mapsto x'\\): the arg applied to the lhs (sugar'd !)")
-                            .body((lhs, inst) -> Lst.Helper.fold(inst.arg(0).orElse(lhs).asLst(), lhs)).create(),
-                    InstBuilder.build().tid(AT_INST_TID).dom(A.maybe(), "any obj")
-                            .rng(B.maybeSome(), "the obj at the arg uri")
-                            .argLst(T(URI_TID), "the uri or uri pattern to read")
-                            .desc("a spatial read function: reads the obj at the arg uri, preserving its spatial location (sugar'd @)")
-                            .body((lhs, inst) -> {
-                                // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the
-                                // answer in place wrote the vid into the store, a ~ read's relative one included. The
-                                // address is read with ~ resolved, and a pattern answers each match at its own address,
-                                // the pattern's head extended by the key its branch read answers (Space.Helper.head).
-                                // THE ANCHOR NAMES THE ADDRESS, NEVER ITS POINT (Marko, 2026-12-11: "@ shouldn't alter
-                                // the vid"): a point the processor does not count ({?}) is read as written, anchored bare
-                                final fURI pattern =
-                                        Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
-                                if (!pattern.hasPattern())
-                                    return Space.Helper.anchor(Machine.read(pattern), pattern.p(cInt.ONE()));
-                                final fURI head = Space.Helper.head(pattern);
-                                return objs(Machine.read(pattern.asBranch()).stream()
-                                        .map(x -> Space.Helper.anchor(x.asRel().second(),
-                                                head.extend(x.asRel().first().uriValue()))));
-                            }).create(),
-                    InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
-                            .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),
-                                    BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe())
-                            .desc("logical \\(\\texttt{and}\\) function \\(f(X) \\mapsto \\mathtt{true}\\) if all \\(X\\) are true")
-                            .body((lhs, inst) -> bool(
-                                    inst.args().elements().map(o -> o.orElse(BOOL_TRUE)).allMatch(Obj::boolValue)))
-                            .create(),
-                    InstBuilder.build().tid(OR_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if any objs are true")
-                            .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),
-                                    BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe())
-                            .desc("logical \\(\\texttt{or}\\) function \\(f(X) \\mapsto \\mathtt{true}\\) if any \\(X\\) are true")
-                            .body((lhs, inst) -> bool(
-                                    inst.args().elements().map(o -> o.orElse(BOOL_FALSE)).anyMatch(Obj::boolValue)))
-                            .create(),
-                    // THE KEYED apply(lhs=>x, args=>a) IS RETIRED (Marko, 2026-11-22): its parameters are the call
-                    // frame's reserved keys, which every instruction now takes (Selector.Helper#tryRawRecArgs:
-                    // plus(lhs=>3, args=>[10]) is 3.plus(10)), and it never worked: the processor then added its own
-                    // lhs to a keyed call's args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3,
-                    // plus(1)]
-                    instC(APPLY_INST_TID.dom(ALL).rng(ALL_STAR), lst(ALL_MAYBE_TYPE),
-                            (lhs, inst) -> lhs.apply(inst.arg(0))),
-                    InstBuilder.build().tid(SIDE_INST_TID).dom(A, "any obj").rng(A, "the lhs obj")
-                            .argLst(ALL_TYPE, "any obj applied by lhs obj")
-                            .desc("passes lhs obj through after applying itself to inst arg obj")
-                            .example("1.side(plus(2).to(x)) [-- 1 [x=>3] --]")
-                            .body((lhs, inst) -> Optional.of(inst.arg(0).apply(lhs)).map(x -> (Obj) null).orElse(lhs))
-                            .create(),
-                    InstBuilder.build().tid(TID_INST_TID).dom(ALL, "any obj").rng(URI_TID, "the lhs obj type id")
-                            .argLst().desc("the spatial location of the lhs obj [equivalent to f(x) ~ vid(type())]")
-                            .body((lhs, inst) -> lhs.tid().toUri()).create(),
-                    InstBuilder.build().tid(VID_INST_TID).dom(A, "any obj")
-                            .rng(URI_TID.maybe(), "a spatial location for the lhs obj")
-                            .argLst(jnt(0), "the value id for the lhs obj").args(lst())
-                            .desc("specifies the spatial location of the lhs obj").example("1@abc.vid() [-- abc --]")
-                            .body((lhs, inst) -> null == lhs.vid() ? noobj() : uri(lhs.vid())).create(),
-                    InstBuilder.build().tid(VID_INST_TID).dom(A, "any obj").rng(A, "a spatial location for the lhs obj")
-                            .argLst(T(URI_TID), "the value id for the lhs obj")
-                            .desc("specifies the spatial location of the lhs obj").example("1@abc.vid() [-- abc --]")
-                            .body((lhs, inst) -> lhs.vid(inst.arg(0).uriValue())).create(),
-                    InstBuilder.build().tid(ELSE_INST_TID).dom(ALL.maybe(), "maybe an obj")
-                            .rng(ALL.maybe(), "the lhs obj else the arg obj")
-                            .argLst(T(ALL.maybe()), "the rhs obj is the lhs is noobj").desc("""
-                                    \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{lhs} & \\quad \\text{if } \\mathtt{lhs} \\neq \\emptyset \\\\ \\mathtt{arg}_0 & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]
-                                    """).body((lhs, inst) -> lhs.isNoObj() ? inst.arg(0).apply(lhs) : lhs)
-                            .create(), // TODO: rec args needs resolution on generics connected
-                    InstBuilder.build().tid(SORTA_INST_TID).dom(ALL, "an obj to match taxonomically")
-                            .rng(ALL.maybe(), "the unaltered obj if arg matches")
-                            .argLst(ALL_TYPE, "filter lhs if doesn't match arg")
-                            .desc("checks whether the obj is nominally the arg type or a refinement of the arg type")
-                            .body((lhs, inst) -> lhs.testNominally(inst.arg(0)) ? lhs : noobj()).create(),
-                    InstBuilder.build().tid(BLOCK_INST_TID).dom(A.maybe(), "maybe an obj")
-                            .rng(B.some(), "the arg without an applied lhs").argLst(T(B.some()), "the unapplied rhs")
-                            .desc("the lhs obj is halted and the arg is the rhs obj").body((lhs, inst) -> inst.arg(0))
-                            .create(), InstBuilder.build().tid(SPLIT_INST_TID).dom(ALL, "any obj")
-                            .rng(ALL.maybeSome(), "the branch results as objs")
-                            .argLst(T(ALL.some()), "the branches to split into")
-                            .desc("a split function \\(f(x) \\mapsto x'\\): the lhs applied through each branch (sugar'd -<[...]>-)")
-                            .body((lhs, inst) -> objs(inst.arg(0).stream().map(o -> o.apply(lhs)))).create(),
-                    InstBuilder.build().tid(SPLIT_INST_TID).dom(ALL, "any obj")
-                            .rng(LST_TID, "a lst of the branch results").argLst(LST_TYPE, "the branches to split into")
-                            .desc("a branching function: the lhs applied through each branch, the results as a lst")
-                            .body((lhs, inst) -> lst(inst.arg(0).stream().map(o -> o.apply(lhs).c(lhs.c().mult(o.c())))
-                                    .collect(new CommonUtil.LstCollector()))).create(),
-                    InstBuilder.build().tid(CHOOSE_INST_TID).dom(ALL, "any obj")
-                            .rng(REL_TID.maybe(), "the split as an objs").argLst(T(REC_TID), "the branches")
-                            .desc("a branching function f(x):g(a)->a',g(b)->b',...")
-                            .body((lhs, inst) -> inst.arg(0).<Rec>as().elements().map(Obj::<Rel>as)
-                                    .map(e -> e.<Rel>jvm(Tuple.Pair.with(e.first().apply(lhs), e.second())))
-                                    .filter(e -> !e.first().isNoObj()).findFirst()
-                                    .map(e -> e.<Obj>jvm(Tuple.Pair.with(e.first(), e.second().apply(lhs))))
-                                    .orElse(noobj())).create(),
-                    /**
-                     * instC(MERGE_INST_TID.dom(A.maybeSome()).rng(LST_TID), lst(LST_TYPE), (lhs, inst) ->
-                     *                             inst.arg(0).clone(Stream.concat(lhs.stream(), inst.arg(0).elements()).toList(),
-                     *                                     inst.arg(0).type().isBaseType() ?
-                     *                                             inst.arg(0).tid().poly(Type.Helper.generateLCD(objs(lhs).stream().map(Obj::type).collect(Collectors.toSet()), LST_TID).vid()) :
-                     *                                             inst.arg(0).type().vid(),
-                     *                                     inst.arg(0).vid())),
-                     */
-                    InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(LST_TID, "the lhs objs merged into the arg lst")
-                            .argLst(LST_TYPE, "the lst to merge into")
-                            .desc("a merging function: prepends the lhs objs to the arg lst (sugar'd >-)")
-                            .body((lhs, inst) -> inst.arg(0)
-                                    .jvm(Stream.concat(lhs.stream(), inst.arg(0).elements()).toList())).create(),
-                    InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "objs").rng(ALL_STAR, "the merged objs")
-                            .argLst(T(ALL_STAR), "the objs to merge with the lhs")
-                            .desc("a merging function: combines the arg objs with the lhs objs (sugar'd >-)")
-                            .body((lhs, inst) -> objs(Stream.concat(inst.args().elements(), lhs.elements()))).create(),
-                    InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "the merged objs")
-                            .argLst(T(A.maybeSome()), "the objs to merge with the lhs")
-                            .desc("a superposition function \\(f(X) \\mapsto X'\\): merges the lhs objs with the arg objs (sugar'd >-)")
-                            .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream()))).create(),
-                    InstBuilder.build().tid(TO_INST_TID).dom(A.maybe(), "any obj")
-                            .rng(A.maybeSome(), "writes the lhs obj to the arg uri")
-                            .argLst(URI_TYPE, "the uri to write to").desc("associates the lhs obj to the arg uri")
-                            .body((lhs, inst) -> Machine.write(inst.arg(0).uriValue(), lhs)).create(),
-                    // instC(FROM_INST_TID.dom(ALL.maybe()).rng(ALL_STAR), lst(), (lhs, inst) ->
-                    // Router.stack().peekAll()),
-                    InstBuilder.build().tid(REF_INST_TID).dom(URI_TID, "a uri reference")
-                            .rng(A.maybeSome(), "writes the arg obj to the lhs uri")
-                            .argLst(T(A.maybeSome()), "an obj to be the referent of the uri")
-                            .desc("associates the arg obj to the lhs uri (inverse of /m/inst/to)")
-                            .body((lhs, inst) -> Machine.write(lhs.uriValue(), inst.arg(0))).create(),
-                    InstBuilder.build().tid(SOURCE_INST_TID).dom(A.maybe(), "maybe an obj")
-                            .rng(B.maybeSome(), "result of evaluating source code")
-                            .argLst(STR_TYPE, "the source code to evaluate").desc("evaluates source code")
-                            .body((lhs, inst) -> {
-                                final Str source = inst.arg(0).asStr();
-                                final MIME.MIMEType contentType =
-                                        MIME.MIMEType.fromType(source, MIME.MIMEType.APPLICATION_MTRON);
-                                return contentType.exec(source);
-                            }).create(),
-                    InstBuilder.build().tid(TYPE_INST_TID).dom(ALL, "any obj").rng(ALL, "the lhs obj type").argLst()
-                            .desc("the type of the lhs obj").example(
-                                    "6.type()-<[tid(),vid()]      [-- [/m/int, /m/int] base types are those where vid==tid --]")
-                            .example(
-                                    "nat::6.type()-<[tid(),vid()] [-- [/m/int, nat] non-base types tids are the types they are refining (super type) --]")
-                            .body((lhs, inst) -> lhs.isType() ? lhs.asType().parentType() : lhs.type()).create(),
-                    InstBuilder.build().tid(THROW_INST_TID).dom(ALL.maybeSome(), "any obj")
-                            .rng(FAIL_TID, "a fail::T carrying the arg message")
-                            .argLst(T(ALL.maybe()), "the failure message")
-                            .desc("a throwing function \\(f(x) \\mapsto \\bot\\): fails with the arg message")
-                            .body((lhs, inst) -> fail(MTronException.of("%s", inst.arg(0).isStr()
-                                    // A STRING'S MESSAGE IS ITS TEXT, NOT ITS SPELLING: toString() of a str is
-                                    // its mtron literal ('bad'), and a fail's message is written as a str on
-                                    // the wire — so the quoted spelling would be quoted again (fail::["'bad'"])
-                                    // and the reader would see quotes that belong to the notation.
-                                    ? inst.arg(0).strValue() : inst.arg(0).toString()))).create(),
-                    InstBuilder.build().tid(COUNT_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(INT_TID, "the count of objs").argLst().desc("counts the number of objs").seed(jnt(0))
-                            .body((lhs, inst) -> inst.seed().jvm(lhs.stream()
-                                    .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max()))
-                                    .intValue() /* * inst.c().max()*/)).law(Law.pure)
-                            .derivation(count_(), map_(jnt(1)).sum_()).create(),
-                    InstBuilder.build().tid(SKIP_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "the objs after skipping")
-                            .argLst(INT_TYPE, "the number of objs to skip")
-                            .desc("skips up to n objs: the first n, or the last -n when n is negative")
-                            .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1()) // tail
-                            .create(), InstBuilder.build().tid(TAKE_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(A.maybeSome(), "the objs before skipping")
-                            .argLst(INT_TYPE, "the number of objs to take")
-                            .desc("takes up to n objs: the first n, or the last -n when n is negative")
-                            .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0()) // head
-                            .create(),
-                    // Mutation box: detach the anchor (no auto-write during compute),
-                    // compute in-memory (IMMUTABLE), then atomically write the result.
-                    InstBuilder.build().tid(UPDATE_INST_TID).dom(A).rng(B.maybeSome()).argLst(T(B.maybeSome()))
-                            .desc("mutate a poly component or an entire mono: a key the rhs names is changed where the rec has it and added where it does not")
-                            .example("@a >>= [b=>[c=>2]]      [-- [b=>[c=>2]]@a     --]")
-                            .example("@a >>= [b=>[c=>+3]]     [-- [b=>[c=>5]]@a     --]")
-                            .example("@a >>= [b=>+[c=>4]]     [-- [b=>[c=>{5,4}]]@a --]")
-                            .example("@a >>= [b=>[c=>sum()]]  [-- [b=>[c=>9]]@a     --]")
-                            .example("@a >>= [d=>7]           [-- [b=>[c=>9],d=>7]@a --]").body((lhs, inst) -> {
-                                if (lhs.hasVID() && !inst.arg(0).isPoly() && !inst.arg(0).isCall())
-                                    return Machine.write(lhs.vid(), inst.arg(0));
-                                final Obj detached = lhs.clone().selfVID(null);
-                                final Obj result = Poly.Helper.updateRecursion(detached, inst.arg(0), IMMUTABLE);
-                                // a failed update answers its fail and writes nothing
-                                if (lhs.hasVID() && !result.isFail()) Machine.write(lhs.vid(), result);
-                                return result; // .selfVID(lhs.vid());
-                            }).create(), InstBuilder.build().tid(EXPLAIN_INST_TID).dom(ALL.maybe(), "any obj")
-                            .rng(EXPLANATION_TID, "an explanation::T analysis of the expression").argLst()
-                            .desc("a structured explanation of the expression (an explanation::T with desc/per_inst/format)")
-                            .body((lhs, inst) -> {
-                                // explain_rewrite handles normal case; bare explain() is a no-op
-                                return lhs;
-                            }).create(), InstBuilder.build().tid(REIFY_INST_TID).dom(A, "any obj")
-                            .rng(REC_TID, "a rec describing the lhs obj structure").argLst()
-                            .desc("a reify function \\(f(x) \\mapsto x'\\): describes the lhs obj as a rec of type/vid/jvm components")
-                            .body((lhs, inst) -> rec("type", rec("tid",
-                                            rec("scheme", nullOrElse(lhs.tid().scheme(), NoObj::noobj, MUri::uri), "authority",
-                                                    nullOrElse(lhs.tid().hasAuthority() ? lhs.tid() : null, NoObj::noobj,
-                                                            z -> rec("host", nullOrElse(z.host(), NoObj::noobj, MUri::uri),
-                                                                    "port",
-                                                                    nullOrElse(z.port() == -1 ? null : (long) lhs.tid().port(),
-                                                                            NoObj::noobj, MInt::jnt))), "path",
-                                                    uri(lhs.tid().pathString()), "poly",
-                                                    ((Optional) lhs.tid().polyParsed()).orElse(noobj()), "c",
-                                                    rec("min", jnt(lhs.tid().c().min()), "max", jnt(lhs.tid().c().max())), "q",
-                                                    nullOrElse(lhs.tid().qMap() == null ? null : lhs.tid().qMap(), NoObj::noobj,
-                                                            q -> rec(q.entrySet().stream()
-                                                                    .map(kv -> rel(uri(kv.getKey()), uri(kv.getValue())))))),
-                                            "obj", rec("value", lhs.type(), "params", nullOrElse(
-                                                    lhs.type().predicate() == null && lhs.type().constructor() == null ? null :
-                                                            lhs, NoObj::noobj, t -> rec("predicate",
-                                                            nullOrElse(t.type().predicate(), NoObj::noobj, r -> r),
-                                                            "constructor",
-                                                            nullOrElse(t.type().constructor(), NoObj::noobj, r -> r))))),
-                                    "value", rec("vid", nullOrElse(lhs.vid(), NoObj::noobj, fURI::toUri), "obj",
-                                            rec("value", MObjFactory.of().createOrFail(lhs.jvm()), "jvm",
-                                                    rec("class", uri(lhs.jvm().getClass().getCanonicalName()),
-                                                            "projection", lhs.jvm() instanceof Tuple ?
-                                                                    rec(IteratorUtil.indexedStream(
-                                                                                    lhs.<Tuple>jvmAs().iterator())
-                                                                            .map(p -> rel(jnt(p.get0()),
-                                                                                    MObjFactory.of()
-                                                                                            .createOrFail(p.get1())))) :
-                                                                    rec(jnt(0), MObjFactory.of().toObj(lhs.jvm())))))))
-                            .create(), InstBuilder.build().tid(REDUCE_INST_TID).dom(A.maybeSome(), "any objs")
-                            .rng(A, "the result of applying the arg inst to each obj")
-                            .argLst(T(ALL.maybe()), "the inst to apply to each obj")
-                            .desc("a reduce function \\(f(X) \\mapsto x\\)")
-                            .body((lhs, inst) -> Stream.concat(inst.arg(0).<Inst>as().arg(0).stream(), lhs.stream())
-                                    .reduce((a, b) -> inst.arg(0).<Inst>as().args(lst(a)).apply(b)).orElse(noobj()))
-                            .create(), InstBuilder.build().tid(EVAL_INST_TID).dom(CODE_TID, "code")
-                            .rng(A.maybeSome(), "the value of evaluating the lhs code, optionally at the arg uri")
-                            .argLst((Obj) URI_TYPE.maybe(), "the uri to evaluate at (optional)")
-                            .desc("evaluates the lhs code, optionally at the arg uri")
-                            .body((lhs, inst) -> lhs.apply(noobj())).create(),
-                    InstBuilder.build().tid(PARSE_INST_TID).dom(ALL.maybe(), "can be any obj")
-                            .rng(ALL.maybeSome(), "the result of parsing arg into obj")
-                            .argLst(STR_TYPE, "a str encoding of an obj")
-                            .desc("parses the arg str based on str mime type (default application/mtron)").example("""
-                                    parse(application/json::'{"a":[1,2,3]}') [-- [a=>[1,2,3]] --]
-                                    """).example("""
-                                    parse('[a=>[b=>c]]')                     [-- [a=>[b=>c]]  --]
-                                    """).body((lhs, inst) -> MIME.MIMEType.of(inst.arg(0).tid().toString(),
-                                    MIME.MIMEType.APPLICATION_MTRON).serializer().inputBytes(inst.arg(0).strValue())).create(),
-                    //  "|-<[_,_].swap(||mult(_))  [-- [mult(_),mult(_)] --]"
-                    InstBuilder.build().tid(RSHIFT_INST_TID).dom(A, "any obj")
-                            .rng(B.maybeSome(), "the obj descended into from the lhs")
-                            .argLst(T(C.maybeSome()), "the depth or path to descend by (default 1)")
-                            .desc("a shift function \\(f(x) \\mapsto x'\\): descends into the lhs obj (sugar'd >>); a step into an anchored poly is anchored at its own address, so @x>>a is @x/a")
-                            .body((lhs, inst) -> {
-                                // DATETIME_TYPE is registry-driven (set during math instset setup)
-                                // and is null in a VM where the math set is not registered
-                                if (null != DATETIME_TYPE && lhs.isUri() && lhs.asUri().testNominally(DATETIME_TYPE))
-                                    return datetimeRshift(lhs.asUri(), inst.arg(0));
-                                else if (lhs.isRec()) return Rec.Helper.rshiftRec(lhs.asRec(), inst.arg(0));
-                                else if (lhs.isLst()) return Lst.Helper.rshiftLst(lhs.asLst(), inst.arg(0));
-                                else if (lhs.isUri()) return Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0));
-                                else if (lhs.isRel()) return Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0));
-                                else if (lhs.isObjs())
-                                    return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
-                                else return noobj();
-                            }).create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
-                            .rng(B.maybeSome(), "the keys selected from a rec, or the shortened uri")
-                            .argLst(T(C.maybeSome()),
-                                    "the values to look up on a rec, or the count of segments to drop from a uri, or the divisor whose paths come off its terms")
-                            .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse, or retracts a uri, or takes its right quotient by a uri (sugar'd <<)")
-                            .body((lhs, inst) -> {
-                                final Obj arg = inst.arg(0);
-                                if (lhs.isRec()) return Rec.Helper.lshiftRec(lhs.asRec(), arg);
-                                if (lhs.isUri()) {
-                                    final fURI u = lhs.uriValue();
-                                    if (arg.isNoObj()) return uri(u.retract(1));
-                                    if (arg.isInt()) return uri(u.retract(arg.intValue().intValue()));
-                                    if (arg.isUri()) {
-                                        final fURI quotient = fURI.Helper.quotient(u, arg.uriValue());
-                                        return quotient.p().isZero() ? noobj() : uri(quotient);
-                                    }
-                                    return noobj();
-                                }
-                                return noobj();
-                            }).create()));
+                                               InstBuilder.build().tid(PRINT_INST_TID)
+                                                       // f(x) ↦ x, typed as to is (A{?} ⇒ A{*}): the type it takes is the type it hands on, so a
+                                                       // plan reads what follows at the carrier, not at # (#{*}<=#{?} lost it, and law_shard could
+                                                       // not ship a run after print). The {?} dom admits noobj, so print('…') still prints; the
+                                                       // {*} rng keeps a fold after it folding the stream. A one-obj rng would state what the body
+                                                       // does, but a {?} generic dom never binds per object over a stream, so the fold after it
+                                                       // would run per obj ({1,2,3,4}.is(gt(0)).sum() answers {1,2,3,4}), and a one-obj dom skips
+                                                       // noobj
+                                                       .dom(A.maybe(), "the rhs obj").rng(A.maybeSome(), "the lhs obj")
+                                                       .argLst(T(ALL_STAR), "concatenated args followed by newline written to stdout")
+                                                       .desc("a side-effect function \\(f(x) \\mapsto x\\)").body((lhs, inst) -> objs(
+                                                               inst.args().elements()
+                                                                       .peek(o -> inst.logger().none(o.isStr() ? o.strValue() : o.toString()))
+                                                                       .reduce(noobj(), (a, b) -> noobj()).orElse(lhs))).create(),
+                                               InstBuilder.build().tid(CASCADE_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
+                                                       .argLst(T(LST_TID.maybe()), "the inst to apply to the lhs")
+                                                       .desc("an auto function \\(f(x) \\mapsto x'\\): the arg applied to the lhs (sugar'd !)")
+                                                       .body((lhs, inst) -> Lst.Helper.fold(inst.arg(0).orElse(lhs).asLst(), lhs)).create(),
+                                               InstBuilder.build().tid(AT_INST_TID).dom(A.maybe(), "any obj")
+                                                       .rng(B.maybeSome(), "the obj at the arg uri")
+                                                       .argLst(T(URI_TID), "the uri or uri pattern to read")
+                                                       .desc("a spatial read function: reads the obj at the arg uri, preserving its spatial location (sugar'd @)")
+                                                       .body((lhs, inst) -> {
+                                                           // A COPY IS ANCHORED, never what the source holds (Space.Helper.anchor): stamping the
+                                                           // answer in place wrote the vid into the store, a ~ read's relative one included. The
+                                                           // address is read with ~ resolved, and a pattern answers each match at its own address,
+                                                           // the pattern's head extended by the key its branch read answers (Space.Helper.head).
+                                                           // THE ANCHOR NAMES THE ADDRESS, NEVER ITS POINT (Marko, 2026-12-11: "@ shouldn't alter
+                                                           // the vid"): a point the processor does not count ({?}) is read as written, anchored bare
+                                                           final fURI pattern =
+                                                                   Machine.Helper.locate(Machine.current().vid(), inst.arg(0).uriValue());
+                                                           if (!pattern.hasPattern())
+                                                               return Space.Helper.anchor(Machine.read(pattern), pattern.p(cInt.ONE()));
+                                                           final fURI head = Space.Helper.head(pattern);
+                                                           return objs(Machine.read(pattern.asBranch()).stream()
+                                                                               .map(x -> Space.Helper.anchor(x.asRel().second(),
+                                                                                                             head.extend(x.asRel().first().uriValue()))));
+                                                       }).create(),
+                                               InstBuilder.build().tid(AND_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if all objs are true")
+                                                       .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),
+                                                               BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe())
+                                                       .desc("logical \\(\\texttt{and}\\) function \\(f(X) \\mapsto \\mathtt{true}\\) if all \\(X\\) are true")
+                                                       .body((lhs, inst) -> bool(
+                                                               inst.args().elements().map(o -> o.orElse(BOOL_TRUE)).allMatch(Obj::boolValue)))
+                                                       .create(),
+                                               InstBuilder.build().tid(OR_INST_TID).dom(A, "any objs").rng(BOOL_TID, "true if any objs are true")
+                                                       .argLst(BOOL_TYPE, BOOL_TYPE, BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe(),
+                                                               BOOL_TYPE.maybe(), BOOL_TYPE.maybe(), BOOL_TYPE.maybe())
+                                                       .desc("logical \\(\\texttt{or}\\) function \\(f(X) \\mapsto \\mathtt{true}\\) if any \\(X\\) are true")
+                                                       .body((lhs, inst) -> bool(
+                                                               inst.args().elements().map(o -> o.orElse(BOOL_FALSE)).anyMatch(Obj::boolValue)))
+                                                       .create(),
+                                               // THE KEYED apply(lhs=>x, args=>a) IS RETIRED (Marko, 2026-11-22): its parameters are the call
+                                               // frame's reserved keys, which every instruction now takes (Selector.Helper#tryRawRecArgs:
+                                               // plus(lhs=>3, args=>[10]) is 3.plus(10)), and it never worked: the processor then added its own
+                                               // lhs to a keyed call's args, so the caller's lhs=>3 and the blocked inst summed to lhs=>[3,
+                                               // plus(1)]
+                                               instC(APPLY_INST_TID.dom(ALL).rng(ALL_STAR), lst(ALL_MAYBE_TYPE),
+                                                     (lhs, inst) -> lhs.apply(inst.arg(0))),
+                                               InstBuilder.build().tid(SIDE_INST_TID).dom(A, "any obj").rng(A, "the lhs obj")
+                                                       .argLst(ALL_TYPE, "any obj applied by lhs obj")
+                                                       .desc("passes lhs obj through after applying itself to inst arg obj")
+                                                       .example("1.side(plus(2).to(x)) [-- 1 [x=>3] --]")
+                                                       .body((lhs, inst) -> Optional.of(inst.arg(0).apply(lhs)).map(x -> (Obj) null).orElse(lhs))
+                                                       .create(),
+                                               InstBuilder.build().tid(TID_INST_TID).dom(ALL, "any obj").rng(URI_TID, "the lhs obj type id")
+                                                       .argLst().desc("the spatial location of the lhs obj [equivalent to f(x) ~ vid(type())]")
+                                                       .body((lhs, inst) -> lhs.tid().toUri()).create(),
+                                               InstBuilder.build().tid(VID_INST_TID).dom(A, "any obj")
+                                                       .rng(URI_TID.maybe(), "a spatial location for the lhs obj")
+                                                       .argLst(jnt(0), "the value id for the lhs obj").args(lst())
+                                                       .desc("specifies the spatial location of the lhs obj").example("1@abc.vid() [-- abc --]")
+                                                       .body((lhs, inst) -> null == lhs.vid() ? noobj() : uri(lhs.vid())).create(),
+                                               InstBuilder.build().tid(VID_INST_TID).dom(A, "any obj").rng(A, "a spatial location for the lhs obj")
+                                                       .argLst(T(URI_TID), "the value id for the lhs obj")
+                                                       .desc("specifies the spatial location of the lhs obj").example("1@abc.vid() [-- abc --]")
+                                                       .body((lhs, inst) -> lhs.vid(inst.arg(0).uriValue())).create(),
+                                               InstBuilder.build().tid(ELSE_INST_TID).dom(ALL.maybe(), "maybe an obj")
+                                                       .rng(ALL.maybe(), "the lhs obj else the arg obj")
+                                                       .argLst(T(ALL.maybe()), "the rhs obj is the lhs is noobj").desc("""
+                                                                                                                               \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{lhs} & \\quad \\text{if } \\mathtt{lhs} \\neq \\emptyset \\\\ \\mathtt{arg}_0 & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]
+                                                                                                                               """).body((lhs, inst) -> lhs.isNoObj() ? inst.arg(0).apply(lhs) : lhs)
+                                                       .create(), // TODO: rec args needs resolution on generics connected
+                                               InstBuilder.build().tid(SORTA_INST_TID).dom(ALL, "an obj to match taxonomically")
+                                                       .rng(ALL.maybe(), "the unaltered obj if arg matches")
+                                                       .argLst(ALL_TYPE, "filter lhs if doesn't match arg")
+                                                       .desc("checks whether the obj is nominally the arg type or a refinement of the arg type")
+                                                       .body((lhs, inst) -> lhs.testNominally(inst.arg(0)) ? lhs : noobj()).create(),
+                                               InstBuilder.build().tid(BLOCK_INST_TID).dom(A.maybe(), "maybe an obj")
+                                                       .rng(B.some(), "the arg without an applied lhs").argLst(T(B.some()), "the unapplied rhs")
+                                                       .desc("the lhs obj is halted and the arg is the rhs obj").body((lhs, inst) -> inst.arg(0))
+                                                       .create(), InstBuilder.build().tid(SPLIT_INST_TID).dom(ALL, "any obj")
+                                                       .rng(ALL.maybeSome(), "the branch results as objs")
+                                                       .argLst(T(ALL.some()), "the branches to split into")
+                                                       .desc("a split function \\(f(x) \\mapsto x'\\): the lhs applied through each branch (sugar'd -<[...]>-)")
+                                                       .body((lhs, inst) -> objs(inst.arg(0).stream().map(o -> o.apply(lhs)))).create(),
+                                               InstBuilder.build().tid(SPLIT_INST_TID).dom(ALL, "any obj")
+                                                       .rng(LST_TID, "a lst of the branch results").argLst(LST_TYPE, "the branches to split into")
+                                                       .desc("a branching function: the lhs applied through each branch, the results as a lst")
+                                                       .body((lhs, inst) -> lst(inst.arg(0).stream().map(o -> o.apply(lhs).c(lhs.c().mult(o.c())))
+                                                                                        .collect(new CommonUtil.LstCollector()))).create(),
+                                               InstBuilder.build().tid(CHOOSE_INST_TID).dom(ALL, "any obj")
+                                                       .rng(REL_TID.maybe(), "the split as an objs").argLst(T(REC_TID), "the branches")
+                                                       .desc("a branching function f(x):g(a)->a',g(b)->b',...")
+                                                       .body((lhs, inst) -> inst.arg(0).<Rec>as().elements().map(Obj::<Rel>as)
+                                                               .map(e -> e.<Rel>jvm(Tuple.Pair.with(e.first().apply(lhs), e.second())))
+                                                               .filter(e -> !e.first().isNoObj()).findFirst()
+                                                               .map(e -> e.<Obj>jvm(Tuple.Pair.with(e.first(), e.second().apply(lhs))))
+                                                               .orElse(noobj())).create(),
+                                               /**
+                                                * instC(MERGE_INST_TID.dom(A.maybeSome()).rng(LST_TID), lst(LST_TYPE), (lhs, inst) ->
+                                                *                             inst.arg(0).clone(Stream.concat(lhs.stream(), inst.arg(0).elements()).toList(),
+                                                *                                     inst.arg(0).type().isBaseType() ?
+                                                *                                             inst.arg(0).tid().poly(Type.Helper.generateLCD(objs(lhs).stream().map(Obj::type).collect(Collectors.toSet()), LST_TID).vid()) :
+                                                *                                             inst.arg(0).type().vid(),
+                                                *                                     inst.arg(0).vid())),
+                                                */
+                                               InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(LST_TID, "the lhs objs merged into the arg lst")
+                                                       .argLst(LST_TYPE, "the lst to merge into")
+                                                       .desc("a merging function: prepends the lhs objs to the arg lst (sugar'd >-)")
+                                                       .body((lhs, inst) -> inst.arg(0)
+                                                               .jvm(Stream.concat(lhs.stream(), inst.arg(0).elements()).toList())).create(),
+                                               InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "objs").rng(ALL_STAR, "the merged objs")
+                                                       .argLst(T(ALL_STAR), "the objs to merge with the lhs")
+                                                       .desc("a merging function: combines the arg objs with the lhs objs (sugar'd >-)")
+                                                       .body((lhs, inst) -> objs(Stream.concat(inst.args().elements(), lhs.elements()))).create(),
+                                               InstBuilder.build().tid(MERGE_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(A.maybeSome(), "the merged objs")
+                                                       .argLst(T(A.maybeSome()), "the objs to merge with the lhs")
+                                                       .desc("a superposition function \\(f(X) \\mapsto X'\\): merges the lhs objs with the arg objs (sugar'd >-)")
+                                                       .body((lhs, inst) -> objs(Stream.concat(lhs.stream(), inst.arg(0).stream()))).create(),
+                                               InstBuilder.build().tid(TO_INST_TID).dom(A.maybe(), "any obj")
+                                                       .rng(A.maybeSome(), "writes the lhs obj to the arg uri")
+                                                       .argLst(URI_TYPE, "the uri to write to").desc("associates the lhs obj to the arg uri")
+                                                       .body((lhs, inst) -> Machine.write(inst.arg(0).uriValue(), lhs)).create(),
+                                               // instC(FROM_INST_TID.dom(ALL.maybe()).rng(ALL_STAR), lst(), (lhs, inst) ->
+                                               // Router.stack().peekAll()),
+                                               InstBuilder.build().tid(REF_INST_TID).dom(URI_TID, "a uri reference")
+                                                       .rng(A.maybeSome(), "writes the arg obj to the lhs uri")
+                                                       .argLst(T(A.maybeSome()), "an obj to be the referent of the uri")
+                                                       .desc("associates the arg obj to the lhs uri (inverse of /m/inst/to)")
+                                                       .body((lhs, inst) -> Machine.write(lhs.uriValue(), inst.arg(0))).create(),
+                                               InstBuilder.build().tid(SOURCE_INST_TID).dom(A.maybe(), "maybe an obj")
+                                                       .rng(B.maybeSome(), "result of evaluating source code")
+                                                       .argLst(STR_TYPE, "the source code to evaluate").desc("evaluates source code")
+                                                       .body((lhs, inst) -> {
+                                                           final Str source = inst.arg(0).asStr();
+                                                           final MIME.MIMEType contentType =
+                                                                   MIME.MIMEType.fromType(source, MIME.MIMEType.APPLICATION_MTRON);
+                                                           return contentType.exec(source);
+                                                       }).create(),
+                                               InstBuilder.build().tid(TYPE_INST_TID).dom(ALL, "any obj").rng(ALL, "the lhs obj type").argLst()
+                                                       .desc("the type of the lhs obj").example(
+                                                               "6.type()-<[tid(),vid()]      [-- [/m/int, /m/int] base types are those where vid==tid --]")
+                                                       .example(
+                                                               "nat::6.type()-<[tid(),vid()] [-- [/m/int, nat] non-base types tids are the types they are refining (super type) --]")
+                                                       .body((lhs, inst) -> lhs.isType() ? lhs.asType().parentType() : lhs.type()).create(),
+                                               InstBuilder.build().tid(THROW_INST_TID).dom(ALL.maybeSome(), "any obj")
+                                                       .rng(FAIL_TID, "a fail::T carrying the arg message")
+                                                       .argLst(T(ALL.maybe()), "the failure message")
+                                                       .desc("a throwing function \\(f(x) \\mapsto \\bot\\): fails with the arg message")
+                                                       .body((lhs, inst) -> fail(MTronException.of("%s", inst.arg(0).isStr()
+                                                               // A STRING'S MESSAGE IS ITS TEXT, NOT ITS SPELLING: toString() of a str is
+                                                               // its mtron literal ('bad'), and a fail's message is written as a str on
+                                                               // the wire — so the quoted spelling would be quoted again (fail::["'bad'"])
+                                                               // and the reader would see quotes that belong to the notation.
+                                                               ? inst.arg(0).strValue() : inst.arg(0).toString()))).create(),
+                                               InstBuilder.build().tid(COUNT_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(INT_TID, "the count of objs").argLst().desc("counts the number of objs").seed(jnt(0))
+                                                       .body((lhs, inst) -> inst.seed().jvm(lhs.stream()
+                                                                                                    .reduce(inst.seed(), (a, b) -> jnt(a.intValue() + Obj.Helper.copies(b).max()))
+                                                                                                    .intValue() /* * inst.c().max()*/)).law(Law.pure)
+                                                       .derivation(count_(), map_(jnt(1)).sum_()).create(),
+                                               InstBuilder.build().tid(SKIP_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(A.maybeSome(), "the objs after skipping")
+                                                       .argLst(INT_TYPE, "the number of objs to skip")
+                                                       .desc("skips up to n objs: the first n, or the last -n when n is negative")
+                                                       .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1()) // tail
+                                                       .create(), InstBuilder.build().tid(TAKE_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(A.maybeSome(), "the objs before skipping")
+                                                       .argLst(INT_TYPE, "the number of objs to take")
+                                                       .desc("takes up to n objs: the first n, or the last -n when n is negative")
+                                                       .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0()) // head
+                                                       .create(),
+                                               // Mutation box: detach the anchor (no auto-write during compute),
+                                               // compute in-memory (IMMUTABLE), then atomically write the result.
+                                               InstBuilder.build().tid(UPDATE_INST_TID).dom(A).rng(B.maybeSome()).argLst(T(B.maybeSome()))
+                                                       .desc("mutate a poly component or an entire mono: a key the rhs names is changed where the rec has it and added where it does not")
+                                                       .example("@a >>= [b=>[c=>2]]      [-- [b=>[c=>2]]@a     --]")
+                                                       .example("@a >>= [b=>[c=>+3]]     [-- [b=>[c=>5]]@a     --]")
+                                                       .example("@a >>= [b=>+[c=>4]]     [-- [b=>[c=>{5,4}]]@a --]")
+                                                       .example("@a >>= [b=>[c=>sum()]]  [-- [b=>[c=>9]]@a     --]")
+                                                       .example("@a >>= [d=>7]           [-- [b=>[c=>9],d=>7]@a --]").body((lhs, inst) -> {
+                                                           if (lhs.hasVID() && !inst.arg(0).isPoly() && !inst.arg(0).isCall())
+                                                               return Machine.write(lhs.vid(), inst.arg(0));
+                                                           final Obj detached = lhs.clone().selfVID(null);
+                                                           final Obj result = Poly.Helper.updateRecursion(detached, inst.arg(0), IMMUTABLE);
+                                                           // a failed update answers its fail and writes nothing
+                                                           if (lhs.hasVID() && !result.isFail())
+                                                               Machine.write(lhs.vid(), result);
+                                                           return result; // .selfVID(lhs.vid());
+                                                       }).create(), InstBuilder.build().tid(EXPLAIN_INST_TID).dom(ALL.maybe(), "any obj")
+                                                       .rng(EXPLANATION_TID, "an explanation::T analysis of the expression").argLst()
+                                                       .desc("a structured explanation of the expression (an explanation::T with desc/per_inst/format)")
+                                                       .body((lhs, inst) -> {
+                                                           // explain_rewrite handles normal case; bare explain() is a no-op
+                                                           return lhs;
+                                                       }).create(), InstBuilder.build().tid(REIFY_INST_TID).dom(A, "any obj")
+                                                       .rng(REC_TID, "a rec describing the lhs obj structure").argLst()
+                                                       .desc("a reify function \\(f(x) \\mapsto x'\\): describes the lhs obj as a rec of type/vid/jvm components")
+                                                       .body((lhs, inst) -> rec("type", rec("tid",
+                                                                                            rec("scheme", nullOrElse(lhs.tid().scheme(), NoObj::noobj, MUri::uri), "authority",
+                                                                                                nullOrElse(lhs.tid().hasAuthority() ? lhs.tid() : null, NoObj::noobj,
+                                                                                                           z -> rec("host", nullOrElse(z.host(), NoObj::noobj, MUri::uri),
+                                                                                                                    "port",
+                                                                                                                    nullOrElse(z.port() == -1 ? null : (long) lhs.tid().port(),
+                                                                                                                               NoObj::noobj, MInt::jnt))), "path",
+                                                                                                uri(lhs.tid().pathString()), "poly",
+                                                                                                ((Optional) lhs.tid().polyParsed()).orElse(noobj()), "c",
+                                                                                                rec("min", jnt(lhs.tid().c().min()), "max", jnt(lhs.tid().c().max())), "q",
+                                                                                                nullOrElse(lhs.tid().qMap() == null ? null : lhs.tid().qMap(), NoObj::noobj,
+                                                                                                           q -> rec(q.entrySet().stream()
+                                                                                                                            .map(kv -> rel(uri(kv.getKey()), uri(kv.getValue())))))),
+                                                                                            "obj", rec("value", lhs.type(), "params", nullOrElse(
+                                                                                                lhs.type().predicate() == null && lhs.type().constructor() == null ? null :
+                                                                                                        lhs, NoObj::noobj, t -> rec("predicate",
+                                                                                                                                    nullOrElse(t.type().predicate(), NoObj::noobj, r -> r),
+                                                                                                                                    "constructor",
+                                                                                                                                    nullOrElse(t.type().constructor(), NoObj::noobj, r -> r))))),
+                                                                                "value", rec("vid", nullOrElse(lhs.vid(), NoObj::noobj, fURI::toUri), "obj",
+                                                                                             rec("value", MObjFactory.of().createOrFail(lhs.jvm()), "jvm",
+                                                                                                 rec("class", uri(lhs.jvm().getClass().getCanonicalName()),
+                                                                                                     "projection", lhs.jvm() instanceof Tuple ?
+                                                                                                             rec(IteratorUtil.indexedStream(
+                                                                                                                             lhs.<Tuple>jvmAs().iterator())
+                                                                                                                         .map(p -> rel(jnt(p.get0()),
+                                                                                                                                       MObjFactory.of()
+                                                                                                                                               .createOrFail(p.get1())))) :
+                                                                                                             rec(jnt(0), MObjFactory.of().toObj(lhs.jvm())))))))
+                                                       .create(), InstBuilder.build().tid(REDUCE_INST_TID).dom(A.maybeSome(), "any objs")
+                                                       .rng(A, "the result of applying the arg inst to each obj")
+                                                       .argLst(T(ALL.maybe()), "the inst to apply to each obj")
+                                                       .desc("a reduce function \\(f(X) \\mapsto x\\)")
+                                                       .body((lhs, inst) -> Stream.concat(inst.arg(0).<Inst>as().arg(0).stream(), lhs.stream())
+                                                               .reduce((a, b) -> inst.arg(0).<Inst>as().args(lst(a)).apply(b)).orElse(noobj()))
+                                                       .create(), InstBuilder.build().tid(EVAL_INST_TID).dom(CODE_TID, "code")
+                                                       .rng(A.maybeSome(), "the value of evaluating the lhs code, optionally at the arg uri")
+                                                       .argLst((Obj) URI_TYPE.maybe(), "the uri to evaluate at (optional)")
+                                                       .desc("evaluates the lhs code, optionally at the arg uri")
+                                                       .body((lhs, inst) -> lhs.apply(noobj())).create(),
+                                               InstBuilder.build().tid(PARSE_INST_TID).dom(ALL.maybe(), "can be any obj")
+                                                       .rng(ALL.maybeSome(), "the result of parsing arg into obj")
+                                                       .argLst(STR_TYPE, "a str encoding of an obj")
+                                                       .desc("parses the arg str based on str mime type (default application/mtron)").example("""
+                                                                                                                                                      parse(application/json::'{"a":[1,2,3]}') [-- [a=>[1,2,3]] --]
+                                                                                                                                                      """).example("""
+                                                                                                                                                                           parse('[a=>[b=>c]]')                     [-- [a=>[b=>c]]  --]
+                                                                                                                                                                           """).body((lhs, inst) -> MIME.MIMEType.of(inst.arg(0).tid().toString(),
+                                                                                                                                                                                                                     MIME.MIMEType.APPLICATION_MTRON).serializer().inputBytes(inst.arg(0).strValue())).create(),
+                                               //  "|-<[_,_].swap(||mult(_))  [-- [mult(_),mult(_)] --]"
+                                               InstBuilder.build().tid(RSHIFT_INST_TID).dom(A, "any obj")
+                                                       .rng(B.maybeSome(), "the obj descended into from the lhs")
+                                                       .argLst(T(C.maybeSome()), "the depth or path to descend by (default 1)")
+                                                       .desc("a shift function \\(f(x) \\mapsto x'\\): descends into the lhs obj (sugar'd >>); a step into an anchored poly is anchored at its own address, so @x>>a is @x/a")
+                                                       .body((lhs, inst) -> {
+                                                           // DATETIME_TYPE is registry-driven (set during math instset setup)
+                                                           // and is null in a VM where the math set is not registered
+                                                           if (null != DATETIME_TYPE && lhs.isUri() && lhs.asUri().testNominally(DATETIME_TYPE))
+                                                               return datetimeRshift(lhs.asUri(), inst.arg(0));
+                                                           else if (lhs.isRec())
+                                                               return Rec.Helper.rshiftRec(lhs.asRec(), inst.arg(0));
+                                                           else if (lhs.isLst())
+                                                               return Lst.Helper.rshiftLst(lhs.asLst(), inst.arg(0));
+                                                           else if (lhs.isUri())
+                                                               return Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0));
+                                                           else if (lhs.isRel())
+                                                               return Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0));
+                                                           else if (lhs.isObjs())
+                                                               return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
+                                                           else return noobj();
+                                                       }).create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
+                                                       .rng(B.maybeSome(), "the keys selected from a rec, or the shortened uri")
+                                                       .argLst(T(C.maybeSome()),
+                                                               "the values to look up on a rec, or the count of segments to drop from a uri, or the divisor whose paths come off its terms")
+                                                       .desc("a shift function \\(f(x) \\mapsto x'\\): looks up values in a rec's converse, or retracts a uri, or takes its right quotient by a uri (sugar'd <<)")
+                                                       .body((lhs, inst) -> {
+                                                           final Obj arg = inst.arg(0);
+                                                           if (lhs.isRec())
+                                                               return Rec.Helper.lshiftRec(lhs.asRec(), arg);
+                                                           if (lhs.isUri()) {
+                                                               final fURI u = lhs.uriValue();
+                                                               if (arg.isNoObj()) return uri(u.retract(1));
+                                                               if (arg.isInt())
+                                                                   return uri(u.retract(arg.intValue().intValue()));
+                                                               if (arg.isUri()) {
+                                                                   final fURI quotient = fURI.Helper.quotient(u, arg.uriValue());
+                                                                   return quotient.p().isZero() ? noobj() : uri(quotient);
+                                                               }
+                                                               return noobj();
+                                                           }
+                                                           return noobj();
+                                                       }).create()));
         }
     }
 
     private static Obj datetimeRshift(final Uri lhs, final Obj arg) {
         if (arg.isNoObj()) return objs(jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[0])), // year
-                jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1])), // month
-                jnt(lhs.uriValue().port()), // day
-                jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4))), // hour
-                jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3))), // minute
-                jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2))), // second
-                jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1))), // millis
-                str(lhs.uriValue().qMap().get("tz"))); // tz
+                                       jnt(Integer.parseInt(lhs.uriValue().host().split("\\.")[1])), // month
+                                       jnt(lhs.uriValue().port()), // day
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 4))), // hour
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 3))), // minute
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 2))), // second
+                                       jnt(Integer.parseInt(lhs.uriValue().path().get(lhs.uriValue().path().size() - 1))), // millis
+                                       str(lhs.uriValue().qMap().get("tz"))); // tz
         return objs(arg.stream().map(k -> {
             final String key = k.asUri().uriValue().toString();
             return switch (key) {

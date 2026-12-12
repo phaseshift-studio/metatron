@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver;
 
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.Tokens;
@@ -24,9 +24,9 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
@@ -132,8 +132,8 @@ public class SpecificitySelector extends Component.Base implements Selector {
         // a cast falls through and is resolved, scored and rebound by the general path.
         if (userInst.tid().big().test(AS_INST_TID) && !userInst.args().elements().anyMatch(Obj::isType)) {
             final List<Obj> result = Machine.read(AS_INST_TID
-                    .dom(Obj.Helper.specificTypeId(userInst.hasDom() ? userInst.dom() : lhs))
-                    .rng(Obj.Helper.specificTypeId(userInst.arg(0)))).stream().toList();
+                                                          .dom(Obj.Helper.specificTypeId(userInst.hasDom() ? userInst.dom() : lhs))
+                                                          .rng(Obj.Helper.specificTypeId(userInst.arg(0)))).stream().toList();
             if (!result.isEmpty()) {
                 userInst.logger().debug("fast as() resolution: %s", result);
                 return Inst.Helper.bindQ(lhs, userInst, Inst.Helper.unaddressed(result.getFirst().asInst()));

@@ -32,7 +32,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet;
 import studio.phaseshift.metatron.isa.m.web.rdf.rdfInstSet;
 import studio.phaseshift.metatron.isa.m.db.tble.tbleInstSet;
 import studio.phaseshift.metatron.isa.m.db.vec.vecInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 
 import java.io.IOException;
@@ -186,7 +186,7 @@ public final class DocsUtil {
         final String front = md.substring(3, close);
         final String body = md.substring(close + 4).stripLeading();
         return new FrontMatter(extract(front, "name"), extract(front, "description"),
-                extract(front, "author"), extract(front, "citation"), body);
+                               extract(front, "author"), extract(front, "citation"), body);
     }
 
     /**

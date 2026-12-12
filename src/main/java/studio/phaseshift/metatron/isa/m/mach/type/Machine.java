@@ -46,8 +46,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.BasicInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.AbstractMachine;
 import studio.phaseshift.metatron.isa.m.mach.type.machine.MachineSpace;
@@ -504,14 +504,14 @@ public interface Machine extends Rec, AutoCloseable {
         // machine at the location above it (push(~::..::b::) == move(~::..).push(~::b::)).
         if (!childVID.hasMachine() || !Helper.up(childVID).equals(parentVID))
             throw MTronException.of("push(%s) is no child of %s: resolved %s is not one label below it", extension,
-                    parentVID, childVID);
+                                    parentVID, childVID);
         // A FRAME ROUTED NOWHERE (popped, while a thread still stands in it) CAN ROUTE NO CHILD, and the push is
         // refused
         // before anything is minted, so the thread stays where it stood
         final MachineSpace routing = Helper.space(this);
         if (null == routing)
             throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it", parentVID,
-                    childVID);
+                                    childVID);
         // A CHILD'S LABEL NAMES NO PART OF THIS MACHINE (Marko, 2026-12-05: "anything that is a legal uri under the
         // machine
         // space's pattern can be mounted in the MachineSpace"): a part is whatever its space answers at the label (a
@@ -519,7 +519,7 @@ public interface Machine extends Rec, AutoCloseable {
         final String label = childVID.machine().get(childVID.machine().size() - 2);
         if (!routing.read(Helper.part(parentVID, label)).isNoObj())
             throw MTronException.of("push(%s): %s is a part of %s, so no child is named %s", extension, label,
-                    parentVID, label);
+                                    parentVID, label);
         // THE CHILD OWNS ITS REC. Passing null keeps the clone's OWN copy of the map instead of handing the child
         // this machine's map object. While the map was shared, `machine.at(<component key>)` — which is how an
         // ADDRESS read of `/xyz/instset` is answered — reported the ENCLOSING machine's component, while the
@@ -583,7 +583,7 @@ public interface Machine extends Rec, AutoCloseable {
         // its write at <child>proc is the child's.
         final Processor processor = this.processor();
         final Processor childProcessor = new BasicSwarmProcessor(new LinkedHashMap<>(processor.jvm()), processor.tid(),
-                Helper.part(childVID, PROC));
+                                                                 Helper.part(childVID, PROC));
         childProcessor.machine(child);
         child.jvm().put(uri(PROC), childProcessor);
         // ... and its own COMPILER (Marko, 2026-11-10): a deep clone of this machine's, stages and all, so a write
@@ -768,7 +768,7 @@ public interface Machine extends Rec, AutoCloseable {
                     final MachineSpace routing = Helper.space(parent);
                     if (null == routing)
                         throw MTronException.of("%s is routed nowhere (popped), so %s cannot be pushed from it",
-                                parent.vid(), machine.vid());
+                                                parent.vid(), machine.vid());
                     routing.route(machine.vid(), space);
                 }
                 // THE NETWORK ANSWERS BELOW ITS BRANCH, through the machine's space: every field at its own address and
@@ -932,7 +932,7 @@ public interface Machine extends Rec, AutoCloseable {
             if (address.hasScheme() || address.hasHost()) return address;
             final fURI located =
                     Helper.locate(null == here || null == here.vid() ? machInstSet.ROOT_MACHINE_VID : here.vid(),
-                            address);
+                                  address);
             // a location past the root is the anti-machine (Marko, 2026-12-05), which no frame can be made at, entered
             // or
             // discarded
@@ -943,7 +943,7 @@ public interface Machine extends Rec, AutoCloseable {
             // its closing) or by a span past one names no single frame
             if (!located.s().isOne() || !located.p().isOne())
                 throw MTronException.of("%s is a location counted %s, and a frame is one machine", located,
-                        located.c());
+                                        located.c());
             final List<String> labels = located.machine();
             if (labels.isEmpty() || !located.path().isEmpty()) throw MTronException.of(
                     "%s names no machine: a machine is a location, ::a::b:: from the root or ~::b:: from here (rulings 10 and 11)",

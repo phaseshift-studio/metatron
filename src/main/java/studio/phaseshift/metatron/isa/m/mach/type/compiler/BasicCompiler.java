@@ -24,14 +24,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.Map;
+
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.parser.mtronParser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.ScoringResolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.rewriter.FixPointRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.ScoringResolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 /**

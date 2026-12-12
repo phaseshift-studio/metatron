@@ -34,7 +34,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.tool.NetworkPanelTool;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.FloatingSurface;
@@ -165,7 +165,7 @@ public class StatusLineTest extends AbstractMetatronTest {
         final String after = Graphitty.strip(StatusLine.netMarkup("y", BACK, network.analysis())).trim();
         final long sentBefore = Long.parseLong(before.substring(before.indexOf('↑') + 1));
         assertEquals(sentBefore + 3L, Long.parseLong(after.substring(after.indexOf('↑') + 1)),
-                "three more frames sent: " + before + " -> " + after);
+                     "three more frames sent: " + before + " -> " + after);
     }
 
     @Test
@@ -173,8 +173,8 @@ public class StatusLineTest extends AbstractMetatronTest {
         StatusLine.message(str("monad halted"));
         StatusLine.message(str("cycle 3 spun"));
         assertEquals("{{[g]}}✉️ {{[b]}} {{Y&[b]}}cycle 3 spun{{X&[b]}}{{y}} • monad halted",
-                StatusLine.bannerMarkup(FORE, BACK),
-                "the newest message wears the line's color turned up, and the divider plus everything it pushed right wear that color as the line has it");
+                     StatusLine.bannerMarkup(FORE, BACK),
+                     "the newest message wears the line's color turned up, and the divider plus everything it pushed right wear that color as the line has it");
     }
 
     @Test
@@ -191,11 +191,11 @@ public class StatusLineTest extends AbstractMetatronTest {
         StatusLine.message(str("on_partial_response"));
         StatusLine.message(str("on_partial_response"));
         assertEquals("✉️  on_partial_response", visibleBanner(),
-                "the same sighting again is not a new message");
+                     "the same sighting again is not a new message");
         StatusLine.message(str("on_tool_execute: sqr(3) => 9"));
         StatusLine.message(str("on_partial_response"));
         assertEquals("✉️  on_partial_response • on_tool_execute: sqr(3) => 9 • on_partial_response", visibleBanner(),
-                "only a repeat of the head collapses — an older message re-posted is a new sighting");
+                     "only a repeat of the head collapses — an older message re-posted is a new sighting");
     }
 
     /**
@@ -210,7 +210,7 @@ public class StatusLineTest extends AbstractMetatronTest {
                 .limit(StatusLine.BANNER_MESSAGES)
                 .mapToObj("cycle %d"::formatted).reduce((a, b) -> a + DOT + b).orElseThrow();
         assertEquals("✉️  " + expected, visibleBanner(),
-                "the marquee draws its newest window, not the whole retained history");
+                     "the marquee draws its newest window, not the whole retained history");
     }
 
     @Test
@@ -235,9 +235,9 @@ public class StatusLineTest extends AbstractMetatronTest {
     @Test
     void shouldClipToNothingWhenTheLineHasNoRoomLeft() {
         assertEquals(0, StatusLine.clip(AttributedString.fromAnsi("monad halted"), 0).columnLength(),
-                "a full line leaves the banner nothing to draw into");
+                     "a full line leaves the banner nothing to draw into");
         assertEquals(0, StatusLine.clip(AttributedString.fromAnsi("monad halted"), -7).columnLength(),
-                "widgets wider than the terminal leave the banner nothing to draw into");
+                     "widgets wider than the terminal leave the banner nothing to draw into");
     }
 
     @Test
@@ -246,7 +246,7 @@ public class StatusLineTest extends AbstractMetatronTest {
         final AttributedString clipped = StatusLine.clip(banner, 11);
         assertEquals("monad 7 kil", clipped.toString());
         assertEquals(AttributedStyle.DEFAULT.foreground(AttributedStyle.RED), clipped.styleAt(0),
-                "clipping a banner keeps the color it was posted with");
+                     "clipping a banner keeps the color it was posted with");
     }
 
     /**
@@ -304,17 +304,17 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertEquals(20, panel.getStyle().height(), "the height is its natural 15 (the terminal allows it)");
             assertEquals(18, panel.max(), "its rows are the box's interior, so it fills the viewport");
             assertEquals(console.vid().extend(STATUS), panel.vid(),
-                    "the panel lives at the status address, so mtron can reach it");
+                         "the panel lives at the status address, so mtron can reach it");
             assertTrue(StatusLine.history().contains("still here"),
-                    "writing the panel's rec at the status address does not disturb the banner");
+                       "writing the panel's rec at the status address does not disturb the banner");
             assertTrue(console.clickAt(row, 6), "the gauge answers again");
             assertTrue(console.getFloatingWidgets().stream().noneMatch(w -> w instanceof NetworkPanelTool),
-                    "a second click closes the panel: " + console.getFloatingWidgets());
+                       "a second click closes the panel: " + console.getFloatingWidgets());
             assertTrue(console.clickAt(row, 6), "and a third");
             assertEquals(1, console.getFloatingWidgets().size(), "opens it again, one panel, never stacked");
             assertEquals(console.vid().extend(STATUS),
-                    ((NetworkPanelTool) console.getFloatingWidgets().getFirst()).vid(),
-                    "at the same address, not a second widget");
+                         ((NetworkPanelTool) console.getFloatingWidgets().getFirst()).vid(),
+                         "at the same address, not a second widget");
         } finally {
             console.getFloatingSurface().clear();
             closeConsole(console);
@@ -353,10 +353,10 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertFalse(tree.entries().isEmpty(), "the popup's rows are the walk's entries");
             assertEquals(Machine.root().vid(), tree.entries().getFirst().uri(), "rooted at the root machine");
             assertTrue(Graphitty.strip(Graphitty.string(popup.format())).contains("::"),
-                    "the panel draws the tree's rows inside its frame: " + popup.format());
+                       "the panel draws the tree's rows inside its frame: " + popup.format());
             assertFalse(console.clickAt(row - 6, 2), "a click outside the popup is not consumed");
             assertTrue(console.getFloatingWidgets().stream().noneMatch(w -> w instanceof PanelWidget),
-                    "and it dismisses the popup");
+                       "and it dismisses the popup");
         } finally {
             console.getFloatingSurface().clear();
             closeConsole(console);
@@ -391,10 +391,10 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertNotSame(first, onlyPanel(console, "opens one tree again"), "a fresh tree, walked now");
             assertTrue(console.clickAt(row, envelope), "the envelope is outside the tree");
             assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "one popup at a time").format()))
-                    .contains("frame walked"), "the history took the tree's place");
+                               .contains("frame walked"), "the history took the tree's place");
             assertTrue(console.clickAt(row, machine), "the tree's segment after the history");
             assertTrue(Graphitty.strip(Graphitty.string(onlyPanel(console, "the history went").format()))
-                    .contains("::"), "opens the tree: the one it floated before was dismissed, not open to close");
+                               .contains("::"), "opens the tree: the one it floated before was dismissed, not open to close");
             assertTrue(console.clickAt(row, envelope), "the history's segment, with the tree up");
             assertTrue(console.clickAt(row, envelope), "and again");
             assertEquals(0, panels(console), "closes the history it opened");
@@ -458,23 +458,23 @@ public class StatusLineTest extends AbstractMetatronTest {
                     .filter(entry -> entry.uri().toString().startsWith("::mt_palette_a::"))
                     .toList();
             assertEquals(List.of(
-                            f("::mt_palette_a::"),
-                            f("::mt_palette_a::mt_palette_b::"),
-                            f("::mt_palette_a::mt_palette_c::")),
-                    mine.stream().map(CommonUtil.TreeEntry::uri).toList(),
-                    "parents before children, one entry per frame");
+                                 f("::mt_palette_a::"),
+                                 f("::mt_palette_a::mt_palette_b::"),
+                                 f("::mt_palette_a::mt_palette_c::")),
+                         mine.stream().map(CommonUtil.TreeEntry::uri).toList(),
+                         "parents before children, one entry per frame");
             assertEquals(List.of(1, 2, 2), mine.stream().map(CommonUtil.TreeEntry::depth).toList(),
-                    "a sibling is a child of the shared parent, not of its neighbor");
+                         "a sibling is a child of the shared parent, not of its neighbor");
             assertFalse(mine.get(1).isLast(), "the first of two siblings draws an arm");
             assertTrue(mine.get(2).isLast(), "the last of two siblings draws the corner");
         } finally {
             Machine.current(Machine.root());
         }
         assertEquals("move(<::mt_palette_a::mt_palette_b::>)",
-                CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")), "a row's click line is its move");
+                     CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")), "a row's click line is its move");
         Machine.evaluate(CommandPalette.moveLine(f("::mt_palette_a::mt_palette_b::")));
         assertEquals(f("::mt_palette_a::mt_palette_b::"), Machine.current().vid(),
-                "the submitted line walks the thread to the frame");
+                     "the submitted line walks the thread to the frame");
         Machine.evaluate(CommandPalette.moveLine(Machine.root().vid()));
         assertEquals(Machine.root().vid(), Machine.current().vid(), "and the root row's line walks home");
     }
@@ -530,14 +530,14 @@ public class StatusLineTest extends AbstractMetatronTest {
             assertEquals(message.start(), popup.getStyle().left(), "its left edge is the clicked envelope");
             final String rendered = Graphitty.strip(Graphitty.string(popup.format()));
             assertTrue(rendered.contains("cycle 3 spun") && rendered.contains("monad halted"),
-                    "the retained messages are itemized: " + rendered);
+                       "the retained messages are itemized: " + rendered);
             assertTrue(rendered.indexOf("cycle 3 spun") < rendered.indexOf("monad halted"), "newest first");
             assertTrue(rendered.contains("…"), "a message wider than the panel is elided, not wrapped: " + rendered);
             assertTrue(3 + 2 <= rendered.lines().count(),
-                    "one line per message, plus the panel's two borders: " + rendered);
+                       "one line per message, plus the panel's two borders: " + rendered);
             assertFalse(console.clickAt(row - 6, 2), "a click outside the popup is not consumed");
             assertTrue(console.getFloatingWidgets().stream().noneMatch(w -> w instanceof PanelWidget),
-                    "and it dismisses the popup");
+                       "and it dismisses the popup");
         } finally {
             console.getFloatingSurface().clear();
             closeConsole(console);

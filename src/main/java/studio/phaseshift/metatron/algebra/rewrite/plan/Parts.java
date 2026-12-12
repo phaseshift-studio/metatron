@@ -40,7 +40,7 @@ import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.contracts;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter.Helper.contracts;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Partitioner.Helper.written;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.cut_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.from_;
@@ -106,9 +106,9 @@ public final class Parts {
                 for (final Map.Entry<fURI, fURI> pair : Assigner.Helper.colocatedParts(left, right)) {
                     final fURI own = pair.getKey();
                     final List<Inst> lane = new ArrayList<>(from_(referencer.read(own))
-                            .addInst(Shard.stated(insts.get(1), contracts.get(1)))
-                            .mult_(from_(referencer.read(pair.getValue())))
-                            .insts());
+                                                                    .addInst(Shard.stated(insts.get(1), contracts.get(1)))
+                                                                    .mult_(from_(referencer.read(pair.getValue())))
+                                                                    .insts());
                     if (capped)
                         for (int k = i + 1; k < insts.size(); k++)
                             lane.add(Shard.stated(insts.get(k), k < contracts.size() ? contracts.get(k) : null));
@@ -149,7 +149,7 @@ public final class Parts {
                 key.addAll(call.asCall().insts());
             final List<Inst> parted = new ArrayList<>(insts.subList(0, i));
             parted.add(one ? instB(BRANCH_INST_TID.dom(InstSet.A.maybe()), lst(lanes))
-                    : instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()), rec(code(key), objs(lanes))));
+                               : instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()), rec(code(key), objs(lanes))));
             if (joins)
                 parted.add(instB(SUM_INST_TID.dom(REC_TID.maybeSome()).rng(REC_TID), lst()));
             if (!capped)

@@ -24,25 +24,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.HOP;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
 /**
  * The emitter's equivalence obligation (§12.5): a {@code law_shard} lowered over a loop peer — the local transport,
@@ -86,11 +84,11 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         // the emitter fired the tree layout: the master is branch·sum, the lanes seeded with their parts
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                DistributedSweep.layout(compiled).ops(), "the master recombines through the combiner: " + compiled);
+                     DistributedSweep.layout(compiled).ops(), "the master recombines through the combiner: " + compiled);
         // NO START STANDS HERE: every lane carries its own seed, so the branch takes nothing and is the initial form
         assertTrue(compiled.insts().getFirst().isInitial(), "the seeded branch is the initial form: " + compiled);
         checkEquality(LOG, jnt(expected),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
     }
 
     /**
@@ -109,10 +107,10 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertEquals(List.of(BRANCH_INST_TID, KMERGE_INST_TID), layout.ops(),
-                "the master k-way merges the lanes' runs: " + compiled);
+                     "the master k-way merges the lanes' runs: " + compiled);
         assertEquals(2, layout.lanes().size(), "two lanes, two runs: " + compiled);
         checkEquality(LOG, ObjmtronSerializer.parse(expected),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
     }
 
     /**
@@ -133,12 +131,12 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertEquals(List.of(ops.trim().split(",")), layout.ops().stream().map(op -> op.name()).toList(),
-                "the prefix stays home and the partition takes its bag: " + compiled);
+                     "the prefix stays home and the partition takes its bag: " + compiled);
         assertEquals(2, layout.lanes().size(), "one lane per peer: " + compiled);
         assertTrue(layout.lanes().stream().allMatch(lane -> lane.part().isEmpty()),
-                "a computed bag is dealt by hash when the partition runs, so no lane holds a part of its own: " + compiled);
+                   "a computed bag is dealt by hash when the partition runs, so no lane holds a part of its own: " + compiled);
         checkEquality(LOG, ObjmtronSerializer.parse(expected),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
     }
 
     /**
@@ -159,9 +157,9 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
         final Code compiled = Machine.current().compiler().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         assertEquals(List.of(ops.trim().split(",")), DistributedSweep.layout(compiled).ops().stream().map(op -> op.name()).toList(),
-                "each cut's run ships through its own branch: " + compiled);
+                     "each cut's run ships through its own branch: " + compiled);
         checkEquality(LOG, ObjmtronSerializer.parse(expected),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(compiled)).clone().selfVID(null), true);
     }
 
     /**
@@ -187,7 +185,7 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
         assertFalse(lanes.isEmpty(), "the master branches: " + compiled);
         for (final BranchInst.Lane lane : lanes)
             assertTrue(lane.program().stream().noneMatch(Inst::hasf),
-                    "a lane is compiled where it runs, never by the master: " + lane + " in " + compiled);
+                       "a lane is compiled where it runs, never by the master: " + lane + " in " + compiled);
     }
 
     /**
@@ -200,14 +198,14 @@ public class PlacementEquivalenceTest extends AbstractMetatronTest {
         Network.Helper.connect(Machine.current().network(), f("loop://localhost:8555"));
         final Code source = ObjmtronSerializer.parse("{1,2,3,4}.plus?hops=2(1).sum()").asCode();
         assertTrue(source.insts().stream().skip(1).anyMatch(i -> i.tid().hasQ("hops")),
-                "the body instruction states the deprecated budget: " + source);
+                   "the body instruction states the deprecated budget: " + source);
         final Code compiled = Machine.current().compiler().rewriter().apply(source).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
         assertFalse(layout.lanes().isEmpty(), "a deprecated budget on a body instruction still shards: " + compiled);
         final DistributedSweep.Lane lane = layout.lane(0);
         assertEquals("1", lane.budget(), "the root read ?hops=2 and shipped one level fewer: " + compiled);
         assertFalse(lane.code().insts().stream().skip(1).limit(lane.code().insts().size() - 2L)
-                        .anyMatch(i -> i.tid().hasQ(HOP) || i.tid().hasQ("hops")),
-                "no copied instruction but the fold carries the level above's budget: " + lane.code());
+                            .anyMatch(i -> i.tid().hasQ(HOP) || i.tid().hasQ("hops")),
+                    "no copied instruction but the fold carries the level above's budget: " + lane.code());
     }
 }

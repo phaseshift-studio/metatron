@@ -27,16 +27,16 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -141,14 +141,14 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6,7,8}.plus(1).sum?hop=" + hop + "()")).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(master);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID), layout.ops(),
-                "the root recombines its child's partial: " + master);
+                     "the root recombines its child's partial: " + master);
         final DistributedSweep.Lane lane = layout.lane(0);
         checkEquality(LOG, uri(String.valueOf(hop - 1)), uri(lane.budget()), true);
         checkEquality(LOG, bool(true), bool(lane.code().insts().getFirst().tid().hasQ(HOP)), true);
         checkEquality(LOG, bool(false), bool(lane.code().insts()
-                .subList(1, lane.code().insts().size()).stream().anyMatch(i -> i.tid().hasQ(HOP))), true);
+                                                     .subList(1, lane.code().insts().size()).stream().anyMatch(i -> i.tid().hasQ(HOP))), true);
         checkEquality(LOG, ObjmtronSerializer.parse(String.valueOf(expected)),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(master)), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(master)), true);
     }
 
     /**
@@ -235,10 +235,10 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         final Code master = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source)).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(master);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID, SELECT_INST_TID), layout.ops(),
-                "the root merges its child's partial rec by key, then folds each key: " + master);
+                     "the root merges its child's partial rec by key, then folds each key: " + master);
         checkEquality(LOG, uri("1"), uri(layout.lane(0).budget()), true);
         checkEquality(LOG, ObjmtronSerializer.parse(expected),
-                TransportRewriteHarness.single(TransportRewriteHarness.evaluate(master)), true);
+                      TransportRewriteHarness.single(TransportRewriteHarness.evaluate(master)), true);
     }
 
     /**
@@ -280,9 +280,9 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         final java.util.Set<String> peers = Stream.of(1, 2, 3).map(i -> "//localhost:" + cluster.node(i).authority().port())
                 .collect(java.util.stream.Collectors.toSet());
         checkEquality(LOG, bool(true), bool(peers.equals(report.at(uri(PLACE)).asRec().<Rel>elements()
-                .map(place -> place.first().toString()).collect(java.util.stream.Collectors.toSet()))), true);
+                                                                 .map(place -> place.first().toString()).collect(java.util.stream.Collectors.toSet()))), true);
         Stream.concat(report.at(uri(PLACE)).asRec().<Rel>elements().map(Rel::first),
-                        interiors.getFirst().at(uri(PLACE)).asRec().<Rel>elements().map(Rel::first))
+                      interiors.getFirst().at(uri(PLACE)).asRec().<Rel>elements().map(Rel::first))
                 .forEach(key -> checkEquality(LOG, bool(true), bool(format.strValue().contains(key.toString())), true));
     }
 
@@ -300,7 +300,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         assertTrue(explain.contains("branch"), "the interior node plans one branch: " + explain);
         assertTrue(explain.contains("?hop=0"), "each lane's fold states the last level: " + explain);
         assertTrue(explain.contains(":" + cluster.node(2).authority().port()) && explain.contains(":" + cluster.node(3).authority().port()),
-                "keyed by peers 2 and 3: " + explain);
+                   "keyed by peers 2 and 3: " + explain);
     }
 
     /**
@@ -327,14 +327,14 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         lanes.forEach(lane -> assertEquals("1", lane.place().q(HOP), "each lane carries a level left: " + lane));
         // a partition deals the frontier, so a lane's program is the floatable run alone (the part arrives at run time)
         lanes.forEach(lane -> assertEquals(List.of(PLUS_INST_TID),
-                lane.program().stream().map(inst -> inst.tid().basePath()).toList(), "each lane runs the floatable run: " + lane));
+                                           lane.program().stream().map(inst -> inst.tid().basePath()).toList(), "each lane runs the floatable run: " + lane));
         // what a lane does at peer 1: handed its part with a level left, it plans the part over peers 2 and 3 (an
         // even fan of two, its sixteen members dealt by hash; a lane opens only where a member hashes, so sixteen
         // make both children all but certain)
         checkCodeParseApply(LOG, "branch?<={0}(<" + endpoint(1) + "> => start({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus?hop=1(1))"
                 + ".explain()>>ext/topology/format.has('[{]16[}]──┤').count()", "1");
         checkCodeRewrite(LOG, source, "start().repeat(partition(),loop().is())",
-                "{5,6,7,8,9,10,11,12}", true);
+                         "{5,6,7,8,9,10,11,12}", true);
     }
 
     /**
@@ -356,7 +356,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
         final Code planned = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(program.trim())).asCode();
         assertTrue(distributes(planned.insts()), "the program must distribute, or the row tests nothing: " + planned);
         checkEquality(LOG, Machine.evaluate(Machine.parse(home.trim()).asCode()),
-                Machine.evaluate(Machine.parse(program.trim()).asCode()), true);
+                      Machine.evaluate(Machine.parse(program.trim()).asCode()), true);
     }
 
     /**

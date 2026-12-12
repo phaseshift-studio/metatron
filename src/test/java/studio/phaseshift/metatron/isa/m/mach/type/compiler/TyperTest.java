@@ -12,12 +12,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.typer.BasicTyper;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -104,12 +106,12 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                "{2}[name=>5]>>name                     % {2}5",
-                "[name=>5].branch(id(),id())>>name      % {2}5",
-                "{2}5.plus(1)                           % {2}6",
-                "{3}5{3}.plus(1)                        % {3}6{3}",
-                "{3}5.count()                           % 3",
-                "{1,1,2}.plus(1)                        % {{2}2,3}"
+                    "{2}[name=>5]>>name                     % {2}5",
+                    "[name=>5].branch(id(),id())>>name      % {2}5",
+                    "{2}5.plus(1)                           % {2}6",
+                    "{3}5{3}.plus(1)                        % {3}6{3}",
+                    "{3}5.count()                           % 3",
+                    "{1,1,2}.plus(1)                        % {{2}2,3}"
             })
     public void testTheDomCheckChangesNoAnswer(final String code, final String expected) {
         try {
@@ -134,11 +136,11 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                "start(5.plus(1))                 % 6",
-                "start(5.plus(1)).plus(1)         % 7",
-                "start({1,2,3}.plus(1)).sum()     % 9",
-                "start(5).plus(1)                 % 6",
-                "start?block(5.plus(1)).count()   % 1"
+                    "start(5.plus(1))                 % 6",
+                    "start(5.plus(1)).plus(1)         % 7",
+                    "start({1,2,3}.plus(1)).sum()     % 9",
+                    "start(5).plus(1)                 % 6",
+                    "start?block(5.plus(1)).count()   % 1"
             })
     public void testAnInitialInstAnswersWhatItsArgumentComputes(final String code, final String expected) {
         try {
@@ -162,40 +164,40 @@ public class TyperTest extends AbstractMetatronTest {
     @CsvSource(
             delimiter = '%',
             value = {
-                "*::compiler/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
-                "<a>{100}.count()                 % 1",
-                "<a>{-100}.count()                % 1",
-                "<a>{101}                         % <ERROR>",
-                "<a>{-101}                        % <ERROR>",
-                "<a>{-9223372036854775807}        % <ERROR>",
-                "a.pow(100).count()               % 1",
-                "a.pow(-101)                      % <ERROR>",
-                "\"a\"{100}.as(uri::T).count()    % 1",
-                "\"a\"{101}.as(uri::T)            % <ERROR>",
-                "[5{100}]>-.count()               % 100",
-                "[5{101}]                         % <ERROR>",
-                "<a/b>.pow(-1)                    % b/a",
-                // a rec's span joins its powers within the bound, and an open one stops at the first that holds no
-                // walk, so
-                // a cycle's closure fails at the bound
-                "[a=>b]{100}                      % [=>]",
-                "[a=>b]{101}                      % <ERROR>",
-                "[a=>b]{-101}                     % <ERROR>",
-                "[a=>b,b=>a]{+}                   % <ERROR>",
-                "[a=>b,b=>c]{+}                   % [a=>{b,(b=>c)},b=>c]",
-                // and each power past the first by the copies of the rec's walks it holds, so a cycle with a branch
-                // fails as
-                // they double: of its 4 walks, its seventh power holds 64 copies, its eighth 128
-                "[a=>{a,b},b=>{a,b}]{7}.count()   % 1",
-                "[a=>{a,b},b=>{a,b}]{8}           % <ERROR>",
-                "[a=>{a,b},b=>{a,b}]{+}           % <ERROR>",
-                // and so does the sum a range builds: the first seven powers together hold 127 copies
-                "[a=>{a,b},b=>{a,b}]{1,7}         % <ERROR>",
-                // and the whole span, its two sides of zero together: a 3-cycle's {-60,60} holds 121 copies of its 3
-                // walks,
-                // though each side alone holds 61 or 60
-                "[a=>b,b=>c,c=>a]{-30,30}.count() % 1",
-                "[a=>b,b=>c,c=>a]{-60,60}         % <ERROR>"
+                    "*::compiler/typer/unfold          % [uri=>100,lst=>100,rec=>100]",
+                    "<a>{100}.count()                 % 1",
+                    "<a>{-100}.count()                % 1",
+                    "<a>{101}                         % <ERROR>",
+                    "<a>{-101}                        % <ERROR>",
+                    "<a>{-9223372036854775807}        % <ERROR>",
+                    "a.pow(100).count()               % 1",
+                    "a.pow(-101)                      % <ERROR>",
+                    "\"a\"{100}.as(uri::T).count()    % 1",
+                    "\"a\"{101}.as(uri::T)            % <ERROR>",
+                    "[5{100}]>-.count()               % 100",
+                    "[5{101}]                         % <ERROR>",
+                    "<a/b>.pow(-1)                    % b/a",
+                    // a rec's span joins its powers within the bound, and an open one stops at the first that holds no
+                    // walk, so
+                    // a cycle's closure fails at the bound
+                    "[a=>b]{100}                      % [=>]",
+                    "[a=>b]{101}                      % <ERROR>",
+                    "[a=>b]{-101}                     % <ERROR>",
+                    "[a=>b,b=>a]{+}                   % <ERROR>",
+                    "[a=>b,b=>c]{+}                   % [a=>{b,(b=>c)},b=>c]",
+                    // and each power past the first by the copies of the rec's walks it holds, so a cycle with a branch
+                    // fails as
+                    // they double: of its 4 walks, its seventh power holds 64 copies, its eighth 128
+                    "[a=>{a,b},b=>{a,b}]{7}.count()   % 1",
+                    "[a=>{a,b},b=>{a,b}]{8}           % <ERROR>",
+                    "[a=>{a,b},b=>{a,b}]{+}           % <ERROR>",
+                    // and so does the sum a range builds: the first seven powers together hold 127 copies
+                    "[a=>{a,b},b=>{a,b}]{1,7}         % <ERROR>",
+                    // and the whole span, its two sides of zero together: a 3-cycle's {-60,60} holds 121 copies of its 3
+                    // walks,
+                    // though each side alone holds 61 or 60
+                    "[a=>b,b=>c,c=>a]{-30,30}.count() % 1",
+                    "[a=>b,b=>c,c=>a]{-60,60}         % <ERROR>"
             })
     public void testASpanUnfoldsNoFurtherThanItsBound(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

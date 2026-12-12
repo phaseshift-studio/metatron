@@ -23,28 +23,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.time.Instant;
 import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.ACTION;
-import static studio.phaseshift.metatron.Tokens.ACTOR;
-import static studio.phaseshift.metatron.Tokens.ATTRIBUTES;
-import static studio.phaseshift.metatron.Tokens.EXIT;
-import static studio.phaseshift.metatron.Tokens.NAME;
-import static studio.phaseshift.metatron.Tokens.OBJ;
-import static studio.phaseshift.metatron.Tokens.STR_TID;
-import static studio.phaseshift.metatron.Tokens.TIME;
-import static studio.phaseshift.metatron.Tokens.TYPE;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.dev.dckr.dckrInstSet.DOCKER_EVENT_TID;
 import static studio.phaseshift.metatron.isa.m.dev.dckr.dckrInstSet.DOCKER_EVENT_TYPE;
@@ -160,7 +152,7 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
                            final String description) {
         final Rec rec = S.read(json).asRec();
         assertFalse(rec.at(uri(expectedKey)).isNoObj(),
-                "should have key '" + expectedKey + "' in " + rec.jvm().keySet());
+                    "should have key '" + expectedKey + "' in " + rec.jvm().keySet());
     }
 
     // ===================================================================
@@ -187,9 +179,9 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
     @Test
     void testLabelValuesAreStringsAndKeepTheirText() {
         final Obj labels = field("{\"Labels\":\"org.opencontainers.image.version=11.2.6,"
-                + "org.opencontainers.image.licenses=GPL-2.0,"
-                + "description=MariaDB Database for relational SQL,"
-                + "com.docker.compose.project.config_files=/home/me/stack/compose.yaml\"}", "labels");
+                                         + "org.opencontainers.image.licenses=GPL-2.0,"
+                                         + "description=MariaDB Database for relational SQL,"
+                                         + "com.docker.compose.project.config_files=/home/me/stack/compose.yaml\"}", "labels");
         assertTrue(labels.isRec(), "labels should be a rec");
         labels.asRec().elements().forEach(kv -> {
             assertTrue(kv.second().isStr(), Graphitty.string("%s must be a str, got %s", kv.first(), kv.second().tid()));
@@ -199,7 +191,7 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
         assertEquals("GPL-2.0", labels.asRec().at(uri("org.opencontainers.image.licenses")).strValue());
         assertEquals("MariaDB Database for relational SQL", labels.asRec().at(uri("description")).strValue());
         assertEquals("/home/me/stack/compose.yaml",
-                labels.asRec().at(uri("com.docker.compose.project.config_files")).strValue());
+                     labels.asRec().at(uri("com.docker.compose.project.config_files")).strValue());
     }
 
     @Test
@@ -276,7 +268,7 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
         // datetime TID
         assertTrue(rec.at(uri("created_at")).isUri());
         assertEquals(MATH_DATETIME_TID.toString(),
-                rec.at(uri("created_at")).tid().toString());
+                     rec.at(uri("created_at")).tid().toString());
 
         // labels parsed
         assertTrue(rec.at(uri("labels")).isRec(), "labels is rec");
@@ -374,9 +366,9 @@ public class ObjDockerSerializerTest extends AbstractMetatronTest {
         assertEquals(MATH_DATETIME_TID, rec.at(uri(TIME)).tid(), desc + ": time is datetime::T");
         final Obj objF = rec.atDirect(uri(OBJ));
         assertTrue(Obj.Helper.isAutoPointer(objF),
-                desc + ": obj is !* (raw=" + objF + ")");
+                   desc + ": obj is !* (raw=" + objF + ")");
         assertEquals("docker:container/web-server", Obj.Helper.autoPointerVID(objF).toString(),
-                desc + ": obj is name-keyed");
+                     desc + ": obj is name-keyed");
         if ("-".equals(exitCode))
             assertTrue(rec.at(uri(EXIT)).isNoObj(), desc + ": no exit");
         else

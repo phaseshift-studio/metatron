@@ -23,7 +23,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -31,10 +31,7 @@ import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
@@ -65,16 +62,16 @@ public class LawShardOfflinePeerTest extends AbstractMetatronTest {
             final fURI service = cluster.node(1).authority().origin();
             final DistributedSweep.Layout across = this.planned();
             assertFalse(across.lanes().isEmpty(),
-                    "an online peer is a shard target, so the fold is planned across it: " + across.emitted());
+                        "an online peer is a shard target, so the fold is planned across it: " + across.emitted());
             cluster.close(1);
             this.awaitOffline(service);
             assertEquals(1L, Machine.current().network().peers().elements().count(),
-                    "the offline peer is still listed: it is being redialed");
+                         "the offline peer is still listed: it is being redialed");
             final DistributedSweep.Layout home = this.planned();
             // BOTH halves of "planned at home": no lane shipped AND no fan-out branch in the chain. Zero lanes alone is
             // weaker — a branch with no keyed lanes also reads as zero lanes, and that is still a fan-out.
             assertTrue(home.lanes().isEmpty() && !home.ops().contains(BRANCH_INST_TID),
-                    "an offline peer is no target, so the fold is planned at home: " + home.emitted());
+                       "an offline peer is no target, so the fold is planned at home: " + home.emitted());
             checkCodeParseApply(LOG, FOLD, "14");
         }
     }

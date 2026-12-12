@@ -24,19 +24,19 @@ import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.type.*;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter.Helper.carriers;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter.Helper.carriers;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -155,7 +155,7 @@ public final class Bsp {
             lanes.add(rel(uri(peer.q(HOP, budget)), code(lane).tryToInst()));
         }
         final Inst partition = instB(PARTITION_INST_TID.dom(InstSet.A.maybeSome()),
-                rec(instB(HASH_INST_TID, lst(lst(places.stream().map(place -> (Obj) uri(place)).toList()))), objs(lanes)));
+                                     rec(instB(HASH_INST_TID, lst(lst(places.stream().map(place -> (Obj) uri(place)).toList()))), objs(lanes)));
         final Map<Obj, Obj> args = new LinkedHashMap<>(repeat.args().asRec().jvm());
         final Obj key = args.keySet().stream().filter(k -> k.isUri() && f(CODE).equals(k.uriValue())).findFirst().orElse(null);
         if (null == key)

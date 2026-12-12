@@ -24,14 +24,15 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Binder;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Selector;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.SpecificitySelector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -69,16 +70,16 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "1.as(str::T)                                                           % \"1\"",
-                "1.as(real::T)                                                          % 1.0",
-                "1.5.as(int::T)                                                         % 1",
-                "1.5.as(str::T)                                                         % \"1.5\"",
-                "'42'.as(int::T)                                                        % 42",
-                "'3.14'.as(real::T)                                                     % 3.14",
-                "'true'.as(bool::T)                                                     % true",
-                "true.as(str::T)                                                        % \"true\"",
-                "true.as(int::T)                                                        % 1",
-                "false.as(int::T)                                                       % 0",
+                    "1.as(str::T)                                                           % \"1\"",
+                    "1.as(real::T)                                                          % 1.0",
+                    "1.5.as(int::T)                                                         % 1",
+                    "1.5.as(str::T)                                                         % \"1.5\"",
+                    "'42'.as(int::T)                                                        % 42",
+                    "'3.14'.as(real::T)                                                     % 3.14",
+                    "'true'.as(bool::T)                                                     % true",
+                    "true.as(str::T)                                                        % \"true\"",
+                    "true.as(int::T)                                                        % 1",
+                    "false.as(int::T)                                                       % 0",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -94,9 +95,9 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "0x48656c6c6f.as(str::T)                                                % \"Hello\"",
-                "0x776f726c64.as(str::T)                                                % \"world\"",
-                "\"abc\".as(bytes::T)                                                    % 0x616263",
+                    "0x48656c6c6f.as(str::T)                                                % \"Hello\"",
+                    "0x776f726c64.as(str::T)                                                % \"world\"",
+                    "\"abc\".as(bytes::T)                                                    % 0x616263",
             },
             delimiter = '%')
     @DisplayName("bytes/str conversion: should use specific converters")
@@ -111,11 +112,11 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "42.as(real::T).as(str::T)                                              % \"42.0\"",
-                "'10'.as(int::T).as(real::T)                                            % 10.0",
-                "true.as(int::T).as(str::T)                                             % \"1\"",
-                "1.0.as(int::T).as(real::T)                                             % 1.0",
-                "1.0.as(int::T).as(real::T).as(str::T)                                  % \"1.0\"",
+                    "42.as(real::T).as(str::T)                                              % \"42.0\"",
+                    "'10'.as(int::T).as(real::T)                                            % 10.0",
+                    "true.as(int::T).as(str::T)                                             % \"1\"",
+                    "1.0.as(int::T).as(real::T)                                             % 1.0",
+                    "1.0.as(int::T).as(real::T).as(str::T)                                  % \"1.0\"",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -131,10 +132,10 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "10.plus(5).plus(15)                                                    % 30",
-                "100.minus(25).minus(60)                                                % 15",
-                "10.0.plus(5.0).plus(15.0)                                              % 30.0",
-                "100.0.minus(25.0).minus(60.0)                                          % 15.0",
+                    "10.plus(5).plus(15)                                                    % 30",
+                    "100.minus(25).minus(60)                                                % 15",
+                    "10.0.plus(5.0).plus(15.0)                                              % 30.0",
+                    "100.0.minus(25.0).minus(60.0)                                          % 15.0",
             },
             delimiter = '%')
     @DisplayName("numeric operations: should use type-specific implementations")
@@ -148,10 +149,10 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "[1,2,3,4,5]>-.count()                                                    % 5",
-                "[,]>-.count()                                                            % 0",
-                "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
-                "[x=>1]>-.count()                                                         % 1",
+                    "[1,2,3,4,5]>-.count()                                                    % 5",
+                    "[,]>-.count()                                                            % 0",
+                    "[a=>1,b=>2,c=>3]>-.count()                                               % 3",
+                    "[x=>1]>-.count()                                                         % 1",
             },
             delimiter = '%')
     @DisplayName("count(): should use type-specific implementations")
@@ -175,11 +176,11 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "(created::(marko=>lop)).conv().conv()                                    % created::(marko=>lop)",
-                "(created::(marko=>lop)).conv().conv().conv().conv()                      % created::(marko=>lop)",
-                "(created::(marko=>lop)).conv().id().conv()                               % created::(marko=>lop)",
-                "[created::(marko=>lop),created::(josh=>lop)]>-.conv().count()            % 2",
-                "(created::(marko=>lop)).id().neg()                                       % created{-1}::(marko=>lop)",
+                    "(created::(marko=>lop)).conv().conv()                                    % created::(marko=>lop)",
+                    "(created::(marko=>lop)).conv().conv().conv().conv()                      % created::(marko=>lop)",
+                    "(created::(marko=>lop)).conv().id().conv()                               % created::(marko=>lop)",
+                    "[created::(marko=>lop),created::(josh=>lop)]>-.conv().count()            % 2",
+                    "(created::(marko=>lop)).id().neg()                                       % created{-1}::(marko=>lop)",
             },
             delimiter = '%')
     public void testAStepAfterAnUnboundOneResolvesAtRunTime(final String code, final String expected) {

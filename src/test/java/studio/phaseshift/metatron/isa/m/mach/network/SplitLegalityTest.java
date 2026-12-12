@@ -32,7 +32,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -146,9 +146,9 @@ public class SplitLegalityTest extends AbstractMetatronTest {
         assertEquals(parts(plain), parts(splitted), "the same slices, not a second part count: " + splitted.emitted());
         assertEquals(budgets(plain), budgets(splitted), "and the same hop budgets: " + splitted.emitted());
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                splitted.ops(), "the layout, pinned: a literal seed is dealt when it is planned: " + splitted.emitted());
+                     splitted.ops(), "the layout, pinned: a literal seed is dealt when it is planned: " + splitted.emitted());
         assertEquals(List.of(0L, 0L), splitted.lanes().stream().map(DistributedSweep.Lane::weight).toList(),
-                "a branch's lanes, each seeded with its part, the branch stating no ?split: " + splitted.emitted());
+                     "a branch's lanes, each seeded with its part, the branch stating no ?split: " + splitted.emitted());
         hashed(splitted, "[<" + PEER + ">,<" + GINGER + ">]");
         // {1,5,6} hash to one peer and {2,3,4} to the other, three apiece as the stride once dealt them by position
         assertEquals(List.of(3, 3), parts(splitted), "the hash deal covers the seed, three at each peer: " + splitted.emitted());
@@ -168,7 +168,7 @@ public class SplitLegalityTest extends AbstractMetatronTest {
         assertEquals(List.of(BRANCH_INST_TID, disjoin.tid().basePath()), copied.ops(), "the copy is a plain branch: " + copied.emitted());
         assertFalse(copied.emitted().insts().getFirst().tid().hasQ(SPLIT), "which states no ?split: " + copied.emitted());
         assertEquals(List.of(2, 2), parts(copied),
-                "every lane carries the whole seed (both members, no slice): " + copied.emitted());
+                     "every lane carries the whole seed (both members, no slice): " + copied.emitted());
         checkEquality(LOG, bool(true), evaluate(copied.emitted()), true);
         // THE SAME FOLD UNDER THE DEFAULT PARTITION SLICES: the copy row is the partition, not the fold. true hashes to
         // one peer and false to the other
@@ -275,10 +275,10 @@ public class SplitLegalityTest extends AbstractMetatronTest {
     void testAnUnreadablePartitionIsRefused(final String stated, final String expected) {
         final Code code = ObjmtronSerializer.parse("start?split=" + stated + "({1,2,3,4}).plus(1).sum()").asCode();
         final MTronException refused = assertThrows(MTronException.class,
-                () -> PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN, code, env()),
-                "a partition that cannot be read must be refused, not defaulted: " + stated);
+                                                    () -> PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN, code, env()),
+                                                    "a partition that cannot be read must be refused, not defaulted: " + stated);
         assertTrue(refused.getMessage().contains(expected),
-                "the refusal names the key and the text it could not read: " + refused.getMessage());
+                   "the refusal names the key and the text it could not read: " + refused.getMessage());
     }
 
     /// /////////////////////////////////////////////////////////////////////////////////////
@@ -305,7 +305,7 @@ public class SplitLegalityTest extends AbstractMetatronTest {
         for (final DistributedSweep.Lane lane : layout.lanes())
             for (final Obj member : lane.part())
                 assertEquals(lane.authority(), hash.apply(member.c(cInt.ONE())).uriValue(),
-                        "a member is seeded where it hashes to: " + member + " in " + layout.emitted());
+                             "a member is seeded where it hashes to: " + member + " in " + layout.emitted());
     }
 
     /**

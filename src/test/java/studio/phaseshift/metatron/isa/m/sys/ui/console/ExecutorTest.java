@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -127,7 +127,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         final Obj answer = executor.submit(ObjmtronSerializer.parse("7.mult("), uri_noobj());
         assertTrue(answer.isUncaughtFail(), "the submitter is handed the parse fail as it came: " + answer);
         assertTrue(landed(executor, 1).getFirst().at(uri(OBJ)).isCaughtFail(),
-                "the ledger holds it caught: an obj its readers can interact with, not a poisoning fail");
+                   "the ledger holds it caught: an obj its readers can interact with, not a poisoning fail");
         assertEquals(1L, executor.at(uri(SUBMIT)).asLst().count(), "the line still stands on the history");
     }
 
@@ -150,7 +150,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.submit(jnt(8), uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(0L, 1L, 2L, 3L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "the thrown line's fail took its place in the stream");
+                     "the thrown line's fail took its place in the stream");
         checkEquality(this.LOG, stream.get(1).at(uri(SUBMIT)), jnt(0), true);
         assertTrue(stream.get(1).at(uri(OBJ)).isCaughtFail(), "the fail landed, caught, as the thrown line's answer");
         checkEquality(this.LOG, stream.get(3).at(uri(SUBMIT)), jnt(2), true);
@@ -217,10 +217,10 @@ public class ExecutorTest extends AbstractMetatronTest {
         landed(executor, 3);                                                                                       // the job's: 5
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(0L, 1L, 2L, 3L, 4L, 5L), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "one count numbers every entry of both ledgers, each once");
+                     "one count numbers every entry of both ledgers, each once");
         assertEquals(List.of("submit", "answer", "submit", "submit", "answer", "answer"),
-                stream.stream().map(entry -> entry.at(uri(CODE)).isNoObj() ? "answer" : "submit").toList(),
-                "a turn reads submit then answer, and the slow job's answer lands after the line that came after it");
+                     stream.stream().map(entry -> entry.at(uri(CODE)).isNoObj() ? "answer" : "submit").toList(),
+                     "a turn reads submit then answer, and the slow job's answer lands after the line that came after it");
         checkEquality(this.LOG, stream.get(4).at(uri(SUBMIT)), jnt(3), true);
         checkEquality(this.LOG, stream.get(5).at(uri(SUBMIT)), jnt(2), true);
         checkEquality(this.LOG, stream.get(5).at(uri(MACHINE)), uri(job.vid()), true);
@@ -275,7 +275,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         // 800 entries outrun the history: it keeps the newest 100, every one numbered once by the one count
         final List<Rec> stream = stream(executor);
         assertEquals(LongStream.range(700, 800).boxed().toList(), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "the newest 100 of the 800 entries, each once, in order");
+                     "the newest 100 of the 800 entries, each once, in order");
         // an answer still held beside its submit names it; an answer whose submit was dropped still names its seq
         for (final Rec answer : stream.stream().filter(entry -> entry.has(uri(SUBMIT))).toList()) {
             assertTrue(answer.at(uri(SUBMIT)).intValue() < answer.at(uri(SEQ)).intValue(), "an answer comes after its submit");
@@ -310,7 +310,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         assertEquals(List.of(), crossed, "no submitter is handed another's job");
         for (final Rec answer : landed(executor, 20))
             assertEquals(jnt(jobs.get(answer.at(uri(MACHINE)).uriValue())), answer.<Obj>at(uri(OBJ)),
-                    "each job's answer lands beside its own machine");
+                         "each job's answer lands beside its own machine");
     }
 
     @Test
@@ -321,7 +321,7 @@ public class ExecutorTest extends AbstractMetatronTest {
             executor.submit(jnt(i), uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(LongStream.range(200, 300).boxed().toList(), stream.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "the newest 100 entries remain, in the order they were posted");
+                     "the newest 100 entries remain, in the order they were posted");
         assertEquals(50L, executor.at(uri(SUBMIT)).asLst().count(), "the submit door holds the submits that remain");
         assertEquals(50L, executor.at(uri(RESULT)).asLst().count(), "the result door holds the answers that remain");
         checkEquality(this.LOG, stream.getLast().at(uri(OBJ)), jnt(149), true);
@@ -336,8 +336,8 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.submit(jnt(8), uri_noobj());
         final List<Rec> stream = stream(executor);
         assertEquals(List.of(uri("/usr/claude"), uri("/usr/claude"), uri("/usr/marko"), uri("/usr/marko")),
-                stream.stream().map(entry -> entry.<Obj>at(uri(USER))).toList(),
-                "a submit and its answer name who submitted; no user is the console's own");
+                     stream.stream().map(entry -> entry.<Obj>at(uri(USER))).toList(),
+                     "a submit and its answer name who submitted; no user is the console's own");
     }
 
     @Test
@@ -349,7 +349,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.chat(uri_noobj(), str("yes"));                                  // 3
         executor.submit(jnt(8), uri("/usr/claude"));                             // 4, answered at 5
         assertEquals(List.of(0L, 1L, 4L, 5L), stream(executor).stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "the history holds the work only");
+                     "the history holds the work only");
         final List<Rec> chat = executor.at(uri(CHAT)).asLst().lstValue().stream().map(Obj::asRec).toList();
         assertEquals(List.of(2L, 3L), chat.stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(), "the chat holds the talk only");
         checkEquality(this.LOG, said.at(uri(TEXT)), str("are you there?"), true);
@@ -456,7 +456,7 @@ public class ExecutorTest extends AbstractMetatronTest {
         executor.submit(jnt(7), uri_noobj());                   // 1, 2
         executor.chat(uri("/usr/claude"), str("last"));         // 3
         assertEquals(List.of(0L, 1L, 2L, 3L), executor.entries().stream().map(entry -> entry.at(uri(SEQ)).intValue()).toList(),
-                "the chat and the history, merged on the one count");
+                     "the chat and the history, merged on the one count");
     }
 
     @Test
@@ -485,6 +485,6 @@ public class ExecutorTest extends AbstractMetatronTest {
         passed.countDown();
         agent.join();
         assertEquals(List.of("started WARN", "INFO", "WARN"), levels,
-                "each thread reads the level of its own submit, whatever the other submitted between");
+                     "each thread reads the level of its own submit, whatever the other submitted between");
     }
 }

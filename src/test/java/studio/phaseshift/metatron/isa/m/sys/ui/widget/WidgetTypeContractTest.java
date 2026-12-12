@@ -23,8 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.TypeMismatchException;
@@ -95,7 +95,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
             default -> { /* root and max only */ }
         }
         assertDoesNotThrow(() -> new TreeWidget(jvm, UI_TREE_TID, null).format(),
-                description + ": a tree written this way must satisfy /m/sys/ui/widget/tree_widget");
+                           description + ": a tree written this way must satisfy /m/sys/ui/widget/tree_widget");
     }
 
     @ParameterizedTest
@@ -108,7 +108,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
                 ? mutableMap(uri(BODY), (Obj) objs(str("alpha"), str("beta")))
                 : mutableMap(uri(BODY), (Obj) str("alpha\nbeta"));
         assertDoesNotThrow(() -> new PanelWidget(jvm, UI_PANEL_TID, null).format(),
-                description + ": a panel body is written as one or many strs");
+                           description + ": a panel body is written as one or many strs");
     }
 
     @ParameterizedTest
@@ -127,7 +127,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
         if ("metadata".equals(shape.trim()))
             jvm.put(uri(METADATA), lst(lst(jnt(1), str("behind"))));
         assertDoesNotThrow(() -> new TableWidget(jvm, UI_TABLE_TID, null).format(),
-                description + ": a table written this way must satisfy /m/sys/ui/widget/table_widget");
+                           description + ": a table written this way must satisfy /m/sys/ui/widget/table_widget");
     }
 
     /**
@@ -149,7 +149,7 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
     void testGridTypeRejectsANonLstGrid() {
         final Map<Obj, Obj> jvm = mutableMap(uri("grid"), (Obj) str("not a lst of rows"));
         assertThrows(TypeMismatchException.class, () -> new GridWidget(jvm, UI_GRID_TID, null),
-                "the grid key is declared a lst; a bare str is not one");
+                     "the grid key is declared a lst; a bare str is not one");
     }
 
     /**
@@ -159,15 +159,15 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
     @Test
     void testMatrixTypeAcceptsRowsOfGlyphs() {
         assertDoesNotThrow(() -> new MatrixWidget(mutableMap(uri("grid"),
-                        lst(lst(str("#"), str("@")), lst(str("@"), str("#")))), UI_MATRIX_TID, null).format(),
-                "a matrix written as rows of glyph strs must satisfy /m/sys/ui/widget/matrix_widget");
+                                                             lst(lst(str("#"), str("@")), lst(str("@"), str("#")))), UI_MATRIX_TID, null).format(),
+                           "a matrix written as rows of glyph strs must satisfy /m/sys/ui/widget/matrix_widget");
     }
 
     @Test
     void testMatrixTypeRejectsANonLstGrid() {
         final Map<Obj, Obj> jvm = mutableMap(uri("grid"), (Obj) str("not a lst of rows"));
         assertThrows(TypeMismatchException.class, () -> new MatrixWidget(jvm, UI_MATRIX_TID, null),
-                "the grid key is declared a lst; a bare str is not one");
+                     "the grid key is declared a lst; a bare str is not one");
     }
 
     /**
@@ -179,14 +179,14 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
     @Test
     void testWidgetTypesAcceptWhatThePortedWritesProduce() {
         assertDoesNotThrow(() -> new LabelLineWidget(mutableMap(), UI_LABEL_LINE_TID, null)
-                        .body("a one-line label"),
-                "label_line.body writes str(BODY)");
+                                   .body("a one-line label"),
+                           "label_line.body writes str(BODY)");
         assertDoesNotThrow(() -> new MenuBarWidget(mutableMap(), UI_MENU_BAR_TID, null)
-                        .lines(new LabelLineWidget("one"), new LabelLineWidget("two"))
-                        .height(1),
-                "menu_bar writes a lst(LINES) of line widgets and an int(HEIGHT)");
+                                   .lines(new LabelLineWidget("one"), new LabelLineWidget("two"))
+                                   .height(1),
+                           "menu_bar writes a lst(LINES) of line widgets and an int(HEIGHT)");
         assertTrue(rec(uri(ROOT), uri("/sys"), uri(MAX), jnt(3)).test(UI_TREE_SELECT_TOOL_TYPE),
-                "tree_select.max is an int under a declared key (TreeSelectTool.maxDepth writes it)");
+                   "tree_select.max is an int under a declared key (TreeSelectTool.maxDepth writes it)");
     }
 
     /**
@@ -197,18 +197,18 @@ public class WidgetTypeContractTest extends AbstractInstSetTest {
     @Test
     void testMachineTreeTypeAcceptsTheTreeThePopupWrites() {
         assertDoesNotThrow(() -> new TreeWidget(mutableMap(
-                        uri(ROOT), uri("/no/such/frame"),
-                        uri(MAX), jnt(0),
-                        uri(CODE), instLambda((lhs, inst) -> lhs),
-                        uri(ON_SELECT), instLambda((lhs, inst) -> lhs)),
-                UI_TREE_TID, null).format(),
-                "the machine tree written the way the status-bar popup writes it must satisfy /m/sys/ui/widget/tree_widget");
+                                   uri(ROOT), uri("/no/such/frame"),
+                                   uri(MAX), jnt(0),
+                                   uri(CODE), instLambda((lhs, inst) -> lhs),
+                                   uri(ON_SELECT), instLambda((lhs, inst) -> lhs)),
+                                                UI_TREE_TID, null).format(),
+                           "the machine tree written the way the status-bar popup writes it must satisfy /m/sys/ui/widget/tree_widget");
     }
 
     @Test
     void testPanelTypeRejectsAListBody() {
         final Map<Obj, Obj> jvm = mutableMap(uri(BODY), (Obj) lst(str("alpha"), str("beta")));
         assertThrows(TypeMismatchException.class, () -> new PanelWidget(jvm, UI_PANEL_TID, null),
-                "a lst[str] is ONE value; the declared body is str{*} (one or many strs)");
+                     "a lst[str] is ONE value; the declared body is str{*} (one or many strs)");
     }
 }

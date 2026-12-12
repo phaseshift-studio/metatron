@@ -46,7 +46,7 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.ModuleSource;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -71,23 +71,23 @@ public interface InstSet extends Space, Component.Prefix {
 
     Type INSTSET_TYPE = TypeBuilder.build().tid(REC_TID).vid(INSTSET_TID).isaPredicate(
                     rec(uri(PATTERN).maybe().asUri(), URI_TYPE, uri(CONST).maybe().asUri(), lst(T(ALL.maybe())),
-                            uri(TYPE).maybe(), lst(T(ALL_STAR)).maybe(), uri(INST).maybe(), lst(INST_TYPE).maybe(),
-                            uri(REWRITE).maybe(), lst(INST_TYPE).maybe(), uri(SUGAR).maybe(), lst(LST_TYPE).maybe(),
-                            // the union's MEMBERSHIP: the imported ISAs, by vid, IN IMPORT ORDER (earlier = higher
-                            // precedence). Declared here because it is what makes the union reflective — this is the field
-                            // that answers "what are my insts, rewrites, sugars and types" without walking the mounts.
-                            uri(REFERENCE).maybe().asUri(), T(URI_TID.maybeSome()),
-                            // THE NAMES: <short scheme> => <the vid it denotes> — what `import(/m/math, math)` binds, and the
-                            // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
-                            // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
-                            uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE))).constructor(arg -> declare(arg.asRec()))
+                        uri(TYPE).maybe(), lst(T(ALL_STAR)).maybe(), uri(INST).maybe(), lst(INST_TYPE).maybe(),
+                        uri(REWRITE).maybe(), lst(INST_TYPE).maybe(), uri(SUGAR).maybe(), lst(LST_TYPE).maybe(),
+                        // the union's MEMBERSHIP: the imported ISAs, by vid, IN IMPORT ORDER (earlier = higher
+                        // precedence). Declared here because it is what makes the union reflective — this is the field
+                        // that answers "what are my insts, rewrites, sugars and types" without walking the mounts.
+                        uri(REFERENCE).maybe().asUri(), T(URI_TID.maybeSome()),
+                        // THE NAMES: <short scheme> => <the vid it denotes> — what `import(/m/math, math)` binds, and the
+                        // reason `math:cos` names /m/math/inst/cos. It lives HERE because a MOUNT is what gave the name: an
+                        // ISA owns its own shorthand the way it owns its consts and insts, and memory holds no part of it.
+                        uri(PREFIX).maybe().asUri(), rec(URI_TYPE, URI_TYPE))).constructor(arg -> declare(arg.asRec()))
             .refinement("an extension of space with structural requirements regarding obj construction",
-                    "creates the instset and registers it with the global router")
+                        "creates the instset and registers it with the global router")
             .slots(mutableMap(uri(CONST).maybe(), "constants used across the instset", uri(TYPE).maybe(),
-                    "types used to structure objs of the instset", uri(INST).maybe(),
-                    "instructions associated with the types of the instset", uri(REWRITE).maybe(),
-                    "code<=code instructions that capture the algebraic equalities of the instset", uri(SUGAR).maybe(),
-                    "custom instruction syntax sugars given to the parser"))
+                              "types used to structure objs of the instset", uri(INST).maybe(),
+                              "instructions associated with the types of the instset", uri(REWRITE).maybe(),
+                              "code<=code instructions that capture the algebraic equalities of the instset", uri(SUGAR).maybe(),
+                              "custom instruction syntax sugars given to the parser"))
             .desc("an aggregate of consts, types, insts, rewrites, and sugars structuring a domain of discourse")
             .create();
 
@@ -270,7 +270,7 @@ public interface InstSet extends Space, Component.Prefix {
          */
         public static Inst rewriter(final fURI tid, final Rec rules, final BiFunction<Code, Rec, Code> rewrite) {
             return instC(tid.dom(CODE_TID).rng(CODE_TID.maybe()), lst(rules),
-                    (lhs, inst) -> rewrite.apply(lhs.asCode(), inst.arg(0).asRec()));
+                         (lhs, inst) -> rewrite.apply(lhs.asCode(), inst.arg(0).asRec()));
         }
     }
 
@@ -289,7 +289,7 @@ public interface InstSet extends Space, Component.Prefix {
             public static void verifyClass(final Class<?> spec, final fURI vid) throws MTronException {
                 if (!(!spec.isAnnotationPresent(JREService.class) || Helper.vid(spec).equals(vid))) {
                     throw MTronException.of("invalid service annotation for %s: %s (expected %s)", spec, vid,
-                            Helper.vid(spec));
+                                            Helper.vid(spec));
                 }
             }
         }
@@ -301,7 +301,7 @@ public interface InstSet extends Space, Component.Prefix {
         return ServiceLoader.load(InstSet.class).stream().peek(p -> {
                     if (!p.type().isAnnotationPresent(JREService.class))
                         throw MTronException.of("an inst set without a service metadata located: %s",
-                                p.type().getCanonicalName());
+                                                p.type().getCanonicalName());
                 }).filter(p -> p.type().isAnnotationPresent(JREService.class))
                 .filter(p -> f(p.type().getAnnotation(JREService.class).vid()).test(pattern));
     }

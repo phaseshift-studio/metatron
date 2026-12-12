@@ -30,15 +30,15 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.CatTheoryCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
 import java.util.List;
 import java.util.Set;
@@ -135,10 +135,10 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         assertTrue(layout.lane(0).local(), "the home place's share comes first: " + emitted);
         assertEquals(PEER, layout.lane(1).authority(), "then the peers in resolution order: " + emitted);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                layout.ops(), "the master's chain is unchanged by the extra lane: " + emitted);
+                     layout.ops(), "the master's chain is unchanged by the extra lane: " + emitted);
         assertEquals("0", layout.lane(0).budget(), "every lane is one level down: " + emitted);
         checkEquality(LOG, jnt(expected),
-                evaluate(emitted).clone().selfVID(null), true);
+                      evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -158,12 +158,12 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(4, layout.lanes().size(), "four home shares are four home lanes: " + emitted);
         assertEquals(List.of(true, true, true, true), layout.lanes().stream().map(DistributedSweep.Lane::local).toList(),
-                "a peerless machine's lanes stay home: " + emitted);
+                     "a peerless machine's lanes stay home: " + emitted);
         hashed(layout, "[<local/0>,<local/1>,<local/2>,<local/3>]");
         assertEquals(List.of(3, 1, 1, 3), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                "the plan deals the eight by hash: " + emitted);
+                     "the plan deals the eight by hash: " + emitted);
         checkEquality(LOG, jnt(expected),
-                evaluate(emitted).clone().selfVID(null), true);
+                      evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -175,7 +175,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     void testAPeerlessCopyIsStillALayout() {
         final Code emitted = lower(alone(), "start?place=[local,local]({3,1,4,1,5}).sup?split=copy()");
         assertEquals(List.of(0L), DistributedSweep.layout(emitted).lanes().stream().map(DistributedSweep.Lane::weight).toList(),
-                "one home lane, a branch's, copies the seed: " + emitted);
+                     "one home lane, a branch's, copies the seed: " + emitted);
         checkEquality(LOG, jnt(5), evaluate(emitted).clone().selfVID(null), true);
     }
 
@@ -193,20 +193,20 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         Network.Helper.connect(Machine.current().network(), GINGER);
         Network.Helper.connect(Machine.current().network(), BOOGER);
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6})." + tail).asCode());
+                                                   ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6})." + tail).asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(List.of(GINGER, BOOGER), layout.routes(), "one lane per place: " + emitted);
         // THE SHARES ARE HASH'S WEIGHTS, each peer named by its authority, never a point on a lane's cut, which would be
         // copies of its answer, nor a query on the branch, which states none
         hashed(layout, "[{2}<" + GINGER + ">,<" + BOOGER + ">]");
         assertEquals(List.of(4, 2), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                "ginger takes two shares and booger one: " + emitted);
+                     "ginger takes two shares and booger one: " + emitted);
         final Inst branch = emitted.insts().stream().filter(BranchInst::isLayout).findFirst().orElseThrow();
         assertFalse(branch.tid().hasQ(SPLIT), "the branch states no ?split: " + emitted);
         assertEquals(List.of(true, true), branch.args().<Obj>elements().map(lane -> lane.tid().p().isOne()).toList(),
-                "no lane's cut is pointed: " + emitted);
+                     "no lane's cut is pointed: " + emitted);
         checkEquality(LOG, jnt(expected),
-                evaluate(emitted).clone().selfVID(null), true);
+                      evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -221,7 +221,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         hashed(layout, "[<local/0>,<local/1>,{2}<" + GINGER + ">]");
         // {1,6,8} and {3} at the home lanes and {2,4,5,7} at ginger: a hash deals by content
         assertEquals(List.of(3, 1, 4), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                "each home lane takes its label's one share and ginger two: " + emitted);
+                     "each home lane takes its label's one share and ginger two: " + emitted);
         checkEquality(LOG, jnt(44), evaluate(emitted).clone().selfVID(null), true);
     }
 
@@ -241,7 +241,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
             hashed(layout, "[{2}<" + GINGER + ">,<" + gingerToo + ">]");
             // the hash weighs 8555 two and 8556 one, and places {3} at 8556 alone
             assertEquals(List.of(7, 1), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                    "8555 takes two shares and 8556 one: " + emitted);
+                         "8555 takes two shares and 8556 one: " + emitted);
             checkEquality(LOG, jnt(44), evaluate(emitted).clone().selfVID(null), true);
         } finally {
             Machine.current().network().drop(gingerToo);
@@ -263,12 +263,12 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     void testALiteralSeedOpensNoEmptyLane(final String source, final int lanes, final int expected) {
         connectAll();
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse(source.trim()).asCode());
+                                                   ObjmtronSerializer.parse(source.trim()).asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(lanes, layout.lanes().size(), "a lane per place a member hashes to: " + emitted);
         assertTrue(layout.lanes().stream().noneMatch(lane -> lane.part().isEmpty()), "and no empty one: " + emitted);
         checkEquality(LOG, jnt(expected),
-                evaluate(emitted).clone().selfVID(null), true);
+                      evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -289,7 +289,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(lanes, layout.lanes().size(), "one lane per exponent, across the places: " + emitted);
         checkEquality(LOG, jnt(expected),
-                evaluate(emitted).clone().selfVID(null), true);
+                      evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -301,13 +301,13 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     void testTheDefaultEmitsTheLayoutItAlwaysDid() {
         Network.Helper.connect(Machine.current().network(), PEER);
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse("start({1,2,3,4,5,6}).plus(1).sum()").asCode());
+                                                   ObjmtronSerializer.parse("start({1,2,3,4,5,6}).plus(1).sum()").asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(List.of(PEER), layout.routes(), "the dialed set, and no home lane: " + emitted);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID),
-                layout.ops(), "the default layout is the branch: " + emitted);
+                     layout.ops(), "the default layout is the branch: " + emitted);
         checkEquality(LOG, jnt(27),
-                evaluate(emitted).clone().selfVID(null), true);
+                      evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -325,10 +325,10 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     void testAnUnreadablePlaceSetIsRefused(final String stated, final String expected) {
         final Code code = ObjmtronSerializer.parse("start?place=" + stated + "({1,2,3,4}).plus(1).sum()").asCode();
         final MTronException refused = assertThrows(MTronException.class,
-                () -> PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN, code, alone()),
-                "a place set that cannot be read must be refused, not ignored: " + stated);
+                                                    () -> PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN, code, alone()),
+                                                    "a place set that cannot be read must be refused, not ignored: " + stated);
         assertTrue(refused.getMessage().contains(expected),
-                "the refusal names the key and the text it could not read: " + refused.getMessage());
+                   "the refusal names the key and the text it could not read: " + refused.getMessage());
     }
 
     /// /////////////////////////////////////////////////////////////////////////////////////
@@ -369,7 +369,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     void testTheArityCapsEveryNodeNotOnlyTheRoot() {
         connectAll();
         final DistributedSweep.Lane root = DistributedSweep.layout(lower(homeAndPeer(),
-                "start?hop={2}3({1,2,3,4,5,6,7,8}).plus(1).sum()")).lane(0);
+                                                                         "start?hop={2}3({1,2,3,4,5,6,7,8}).plus(1).sum()")).lane(0);
         assertEquals("{2}2", root.budget(), "the root states the form one height down: " + root.code());
         Machine.current().network().drop(root.authority());
         final Code replanned = Machine.current().compiler().rewriter().apply(root.code()).asCode();
@@ -393,10 +393,10 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         assertTrue(lane.code().insts().getFirst().tid().hasQ(HOP), "the head states the budget: " + lane.code());
         assertEquals("{2}2", lane.budget(), "the head states the restated form: " + lane.code());
         assertFalse(lane.code().insts().subList(1, lane.code().insts().size()).stream()
-                        .anyMatch(inst -> inst.tid().hasQ(HOP)),
-                "no copied instruction carries a budget: " + lane.code());
+                            .anyMatch(inst -> inst.tid().hasQ(HOP)),
+                    "no copied instruction carries a budget: " + lane.code());
         assertFalse(emitted.insts().stream().anyMatch(inst -> inst.tid().hasQ(HOP)),
-                "the master recombines with no budget of its own: " + emitted);
+                    "the master recombines with no budget of its own: " + emitted);
     }
 
     /**
@@ -466,9 +466,9 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
         assertEquals(2, layout.lanes().size(), "the unrolls are factored over the two places: " + emitted);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID), layout.ops(),
-                "the branch recombines through the cut's combiner: " + emitted);
+                     "the branch recombines through the cut's combiner: " + emitted);
         assertTrue(layout.lanes().stream().allMatch(lane -> SUM_INST_TID.equals(lane.code().insts().getLast().tid().basePath())),
-                "each lane folds its unrolls through the cut: " + emitted);
+                   "each lane folds its unrolls through the cut: " + emitted);
         assertEquals("0", layout.lane(0).budget(), "a leaf states 0 on its first instruction: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
     }
@@ -502,7 +502,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         assertEquals(2, layout.lanes().size(), "the unrolls are factored over the two places: " + emitted);
         assertEquals(List.of(BRANCH_INST_TID), layout.ops(), "the branch is the sum: " + emitted);
         checkEquality(LOG, ObjmtronSerializer.parse("{0,1,2,3,4}"),
-                TransportRewriteHarness.evaluate(emitted).clone().selfVID(null), true);
+                      TransportRewriteHarness.evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
@@ -584,7 +584,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         connectAll();
         final Code emitted = lower(homeAndPeer(), source);
         assertEquals(List.of(ops.trim().split(",")), TransportRewriteHarness.ops(emitted).stream().map(fURI::name).toList(),
-                "each cut's run ships through its own branch: " + emitted);
+                     "each cut's run ships through its own branch: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
     }
 
@@ -601,13 +601,13 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         final DistributedSweep.Layout second = layoutAt(emitted, 1);
         assertEquals(3, second.lanes().size(), "one lane per peer: " + emitted);
         assertTrue(second.lanes().stream().allMatch(lane -> 0 == lane.weight()),
-                "the branch copies the one obj to every lane: " + emitted);
+                   "the branch copies the one obj to every lane: " + emitted);
         assertEquals(BRANCH_INST_TID, second.ops().getFirst(), "a plain branch: " + emitted);
         assertTrue(second.lanes().stream().allMatch(lane -> lane.part().isEmpty()),
-                "no lane holds a part of its own: " + emitted);
+                   "no lane holds a part of its own: " + emitted);
         assertEquals("0..1|2..2|3..3", spans(second), "the shares of the unroll index: " + emitted);
         assertTrue(second.lanes().stream().allMatch(lane -> SUM_INST_TID.equals(lane.code().insts().getLast().tid().basePath())),
-                "each lane folds its share through the cut: " + emitted);
+                   "each lane folds its share through the cut: " + emitted);
         assertEquals("0", second.lane(0).budget(), "a leaf states 0 on its first instruction: " + emitted);
     }
 
@@ -632,10 +632,10 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         connectAll();
         final Code emitted = lower(homeAndPeer(), source);
         assertEquals(List.of(ops.trim().split(",")), TransportRewriteHarness.ops(emitted).stream().map(fURI::name).toList(),
-                "the home instructions stay home and the run after them ships: " + emitted);
+                     "the home instructions stay home and the run after them ships: " + emitted);
         final DistributedSweep.Layout run = layoutAt(emitted, branches(emitted).size() - 1);
         assertTrue(run.lanes().stream().allMatch(lane -> 0 == lane.weight()),
-                "the branch copies the one obj to every lane: " + emitted);
+                   "the branch copies the one obj to every lane: " + emitted);
         assertEquals("0..1|2..2|3..3", spans(run), "the lanes split the span range: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
     }
@@ -655,7 +655,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         connectAll();
         final Code emitted = lower(homeAndPeer(), source);
         assertEquals(List.of(ops.trim().split(",")), TransportRewriteHarness.ops(emitted).stream().map(fURI::name).toList(),
-                "print stays home and the run after it ships: " + emitted);
+                     "print stays home and the run after it ships: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
     }
 
@@ -674,7 +674,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         connectAll();
         final Code emitted = lower(homeAndPeer(), source);
         assertEquals(List.of(ops.trim().split(",")), TransportRewriteHarness.ops(emitted).stream().map(fURI::name).toList(),
-                "merge unrolls the sorted lst at home and the run after it ships: " + emitted);
+                     "merge unrolls the sorted lst at home and the run after it ships: " + emitted);
         checkEquality(LOG, jnt(expected), evaluate(emitted).clone().selfVID(null), true);
     }
 
@@ -821,7 +821,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      */
     private static Code lower(final Env env, final String source) {
         return PlanInterpreter.apply(PlanInterpreter.SHARD_PLAN,
-                ObjmtronSerializer.parse(source).asCode(), env);
+                                     ObjmtronSerializer.parse(source).asCode(), env);
     }
 
     /**
@@ -861,7 +861,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
             final fURI at = lane.local() ? f("local/" + home++) : lane.authority();
             for (final Obj member : lane.part())
                 assertEquals(at, hash.apply(member.c(cInt.ONE())).uriValue(),
-                        "a member is seeded where it hashes to: " + member + " in " + layout.emitted());
+                             "a member is seeded where it hashes to: " + member + " in " + layout.emitted());
         }
     }
 

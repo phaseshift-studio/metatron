@@ -23,7 +23,7 @@ import studio.phaseshift.metatron.furi.C;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.CommonUtil;
@@ -244,14 +244,14 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         return this.p(cInt.ONE()).asRec().elements().flatMap(arrow -> arrow.secondDirect().stream().flatMap(value -> {
             if (rel(arrow.firstDirect(), value).isOne())
                 return nexts.stream().flatMap(next -> next.secondDirect().stream().map(range ->
-                        rec(next.firstDirect(), range.p(range.tid().p().mult(copies).mult(value.tid().p())))));
+                                                                                               rec(next.firstDirect(), range.p(range.tid().p().mult(copies).mult(value.tid().p())))));
             final Stream<Rec> passed = acting.stream().flatMap(next -> next.secondDirect().stream()
                     .filter(range -> rel(next.firstDirect(), range).isOne())
                     .map(range -> rec(arrow.firstDirect(), value.p(value.tid().p().mult(copies).mult(range.tid().p())))));
             final Stream<Rec> joined = Helper.walks(value).flatMap(walk -> {
                 final Obj unit = walk.p(cInt.ONE());
                 return Helper.steps(nexts, Helper.end(unit)).map(step -> rec(arrow.firstDirect(),
-                        Helper.spliced(unit, step.p(cInt.ONE())).p(copies.mult(walk.tid().p()).mult(step.tid().p()))));
+                                                                             Helper.spliced(unit, step.p(cInt.ONE())).p(copies.mult(walk.tid().p()).mult(step.tid().p()))));
             });
             return Stream.concat(passed, joined);
         })).reduce(this.zero(), Rec::plus).p(this.tid().p()).asRec();
@@ -333,9 +333,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 final cInt other = right.get(walk);
                 if (null != other)
                     bound.put(walk, meet ? cInt.of(null == mass.min() || null == other.min() ? null : Math.min(mass.min(), other.min()),
-                            null == mass.max() ? other.max() : null == other.max() ? mass.max() : Math.min(mass.max(), other.max()))
+                                                   null == mass.max() ? other.max() : null == other.max() ? mass.max() : Math.min(mass.max(), other.max()))
                             : cInt.of(null == mass.min() ? other.min() : null == other.min() ? mass.min() : Math.max(mass.min(), other.min()),
-                            null == mass.max() || null == other.max() ? null : Math.max(mass.max(), other.max())));
+                                      null == mass.max() || null == other.max() ? null : Math.max(mass.max(), other.max())));
                 else if (!meet)
                     bound.put(walk, mass);
             });
@@ -376,7 +376,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     return Stream.of(member);
                 return (unit.isRel() ? Stream.of(unit.asRel()) : unit.asRec().elements())
                         .flatMap(step -> walks(step.secondDirect()).map(rest ->
-                                rel(step.firstDirect(), rest.p(cInt.ONE())).p(member.tid().p().mult(rest.tid().p()))));
+                                                                                rel(step.firstDirect(), rest.p(cInt.ONE())).p(member.tid().p().mult(rest.tid().p()))));
             });
         }
 
@@ -588,16 +588,16 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     // a trailing '/' asks for rels at the LAST step only: an earlier step hands its values on, and the
                     // walk below carries the branch to the step it belongs to (z/+/ is z's entries, not z as a rel)
                     result = objs(isBranch && singleSegment ?
-                            arec.jvm().entrySet().stream().map(e -> rel(
-                                            autoToggle(arec, e.getKey(), doAuto),
-                                            autoToggle(arec, e.getValue(), doAuto)))
-                                    .map(o -> o.c(c -> c.mult(cKey))) :
-                            arec.jvm().values().stream().map(obj -> (Obj) autoToggle(arec, obj, doAuto))
-                                    // a step that hands its values on hands each in the merge's normal form
-                                    // (Poly.Helper.normal); a path key the wildcard would match is not read here
-                                    // (open: [a=>[b=>[x=>1]],a/b=>[y=>2]]>><+/b> is [x=>1], where a/b reads [x=>1,y=>2])
-                                    .map(o -> singleSegment ? o : Poly.Helper.normal(o))
-                                    .map(o -> o.c(c -> c.mult(cKey))));
+                                          arec.jvm().entrySet().stream().map(e -> rel(
+                                                          autoToggle(arec, e.getKey(), doAuto),
+                                                          autoToggle(arec, e.getValue(), doAuto)))
+                                                  .map(o -> o.c(c -> c.mult(cKey))) :
+                                          arec.jvm().values().stream().map(obj -> (Obj) autoToggle(arec, obj, doAuto))
+                                                  // a step that hands its values on hands each in the merge's normal form
+                                                  // (Poly.Helper.normal); a path key the wildcard would match is not read here
+                                                  // (open: [a=>[b=>[x=>1]],a/b=>[y=>2]]>><+/b> is [x=>1], where a/b reads [x=>1,y=>2])
+                                                  .map(o -> singleSegment ? o : Poly.Helper.normal(o))
+                                                  .map(o -> o.c(c -> c.mult(cKey))));
                 } else {
                     // A READ IS LINEAR (Claim 4 of ring-theoretic-distributed-structures.md), and flat, path-keyed and
                     // nested recs are one term (Marko, 2026-11-24: [a/b=>35]>>a is [b=>35]), so an address without a
@@ -633,7 +633,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                             // the raw toggle runs the whole path: atDirect stays raw below the key, as on a flat key
                             final Uri rest = uri(isBranch && !whole ? keyF.pretract(kF.segmentLength()).asBranch() : keyF.pretract(kF.segmentLength()).asNode());
                             reads.addAll(Poly.Helper.readsBelow(autoToggle(arec, v, doAuto), doAuto ? arec : null,
-                                    poly -> doAuto ? poly.at(rest) : poly.atDirect(rest)));
+                                                                poly -> doAuto ? poly.at(rest) : poly.atDirect(rest)));
                         } else if (kF.segmentLength() > length && Space.Helper.runsThrough(keyF, kF) && !kF.pretract(length).hasPattern())
                             under.add(new Space.IdObj(kF.pretract(length), v));
                     });
@@ -645,12 +645,12 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     // a sum whose terms cancel answered the address; only an address no key answers falls to the patterns
                     if (sum.isNoObj() && reads.stream().allMatch(Obj::isNoObj))
                         return (OBJ) objs(arec.jvm().entrySet()
-                                .stream()
-                                .filter(kv -> kv.getKey().isUri())
-                                .filter(kv -> kv.getKey().uriValue().bimatches(asNode.uriValue()))
-                                .map(kv -> isBranch ? rel(
-                                        kv.getKey(), autoToggle(arec, kv.getValue(), doAuto)) :
-                                        autoToggle(arec, kv.getValue(), doAuto)));
+                                                  .stream()
+                                                  .filter(kv -> kv.getKey().isUri())
+                                                  .filter(kv -> kv.getKey().uriValue().bimatches(asNode.uriValue()))
+                                                  .map(kv -> isBranch ? rel(
+                                                          kv.getKey(), autoToggle(arec, kv.getValue(), doAuto)) :
+                                                          autoToggle(arec, kv.getValue(), doAuto)));
                     return (OBJ) (whole ? rel(asNode, sum) : sum).c(c -> c.mult(cKey));
                 }
                 /// ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -660,8 +660,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                     final fURI nextKey = isBranch ? keyF.pretract(1).asBranch() : keyF.pretract(1);
                     // the raw toggle runs the whole path: atDirect stays raw past the first hop, as on a flat key
                     return (OBJ) objs(IteratorUtil.stream(result.iterator()).filter(Obj::isPoly).map(o -> o.<Poly<?, ?>>as())
-                            .map(r -> Poly.Helper.readBelow(doAuto ? arec : null, r,
-                                    child -> doAuto ? child.at(uri(nextKey)) : child.atDirect(uri(nextKey)))));
+                                              .map(r -> Poly.Helper.readBelow(doAuto ? arec : null, r,
+                                                                              child -> doAuto ? child.at(uri(nextKey)) : child.atDirect(uri(nextKey)))));
                 }
             }
         }

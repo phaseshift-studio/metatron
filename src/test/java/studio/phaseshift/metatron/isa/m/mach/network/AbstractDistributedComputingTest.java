@@ -18,8 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.network;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -30,7 +30,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.CompilerSweepTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -247,13 +247,13 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // here for the steps a graph row writes (out(), outE()), as the peers mount it
         InstSet.importInstSet(GRPH_ISA_TID);
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/d/#")), uri(ROUTE), rec(uri(f("/d/+")), Machine.parse("hash(<//{1,2}/d/+>)"))),
-                MEM_SPACE_TID, f("::mem/space/d")), f("::mem/space/d"));
+                             MEM_SPACE_TID, f("::mem/space/d")), f("::mem/space/d"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("g:#")), uri(ROUTE), rec(uri(f("g:+")), Machine.parse(PLACED_BY))),
-                MEM_SPACE_TID, f("::mem/space/g")), f("::mem/space/g"));
+                             MEM_SPACE_TID, f("::mem/space/g")), f("::mem/space/g"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/i/#")), uri(ROUTE), rec(uri(f("/i/+")), Machine.parse("hash(<//{1,2}/i/+>)"))),
-                MEM_SPACE_TID, f("::mem/space/i")), f("::mem/space/i"));
+                             MEM_SPACE_TID, f("::mem/space/i")), f("::mem/space/i"));
         memSpace.of(new MRec(mutableMap(uri(PATTERN), uri(f("/q/#")), uri(ROUTE), rec(uri(f("/q/+")), Machine.parse("hash([{100}<//1/q/+>,<//2/q/+>])"))),
-                MEM_SPACE_TID, f("::mem/space/q")), f("::mem/space/q"));
+                             MEM_SPACE_TID, f("::mem/space/q")), f("::mem/space/q"));
         named(NUMBERS, () -> Stream.of(
                         "[marko=>{lop,vadas,josh},josh=>{lop,ripple},peter=>lop].to(</d/g>)",
                         // h holds marko's row alone, so its part at peer 1 is empty
@@ -603,7 +603,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         lanes.forEach(lane -> {
             checkEquality(LOG, str(budget), str(String.valueOf(lane.budget())), true);
             checkEquality(LOG, bool(false), bool(lane.code().insts().stream().skip(1)
-                    .anyMatch(inst -> inst.tid().hasQ(HOP) || inst.tid().hasQ(Placement.HOP_ALIAS))), true);
+                                                         .anyMatch(inst -> inst.tid().hasQ(HOP) || inst.tid().hasQ(Placement.HOP_ALIAS))), true);
         });
         // COLUMN 5 -- THE TREE AS ITS PLACES PLAN IT: the budget unrolled over the dial graph, each place explaining the
         // lanes it re-plans
@@ -621,10 +621,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 assertTrue(levels.size() <= Hop.of(ObjmtronSerializer.parse(budget)).height() + 1, "no deeper than the budget: " + levels);
                 for (int k = 0; k < levels.size(); k++)
                     assertTrue(levels.get(k) <= (k < wide.size() ? wide.get(k).intValue() : 2L * levels.get(k - 1)),
-                            "level " + k + " is no wider than the dial graph plans: " + levels + " within " + expectedTree);
+                               "level " + k + " is no wider than the dial graph plans: " + levels + " within " + expectedTree);
             } else
                 checkEquality(LOG, stated, rec(uri(DEPTH), jnt(levels.size()), uri(LEAF), jnt(leaves),
-                        uri(LEVEL), lst(levels.stream().map(count -> (Obj) jnt(count)).toList())), true);
+                                               uri(LEVEL), lst(levels.stream().map(count -> (Obj) jnt(count)).toList())), true);
         }
     }
 
@@ -1016,7 +1016,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         ObjmtronSerializer.parse("noisy_computation?int<=int(){plus(plus(print(_).mult(0)))}@noisy_computation").apply();
         try {
             checkCodeRewrite(LOG, "{1,2,3,4,5,6,7,8}.noisy_computation()", "start().noisy_computation()",
-                    "{2,4,6,8,10,12,14,16}", true);
+                             "{2,4,6,8,10,12,14,16}", true);
         } finally {
             Machine.write("noisy_computation", noobj());
         }
@@ -1137,9 +1137,9 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
     void test_X_the_superstep_of_a_matrix_product_answers_the_square() {
         named(NUMBERS, () -> {
             checkCodeParseApply(LOG, "1.branch(//1 => start({marko=>lop, marko=>josh, marko=>vadas}).to?rel{*}<=rel{*}(/n/ae))",
-                    "{marko=>lop,marko=>josh,marko=>vadas}");
+                                "{marko=>lop,marko=>josh,marko=>vadas}");
             checkCodeParseApply(LOG, "1.branch(//2 => start({josh=>lop, josh=>ripple, peter=>lop}).to?rel{*}<=rel{*}(/n/be))",
-                    "{josh=>lop,josh=>ripple,peter=>lop}");
+                                "{josh=>lop,josh=>ripple,peter=>lop}");
             final String k = "{marko=>lop, marko=>vadas, marko=>josh, josh=>ripple, josh=>lop, peter=>lop}";
             checkCodeParseApply(LOG, k + " * " + k, "{marko=>lop,marko=>ripple}");
             checkCodeParseApply(LOG, k + ".partition(rshift() => {josh => //2 => mult(*/n/be), peter => //2 => mult(*/n/be), "
@@ -1187,7 +1187,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             try {
                 Machine.write(f("/n/pf"), Machine.parse("//1"));
                 checkCodeParseApply(LOG, "*/n/data.partition?<=int{*}(*/n/pf => {//1 => sum().plus(*/n/data.sum()), //2 => sum().plus(*/n/data.sum())})",
-                        "126");
+                                    "126");
             } finally {
                 Machine.write(f("/n/pf"), noobj());
             }
@@ -1357,7 +1357,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         final Code planned = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(program.trim())).asCode();
         assertTrue(distributes(planned.insts()), "the program must distribute, or the row tests nothing: " + planned);
         checkEquality(LOG, Machine.evaluate(Machine.parse(home.trim()).asCode()),
-                Machine.evaluate(Machine.parse(program.trim()).asCode()), true);
+                      Machine.evaluate(Machine.parse(program.trim()).asCode()), true);
     }
 
     /**
@@ -1441,7 +1441,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         // COLUMN 2 -- THE REWRITE FORM: the collator alone, over the master's run, which ends in the branch
         final Code compiled = Machine.parse(code).asCode().rewrite().asCode();
         checkEquality(LOG, lst(Machine.parse(expectedRewriteForm).asCode().insts().stream().map(inst -> (Obj) uri(inst.tid().basePath())).toList()),
-                lst(compiled.insts().stream().map(inst -> (Obj) uri(inst.tid().basePath())).toList()), true);
+                      lst(compiled.insts().stream().map(inst -> (Obj) uri(inst.tid().basePath())).toList()), true);
         final Inst layout = compiled.insts().getFirst().arg(0).asCode().insts().getLast();
         checkEquality(LOG, bool(true), bool(BranchInst.isLayout(layout)), true);
         // COLUMN 3 -- THE NEST: one profiling::T at the root, the master's own run ending in its branch
@@ -1472,10 +1472,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 });
         }
         checkEquality(LOG, bool(true), bool(report.at(uri(PLACE)).asRec().<Rel>elements()
-                .anyMatch(place -> place.first().equals(report.at(uri(PATH)).elements().findFirst().orElseThrow()))), true);
+                                                    .anyMatch(place -> place.first().equals(report.at(uri(PATH)).elements().findFirst().orElseThrow()))), true);
         // the root's places are the two peers it deals to, by the names this machine calls them (it names them nothing)
         checkEquality(LOG, bool(true), bool(report.at(uri(PLACE)).asRec().<Rel>elements().map(place -> place.first().toString())
-                .allMatch(key -> key.equals("//localhost:" + cluster.node(1).authority().port()) || key.equals("//localhost:" + cluster.node(2).authority().port()))), true);
+                                                    .allMatch(key -> key.equals("//localhost:" + cluster.node(1).authority().port()) || key.equals("//localhost:" + cluster.node(2).authority().port()))), true);
         // THE FORMAT, as a user asks for it: every place's machine, and the summary over the root's places
         final Obj format = Machine.evaluate(Machine.parse(code + ">>format").asCode());
         LOG.debug("profile of %s: %s", code, format);
@@ -1521,8 +1521,8 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
         final List<String> keys = List.of("marko", "josh", "peter", "vadas", "lop", "ripple");
         named(NUMBERS, () -> {
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE),
-                    rec(uri(f("/r/g")), Machine.parse(route), uri(f("/r/a")), Machine.parse("<//{1,2}/r/a>"))),
-                    MEM_SPACE_TID, f("::mem/space/r"));
+                                                  rec(uri(f("/r/g")), Machine.parse(route), uri(f("/r/a")), Machine.parse("<//{1,2}/r/a>"))),
+                                       MEM_SPACE_TID, f("::mem/space/r"));
             memSpace.of(space, f("::mem/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)
@@ -1530,7 +1530,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, "[josh=>peter].to(</r/a>).count()", "1");
                 for (int i = 1; i <= 2; i++)
                     checkEquality(LOG, Machine.parse("[josh=>peter]"),
-                            cluster.node(i).eval(from_(f("/r/a?hop=0"))), true);
+                                  cluster.node(i).eval(from_(f("/r/a?hop=0"))), true);
                 checkCodeParseApply(LOG, "*/r/a", "[josh=>peter]");
                 checkCodeParseApply(LOG, "*/r/a/josh", "peter");
                 checkCodeParseApply(LOG, "*//{1,2}/r/a.count()", "2");
@@ -1538,10 +1538,10 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
                 checkCodeParseApply(LOG, keys.stream().map(key -> key + "=>josh").collect(java.util.stream.Collectors.joining(",", "[", "]"))
                         + ".to(</r/g>).count()", "1");
                 checkEquality(LOG, Machine.parse(keys.stream()
-                                .map(key -> key + "=>josh=>" + (NUMBERS.getFirst().equals(Machine.evaluate(Machine.parse(
-                                        "</r/g/" + key + ">.hash(" + route + ")").asCode()).uriValue().origin()) ? "peter" : "vadas"))
-                                .collect(java.util.stream.Collectors.joining(",", "[", "]"))),
-                        Machine.evaluate(Machine.parse("*/r/g * */r/a.sum()").asCode()), true);
+                                                         .map(key -> key + "=>josh=>" + (NUMBERS.getFirst().equals(Machine.evaluate(Machine.parse(
+                                                                 "</r/g/" + key + ">.hash(" + route + ")").asCode()).uriValue().origin()) ? "peter" : "vadas"))
+                                                         .collect(java.util.stream.Collectors.joining(",", "[", "]"))),
+                              Machine.evaluate(Machine.parse("*/r/g * */r/a.sum()").asCode()), true);
             } finally {
                 Machine.current().memory().removeSpace(f("::mem/space/r"));
             }
@@ -1565,7 +1565,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             // ONE SPACE AT EVERY PLACE: constructed here in Java (this machine's compiler takes no source), and sent to each
             // peer as a value, constructed there
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE), rec(uri(f("/r/g")), Machine.parse(route))),
-                    MEM_SPACE_TID, f("::mem/space/r"));
+                                       MEM_SPACE_TID, f("::mem/space/r"));
             memSpace.of(space, f("::mem/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)
@@ -1616,7 +1616,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             checkCodeParseApply(LOG, "{lop,ripple}.to?uri{*}<=uri{*}(<//2/n/bag>)", "{lop,ripple}");
             checkCodeParseApply(LOG, "*//2/n/bag", "{lop,ripple}");
             final Rec space = new MRec(mutableMap(uri(PATTERN), uri(f("/r/#")), uri(ROUTE), rec(uri(f("/r/g")), Machine.parse(route))),
-                    MEM_SPACE_TID, f("::mem/space/r"));
+                                       MEM_SPACE_TID, f("::mem/space/r"));
             memSpace.of(space, f("::mem/space/r"));
             try {
                 for (int i = 1; i <= 2; i++)

@@ -30,7 +30,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -38,6 +37,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import java.io.PrintStream;
 import java.nio.file.Paths;
 import java.util.*;
+
 import org.jline.builtins.Commands;
 import org.jline.builtins.TTop;
 import org.jline.reader.Buffer;
@@ -51,7 +51,7 @@ import org.slf4j.event.Level;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
 import studio.phaseshift.metatron.isa.m.sys.ui.Border;
@@ -108,151 +108,151 @@ public final class CommandPalette extends MRec {
                 "help",
                 instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
                     final String helpText = new PanelWidget(
-                                    "{{c}}metatron console help{{X}}",
-                                    new TableWidget(List.of("action", "description"))
-                                            /// ///////////////////////////////////////////////////////////////////////////////////////
-                                            .addRow(List.of("{{[g]&w}}mtron", "{{[g]&w}}"))
-                                            .addRow(List.of(kc("<tab>"), "tabular view of the current code"))
-                                            .addRow(List.of(
-                                                    cc(":typer [stages]"),
-                                                    "show or enable/disable type checking stages (+stage/-stage)"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+t") + "  " + cc(":typer-cycle"),
-                                                    "cycle type check activations"))
-                                            .addRow(
-                                                    List.of(
-                                                            cc(":tracer [points]"),
-                                                            "show or enable/disable trace points (+point/-point): mtron_stack, java_stack"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+r") + "  " + cc(":tracer-cycle"),
-                                                    "cycle the trace points: mtron, java, java/mtron, nothing"))
-                                            /// ///////////////////////////////////////////////////////////////////////////////////////
-                                            .addRow(List.of("{{[g]&w}}console", "{{[g]&w}}"))
-                                            .addRow(List.of(kc("<ctrl>+q") + "  " + cc(":quit"), "exit the console"))
-                                            .addRow(List.of(cc(":reset"), "reboot the metatron vm"))
-                                            .addRow(List.of(
-                                                    cc(":error [trace|type]"),
-                                                    "inspect the last failure in the trace viewer or type table"))
-                                            .addRow(List.of(cc(":clear"), "clear the console"))
-                                            .addRow(List.of(
-                                                    cc(":collab [on|off]"),
-                                                    "shared-console status, or let agents submit (on) or not (off)"))
-                                            .addRow(
-                                                    List.of(
-                                                            cc(":collab +tool -tool"),
-                                                            "allow or refuse an agent a tool: submit, status, halt, history, chat"))
-                                            .addRow(List.of(
-                                                    cc(":collab out [console|widget|noobj]"),
-                                                    "where agents' work shows: inline, the " + "\uD83E\uDD16"
-                                                            + " panel, nowhere"))
-                                            .addRow(List.of(
-                                                    cc(":collab> text"), "say something on the shared console's chat"))
-                                            .addRow(List.of(
-                                                    cc(":header [name]"), "print random or named metatron header"))
-                                            .addRow(List.of(
-                                                    cc(":logger [level] [pane]"),
-                                                    "show or set log level and target pane"))
-                                            .addRow(List.of(
-                                                    cc(":redirect/input [inst]"),
-                                                    "redirect console input via inst (noobj for default)"))
-                                            .addRow(List.of(cc(":prefix [text]"), "prefix input with text"))
-                                            .addRow(List.of(cc(":postfix [text]"), "postfix input with text"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+f") + "  " + cc(":format"),
-                                                    "pretty-print current buffer"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+e") + "  " + cc(":editor"),
-                                                    "full screen nano editor with current buffer"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+b") + "  " + cc(":bg"),
-                                                    "background the job holding the console — keys return"))
-                                            .addRow(List.of(
-                                                    cc(":bg [stop]"),
-                                                    "list (or stop) jobs backgrounded with " + kc("<alt>+b")))
-                                            // .addRow(List.of(kc("<ctrl>+d") + "  " + cc(":stop-agents"), "stop all
-                                            // agent threads"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+l") + "  " + cc(":line"),
-                                                    "add a new chat overlay line (\\_)"))
-                                            .addRow(List.of(kc("<shift>+<left/right>"), "jump word left/right"))
-                                            .addRow(List.of(kc("<alt>+<backspace>"), "delete previous word"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+k [char]"),
-                                                    "erase buffer back to first occurrence of char"))
-                                            /// ///////////////////////////////////////////////////////////////////////////////////////
-                                            .addRow(List.of("{{[g]&w}}panes", "{{[g]&w}}"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+<right>") + "  " + cc(":split v"),
-                                                    "split pane side-by-side"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+<up>") + "  " + cc(":split h"), "split pane stacked"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+n") + "  " + cc(":next-pane"), "cycle to next pane"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+p") + "  " + cc(":prev-pane"), "cycle to previous pane"))
-                                            .addRow(List.of(kc("<alt>+<") + "  " + cc(":shrink"), "shrink active pane"))
-                                            .addRow(List.of(kc("<alt>+>") + "  " + cc(":grow"), "grow active pane"))
-                                            .addRow(List.of(
-                                                    cc(":focus [id]"), "focus pane by id (no arg shows current)"))
-                                            .addRow(List.of(cc(":panes"), "list all panes"))
-                                            .addRow(List.of(cc(":close"), "close active pane"))
-                                            /// ///////////////////////////////////////////////////////////////////////////////////////
-                                            .addRow(List.of("{{[g]&w}}floating widgets", "{{[g]&w}}"))
-                                            .addRow(List.of(kc("<alt>+w"), "cycle focus between floating widgets"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+^") + "/" + kc("<alt>+v"),
-                                                    "grow/shrink focused widget height"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+>") + "/" + kc("<alt>+<"),
-                                                    "grow/shrink focused widget width"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+u") + "/" + kc("<alt>+d"),
-                                                    "scroll focused widget up/down"))
-                                            .addRow(List.of(
-                                                    kc("<alt>+,") + "/" + kc("<alt>+."),
-                                                    "scroll focused widget left/right"))
-                                            .addRow(List.of(
-                                                    kc("<wheel>") + "/" + kc("<alt>+0"), "scroll focused widget"))
-                                            .addRow(List.of(
-                                                    kc("<click>"), "focus widget; click empty terminal to unfocus"))
-                                            .addRow(List.of(kc("<drag>"), "select terminal text (row by row)"))
-                                            .addRow(List.of(
-                                                    kc("<shift>+<drag>"),
-                                                    "select terminal text while a widget holds the mouse"))
-                                            .addRow(List.of(
-                                                    kc("<ctrl>+<shift>+<drag>"),
-                                                    "column/block select terminal text (like an IDE)"))
-                                            .addRow(List.of(
-                                                    cc(":widgets") + "  " + cc(":focus-widget [off]"),
-                                                    "list floating widgets / clear (or set) the focus"))
-                                            // .addRow(List.of(cc(":scroll
-                                            // [up|down|pageup|pagedown|left|right|top|bottom] [n]"), "move (or report)
-                                            // the focused widget's viewport"))
-                                            .addRow(
-                                                    List.of(
-                                                            cc(":keymap"),
-                                                            "who currently owns the builtin shortcut keys (builtin vs shadowed)"))
-                                            /// ///////////////////////////////////////////////////////////////////////////////////////
-                                            .addRow(List.of("{{[g]&w}}completion", "{{[g]&w}}"))
-                                            .addRow(List.of(kc("<tab>") + " at / or :", "fURI path auto-complete"))
-                                            .addRow(List.of(kc("<tab>") + " at .", "instruction auto-complete"))
-                                            .addRow(List.of(
-                                                    kc("<tab>") + " on expression", "interactive compilation menu"))
-                                            /// ///////////////////////////////////////////////////////////////////////////////////////
-                                            .addRow(List.of("{{[g]&w}}tools", "{{[g]&w}}"))
-                                            .addRow(List.of(cc(":subs"), "browse active subscriptions"))
-                                            .addRow(List.of(cc(":subq [uri]"), "change pane subscription URI"))
-                                            .addRow(List.of(cc(":top"), "system process monitor"))
-                                            .addRow(List.of(cc(":less"), "obj string pager"))
-                                            .addRow(List.of(
-                                                    cc(":state [level]"),
-                                                    "set status line state (trace|debug|info|warn|error)"))
-                                            .style()
-                                            .headerDivider("{{[b]&w}}│")
-                                            .divider("{{g}}│")
-                                            .margin(0, 0, 0, 0)
-                                            .applyStyle()
-                                            .format())
+                            "{{c}}metatron console help{{X}}",
+                            new TableWidget(List.of("action", "description"))
+                                    /// ///////////////////////////////////////////////////////////////////////////////////////
+                                    .addRow(List.of("{{[g]&w}}mtron", "{{[g]&w}}"))
+                                    .addRow(List.of(kc("<tab>"), "tabular view of the current code"))
+                                    .addRow(List.of(
+                                            cc(":typer [stages]"),
+                                            "show or enable/disable type checking stages (+stage/-stage)"))
+                                    .addRow(List.of(
+                                            kc("<alt>+t") + "  " + cc(":typer-cycle"),
+                                            "cycle type check activations"))
+                                    .addRow(
+                                            List.of(
+                                                    cc(":tracer [points]"),
+                                                    "show or enable/disable trace points (+point/-point): mtron_stack, java_stack"))
+                                    .addRow(List.of(
+                                            kc("<alt>+r") + "  " + cc(":tracer-cycle"),
+                                            "cycle the trace points: mtron, java, java/mtron, nothing"))
+                                    /// ///////////////////////////////////////////////////////////////////////////////////////
+                                    .addRow(List.of("{{[g]&w}}console", "{{[g]&w}}"))
+                                    .addRow(List.of(kc("<ctrl>+q") + "  " + cc(":quit"), "exit the console"))
+                                    .addRow(List.of(cc(":reset"), "reboot the metatron vm"))
+                                    .addRow(List.of(
+                                            cc(":error [trace|type]"),
+                                            "inspect the last failure in the trace viewer or type table"))
+                                    .addRow(List.of(cc(":clear"), "clear the console"))
+                                    .addRow(List.of(
+                                            cc(":collab [on|off]"),
+                                            "shared-console status, or let agents submit (on) or not (off)"))
+                                    .addRow(
+                                            List.of(
+                                                    cc(":collab +tool -tool"),
+                                                    "allow or refuse an agent a tool: submit, status, halt, history, chat"))
+                                    .addRow(List.of(
+                                            cc(":collab out [console|widget|noobj]"),
+                                            "where agents' work shows: inline, the " + "\uD83E\uDD16"
+                                                    + " panel, nowhere"))
+                                    .addRow(List.of(
+                                            cc(":collab> text"), "say something on the shared console's chat"))
+                                    .addRow(List.of(
+                                            cc(":header [name]"), "print random or named metatron header"))
+                                    .addRow(List.of(
+                                            cc(":logger [level] [pane]"),
+                                            "show or set log level and target pane"))
+                                    .addRow(List.of(
+                                            cc(":redirect/input [inst]"),
+                                            "redirect console input via inst (noobj for default)"))
+                                    .addRow(List.of(cc(":prefix [text]"), "prefix input with text"))
+                                    .addRow(List.of(cc(":postfix [text]"), "postfix input with text"))
+                                    .addRow(List.of(
+                                            kc("<alt>+f") + "  " + cc(":format"),
+                                            "pretty-print current buffer"))
+                                    .addRow(List.of(
+                                            kc("<alt>+e") + "  " + cc(":editor"),
+                                            "full screen nano editor with current buffer"))
+                                    .addRow(List.of(
+                                            kc("<alt>+b") + "  " + cc(":bg"),
+                                            "background the job holding the console — keys return"))
+                                    .addRow(List.of(
+                                            cc(":bg [stop]"),
+                                            "list (or stop) jobs backgrounded with " + kc("<alt>+b")))
+                                    // .addRow(List.of(kc("<ctrl>+d") + "  " + cc(":stop-agents"), "stop all
+                                    // agent threads"))
+                                    .addRow(List.of(
+                                            kc("<alt>+l") + "  " + cc(":line"),
+                                            "add a new chat overlay line (\\_)"))
+                                    .addRow(List.of(kc("<shift>+<left/right>"), "jump word left/right"))
+                                    .addRow(List.of(kc("<alt>+<backspace>"), "delete previous word"))
+                                    .addRow(List.of(
+                                            kc("<alt>+k [char]"),
+                                            "erase buffer back to first occurrence of char"))
+                                    /// ///////////////////////////////////////////////////////////////////////////////////////
+                                    .addRow(List.of("{{[g]&w}}panes", "{{[g]&w}}"))
+                                    .addRow(List.of(
+                                            kc("<alt>+<right>") + "  " + cc(":split v"),
+                                            "split pane side-by-side"))
+                                    .addRow(List.of(
+                                            kc("<alt>+<up>") + "  " + cc(":split h"), "split pane stacked"))
+                                    .addRow(List.of(
+                                            kc("<alt>+n") + "  " + cc(":next-pane"), "cycle to next pane"))
+                                    .addRow(List.of(
+                                            kc("<alt>+p") + "  " + cc(":prev-pane"), "cycle to previous pane"))
+                                    .addRow(List.of(kc("<alt>+<") + "  " + cc(":shrink"), "shrink active pane"))
+                                    .addRow(List.of(kc("<alt>+>") + "  " + cc(":grow"), "grow active pane"))
+                                    .addRow(List.of(
+                                            cc(":focus [id]"), "focus pane by id (no arg shows current)"))
+                                    .addRow(List.of(cc(":panes"), "list all panes"))
+                                    .addRow(List.of(cc(":close"), "close active pane"))
+                                    /// ///////////////////////////////////////////////////////////////////////////////////////
+                                    .addRow(List.of("{{[g]&w}}floating widgets", "{{[g]&w}}"))
+                                    .addRow(List.of(kc("<alt>+w"), "cycle focus between floating widgets"))
+                                    .addRow(List.of(
+                                            kc("<alt>+^") + "/" + kc("<alt>+v"),
+                                            "grow/shrink focused widget height"))
+                                    .addRow(List.of(
+                                            kc("<alt>+>") + "/" + kc("<alt>+<"),
+                                            "grow/shrink focused widget width"))
+                                    .addRow(List.of(
+                                            kc("<alt>+u") + "/" + kc("<alt>+d"),
+                                            "scroll focused widget up/down"))
+                                    .addRow(List.of(
+                                            kc("<alt>+,") + "/" + kc("<alt>+."),
+                                            "scroll focused widget left/right"))
+                                    .addRow(List.of(
+                                            kc("<wheel>") + "/" + kc("<alt>+0"), "scroll focused widget"))
+                                    .addRow(List.of(
+                                            kc("<click>"), "focus widget; click empty terminal to unfocus"))
+                                    .addRow(List.of(kc("<drag>"), "select terminal text (row by row)"))
+                                    .addRow(List.of(
+                                            kc("<shift>+<drag>"),
+                                            "select terminal text while a widget holds the mouse"))
+                                    .addRow(List.of(
+                                            kc("<ctrl>+<shift>+<drag>"),
+                                            "column/block select terminal text (like an IDE)"))
+                                    .addRow(List.of(
+                                            cc(":widgets") + "  " + cc(":focus-widget [off]"),
+                                            "list floating widgets / clear (or set) the focus"))
+                                    // .addRow(List.of(cc(":scroll
+                                    // [up|down|pageup|pagedown|left|right|top|bottom] [n]"), "move (or report)
+                                    // the focused widget's viewport"))
+                                    .addRow(
+                                            List.of(
+                                                    cc(":keymap"),
+                                                    "who currently owns the builtin shortcut keys (builtin vs shadowed)"))
+                                    /// ///////////////////////////////////////////////////////////////////////////////////////
+                                    .addRow(List.of("{{[g]&w}}completion", "{{[g]&w}}"))
+                                    .addRow(List.of(kc("<tab>") + " at / or :", "fURI path auto-complete"))
+                                    .addRow(List.of(kc("<tab>") + " at .", "instruction auto-complete"))
+                                    .addRow(List.of(
+                                            kc("<tab>") + " on expression", "interactive compilation menu"))
+                                    /// ///////////////////////////////////////////////////////////////////////////////////////
+                                    .addRow(List.of("{{[g]&w}}tools", "{{[g]&w}}"))
+                                    .addRow(List.of(cc(":subs"), "browse active subscriptions"))
+                                    .addRow(List.of(cc(":subq [uri]"), "change pane subscription URI"))
+                                    .addRow(List.of(cc(":top"), "system process monitor"))
+                                    .addRow(List.of(cc(":less"), "obj string pager"))
+                                    .addRow(List.of(
+                                            cc(":state [level]"),
+                                            "set status line state (trace|debug|info|warn|error)"))
+                                    .style()
+                                    .headerDivider("{{[b]&w}}│")
+                                    .divider("{{g}}│")
+                                    .margin(0, 0, 0, 0)
+                                    .applyStyle()
+                                    .format())
                             .style()
                             .margin(0, 0, 0, 0)
                             .border(Border.continuous.foreground("{{b}}"))
@@ -427,7 +427,7 @@ public final class CommandPalette extends MRec {
                         this.console
                                 .logger()
                                 .info("no detached jobs — {{y}}<" + Hotkeys.DETACH_COMBO
-                                        + ">{{X}} backgrounds whatever holds the console");
+                                              + ">{{X}} backgrounds whatever holds the console");
                     } else {
                         console.backgroundJobVids()
                                 .forEach(vid -> this.console.logger().info("{{y}}%s{{X}} {{k}}running{{X}}", vid));
@@ -484,20 +484,20 @@ public final class CommandPalette extends MRec {
                         return rec(
                                 uri(SUBMIT),
                                 jnt(history.stream()
-                                        .filter(entry -> entry.has(uri(CODE)))
-                                        .count()),
+                                            .filter(entry -> entry.has(uri(CODE)))
+                                            .count()),
                                 uri(RESPONSE),
                                 jnt(history.stream()
-                                        .filter(entry -> entry.has(uri(SUBMIT)))
-                                        .count()),
+                                            .filter(entry -> entry.has(uri(SUBMIT)))
+                                            .count()),
                                 uri(CHAT),
                                 jnt(executor.chat.count()),
                                 uri(USER),
                                 objs(history.stream()
-                                        .map(entry -> entry.<Obj>at(uri(USER)))
-                                        .filter(user -> !user.isNoObj())
-                                        .distinct()
-                                        .toArray(Obj[]::new)),
+                                             .map(entry -> entry.<Obj>at(uri(USER)))
+                                             .filter(user -> !user.isNoObj())
+                                             .distinct()
+                                             .toArray(Obj[]::new)),
                                 uri(ALLOW),
                                 executor.at(uri(ALLOW)),
                                 uri(OUT),
@@ -527,7 +527,7 @@ public final class CommandPalette extends MRec {
                                 final String tool = word.substring(1).toLowerCase();
                                 if ((word.startsWith("+") || word.startsWith("-"))
                                         && List.of(SUBMIT, STATUS, HALT, HISTORY, CHAT)
-                                                .contains(tool)) executor.allow(tool, word.startsWith("+"));
+                                        .contains(tool)) executor.allow(tool, word.startsWith("+"));
                                 else
                                     this.console
                                             .logger()
@@ -668,8 +668,8 @@ public final class CommandPalette extends MRec {
                     final String strip = lhs.isStr() ? lhs.strValue() : "";
                     final fURI subURI = strip.isEmpty()
                             ? console.vid()
-                                    .extend("pane")
-                                    .extend(console.getActivePane().id() + "")
+                            .extend("pane")
+                            .extend(console.getActivePane().id() + "")
                             : f(strip);
                     final Pane pane = console.getAllPanes().stream()
                             .filter(p -> p.id() == console.getActivePane().id())
@@ -883,9 +883,9 @@ public final class CommandPalette extends MRec {
                             : Integer.MIN_VALUE;
                     switch (parts[0].toLowerCase()) {
                         case "up", "back" ->
-                            console.scrollActiveWidget(0, -(amount == Integer.MIN_VALUE ? 1 : Math.abs(amount)));
+                                console.scrollActiveWidget(0, -(amount == Integer.MIN_VALUE ? 1 : Math.abs(amount)));
                         case "down", "forward" ->
-                            console.scrollActiveWidget(0, amount == Integer.MIN_VALUE ? 1 : Math.abs(amount));
+                                console.scrollActiveWidget(0, amount == Integer.MIN_VALUE ? 1 : Math.abs(amount));
                         case "pageup", "page-up", "pgup" -> console.pageActiveWidget(-1);
                         case "pagedown", "page-down", "pgdn" -> console.pageActiveWidget(1);
                         case "left" -> console.scrollActiveWidget(-1, 0);
@@ -897,12 +897,11 @@ public final class CommandPalette extends MRec {
                                     (parts.length > 1 && parts[1].matches("-?\\d+")) ? Integer.parseInt(parts[1]) : 0;
                             console.scrollActiveWidgetTo(row);
                         }
-                        default ->
-                            this.console
-                                    .logger()
-                                    .error(
-                                            "{{r}}%s{{X}} is not a scroll action (up, down, pageup, pagedown, left, right, top, bottom, line N)",
-                                            parts[0]);
+                        default -> this.console
+                                .logger()
+                                .error(
+                                        "{{r}}%s{{X}} is not a scroll action (up, down, pageup, pagedown, left, right, top, bottom, line N)",
+                                        parts[0]);
                     }
                     return noobj();
                 }),
@@ -1058,8 +1057,8 @@ public final class CommandPalette extends MRec {
         final int next = (state + 1) % (1 << points);
         for (int i = 0; i < points; i++) Tracer.Helper.set(Tracer.STACKS.get(i), 0 != (next & (1 << i)));
         final List<String> on = new ArrayList<>(Tracer.Helper.enabled().stream()
-                .map(flag -> flag.name().replace("_stack", ""))
-                .toList());
+                                                        .map(flag -> flag.name().replace("_stack", ""))
+                                                        .toList());
         Collections.reverse(on);
         StatusLine.message(str("tracer: " + (on.isEmpty() ? "<nothing>" : String.join("/", on))));
     }
@@ -1231,12 +1230,12 @@ public final class CommandPalette extends MRec {
                         uri(ROOT), uri(Machine.root().vid()),
                         uri(MAX), jnt(MACHINE_TREE_DEPTH),
                         uri(ON_SELECT),
-                                instLambda((lhs, _) -> {
-                                    // the contract check may apply a call to a probe value, so this stays total: only a
-                                    // node rel acts
-                                    if (lhs.isRel()) moveTo(lhs.asRel().first().uriValue());
-                                    return noobj();
-                                })),
+                        instLambda((lhs, _) -> {
+                            // the contract check may apply a call to a probe value, so this stays total: only a
+                            // node rel acts
+                            if (lhs.isRel()) moveTo(lhs.asRel().first().uriValue());
+                            return noobj();
+                        })),
                 UI_TREE_TID,
                 null,
                 new ArrayList<>());
@@ -1542,7 +1541,7 @@ public final class CommandPalette extends MRec {
             // PageUp/PageDown are jline's history keys; they only become scroll
             // keys while a widget that HAS content off its viewport is focused,
             // and fall back to jline otherwise.
-            for (final String[] page : List.of(new String[] {"\033[5~", "-1"}, new String[] {"\033[6~", "1"})) {
+            for (final String[] page : List.of(new String[]{"\033[5~", "-1"}, new String[]{"\033[6~", "1"})) {
                 final int direction = Integer.parseInt(page[1]);
                 bindBuiltin(widgets, page[0], direction < 0 ? "pageup" : "pagedown", chained(widgets, page[0], () -> {
                     if (!console.activeWidgetScrolls()) return false;
@@ -1706,8 +1705,8 @@ public final class CommandPalette extends MRec {
                                 } else {
                                     if (bufferText.trim().endsWith(".")) {
                                         final Obj parsed = ObjmtronSerializer.parse(bufferText
-                                                .trim()
-                                                .substring(0, bufferText.trim().length() - 1));
+                                                                                            .trim()
+                                                                                            .substring(0, bufferText.trim().length() - 1));
                                         if (parsed.isCode()) {
                                             Console.getTerminal().writer().write("\n");
                                             final InstSelectorTool selector = new InstSelectorTool(
@@ -1727,7 +1726,7 @@ public final class CommandPalette extends MRec {
                                         }
                                     } else if (bufferText.trim().startsWith("*")
                                             && (bufferText.trim().endsWith("/")
-                                                    || bufferText.trim().endsWith(":"))) {
+                                            || bufferText.trim().endsWith(":"))) {
                                         Console.getTerminal().writer().write("\n");
                                         final fURISelectorTool selector = new fURISelectorTool(bufferText);
                                         if (selector.hasItems()) {

@@ -25,7 +25,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
 import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
@@ -299,8 +299,8 @@ public abstract class AbstractMetatronTest {
     public static void instructThread(final fURI thread, final String inst) {
         final List<Obj> answer = Machine.parse("*<" + thread + ">." + inst + "()").apply(noobj()).stream().toList();
         assertEquals(List.of(thread.toString()),
-                answer.stream().map(obj -> obj.isFail() ? obj.asFail().message() : String.valueOf(obj.vid())).toList(),
-                "mtron's " + inst + " answers the thread it reached");
+                     answer.stream().map(obj -> obj.isFail() ? obj.asFail().message() : String.valueOf(obj.vid())).toList(),
+                     "mtron's " + inst + " answers the thread it reached");
     }
 
     /**
@@ -312,11 +312,11 @@ public abstract class AbstractMetatronTest {
     public static void refuseThreads(final Machine machine, final AtomicBoolean refusing) {
         final fURI threads = machine.vid().extend(f("sys/thread")).resolve();
         machine.memory().<Space>getSpaceFor(threads).addQ(QProc.Helper.build(f("/m/qproc/cold_kiln"), f("cold_kiln"))
-                .qlessWrite((vid, obj) -> {
-                    if (refusing.get() && vid.hasPrefix(threads))
-                        throw MTronException.of("a cold kiln makes no threads: %s", vid);
-                    return noobj();
-                }).create());
+                                                                  .qlessWrite((vid, obj) -> {
+                                                                      if (refusing.get() && vid.hasPrefix(threads))
+                                                                          throw MTronException.of("a cold kiln makes no threads: %s", vid);
+                                                                      return noobj();
+                                                                  }).create());
     }
 
     /**
@@ -381,7 +381,9 @@ public abstract class AbstractMetatronTest {
      */
     private final Map<String, Machine> threadCursors = new LinkedHashMap<>();
 
-    /** the named thread the script stands on, or {@code null} for the script's own (unnamed) thread */
+    /**
+     * the named thread the script stands on, or {@code null} for the script's own (unnamed) thread
+     */
     private String currentThread = null;
 
     /**
@@ -519,7 +521,7 @@ public abstract class AbstractMetatronTest {
                 final String[] parts = stripComment(line).split("%", -1);
                 if (parts.length == 3)
                     checkEquality(LOG, ObjmtronSerializer.parse(parts[0].trim()).apply(),
-                            ObjmtronSerializer.parse(parts[1].trim()).apply(), Boolean.parseBoolean(parts[2].trim()));
+                                  ObjmtronSerializer.parse(parts[1].trim()).apply(), Boolean.parseBoolean(parts[2].trim()));
                 else if (parts.length == 2)
                     // RAW: a script is stateful ACROSS its lines (see the method note), so the per-evaluation
                     // restore a row-based check performs would undo a line's own move for the next line.
@@ -617,7 +619,7 @@ public abstract class AbstractMetatronTest {
          */
         public static Outcome of(final Supplier<Obj> evaluation) {
             final VirtualThread thread = VirtualThread.virtual(instLambda(_ ->
-                    objs(evaluation.get().stream().toList())));
+                                                                                  objs(evaluation.get().stream().toList())));
             try {
                 final Obj answer = thread.applyAsync().get(TIME, TimeUnit.MILLISECONDS);
                 final long fails = answer.isFail() ? 1L : answer.isCall() ? 0L : answer.stream().filter(Obj::isFail).count();
@@ -686,30 +688,30 @@ public abstract class AbstractMetatronTest {
         parent.registerPrefix(name, inherited);
         try {
             assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(parent, name).uriValue(),
-                    label + " is declared at the parent");
+                         label + " is declared at the parent");
             Machine.current(level);
             final Machine child = level.push(f("~::p" + suffix + "::"));
             try {
                 final Component.Prefix below = parent.on(child);
                 assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(below, name).uriValue(),
-                        "the child INHERITS the parent's meaning through the view");
+                             "the child INHERITS the parent's meaning through the view");
                 assertTrue(below.prefixes().jvm().isEmpty(),
-                        "inheritance is not a copy: " + below.prefixes());
+                           "inheritance is not a copy: " + below.prefixes());
                 below.registerPrefix(name, shadowing);
                 assertEquals(shadowing, Component.Prefix.Helper.effectivePrefix(below, name).uriValue(),
-                        "a declaration at the child SHADOWS the parent's");
+                             "a declaration at the child SHADOWS the parent's");
                 assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(parent, name).uriValue(),
-                        "and the parent is untouched");
+                             "and the parent is untouched");
                 below.unregisterPrefix(name);
                 assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(below, name).uriValue(),
-                        "withdrawing the shadow gives the parent's meaning back");
+                             "withdrawing the shadow gives the parent's meaning back");
             } finally {
                 Machine.current(child);
                 child.pop();
                 Machine.current(level);
             }
             assertEquals(inherited, Component.Prefix.Helper.effectivePrefix(parent, name).uriValue(),
-                    "the popped frame took only its own rows");
+                         "the popped frame took only its own rows");
         } finally {
             parent.unregisterPrefix(name);
         }
@@ -886,7 +888,7 @@ public abstract class AbstractMetatronTest {
                     // part of the operation's identity, so an instset/machinery minted with MInst.ARGS_IN_TID on must
                     // not fail an address assertion (nor make an address assertion pass that names the wrong op).
                     assertEquals(Inst.Helper.operationTid(ex.uriValue()), Inst.Helper.operationTid(actual.uriValue()),
-                            String.format("%s => %s", code, actual));
+                                 String.format("%s => %s", code, actual));
                 } else if (ex.isLst() && actual.isLst() && ex.lstValue().size() == actual.lstValue().size()) {
                     // A LIST OF ADDRESSES is a list of OPERATIONS: the same rule as the uri case, element by element
                     // (plans, analysis rows and {@code asData} answers are lists of tids).
@@ -895,7 +897,7 @@ public abstract class AbstractMetatronTest {
                         final Obj a = actual.lstValue().get(i);
                         if (e.isUri() && a.isUri())
                             assertEquals(Inst.Helper.operationTid(e.uriValue()), Inst.Helper.operationTid(a.uriValue()),
-                                    String.format("%s => %s [%d]", code, actual, i));
+                                         String.format("%s => %s [%d]", code, actual, i));
                         else
                             assertEquals(e, a, String.format("%s => %s [%d]", code, actual, i));
                     }

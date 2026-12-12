@@ -1,5 +1,5 @@
 /*
- * metatron: a distributed virtual machine and language
+ * metatron: a ring-oriented distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
  *
  * This program is free software: you can redistribute it and/or modify
@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package studio.phaseshift.metatron.isa.m.mach.type.compiler;
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -206,7 +206,7 @@ public interface Rewriter extends Component {
             voided.forEach(v -> edge[v[0]][v[1]] = false);
             if (!voided.isEmpty())
                 LOG.warn("rewrite order: ?pre/?post declarations contradict each other, so zindex ranks %s",
-                        voided.stream().map(v -> path[v[0]] + " -> " + path[v[1]]).toList());
+                         voided.stream().map(v -> path[v[0]] + " -> " + path[v[1]]).toList());
             final int[] waiting = new int[n];
             for (int i = 0; i < n; i++)
                 for (int j = 0; j < n; j++)

@@ -38,6 +38,7 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -47,8 +48,9 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.FirstFindSelector;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.resolver.SpecificitySelector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.*;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.FirstFindSelector;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.SpecificitySelector;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -161,11 +163,11 @@ public class CompilerTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "{2,'ab'}.branch(plus(_).plus(_),plus(_))",
-                "*quarry.branch(plus(_).plus(_),plus(_))",
-                "1.branch(plus(2).path(),mult(3).path())",
-                "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))",
-                "5.{2}{as(str::T).plus(_),plus(_).plus(_)}",
+                    "{2,'ab'}.branch(plus(_).plus(_),plus(_))",
+                    "*quarry.branch(plus(_).plus(_),plus(_))",
+                    "1.branch(plus(2).path(),mult(3).path())",
+                    "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))",
+                    "5.{2}{as(str::T).plus(_),plus(_).plus(_)}",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -201,9 +203,9 @@ public class CompilerTest extends AbstractMetatronTest {
                 assertTrue(
                         0
                                 < ObjmtronSerializer.parse(stream + ".branch(plus(1).mult(2),plus(3).mult(4))")
-                                        .apply()
-                                        .stream()
-                                        .count(),
+                                .apply()
+                                .stream()
+                                .count(),
                         "the branch answers");
                 asked.add(starts.get());
             }
@@ -223,22 +225,22 @@ public class CompilerTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "5.branch(plus(1).mult(2),plus(3).mult(4))                               % {12,32}",
-                "{1,2,3}.branch(plus(1).mult(2),plus(3).mult(4))                         % {4,16,6,20,8,24}",
-                "5.plus(1).branch(plus(1).mult(2),mult(3)).plus(1)                       % {15,19}",
-                "'meta'.branch(plus('tr').plus('on'),plus('l'))                          % {'metatron','metal'}",
-                "5.as(str::T).branch(plus('a').plus('b'),plus('c'))                      % {'5ab','5c'}",
-                // a branch fed by a branch of two types: each obj runs the member as its own type would
-                "5.branch(plus(1),'a').branch(plus(_).plus(_),plus(_))                   % {24,12,'aaaa','aa'}",
-                "ingot -> 'ab'; *ingot.branch(plus(_).plus(_),plus(_))                   % {'abababab','abab'}",
-                "flint -> 'ab'; 5.map(*flint).branch(plus(_).plus(_),plus(_))            % {'abababab','abab'}",
-                "int{2}::5.branch(plus(1).mult(2),plus(3).mult(4))                       % {int{2}::12,int{2}::32}",
-                "{1,6}.branch(is(gt(3)).plus(1),mult(2).plus(1))                         % {3,7,13}",
-                "{1,2}.branch(plus(1).count(),plus(2).count())                           % {4}1",
-                "5.branch(plus(1).branch(mult(2).plus(1),mult(3).plus(1)),plus(2).mult(2)) % {13,19,14}",
-                "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))                  % {8,6,3}",
-                "5.{2}{as(str::T).plus(_),plus(_).plus(_)}                               % {'5555','55555555','2020',80}",
-                "1.branch(plus(2).path()>>.count(),mult(3).path()>>.count())             % {2}4",
+                    "5.branch(plus(1).mult(2),plus(3).mult(4))                               % {12,32}",
+                    "{1,2,3}.branch(plus(1).mult(2),plus(3).mult(4))                         % {4,16,6,20,8,24}",
+                    "5.plus(1).branch(plus(1).mult(2),mult(3)).plus(1)                       % {15,19}",
+                    "'meta'.branch(plus('tr').plus('on'),plus('l'))                          % {'metatron','metal'}",
+                    "5.as(str::T).branch(plus('a').plus('b'),plus('c'))                      % {'5ab','5c'}",
+                    // a branch fed by a branch of two types: each obj runs the member as its own type would
+                    "5.branch(plus(1),'a').branch(plus(_).plus(_),plus(_))                   % {24,12,'aaaa','aa'}",
+                    "ingot -> 'ab'; *ingot.branch(plus(_).plus(_),plus(_))                   % {'abababab','abab'}",
+                    "flint -> 'ab'; 5.map(*flint).branch(plus(_).plus(_),plus(_))            % {'abababab','abab'}",
+                    "int{2}::5.branch(plus(1).mult(2),plus(3).mult(4))                       % {int{2}::12,int{2}::32}",
+                    "{1,6}.branch(is(gt(3)).plus(1),mult(2).plus(1))                         % {3,7,13}",
+                    "{1,2}.branch(plus(1).count(),plus(2).count())                           % {4}1",
+                    "5.branch(plus(1).branch(mult(2).plus(1),mult(3).plus(1)),plus(2).mult(2)) % {13,19,14}",
+                    "{3,2}.branch?<=int{*}(plus(1).mult(2),count().plus(1))                  % {8,6,3}",
+                    "5.{2}{as(str::T).plus(_),plus(_).plus(_)}                               % {'5555','55555555','2020',80}",
+                    "1.branch(plus(2).path()>>.count(),mult(3).path()>>.count())             % {2}4",
             },
             delimiter = '%',
             quoteCharacter = '~')
@@ -276,11 +278,11 @@ public class CompilerTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-                "none                                % false % true  % int{*}",
-                "<loop://ginger:8555/qc/a>           % true  % true  % int{*}",
-                "hash(<loop://ginger:8555/qc/+>)     % true  % true  % int{*}",
-                "<loop://ginger:8555/qc/a>           % false % false % #{*}",
-                "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
+                    "none                                % false % true  % int{*}",
+                    "<loop://ginger:8555/qc/a>           % true  % true  % int{*}",
+                    "hash(<loop://ginger:8555/qc/+>)     % true  % true  % int{*}",
+                    "<loop://ginger:8555/qc/a>           % false % false % #{*}",
+                    "hash(<//{7,8}/qc/+>)                % false % false % #{*}",
             },
             delimiter = '%')
     void testAPlacedReadIsTypedWhereItsPlaceAnswers(
@@ -306,11 +308,11 @@ public class CompilerTest extends AbstractMetatronTest {
                     LOG,
                     T(f(typed)),
                     T(Parser.Helper.toCode(Machine.parse("*/qc/a"))
-                            .resolve(noobj())
-                            .insts()
-                            .getFirst()
-                            .rng()
-                            .typeId()),
+                              .resolve(noobj())
+                              .insts()
+                              .getFirst()
+                              .rng()
+                              .typeId()),
                     true);
         } finally {
             space.close();

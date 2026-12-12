@@ -20,10 +20,10 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import static studio.phaseshift.metatron.Tokens.*;
 
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Parser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Resolver;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Rewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -70,11 +70,13 @@ public interface Compiler extends Component, Rec {
     default Code apply(final Obj source) {
         return this.typer()
                 .apply(this.resolver()
-                        .apply(this.rewriter()
-                                .apply(Parser.Helper.toCode(this.parser().apply(source)))));
+                               .apply(this.rewriter()
+                                              .apply(Parser.Helper.toCode(this.parser().apply(source)))));
     }
 
-    /** @return the structure branch that derives the places a logical read names */
+    /**
+     * @return the structure branch that derives the places a logical read names
+     */
     default StructureCompiler structure() {
         return this.atDirect(STRUCTURE).orThrow("compiler has no structure compiler: %s", this);
     }
