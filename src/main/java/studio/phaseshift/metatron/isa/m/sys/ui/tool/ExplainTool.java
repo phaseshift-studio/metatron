@@ -485,7 +485,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
     private void buildRewriteCategories() {
         if (this.categoryNames != null) return;
         this.rewritesByCategory = new TreeMap<>();
-        for (final Inst r : Machine.current().compiler().rewriter().rewrites()) {
+        for (final Inst r : Machine.current().compiler().process().rewriter().rewrites()) {
             this.rewritesByCategory.computeIfAbsent(categoryOf(r), k -> new ArrayList<>()).add(r);
         }
         this.rewritesByCategory.values().forEach(l -> l.sort(Comparator.comparing(r -> r.tid().name())));
@@ -590,7 +590,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
         Inst inst = getMetadataInst(current, row);
         if (inst == null) return;
         String title = Graphitty.string("{{b}}%s{{/b}}{{m}}::T{{/m}} refines {{b}}/m/inst{{/b}}{{m}}::T{{/m}}",
-                inst.tid().basePath());
+                                        inst.tid().basePath());
         current.panelPopup = CardUtil.popup(title, CardUtil.bodyOf(inst));
     }
 
@@ -606,7 +606,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
             title = Graphitty.string("{{b}}%s{{/b}}{{m}}::T{{/m}}%s", type.vid(), suffix);
         } else {
             title = Graphitty.string("{{b}}%s{{/b}}{{m}}::T{{/m}} refines {{b}}%s{{/b}}{{m}}::T{{/m}}%s",
-                    type.vid(), type.tid(), suffix);
+                                     type.vid(), type.tid(), suffix);
         }
         current.panelPopup = CardUtil.popup(title, CardUtil.bodyOf(type));
     }
@@ -689,8 +689,8 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
 
         if (!inst.hasf()) {
             current.panelPopup = CardUtil.popup("function",
-                    "{{y}}No function registered for this instruction.{{X}}\n" +
-                            "The instruction may be resolved at runtime or defined externally.");
+                                                "{{y}}No function registered for this instruction.{{X}}\n" +
+                                                        "The instruction may be resolved at runtime or defined externally.");
             return;
         }
 
@@ -714,7 +714,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
             Obj mtronObj = inst.getMtronFunctionObj();
             if (mtronObj.isNoObj()) {
                 current.panelPopup = CardUtil.popup("function",
-                        "{{y}}mtron function object is empty.{{X}}");
+                                                    "{{y}}mtron function object is empty.{{X}}");
             } else {
                 drillIntoObj(current, mtronObj);
             }

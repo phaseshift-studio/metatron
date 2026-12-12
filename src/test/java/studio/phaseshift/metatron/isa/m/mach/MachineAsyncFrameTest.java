@@ -20,15 +20,15 @@ package studio.phaseshift.metatron.isa.m.mach;
 
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.type.impl.MLst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 
 import java.util.List;
 
@@ -60,7 +60,7 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
                 ? parsed.asCode()
                 : MCode.of(List.of(parsed.isInst() ? parsed.as() : MInst.instB(START_INST_TID, MLst.lst(parsed))));
         final Machine machine = Machine.current();
-        final Code compiled = machine.compiler().apply(segment).asCode();
+        final Code compiled = machine.compiler().process().apply(segment).asCode();
         final Computer mach = machine.processor().apply(compiled);
         final Obj result = mach.applyAsync().get();
         // the worker records its landing BEFORE the future completes (AbstractThread.complete), so get() returning
@@ -80,11 +80,11 @@ public class MachineAsyncFrameTest extends AbstractMetatronTest {
 
         executeLine("push(~::async-b::)");
         assertEquals(f("::async-a::async-b::"), Machine.current().vid(),
-                "push(~::b::) must nest under the frame, not mint a root sibling");
+                     "push(~::b::) must nest under the frame, not mint a root sibling");
 
         executeLine("pop()");
         assertEquals(f("::async-a::"), Machine.current().vid(),
-                "pop() must land the session on the discarded frame's parent");
+                     "pop() must land the session on the discarded frame's parent");
 
         executeLine("pop()");
         assertEquals(f("::"), Machine.current().vid(), "pop() must land the session back at the root");

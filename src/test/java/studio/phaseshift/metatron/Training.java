@@ -23,12 +23,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Call;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.lang.annotation.*;
@@ -287,7 +287,7 @@ public @interface Training {
                     final Integer col = paramToCol.get(name);
                     if (null == col && PARAM_NAME.matcher(name).matches())
                         throw MTronException.of("training template hole %s names no parameter of %s %s: %s",
-                                m.group(0), methodKey, paramToCol.keySet(), template);
+                                                m.group(0), methodKey, paramToCol.keySet(), template);
                     final String replacement = (col != null && col < parts.length) ? parts[col].trim() : m.group(0);
                     m.appendReplacement(sb, Matcher.quoteReplacement(replacement));
                 }
@@ -308,7 +308,7 @@ public @interface Training {
                 // Resolve instruction types: resolveCode for Code chains, unresolved for Inst
                 List<Inst> insts;
                 try {
-                    insts = obj.isCode() ? Machine.current().compiler().resolver().apply(noobj(), obj.asCode()).insts() : obj.asCall().insts();
+                    insts = obj.isCode() ? Machine.current().compiler().process().resolver().apply(noobj(), obj.asCode()).insts() : obj.asCall().insts();
                 } catch (final Throwable e) {
                     insts = ((Call) obj).insts();  // fallback
                 }

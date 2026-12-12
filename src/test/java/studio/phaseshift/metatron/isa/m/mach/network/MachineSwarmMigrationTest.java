@@ -6,15 +6,15 @@ import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -27,13 +27,13 @@ import static studio.phaseshift.metatron.Tokens.PATTERN;
 import static studio.phaseshift.metatron.Tokens.QPROC;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
@@ -102,11 +102,11 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
         registerBarrierSpace(a, b, c);
 
         // A gathers from B and C and reduces; B gathers from C, folds, and reports up; C is a leaf that reports.
-        final Code codeA = a.compiler().apply(ObjmtronSerializer.parse(
+        final Code codeA = a.compiler().process().apply(ObjmtronSerializer.parse(
                 "plus(2).plus(10).barrier(/usr/marko/a/barrier/b).barrier(/usr/marko/a/barrier/c).sum()")).asCode();
-        final Code codeB = b.compiler().apply(ObjmtronSerializer.parse(
+        final Code codeB = b.compiler().process().apply(ObjmtronSerializer.parse(
                 "plus(2).plus(10).sum().to(/usr/marko/a/barrier/b)")).asCode();
-        final Code codeC = c.compiler().apply(ObjmtronSerializer.parse(
+        final Code codeC = c.compiler().process().apply(ObjmtronSerializer.parse(
                 "plus(2).plus(10).sum().to(/usr/marko/a/barrier/c)")).asCode();
 
         final BasicSwarmComputer pa = (BasicSwarmComputer) a.processor().apply(codeA);
@@ -135,7 +135,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
             throw e;
         }
         assertEquals(jnt(774), result,
-                "A folded its own partition with the partials B and C each reported to the mailbox it waits on");
+                     "A folded its own partition with the partials B and C each reported to the mailbox it waits on");
     }
 
     /**
@@ -190,7 +190,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
      * releases 138 -- and a report counted twice would be 234.
      */
     private static FutureObj<Obj> barrierOn(final fURI mailbox) {
-        final Code code = Machine.current().compiler().apply(ObjmtronSerializer.parse(
+        final Code code = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(
                 "plus(2).plus(10).barrier(" + mailbox + ").sum()")).asCode();
         final Computer processor = Machine.current().processor().apply(code);
         return processor.applyAsync(objs(jnt(1), jnt(2), jnt(3)));
@@ -223,7 +223,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
         await(read, "the barrier subscribed and read its empty mailbox");
         Machine.write(mailbox, jnt(96));
         assertEquals(jnt(138), released.get(10, TimeUnit.SECONDS),
-                "the report published after the read released the barrier");
+                     "the report published after the read released the barrier");
     }
 
     /**
@@ -251,7 +251,7 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
         await(inFlight, "the report is held short of the store");
         final FutureObj<Obj> released = barrierOn(mailbox);
         assertEquals(jnt(138), released.get(10, TimeUnit.SECONDS),
-                "the report stored after the read was published to the subscription made before it");
+                     "the report stored after the read was published to the subscription made before it");
     }
 
     /**
@@ -271,6 +271,6 @@ public class MachineSwarmMigrationTest extends AbstractMetatronTest {
         }, () -> {
         }, QCollection.subQ());
         assertEquals(jnt(138), barrierOn(mailbox).get(10, TimeUnit.SECONDS),
-                "a report both published and read is folded in once");
+                     "a report both published and read is folded in once");
     }
 }

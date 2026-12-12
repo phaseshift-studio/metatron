@@ -47,16 +47,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mTypes.BOOL_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.BYTES_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.CODE_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.INT_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.LST_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.REAL_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.REC_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.REL_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.STR_TYPE;
-import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
+import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
@@ -64,11 +55,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 @TestReport
@@ -101,9 +92,9 @@ public class mInstSetTest extends AbstractInstSetTest {
         final Obj module = rec(uri("instset"), instset, uri("doc"), objs(markdown, html), uri("test"), test);
         assertTrue(module.test(type), () -> "expected a module: " + module);
         assertFalse(rec(uri("instset"), instset, uri("doc"), objs(markdown, str("plain text")), uri("test"), test)
-                .test(type), "the documentation must include HTML");
+                            .test(type), "the documentation must include HTML");
         assertFalse(rec(uri("instset"), instset, uri("doc"), objs(markdown, markdown), uri("test"), test)
-                .test(type), "two Markdown documents do not supply the two formats");
+                            .test(type), "two Markdown documents do not supply the two formats");
     }
 
     @Test
@@ -272,19 +263,19 @@ public class mInstSetTest extends AbstractInstSetTest {
                 .register(URI_TYPE, UriTest.idem(f("/a/b")), UriTest.idem(f("/c/d")))
                 .register(URI_TYPE, UriTest.idem(f("//0//1/a/b")), UriTest.idem(f("/c/d")))
                 .register(CODE_TYPE, code(ObjmtronSerializer.<Call>parse("plus(1)")), code(ObjmtronSerializer.<Call>parse("mult(2)")),
-                        "a code is an operation, and the tool probes with values alone (the probe is not a value of the carrier), "
-                                + "so no ring or group claim can be judged; and *a answers the code, but a step after it answers noobj "
-                                + "(*a.id{1}() and *a.*a are noobj), so no template compares two codes",
-                        "\\?decq", "\\*a")
+                          "a code is an operation, and the tool probes with values alone (the probe is not a value of the carrier), "
+                                  + "so no ring or group claim can be judged; and *a answers the code, but a step after it answers noobj "
+                                  + "(*a.id{1}() and *a.*a are noobj), so no template compares two codes",
+                          "\\?decq", "\\*a")
                 .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)))
                 // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
                 // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
                 .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")), rec(jnt(1), uri("a"), jnt(2), uri("c")))
                 .register(REL_TYPE, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
-                        "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
-                                + "and PLUS takes one rel on the left, its point weighting a computed argument",
-                        "\\?decq (monoidic|right_distributive)", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                        "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
+                          "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
+                                  + "and PLUS takes one rel on the left, its point weighting a computed argument",
+                          "\\?decq (monoidic|right_distributive)", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                          "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();
     }
 
@@ -719,7 +710,7 @@ public class mInstSetTest extends AbstractInstSetTest {
         assertTrue(Law.Helper.declares(branch.tid(), Law.monoidic), "the branch is the additive monoid: " + branch);
         assertTrue(Law.Helper.declares(branch.tid(), Law.pure), "the branch act is pure: " + branch);
         assertFalse(Law.Helper.declares(branch.tid(), Law.commutative),
-                "a branch routes and deals in order; its lanes' laws do not make it commutative: " + branch);
+                    "a branch routes and deals in order; its lanes' laws do not make it commutative: " + branch);
     }
 
     /**
@@ -753,7 +744,7 @@ public class mInstSetTest extends AbstractInstSetTest {
                 .orElseThrow(() -> new AssertionError("branch is not registered"));
         assertTrue(branch.args().isRec(), "branch declares rec::T args");
         assertTrue(branch.args().asRec().elements().findFirst().orElseThrow().first().isType(),
-                "the rec key is a TYPE (uri::T), not a name");
+                   "the rec key is a TYPE (uri::T), not a name");
         assertTrue(branch.tid().hasArgs(), "the args component is kept");
         assertFalse(branch.tid().args().isEmpty(), "an open route arg is not the zero-argument claim");
     }
@@ -794,19 +785,19 @@ public class mInstSetTest extends AbstractInstSetTest {
             final long parseAbsoluteValue = Math.abs(previousParseTime - parseResult.get1());
             assertInstanceOf(Call.class, parseResult.get0());
             LOG.warn("\t| prev pars: {{y}}%-15d{{X}} - current pars: {{y}}%-15d{{X}} | = %s %-10d",
-                    previousParseTime,
-                    parseResult.get1(),
-                    parseAbsoluteValue > parseThreshold ? "{{r}}" : "{{g}}",
-                    parseAbsoluteValue);
+                     previousParseTime,
+                     parseResult.get1(),
+                     parseAbsoluteValue > parseThreshold ? "{{r}}" : "{{g}}",
+                     parseAbsoluteValue);
             previousParseTime = parseResult.get1();
             assertEquals(jnt(3), parseResult.get2());
             //assertTrue(previousClock < result.get1());
 
             LOG.warn("\t| prev eval: {{y}}%-15d{{X}} - current eval: {{y}}%-15d{{X}} | = %s %-10d",
-                    previousEvalTime,
-                    parseResult.get3(),
-                    evalAbsoluteValue > evalThreshold ? "{{r}}" : "{{g}}",
-                    evalAbsoluteValue);
+                     previousEvalTime,
+                     parseResult.get3(),
+                     evalAbsoluteValue > evalThreshold ? "{{r}}" : "{{g}}",
+                     evalAbsoluteValue);
             previousEvalTime = parseResult.get3();
             assertTrue(parseAbsoluteValue <= parseThreshold, "parse threshold exceeded");
             //assertTrue(evalAbsoluteValue <= evalThreshold, "eval threshold exceeded");
@@ -2255,7 +2246,7 @@ public class mInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%')
     public void testAnalysisSurvivesTheProcessorWalk(final String code, final String expectedVID) {
         // the console's path: compile, then run the compiled chain on the processor
-        final Code compiled = Machine.current().compiler().apply(ObjmtronSerializer.parse(code)).asCode();
+        final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCode();
         // the processor walks a chain by position vid, so an un-numbered inst is a walk it cannot make
         for (final Inst inst : compiled.insts())
             assertNotNull(inst.vid(), "a compiled inst must carry its position vid: " + inst.tid() + " in " + code);

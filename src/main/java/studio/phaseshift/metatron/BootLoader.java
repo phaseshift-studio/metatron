@@ -19,35 +19,6 @@
 package studio.phaseshift.metatron;
 /// ///////////////////////////////////////////////
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.block_;
-import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_INST_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.io.IOException;
-import java.net.InetAddress;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-import java.util.concurrent.CountDownLatch;
-
 import org.slf4j.bridge.SLF4JBridgeHandler;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.PendingWrites;
@@ -94,6 +65,34 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.CountDownLatch;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.block_;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.web.space.ws.wsServer.WS_CLIENT_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 public class BootLoader implements Rec, Feature.SelfClone {
     private static final String SUREFIRE_REAL_CLASS_PATH = "surefire.real.class.path";
@@ -447,9 +446,9 @@ public class BootLoader implements Rec, Feature.SelfClone {
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
-                
+
                 A distributed data-oriented computing language and virtual machine.
-                
+
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
                   -w, --ws <uri>          WebSocket of running metatron (default: ws://localhost:8555/mtron)
@@ -462,16 +461,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
                   -q, --quiet             Suppress diagnostic output (for piping)
                   -v, --version           Print version and exit
                   -h, --help              Show this help message
-                
+
                   A bare positional argument is treated as an -e expression.
-                
+
                 Examples:
                   metatron "1 + 2"
                   metatron "1 + 2" | metatron -p "_ + 5"
                   metatron -f bomb.mtron
                   metatron -b boot/boot.mtron
                   METATRON_BOOT=boot/peer.boot.mtron metatron "*/sys/env/USER"
-                
+
                 """;
         System.out.print(help);
     }
@@ -673,16 +672,14 @@ public class BootLoader implements Rec, Feature.SelfClone {
             LOG.debug("router location: %s", ROOT_MACHINE.vid());
             // the typer is the compiler's fourth stage, so its state lives at ::compiler/typer — install the instance
             // the boot configured rather than a global registry
-            final java.util.Map<Obj, Obj> stages = new java.util.LinkedHashMap<>(BasicCompiler.defaultStages());
-            stages.put(uri(TYPER), typer);
-            ROOT_MACHINE.compiler(new BasicCompiler(stages, MACH_COMPILER_TID, null));
+            ROOT_MACHINE.compiler(new BasicCompiler(mutableMap(), null));
             // the tracer is the processor's, so its state lives at ::proc/tracer, as the typer's at ::compiler/typer
             ROOT_MACHINE.processor().at(uri(TRACER), tracer, MUTABLE);
             Machine.write(f("/sys/tmp"), str("""
-                                                     
+
                                                      use /sys/tmp as a temporary location for objs.
                                                      note that /sys/tmp can be automatically garbage collected at any time.
-                                                     
+
                                                      """));
             Machine.write(
                     f("/sys/emoji"),

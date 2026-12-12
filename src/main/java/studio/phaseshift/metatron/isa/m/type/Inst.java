@@ -348,7 +348,7 @@ public interface Inst extends Call {
      */
     @Override
     default Inst resolve(final Obj lhs) {
-        final Resolver resolver = Machine.current().compiler().resolver();
+        final Resolver resolver = Machine.current().compiler().process().resolver();
         return this.resolve(lhs, resolver.selector(), resolver.binder());
     }
 

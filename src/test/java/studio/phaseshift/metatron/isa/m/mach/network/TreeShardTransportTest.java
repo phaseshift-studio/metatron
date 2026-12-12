@@ -137,7 +137,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
             "2 % 44",
     }, delimiter = '%')
     void testTreeOverTransport(final int hop, final int expected) {
-        final Code master = Machine.current().compiler().rewriter()
+        final Code master = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6,7,8}.plus(1).sum?hop=" + hop + "()")).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(master);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID), layout.ops(),
@@ -232,7 +232,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
             "{1,2,3,4,5,6,7,8}.group?hop=2([mod(4)=>count()])           % [1=>2,2=>2,3=>2,0=>2]",
     }, delimiter = '%')
     void testKeyedTreeOverTransport(final String source, final String expected) {
-        final Code master = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source)).asCode();
+        final Code master = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(source)).asCode();
         final DistributedSweep.Layout layout = DistributedSweep.layout(master);
         assertEquals(List.of(BRANCH_INST_TID, SUM_INST_TID, SELECT_INST_TID), layout.ops(),
                      "the root merges its child's partial rec by key, then folds each key: " + master);
@@ -316,7 +316,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
     @Test
     void testATreeOfSuperstepsOverTransport() {
         final String source = "{1,2,3,4,5,6,7,8}.repeat?<=int{*}&hop=2(code=>plus(1),until=>loop()?>3)";
-        final Code master = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source)).asCode();
+        final Code master = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(source)).asCode();
         final Inst repeat = master.insts().stream()
                 .filter(inst -> REPEAT_INST_TID.equals(inst.tid().basePath())).findFirst().orElseThrow();
         final Inst partition = repeat.arg(f(CODE), 1).asCall().insts().getFirst();
@@ -353,7 +353,7 @@ public class TreeShardTransportTest extends AbstractMetatronTest {
             "{1,1,2,2}.repeat?<=int{*}&hop=2(code=>plus(1),until=>loop()?>3) % {1,1,2,2}.repeat?<=int{*}&hop=0(code=>plus(1),until=>loop()?>3)",
     }, delimiter = '%')
     void testCoefficientsAreConservedDownTheTree(final String program, final String home) {
-        final Code planned = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(program.trim())).asCode();
+        final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(program.trim())).asCode();
         assertTrue(distributes(planned.insts()), "the program must distribute, or the row tests nothing: " + planned);
         checkEquality(LOG, Machine.evaluate(Machine.parse(home.trim()).asCode()),
                       Machine.evaluate(Machine.parse(program.trim()).asCode()), true);

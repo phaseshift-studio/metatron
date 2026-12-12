@@ -205,7 +205,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testARealSumIsAReal(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals("gremlin_sum", plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj answer = MCode.of(plan.asCode().insts()).apply();
         assertTrue(answer.isReal(), "a real sum is a real, not " + answer + ": " + plan);
@@ -225,11 +225,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             "*/g/software/+>>lang.sum()",
     })
     public void testANonNumericSumFailsLoudly(final String code) {
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals("gremlin_sum", plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj answer = MCode.of(plan.asCode().insts()).apply();
         assertTrue(answer.isFail() && answer.toString().contains("to number"),
-                "a sum of what is no number must fail the plan's conversion to a number, not answer " + answer + ": " + plan);
+                   "a sum of what is no number must fail the plan's conversion to a number, not answer " + answer + ": " + plan);
     }
 
     /**
@@ -255,7 +255,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         for (final String write : writes.split(";"))
             ObjmtronSerializer.parse(write.trim()).apply();
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -285,7 +285,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         if ("<ERROR>".equals(expected.trim()))
             assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the walk's failure is left to the walk: " + plan);
         else {
@@ -309,7 +309,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -505,26 +505,26 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // ── int property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>42]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>42]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>99]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>99]).count()", "0");
             // ── real property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>0.75]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>0.75]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>?>0.5]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>?>0.5]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>?>0.9]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>?>0.9]).count()", "0");
             // ── string property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'trusted']).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'trusted']).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'wrong']).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'wrong']).count()", "0");
             // ── bool property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([active=>true]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([active=>true]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                    "*/g/V/" + aliceId + ".outE(testEdge).isa([active=>false]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([active=>false]).count()", "0");
         } finally {
             assertFalse(gs.sjvm().E(edge.id()).drop().hasNext());
             assertFalse(gs.sjvm().V(alice.id()).drop().hasNext());
@@ -604,7 +604,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
 
             if (!expression.equals("."))
                 assertFalse(ObjmtronSerializer.parse(expression).apply().isNoObj(),
-                        () -> "step " + stepNum + ": addE should succeed");
+                            () -> "step " + stepNum + ": addE should succeed");
             AbstractMetatronTest.checkCodeParseApply(LOG, read, expected);
         }
     }
@@ -623,18 +623,18 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             // seed: hot edges for vertex 1, cold edges for vertex 1
             // external edges with auto_from pointers back to grphSpace
             hot.write(f("/te/hot/1/a"), rec(uri("item"), str("laptop"), uri("total"), real(1200.0),
-                    uri("owner"), ObjmtronSerializer.parse("!(*/g/V/+.?[name=>'vadas'])").apply(noobj())));
+                                            uri("owner"), ObjmtronSerializer.parse("!(*/g/V/+.?[name=>'vadas'])").apply(noobj())));
             hot.write(f("/te/hot/1/b"), rec(uri("item"), str("mouse"), uri("total"), real(25.0)));
             // also seed hot edges for vertex 4 to test multi-vertex external reads
             hot.write(f("/te/hot/4/c"), rec(uri("item"), str("monitor"), uri("total"), real(300.0)));
             cold.write(f("/te/cold/1/x"), rec(uri("item"), str("book"), uri("total"), real(15.0),
-                    uri("seller"), ObjmtronSerializer.parse("!(*/g/V/+.?[name=>'josh'])").apply(noobj())));
+                                              uri("seller"), ObjmtronSerializer.parse("!(*/g/V/+.?[name=>'josh'])").apply(noobj())));
 
             // verify memSpace data is accessible directly
             assertEquals(2, hot.read(f("/te/hot/1/+/")).stream().map(Obj::asRel).count(),
-                    "memSpace should have 2 hot edges for vertex 1");
+                         "memSpace should have 2 hot edges for vertex 1");
             assertEquals(1, hot.read(f("/te/hot/4/+/")).stream().map(Obj::asRel).count(),
-                    "memSpace should have 1 hot edge for vertex 4");
+                         "memSpace should have 1 hot edge for vertex 4");
             final String[] tests = {
                     // ── hot edges: grphSpace vertex 1 → OUT via scheme label te:hot ──
                     "*/g/V/+.?[name=>'marko'].outE(te:hot).count()                                               % 2",
@@ -857,15 +857,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Obj result = ObjmtronSerializer.parse(readExpr).apply();
         LOG.warn("read result: %s", result);
         assertFalse(result.isNoObj(),
-                description + ": read should not be noobj: " + make(readExpr));
+                    description + ": read should not be noobj: " + make(readExpr));
         switch (expectedKind) {
             case "uri" -> assertTrue(result.isUri(),
-                    description + ": expected Uri, got " + result.tid());
+                                     description + ": expected Uri, got " + result.tid());
             case "str" -> assertTrue(result.isStr(),
-                    description + ": expected Str, got " + result.tid());
+                                     description + ": expected Str, got " + result.tid());
             case "nat" -> assertEquals(f("/m/math/nat"),
-                    result.tid().basePath(),
-                    description + ": expected nat::T TID, got " + result.tid());
+                                       result.tid().basePath(),
+                                       description + ": expected nat::T TID, got " + result.tid());
         }
     }
 }

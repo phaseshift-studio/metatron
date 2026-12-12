@@ -24,20 +24,13 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.*;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static studio.phaseshift.metatron.Tokens.HOP;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
-import static studio.phaseshift.metatron.Tokens.ROUTE;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter.Helper.contracts;

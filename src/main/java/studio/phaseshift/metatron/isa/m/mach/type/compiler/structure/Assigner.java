@@ -18,27 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_LANE_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
-import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver.ResolvedPlace;
+import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -52,29 +34,54 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
-/** Assign the logical parts to places, in the order the read names them. */
+import java.util.*;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_LANE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+
+/**
+ * Assign the logical parts to places, in the order the read names them.
+ */
 public interface Assigner extends Component, Rec {
 
     @Override
     Rec apply(Obj source);
 
-    /** The route governing this address, or noobj when no placement route applies. */
+    /**
+     * The route governing this address, or noobj when no placement route applies.
+     */
     Obj route(fURI address);
 
-    /** Describe a routed read's addresses and the hash weights where known. */
+    /**
+     * Describe a routed read's addresses and the hash weights where known.
+     */
     Rec placement(fURI address);
 
     final class Helper {
 
         private Helper() {}
 
-        /** Whether each ordered part carries a place and a read address. */
+        /**
+         * Whether each ordered part carries a place and a read address.
+         */
         public static boolean isPlacement(final Obj parts) {
             return parts.isLst() && parts.lstValue().stream().allMatch(part ->
-                    part.isRel() && part.asRel().first().isUri() && part.asRel().secondDirect().isUri());
+                                                                               part.isRel() && part.asRel().first().isUri() && part.asRel().secondDirect().isUri());
         }
 
-        /** The span or point the process compiler found in the run. */
+        /**
+         * The span or point the process compiler found in the run.
+         */
         public record Run(long min, long max, boolean point) {}
 
         /**
@@ -107,7 +114,7 @@ public interface Assigner extends Component, Rec {
                     : run.point() ? splitEvenly(members, lanes) : splitByCost(run.min(), run.max(), lanes);
             final List<fURI> placed = routeKeys(keys, !literal.isNoObj());
             final Inst hash = instB(HASH_INST_TID, lst(lst(IntStream.range(0, keys.size())
-                    .mapToObj(r -> (Obj) uri(placed.get(r)).c(cInt.of(keys.get(r).getValue()))).toList())));
+                                                                   .mapToObj(r -> (Obj) uri(placed.get(r)).c(cInt.of(keys.get(r).getValue()))).toList())));
             final List<List<Obj>> parts = deals && !literal.isNoObj() ? deal(literal, hash, placed) : List.of();
             final List<Obj> layout = new ArrayList<>(lanes);
             for (int r = 0; r < lanes; r++) {
@@ -224,7 +231,9 @@ public interface Assigner extends Component, Rec {
             return (int) Math.min(asked, cap);
         }
 
-        /** Literal destinations of a bare hash. A composed route can transform the key before hashing. */
+        /**
+         * Literal destinations of a bare hash. A composed route can transform the key before hashing.
+         */
         public static Obj hashPlaces(final Obj route) {
             final Inst call = route.isInst() ? route.asInst()
                     : route.isCode() && route.asCode().insts().size() == 1 ? route.asCode().insts().getFirst() : null;
@@ -236,7 +245,9 @@ public interface Assigner extends Component, Rec {
                     ? places : noobj();
         }
 
-        /** Inspect only literal copies and hash routes whose key-to-place calculation is known. */
+        /**
+         * Inspect only literal copies and hash routes whose key-to-place calculation is known.
+         */
         public static List<fURI> routedParts(final fURI address, final Obj route) {
             if (route.isUri())
                 return Space.Helper.places(address);
@@ -248,19 +259,25 @@ public interface Assigner extends Component, Rec {
                     ? List.of() : Space.Helper.places(address);
         }
 
-        /** Full addresses of the parts of a routed read, in route order. */
+        /**
+         * Full addresses of the parts of a routed read, in route order.
+         */
         public static List<fURI> parts(final Rec placement) {
             return placement.atDirect(PARTS).orElse(lst()).lstValue().stream()
                     .map(Obj::uriValue).toList();
         }
 
-        /** The same comparison used for the converse-and-join rewrite. */
+        /**
+         * The same comparison used for the converse-and-join rewrite.
+         */
         public static boolean samePlacement(final Rec left, final Rec right) {
             final Rec weights = left.atDirect(WEIGHTS).orElse(rec());
             return !weights.isEmpty() && weights.jvm().equals(right.atDirect(WEIGHTS).orElse(rec()).jvm());
         }
 
-        /** Pair a left read with its right read at each owner, preserving the left route order. */
+        /**
+         * Pair a left read with its right read at each owner, preserving the left route order.
+         */
         public static List<Map.Entry<fURI, fURI>> colocatedParts(final Rec left, final Rec right) {
             final List<fURI> rightParts = parts(right);
             return parts(left).stream().map(own -> Map.entry(own, rightParts.stream()

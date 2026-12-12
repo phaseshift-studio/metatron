@@ -18,22 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner;
 
-import static studio.phaseshift.metatron.Tokens.APPLY;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.PROJECTION;
-import static studio.phaseshift.metatron.Tokens.URI_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_PARTITIONER_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PARTITION_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.List;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -42,7 +26,22 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
-/** Partition a literal read into its aligned URI terms. */
+import java.util.List;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_PARTITIONER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PARTITION_TID;
+import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+/**
+ * Partition a literal read into its aligned URI terms.
+ */
 public final class AddressPartitioner extends Component.Base implements Partitioner {
 
     public AddressPartitioner(final fURI vid) {
@@ -71,7 +70,7 @@ public final class AddressPartitioner extends Component.Base implements Partitio
         final List<Obj> parts = address.hasBranches() && address.branches().anyMatch(term -> null != term.firstTag())
                 ? List.of(uri(address))
                 : address.branches().flatMap(term -> Machine.Helper.align(machine, term).branches())
-                        .map(term -> (Obj) uri(term)).toList();
+                .map(term -> (Obj) uri(term)).toList();
         return rec(PARTS, lst(parts, MACH_STRUCT_PARTITION_TID, null));
     }
 }

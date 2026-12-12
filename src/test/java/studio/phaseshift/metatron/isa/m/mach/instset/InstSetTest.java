@@ -53,6 +53,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -73,7 +74,9 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.parser.HTMLMarkdownSerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
-/** Filesystem packages and the runtime that loads mtron instruction sets. */
+/**
+ * Filesystem packages and the runtime that loads mtron instruction sets.
+ */
 @Isolated("Mounts an instruction set with staged declarations")
 class InstSetTest extends AbstractMetatronTest {
 
@@ -151,7 +154,7 @@ class InstSetTest extends AbstractMetatronTest {
         final var report = InstSetTool.verify(sample);
         assertEquals(f("/sample"), report.instset());
         assertEquals(List.of("missing header field prefix", "missing header field author", "missing header field test",
-                "missing doc/ directory", "missing test/ directory"), report.warnings());
+                             "missing doc/ directory", "missing test/ directory"), report.warnings());
         assertEquals(0L, report.testsPassed());
         assertFalse(Files.exists(sample.resolve("doc")), "documentation is generated in a copy");
     }
@@ -257,7 +260,7 @@ class InstSetTest extends AbstractMetatronTest {
             final String config = "mpckg::[module=>/packages/mtrx]";
             final var members = this.frame.instset().members();
             assertFalse(members.stream().anyMatch(member -> f("/phaseshift/mtrx").equals(member.vid())),
-                    "the caller starts without the matrix vocabulary");
+                        "the caller starts without the matrix vocabulary");
 
             checkCodeParseApply(LOG, "mtest::[module=>/packages/mtrx].run()>>failed", "0");
             checkCodeParseApply(LOG, config + ".test()>>passed", "7");
@@ -368,10 +371,10 @@ class InstSetTest extends AbstractMetatronTest {
                 final Obj setup;
                 try {
                     setup = Machine.parse("""
-                            memspace::[pattern=>/packages/#]@~::mem/space/packages;
-                            /packages/example/instset -> /m/instset::[pattern=>/peer-build-example/#]@/peer-build-example;
-                            /packages/example/test -> mtest_test::[sample=>[run=>[start(3)],expect=>3]]
-                            """);
+                                                  memspace::[pattern=>/packages/#]@~::mem/space/packages;
+                                                  /packages/example/instset -> /m/instset::[pattern=>/peer-build-example/#]@/peer-build-example;
+                                                  /packages/example/test -> mtest_test::[sample=>[run=>[start(3)],expect=>3]]
+                                                  """);
                 } finally {
                     parser.pop();
                 }
@@ -380,7 +383,7 @@ class InstSetTest extends AbstractMetatronTest {
                 final String config = "mpckg::[module=><//0/packages/example>]";
                 final var members = this.frame.instset().members();
                 assertFalse(members.stream().anyMatch(isa -> f("/peer-build-example").equals(isa.vid())),
-                        "the peer fixture leaves the caller's vocabulary intact");
+                            "the peer fixture leaves the caller's vocabulary intact");
                 checkCodeParseApply(LOG, config + ".test()>>passed", "1");
                 assertEquals(members, this.frame.instset().members(), "testing leaves the caller's vocabulary intact");
                 final Obj built = Machine.evaluate(config + ".run()");
@@ -415,7 +418,7 @@ class InstSetTest extends AbstractMetatronTest {
         void documentsAModuleOnAPeer() throws IOException {
             this.copyMatrixModule();
             try (final PeerCluster peers =
-                    PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
+                         PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
                 peers.script(
                         1,
                         "fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
@@ -522,7 +525,7 @@ class InstSetTest extends AbstractMetatronTest {
             this.frame = this.frame.pop().push(f("~::mtrx_peer_test::"));
             this.frame.instset().registerPrefix(f("mtrx"), f("/m/math"));
             try (final PeerCluster peers =
-                    PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
+                         PeerCluster.build(1).wsServers().prefixes(f("0")).create()) {
                 peers.script(
                         1,
                         "fsspace::[pattern=>fs:#,q=>[mimeq::[=>]],route=>[fs:=><"
@@ -586,7 +589,7 @@ class InstSetTest extends AbstractMetatronTest {
 
         private void mountFixtureFiles() {
             Machine.evaluate("fsspace::[pattern=>fixture:#,q=>[mimeq::[=>]],route=>[fixture:=><" + this.directory
-                    + ">]]@~::mem/space/fixture");
+                                     + ">]]@~::mem/space/fixture");
         }
 
         private void writeFixtureModule(final String declared, final String actual) throws IOException {
@@ -626,10 +629,10 @@ class InstSetTest extends AbstractMetatronTest {
             final String left = "/phaseshift/mtrx/inst/iden(2).mult(/phaseshift/mtrx/inst/iden(";
             final Code same = Machine.parse(left + "2))").asCode();
             final Code different = Machine.parse(left + "3))").asCode();
-            final Code rewritten = this.frame.compiler().rewriter().apply(same);
+            final Code rewritten = this.frame.compiler().process().rewriter().apply(same);
             assertEquals(1, rewritten.insts().size());
             assertEquals(2L, rewritten.insts().getFirst().arg(0).intValue(), rewritten::toString);
-            final Code plan = this.frame.compiler().rewriter().apply(different);
+            final Code plan = this.frame.compiler().process().rewriter().apply(different);
             assertEquals(2, plan.insts().size(), plan::toString);
         }
 

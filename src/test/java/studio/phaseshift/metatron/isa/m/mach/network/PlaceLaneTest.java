@@ -372,7 +372,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
                                                                          "start?hop={2}3({1,2,3,4,5,6,7,8}).plus(1).sum()")).lane(0);
         assertEquals("{2}2", root.budget(), "the root states the form one height down: " + root.code());
         Machine.current().network().drop(root.authority());
-        final Code replanned = Machine.current().compiler().rewriter().apply(root.code()).asCode();
+        final Code replanned = Machine.current().compiler().process().rewriter().apply(root.code()).asCode();
         final DistributedSweep.Layout interior = DistributedSweep.layout(replanned);
         assertEquals(2, interior.lanes().size(), "an interior node takes two children too: " + replanned);
         assertEquals("{2}1", interior.lane(0).budget(), "and restates the form once more: " + replanned);
@@ -436,7 +436,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
         assertEquals(1, root.lanes().size(), "arity one is a single child: " + emitted);
         assertEquals(8, root.lane(0).part().size(), "and that child takes the whole part: " + emitted);
         assertEquals("[2,1]", root.lane(0).budget(), "the chain restates its own form, one height down: " + emitted);
-        final Code second = Machine.current().compiler().rewriter().apply(root.lane(0).code()).asCode();
+        final Code second = Machine.current().compiler().process().rewriter().apply(root.lane(0).code()).asCode();
         final DistributedSweep.Layout next = DistributedSweep.layout(second);
         assertEquals(1, next.lanes().size(), "the next node is a link of the same line: " + second);
         assertEquals("[1,1]", next.lane(0).budget(), "the line restates again: " + second);

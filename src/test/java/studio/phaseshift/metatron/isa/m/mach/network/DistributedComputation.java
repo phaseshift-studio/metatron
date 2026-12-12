@@ -77,7 +77,7 @@ public final class DistributedComputation {
      */
     public static DistributedComputation of(final String source) {
         final Code original = ObjmtronSerializer.parse(source).asCode();
-        final Code master = Machine.current().compiler().rewriter().apply(original).asCode();
+        final Code master = Machine.current().compiler().process().rewriter().apply(original).asCode();
         final List<Code> slaves = Reduction.slaves(master);
         final List<fURI> routes = Reduction.routes(master);
 
@@ -86,7 +86,7 @@ public final class DistributedComputation {
         peers.add(new PeerRun(null, master, complete));
         for (int i = 0; i < slaves.size(); i++)
             peers.add(new PeerRun(routes.get(i), slaves.get(i),
-                    TransportRewriteHarness.single(TransportRewriteHarness.evaluate(slaves.get(i)))));
+                                  TransportRewriteHarness.single(TransportRewriteHarness.evaluate(slaves.get(i)))));
 
         return new DistributedComputation(original, peers, complete);
     }

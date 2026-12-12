@@ -214,7 +214,7 @@ public final class Executor extends MRec {
             final Code code = line.asCode();
             // THE LINE IS COMPILED BEFORE ANYTHING READS ITS RESOLUTION, as the ws eval compiles a program: read
             // first, a tail's instructions, the landing machine's to resolve, were reported here.
-            final Code compiled = machine.compiler().apply(code).asCode();
+            final Code compiled = machine.compiler().process().apply(code).asCode();
             final List<Inst> unresolved = Call.Helper.getUnresolvedInsts(compiled);
             if (!unresolved.isEmpty()) {
                 if (Typer.Helper.codeResolve())

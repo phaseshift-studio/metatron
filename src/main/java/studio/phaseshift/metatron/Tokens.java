@@ -18,11 +18,12 @@
 
 package studio.phaseshift.metatron;
 
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import studio.phaseshift.metatron.furi.fURI;
 
 import java.util.Set;
-import studio.phaseshift.metatron.furi.fURI;
+
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -516,6 +517,7 @@ public final class Tokens {
     public static final String SCHEMA = "schema";
     public static final String INSTSET = "instset";
     public static final String COMPILER = "compiler";
+    public static final String PROCESS = "process";
     public static final String STRUCTURE = "structure";
     public static final String PARTITIONER = "partitioner";
     public static final String ASSIGNER = "assigner";

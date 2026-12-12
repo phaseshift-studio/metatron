@@ -18,6 +18,15 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.*;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
@@ -27,15 +36,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.util.*;
-import java.util.stream.Stream;
-
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Component;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * Typer — the compiler's fourth stage and the ONE GATEWAY for type-checking/inference: the utilities the rewriter,
@@ -493,7 +493,7 @@ public interface Typer extends Component {
 
         /**
          * turn one type-check point on or off in the current machine's typer. The state is the typer's rec, so this
-         * is the ordinary nested write — {@code Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE,
+         * is the ordinary nested write — {@code Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE,
          * MUTABLE)} — and the mtron spelling is the same act:
          * <pre>
          * &#64;::compiler/typer/check >>= +[inst_dom => true]

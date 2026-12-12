@@ -18,6 +18,39 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Addressable;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.NetworkTopology;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.space.variableStack;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -36,43 +69,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.io.Closeable;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
-
-import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Addressable;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.NetworkTopology;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
-import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
-import studio.phaseshift.metatron.isa.m.mach.type.network.Signatures;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
-import studio.phaseshift.metatron.isa.m.space.variableStack;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
-import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.InstSet;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Rel;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.MTronException;
 
 /**
  * The <b>Network</b> component of a Machine: the peers this frame can reach, and the origin arithmetic that
@@ -1651,7 +1647,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             final Inst hinted = null == definition ? override : Selector.Helper.hint(definition, user);
             final Inst call = null == hinted
                     ? null
-                    : Machine.current().compiler().resolver().binder().apply(lhs, user, hinted);
+                    : Machine.current().compiler().process().resolver().binder().apply(lhs, user, hinted);
             return null == call
                     ? fail("no network bound inst %s for lhs: %s", user, lhs)
                     : call.f(override.f()).apply(lhs);

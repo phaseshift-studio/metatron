@@ -212,7 +212,7 @@ public class DistributedRewriteTransportTest extends AbstractMetatronTest {
             "{1,2,3,4,5,6}.plus(1).side(plus(1)).plus(1).sum()    % true   % 33",
     }, delimiter = '%')
     void testOnlyPureRunsFloat(final String source, final boolean shipped, final String expected) {
-        final Code rewritten = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(source).asCode()).asCode();
+        final Code rewritten = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         checkEquality(LOG, bool(shipped), bool(TransportRewriteHarness.ops(rewritten).stream()
                                                        .anyMatch(op -> BRANCH_INST_TID.equals(op) || PARTITION_INST_TID.equals(op))), true);
         checkEquality(LOG, bool(false), bool(Reduction.slaves(rewritten).stream()

@@ -151,13 +151,13 @@ public interface CommonRewritesTestContract {
      */
     default void runRewriteTest(final String description, final String code, final Obj expected) throws Exception {
         assertEquals(expected, ObjmtronSerializer.parse(code).apply(), description);
-        final Code plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
+        final Code plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code)).asCode();
         assertEquals(expected, MCode.of(plan.insts()).apply(), description + ": the plan on its own: " + plan);
         // Also verify the expression was actually rewritten to the native instruction set
         final String prefix = getNativeInstructionPrefix();
         if (prefix != null && !prefix.isEmpty())
             assertTrue(plan.insts().stream().anyMatch(inst -> inst.tid().name().startsWith(prefix)),
-                    description + ": expected native rewrite (" + prefix + "*): " + plan);
+                       description + ": expected native rewrite (" + prefix + "*): " + plan);
     }
 
     // ========================================================================
@@ -496,12 +496,12 @@ public interface CommonRewritesTestContract {
         return Stream.of(
                 // isa+order — chain .count() to verify row count (order doesn't change it)
                 Arguments.of("isa+order: >5 order by value count",
-                        "*" + p + "/+.isa([value=>?>5]).order(select(value))>-.count()", jnt(5)),
+                             "*" + p + "/+.isa([value=>?>5]).order(select(value))>-.count()", jnt(5)),
                 Arguments.of("isa+order: >3 order by name count",
-                        "*" + p + "/+.isa([value=>?>3]).order(select(name))>-.count()", jnt(7)),
+                             "*" + p + "/+.isa([value=>?>3]).order(select(name))>-.count()", jnt(7)),
                 // @ (anchor) — verify VID stamping through composed rewrite
                 Arguments.of("isa+order: @ >5 order by value count",
-                        "@" + p + "/+.isa([value=>?>5]).order(select(value))>-.count()", jnt(5))
+                             "@" + p + "/+.isa([value=>?>5]).order(select(value))>-.count()", jnt(5))
         );
     }
 
@@ -514,14 +514,14 @@ public interface CommonRewritesTestContract {
         return Stream.of(
                 // isa+order+offset — chain .count() to verify row count after skip
                 Arguments.of("isa+order+offset: >3 order by value skip(2)",
-                        "*" + p + "/+.isa([value=>?>3]).order(select(value))>-.skip(2).count()", jnt(5)),
+                             "*" + p + "/+.isa([value=>?>3]).order(select(value))>-.skip(2).count()", jnt(5)),
                 Arguments.of("isa+order+offset: >5 order by name skip(1)",
-                        "*" + p + "/+.isa([value=>?>5]).order(select(name))>-.skip(1).count()", jnt(4)),
+                             "*" + p + "/+.isa([value=>?>5]).order(select(name))>-.skip(1).count()", jnt(4)),
                 Arguments.of("isa+order+offset: >3 order by value skip(10) past end",
-                        "*" + p + "/+.isa([value=>?>3]).order(select(value))>-.skip(10).count()", jnt(0)),
+                             "*" + p + "/+.isa([value=>?>3]).order(select(value))>-.skip(10).count()", jnt(0)),
                 // @ (anchor)
                 Arguments.of("isa+order+offset: @ >3 order by value skip(2)",
-                        "@" + p + "/+.isa([value=>?>3]).order(select(value))>-.skip(2).count()", jnt(5))
+                             "@" + p + "/+.isa([value=>?>3]).order(select(value))>-.skip(2).count()", jnt(5))
         );
     }
 

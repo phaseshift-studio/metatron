@@ -27,37 +27,22 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Shard;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.type.Bool;
-import studio.phaseshift.metatron.isa.m.type.Call;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
-import java.util.function.Function;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.Tokens.ARGS;
-import static studio.phaseshift.metatron.Tokens.CODE;
-import static studio.phaseshift.metatron.Tokens.DOM;
-import static studio.phaseshift.metatron.Tokens.HOP;
-import static studio.phaseshift.metatron.Tokens.M_ISA_REWRITE_TID;
-import static studio.phaseshift.metatron.Tokens.PRE;
-import static studio.phaseshift.metatron.Tokens.RNG;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.REPEAT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.POP_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PUSH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
@@ -100,7 +85,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      * the chain as this machine's rewriter leaves it
      */
     private static Code planned(final String mtron) {
-        return Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(mtron).asCode()).asCode();
+        return Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(mtron).asCode()).asCode();
     }
 
     /**
@@ -129,7 +114,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         for (final String name : List.of("law_shard", "law_bsp")) {
             checkEquality(LOG, bool(true), bool(pool.contains(M_ISA_REWRITE_TID.extend(name))), true);
             assertEquals(List.of(f("/m/db/+/inst/rewrite")), rule(name).tid().qValue(PRE, List.class),
-                    name + " runs after every database pushdown");
+                         name + " runs after every database pushdown");
         }
     }
 
@@ -166,7 +151,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         // the lane states the types this machine typed the pass with, resolved from the frontier's carrier
         checkEquality(LOG, ObjmtronSerializer.parse("plus?int<=int(1)").asCode(), code(lanes.getFirst().program()), true);
         assertTrue(lanes.getFirst().program().stream().noneMatch(inst -> inst.tid().hasQ(HOP)),
-                "the lane's program states no budget: " + lanes.getFirst());
+                   "the lane's program states no budget: " + lanes.getFirst());
     }
 
     /**
@@ -211,9 +196,9 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         checkEquality(LOG, ObjmtronSerializer.parse(shipped.trim()).asCode().tryToInst(), cut.arg(1), true);
         // AS WRITTEN: the types the tail states aside, it is the written tail, instruction for instruction
         final Function<List<Inst>, Code> untyped = insts -> code(insts.stream()
-                .map(inst -> (Inst) instB(inst.tid().removeQ(DOM).removeQ(RNG).removeQ(ARGS), inst.args())).toList());
+                                                                         .map(inst -> (Inst) instB(inst.tid().removeQ(DOM).removeQ(RNG).removeQ(ARGS), inst.args())).toList());
         checkEquality(LOG, untyped.apply(written.insts().subList(nomadic + 1, written.insts().size())),
-                untyped.apply(cut.arg(1).asCall().insts()), true);
+                      untyped.apply(cut.arg(1).asCall().insts()), true);
     }
 
     /**
@@ -232,7 +217,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final Inst nomadic = resolved.insts().stream()
                 .filter(inst -> NOMADIC.contains(inst.tid().basePath())).findFirst().orElseThrow();
         checkEquality(LOG, bool(true), bool(nomadic.isResolved(false) && nomadic.hasDomOrRng()), true);
-        final Code planned = Machine.current().compiler().rewriter().apply(resolved).asCode();
+        final Code planned = Machine.current().compiler().process().rewriter().apply(resolved).asCode();
         checkEquality(LOG, jnt(kept + 1), jnt(planned.insts().size()), true);
         final Inst cut = planned.insts().get(kept);
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);
@@ -279,7 +264,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "5.pop().plus(1).mult(2)",
     }, delimiter = '%')
     void testTheCompilerLeavesACutsTailToItsTarget(final String mtron) {
-        final Code compiled = Machine.current().compiler().apply(ObjmtronSerializer.parse(mtron.trim())).asCode();
+        final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(mtron.trim())).asCode();
         final Inst cut = compiled.insts().getLast();
         checkEquality(LOG, uri(CUT_INST_TID), uri(cut.tid().basePath()), true);
         checkEquality(LOG, bool(true), bool(cut.isResolved(false)), true);
@@ -328,7 +313,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
         final int cut = indexOf(planned, CUT_INST_TID);
         // the cut and what follows it are as the extractor left them
         checkEquality(LOG, code(extracted.insts().subList(indexOf(extracted, CUT_INST_TID), extracted.insts().size())),
-                code(planned.insts().subList(cut, planned.insts().size())), true);
+                      code(planned.insts().subList(cut, planned.insts().size())), true);
         checkEquality(LOG, bool(plansBefore), branches(planned.insts().subList(0, cut)), true);
     }
 
@@ -347,7 +332,7 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
             "1.plus(2).profile()                 % false",
     }, delimiter = '%')
     void testWhatACompiledLineLeavesOpenHere(final String mtron, final boolean open) {
-        final Code compiled = Machine.current().compiler().apply(ObjmtronSerializer.parse(mtron.trim())).asCode();
+        final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(mtron.trim())).asCode();
         checkEquality(LOG, bool(open), bool(!Call.Helper.getUnresolvedInsts(compiled).isEmpty()), true);
     }
 

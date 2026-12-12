@@ -18,25 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ROUTE_ASSIGNER_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PLACEMENT_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
@@ -46,7 +27,28 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
-/** Place the terms of a read using the routes of the spaces that serve them. */
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ROUTE_ASSIGNER_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PLACEMENT_TID;
+import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+/**
+ * Place the terms of a read using the routes of the spaces that serve them.
+ */
 public final class RouteAssigner extends Component.Base implements Assigner {
 
     public RouteAssigner(final fURI vid) {
@@ -55,18 +57,18 @@ public final class RouteAssigner extends Component.Base implements Assigner {
 
     public RouteAssigner(final Rec overrides, final fURI vid) {
         super(configured(mutableMap(
-                uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> assign(inst.arg(0))),
-                uri(ROUTER), instLambda((lhs, inst) -> {
-                    if (!lhs.isUri() || !lhs.hasVID())
-                        throw MTronException.of("router requires a key anchored at its logical write address");
-                    return uri(writeTarget(lhs.vid()));
-                }),
-                uri(PLACER), instLambda(lst(T(URI_TID)), (_, inst) ->
-                        lst(placed(Machine.current(), inst.arg(0).uriValue()).toList(), MACH_STRUCT_PLACEMENT_TID, null)),
-                uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
-                uri(SAME_PLACEMENT), instLambda(lst(T(URI_TID), T(URI_TID)), (_, inst) ->
-                        bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))), overrides),
-                MACH_ROUTE_ASSIGNER_TID, vid);
+                      uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> assign(inst.arg(0))),
+                      uri(ROUTER), instLambda((lhs, inst) -> {
+                          if (!lhs.isUri() || !lhs.hasVID())
+                              throw MTronException.of("router requires a key anchored at its logical write address");
+                          return uri(writeTarget(lhs.vid()));
+                      }),
+                      uri(PLACER), instLambda(lst(T(URI_TID)), (_, inst) ->
+                              lst(placed(Machine.current(), inst.arg(0).uriValue()).toList(), MACH_STRUCT_PLACEMENT_TID, null)),
+                      uri(PLACEMENT), instLambda(lst(T(URI_TID)), (_, inst) -> describe(inst.arg(0).uriValue())),
+                      uri(SAME_PLACEMENT), instLambda(lst(T(URI_TID), T(URI_TID)), (_, inst) ->
+                              bool(Assigner.Helper.samePlacement(describe(inst.arg(0).uriValue()), describe(inst.arg(1).uriValue()))))), overrides),
+              MACH_ROUTE_ASSIGNER_TID, vid);
     }
 
     @Override
@@ -89,7 +91,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
         final List<fURI> parts = address.hasHost() || address.hasTemplates()
                 ? List.of() : Assigner.Helper.routedParts(address, route);
         return rec(ROUTE, route, PARTS, lst(parts.stream().map(part -> (Obj) uri(part)).toList()),
-                WEIGHTS, weights(route));
+                   WEIGHTS, weights(route));
     }
 
     private static Rec weights(final Obj route) {
@@ -119,9 +121,9 @@ public final class RouteAssigner extends Component.Base implements Assigner {
     private static Rec assign(final Obj source) {
         final Machine machine = Machine.current();
         return rec(PARTS, lst(source.asRec().atDirect(PARTS).lstValue().stream()
-                .map(Obj::uriValue)
-                .flatMap(term -> placed(machine, term))
-                .toList(), MACH_STRUCT_PLACEMENT_TID, null));
+                                      .map(Obj::uriValue)
+                                      .flatMap(term -> placed(machine, term))
+                                      .toList(), MACH_STRUCT_PLACEMENT_TID, null));
     }
 
     private static Stream<Obj> placed(final Machine machine, final fURI term) {

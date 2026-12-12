@@ -19,13 +19,13 @@
 package studio.phaseshift.metatron.isa.m.mach.network;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Computer;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Computer;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
@@ -84,7 +84,7 @@ public final class TransportRewriteHarness {
      * Compile + run a code to its value.
      */
     public static Obj evaluate(final Code code) {
-        final Code compiled = Machine.current().compiler().apply(code).asCode();
+        final Code compiled = Machine.current().compiler().process().apply(code).asCode();
         final Computer processor = Machine.current().processor().apply(compiled);
         try {
             return processor.applyAsync(noobj()).get(30, TimeUnit.SECONDS);

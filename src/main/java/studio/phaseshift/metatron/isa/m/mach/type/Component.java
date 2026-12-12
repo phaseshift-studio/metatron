@@ -68,6 +68,32 @@ public interface Component extends Analyzer.Aggregator {
     }
 
     /**
+     * THE SHARED COMPONENT ALGORITHM: a component's configuration is a rec, so its own defaults merge
+     * under whatever slots its caller supplies before it is installed.
+     */
+    final class Helper {
+
+        private Helper() {
+            // static only
+        }
+
+        /**
+         * Merge a component's supplied slots over its defaults before the component is installed.
+         */
+        public static Map<Obj, Obj> configured(final Map<Obj, Obj> defaults, final Map<Obj, Obj> overrides) {
+            defaults.putAll(overrides);
+            return defaults;
+        }
+
+        /**
+         * Merge a component's supplied slots, written as a rec, over its defaults.
+         */
+        public static Map<Obj, Obj> configured(final Map<Obj, Obj> defaults, final Rec overrides) {
+            return configured(defaults, overrides.jvm());
+        }
+    }
+
+    /**
      * A COMPONENT THAT SPEAKS A NAMED VOCABULARY WITH PARENTAL SHADOWING — the algorithm behind peer names and ISA
      * scheme aliases. Resolution walks the machine levels nearest first. A frame declares its own rows, inherits the
      * names it leaves open, and shadows the names it declares.

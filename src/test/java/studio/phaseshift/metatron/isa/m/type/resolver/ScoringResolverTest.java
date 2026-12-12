@@ -18,13 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.type.resolver;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +29,13 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.Spec
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 
 /**
  * Test suite for ScoringResolver — the compiler's {@code scoring_resolver::T}, which
@@ -203,7 +203,7 @@ public class ScoringResolverTest extends AbstractResolverTest {
                 return super.apply(lhs, userInst, binder);
             }
         };
-        final Selector installed = Machine.current().compiler().resolver().selector();
+        final Selector installed = Machine.current().compiler().process().resolver().selector();
         Machine.write(f("~::compiler/resolver/selector"), recording);
         final Obj first = mParser.m_obj().parse("plus(2)").get();
         assertEquals(jnt(3), first.apply(jnt(1)), "the call resolves at run time");

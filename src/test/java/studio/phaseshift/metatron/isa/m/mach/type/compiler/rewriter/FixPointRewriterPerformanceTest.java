@@ -211,11 +211,11 @@ public class FixPointRewriterPerformanceTest extends AbstractMetatronTest {
     private static Obj measure(final Peers peers, final String program, final List<Inst> insts) {
         final Machine machine = Machine.current();
         final Supplier<Code> fresh = () -> MCode.of(new ArrayList<>(insts));
-        final Code rewritten = machine.compiler().rewriter().apply(fresh.get());
-        final Timing rewrite = time(() -> machine.compiler().rewriter().apply(fresh.get()));
-        final Timing compile = time(() -> machine.compiler().apply(fresh.get()));
+        final Code rewritten = machine.compiler().process().rewriter().apply(fresh.get());
+        final Timing rewrite = time(() -> machine.compiler().process().rewriter().apply(fresh.get()));
+        final Timing compile = time(() -> machine.compiler().process().apply(fresh.get()));
         final Timing evaluate = time(() -> Machine.evaluate(program));
-        final Map<String, long[]> rules = profile(() -> machine.compiler().rewriter().apply(fresh.get()));
+        final Map<String, long[]> rules = profile(() -> machine.compiler().process().rewriter().apply(fresh.get()));
         final double[] totals = TOTALS.computeIfAbsent(peers, key -> new double[3]);
         totals[0] += rewrite.best();
         totals[1] += compile.best();

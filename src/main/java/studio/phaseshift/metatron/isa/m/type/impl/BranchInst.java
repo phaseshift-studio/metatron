@@ -29,30 +29,19 @@ import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Poly;
-import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.type.Rel;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MOVE_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PARTITION_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.map_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -291,7 +280,7 @@ public class BranchInst extends MInst {
             return objs(this.args().elements().map(o -> Machine.Helper.evalAt(home, () -> this.isBatching()
                     ? start_(lhs).addInsts(program(o)).apply(noobj())
                     : (o.isCode() && !o.asCode().jvm().isEmpty() && o.asCode().isResolved(true) && Resolver.Helper.isNumbered(o.asCode())
-                    ? home.processor().apply(home.compiler().typer().apply(o.asCode())).apply(lhs)
+                    ? home.processor().apply(home.compiler().process().typer().apply(o.asCode())).apply(lhs)
                     : o.apply(lhs)).c(c -> lhs.c().mult(c)))));
         }
         return await(lanes(this).stream().map(lane -> lane(lane, lhs)).toList());

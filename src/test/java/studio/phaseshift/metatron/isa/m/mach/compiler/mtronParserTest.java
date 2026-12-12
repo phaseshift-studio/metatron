@@ -134,8 +134,8 @@ public class mtronParserTest extends AbstractMetatronTest {
     public void testDefaultStagesCarryAllFourInTheRec() {
         final Compiler compiler = BasicCompiler.defaults();
         assertInstanceOf(mtronParser.class, compiler.at(uri(PARSER)), "the parse stage is a rec entry, not a fallback");
-        assertInstanceOf(Parser.class, compiler.parser(), "the accessor reads it back");
-        assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
+        assertInstanceOf(Parser.class, compiler.process().parser(), "the accessor reads it back");
+        assertEquals(MACH_MTRON_PARSER_TID, compiler.process().parser().tid(), "the default parse stage is mtron_parser::T");
         assertFalse(compiler.at(uri(REWRITER)).isNoObj(), "the rewrite stage is present");
         assertFalse(compiler.at(uri(RESOLVER)).isNoObj(), "the resolve stage is present");
         assertFalse(compiler.at(uri(TYPER)).isNoObj(), "the type stage is present");
@@ -156,7 +156,7 @@ public class mtronParserTest extends AbstractMetatronTest {
         assertInstanceOf(BasicCompiler.class, compiler, "compiler::[=>] mints the rec-backed compiler");
         assertInstanceOf(
                 mtronParser.class, compiler.at(uri(PARSER)), "mtron reads the parse stage off a compiler::[=>]");
-        assertEquals(MACH_MTRON_PARSER_TID, compiler.parser().tid(), "the default parse stage is mtron_parser::T");
+        assertEquals(MACH_MTRON_PARSER_TID, compiler.process().parser().tid(), "the default parse stage is mtron_parser::T");
         assertEquals(
                 MACH_FIXPOINT_REWRITER_TID,
                 compiler.at(uri(REWRITER)).tid(),
@@ -210,7 +210,7 @@ public class mtronParserTest extends AbstractMetatronTest {
             },
             delimiter = '%')
     public void testCompileSourceText(final String source, final String expected) {
-        final Code compiled = Machine.current().compiler().apply(str(source));
+        final Code compiled = Machine.current().compiler().process().apply(str(source));
         assertTrue(compiled.isCode(), "compiling source text yields code");
         assertEquals(
                 ObjmtronSerializer.parse(expected).apply(),
@@ -225,7 +225,7 @@ public class mtronParserTest extends AbstractMetatronTest {
      */
     @Test
     public void testCompileLoneInstFragment() {
-        final Code compiled = Machine.current().compiler().apply(str("plus(1)"));
+        final Code compiled = Machine.current().compiler().process().apply(str("plus(1)"));
         assertTrue(compiled.isCode(), "a head-first call compiles");
         assertEquals(ObjmtronSerializer.parse("7"), compiled.apply(jnt(6)), "the compiled fragment runs on its lhs");
     }
@@ -238,8 +238,8 @@ public class mtronParserTest extends AbstractMetatronTest {
     @Test
     public void testTextAndParsedObjCompileAlike() {
         final Compiler compiler = Machine.current().compiler();
-        final Code fromText = compiler.apply(str("1.plus(2).mult(3)"));
-        final Code fromObj = compiler.apply(ObjmtronSerializer.parse("1.plus(2).mult(3)"));
+        final Code fromText = compiler.process().apply(str("1.plus(2).mult(3)"));
+        final Code fromObj = compiler.process().apply(ObjmtronSerializer.parse("1.plus(2).mult(3)"));
         assertEquals(fromObj, fromText, "the same program either way in");
     }
 
@@ -297,8 +297,7 @@ public class mtronParserTest extends AbstractMetatronTest {
                 ObjmtronSerializer.parse("6.plus(1)"),
                 lowered,
                 "the foreign source lowers to mtron code and nothing else — no new node type, no new inst");
-        final Compiler toy = new BasicCompiler(
-                BasicCompiler.stages(mutableMap(uri(PARSER), new ToyLanguageParser())), MACH_COMPILER_TID, null);
+        final Compiler toy = new BasicCompiler(mutableMap(uri(PARSER), new ToyLanguageParser()), null);
         assertEquals(
                 ObjmtronSerializer.parse("7"),
                 toy.apply(str("add 6 to 1")).apply(noobj()),

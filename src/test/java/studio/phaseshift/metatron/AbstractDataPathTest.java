@@ -69,7 +69,7 @@ public abstract class AbstractDataPathTest extends AbstractSpaceTest {
         final String source;
         final Obj result;
         if ("plan".equals(answer)) {
-            final Code plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(make(code))).asCode();
+            final Code plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(make(code))).asCode();
             source = code + " (the plan on its own: " + plan + ")";
             result = MCode.of(plan.insts()).apply();
         } else if ("evaluation".equals(answer)) {
@@ -82,7 +82,7 @@ public abstract class AbstractDataPathTest extends AbstractSpaceTest {
         assertFalse(result.isNoObj(), "test data for " + segmentType + " should not be noobj: " + source);
         if (segmentType.equals("collection")) {
             result.stream().forEach(o ->
-                    assertTrue(o.isType(), "collection objs should be the type schema of the collection elements: " + o + " from " + source));
+                                            assertTrue(o.isType(), "collection objs should be the type schema of the collection elements: " + o + " from " + source));
         } else if (segmentType.equals("entry")) {
             result.stream().forEach(entry -> {
                 assertFalse(entry.isType(), "entry objs should not be types but instances of their collection schema: " + entry + " from " + source);
@@ -93,19 +93,19 @@ public abstract class AbstractDataPathTest extends AbstractSpaceTest {
                     return;
                 final Obj collectionTypes = Machine.read(entry.vid().retract(1));
                 assertFalse(collectionTypes.isNoObj(),
-                        "collection type(s) should exist for entry: " + entry.vid() + " → " + entry.vid().retract(1) + " from " + source);
+                            "collection type(s) should exist for entry: " + entry.vid() + " → " + entry.vid().retract(1) + " from " + source);
                 // Stream in case the collection prefix resolves to multiple Types
                 // (e.g., /g/E returns both knows::T and created::T)
                 final boolean isValidInstance = collectionTypes.stream()
                         .anyMatch(ct -> entry.test(ct));
                 assertTrue(isValidInstance,
-                        "entry should be a valid instance of at least one collection type: "
-                                + entry + " ∉ " + collectionTypes + " from " + source);
+                           "entry should be a valid instance of at least one collection type: "
+                                   + entry + " ∉ " + collectionTypes + " from " + source);
                 final boolean isMatchingType = collectionTypes.stream()
                         .anyMatch(ct -> entry.type().test(ct));
                 assertTrue(isMatchingType,
-                        "entry type must be equal to or a refinement of at least one collection type: "
-                                + entry.type() + " ≮: " + collectionTypes + " from " + source);
+                           "entry type must be equal to or a refinement of at least one collection type: "
+                                   + entry.type() + " ≮: " + collectionTypes + " from " + source);
             });
         } else {
             fail("bad test definition as segment type is unknown: " + segmentType);

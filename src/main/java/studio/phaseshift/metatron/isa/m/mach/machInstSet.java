@@ -18,6 +18,59 @@
 
 package studio.phaseshift.metatron.isa.m.mach;
 
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.Sugar;
+import studio.phaseshift.metatron.isa.m.mInstSet;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.*;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.IdentityRewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
+import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
+import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
+import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
+import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.tracer.BasicTracer;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
+
+import java.util.*;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -39,58 +92,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.*;
-import java.util.function.Supplier;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
-
-import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractInstSet;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.Sugar;
-import studio.phaseshift.metatron.isa.m.mInstSet;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.MachinePerspective;
-import studio.phaseshift.metatron.isa.m.mach.type.Network;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalysis;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronParser;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.*;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.IdentityRewriter;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.partitioner.AddressPartitioner;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer.AddressReferencer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator.AddressValidator;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
-import studio.phaseshift.metatron.isa.m.mach.type.machine.BasicMachine;
-import studio.phaseshift.metatron.isa.m.mach.type.memory.BasicMemory;
-import studio.phaseshift.metatron.isa.m.mach.type.network.BasicNetwork;
-import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkSupervisor;
-import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmComputer;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.Tracer;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.tracer.BasicTracer;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.CoreThread;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.sys.type.ThreadExecutor;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
-import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.MTronException;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -768,7 +769,7 @@ public class machInstSet extends AbstractInstSet {
                                                         TypeBuilder.DocArg.of(uri(ASSIGNER).maybe().asUri(), T(MACH_ASSIGNER_TID), "places the parts, defaults to route_assigner::T"),
                                                         TypeBuilder.DocArg.of(uri(REFERENCER).maybe().asUri(), T(MACH_REFERENCER_TID), "derives the references for the arrangement, defaults to address_referencer::T"),
                                                         TypeBuilder.DocArg.of(uri(VALIDATOR).maybe().asUri(), T(MACH_VALIDATOR_TID), "checks the arrangement, defaults to address_validator::T"))
-                                                .constructor(arg -> new StructureCompiler(arg.asRec(), arg.vid()))
+                                                .constructor(arg -> new BasicStructureCompiler(arg.asRec().jvm(), arg.vid()))
                                                 .inst(
                                                         MACH_STRUCTURE_LOWER_INST_TID.dom(MACH_STRUCTURE_TID).rng(REC_TID),
                                                         lst(ALL_TYPE, T(URI_TID.maybe())),
@@ -831,11 +832,7 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the fourth stage — the per-machine runtime type assertions (inst_dom, inst_rng, type_pred), carried in the machine's {@code ::compiler/typer/check}, not a global registry",
                                                                 uri(STRUCTURE).maybe(),
                                                                 "the structure branch, whose stages describe and place reads"))
-                                                .constructor(arg -> new BasicCompiler(
-                                                        BasicCompiler.stages(arg.asRec()
-                                                                                     .jvm()),
-                                                        MACH_COMPILER_TID,
-                                                        arg.vid()))
+                                                .constructor(arg -> new BasicCompiler(arg.asRec().jvm(), arg.vid()))
                                                 .example(
                                                         "compiler::[rewriter=>fixpoint_rewriter::[max=>3],resolver=>scoring_resolver::[=>]]   [-- wire the stages that matter; parser and typer default --]",
                                                         "compiler::[parser=>mtron_parser::[=>]]   [-- name the read stage explicitly --]",
@@ -2972,7 +2969,7 @@ public class machInstSet extends AbstractInstSet {
                 final Obj input = objs(share.getValue());
                 final Code program = Code.wrapStart(input, code(steps));
                 final Supplier<Obj> run = () -> origin.processor()
-                        .apply(origin.compiler().apply(program).asCode())
+                        .apply(origin.compiler().process().apply(program).asCode())
                         .apply(input.isMonad() ? input : noobj());
                 return shares.size() == 1 ? run.get() : Machine.Helper.evalAt(origin, run);
             }));

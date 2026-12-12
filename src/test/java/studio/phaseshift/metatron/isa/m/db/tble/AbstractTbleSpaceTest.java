@@ -163,11 +163,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             return;
         final Map<String, Set<String>> columns = new LinkedHashMap<>();
         records.forEach(record -> record.recValue().forEach((key, value) ->
-                columns.computeIfAbsent(key.uriValue().name(), column -> new LinkedHashSet<>())
-                        .add(value.isInt() ? "INTEGER" : value.isReal() ? "DOUBLE PRECISION" : "TEXT")));
+                                                                    columns.computeIfAbsent(key.uriValue().name(), column -> new LinkedHashSet<>())
+                                                                            .add(value.isInt() ? "INTEGER" : value.isReal() ? "DOUBLE PRECISION" : "TEXT")));
         final StringBuilder sql = new StringBuilder("CREATE TABLE " + name + " (id INTEGER PRIMARY KEY");
         columns.forEach((column, types) ->
-                sql.append(", ").append(column).append(" ").append(types.size() == 1 ? types.iterator().next() : "TEXT"));
+                                sql.append(", ").append(column).append(" ").append(types.size() == 1 ? types.iterator().next() : "TEXT"));
         sql.append(");");
         for (int i = 0; i < records.size(); i++) {
             sql.append("INSERT INTO ").append(name).append(" (id");
@@ -580,7 +580,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertFalse(row.isNoObj(), "should not be a noobj");
             assertTrue(row.isRec(), "should return a rec");
             assertEquals(expectedValue, row.asRec().at(uri(field)),
-                    "field " + field + " should be updated");
+                         "field " + field + " should be updated");
         } finally {
             Machine.current().memory().removeSpace(testSpace.vid());
             testSpace.close();
@@ -612,7 +612,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             final Obj row = Machine.read(f(uri));
             assertTrue(row.isRec(), "Should return a record");
             assertEquals(str(expectedFieldValue), row.asRec().at(uri(fieldName)),
-                    "Field " + fieldName + " should match");
+                         "Field " + fieldName + " should match");
         } finally {
             Machine.current().memory().removeSpace(testSpace.vid());
             testSpace.close();
@@ -662,7 +662,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     f("db:%s/%s".formatted(table, rowId)));
             assertTrue(insertedRow.isRec(), "Should return a record");
             assertEquals(expectedValue, insertedRow.asRec().at(uri(verifyField)),
-                    "Field " + verifyField + " should match");
+                         "Field " + verifyField + " should match");
         } finally {
             Machine.current().memory().removeSpace(testSpace.vid());
             testSpace.close();
@@ -754,7 +754,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     @Test
     public void testComprehensiveTableOperations() throws Exception {
         LOG.info("Testing comprehensive table operations with multiple data types on {}",
-                staticDbConfig.getDatabaseName());
+                 staticDbConfig.getDatabaseName());
         setupTestDatabase();
         final tbleSpace testSpace = createTestSpace();
         try {
@@ -793,7 +793,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(jnt(31), verifyRow.at(uri("age")));
 
             LOG.info("All comprehensive tests passed for {}!",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             Machine.current().memory().removeSpace(testSpace.vid());
             testSpace.close();
@@ -853,7 +853,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(str("Bob"), recipient2.asRec().at(uri("name")));
 
             LOG.info("auto_from round-trip test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS award; DROP TABLE IF EXISTS person");
@@ -890,7 +890,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         );
         try {
             Machine.write(f("pmk:category/10"),
-                    rec(uri("label"), str("Books")));
+                          rec(uri("label"), str("Books")));
             Machine.write(f("pmk:item/1"), rec(
                     uri("title"), str("Dune"),
                     uri("category"), auto_from_(f("pmk:category/10")).tryToInst()));
@@ -901,7 +901,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     "SELECT column_name, ref_table FROM _mtron_meta WHERE table_name = 'item' AND ref_table IS NOT NULL");
             final List<Obj> metaList = metaRows.stream().toList();
             assertEquals(1, metaList.size(),
-                    "_mtron_meta should have exactly one FK row for item");
+                         "_mtron_meta should have exactly one FK row for item");
             assertEquals(str("category"), metaList.get(0).asRec().at(uri("column_name")));
             assertEquals(str("category"), metaList.get(0).asRec().at(uri("ref_table")));
 
@@ -924,8 +924,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 final Obj item = Machine.read(f("pmk:item/1"));
                 final Obj catPtr = item.asRec().at(uri("category"));
                 assertTrue(catPtr.isRec(),
-                        "after restart, category should resolve to the category record, got: "
-                                + catPtr.tid());
+                           "after restart, category should resolve to the category record, got: "
+                                   + catPtr.tid());
                 assertEquals(str("Books"), catPtr.asRec().at(uri("label")));
             } finally {
                 Machine.current().memory().removeSpace(testSpace2.vid());
@@ -981,10 +981,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     "SELECT column_name, ref_table FROM _mtron_meta WHERE table_name = 'place' AND ref_table IS NOT NULL");
             final List<Obj> placeMetaList = placeMetaRows.stream().toList();
             assertEquals(1, placeMetaList.size(),
-                    "_mtron_meta should have exactly one row for place");
+                         "_mtron_meta should have exactly one row for place");
             assertEquals(str("addr"), placeMetaList.get(0).asRec().at(uri("column_name")));
             assertEquals(str("g:V"), placeMetaList.get(0).asRec().at(uri("ref_table")),
-                    "cross-space ref should store scheme:segment, not bare table name");
+                         "cross-space ref should store scheme:segment, not bare table name");
 
             // Read back: auto_from inst points to g:V/1 (not play:V/1)
             final Obj row = Machine.read(f("play:place/1"));
@@ -992,7 +992,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(addr.isAutoFrom(), "addr should be an auto_from inst");
             final fURI targetURI = addr.asInst().arg(0).uriValue();
             assertEquals(f("g:V/1"), targetURI,
-                    "cross-space auto_from should point at original URI, not space-pattern URI");
+                         "cross-space auto_from should point at original URI, not space-pattern URI");
             // --- internal FK: venue.parent → play:place/1 (separate table, single create) ---
             Machine.write(f("play:venue/1"), rec(
                     uri("name"), str("indoor_zone"),
@@ -1002,10 +1002,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     "SELECT column_name, ref_table FROM _mtron_meta WHERE table_name = 'venue' AND ref_table IS NOT NULL");
             final List<Obj> venueMetaList = venueMetaRows.stream().toList();
             assertEquals(1, venueMetaList.size(),
-                    "_mtron_meta should have exactly one row for venue");
+                         "_mtron_meta should have exactly one row for venue");
             assertEquals(str("parent"), venueMetaList.get(0).asRec().at(uri("column_name")));
             assertEquals(str("place"), venueMetaList.get(0).asRec().at(uri("ref_table")),
-                    "internal FK should store bare table name");
+                         "internal FK should store bare table name");
 
             // Read back: internal FK uses space pattern
             final Obj row2 = Machine.read(f("play:venue/1"));
@@ -1013,10 +1013,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(parent.isAutoFrom());
             final fURI parentURI = parent.asInst().arg(0).uriValue();
             assertEquals(f("play:place/1"), parentURI,
-                    "internal FK should use space pattern");
+                         "internal FK should use space pattern");
 
             LOG.info("cross-space auto_from test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS venue; DROP TABLE IF EXISTS place");
@@ -1060,8 +1060,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // Write the target record into memSpace
             Machine.write(f("grph:vertices/42"),
-                    rec(uri("label"), str("downtown"),
-                            uri("capacity"), jnt(5000)));
+                          rec(uri("label"), str("downtown"),
+                              uri("capacity"), jnt(5000)));
 
             // Write a tbleSpace record with cross-space auto_from pointing at grph:vertices/42
             Machine.write(f("play:arena/1"), rec(
@@ -1073,9 +1073,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     "SELECT ref_table FROM _mtron_meta WHERE table_name = 'arena' AND column_name = 'location' AND ref_table IS NOT NULL");
             final List<Obj> arenaMetaList = arenaMetaRows.stream().toList();
             assertEquals(1, arenaMetaList.size(),
-                    "_mtron_meta should have exactly one row for arena.location");
+                         "_mtron_meta should have exactly one row for arena.location");
             assertEquals(str("grph:vertices"), arenaMetaList.get(0).asRec().at(uri("ref_table")),
-                    "multi-segment cross-space ref stores scheme:firstSegment");
+                         "multi-segment cross-space ref stores scheme:firstSegment");
 
             // Verify the instruction is properly reconstructed
             final Obj row = Machine.read(f("play:arena/1"));
@@ -1087,13 +1087,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // the auto_from, fetching the memSpace record
             final Obj resolved = row.asRec().at(uri("location"));
             assertTrue(resolved.isRec(),
-                    "cross-space auto_from should resolve to a record, got: " + resolved.tid());
+                       "cross-space auto_from should resolve to a record, got: " + resolved.tid());
             assertEquals(str("downtown"), resolved.asRec().at(uri("label")),
-                    "resolved record should be the memSpace target");
+                         "resolved record should be the memSpace target");
             assertEquals(jnt(5000), resolved.asRec().at(uri("capacity")));
 
             LOG.info("cross-space auto_from resolution test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 sourceSpace.sql("DROP TABLE IF EXISTS arena");
@@ -1133,7 +1133,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // --- cross-table FK: employee.org_id → org ---
             Machine.write(f("net:org/1"),
-                    rec(uri("label"), str("PhaseShift Studio")));
+                          rec(uri("label"), str("PhaseShift Studio")));
             // Write the first employee with ALL FK columns in one shot (cross-table
             // org_id + self-referencing manager_id) so the table is created with
             // every FK column. self-ref points at its own row — the raw INTEGER
@@ -1148,14 +1148,14 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     "SELECT column_name, ref_table FROM _mtron_meta WHERE table_name = 'employee' AND ref_table IS NOT NULL ORDER BY column_name");
             final List<Obj> empMetaList = empMetaRows.stream().toList();
             assertEquals(2, empMetaList.size(),
-                    "_mtron_meta should have two rows for employee");
+                         "_mtron_meta should have two rows for employee");
             // ORDER BY column_name → manager_id comes first
             assertEquals(str("manager_id"), empMetaList.get(0).asRec().at(uri("column_name")));
             assertEquals(str("employee"), empMetaList.get(0).asRec().at(uri("ref_table")),
-                    "self-referencing FK stores own table name");
+                         "self-referencing FK stores own table name");
             assertEquals(str("org_id"), empMetaList.get(1).asRec().at(uri("column_name")));
             assertEquals(str("org"), empMetaList.get(1).asRec().at(uri("ref_table")),
-                    "cross-table internal FK stores bare target table name");
+                         "cross-table internal FK stores bare target table name");
 
             // Read back: org_id instruction points within same space
             final Obj emp = Machine.read(f("net:employee/1"));
@@ -1179,7 +1179,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(str("Marko"), mgr.asRec().at(uri("name")));
 
             LOG.info("intra-space auto_from resolution test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS employee; DROP TABLE IF EXISTS org");
@@ -1206,7 +1206,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
              final Statement stmt = conn.createStatement()) {
             stmt.executeUpdate("DROP TABLE IF EXISTS " + tableName);
             stmt.executeUpdate("CREATE TABLE " + tableName +
-                    " (id INTEGER PRIMARY KEY, required_field TEXT NOT NULL)");
+                                       " (id INTEGER PRIMARY KEY, required_field TEXT NOT NULL)");
             stmt.executeUpdate("INSERT INTO " + tableName + " VALUES (1, 'hello')");
         }
 
@@ -1224,14 +1224,14 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         try {
             final MTronException ex = assertThrows(MTronException.class, () ->
                     Machine.write(f("nn:" + tableName + "/1"),
-                            rec(uri("required_field"), Obj.none()))
+                                  rec(uri("required_field"), Obj.none()))
             );
             assertTrue(ex.getMessage().contains("NOT NULL"),
-                    "exception should mention NOT NULL constraint, got: " + ex.getMessage());
+                       "exception should mention NOT NULL constraint, got: " + ex.getMessage());
             assertTrue(ex.getMessage().contains("required_field"),
-                    "exception should name the column, got: " + ex.getMessage());
+                       "exception should name the column, got: " + ex.getMessage());
             assertTrue(ex.getMessage().contains(tableName),
-                    "exception should name the table, got: " + ex.getMessage());
+                       "exception should name the table, got: " + ex.getMessage());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS " + tableName);
@@ -1270,7 +1270,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertFalse(columnNames.contains("email"));
             // -- Write 2: same table, but now with an email field -------------
             final Obj rec2 = rec(uri("name"), str("Bob"), uri("age"), jnt(25),
-                    uri("email"), str("bob@example.com"));
+                                 uri("email"), str("bob@example.com"));
             space.write(f("db:" + tableName + "/2"), rec2);
 
             // -- Verify: email column now exists in the DB --------------------
@@ -1281,7 +1281,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     columnNames.add(cols.getString("COLUMN_NAME").toLowerCase());
             }
             assertTrue(columnNames.contains("email"),
-                    "email column should have been added on the fly, but found: " + columnNames);
+                       "email column should have been added on the fly, but found: " + columnNames);
             assertTrue(columnNames.contains("name"));
             assertTrue(columnNames.contains("age"));
 
@@ -1297,7 +1297,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // email should be absent or NULL — not the "none" sentinel
             final Obj email1 = row1.asRec().at(uri("email"));
             assertTrue(email1.isNoObj() || email1.isNone(),
-                    "Alice's email should be absent/NULL, got: " + email1);
+                       "Alice's email should be absent/NULL, got: " + email1);
 
             // Row 2: Bob, 25, bob@example.com
             final Obj row2 = space.read(f("db:" + tableName + "/2"));
@@ -1350,7 +1350,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // === Step 1: write nat::29, verify schema + read-back ==============
             final Obj nat29 = jnt(29, natVID, null);
             space.write(f("db:" + tableName + "/1"),
-                    rec(uri("name"), str("marko"), uri("age"), nat29));
+                        rec(uri("name"), str("marko"), uri("age"), nat29));
 
             // Verify instset schema shows nat::T (not int::T)
             final Type personType = SchemaSpace.Helper.type(space, tableName);
@@ -1361,7 +1361,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertFalse(ageField.isNoObj(), "age field should exist in schema");
             assertTrue(ageField.isType(), "age should be a Type, got: " + ageField);
             assertEquals(natVID, ageField.asType().vid(),
-                    "age should be nat::T, got: " + ageField);
+                         "age should be nat::T, got: " + ageField);
 
             // Read back: raw read returns int (TID not set in SQL deserialization)
             final Obj row1 = space.read(f("db:" + tableName + "/1"));
@@ -1376,7 +1376,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // at the mtron eval level (*db:person/2), not at SQL write time.
             final Obj invalidAge = jnt(-50);
             space.write(f("db:" + tableName + "/2"),
-                    rec(uri("name"), str("grant"), uri("age"), invalidAge));
+                        rec(uri("name"), str("grant"), uri("age"), invalidAge));
 
             // Read back: -50 comes back as a plain int (no type check on read)
             final Obj row2 = space.read(f("db:" + tableName + "/2"));
@@ -1444,7 +1444,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
             // === Edge case 1: URI value → uri::T in schema ==================
             space.write(f("db:" + tableName + "/1"),
-                    rec(uri("name"), str("alice"), uri("homepage"), uri("http://example.com")));
+                        rec(uri("name"), str("alice"), uri("homepage"), uri("http://example.com")));
 
             // Verify homepage is uri::T (not str::T) in the instset
             final Type type1 = SchemaSpace.Helper.type(space, tableName);
@@ -1452,7 +1452,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             final Obj hpField = type1.isPredicateObj().asRec().at(uri("homepage"));
             assertTrue(hpField.isType());
             assertEquals("uri", hpField.asType().vid().name(),
-                    "homepage should be uri::T, got: " + hpField);
+                         "homepage should be uri::T, got: " + hpField);
 
             LOG.info("edge 1 passed: URI column → uri::T in schema");
 
@@ -1474,7 +1474,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // === Edge case 3: ALTER TABLE adds typed column on the fly ======
             // Second record has a new field 'email' with URI type
             space.write(f("db:" + tableName + "/3"),
-                    rec(uri("name"), str("carol"),
+                        rec(uri("name"), str("carol"),
                             uri("homepage"), uri("http://carol.com"),
                             uri("email"), uri("mailto:carol@example.com")));
 
@@ -1490,7 +1490,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             final Obj emailField = type3.isPredicateObj().asRec().at(uri("email"));
             assertTrue(emailField.isType());
             assertEquals("uri", emailField.asType().vid().name(),
-                    "email should be uri::T after alter, got: " + emailField);
+                         "email should be uri::T after alter, got: " + emailField);
 
             // Read back row 3
             final Obj row3 = space.read(f("db:" + tableName + "/3"));
@@ -1534,7 +1534,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         assertNotNull(registered, "the locked type is the table's type");
         assertEquals(f(tableName), registered.vid(), "a declared type keeps its own name");
         checkEquality(LOG, TypeHelper.span(lockedType, cInt.of(2L, 2L)).tid(TypeHelper.span(lockedType, cInt.of(2L, 2L)).tid().p(cInt.MAYBESOME())),
-                Machine.read(f("db:" + tableName).addQ(QCollection.TYPEQ)), true);
+                      Machine.read(f("db:" + tableName).addQ(QCollection.TYPEQ)), true);
         assertNotNull(registered.isPredicateObj(), "should have isa predicate");
 
         // -- Write an open type (with wildcard) to another collection --
@@ -1554,11 +1554,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
         // -- Verify the declared-collection plumbing works ---------------
         assertTrue(null != SchemaSpace.Helper.declared(space, tableName),
-                "the locked type should declare its collection");
+                   "the locked type should declare its collection");
         assertTrue(null != SchemaSpace.Helper.declared(space, openName),
-                "the open type should declare its collection");
+                   "the open type should declare its collection");
         assertFalse(null != SchemaSpace.Helper.declared(space, "nonexistent"),
-                "an unknown collection is not declared");
+                    "an unknown collection is not declared");
 
         // -- A type written to a table's path declares nothing: it is refused, pointing at the ?typeq --
         String refusal;
@@ -1575,7 +1575,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         space.sql("DROP TABLE IF EXISTS " + openName + "; DROP TABLE IF EXISTS " + tableName);
 
         LOG.info("collection-path type declaration test passed on {}",
-                staticDbConfig.getDatabaseName());
+                 staticDbConfig.getDatabaseName());
     }
 
     /**
@@ -1606,7 +1606,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
         // A1: first write defines the schema; wildcard auto-added
         space.write(f("db:" + autoTable + "/1"),
-                rec(uri("name"), str("alice"), uri("age"), jnt(30)));
+                    rec(uri("name"), str("alice"), uri("age"), jnt(30)));
         // Verify schema exists with wildcard
         final Type autoType = SchemaSpace.Helper.type(space, autoTable);
         assertNotNull(autoType, "A1: auto type should exist");
@@ -1625,12 +1625,12 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
         // A2: write with extra column — ALTER TABLE adds it
         space.write(f("db:" + autoTable + "/2"),
-                rec(uri("name"), str("bob"), uri("age"), jnt(25),
+                    rec(uri("name"), str("bob"), uri("age"), jnt(25),
                         uri("skill"), str("coding")));
         final Type autoType2 = SchemaSpace.Helper.type(space, autoTable);
         final Obj pred2 = autoType2.isPredicateObj();
         assertFalse(pred2.asRec().at(uri("skill")).isNoObj(),
-                "A2: skill should be added to schema");
+                    "A2: skill should be added to schema");
 
         // A2b: data read-back
         final Obj row2 = space.read(f("db:" + autoTable + "/2"));
@@ -1641,12 +1641,12 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         // non-numeric string in an INTEGER column at the DB level
         assertThrows(Exception.class, () ->
                 space.write(f("db:" + autoTable + "/3"),
-                        rec(uri("name"), str("charlie"), uri("age"), str("old")))
+                            rec(uri("name"), str("charlie"), uri("age"), str("old")))
         );
 
         // A4: write without optional column — succeeds, age is NULL
         space.write(f("db:" + autoTable + "/4"),
-                rec(uri("name"), str("diana")));
+                    rec(uri("name"), str("diana")));
         final Obj row4 = space.read(f("db:" + autoTable + "/4"));
         assertEquals("diana", row4.asRec().at(uri("name")).strValue());
 
@@ -1670,14 +1670,14 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
 
         // D1: first write matches declared type — succeeds
         space.write(f("db:" + declTable + "/1"),
-                rec(uri("name"), str("alice"), uri("age"), jnt(30)));
+                    rec(uri("name"), str("alice"), uri("age"), jnt(30)));
         final Obj rowD1 = space.read(f("db:" + declTable + "/1"));
         assertEquals("alice", rowD1.asRec().at(uri("name")).strValue());
 
         // D2: extra column — metatron structural typing accepts it, and addColumnOnTheFly adds it.
         // A DECLARED TYPE STAYS DECLARED (Marko, 2026-11-16): the column does not widen it.
         space.write(f("db:" + declTable + "/2"),
-                rec(uri("name"), str("bob"), uri("age"), jnt(25),
+                    rec(uri("name"), str("bob"), uri("age"), jnt(25),
                         uri("skill"), str("coding")));
         final Obj rowD2 = space.read(f("db:" + declTable + "/2"));
         assertEquals("bob", rowD2.asRec().at(uri("name")).strValue());
@@ -1685,17 +1685,17 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         final Type d2type = SchemaSpace.Helper.type(space, declTable);
         assertEquals(declType.vid(), d2type.vid(), "D2: the declared type should still type the collection");
         assertTrue(d2type.isPredicateObj().asRec().at(uri("skill")).isNoObj(),
-                "D2: a declared type is not widened by a write");
+                   "D2: a declared type is not widened by a write");
 
         // D3: wrong type for declared column — the table's ?typeq refuses it with a fail (QProc enforcement answers, never
         // throws), and nothing is stored
         assertTrue(space.write(f("db:" + declTable + "/3"),
-                rec(uri("name"), str("charlie"), uri("age"), str("old"))).isFail(), "D3: a declared type refuses a wrong column");
+                               rec(uri("name"), str("charlie"), uri("age"), str("old"))).isFail(), "D3: a declared type refuses a wrong column");
         assertTrue(space.read(f("db:" + declTable + "/3")).isNoObj(), "D3: a refused write stores nothing");
 
         // D4: write without a required column — the declared type refuses it, and nothing is stored
         assertTrue(space.write(f("db:" + declTable + "/4"), rec(uri("name"), str("diana"))).isFail(),
-                "D4: a declared type refuses a missing column");
+                   "D4: a declared type refuses a missing column");
         assertTrue(space.read(f("db:" + declTable + "/4")).isNoObj(), "D4: a refused write stores nothing");
 
         LOG.info("D: declared matrix passed");
@@ -1706,7 +1706,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         }
 
         LOG.info("schema behavior matrix test passed on {}",
-                staticDbConfig.getDatabaseName());
+                 staticDbConfig.getDatabaseName());
     }
 
     // =========================================================================
@@ -1729,24 +1729,24 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // rows are returned.
             final String tableName = "multi_test";
             final Obj result = space.sql("""
-                    -- Create a temp table for this test
-                    CREATE TABLE %s (id INTEGER PRIMARY KEY, label TEXT);
+                                                 -- Create a temp table for this test
+                                                 CREATE TABLE %s (id INTEGER PRIMARY KEY, label TEXT);
 
-                    -- Insert some rows
-                    INSERT INTO %s VALUES (1, 'alpha');
-                    INSERT INTO %s VALUES (2, 'beta');
+                                                 -- Insert some rows
+                                                 INSERT INTO %s VALUES (1, 'alpha');
+                                                 INSERT INTO %s VALUES (2, 'beta');
 
-                    -- Blank line above this comment should be ignored
+                                                 -- Blank line above this comment should be ignored
 
-                    -- Final query: should be the result returned
-                    SELECT * FROM %s ORDER BY id;
-                    """.formatted(tableName, tableName, tableName, tableName));
+                                                 -- Final query: should be the result returned
+                                                 SELECT * FROM %s ORDER BY id;
+                                                 """.formatted(tableName, tableName, tableName, tableName));
             final List<Obj> rows = result.stream().toList();
             assertEquals(2, rows.size(), "should have 2 rows");
             assertEquals(str("alpha"), rows.get(0).asRec().at(uri("label")),
-                    "first row label should be alpha");
+                         "first row label should be alpha");
             assertEquals(str("beta"), rows.get(1).asRec().at(uri("label")),
-                    "second row label should be beta");
+                         "second row label should be beta");
 
             // == Single-statement degenerate case ==
             final List<Obj> singleRows = space.sql(
@@ -1754,17 +1754,17 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(1, singleRows.size(), "COUNT should return one row");
             final Obj cntRow = singleRows.get(0);
             assertEquals(jnt(2), cntRow.asRec().at(uri("cnt")),
-                    "count should be 2");
+                         "count should be 2");
 
             // == All-comment / empty input → noobj ==
             assertEquals(noobj(), space.sql("-- just a comment\n\n  -- another comment"),
-                    "all-comment input should return noobj");
+                         "all-comment input should return noobj");
 
             // Cleanup
             space.sql("DROP TABLE IF EXISTS " + tableName);
 
             LOG.info("multi-line SQL with comments test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             Machine.current().memory().removeSpace(space.vid());
             space.close();
@@ -1803,15 +1803,15 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     public void testASpaceKeepsTheTypeqItDeclares() throws Exception {
         Machine.current().memory().removeSpace(SPACE_VID);
         final tbleSpace space = tbleSpace.of(rec(
-                        uri(PATTERN), uri("db:#"),
-                        uri(HOST), uri(staticDbConfig.getJdbcHost()),
-                        uri(DRIVER), uri(staticDbConfig.getDriverClass()),
-                        uri(ROUTE), rec(uri("db:"), uri("")),
-                        uri(QPROC), lst(QCollection.typeQ())).jvm(),
-                f("::mem/space/tble/test/" + testSpaceCounter.getAndIncrement()));
+                                                     uri(PATTERN), uri("db:#"),
+                                                     uri(HOST), uri(staticDbConfig.getJdbcHost()),
+                                                     uri(DRIVER), uri(staticDbConfig.getDriverClass()),
+                                                     uri(ROUTE), rec(uri("db:"), uri("")),
+                                                     uri(QPROC), lst(QCollection.typeQ())).jvm(),
+                                             f("::mem/space/tble/test/" + testSpaceCounter.getAndIncrement()));
         try {
             assertEquals(1L, space.qs().lstValue().stream().filter(q -> q instanceof QProc proc && proc.pattern().equals(QCollection.TYPEQ_PATTERN)).count(),
-                    "one typeq: " + space.qs());
+                         "one typeq: " + space.qs());
         } finally {
             Machine.current().memory().removeSpace(space.vid());
             space.close();
@@ -1896,7 +1896,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         seedKVData();
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -1957,14 +1957,14 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         final fURI base = f("db:" + collection + "/people");
         for (int i = 1; i <= 4; i++)
             Machine.write(base.extend(String.valueOf(i)),
-                    rec(uri(NAME), str("Optimus Prime"),
-                            uri("meta"), rec(uri("city"), str("NYC"))));
+                          rec(uri(NAME), str("Optimus Prime"),
+                              uri("meta"), rec(uri("city"), str("NYC"))));
         try {
             final Obj actual = ObjmtronSerializer.parse(
                     "*" + base + "/+/" + fieldPath).apply().selfVID(null);
             final Obj expected = ObjmtronSerializer.parse(expectedEncoded).apply();
             assertEquals(expected, actual,
-                    collection + "/+/" + fieldPath + " should yield one value per stored row");
+                         collection + "/+/" + fieldPath + " should yield one value per stored row");
         } finally {
             Machine.current().memory().write(f("db:" + collection + "/#"), noobj());
         }
@@ -1992,8 +1992,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             ));
             // Verify the table exists in the schema
             assertTrue(space.existingTableSchema().getTableNames()
-                            .contains("textpk_people"),
-                    "table should be auto-created");
+                               .contains("textpk_people"),
+                       "table should be auto-created");
 
             // Verify the PK column type is VARCHAR (not INTEGER) via JDBC metadata
             // Use the space's own connection to avoid cross-connection visibility issues
@@ -2039,8 +2039,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     uri("price"), real(9.99)
             ));
             assertTrue(space.existingTableSchema().getTableNames()
-                            .contains("intpk_items"),
-                    "integer-keyed table should be auto-created");
+                               .contains("intpk_items"),
+                       "integer-keyed table should be auto-created");
 
             // Verify the PK column type is INTEGER via JDBC metadata
             final java.sql.DatabaseMetaData md2 = space.sjvm().getMetaData();
@@ -2061,7 +2061,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertFalse(intRow.isNoObj(), "int-PK row should exist");
             assertEquals(str("widget"), intRow.asRec().at(uri("label")));
             assertEquals(9.99, intRow.asRec().at(uri("price")).asReal().realValue(), 0.001,
-                    "price should round-trip as 9.99");
+                         "price should round-trip as 9.99");
 
             // ── 5. Write another integer-PK row ──
             Machine.write(f("db:intpk_items/99"), rec(
@@ -2072,7 +2072,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(str("gadget"), intRow2.asRec().at(uri("label")));
 
             LOG.info("text PK auto-create test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
 
             // Cleanup: drop the test tables
             try (final Connection conn = staticDbConfig.getConnection();
@@ -2122,25 +2122,25 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(1, rawRows.size(), "should have one row");
             final Obj tidField = rawRows.get(0).asRec().at(uri("_tid"));
             assertTrue(tidField.isStr(),
-                    "_tid should be stored as a plain string, got: " + tidField);
+                       "_tid should be stored as a plain string, got: " + tidField);
             assertEquals(knownTid, f(tidField.strValue()),
-                    "_tid value should be " + knownTid);
+                         "_tid value should be " + knownTid);
 
             // -- Read back via space: rec.tid() restored from _tid --
             final Obj row = space.read(f("db:" + tableName + "/1"));
             assertTrue(row.isRec(), "row should be a Rec");
             assertEquals(knownTid, row.asRec().tid(),
-                    "rec.tid() should be restored from _tid column");
+                         "rec.tid() should be restored from _tid column");
             // _tid must NOT appear as a field in the rec — it's system metadata
             assertFalse(row.asRec().has(uri("_tid")),
-                    "_tid column should not appear as a field in the rec");
+                        "_tid column should not appear as a field in the rec");
 
             // -- Verify user fields are intact --
             assertEquals(str("hello"), row.asRec().at(uri("text")));
             assertEquals(str("assistant"), row.asRec().at(uri("name")));
 
             LOG.info("_tid round-trip test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + tableName);
@@ -2188,11 +2188,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertFalse(roundTripped.isNoObj(), "should read back non-noobj");
             assertTrue(roundTripped.isReal(), "should be a real");
             assertEquals(value.realValue(), roundTripped.realValue(), 0.0,
-                    "numeric value should be preserved");
+                         "numeric value should be preserved");
 
             // The key assertion: subtype TID must survive the write/read cycle
             assertEquals(expectedTidURI, roundTripped.tid(),
-                    "TID should be " + expectedTid + " — kv_store.tid column must preserve sub-type");
+                         "TID should be " + expectedTid + " — kv_store.tid column must preserve sub-type");
 
             LOG.info("kv_store tid round-trip OK: %s → %s", value, roundTripped);
         } finally {
@@ -2242,10 +2242,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertNotNull(sentinelRow, "$table sentinel row should exist");
             // base_vid for a rec is REC_TID (e.g. /m/rec)
             assertTrue(sentinelRow.asRec().at(uri("base_vid")).isStr(),
-                    "$table base_vid should be a string");
+                       "$table base_vid should be a string");
             // obj_tid should be the rec's TID
             assertFalse(sentinelRow.asRec().at(uri("obj_tid")).isNoObj(),
-                    "$table obj_tid should not be null");
+                        "$table obj_tid should not be null");
 
             // -- Verify column rows have base_vid -----------------------------
             for (final Obj row : rows) {
@@ -2253,9 +2253,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 if ("$table".equals(colName)) continue;
                 final Obj baseVid = row.asRec().at(uri("base_vid"));
                 assertFalse(baseVid.isNoObj(),
-                        "column " + colName + " should have base_vid");
+                            "column " + colName + " should have base_vid");
                 assertTrue(baseVid.isStr(),
-                        "base_vid for " + colName + " should be a string, got: " + baseVid);
+                           "base_vid for " + colName + " should be a string, got: " + baseVid);
             }
 
             // -- Verify specific types -----------------------------------------
@@ -2264,22 +2264,22 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     .filter(r -> r.asRec().at(uri("column_name")).strValue().equals("name"))
                     .findFirst().orElseThrow();
             assertTrue(nameRow.asRec().at(uri("base_vid")).strValue().contains("str"),
-                    "name base_vid should contain 'str', got: " +
-                            nameRow.asRec().at(uri("base_vid")));
+                       "name base_vid should contain 'str', got: " +
+                               nameRow.asRec().at(uri("base_vid")));
             // homepage → uri base
             final Obj hpRow = rows.stream()
                     .filter(r -> r.asRec().at(uri("column_name")).strValue().equals("homepage"))
                     .findFirst().orElseThrow();
             assertTrue(hpRow.asRec().at(uri("base_vid")).strValue().contains("uri"),
-                    "homepage base_vid should contain 'uri', got: " +
-                            hpRow.asRec().at(uri("base_vid")));
+                       "homepage base_vid should contain 'uri', got: " +
+                               hpRow.asRec().at(uri("base_vid")));
             // age → int base
             final Obj ageRow = rows.stream()
                     .filter(r -> r.asRec().at(uri("column_name")).strValue().equals("age"))
                     .findFirst().orElseThrow();
             assertTrue(ageRow.asRec().at(uri("base_vid")).strValue().contains("int"),
-                    "age base_vid should contain 'int', got: " +
-                            ageRow.asRec().at(uri("base_vid")));
+                       "age base_vid should contain 'int', got: " +
+                               ageRow.asRec().at(uri("base_vid")));
 
             // -- Verify ref_table is NULL for non-FK columns ------------------
             for (final Obj row : rows) {
@@ -2287,11 +2287,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 if ("$table".equals(colName)) continue;
                 final Obj ref = row.asRec().at(uri("ref_table"));
                 assertTrue(ref.isNoObj() || ref.isNone(),
-                        "non-FK column " + colName + " should have NULL ref_table, got: " + ref);
+                           "non-FK column " + colName + " should have NULL ref_table, got: " + ref);
             }
 
             LOG.info("_mtron_meta first-write persistence test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + tableName);
@@ -2329,7 +2329,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     .asRec().at(uri("cnt")).asInt().jvm().intValue();
             // $table sentinel + name + age = 3 rows
             assertEquals(3, initialCount,
-                    "should have $table + name + age rows in _mtron_meta");
+                         "should have $table + name + age rows in _mtron_meta");
 
             // -- Second write: adds email column (triggers addColumnOnTheFly) --
             Machine.write(f("db:" + tableName + "/2"), rec(
@@ -2344,11 +2344,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                             tableName + "' AND column_name = 'email'");
             final List<Obj> emailRows = metaRows.stream().toList();
             assertEquals(1, emailRows.size(),
-                    "_mtron_meta should have one row for email column");
+                         "_mtron_meta should have one row for email column");
             final Obj emailRow = emailRows.get(0);
             assertTrue(emailRow.asRec().at(uri("base_vid")).strValue().contains("uri"),
-                    "email base_vid should contain 'uri', got: " +
-                            emailRow.asRec().at(uri("base_vid")));
+                       "email base_vid should contain 'uri', got: " +
+                               emailRow.asRec().at(uri("base_vid")));
 
             // -- Verify total count increased ----------------------------------
             final int finalCount = space.sql(
@@ -2356,7 +2356,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                                     tableName + "'").stream().toList().get(0)
                     .asRec().at(uri("cnt")).asInt().jvm().intValue();
             assertEquals(4, finalCount,
-                    "should have $table + name + age + email = 4 rows after ALTER");
+                         "should have $table + name + age + email = 4 rows after ALTER");
 
             // -- Verify column actually exists in DB schema --------------------
             final java.sql.DatabaseMetaData md = space.sjvm().getMetaData();
@@ -2366,7 +2366,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             }
 
             LOG.info("_mtron_meta ALTER TABLE persistence test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + tableName);
@@ -2416,7 +2416,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                                     tableName + "'").stream().toList().get(0)
                     .asRec().at(uri("cnt")).asInt().jvm().intValue();
             assertTrue(beforeCount >= 3,
-                    "should have at least $table + 2 columns before restart, got: " + beforeCount);
+                       "should have at least $table + 2 columns before restart, got: " + beforeCount);
 
         } finally {
             Machine.current().memory().removeSpace(space1.vid());
@@ -2441,7 +2441,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                             tableName + "' ORDER BY column_name");
             final List<Obj> rows = metaRows.stream().toList();
             assertFalse(rows.isEmpty(),
-                    "_mtron_meta rows should survive restart");
+                        "_mtron_meta rows should survive restart");
 
             // -- Verify $table sentinel survived -------------------------------
             final boolean hasSentinel = rows.stream()
@@ -2456,21 +2456,21 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     .findFirst().orElse(null);
             assertNotNull(websiteRow, "website column row should survive restart");
             assertTrue(websiteRow.asRec().at(uri("base_vid")).strValue().contains("uri"),
-                    "website should still be uri base type after restart, got: " +
-                            websiteRow.asRec().at(uri("base_vid")));
+                       "website should still be uri base type after restart, got: " +
+                               websiteRow.asRec().at(uri("base_vid")));
 
             // -- Verify schema instset renders website as uri::T --------------
             final Type tableType = SchemaSpace.Helper.type(space2, tableName);
             assertNotNull(tableType,
-                    "table type should exist in schema instset after restart");
+                          "table type should exist in schema instset after restart");
             final Obj wsField = tableType.isPredicateObj().asRec().at(uri("website"));
             assertFalse(wsField.isNoObj(), "website field should exist in schema");
             assertTrue(wsField.isType(), "website should be a Type in schema");
             assertEquals("uri", wsField.asType().vid().name(),
-                    "website should be uri::T in schema after restart, got: " + wsField);
+                         "website should be uri::T in schema after restart, got: " + wsField);
 
             LOG.info("_mtron_meta restart survival test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space2.sql("DROP TABLE IF EXISTS " + tableName);
@@ -2520,17 +2520,17 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                     .stream().toList().get(0);
             final String storedTid = sentinelRow.asRec().at(uri("obj_tid")).strValue();
             assertEquals(customTid.toString(), storedTid,
-                    "$table sentinel should store the rec's TID");
+                         "$table sentinel should store the rec's TID");
 
             // -- Verify schema instset Type uses the custom TID ----------------
             final Type tableType = SchemaSpace.Helper.type(space, tableName);
             assertNotNull(tableType, "table type should exist in schema instset");
             assertEquals(customTid, tableType.tid(),
-                    "schema instset type TID should match the rec's TID, got: " +
-                            tableType.tid());
+                         "schema instset type TID should match the rec's TID, got: " +
+                                 tableType.tid());
 
             LOG.info("table TID in schema instset test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + lodge);
@@ -2568,9 +2568,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // -- S1: Write parent rows ------------------------------------------
             Machine.write(f("db:" + parentTable + "/1"),
-                    rec(uri("label"), str("alpha")));
+                          rec(uri("label"), str("alpha")));
             Machine.write(f("db:" + parentTable + "/2"),
-                    rec(uri("label"), str("beta")));
+                          rec(uri("label"), str("beta")));
 
             // -- S2: Write child with explicit auto_from FK ---------------------
             Machine.write(f("db:" + childTable + "/1"), rec(
@@ -2586,7 +2586,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertNotNull(parentRef, "parent_ref should exist in the rec");
             assertTrue(parentRef.isInst(), "parent_ref should be an Inst (auto_from), got: " + parentRef);
             assertTrue(parentRef.isAutoFrom(),
-                    "parent_ref should be auto_from, not resolved, got: " + parentRef);
+                       "parent_ref should be auto_from, not resolved, got: " + parentRef);
 
             // -- S4: Write a row with a string that looks like mtron [!*...] ---
             final String embeddedRef = "[!*db:" + parentTable + "/2]";
@@ -2601,9 +2601,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(childRow2.isRec(), "child row 2 should be a Rec");
             final Obj tagsField = childRow2.asRec().recValue().get(uri("tags"));
             assertTrue(tagsField.isStr(),
-                    "tags should stay a string (column typed str::T by _mtron_meta), got: " + tagsField);
+                       "tags should stay a string (column typed str::T by _mtron_meta), got: " + tagsField);
             assertEquals(embeddedRef, tagsField.strValue(),
-                    "tags string should round-trip verbatim");
+                         "tags string should round-trip verbatim");
 
             // -- S6: Write a row with a string mimicking auto_from lst storage --
             // (ConceptFeature stores links as serialized strings like
@@ -2618,12 +2618,12 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(childRow3.isRec(), "child row 3 should be a Rec");
             final Obj linksField = childRow3.asRec().recValue().get(uri("links"));
             assertTrue(linksField.isStr(),
-                    "links should stay a string (str::T from _mtron_meta), got: " + linksField);
+                       "links should stay a string (str::T from _mtron_meta), got: " + linksField);
             assertEquals(serializedLinks, linksField.strValue(),
-                    "links string should round-trip verbatim");
+                         "links string should round-trip verbatim");
 
             LOG.info("auto_from non-resolution test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + childTable);
@@ -2671,7 +2671,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // Create target table so FK naming convention fires
             Machine.write(f("x:session/1"),
-                    rec(uri("label"), str("test-session")));
+                          rec(uri("label"), str("test-session")));
             // Write row with absolute URI in FK column
             // (simulating SpaceChatSessionStore.updateMessages())
             Machine.write(f("x:message/1"), rec(
@@ -2682,13 +2682,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(msg.isRec());
             final Obj sessionField = msg.asRec().at(uri("session"));
             assertTrue(sessionField.isUri(),
-                    "absolute URI must come back as Uri, got: " + sessionField);
+                       "absolute URI must come back as Uri, got: " + sessionField);
             assertFalse(sessionField.isInst(),
-                    "absolute URI must NOT be wrapped in auto_from");
+                        "absolute URI must NOT be wrapped in auto_from");
             assertEquals(f("x:session/1"), sessionField.uriValue());
 
             LOG.info("FK absolute-URI test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS message; DROP TABLE IF EXISTS session");
@@ -2718,7 +2718,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         );
         try {
             Machine.write(f("x:user/1"),
-                    rec(uri("name"), str("Alice")));
+                          rec(uri("name"), str("Alice")));
             Machine.write(f("x:note/1"), rec(
                     uri("text"), str("hi"),
                     uri("user"), jnt(1)));
@@ -2729,9 +2729,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // resolves auto_from to the target record
             final Obj userField = note.asRec().recValue().get(uri("user"));
             assertTrue(userField.isAutoFrom(),
-                    "bare PK should produce auto_from, got: " + userField);
+                       "bare PK should produce auto_from, got: " + userField);
             assertEquals(f("x:user/1"), userField.asInst().arg(0).uriValue(),
-                    "FK target path must not be doubled");
+                         "FK target path must not be doubled");
 
             // at() resolves the auto_from to the target record
             final Obj resolved = note.asRec().at(uri("user"));
@@ -2739,7 +2739,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(str("Alice"), resolved.asRec().at(uri("name")));
 
             LOG.info("FK bare-PK test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS note; DROP TABLE IF EXISTS user");
@@ -2774,7 +2774,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         try {
             // Create target table so FK naming convention fires
             Machine.write(f("x:message/1"),
-                    rec(uri("text"), str("hello")));
+                          rec(uri("text"), str("hello")));
 
             // Write a row with a MESSAGE field containing a JSON list
             // (simulating ConceptFeature.addConceptsToSpace)
@@ -2789,13 +2789,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertTrue(concept.isRec());
             final Obj messageField = concept.asRec().at(uri("message"));
             assertTrue(messageField.isLst(),
-                    "JSON-list must come back as Lst, got: " + messageField);
+                       "JSON-list must come back as Lst, got: " + messageField);
             assertFalse(messageField.isInst(),
-                    "JSON-list must NOT be wrapped as auto_from Inst");
+                        "JSON-list must NOT be wrapped as auto_from Inst");
             assertEquals(2, messageField.asLst().lstValue().size());
 
             LOG.info("FK JSON-list guard test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 testSpace.sql("DROP TABLE IF EXISTS concept; DROP TABLE IF EXISTS message");
@@ -2830,13 +2830,13 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "@db:rewrite_test/+.isa([value=>1]).count()     % 1",
     })
     public void testFilteredCountIsOneNativeOp(final String code, final int expected) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(1, compiled.asCode().insts().size(),
-                "a filtered count must compile to ONE native op, not a where-then-count scan: " + code);
+                     "a filtered count must compile to ONE native op, not a where-then-count scan: " + code);
         assertEquals("sql_where_count", compiled.asCode().insts().getFirst().tid().name(),
-                "the single op must be the fused native count: " + code);
+                     "the single op must be the fused native count: " + code);
         assertEquals(jnt(expected), ObjmtronSerializer.parse(code).apply(),
-                "the fused count must agree with the filtered read: " + code);
+                     "the fused count must agree with the filtered read: " + code);
     }
 
     /**
@@ -2857,10 +2857,10 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.range(2,3)                                 % sql_offset_limit",
     })
     public void testChainRulesFuseToOneNativeOp(final String code, final String fusedOp) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(1, compiled.asCode().insts().size(), "the chain must fuse, not stack: " + code);
         assertEquals(fusedOp, compiled.asCode().insts().getFirst().tid().name(),
-                "the single op must be " + fusedOp + ": " + code);
+                     "the single op must be " + fusedOp + ": " + code);
     }
 
     /**
@@ -2886,7 +2886,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testASpannedStepIsNeverOneNativeOp(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -2907,9 +2907,9 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.{3}skip(2)                    % skip",
     })
     public void testASpannedStepStaysInThePlan(final String code, final String op) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertTrue(compiled.asCode().insts().stream().anyMatch(i -> op.equals(i.tid().name()) && !i.tid().s().isOne()),
-                "the spanned " + op + " must stay in the plan, not fold into a native op: " + compiled);
+                   "the spanned " + op + " must stay in the plan, not fold into a native op: " + compiled);
     }
 
     /**
@@ -2945,7 +2945,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -2976,7 +2976,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -2997,7 +2997,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -3038,7 +3038,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 f("::mem/space/tble/real_sum_test"));
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             checkEquality(LOG, real(Double.parseDouble(expected)), MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -3071,7 +3071,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         if ("<ERROR>".equals(expected.trim()))
             assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "the walk's failure is left to the walk: " + plan);
         else {
@@ -3114,7 +3114,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     })
     public void testASumOrAMeanIsItsColumn(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         if (!"<ERROR>".equals(expected.trim())) {
             final Obj want = Machine.parse(expected);
@@ -3151,7 +3151,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 f("::mem/space/tble/empty_test"));
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -3190,7 +3190,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 f("::mem/space/tble/unrouted_test"));
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -3218,11 +3218,11 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             "*db:rewrite_test/+.isa([value=>?>5]).skip(2).take(2)                 % 3",
     })
     public void testOrderFusionsAreGated(final String code, final int ops) {
-        final Obj compiled = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj compiled = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(ops, compiled.asCode().insts().size(),
-                "a gated chain keeps its ops (and is correct, just not fused): " + code);
+                     "a gated chain keeps its ops (and is correct, just not fused): " + code);
         assertEquals("sql_where", compiled.asCode().insts().getFirst().tid().name(),
-                "the first op of a gated chain is still the native where: " + code);
+                     "the first op of a gated chain is still the native where: " + code);
     }
 
     // =========================================================================
@@ -3286,21 +3286,21 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 // Seed 5 rows: val = 10, 20, 30, 40, 50; tag = odd/even alternating
                 for (int i = 1; i <= 5; i++) {
                     Machine.write(f(fullBase + "/" + i),
-                            rec(uri("val"), jnt(i * 10),
-                                    uri("tag"), str(i % 2 == 0 ? "even" : "odd")));
+                                  rec(uri("val"), jnt(i * 10),
+                                      uri("tag"), str(i % 2 == 0 ? "even" : "odd")));
                 }
 
                 // --- count rewrite (* clone form) ---
                 final Obj countResult = ObjmtronSerializer.parse(
                         "*" + fullBase + "/+.count()").apply();
                 assertEquals(jnt(5), countResult,
-                        label + ": * count() should return 5");
+                             label + ": * count() should return 5");
 
                 // --- count rewrite (@ anchor form) ---
                 final Obj atCountResult = ObjmtronSerializer.parse(
                         "@" + fullBase + "/+.count()").apply();
                 assertEquals(jnt(5), atCountResult,
-                        label + ": @ count() should return 5");
+                             label + ": @ count() should return 5");
 
                 // --- @ limit rewrite (returns rows, must have VIDs) ---
                 final Obj atLimitResult = ObjmtronSerializer.parse(
@@ -3310,7 +3310,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                 for (final Obj row : atLimitRows) {
                     assertNotNull(row.vid(), label + ": @ take row should have a VID");
                     assertNotNull(row.vid().scheme(),
-                            label + ": @ take row VID should be routable: " + row.vid());
+                                  label + ": @ take row VID should be routable: " + row.vid());
                 }
 
                 // --- @ where rewrite (returns rows, must have VIDs) ---
@@ -3318,44 +3318,44 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                         "@" + fullBase + "/+.isa([val=>?<30])").apply();
                 final List<Obj> atWhereRows = atWhereResult.stream().toList();
                 assertEquals(2, atWhereRows.size(),
-                        label + ": @ where val<30 should find 2 rows (10,20)");
+                             label + ": @ where val<30 should find 2 rows (10,20)");
                 for (final Obj row : atWhereRows) {
                     assertNotNull(row.vid(), label + ": @ where row should have a VID");
                     assertNotNull(row.vid().scheme(),
-                            label + ": @ where row VID should be routable: " + row.vid());
+                                  label + ": @ where row VID should be routable: " + row.vid());
                 }
 
                 // --- where + count rewrite (integer predicate) ---
                 final Obj whereCountResult = ObjmtronSerializer.parse(
                         "*" + fullBase + "/+.isa([val=>?>20]).count()").apply();
                 assertEquals(jnt(3), whereCountResult,
-                        label + ": where val>20 should find 3 rows (30,40,50)");
+                             label + ": where val>20 should find 3 rows (30,40,50)");
 
                 // --- where + count rewrite (string predicate) ---
                 final Obj whereCountStr = ObjmtronSerializer.parse(
                         "*" + fullBase + "/+.isa([tag=>\"even\"]).count()").apply();
                 assertEquals(jnt(2), whereCountStr,
-                        label + ": where tag=even should find 2 rows");
+                             label + ": where tag=even should find 2 rows");
 
                 // --- where + order rewrite (rows with VIDs, sorted) ---
                 final Obj whereOrderResult = ObjmtronSerializer.parse(
                         "@" + fullBase + "/+.isa([val=>?>20]).order(select(val))>-").apply();
                 final List<Obj> whereOrderRows = whereOrderResult.stream().toList();
                 assertEquals(3, whereOrderRows.size(),
-                        label + ": @ where val>20 order by val should return 3 rows");
+                             label + ": @ where val>20 order by val should return 3 rows");
                 for (final Obj row : whereOrderRows) {
                     assertNotNull(row.vid(), label + ": @ where+order row should have a VID");
                     assertNotNull(row.vid().scheme(),
-                            label + ": @ where+order row VID should be routable: " + row.vid());
+                                  label + ": @ where+order row VID should be routable: " + row.vid());
                 }
                 // Verify ascending order by val
                 assertEquals(jnt(30), whereOrderRows.get(0).asRec().at(uri("val")),
-                        label + ": first row val should be 30");
+                             label + ": first row val should be 30");
                 assertEquals(jnt(50), whereOrderRows.get(2).asRec().at(uri("val")),
-                        label + ": last row val should be 50");
+                             label + ": last row val should be 50");
 
                 LOG.info("Long-prefix rewrite PASSED for '%s' on %s",
-                        base, staticDbConfig.getDatabaseName());
+                         base, staticDbConfig.getDatabaseName());
             }
         } finally {
             for (final String[] v : variants) {
@@ -3385,7 +3385,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // Seed a table through the space so the schema tracks it
             for (int i = 1; i <= 7; i++) {
                 Machine.write(f("db:at_count_test/" + i),
-                        rec(uri("val"), jnt(i)));
+                              rec(uri("val"), jnt(i)));
             }
 
             // ── * count (baseline) ──────────────────────────────────────
@@ -3397,7 +3397,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(jnt(7), atCount, "@ count");
 
             LOG.info("@ anchor count rewrite test PASSED on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS at_count_test");
@@ -3477,26 +3477,26 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             // base_vid must be the structural type (/m/rec) — this is what
             // readColumnWithType checks to decide "mtron-parse this TEXT"
             assertTrue(baseVid.contains("rec"),
-                    "base_vid should contain 'rec' (the structural base type), got: " + baseVid);
+                       "base_vid should contain 'rec' (the structural base type), got: " + baseVid);
 
             // obj_tid must preserve the specific subtype
             assertEquals(subtypeTid.toString(), objTid,
-                    "obj_tid should be the specific subtype TID");
+                         "obj_tid should be the specific subtype TID");
 
             // --- Read back via space: result should be a proper Rec, not a Str ---
             final Obj row = space.read(f("sst:" + tableName + "/1"));
             assertTrue(row.isRec(), "row should be a Rec");
             final Obj resultField = row.asRec().at(uri("result"));
             assertTrue(resultField.isRec(),
-                    "'result' field should be deserialized as a Rec, got: " + resultField.type());
+                       "'result' field should be deserialized as a Rec, got: " + resultField.type());
             assertEquals(subtypeTid, resultField.asRec().tid(),
-                    "nested Rec should preserve its subtype TID");
+                         "nested Rec should preserve its subtype TID");
             assertEquals(str("nested response text"),
-                    resultField.asRec().at(uri("response")),
-                    "nested Rec fields should be accessible");
+                         resultField.asRec().at(uri("response")),
+                         "nested Rec fields should be accessible");
 
             LOG.info("_mtron_meta base_vid/obj_tid subtype deserialization test passed on {}",
-                    staticDbConfig.getDatabaseName());
+                     staticDbConfig.getDatabaseName());
         } finally {
             try {
                 space.sql("DROP TABLE IF EXISTS " + tableName);

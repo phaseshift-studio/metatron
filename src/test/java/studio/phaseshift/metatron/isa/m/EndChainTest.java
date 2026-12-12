@@ -231,7 +231,7 @@ class EndChainTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testASemicolonCapsItsStatement(final String frame, final String answer) {
         dial();
-        final List<Inst> master = Machine.current().compiler().rewriter()
+        final List<Inst> master = Machine.current().compiler().process().rewriter()
                 .apply(Parser.Helper.toCode(Machine.parse(frame))).asCode().insts();
         final List<Integer> layouts = IntStream.range(0, master.size())
                 .filter(i -> BranchInst.isLayout(master.get(i)))

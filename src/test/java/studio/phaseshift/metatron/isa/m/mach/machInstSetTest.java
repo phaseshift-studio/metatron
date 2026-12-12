@@ -18,8 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach;
 
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,30 +28,19 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
 
-import static studio.phaseshift.metatron.Tokens.APPLY;
-import static studio.phaseshift.metatron.Tokens.CODE;
-import static studio.phaseshift.metatron.Tokens.TARGET;
-import static studio.phaseshift.metatron.Tokens.SOURCE;
-import static studio.phaseshift.metatron.Tokens.ROUTER;
-import static studio.phaseshift.metatron.Tokens.REWRITE;
-import static studio.phaseshift.metatron.Tokens.PROJECTION;
-import static studio.phaseshift.metatron.Tokens.OBJ;
-import static studio.phaseshift.metatron.Tokens.KEY;
-import static studio.phaseshift.metatron.Tokens.PARTITIONER;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.Tokens.PATTERN;
-import static studio.phaseshift.metatron.Tokens.ROUTE;
-import static studio.phaseshift.metatron.Tokens.QPROC;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.HASH_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MAP_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_PARTITIONER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -63,8 +50,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -192,9 +179,9 @@ public class machInstSetTest extends AbstractInstSetTest {
     void testStructureCompilerInvokesConfiguredStages() {
         Machine.Helper.evalAt(Machine.current(), () -> {
             final Rec partitioner = rec(mutableMap(uri(APPLY),
-                    instLambda((lhs, inst) -> rec(PARTS, lst(uri("/g/first"))))),
-                    MACH_ADDRESS_PARTITIONER_TID, null);
-            final StructureCompiler structure = new StructureCompiler(rec(PARTITIONER, partitioner), null);
+                                                   instLambda((lhs, inst) -> rec(PARTS, lst(uri("/g/first"))))),
+                                        MACH_ADDRESS_PARTITIONER_TID, null);
+            final BasicStructureCompiler structure = new BasicStructureCompiler(rec(PARTITIONER, partitioner).jvm(), null);
             checkEquality(LOG, rec(uri("~"), uri("/g/first")), structure.owners(uri("/g/original")), true);
             partitioner.jvm().put(uri(APPLY), instLambda((lhs, inst) -> rec(PARTS, lst(uri("/g/second")))));
             checkEquality(LOG, rec(uri("~"), uri("/g/second")), structure.owners(uri("/g/original")), true);
@@ -209,7 +196,7 @@ public class machInstSetTest extends AbstractInstSetTest {
             final Obj targets = uri("//{0,1}/inspect_placement/hash");
             final Obj hash = instB(HASH_INST_TID, lst(targets));
             final Obj transformed = code(List.of(instB(MAP_INST_TID, lst(uri("fixed"))),
-                    instB(HASH_INST_TID, lst(uri("//{0,1}/inspect_placement/transformed")))));
+                                                 instB(HASH_INST_TID, lst(uri("//{0,1}/inspect_placement/transformed")))));
             final Obj effect = instLambda(lst(uri("//0/inspect_placement/effect")), (lhs, inst) -> {
                 visits.incrementAndGet();
                 return inst.arg(0);
@@ -228,7 +215,7 @@ public class machInstSetTest extends AbstractInstSetTest {
                 checkEquality(LOG, effect, inspection.atDirect(ROUTE), true);
                 checkEquality(LOG, lst(), inspection.atDirect(PARTS), true);
                 checkEquality(LOG, rec(uri("~"), uri("/inspect_placement/effect/item")),
-                        structure.owners(uri("/inspect_placement/effect/item")), true);
+                              structure.owners(uri("/inspect_placement/effect/item")), true);
                 checkEquality(LOG, jnt(0), jnt(visits.get()), true);
             } finally {
                 space.close();
@@ -254,13 +241,13 @@ public class machInstSetTest extends AbstractInstSetTest {
     void testStructureFactoryLowersFromMtron() {
         Machine.Helper.evalAt(Machine.current(), () -> {
             final Obj planned = Machine.evaluate(Machine.parse("""
-                    ~::compiler/structure/create([=>]).lower([name=>marko]@/struct_lower/marko)
-                    """).asCode());
+                                                                       ~::compiler/structure/create([=>]).lower([name=>marko]@/struct_lower/marko)
+                                                                       """).asCode());
             checkEquality(LOG, bool(true), bool(planned.isRec()), true);
             checkEquality(LOG, uri("/struct_lower/marko"), planned.asRec().atDirect(CODE).asCode().insts().getLast().arg(0), true);
             final Obj custom = Machine.evaluate(Machine.parse("""
-                    ~::compiler/structure/create([projection=>map(7),router=>hash(<//0>)]).lower([name=>marko],</struct_lower>)
-                    """).asCode());
+                                                                      ~::compiler/structure/create([projection=>map(7),router=>hash(<//0>)]).lower([name=>marko],</struct_lower>)
+                                                                      """).asCode());
             checkEquality(LOG, bool(true), bool(custom.isRec()), true);
             checkEquality(LOG, uri("//0/struct_lower/7"), custom.asRec().atDirect(CODE).asCode().insts().getLast().arg(0), true);
             return noobj();
@@ -270,7 +257,7 @@ public class machInstSetTest extends AbstractInstSetTest {
     @Test
     void testStructureWriteHooksUseFreshStagesAndKeepTheSourceAddress() {
         Machine.Helper.evalAt(Machine.current(), () -> {
-            final StructureCompiler structure = StructureCompiler.Helper.create(rec(
+            final BasicStructureCompiler structure = StructureCompiler.Helper.create(rec(
                     PROJECTION, instLambda((lhs, inst) -> jnt(7)),
                     ROUTER, instLambda((lhs, inst) -> {
                         checkEquality(LOG, uri("7"), lhs.vid(null), true);
@@ -291,7 +278,7 @@ public class machInstSetTest extends AbstractInstSetTest {
             checkEquality(LOG, noobj(), program.insts().getFirst().arg(0).hasVID()
                     ? uri(program.insts().getFirst().arg(0).vid()) : noobj(), true);
             checkEquality(LOG, uri("g:V/1"), uri(source.vid()), true);
-            final StructureCompiler other = StructureCompiler.Helper.create(rec());
+            final BasicStructureCompiler other = StructureCompiler.Helper.create(rec());
             checkEquality(LOG, uri("1"), other.atDirect(PARTITIONER).asRec()
                     .atDirect(PROJECTION).asInst().apply(source), true);
             return noobj();
@@ -302,14 +289,14 @@ public class machInstSetTest extends AbstractInstSetTest {
     void testStructureWriteLowersThroughTheMountedRoute() {
         Machine.Helper.evalAt(Machine.current(), () -> {
             final memSpace space = memSpace.of(rec(PATTERN, uri("/struct_stage/#"), ROUTE, rec(
-                    uri("/struct_stage/remote"), instB(HASH_INST_TID, lst(uri("//0/struct_stage/remote"))))),
-                    f("::mem/space/struct_stage"));
+                                                       uri("/struct_stage/remote"), instB(HASH_INST_TID, lst(uri("//0/struct_stage/remote"))))),
+                                               f("::mem/space/struct_stage"));
             try {
-                final StructureCompiler structure = StructureCompiler.Helper.create(rec());
+                final BasicStructureCompiler structure = StructureCompiler.Helper.create(rec());
                 final Obj value = rec("name", uri("marko"));
                 final Code remote = structure.lower(value.clone().selfVID(f("/struct_stage/remote/marko")), noobj());
                 checkEquality(LOG, uri("//0/struct_stage/remote/marko?hop=0"),
-                        remote.insts().getLast().arg(0), true);
+                              remote.insts().getLast().arg(0), true);
                 final Obj local = value.clone().selfVID(f("/struct_stage/local/marko"));
                 final Code write = structure.lower(local, noobj());
                 checkEquality(LOG, noobj(), Machine.read(local.vid()), true);
@@ -356,9 +343,9 @@ public class machInstSetTest extends AbstractInstSetTest {
         try {
             new AlgebraTester()
                     .register(T(MACH_MACHINE_TID), Machine.root(), frame,
-                            "its free_groupoid binds mult over /m/uri, which the machine type's path never includes, so "
-                                    + "the tool binds no operation and every claim comes back unchecked",
-                            "\\?decq")
+                              "its free_groupoid binds mult over /m/uri, which the machine type's path never includes, so "
+                                      + "the tool binds no operation and every claim comes back unchecked",
+                              "\\?decq")
                     .verify();
         } finally {
             frame.pop();

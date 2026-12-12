@@ -150,5 +150,3 @@ public class MUri extends MObj implements Uri {
         return (fURI) this.jvm;
     }
 }
-
-

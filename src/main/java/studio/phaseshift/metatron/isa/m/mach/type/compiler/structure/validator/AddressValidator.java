@@ -18,35 +18,34 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.validator;
 
-import static studio.phaseshift.metatron.Tokens.APPLY;
-import static studio.phaseshift.metatron.Tokens.LST_TID;
-import static studio.phaseshift.metatron.Tokens.PARTS;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.Tokens.REC_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VALIDATOR_TID;
-import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.configured;
-import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Validator;
 import studio.phaseshift.metatron.isa.m.type.Bool;
+import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
-/** Validate placed read addresses and compare the logical walks through two views. */
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_VALIDATOR_TID;
+import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
+import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
+/**
+ * Validate placed read addresses and compare the logical walks through two views.
+ */
 public final class AddressValidator extends Component.Base implements Validator {
 
     public AddressValidator(final fURI vid) {
@@ -55,10 +54,10 @@ public final class AddressValidator extends Component.Base implements Validator 
 
     public AddressValidator(final Rec overrides, final fURI vid) {
         super(configured(mutableMap(
-                uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0))),
-                uri("sample"), instLambda(lst(T(LST_TID), T(REC_TID), T(REC_TID)),
-                        (_, inst) -> compare(inst.arg(0).asLst(), inst.arg(1).asRec(), inst.arg(2).asRec()))), overrides),
-                MACH_ADDRESS_VALIDATOR_TID, vid);
+                      uri(APPLY), instLambda(lst(T(REC_TID)), (_, inst) -> validate(inst.arg(0))),
+                      uri("sample"), instLambda(lst(T(LST_TID), T(REC_TID), T(REC_TID)),
+                                                (_, inst) -> compare(inst.arg(0).asLst(), inst.arg(1).asRec(), inst.arg(2).asRec()))), overrides),
+              MACH_ADDRESS_VALIDATOR_TID, vid);
     }
 
     @Override

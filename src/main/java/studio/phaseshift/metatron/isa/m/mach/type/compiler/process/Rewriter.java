@@ -19,21 +19,19 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
-import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Type;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static studio.phaseshift.metatron.Tokens.POST;
-import static studio.phaseshift.metatron.Tokens.PRE;
-import static studio.phaseshift.metatron.Tokens.ZINDEX;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -405,7 +403,7 @@ public interface Rewriter extends Component {
          */
         private static List<Inst> probe(final Obj lhs, final Code code) {
             try {
-                final Resolver resolver = Machine.current().compiler().resolver();
+                final Resolver resolver = Machine.current().compiler().process().resolver();
                 final Code resolved = lhs.isNoObj()
                         ? resolver.apply(lhs, code)
                         : Resolver.Helper.resolveCode(lhs, code, resolver);

@@ -18,6 +18,13 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import org.jspecify.annotations.NonNull;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
+
+import java.util.*;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
@@ -25,13 +32,6 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-
-import java.util.*;
-
-import org.jspecify.annotations.NonNull;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 public interface Code extends Call {
 
@@ -86,12 +86,12 @@ public interface Code extends Call {
     }
 
     default Code rewrite() {
-        return Machine.current().compiler().rewriter().apply(this);
+        return Machine.current().compiler().process().rewriter().apply(this);
     }
 
     @Override
     default Code resolve(final Obj lhs) {
-        return Machine.current().compiler().resolver().apply(lhs, this);
+        return Machine.current().compiler().process().resolver().apply(lhs, this);
     }
 
     /**

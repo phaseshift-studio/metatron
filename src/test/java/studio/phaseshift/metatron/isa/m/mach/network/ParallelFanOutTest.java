@@ -100,7 +100,7 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
         Network.Helper.index(slowPeer(SLOW_A, delayMs, starts));
         Network.Helper.index(slowPeer(SLOW_B, delayMs, starts));
 
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         // the fan-out is one branch, a keyed lane per peer, then the combiner
         final DistributedSweep.Layout layout = DistributedSweep.layout(compiled);
@@ -139,7 +139,7 @@ public class ParallelFanOutTest extends AbstractMetatronTest {
         final List<Obj> atB = Collections.synchronizedList(new ArrayList<>());
         Network.Helper.index(recordingPeer(PORT_A, atA));
         Network.Helper.index(recordingPeer(PORT_B, atB));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse(source).asCode()).asCode();
         assertEquals(List.of(PORT_A, PORT_B), DistributedSweep.layout(compiled).routes(), "one lane per place: " + compiled);
         checkEquality(LOG, jnt(expected),

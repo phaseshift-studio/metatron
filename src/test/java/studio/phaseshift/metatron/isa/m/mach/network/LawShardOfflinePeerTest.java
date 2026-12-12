@@ -81,7 +81,7 @@ public class LawShardOfflinePeerTest extends AbstractMetatronTest {
      */
     private DistributedSweep.Layout planned() {
         final Code original = ObjmtronSerializer.parse(FOLD).asCode();
-        return DistributedSweep.layout(Machine.current().compiler().rewriter().apply(original).asCode());
+        return DistributedSweep.layout(Machine.current().compiler().process().rewriter().apply(original).asCode());
     }
 
     private void awaitOffline(final fURI service) throws InterruptedException {

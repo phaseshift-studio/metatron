@@ -1,18 +1,5 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TYPE;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
-import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,11 +12,22 @@ import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+
 /**
  * THE TYPER'S STATE IS THE TYPER'S REC, at {@code ::compiler/typer/check}, and there are exactly two ways to change
  * it — both the ordinary nested write:
  * <pre>
- * java:  Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE)
+ * java:  Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE)
  * mtron: &#64;::compiler/typer/check >>= [inst_dom => false]
  * <p>
  * The write REPLACES, which is what setting a flag means. A MERGE ({@code >>= +[inst_dom => true]}) is not a setter:
@@ -50,9 +48,9 @@ public class TyperTest extends AbstractMetatronTest {
         assertFalse(Typer.Helper.codeResolve(), "code_resolve is the one check point the boot leaves off");
 
         // the java spelling: one nested write into the typer's state
-        Machine.current().compiler().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
+        Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_FALSE, Poly.MUTABLE);
         assertFalse(Typer.Helper.instDom(), "the java write turns a check point off");
-        Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
+        Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
         assertTrue(Typer.Helper.instDom(), "and on again");
 
         // the mtron spelling: the same act through the space
@@ -70,7 +68,7 @@ public class TyperTest extends AbstractMetatronTest {
     /**
      * A TYPER BUILT AFTER BOOT IS A typer::T. MObj's constructor checks a rec against its type before BasicTyper seeds
      * its check points, so every slot of typer::T is optional, and an absent point reads the boot default. A compiler
-     * built after boot builds its typer that way ({@link BasicCompiler#defaultStages()}).
+     * built after boot builds its typer that way ({@link BasicCompiler#defaults()}).
      */
     @Test
     public void aTyperBuiltAfterBootIsATyper() {
@@ -116,11 +114,11 @@ public class TyperTest extends AbstractMetatronTest {
     public void testTheDomCheckChangesNoAnswer(final String code, final String expected) {
         try {
             for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
-                Machine.current().compiler().typer().at("check/inst_dom", check, Poly.MUTABLE);
+                Machine.current().compiler().process().typer().at("check/inst_dom", check, Poly.MUTABLE);
                 assertDoesNotThrow(() -> checkCodeParseApply(LOG, code, expected), "inst_dom=" + check);
             }
         } finally {
-            Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
         }
     }
 
@@ -210,7 +208,7 @@ public class TyperTest extends AbstractMetatronTest {
     @Test
     public void theUnfoldBoundIsTheTypersToChange() {
         try {
-            Machine.current().compiler().typer().at("unfold/lst", jnt(200), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/lst", jnt(200), Poly.MUTABLE);
             checkCodeParseApply(LOG, "[5{101}]>-.count()", "101");
             ObjmtronSerializer.parse("@::compiler/typer/unfold >>= [uri => 2]").apply();
             checkCodeParseApply(LOG, "<a>{2}", "a/a");
@@ -236,9 +234,9 @@ public class TyperTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "[a=>{a,b,c},b=>{a,b,c},c=>{a,b,c}]{2}", "<ERROR>");
             checkCodeParseApply(LOG, "[a=>{b,c,e}]{1}", "[a=>{b,c,e}]");
         } finally {
-            Machine.current().compiler().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
-            Machine.current().compiler().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
-            Machine.current().compiler().typer().at("unfold/rec", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/uri", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/rec", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
         }
         checkCodeParseApply(LOG, "<a>{3}", "a/a/a");
         checkCodeParseApply(LOG, "[a=>b,b=>c,c=>d]{3}", "[a=>(b=>(c=>d))]");

@@ -31,12 +31,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
-import studio.phaseshift.metatron.isa.m.type.Bool;
-import studio.phaseshift.metatron.isa.m.type.Bytes;
-import studio.phaseshift.metatron.isa.m.type.Code;
-import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Lst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -92,9 +87,9 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals(objs(List.of(jnt(1), jnt(5))), t.append(jnt(5)));
         assertEquals(objs(List.of(jnt(1), jnt(4))), t.append(jnt(4)));
         assertEquals(objs(List.of(jnt(1), jnt(3), jnt(4), jnt(5))),
-                t.append(jnt(3)).append(jnt(4)).append(jnt(5)));
+                     t.append(jnt(3)).append(jnt(4)).append(jnt(5)));
         assertEquals(objs(List.of(jnt(1), jnt(3), jnt(4), jnt(5))),
-                t.append(jnt(3)).append(jnt(4)).append(jnt(5)));
+                     t.append(jnt(3)).append(jnt(4)).append(jnt(5)));
     }
 
     @Test
@@ -317,7 +312,7 @@ public class mParserTest extends AbstractMetatronTest {
             final String serialized = ObjmtronSerializer.single().write(firstParse);
             final Obj secondParse = ObjmtronSerializer.parse(serialized);
             assertEquals((Object) firstParse.jvm(), secondParse.jvm(),
-                    "Round-trip failed for input: " + input + " → serialized: " + serialized);
+                         "Round-trip failed for input: " + input + " → serialized: " + serialized);
         }
     }
 
@@ -382,7 +377,7 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals("\"\"\"a [-- keep --] b\"\"\"", mParser.stripComments("\"\"\"a [-- keep --] b\"\"\""));
         // The scratch project tree annotation the parser previously corrupted.
         assertEquals("\"\"\"SKILL.md [-- current file --]\"\"\"",
-                mParser.stripComments("\"\"\"SKILL.md [-- current file --]\"\"\""));
+                     mParser.stripComments("\"\"\"SKILL.md [-- current file --]\"\"\""));
     }
 
     @Test
@@ -760,11 +755,11 @@ public class mParserTest extends AbstractMetatronTest {
     void testASpanOverAPagerWalksEveryPage(final String code, final String expected) {
         try {
             for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
-                Machine.current().compiler().typer().at("check/inst_dom", check, MUTABLE);
+                Machine.current().compiler().process().typer().at("check/inst_dom", check, MUTABLE);
                 assertDoesNotThrow(() -> checkCodeParseApply(LOG, code, expected), "inst_dom=" + check);
             }
         } finally {
-            Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, MUTABLE);
+            Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, MUTABLE);
         }
     }
 
@@ -777,7 +772,7 @@ public class mParserTest extends AbstractMetatronTest {
     void testABackwardRunWithNoConverseStaysInLimbo() {
         final List<Obj> answers = ObjmtronSerializer.parse("'marko'.{-2,0}plus('a')").apply(noobj()).stream().toList();
         assertTrue(answers.stream().anyMatch(answer -> answer.isStr() && "marko".equals(answer.strValue())),
-                () -> "the zero-step run is the lhs: " + answers);
+                   () -> "the zero-step run is the lhs: " + answers);
         final Code limbo = answers.stream().filter(Obj::isCode).findFirst()
                 .orElseThrow(() -> new AssertionError("no limbo in " + answers)).asCode();
         assertEquals("marko", limbo.insts().getFirst().arg(0).strValue(), "the limbo starts at its lhs");
@@ -860,7 +855,7 @@ public class mParserTest extends AbstractMetatronTest {
         final Inst crumple = heavy.asCall().insts().stream().filter(i -> i.tid().segments().getLast().equals("crumple"))
                 .findFirst().orElseThrow(() -> new AssertionError("~knows::[...]~> is crumple: " + heavy));
         assertTrue(crumple.arg(0).toString().contains("knows") && crumple.arg(0).toString().contains("weight"),
-                () -> "the predicated edge type is the argument: " + heavy);
+                   () -> "the predicated edge type is the argument: " + heavy);
         // a typed middle in any wrap: the code's type prefix no longer swallows the wrap's head (_/knows, ~knows)
         assertFalse(mParser.parse("x.~knows::T~").isFail(), "a typed edge type in ~T~");
         assertFalse(mParser.parse("[1,2]._/knows::[weight=>?>0.4]\\_").isFail(), "a typed middle in within's wrap");
@@ -1050,7 +1045,7 @@ public class mParserTest extends AbstractMetatronTest {
         assertEquals(uri("http://metatron.com?a&b"), ObjmtronSerializer.parse("<http://metatron.com?a&b>"));
         assertEquals(uri("http://metatron.com?a=a/b/c&b=a"), ObjmtronSerializer.parse("<http://metatron.com?a=a/b/c&b=a>"));
         assertTrue(ObjmtronSerializer.parse("/metatron.com?a&b").isFail(),
-                "a quri missing its ?key=value is a fail");
+                   "a quri missing its ?key=value is a fail");
         assertEquals(uri("metatron/com?a&b"), ObjmtronSerializer.parse("metatron/com?a&b"));
     }
 
@@ -1087,7 +1082,7 @@ public class mParserTest extends AbstractMetatronTest {
     public void testAZeroCoefficientLeadsAQValue(final String source, final String stated, final int height, final String arity) {
         final List<Inst> insts = ObjmtronSerializer.parse(source).asCode().insts();
         assertEquals(List.of("start", "plus", "sum"), insts.stream().map(inst -> inst.tid().name()).toList(),
-                "the hop's value takes nothing from the chain: " + insts);
+                     "the hop's value takes nothing from the chain: " + insts);
         final fURI tid = insts.stream().map(Inst::tid).filter(each -> each.hasQ(Tokens.HOP)).findFirst().orElseThrow();
         assertEquals(stated, tid.q(Tokens.HOP), "the q value: " + tid);
         final Hop hop = Hop.of(tid.qValue(Tokens.HOP, Lst.class));
@@ -1223,17 +1218,17 @@ public class mParserTest extends AbstractMetatronTest {
         final String message = fault.getMessage();
         assertTrue(message.contains("parse error at"), () -> desc + ": header missing: " + message);
         assertTrue(message.contains("line ") && message.contains("col "),
-                () -> desc + ": position missing: " + message);
+                   () -> desc + ": position missing: " + message);
         assertTrue(message.contains("^"), () -> desc + ": caret missing: " + message);
         assertFalse(message.contains("Parser"), () -> desc + ": combinator names leaked: " + message);
         assertTrue(message.length() < code.length() + 200,
-                () -> desc + ": snippet must be trimmed, got " + message.length() + " chars: " + message);
+                   () -> desc + ": snippet must be trimmed, got " + message.length() + " chars: " + message);
 
         assertTrue(fault.position() >= 0 && fault.position() <= code.length(),
-                () -> desc + ": position inside the source");
+                   () -> desc + ": position inside the source");
         final int lineStart = code.lastIndexOf('\n', fault.position() - 1) + 1;
         assertEquals(fault.position() - lineStart + 1, fault.column(),
-                () -> desc + ": column must be the source column of the position");
+                     () -> desc + ": column must be the source column of the position");
     }
 
     /**
@@ -1281,13 +1276,13 @@ public class mParserTest extends AbstractMetatronTest {
         // pick() is the inst-chain token accessor — an out-of-range ask is a
         // malformed parse structure, not an IndexOutOfBounds to be shown
         final MTronException ex = assertThrows(MTronException.class, () -> mParser.pick(List.of(1, 2, 3), 5),
-                "an out-of-range pick must fail");
+                                               "an out-of-range pick must fail");
         assertTrue(ex.getMessage().contains("token list end — asked for token 5 of 3"),
-                "the designed text should name the ask and the list, got: " + ex.getMessage());
+                   "the designed text should name the ask and the list, got: " + ex.getMessage());
         assertFalse(ex.getMessage().contains("IndexOutOfBounds"),
-                "a raw java exception name must not leak, got: " + ex.getMessage());
+                    "a raw java exception name must not leak, got: " + ex.getMessage());
         assertTrue(java.util.Objects.equals(mParser.pick(List.of(1, 2, 3), 1), 2),
-                "an in-range pick must still return the token");
+                   "an in-range pick must still return the token");
     }
 
     /**

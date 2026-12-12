@@ -538,13 +538,13 @@ public class LstTest extends AbstractObjTest {
         final Lst nested = ObjmtronSerializer.parse("[{-1}[{-1}[{-1}[{-1}[x,y]{100}]{100}]{100}]{100}]{100}")
                 .asLst();
         try {
-            Machine.current().compiler().typer().at("unfold/lst", jnt(0), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/lst", jnt(0), Poly.MUTABLE);
             assertEquals(100, Lst.Helper.power(nested, cInt.of(1L)).lstValue().size());
             assertEquals(100, Lst.Helper.power(nested, cInt.of(-1L)).lstValue().size());
             AbstractMetatronTest.checkCodeParseApply(LOG, "{[a,b],[c]}.prod()", "[a,b,c]");
             AbstractMetatronTest.checkCodeParseApply(LOG, "[a,b]{2}", "<ERROR>");
         } finally {
-            Machine.current().compiler().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
+            Machine.current().compiler().process().typer().at("unfold/lst", jnt(Typer.UNFOLD_DEFAULT), Poly.MUTABLE);
         }
         // the converse reverses a brace or a sub-word once, however many slots hold it, so its copies still share it
         for (final String shared : List.of("[{-1}[x,y]{100}]{100}", "[{1,2}]{100}")) {

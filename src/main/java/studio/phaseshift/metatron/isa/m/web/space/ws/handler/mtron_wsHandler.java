@@ -216,5 +216,3 @@ public class mtron_wsHandler extends WebSocketRec {
         return this.sendRecv(obj);
     }
 }
-
-

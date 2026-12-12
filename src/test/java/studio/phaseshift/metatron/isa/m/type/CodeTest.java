@@ -30,10 +30,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.id_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -198,7 +195,7 @@ public class CodeTest extends AbstractMetatronTest {
             "neg().neg().plus(0)    % noobj",
     }, delimiter = '%')
     public void testAProgramTheCompilerEmptiesAnswersAsTheUnit(final String program, final String answer) {
-        final Obj compiled = Machine.current().compiler().apply(str(program));
+        final Obj compiled = Machine.current().compiler().process().apply(str(program));
         assertFalse(compiled.isFail(), "the program must compile");
         assertEquals(List.of(), compiled.asCode().codeValue(), "the compiler leaves no instruction to run");
         checkEquality(LOG, ObjmtronSerializer.parse(answer), Machine.evaluate(program), true);

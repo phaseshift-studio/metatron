@@ -18,31 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
-import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
-import java.io.Closeable;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
-
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
@@ -64,6 +44,26 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.BootLoader.ROOT_MACHINE;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MACHINE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * Machine: a SPACE OF SPACES -- the address space resolution happens in. Its members ({@code instset}, {@code memory},
@@ -335,7 +335,7 @@ public interface Machine extends Rec, AutoCloseable {
      * @return the parsed obj, or the {@code fail::T} that stopped it
      */
     public static Obj parse(final String source) {
-        return Machine.current().compiler().parser().apply(str(source));
+        return Machine.current().compiler().process().parser().apply(str(source));
     }
 
     /**
@@ -347,7 +347,7 @@ public interface Machine extends Rec, AutoCloseable {
      * @return the obj the program computed, or the {@code fail::T} that stopped it
      */
     public static Obj evaluate(final String source) {
-        final Obj compiled = Machine.current().compiler().apply(str(source));
+        final Obj compiled = Machine.current().compiler().process().apply(str(source));
         // a fail leaves the inst chain; it is returned as itself, never run
         return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode());
     }
@@ -382,7 +382,7 @@ public interface Machine extends Rec, AutoCloseable {
         if (call.isCode()) {
             // wrapStart prepends start(value) for a value lhs; a monadic lhs passes through unchanged and rides
             // START so the monad's loop/state context survives into the processor.
-            final Code compiled = machine.compiler().apply(Code.wrapStart(lhs, call.as())).asCode();
+            final Code compiled = machine.compiler().process().apply(Code.wrapStart(lhs, call.as())).asCode();
             return machine.processor().apply(compiled).apply(lhs.isMonad() ? lhs : noobj());
         }
         // single inst: dispatch by the inst's own monad flag. A monadic inst (loop()) receives the monad; a value

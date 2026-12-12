@@ -922,7 +922,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                                                  not all spaces have the same set of attached qprocs.
                                                                  qprocs must be attached to a space before use. a space's qprocs are accessible at
-                                                                 
+
                                                                       *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                                                  """),
                                                          /// ///////////////////////////////////
@@ -1891,7 +1891,7 @@ public class mInstSet extends AbstractInstSet {
                                                             // SUBMITTED is the expression as written.
                                                             // COMPILED is that same chain through the
                                                             // compiler's own rewriter (Code.rewrite ->
-                                                            // compiler().rewriter()), which is what
+                                                            // compiler().process().rewriter()), which is what
                                                             // actually runs — and therefore what
                                                             // explain() REPORTS. Capturing only
                                                             // SUBMITTED (all this once did) made
@@ -2614,12 +2614,12 @@ public class mInstSet extends AbstractInstSet {
                 final long rw0 = System.nanoTime();
                 final Code rewritten = MCode.of(new ArrayList<>(originalInsts)).rewrite();
                 final long rw1 = System.nanoTime();
-                final Code resolved = Machine.current().compiler().resolver().apply(noobj(), rewritten);
+                final Code resolved = Machine.current().compiler().process().resolver().apply(noobj(), rewritten);
                 // EACH ROW TIMES ITS OWN STAGE (2026-11-25). The typer is the compile's last stage, so it is timed with
                 // the resolver, and the run is the processor's alone: resolved.apply(noobj()) handed the code to
                 // Machine.evaluate, which compiled it again, so the apply row held a second rewrite and resolve, and
                 // the resolve row was timed from the start of the rewrite
-                final Code typed = Machine.current().compiler().typer().apply(resolved);
+                final Code typed = Machine.current().compiler().process().typer().apply(resolved);
                 final long r1 = System.nanoTime();
                 final long a0 = System.nanoTime();
                 answer.set(Machine.Helper.evalAt(home, () -> typed.insts().isEmpty() ? typed.apply(noobj()) :

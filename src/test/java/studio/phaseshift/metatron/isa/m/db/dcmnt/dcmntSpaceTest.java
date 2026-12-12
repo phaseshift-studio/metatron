@@ -289,64 +289,64 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             users.drop(); // Clean slate
 
             users.insertOne(new Document()
-                    .append("_id", "user1")
-                    .append("name", "Alice")
-                    .append("age", 30)
-                    .append("email", "alice@example.com")
-                    .append("active", true));
+                                    .append("_id", "user1")
+                                    .append("name", "Alice")
+                                    .append("age", 30)
+                                    .append("email", "alice@example.com")
+                                    .append("active", true));
 
             users.insertOne(new Document()
-                    .append("_id", "user2")
-                    .append("name", "Bob")
-                    .append("age", 25)
-                    .append("email", "bob@example.com")
-                    .append("active", true));
+                                    .append("_id", "user2")
+                                    .append("name", "Bob")
+                                    .append("age", 25)
+                                    .append("email", "bob@example.com")
+                                    .append("active", true));
 
             users.insertOne(new Document()
-                    .append("_id", "user3")
-                    .append("name", "Charlie")
-                    .append("age", 35)
-                    .append("email", "charlie@example.com")
-                    .append("active", false));
+                                    .append("_id", "user3")
+                                    .append("name", "Charlie")
+                                    .append("age", 35)
+                                    .append("email", "charlie@example.com")
+                                    .append("active", false));
 
             users.insertOne(new Document()
-                    .append("_id", "user4")
-                    .append("name", "BillyBob")
-                    .append("age", 66)
-                    .append("email", "billy@bob.com")
-                    .append("active", false)
-                    .append("sports", new Document()
-                            .append("skating", true)
-                            .append("shooting", false))
-                    .append("stats", List.of(
-                            new Document()
-                                    .append("year", 2024)
-                                    .append("events", List.of(
-                                            new Document().append("name", "regionals").append("score", 85),
-                                            new Document().append("name", "nationals").append("score", 92))),
-                            new Document()
-                                    .append("year", 2025)
-                                    .append("events", List.of(
-                                            new Document().append("name", "regionals").append("score", 88),
-                                            new Document().append("name", "nationals").append("score", 95))))));
+                                    .append("_id", "user4")
+                                    .append("name", "BillyBob")
+                                    .append("age", 66)
+                                    .append("email", "billy@bob.com")
+                                    .append("active", false)
+                                    .append("sports", new Document()
+                                            .append("skating", true)
+                                            .append("shooting", false))
+                                    .append("stats", List.of(
+                                            new Document()
+                                                    .append("year", 2024)
+                                                    .append("events", List.of(
+                                                            new Document().append("name", "regionals").append("score", 85),
+                                                            new Document().append("name", "nationals").append("score", 92))),
+                                            new Document()
+                                                    .append("year", 2025)
+                                                    .append("events", List.of(
+                                                            new Document().append("name", "regionals").append("score", 88),
+                                                            new Document().append("name", "nationals").append("score", 95))))));
 
             // create products collection
             MongoCollection<Document> products = db.getCollection("products");
             products.drop();
 
             products.insertOne(new Document()
-                    .append("_id", "prod1")
-                    .append("name", "Laptop")
-                    .append("price", 1299.99)
-                    .append("inStock", true)
-                    .append("quantity", 15));
+                                       .append("_id", "prod1")
+                                       .append("name", "Laptop")
+                                       .append("price", 1299.99)
+                                       .append("inStock", true)
+                                       .append("quantity", 15));
 
             products.insertOne(new Document()
-                    .append("_id", "prod2")
-                    .append("name", "Mouse")
-                    .append("price", 29.99)
-                    .append("inStock", true)
-                    .append("quantity", 50));
+                                       .append("_id", "prod2")
+                                       .append("name", "Mouse")
+                                       .append("price", 29.99)
+                                       .append("inStock", true)
+                                       .append("quantity", 50));
 
             // Create rewrite_test collection for CommonRewritesTestContract
             // 10 docs: id=1-10, value=1-10, name='item1'-'item10', active=alternating true/false
@@ -356,11 +356,11 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             for (int i = 1; i <= 10; i++) {
                 final boolean active = (i % 2 == 1); // odd = true, even = false
                 rewriteTest.insertOne(new Document()
-                        .append("_id", String.valueOf(i))
-                        .append("id", i)
-                        .append("value", i)
-                        .append("name", "item" + i)
-                        .append("active", active));
+                                              .append("_id", String.valueOf(i))
+                                              .append("id", i)
+                                              .append("value", i)
+                                              .append("name", "item" + i)
+                                              .append("active", active));
             }
 
             LOG.info("test data setup complete");
@@ -404,11 +404,11 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         this.dropDeducedCollection("sett");
         this.seedCollection("sett", List.of(rec(uri("name"), str("brock"), uri("age"), jnt(4))));
         final dcmntSpace space = dcmntSpace.of(rec(
-                uri(PATTERN), uri("sett:#"),
-                uri(HOST), uri(connectionString + "/" + DB_NAME),
-                uri(ROUTE), rec(uri("sett:"), uri("")),
-                uri(INFER), rec(uri(REQUIRED), bool(false), uri(WIDEN), bool(false), uri(DISCOVER), uri(EAGER))).jvm(),
-                f("/sys/space/doc/test_infer"));
+                                                       uri(PATTERN), uri("sett:#"),
+                                                       uri(HOST), uri(connectionString + "/" + DB_NAME),
+                                                       uri(ROUTE), rec(uri("sett:"), uri("")),
+                                                       uri(INFER), rec(uri(REQUIRED), bool(false), uri(WIDEN), bool(false), uri(DISCOVER), uri(EAGER))).jvm(),
+                                               f("/sys/space/doc/test_infer"));
         try {
             final fURI address = SchemaSpace.Helper.address(space, "sett").addQ(QCollection.TYPEQ);
             // read past the space, whose read of a ?typeq would infer the collection itself
@@ -444,7 +444,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         assertTrue(refusal.contains("mongo:users?typeq"), "a type at a collection's path is refused, naming its ?typeq: " + refusal);
         try (final MongoClient client = MongoClients.create(connectionString)) {
             assertEquals(0L, client.getDatabase(DB_NAME).getCollection("users").countDocuments(new Document("_id", "")),
-                    "and nothing is stored: no document at the empty id");
+                         "and nothing is stored: no document at the empty id");
         }
     }
 
@@ -477,57 +477,57 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             // Concrete field path: should use MongoDB projection, NOT processDocument()
             assertEquals(bool(true),
-                    ObjmtronSerializer.parse("*pushdown-test:users/user4/sports/skating").apply(),
-                    "sports.skating should be true");
+                         ObjmtronSerializer.parse("*pushdown-test:users/user4/sports/skating").apply(),
+                         "sports.skating should be true");
 
             assertFalse(processDocumentCalled.get(),
-                    "Field path MUST be pushed to MongoDB projection — processDocument() was called, "
-                            + "meaning the full document was fetched and traversed in Metatron");
+                        "Field path MUST be pushed to MongoDB projection — processDocument() was called, "
+                                + "meaning the full document was fetched and traversed in Metatron");
 
             // --- array of documents ---
             processDocumentCalled.set(false);
             final Obj stats = ObjmtronSerializer.parse("*pushdown-test:users/user4/stats").apply();
             assertTrue(stats.isLst(), "stats should be a Lst");
             assertFalse(processDocumentCalled.get(),
-                    "stats array should use projection, not processDocument()");
+                        "stats array should use projection, not processDocument()");
 
             // --- specific array element (returns a sub-document) ---
             processDocumentCalled.set(false);
             final Obj firstYear = ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/0").apply();
             assertTrue(firstYear.isRec(), "stats/0 should be a Rec");
             assertFalse(processDocumentCalled.get(),
-                    "stats/0 should use projection, not processDocument()");
+                        "stats/0 should use projection, not processDocument()");
 
             // --- scalar inside array element ---
             processDocumentCalled.set(false);
             assertEquals(jnt(2024),
-                    ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/0/year").apply(),
-                    "stats/0/year should be 2024");
+                         ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/0/year").apply(),
+                         "stats/0/year should be 2024");
             assertFalse(processDocumentCalled.get(),
-                    "stats/0/year should use projection, not processDocument()");
+                        "stats/0/year should use projection, not processDocument()");
 
             // --- deeply nested: array → doc → array → doc → string ---
             processDocumentCalled.set(false);
             assertEquals(str("nationals"),
-                    ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/1/events/1/name").apply(),
-                    "stats/1/events/1/name should be 'nationals'");
+                         ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/1/events/1/name").apply(),
+                         "stats/1/events/1/name should be 'nationals'");
             assertFalse(processDocumentCalled.get(),
-                    "stats/1/events/1/name should use projection, not processDocument()");
+                        "stats/1/events/1/name should use projection, not processDocument()");
 
             // --- deeply nested: array → doc → array → doc → int ---
             processDocumentCalled.set(false);
             assertEquals(jnt(95),
-                    ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/1/events/1/score").apply(),
-                    "stats/1/events/1/score should be 95");
+                         ObjmtronSerializer.parse("*pushdown-test:users/user4/stats/1/events/1/score").apply(),
+                         "stats/1/events/1/score should be 95");
             assertFalse(processDocumentCalled.get(),
-                    "stats/1/events/1/score should use projection, not processDocument()");
+                        "stats/1/events/1/score should use projection, not processDocument()");
 
             // Verify full-document reads still call processDocument (slow path still works)
             processDocumentCalled.set(false);
             final Obj user4 = ObjmtronSerializer.parse("*pushdown-test:users/user4").apply();
             assertTrue(user4.isRec(), "Full user4 document should be a Rec");
             assertTrue(processDocumentCalled.get(),
-                    "Full document read (no field path) MUST call processDocument()");
+                       "Full document read (no field path) MUST call processDocument()");
 
         } finally {
             space.close();
@@ -680,22 +680,22 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             // --- update a scalar deep inside an array of documents ---
             ObjmtronSerializer.parse("@mongo:users/user4/stats/0/events/0/score >>= 99").apply();
             assertEquals(jnt(99),
-                    space.read(f("mongo:users/user4/stats/0/events/0/score")),
-                    "stats/0/events/0/score should be 99 after update");
+                         space.read(f("mongo:users/user4/stats/0/events/0/score")),
+                         "stats/0/events/0/score should be 99 after update");
             // Verify sibling field in the same array element was untouched
             assertEquals(str("regionals"),
-                    space.read(f("mongo:users/user4/stats/0/events/0/name")),
-                    "stats/0/events/0/name should be unchanged");
+                         space.read(f("mongo:users/user4/stats/0/events/0/name")),
+                         "stats/0/events/0/name should be unchanged");
 
             // --- update a field in a different array element ---
             ObjmtronSerializer.parse("@mongo:users/user4/stats/1/events/1/name >>= 'worlds'").apply();
             assertEquals(str("worlds"),
-                    space.read(f("mongo:users/user4/stats/1/events/1/name")),
-                    "stats/1/events/1/name should be 'worlds' after update");
+                         space.read(f("mongo:users/user4/stats/1/events/1/name")),
+                         "stats/1/events/1/name should be 'worlds' after update");
             // Sibling score untouched
             assertEquals(jnt(95),
-                    space.read(f("mongo:users/user4/stats/1/events/1/score")),
-                    "stats/1/events/1/score should be unchanged");
+                         space.read(f("mongo:users/user4/stats/1/events/1/score")),
+                         "stats/1/events/1/score should be unchanged");
 
             // --- deeply nested structural merge via >>= ---
             // Navigates through arrays and docs to set stats[0].events[0].score = 101
@@ -704,32 +704,32 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
             // Verify the targeted score was updated
             assertEquals(jnt(101),
-                    space.read(f("mongo:users/user4/stats/0/events/0/score")),
-                    "stats/0/events/0/score should be 101 after structural merge");
+                         space.read(f("mongo:users/user4/stats/0/events/0/score")),
+                         "stats/0/events/0/score should be 101 after structural merge");
             // Sibling name in the same array element was untouched
             assertEquals(str("regionals"),
-                    space.read(f("mongo:users/user4/stats/0/events/0/name")),
-                    "stats/0/events/0/name should be unchanged");
+                         space.read(f("mongo:users/user4/stats/0/events/0/name")),
+                         "stats/0/events/0/name should be unchanged");
             // Parent year field untouched
             assertEquals(jnt(2024),
-                    space.read(f("mongo:users/user4/stats/0/year")),
-                    "stats/0/year should be unchanged");
+                         space.read(f("mongo:users/user4/stats/0/year")),
+                         "stats/0/year should be unchanged");
             // Second array element completely untouched
             assertEquals(jnt(88),
-                    space.read(f("mongo:users/user4/stats/1/events/0/score")),
-                    "stats/1/events/0/score should be unchanged");
+                         space.read(f("mongo:users/user4/stats/1/events/0/score")),
+                         "stats/1/events/0/score should be unchanged");
 
             // --- relative mutation via + prefix: add 345 to current score ---
             ObjmtronSerializer.parse("@mongo:users/user4 >>= [stats=>[[events=>[[score=>+345]]]]]").apply();
 
             // 101 + 345 = 446
             assertEquals(jnt(446),
-                    space.read(f("mongo:users/user4/stats/0/events/0/score")),
-                    "stats/0/events/0/score should be 101 + 345 = 446");
+                         space.read(f("mongo:users/user4/stats/0/events/0/score")),
+                         "stats/0/events/0/score should be 101 + 345 = 446");
             // Sibling name untouched
             assertEquals(str("regionals"),
-                    space.read(f("mongo:users/user4/stats/0/events/0/name")),
-                    "stats/0/events/0/name should be unchanged after relative mutation");
+                         space.read(f("mongo:users/user4/stats/0/events/0/name")),
+                         "stats/0/events/0/name should be unchanged after relative mutation");
 
             LOG.info("Successfully updated user4");
         } finally {
@@ -748,7 +748,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
         final DataPath.StructuralLeaf leaf = leaves.get(0);
         assertEquals(f("mongo:users/user4/stats/0/events/0/score"), leaf.uri(),
-                "leaf URI should be fully qualified through arrays and docs");
+                     "leaf URI should be fully qualified through arrays and docs");
         assertTrue(leaf.value().isInst(), "leaf value should be the +345 instruction");
 
         // Rec with no + wrapper: each key-value pair becomes a leaf
@@ -757,11 +757,11 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                 DataPath.expandStructural(f("mongo:users/user4/sports"), flatRec).toList();
         assertEquals(2, mergeLeaves.size(), "Rec with 2 fields should decompose to 2 leaves");
         assertTrue(mergeLeaves.stream().anyMatch(l ->
-                        l.uri().equals(f("mongo:users/user4/sports/swimming")) && l.value().isBool()),
-                "should contain swimming=>true leaf");
+                                                         l.uri().equals(f("mongo:users/user4/sports/swimming")) && l.value().isBool()),
+                   "should contain swimming=>true leaf");
         assertTrue(mergeLeaves.stream().anyMatch(l ->
-                        l.uri().equals(f("mongo:users/user4/sports/skating")) && l.value().isBool()),
-                "should contain skating=>false leaf");
+                                                         l.uri().equals(f("mongo:users/user4/sports/skating")) && l.value().isBool()),
+                   "should contain skating=>false leaf");
     }
 
     @Test
@@ -1094,14 +1094,14 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
             // Verify exists
             assertFalse(space.read(f("mongo:users/" + userId)).isNoObj(),
-                    "User should exist before deletion");
+                        "User should exist before deletion");
 
             // Delete
             space.write(f("mongo:users/" + userId), noobj());
 
             // Verify deleted
             assertTrue(space.read(f("mongo:users/" + userId)).isNoObj(),
-                    "User should not exist after deletion");
+                       "User should not exist after deletion");
         } finally {
             space.close();
         }
@@ -1254,7 +1254,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             }
 
             assertTrue(count >= expectedMinCount,
-                    "Should have at least " + expectedMinCount + " documents in " + collectionName);
+                       "Should have at least " + expectedMinCount + " documents in " + collectionName);
         } finally {
             space.close();
         }
@@ -1419,14 +1419,14 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             // Verify doesn't exist
             assertTrue(space.read(f("mongo:users/" + docId)).isNoObj(),
-                    "Document should not exist initially");
+                       "Document should not exist initially");
 
             // Delete non-existent document (should not throw error, just no-op)
             space.write(f("mongo:users/" + docId), noobj());
 
             // Verify still doesn't exist
             assertTrue(space.read(f("mongo:users/" + docId)).isNoObj(),
-                    "Document should still not exist after delete");
+                       "Document should still not exist after delete");
         } finally {
             space.close();
         }
@@ -1455,9 +1455,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Rec readBackRec = readBack.asRec();
 
             assertEquals(jnt(iterations - 1), readBackRec.at(uri("iteration")),
-                    "Should have last iteration value");
+                         "Should have last iteration value");
             assertEquals(str("value" + (iterations - 1)), readBackRec.at(uri("value")),
-                    "Should have last value");
+                         "Should have last value");
         } finally {
             space.close();
         }
@@ -1503,7 +1503,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testANativeProjectionAnswersAsTheWalk(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -1524,7 +1524,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testAnEntrySourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -1603,7 +1603,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -1635,7 +1635,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testANegativeCountIsTheWalks(final String code, final String expected, final String reads) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
         checkEquality(LOG, Machine.parse(expected), MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -1668,7 +1668,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             final Obj arena = space.mql("arenas", rec(uri(NAME), str("main_stage")));
             assertEquals(dcmntSpace.MQL_DETACHES ? null : f("mongo:arenas/1"), arena.vid(),
-                    "a query answering values answers no vid, else the _id is the name of the document's vid");
+                         "a query answering values answers no vid, else the _id is the name of the document's vid");
             checkEquality(LOG, noobj(), arena.asRec().at(uri(dcmntSpace.ID_FIELD)), true);
             checkEquality(LOG, str("downtown"), arena.asRec().at(uri("venue")).asRec().at(uri(NAME)), true);
             checkEquality(LOG, jnt(1), jnt(space.mql("wrapped", rec()).stream().filter(Obj::isInt).count()), true);
@@ -1776,15 +1776,15 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             while ((toCollection.size() < 2 || toDocument.size() < 2) && System.currentTimeMillis() < deadline)
                 Thread.sleep(20);
             assertEquals(List.of(f("feed:arenas/1"), f("feed:arenas/7")),
-                    toCollection.stream().map(pub -> pub.asLst().lstValue().get(0).uriValue()).toList(),
-                    "the collection's subscriber hears each document at the vid a read gives it, and no null _id");
+                         toCollection.stream().map(pub -> pub.asLst().lstValue().get(0).uriValue()).toList(),
+                         "the collection's subscriber hears each document at the vid a read gives it, and no null _id");
             final Obj arena = toCollection.getFirst().asLst().lstValue().get(1);
             checkEquality(LOG, noobj(), arena.asRec().at(uri(dcmntSpace.ID_FIELD)), true);
             checkEquality(LOG, str("downtown"), arena.asRec().at(uri("venue")).asRec().at(uri(NAME)), true);
             checkEquality(LOG, str("seven"), toCollection.get(1).asLst().lstValue().get(1).asRec().at(uri(NAME)), true);
             assertEquals(List.of(f("feed:stages/1"), f("feed:stages/1")),
-                    toDocument.stream().map(pub -> pub.asLst().lstValue().get(0).uriValue()).toList(),
-                    "the document's subscriber hears its insert and its delete");
+                         toDocument.stream().map(pub -> pub.asLst().lstValue().get(0).uriValue()).toList(),
+                         "the document's subscriber hears its insert and its delete");
             checkEquality(LOG, str("open_air"), toDocument.get(0).asLst().lstValue().get(1).asRec().at(uri(NAME)), true);
             checkEquality(LOG, noobj(), toDocument.get(1).asLst().lstValue().get(1), true);
             // AN UNSUBSCRIBE STOPS ITS WATCHER, WHICH ENDS CLEANLY: the handle once canceled the watcher's future, which
@@ -1801,10 +1801,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
                 root.detachAppender(logged);
             }
             assertEquals(0, logged.list.stream()
-                            .map(ILoggingEvent::getFormattedMessage)
-                            .filter(message -> message.contains("thread execution failed"))
-                            .count(),
-                    "an unsubscribed watcher ends without a thread failure: " + logged.list);
+                                 .map(ILoggingEvent::getFormattedMessage)
+                                 .filter(message -> message.contains("thread execution failed"))
+                                 .count(),
+                         "an unsubscribed watcher ends without a thread failure: " + logged.list);
         } finally {
             Machine.write(f("feed:arenas/+").addQ(SUBQ), noobj());
             Machine.write(f("feed:stages/1").addQ(SUBQ), noobj());
@@ -1848,7 +1848,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             if (null != write)
                 ObjmtronSerializer.parse(write).apply();
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -1878,7 +1878,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             "*mongo:kv_store/+/n.mean()             % from",
     })
     public void testTheFlatNamespaceIsLeftToTheWalk(final String code, final String reads) {
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
     }
 
@@ -1906,7 +1906,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj answer = MCode.of(plan.asCode().insts()).apply();
             checkEquality(LOG, real(Double.parseDouble(expected)), answer, true);
@@ -1946,11 +1946,11 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             client.getDatabase(DB_NAME).getCollection("typed").insertMany(typedDocuments());
         }
         try {
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj answer = MCode.of(plan.asCode().insts()).apply();
             assertTrue(answer.isFail() && answer.toString().contains("no number"),
-                    "a sum or a mean of what is no number must fail the plan, not answer " + answer + ": " + plan);
+                       "a sum or a mean of what is no number must fail the plan, not answer " + answer + ": " + plan);
         } finally {
             try (final MongoClient client = MongoClients.create(connectionString)) {
                 client.getDatabase(DB_NAME).getCollection("typed").drop();
@@ -1979,7 +1979,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
@@ -2047,7 +2047,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);
@@ -2085,7 +2085,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals(reads, plan.asCode().insts().getFirst().tid().name(), "the op the plan reads with: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);
@@ -2118,7 +2118,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     })
     public void testAFieldSourceAnswersAsTheWalk(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
-        final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
         final Obj want = Machine.parse(expected);
         checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
     }
@@ -2219,7 +2219,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             final Obj want = Machine.parse(expected);
             checkEquality(LOG, want.isCall() ? want.apply() : want, MCode.of(plan.asCode().insts()).apply(), true);
         } finally {
@@ -2248,7 +2248,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkEquality(LOG, real(Double.parseDouble(expected)),
-                    objs(IteratorUtil.stream(this.space.directReader().apply(f(address))).map(Space.IdObj::obj).toList()), true);
+                          objs(IteratorUtil.stream(this.space.directReader().apply(f(address))).map(Space.IdObj::obj).toList()), true);
         } finally {
             try (final MongoClient client = MongoClients.create(connectionString)) {
                 client.getDatabase(DB_NAME).getCollection("decimals").drop();
@@ -2279,7 +2279,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         }
         try {
             checkCodeParseApply(LOG, code, expected);
-            final Obj plan = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(code));
+            final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(code));
             assertEquals("from", plan.asCode().insts().getFirst().tid().name(), "no single field is the walk's: " + plan);
             if (!"<ERROR>".equals(expected.trim())) {
                 final Obj want = Machine.parse(expected);
@@ -2339,9 +2339,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             // Insert document with DateTime field
             final long timestamp = System.currentTimeMillis();
             events.insertOne(new Document()
-                    .append("_id", "event1")
-                    .append("name", "Test Event")
-                    .append("createdAt", new java.util.Date(timestamp)));
+                                     .append("_id", "event1")
+                                     .append("name", "Test Event")
+                                     .append("createdAt", new java.util.Date(timestamp)));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2379,9 +2379,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
             // Insert document with specific DateTime
             events.insertOne(new Document()
-                    .append("_id", eventId)
-                    .append("description", "Event on " + dateStr)
-                    .append("timestamp", new java.util.Date(expectedMillis)));
+                                     .append("_id", eventId)
+                                     .append("description", "Event on " + dateStr)
+                                     .append("timestamp", new java.util.Date(expectedMillis)));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2408,11 +2408,11 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final long tomorrow = now + (24 * 60 * 60 * 1000);
 
             tasks.insertOne(new Document()
-                    .append("_id", "task1")
-                    .append("title", "Important Task")
-                    .append("createdAt", new java.util.Date(now))
-                    .append("dueDate", new java.util.Date(tomorrow))
-                    .append("completedAt", null));  // null date
+                                    .append("_id", "task1")
+                                    .append("title", "Important Task")
+                                    .append("createdAt", new java.util.Date(now))
+                                    .append("dueDate", new java.util.Date(tomorrow))
+                                    .append("completedAt", null));  // null date
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2430,7 +2430,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
             // Verify dueDate is after createdAt
             assertTrue(dueDate.asInt().jvm() > createdAt.asInt().jvm(),
-                    "dueDate should be after createdAt");
+                       "dueDate should be after createdAt");
 
             LOG.info("Task with multiple DateTimes: %s", task);
         } finally {
@@ -2456,9 +2456,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             events.drop();
 
             events.insertOne(new Document()
-                    .append("_id", eventId)
-                    .append("timestamp", new java.util.Date(milliseconds))
-                    .append("description", "Event at " + milliseconds + " ms"));
+                                     .append("_id", eventId)
+                                     .append("timestamp", new java.util.Date(milliseconds))
+                                     .append("description", "Event at " + milliseconds + " ms"));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2487,12 +2487,12 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final long shipTime = orderTime + (2 * 24 * 60 * 60 * 1000); // 2 days later
 
             orders.insertOne(new Document()
-                    .append("_id", "order1")
-                    .append("orderId", "ORD-12345")
-                    .append("orderDate", new java.util.Date(orderTime))
-                    .append("shipping", new Document()
-                            .append("estimatedDelivery", new java.util.Date(shipTime))
-                            .append("carrier", "FedEx")));
+                                     .append("_id", "order1")
+                                     .append("orderId", "ORD-12345")
+                                     .append("orderDate", new java.util.Date(orderTime))
+                                     .append("shipping", new Document()
+                                             .append("estimatedDelivery", new java.util.Date(shipTime))
+                                             .append("carrier", "FedEx")));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2526,12 +2526,12 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final long now = System.currentTimeMillis();
 
             logs.insertOne(new Document()
-                    .append("_id", "log1")
-                    .append("message", "System log")
-                    .append("timestamp1", new java.util.Date(now))
-                    .append("timestamp2", new java.util.Date(now + 1000))
-                    .append("timestamp3", new java.util.Date(now + 2000))
-                    .append("timestamp4", new java.util.Date(now + 3000)));
+                                   .append("_id", "log1")
+                                   .append("message", "System log")
+                                   .append("timestamp1", new java.util.Date(now))
+                                   .append("timestamp2", new java.util.Date(now + 1000))
+                                   .append("timestamp3", new java.util.Date(now + 2000))
+                                   .append("timestamp4", new java.util.Date(now + 3000)));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2613,10 +2613,10 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             events.drop();
 
             events.insertOne(new Document()
-                    .append("_id", eventId)
-                    .append("name", name)
-                    .append("startTime", new java.util.Date(startTime))
-                    .append("endTime", new java.util.Date(endTime)));
+                                     .append("_id", eventId)
+                                     .append("name", name)
+                                     .append("startTime", new java.util.Date(startTime))
+                                     .append("endTime", new java.util.Date(endTime)));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2636,7 +2636,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             assertEquals(jnt(endTime), end, "End time should match");
 
             assertTrue(end.asInt().jvm() >= start.asInt().jvm(),
-                    "End time should be >= start time");
+                       "End time should be >= start time");
 
             LOG.info("DateTime range %s: %s to %s", eventId, startTime, endTime);
         } finally {
@@ -2654,15 +2654,15 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final long timestamp = System.currentTimeMillis();
 
             mixed.insertOne(new Document()
-                    .append("_id", "mixed1")
-                    .append("stringField", "test")
-                    .append("intField", 42)
-                    .append("doubleField", 3.14)
-                    .append("boolField", true)
-                    .append("dateField", new java.util.Date(timestamp))
-                    .append("nestedDoc", new Document()
-                            .append("nestedDate", new java.util.Date(timestamp + 1000))
-                            .append("nestedString", "nested")));
+                                    .append("_id", "mixed1")
+                                    .append("stringField", "test")
+                                    .append("intField", 42)
+                                    .append("doubleField", 3.14)
+                                    .append("boolField", true)
+                                    .append("dateField", new java.util.Date(timestamp))
+                                    .append("nestedDoc", new Document()
+                                            .append("nestedDate", new java.util.Date(timestamp + 1000))
+                                            .append("nestedString", "nested")));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2681,7 +2681,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Obj nestedDoc = docRec.at(uri("nestedDoc"));
             assertTrue(nestedDoc.isRec(), "nestedDoc should be rec");
             assertTrue(nestedDoc.asRec().at(uri("nestedDate")).isInt(),
-                    "nestedDate should be int");
+                       "nestedDate should be int");
 
             LOG.info("Mixed types with DateTime: %s", doc);
         } finally {
@@ -2703,7 +2703,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Obj result = space.read(f("mongo:emptyEvents/+"));
             // Should return noobj or empty results
             assertTrue(result.isNoObj() || (result.isObjs() && !result.asObjs().iterator().hasNext()),
-                    "Empty collection should return noobj or empty results");
+                       "Empty collection should return noobj or empty results");
 
             LOG.info("Empty DateTime collection result: %s", result);
         } finally {
@@ -2728,8 +2728,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
 
             // Insert with original time
             events.insertOne(new Document()
-                    .append("_id", eventId)
-                    .append("timestamp", new java.util.Date(originalTime)));
+                                     .append("_id", eventId)
+                                     .append("timestamp", new java.util.Date(originalTime)));
         }
 
         final dcmntSpace space = (dcmntSpace) this.spaceSupplier.get();
@@ -2737,7 +2737,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             // Verify original
             Obj event = space.read(f("mongo:events/" + eventId));
             assertEquals(jnt(originalTime), event.asRec().at(uri("timestamp")),
-                    "Original timestamp should match");
+                         "Original timestamp should match");
 
             // Update via MongoDB client
             try (final MongoClient client = MongoClients.create(connectionString)) {
@@ -2752,7 +2752,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             // Read back and verify update
             event = space.read(f("mongo:events/" + eventId));
             assertEquals(jnt(updatedTime), event.asRec().at(uri("timestamp")),
-                    "Updated timestamp should match");
+                         "Updated timestamp should match");
 
             LOG.info("Updated DateTime from %s to %s", originalTime, updatedTime);
         } finally {
@@ -2770,9 +2770,9 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final long baseTime = System.currentTimeMillis();
             for (int i = 0; i < 5; i++) {
                 events.insertOne(new Document()
-                        .append("_id", "event" + i)
-                        .append("sequence", i)
-                        .append("timestamp", new java.util.Date(baseTime + (i * 1000))));
+                                         .append("_id", "event" + i)
+                                         .append("sequence", i)
+                                         .append("timestamp", new java.util.Date(baseTime + (i * 1000))));
             }
         }
 
@@ -2812,8 +2812,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             // Write target record
             Machine.write(f("mongo:locations/1"),
-                    rec(uri(NAME), str("downtown"),
-                            uri("capacity"), jnt(5000)));
+                          rec(uri(NAME), str("downtown"),
+                              uri("capacity"), jnt(5000)));
 
             // Write record with intra-space auto_from → mongo:locations/1
             Machine.write(f("mongo:arenas/1"), rec(
@@ -2825,7 +2825,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Obj venueInst = arena.recValue().get(uri("venue"));
             assertTrue(venueInst.isInst(), "venue should be a lazy auto_from inst");
             assertEquals(f("mongo:locations/1"), venueInst.asInst().arg(0).uriValue(),
-                    "intra-space auto_from should use space pattern (bare $ref)");
+                         "intra-space auto_from should use space pattern (bare $ref)");
 
             // Resolution via rec.at() fetches the target record
             final Obj resolved = arena.asRec().at(uri("venue"));
@@ -2859,8 +2859,8 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             // Write the cross-space target into memSpace
             Machine.write(f("grph:vertices/42"),
-                    rec(uri("label"), str("plaza"),
-                            uri("zone"), str("A")));
+                          rec(uri("label"), str("plaza"),
+                              uri("zone"), str("A")));
 
             // Write dcmntSpace record with cross-space auto_from → grph:vertices/42
             Machine.write(f("mongo:stages/1"), rec(
@@ -2872,12 +2872,12 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Obj spotInst = stage.recValue().get(uri("spot"));
             assertTrue(spotInst.isInst(), "spot should be a lazy auto_from inst");
             assertEquals(f("grph:vertices/42"), spotInst.asInst().arg(0).uriValue(),
-                    "cross-space auto_from should preserve original scheme");
+                         "cross-space auto_from should preserve original scheme");
 
             // Resolution through router: rec.at() fetches the memSpace target
             final Obj resolved = stage.asRec().at(uri("spot"));
             assertTrue(resolved.isRec(),
-                    "cross-space auto_from should resolve to memSpace record");
+                       "cross-space auto_from should resolve to memSpace record");
             assertEquals(str("plaza"), resolved.asRec().at(uri("label")));
             assertEquals(str("A"), resolved.asRec().at(uri("zone")));
 
@@ -2906,7 +2906,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
         try {
             // Write a target record
             Machine.write(f("mongo:cities/1"),
-                    rec(uri(NAME), str("santa_fe")));
+                          rec(uri(NAME), str("santa_fe")));
 
             // Write a document with a sub-document containing a DBRef
             Machine.write(f("mongo:events/1"), rec(
@@ -2981,7 +2981,7 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final Obj after = Machine.read(f("mongo:items/1"));
             assertTrue(after.isRec(), "doc should still exist after field delete");
             assertFalse(after.recValue().containsKey(uri("color")),
-                    "color field should be unset");
+                        "color field should be unset");
             assertEquals(str("widget"), after.asRec().at(uri(NAME)));
 
             LOG.info("field-write noobj delete test passed");
@@ -3004,35 +3004,35 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
             final MongoCollection<Document> authors = db.getCollection("authors");
             authors.drop();
             authors.insertOne(new Document()
-                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439011"))
-                    .append("name", "John Doe")
-                    .append("email", "john@example.com"));
+                                      .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439011"))
+                                      .append("name", "John Doe")
+                                      .append("email", "john@example.com"));
             authors.insertOne(new Document()
-                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439012"))
-                    .append("name", "Jane Smith")
-                    .append("email", "jane@example.com"));
+                                      .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439012"))
+                                      .append("name", "Jane Smith")
+                                      .append("email", "jane@example.com"));
 
             // Create posts collection with authorId references
             final MongoCollection<Document> posts = db.getCollection("posts");
             posts.drop();
             posts.insertOne(new Document()
-                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439021"))
-                    .append("title", "First Post")
-                    .append("content", "This is the first post")
-                    .append("authorId", new org.bson.types.ObjectId("507f1f77bcf86cd799439011")));
+                                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439021"))
+                                    .append("title", "First Post")
+                                    .append("content", "This is the first post")
+                                    .append("authorId", new org.bson.types.ObjectId("507f1f77bcf86cd799439011")));
             posts.insertOne(new Document()
-                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439022"))
-                    .append("title", "Second Post")
-                    .append("content", "This is the second post")
-                    .append("authorId", new org.bson.types.ObjectId("507f1f77bcf86cd799439012")));
+                                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439022"))
+                                    .append("title", "Second Post")
+                                    .append("content", "This is the second post")
+                                    .append("authorId", new org.bson.types.ObjectId("507f1f77bcf86cd799439012")));
 
             // Create comments collection with custom reference pattern (not using $ref/$id to avoid DBRef codec issues)
             final MongoCollection<Document> comments = db.getCollection("comments");
             comments.drop();
             comments.insertOne(new Document()
-                    .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439031"))
-                    .append("text", "Great post!")
-                    .append("postId", new org.bson.types.ObjectId("507f1f77bcf86cd799439021")));
+                                       .append("_id", new org.bson.types.ObjectId("507f1f77bcf86cd799439031"))
+                                       .append("text", "Great post!")
+                                       .append("postId", new org.bson.types.ObjectId("507f1f77bcf86cd799439021")));
 
             LOG.info("[dcmntSpaceTest] test data with references setup complete");
         }

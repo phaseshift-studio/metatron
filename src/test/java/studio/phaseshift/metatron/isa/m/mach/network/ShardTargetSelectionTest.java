@@ -136,7 +136,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     void testLawShardShipsOnlyToPeersThatServeEval() {
         Network.Helper.index(client(SERVANT, EVAL_INST_TID, TO_INST_TID));
         Network.Helper.index(client(EVALER, EVAL_INST_TID));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         // A LITERAL SEED IS DEALT BY HASH AT PLAN TIME (Marko, 2026-11-28: a deal is partition with p = hash(places)), so a
         // lane opens only where a member hashes: these six all hash to the servant, and evaler -- a target, as the row
@@ -154,7 +154,7 @@ public class ShardTargetSelectionTest extends AbstractMetatronTest {
     @Test
     void testNoPeerThatServesEvalLeavesTheFoldAtHome() {
         Network.Helper.index(client(EVALER, TO_INST_TID));
-        final Code compiled = Machine.current().compiler().rewriter()
+        final Code compiled = Machine.current().compiler().process().rewriter()
                 .apply(ObjmtronSerializer.parse("{1,2,3,4,5,6}.plus(1).sum()").asCode()).asCode();
         assertEquals(List.of(), DistributedSweep.layout(compiled).routes(), "an online peer that serves no eval is no target, so nothing ships: " + compiled);
     }

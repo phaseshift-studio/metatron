@@ -1337,7 +1337,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
             final Outcome home = Outcome.of(sweep.chain("start?hop=0(" + sweep.values() + ")", "", fold));
             final List<String> otherwise = new ArrayList<>();
             if (null == home.failure()) {
-                final Code planned = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(sweep.toString())).asCode();
+                final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(sweep.toString())).asCode();
                 if (!distributes(planned.insts()))
                     otherwise.add("as written, it does not distribute: " + planned);
             }
@@ -1354,7 +1354,7 @@ public abstract class AbstractDistributedComputingTest extends AbstractMetatronT
      * The program distributes, and answers what its home twin does.
      */
     private void conserved(final String program, final String home) {
-        final Code planned = Machine.current().compiler().rewriter().apply(ObjmtronSerializer.parse(program.trim())).asCode();
+        final Code planned = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse(program.trim())).asCode();
         assertTrue(distributes(planned.insts()), "the program must distribute, or the row tests nothing: " + planned);
         checkEquality(LOG, Machine.evaluate(Machine.parse(home.trim()).asCode()),
                       Machine.evaluate(Machine.parse(program.trim()).asCode()), true);
