@@ -655,6 +655,7 @@ public class machInstSet extends AbstractInstSet {
                                                 .isaPredicate(
                                                         rec(
                                                                 uri(STATE).maybe().asUri(), URI_TYPE,
+                                                                uri(FORMAT).maybe(), ALL_TYPE,
                                                                 uri(ANALYSIS)
                                                                         .maybe()
                                                                         .asUri(),
@@ -678,6 +679,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         .asUri(),
                                                                 ALL_TYPE),
                                                         Map.of(
+                                                                uri(FORMAT).maybe(), "a table of this analyzer's current meter readings",
                                                                 uri(STATE).maybe(), "active records measurements (default); inactive pauses and preserves the readings",
                                                                 uri(ANALYSIS)
                                                                         .maybe(),

@@ -189,6 +189,7 @@ to pause both branches. The readings remain available. Write `~::compiler/analyz
 to resume from those values with the same subscriptions. Write `noobj` at the analyzer to detach it.
 Writing a settings record there installs it again.
 
+Read `*~::compiler/analyzer/format` for a Graphitty table of process and structure meters. Timer rows give count and total, minimum and maximum nanoseconds.
 Read `*~::compiler/analyzer/analysis/process/code/count` for a snapshot. Subscribe at
 `~::compiler/analyzer/analysis?subq` to receive the complete analysis after a change. The analyzer
 coalesces changes over its `step` interval (250 ms by default).

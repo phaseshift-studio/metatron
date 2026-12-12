@@ -132,6 +132,10 @@ public class CompilerTest extends AbstractMetatronTest {
             assertEquals(1L, Machine.read(address.extend("analysis/structure/lower/keys")).intValue());
             assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining(),
                          Machine.read(address.extend("analysis/structure/lower/payload_bytes")).intValue());
+            final String table = Machine.read(address.extend("format")).strValue();
+            assertTrue(table.contains("structure/lower/payload_bytes"), table);
+            assertTrue(table.contains("structure/partition/parts"), table);
+            assertTrue(table.contains("total ns"), table);
             assertTrue(Machine.read(target).isNoObj());
             final Machine child = frame.push(f("~::child_metrics::"));
             try {

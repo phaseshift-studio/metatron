@@ -20,6 +20,9 @@ package studio.phaseshift.metatron.isa.m.mach.type.analyzer;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.sys.ui.widget.TableWidget;
+
+import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.MACH_ISA_TID;
 
@@ -46,6 +49,30 @@ public interface Analysis extends Rec {
 
     final class Helper {
         private Helper() {
+        }
+
+        /** Render the typed meter leaves of a single snapshot, grouped by their probe paths. */
+        public static String format(final Analysis snapshot) {
+            try (final TableWidget table = new TableWidget(List.of("probe", "meter", "value", "count", "total ns", "min ns", "max ns"))) {
+                rows(table, "", snapshot);
+                return table.format();
+            }
+        }
+
+        private static void rows(final TableWidget table, final String prefix, final Rec group) {
+            group.jvm().forEach((key, reading) -> {
+                final String name = key.isUri() ? key.uriValue().toString() : key.toString();
+                final String path = prefix.isEmpty() ? name : prefix + "/" + name;
+                final fURI kind = reading.tid().basePath();
+                if (COUNTER_TID.equals(kind) || GAUGE_TID.equals(kind)) {
+                    final String value = COUNTER_TID.equals(kind) ? reading.intValue().toString() : reading.realValue().toString();
+                    table.addRow(List.of(path, kind.name(), value, "", "", "", ""));
+                } else if (TIMER_TID.equals(kind)) {
+                    final Rec timer = reading.asRec();
+                    table.addRow(List.of(path, kind.name(), "", timer.at("count").intValue(), timer.at("total").intValue(),
+                                         timer.at("min").intValue(), timer.at("max").intValue()));
+                } else if (reading.isRec()) rows(table, path, reading.asRec());
+            });
         }
 
         /**
