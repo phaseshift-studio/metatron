@@ -263,7 +263,8 @@ public class MObjs implements Objs, AutoCloseable {
      * counts its own total and keeps this bag's vid WITHOUT the write the constructor makes when handed one.
      * <p>
      * The bag's other edits stay in place, as they must: {@code append} accumulates, {@code take} consumes (the
-     * processor's split re-queues the remainder), and {@code attemptBulk} reorganizes.
+     * processor's split re-queues the remainder; a take of every copy is the bag itself), and {@code attemptBulk}
+     * reorganizes.
      */
     @Override
     public Obj c(final Function<cInt, cInt> func) {
@@ -288,10 +289,10 @@ public class MObjs implements Objs, AutoCloseable {
         boolean isNegative = c.lt(cInt.ZERO());
         final cInt abs = c.abs();
         if (abs.isZero()) return Tuple.Pair.with(noobj(), this);
-        if (abs.isMaybeSome() || Objects.equals(abs.max(), this.c().max())) {
-            this.internalC = cInt.ZERO();
-            return Tuple.Pair.with(this, noobj());
-        }
+        // A TAKE OF EVERY COPY IS THE BAG ITSELF, ITS COUNT WITH IT: zeroed here as a partial take zeroes what it takes
+        // away, the count was the head's, so the last page the processor's split takes of a bag counted {0}, and a span
+        // over a dom of {2} refused it ({1,2,3,4,5,6}.{0,1}inst?int<=int{2}(){ sum() } never answered 11)
+        if (abs.isMaybeSome() || Objects.equals(abs.max(), this.c().max())) return Tuple.Pair.with(this, noobj());
         final List<Obj> retrieved = new ArrayList<>();
         final List<Obj> remaining = new ArrayList<>();
         cInt total = cInt.ZERO();

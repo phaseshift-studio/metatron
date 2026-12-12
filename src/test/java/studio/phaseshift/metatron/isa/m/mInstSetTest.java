@@ -372,6 +372,8 @@ public class mInstSetTest extends AbstractInstSetTest {
             "{1,1,2,3}.inst?int<=int{2}(){ sum() }                                          % {2,5}",
             "{1,1,2,2,3,5}.inst?int<=int{2}(){ sum() }                                      % {2,4,8}",
             "{1,1,2,2,3,5,7}.inst?int<=int{2}(){ sum() }.catch('X')                          % {2,4,8,\"X\"}",
+            // a short page is out of an exact dom (Marko, 2026-12-11), and a range takes it: int{1,2} is up to two
+            "{1,2,3,4,5}.inst?int<=int{1,2}(){ sum() }                                       % {3,7,5}",
             "{1,2,3,4,5,6,7,8}.inst?int<=int{4}(){ sum() }.catch('X')                        % {10,26}",
             "{1,2,3,4,5,6,7,8}.inst?int<=int{1}(){ sum() }.catch('X')                        % {1,2,3,4,5,6,7,8}",
             "{1,2,3,4,5,6,7,8}.inst?int<=int{*}(){ sum() }.catch('X')                        % 36",

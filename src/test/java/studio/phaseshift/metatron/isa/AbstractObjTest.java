@@ -39,7 +39,12 @@ public abstract class AbstractObjTest extends AbstractMetatronTest {
         final fURI removeF = f(remove);
         final Obj retrievedF = mParser.m_obj().parse(retrieved).get();
         final Obj remainingF = mParser.m_obj().parse(remaining).get();
-        assertEquals(Tuple.Pair.with(retrievedF, remainingF), currentF.take(removeF.c()));
+        final Tuple.Pair<Obj, Obj> taken = currentF.take(removeF.c());
+        assertEquals(Tuple.Pair.with(retrievedF, remainingF), taken);
+        // EACH SIDE COUNTS WHAT IT HOLDS: a bag equals another by its members, so a head that kept the members of a
+        // whole bag and counted {0} was equal to the bag it should be
+        assertEquals(retrievedF.c(), taken.get0().c(), "the count taken");
+        assertEquals(remainingF.c(), taken.get1().c(), "the count left");
         Machine.current().at(uri("primary"), uri("/m"));
     }
 }

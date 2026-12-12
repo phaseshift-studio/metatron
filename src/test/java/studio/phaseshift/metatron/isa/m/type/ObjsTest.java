@@ -85,6 +85,7 @@ public class ObjsTest extends AbstractObjTest {
                 "{int{2}::1,int{2}::2}          |int{0}       |{,}                            |{int{2}::1,int{2}::2}",
                 "{int{2}::1,int{2}::2}          |int{4}       |{int{2}::1,int{2}::2}          |{,}",
                 "{1,2,3,4}                      |int{4}       |{1,2,3,4}                      |{,}",
+                "{1,2,3,4}                      |int{*}       |{1,2,3,4}                      |{,}",
                 "{1,2,3,4,5,5,5,5,5}            |int{4}       |{1,2,3,4}                      |int{5}::5",
                 "{1,2,3,'four',5,5,5,5,5}       |obj{4}       |{1,2,3,'four'}                 |int{5}::5",
                 // UP TO THE COUNT, BOUND FOR BOUND (2026-11-26): what is left after a range of copies is a range,

@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
+import studio.phaseshift.metatron.isa.m.type.Bool;
 import studio.phaseshift.metatron.isa.m.type.Bytes;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -50,7 +51,10 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mParser.m_bool;
 import static studio.phaseshift.metatron.isa.m.parser.mParser.m_bytes;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -731,6 +735,37 @@ public class mParserTest extends AbstractMetatronTest {
     }, delimiter = '%')
     void testApply(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A SPAN OVER A PAGER WALKS EVERY PAGE (2026-12-11): a step whose dom takes a page of n objs ({@code int{2}}) runs
+     * once a page, the pages the processor splits off its bag, and each page walks the span. The page that empties the
+     * bag is the bag itself, and it counted {0} ({@code MObjs.take}), so the step's dom refused it and the walk dropped
+     * the last page: {@code {1,2}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }}, one page, answered 1 and 2 alone. The shipped
+     * boot turns the dom check off, so each row runs with it on and off.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{1,2,3,4,5,6}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }      % {1,2,[3,x],3,4,[7,x],5,6,[11,x]}",
+            "{1,2,3,4,5,6}.{1,2}inst?lst<=int{2}(){ sum()>-[x] }      % {[3,x],[7,x],[11,x]}",
+            "{1,2}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }              % {1,2,[3,x]}",
+            "{1,2,3,4,5,6}.{0,1}inst?int<=int{2}(){ sum() }           % {1,2,{2}3,4,7,5,6,11}",
+            // a builtin's other overload took the page its dom refused, so its last page walked
+            "{1,2,3,4,5,6}.{0,1}sum?int<=int{2}()                     % {1,2,{2}3,4,7,5,6,11}",
+            // A SHORT PAGE IS OUT OF AN EXACT DOM (Marko, 2026-12-11): int{2} admits two objs, never one, so the run
+            // halts at the lone 7 and only the zero-step run keeps it; a range, int{1,2}, takes the short page
+            "{1,2,3,4,5,6,7}.{0,2}inst?lst<=int{2}(){ sum()>-[x] }    % {1,2,[3,x],3,4,[7,x],5,6,[11,x],7}",
+            "{1,2,3,4,5}.{0,1}inst?int<=int{1,2}(){ sum() }           % {1,2,{2}3,4,7,{2}5}",
+    }, delimiter = '%')
+    void testASpanOverAPagerWalksEveryPage(final String code, final String expected) {
+        try {
+            for (final Bool check : List.of(BOOL_TRUE, BOOL_FALSE)) {
+                Machine.current().compiler().typer().at("check/inst_dom", check, MUTABLE);
+                assertDoesNotThrow(() -> checkCodeParseApply(LOG, code, expected), "inst_dom=" + check);
+            }
+        } finally {
+            Machine.current().compiler().typer().at("check/inst_dom", BOOL_TRUE, MUTABLE);
+        }
     }
 
     /**
