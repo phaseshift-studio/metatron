@@ -908,6 +908,14 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 
 // ── Nesting detection ────────────────────────────────────────
 
+    // Measure the fields visible on the console, including the Java instructions of built records.
+    private static final ObjmtronSerializer LAYOUT_WRITER = new ObjmtronSerializer() {
+        @Override
+        protected Map<Obj, Obj> recordFields(final Rec rec) {
+            return rec.jvm();
+        }
+    };
+
     /**
      * Whether a poly breaks across lines: it does when its mtron text reads wider than
      * {@link #NESTED_STRING_THRESHOLD} columns, and a short collection —
@@ -926,7 +934,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             return false;
         if (poly.count() < 2)
             return false;
-        return Graphitty.viewLength(ObjmtronSerializer.single().write(poly)) > NESTED_STRING_THRESHOLD;
+        return Graphitty.viewLength(LAYOUT_WRITER.write(poly)) > NESTED_STRING_THRESHOLD;
     }
 
     /**

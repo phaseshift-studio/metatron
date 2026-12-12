@@ -513,6 +513,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         return handleIds(rel, this.cleanEnding(sb).toString());
     }
 
+    protected Map<Obj, Obj> recordFields(final Rec rec) {
+        return ObjSerializer.Helper.dataFields(rec);
+    }
+
     @Override
     public String writeRec(final Rec rec) {
         // Keep the enclosing write chain while rendering a nested instruction set as a declaration.
@@ -522,7 +526,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         this.handleTID(sb, rec, true);
         // A BUILT OBJ TRAVELS AS ITS DATA (ObjSerializer.Helper.dataFields): its constructor's Java bodies are left out
         // and derived again where it lands; every other rec is written whole
-        final Map<Obj, Obj> fields = ObjSerializer.Helper.dataFields(rec);
+        final Map<Obj, Obj> fields = this.recordFields(rec);
         if (fields.isEmpty()) {
             sb.append("[=>]");
         } else {
