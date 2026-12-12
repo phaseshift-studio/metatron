@@ -242,7 +242,7 @@ class webInstSetTest extends AbstractMetatronTest {
 
     /**
      * THE SHIPPED PORTAL PAGE CARDS EVERY SERVER: boot/space/web/default.mtron reads as a portal_page, and its server
-     * group holds the http, ws and mqtt servers at the addresses their boots mount them.
+     * group holds the http, ws, mcp and mqtt servers at the addresses their boots mount them.
      */
     @Test
     void testTheShippedPortalPageCardsEveryServer() throws IOException {
@@ -251,8 +251,8 @@ class webInstSetTest extends AbstractMetatronTest {
                 .map(Obj::asRec)
                 .filter(card -> "server".equals(card.<Obj>at(uri("label")).strValue()))
                 .findFirst().orElseThrow();
-        assertEquals(List.of("/m/web/http/http_server@/network/web/http", "/m/web/ws/ws_server@/network/web/ws",
-                        "/m/iot/mqtt/mqtt_server@/network/web/mqtt"),
+        assertEquals(List.of("/m/web/http/http_server@~::net/web/http", "/m/web/ws/ws_server@~::net/web/ws",
+                        "/m/web/mcp/mcp_server@~::net/web/mcp", "/m/iot/mqtt/mqtt_server@~::net/web/mqtt"),
                 server.<Obj>at(uri("card")).asLst().lstValue().stream()
                         .map(Obj::asRec)
                         .map(card -> card.<Obj>at(uri("tid")).uriValue() + "@" + card.<Obj>at(uri("vid")).uriValue())

@@ -26,7 +26,7 @@ import {
 /* the fixtures are REAL answers, captured from a live machine on 2026-11-24:
    `1.plus(2).explain()` and, with two peers dialed,
    `start?hop=2(0).{0,10}plus(1).sum()` with its topology extension. */
-const PLAIN = `/m/inst/explain/explanation::[format=>!λ?/m/str<=(),desc=>[rng=>int,insts=>2,rewrite=>/m/inst/explain/explanation::[format=>!λ?/m/str<=(),desc=>[rng=>int,insts=>2],per_inst=>[[op=>start,rng=>int,args=>[1],f=>'<j>',form=>initial,c_dom=>0,c_rng=>1,c_out=>1],[op=>plus,dom=>int,rng=>int,args=>[2],f=>'<j>',form=>mapper,c_dom=>1,c_rng=>1,c_out=>1]]]],per_inst=>[[op=>start,rng=>int,args=>[1],f=>'<j>',form=>initial,c_dom=>0,c_rng=>1,c_out=>1],[op=>plus,dom=>int,rng=>int,args=>[2],f=>'<j>',form=>mapper,c_dom=>1,c_rng=>1,c_out=>1]]]`;
+const PLAIN = `/m/report/explain_report::[format=>!λ?/m/str<=(),desc=>[rng=>int,insts=>2,rewrite=>/m/report/explain_report::[format=>!λ?/m/str<=(),desc=>[rng=>int,insts=>2],per_inst=>[[op=>start,rng=>int,args=>[1],f=>'<j>',form=>initial,c_dom=>0,c_rng=>1,c_out=>1],[op=>plus,dom=>int,rng=>int,args=>[2],f=>'<j>',form=>mapper,c_dom=>1,c_rng=>1,c_out=>1]]]],per_inst=>[[op=>start,rng=>int,args=>[1],f=>'<j>',form=>initial,c_dom=>0,c_rng=>1,c_out=>1],[op=>plus,dom=>int,rng=>int,args=>[2],f=>'<j>',form=>mapper,c_dom=>1,c_rng=>1,c_out=>1]]]`;
 
 const DISTRIBUTED = `[[op=>branch,args=>[/m/mach/inst/cut(ws://localhost:1111?hop=1,/m/inst/start(0).{0,6}/m/inst/plus(1)./m/inst/sum()),/m/mach/inst/cut(ws://localhost:1112?hop=1,/m/inst/start(0).{7,10}/m/inst/plus(1)./m/inst/sum())],f=>'<j>',form=>standard,c_dom=>0,c_rng=>0,c_out=>0],[op=>sum,rng=>int,args=>[,],f=>'<j>',form=>reducer,c_dom=>0,c_rng=>1,c_out=>1]]`;
 
@@ -53,7 +53,7 @@ test('explanation table — the recorded per_inst becomes the rows', () => {
 test('explanation table — a recorded no-object type reads as a type, never a dash', () => {
     /* the shape current machines send: dom recorded even when its least count is 0,
        so a literal start's dom is the no-object type (Marko, 2026-11-25) */
-    const model = modelOf(`/m/inst/explain/explanation::[per_inst=>[[op=>start,dom=>noobj,rng=>int,args=>[1],f=>'<j>',form=>initial,c_dom=>0,c_rng=>1,c_out=>1],[op=>sum,dom=>int,rng=>int,args=>[,],f=>'<j>',form=>reducer,c_dom=>0,c_rng=>1,c_out=>1]]]`);
+    const model = modelOf(`/m/report/explain_report::[per_inst=>[[op=>start,dom=>noobj,rng=>int,args=>[1],f=>'<j>',form=>initial,c_dom=>0,c_rng=>1,c_out=>1],[op=>sum,dom=>int,rng=>int,args=>[,],f=>'<j>',form=>reducer,c_dom=>0,c_rng=>1,c_out=>1]]]`);
     assert.equal(model.rows[0].dom, 'noobj{0}::T');
     assert.equal(model.rows[0].rng, 'int::T');
     assert.equal(model.rows[1].dom, 'int::T');
@@ -120,9 +120,9 @@ test('topology — a rec with no flow has no model', () => {
 });
 
 test('extensions — both spellings of the key name the same extension', () => {
-    const nested = modelOf(`/m/inst/explain/explanation::[per_inst=>[],ext=>[topology=>[flow=>[],format=>!/m/inst()]]]`);
+    const nested = modelOf(`/m/report/explain_report::[per_inst=>[],ext=>[topology=>[flow=>[],format=>!/m/inst()]]]`);
     assert.deepEqual(nested.ext.map((e) => e.name), ['topology']);
-    const flat = modelOf(`/m/inst/explain/explanation::[per_inst=>[],ext/topology=>[flow=>[],format=>!/m/inst()]]`);
+    const flat = modelOf(`/m/report/explain_report::[per_inst=>[],ext/topology=>[flow=>[],format=>!/m/inst()]]`);
     assert.deepEqual(flat.ext.map((e) => e.name), ['topology']);
 });
 

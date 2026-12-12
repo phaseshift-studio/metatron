@@ -3063,7 +3063,7 @@ const { from_, move_ } = StartLess;
         return pending;
     }
 
-    /* ── profiling::T — where the time went ────────────────────────────────────
+    /* ── profile_report::T — where the time went ────────────────────────────────────
        the machine's own timings: a min/max per stage (rewrite, resolve, apply), the
        resolve and apply sub-stages with their share of their stage, every rewrite rule
        with the sizes it saw and what it cost, the per-instruction table, the flow and
@@ -3074,7 +3074,7 @@ const { from_, move_ } = StartLess;
        chain about twenty times, and a slow machine must not leave the card sitting on
        "panel…" with no sign of life: the box (and its heartbeat) is on screen while the
        read is in flight. */
-    register("/m/inst/profile/profiling", (env, api) => {
+    register("/m/report/profile_report", (env, api) => {
         const box = node("div", "mpanel prof-panel");
         const note = node("div", "mpanel-empty", "reading the profile …");
         box.appendChild(note);
@@ -4145,7 +4145,7 @@ function compilerPanel(env, api) {
         const expr = input.value.trim();
         if (!expr) return;
         /* the panel reads env.expr, so it is handed the explain chain */
-        api.open({tid: "/m/inst/explain/explanation", vid: null, raw: "", shortTid: "explanation", expr: expr + ".explain()"});
+        api.open({tid: "/m/report/explain_report", vid: null, raw: "", shortTid: "explain_report", expr: expr + ".explain()"});
     });
     explainBtn.disabled = true;
     explainBtn.classList.add("compiler-explain");
@@ -4154,7 +4154,7 @@ function compilerPanel(env, api) {
     const profileBtn = iconButton("profile", () => {
         const expr = input.value.trim();
         if (!expr) return;
-        api.open({tid: "/m/inst/profile/profiling", vid: null, raw: "", shortTid: "profiling", expr: expr + ".profile()"});
+        api.open({tid: "/m/report/profile_report", vid: null, raw: "", shortTid: "profile_report", expr: expr + ".profile()"});
     });
     if (profileBtn) {
         profileBtn.disabled = true;
@@ -4741,7 +4741,7 @@ function codePanel(env, api) {
     let text = "";
     explain.addEventListener("click", () => {
         if (!text || !api.open) return;
-        api.open({tid: "/m/inst/explain/explanation", vid: null, raw: "", shortTid: "explanation", expr: text + ".explain()"});
+        api.open({tid: "/m/report/explain_report", vid: null, raw: "", shortTid: "explain_report", expr: text + ".explain()"});
     });
     head.appendChild(explain);
 
@@ -4781,11 +4781,11 @@ function codePanel(env, api) {
     return box;
 }
 
-/* ── explanation::T — explain() as a table, its extensions as widgets ───────
+/* ── explain_report::T — explain() as a table, its extensions as widgets ───────
    the machine answers explain() with [format, desc, per_inst, ext?]: per_inst is
    the COMPILED chain (the table), desc.rewrite is the SUBMITTED expression's own
    explanation (the second view), and each ext/<name> rec belongs to an extension
-   (today: topology), drawn by the renderer registered in explain-flow.js. the
+   such as topology or equation, rendered from its format or by a registered widget. the
    panel only READS and renders — it never mints an explanation, so the console
    stays the one place an expression is evaluated. */
 function explanationPanel(env, api) {
@@ -4934,9 +4934,8 @@ function explanationPanel(env, api) {
             section.appendChild(head);
             const factory = explainExtension(entry.name);
             if (!factory) {
-                section.appendChild(node("div", "mpanel-empty", "no renderer registered for the '" + entry.name + "' extension"));
-                const raw = node("pre", "exp-raw", write(entry.rec));
-                section.appendChild(raw);
+                const formatted = field(entry.rec, "format");
+                section.appendChild(node("pre", "exp-raw", formatted && formatted.isStr() ? formatted.js : write(entry.rec)));
             } else {
                 try {
                     Promise.resolve(factory(entry.rec, api, {model: model, env: env}))
@@ -5047,7 +5046,7 @@ fsspacePanel.views = {graph: spaceGraphPanel};
 
 register("/m/code", codePanel, "code");
 
-register("/m/inst/explain/explanation", explanationPanel, "explanation");
+register("/m/report/explain_report", explanationPanel, "explain_report");
 
 register("/m/mach/component/compiler", compilerPanel, "compiler");
 

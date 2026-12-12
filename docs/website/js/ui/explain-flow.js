@@ -1,7 +1,7 @@
 /*
  * explain-flow — an explain() EXTENSION as data, and the widget that draws it.
  *
- * explain() answers an explanation::T: [format, desc, per_inst, ext?]. `per_inst`
+ * explain() answers an explain_report::T: [format, desc, per_inst, ext?]. `per_inst`
  * is the COMPILED chain (the table the panel renders), `desc.rewrite` is the
  * explanation of what the user SUBMITTED, and each extension writes its own rec
  * beside them — a rewrite registered next to explain_analysis puts it at
@@ -87,7 +87,7 @@ function extensionsOf(rec) {
 }
 
 /**
- * An explanation::T as the panel consumes it: the expression-level desc, the rows
+ * An explain_report::T as the panel consumes it: the expression-level desc, the rows
  * of the compiled chain, the submitted chain's own model (when the machine wired
  * one), and the extension recs.
  */
@@ -364,9 +364,9 @@ function explainBadge(codeText, api) {
     const wrap = document.createElement('div');
     wrap.className = 'code-asks';
     wrap.appendChild(mark('code-ask', '?', 'explain this code', code + '.explain()',
-        '/m/inst/explain/explanation', 'explanation'));
+        '/m/report/explain_report', 'explain_report'));
     wrap.appendChild(mark('code-profile', ICONS.profile.mark, ICONS.profile.title, code + '.profile()',
-        '/m/inst/profile/profiling', 'profiling'));
+        '/m/report/profile_report', 'profile_report'));
     return wrap;
 }
 
