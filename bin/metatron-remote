@@ -167,6 +167,21 @@ record() {  # machine args rc duration harness desc
         >> "$LOG_FILE" 2>/dev/null || true
 }
 
+sync_back() {  # remote tree (host:path, or a directory) checkout
+    # A build's artifacts come back merged: reports first (what an agent reads), then the jar,
+    # and an agent's own files in .docker-target stay. The compiler's outputs and its
+    # bookkeeping are MIRRORED instead: Maven deletes only the classes its own last compile
+    # created, so a class a merge brought in outlives its source, and a moved class shadows
+    # its new home (the compiler.process move, 2026-12-11). An output the remote lacks is left alone.
+    local out mirrored=()
+    for out in classes test-classes maven-status generated-sources generated-test-sources; do
+        mirrored+=("$1/.docker-target/$out")
+    done
+    rsync -a "$1/.docker-target/" "$2/.docker-target/" 2>/dev/null || true
+    rsync -a --delete "${mirrored[@]}" "$2/.docker-target/" 2>/dev/null || true
+    rsync -a "$1/target/" "$2/target/" 2>/dev/null || true
+}
+
 human_age() {  # ISO-8601 UTC -> 12s | 5min | 1hr30min | 2d3hr
     local then_s now_s d
     then_s="$(date -u -d "$1" +%s 2>/dev/null)" || { printf '?'; return; }
@@ -574,9 +589,6 @@ ssh $TTY_OPT "${SSH_OPTS[@]}" "$BEST_HOST" "cd ~/${TREE} && METATRON_REMOTE_ACTI
 rc=$?
 set -e
 
-# artifacts back: reports first (what an agent reads), then the jar
-for d in .docker-target target; do
-    rsync -a "${BEST_HOST}:~/${TREE}/${d}/" "$REPO_ROOT/${d}/" 2>/dev/null || true
-done
+sync_back "${BEST_HOST}:~/${TREE}" "$REPO_ROOT"
 record "${BEST_HOST#*@}" "${ARGS[*]}" "$rc" "$(( $(date +%s) - started ))s" "$HARNESS" "$DESC"
 exit "$rc"

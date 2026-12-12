@@ -50,7 +50,8 @@ fi
 # this tree, so a rename anywhere can (PeerNode's left one red for eight days): it runs every
 # time, before the selection it vouches for. bin/hunk-revert-check's suite is synthetic, so
 # only that script and bin/lib can break it; this script's own suite runs stand-ins for
-# everything it calls, so only this script can.
+# everything it calls, so only this script can. bin/metatron-remote's suite loads only that
+# script's sync_back, so only that script can break it.
 python3 bin/test/test-select.py -q
 changed="$(git diff --name-only "$(git merge-base main HEAD)"; git ls-files --others --exclude-standard)"
 if grep -qE '^bin/(hunk-revert-check|test/hunk-revert-check\.py|lib/.+)$' <<<"$changed"; then
@@ -58,6 +59,9 @@ if grep -qE '^bin/(hunk-revert-check|test/hunk-revert-check\.py|lib/.+)$' <<<"$c
 fi
 if grep -qE '^bin/(verify|test/verify\.py)$' <<<"$changed"; then
     python3 bin/test/verify.py -q
+fi
+if grep -qE '^bin/(metatron-remote|test/metatron-remote\.py)$' <<<"$changed"; then
+    python3 bin/test/metatron-remote.py -q
 fi
 
 # bin/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test

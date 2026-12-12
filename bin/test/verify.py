@@ -32,7 +32,7 @@ sys.exit(code)
 '''
 
 STAND_INS = ('bin/lint', 'bin/test-select', 'bin/metatron-docker', 'bin/test/test-select.py',
-             'bin/test/hunk-revert-check.py', 'bin/test/verify.py')
+             'bin/test/hunk-revert-check.py', 'bin/test/verify.py', 'bin/test/metatron-remote.py')
 SUBMISSION = ['--harness', 'claude', '--desc', 'verify: the tide fix']
 
 
@@ -140,7 +140,10 @@ class VerifyTest(unittest.TestCase):
         for changed, suites in ((('src/main/Tide.java',), ['bin/test/test-select.py']),
                                 (('bin/lib/tide.py',), ['bin/test/test-select.py', 'bin/test/hunk-revert-check.py']),
                                 (('bin/verify',), ['bin/test/test-select.py', 'bin/test/verify.py']),
-                                (('bin/test/verify.py',), ['bin/test/test-select.py', 'bin/test/verify.py'])):
+                                (('bin/test/verify.py',), ['bin/test/test-select.py', 'bin/test/verify.py']),
+                                (('bin/metatron-remote',), ['bin/test/test-select.py', 'bin/test/metatron-remote.py']),
+                                (('bin/test/metatron-remote.py',),
+                                 ['bin/test/test-select.py', 'bin/test/metatron-remote.py'])):
             self.gate.log.unlink(missing_ok=True)
             self.gate.verify(*SUBMISSION, changed=changed)
             self.assertEqual([name for name in self.gate.ran() if name.startswith('bin/test/')], suites, changed)
