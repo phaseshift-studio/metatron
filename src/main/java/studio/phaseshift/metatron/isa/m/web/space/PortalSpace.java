@@ -119,15 +119,28 @@ public final class PortalSpace extends memSpace {
     private Rec pinRenderers() {
         final Rec definitions = rec();
         final Obj catalog = this.read(this.pattern().retract(1).extend("card"));
-        if (catalog.isRec()) catalog.asRec().elements().forEach(entry -> {
-            if (entry.second().isRec()) definitions.jvm().put(entry.first(), this.pin(entry.second().asRec()));
-        });
+        if (catalog.isRec()) this.pinDefinitions(catalog.asRec(), null, definitions);
         return definitions;
+    }
+
+    // A boot can declare a full tid as one rec key. Console writes to card/m/demo/count
+    // can also lay out that tid as nested records. Both forms register the same renderer.
+    private void pinDefinitions(final Rec tree, final fURI prefix, final Rec definitions) {
+        tree.elements().forEach(entry -> {
+            if (!entry.second().isRec()) return;
+            final fURI key = entry.first().uriValue();
+            final fURI tid = null == prefix ? key : prefix.extend(key);
+            final Rec fields = entry.second().asRec();
+            final Rec pinned = this.pin(fields);
+            if (!pinned.isEmpty()) definitions.jvm().put(uri(tid), pinned);
+            if (fields.elements().anyMatch(child -> child.second().isRec()))
+                this.pinDefinitions(fields, tid.isAbsolute() ? tid : f("/").extend(tid), definitions);
+        });
     }
 
     private Rec pin(final Rec implementations) {
         final Map<Obj, Obj> renderers = new LinkedHashMap<>();
-        implementations.elements().forEach(renderer -> {
+        implementations.elements().filter(renderer -> renderer.second().isUri()).forEach(renderer -> {
             final Obj source = Machine.read(renderer.second().uriValue());
             if (!source.isNoObj() && !source.isFail()) renderers.put(renderer.first(), Space.Helper.strip(source));
         });

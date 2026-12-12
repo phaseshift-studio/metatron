@@ -101,10 +101,10 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
             public void close() { }
         };
         Machine.write(f("/portal/tui/cards/counter"), str("counter widget"));
-        Machine.write(f("/portal/card"), rec("counter", rec("tui", uri("/portal/tui/cards/counter"))));
+        Machine.write(f("/portal/card/m/demo/counter"), rec("tui", uri("/portal/tui/cards/counter")));
         final var session = portal.connect(f("/portal").q("session", UUID.randomUUID().toString()), client);
         try {
-            assertEquals("counter widget", Machine.read(session.extend("renderer/counter/tui")).strValue());
+            assertEquals("counter widget", Machine.read(session.extend("renderer")).asRec().jvm().get(uri("/m/demo/counter")).asRec().at("tui").strValue());
             Machine.write(session.extend("page"), rec("title", str("TUI"), "layout", lst()));
             assertEquals(1, updates.get());
         } finally {
