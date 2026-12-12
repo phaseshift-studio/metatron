@@ -21,7 +21,7 @@ import { binderRows } from '../ui/mtron-obj-panels.js';
 
 /* the binder works with a Map<fURI,fURI>: an all-caps generic bound to the type
    it met. the compiler panel renders whatever the component publishes at
-   ~/compiler/resolver/binder; these are the shapes that read may answer. */
+   ~::compiler/process/resolver/binder; these are the shapes that read may answer. */
 test('binder rows — a rec of generic => type becomes one row each', () => {
     assert.deepEqual(binderRows('[A=>int,B=>str]'), [
         {key: 'A', value: 'int::T'},

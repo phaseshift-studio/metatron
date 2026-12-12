@@ -650,8 +650,8 @@ const { from_, move_ } = StartLess;
             const here = base();
             fail("");
             try {
-                const [compilerR, peerR, rosterR, listenerR, computerR, tracerR, instsetR] = await Promise.all([
-                    effective("compiler", (value) => !value || !value.typer),
+                const [processR, peerR, rosterR, listenerR, computerR, tracerR, instsetR] = await Promise.all([
+                    effective("compiler/process", (value) => !value || !value.typer),
                     effective("net/peer", (value) => !value || !Object.keys(value).length),
                     effective("net/roster", (value) => !value || !value.machine),
                     /* the LISTENERS are the machine's own server sockets, not the roster's
@@ -663,17 +663,17 @@ const { from_, move_ } = StartLess;
                     effective("instset", (value) => !value || !Array.isArray(value.reference) || !value.reference.length)
                 ]);
                 if (my !== token) return;
-                const compiler = compilerR.value;
+                const process = processR.value;
                 const peer = peerR.value;
                 const roster = rosterR.value;
                 const listener = listenerR.value;
                 const computer = computerR.value;
                 const tracer = tracerR.value;
                 const instset = instsetR.value;
-                const checks = compiler && compiler.typer && compiler.typer.check ? compiler.typer.check : {};
+                const checks = process?.typer?.check || {};
                 const checksOn = Object.keys(checks).filter((key) => checks[key] === true).length;
-                const stages = compiler
-                    ? ["parser", "rewriter", "resolver", "typer"].filter((key) => compiler[key]).length
+                const stages = process
+                    ? ["parser", "rewriter", "resolver", "typer"].filter((key) => process[key]).length
                     : 0;
                 const peers = peer && typeof peer === "object" ? Object.keys(peer).length : 0;
                 const listeners = listener && typeof listener === "object" ? Object.keys(listener).length : 0;
@@ -687,7 +687,7 @@ const { from_, move_ } = StartLess;
                     : 0;
                 setTiles([
                     { label: "instset", metric: sets + " sets", sub: aliases + " aliases", inherited: instsetR.inherited, tid: "/m/instset", vid: (here || "::") + "instset" },
-                    { label: "compiler", metric: stages + " stages", sub: checksOn + "/" + (Object.keys(checks).length || 5) + " checks on", inherited: compilerR.inherited, tid: "/m/mach/component/compiler", vid: (here || "::") + "compiler" },
+                    { label: "compiler", metric: stages + " stages", sub: checksOn + "/" + (Object.keys(checks).length || 5) + " checks on", inherited: processR.inherited, tid: "/m/mach/component/compiler", vid: (here || "::") + "compiler" },
                     { label: "network", metric: peers + " peers", sub: listeners + " listeners", inherited: peerR.inherited || rosterR.inherited || listenerR.inherited, tid: "/m/mach/component/network", vid: (here || "::") + "net" },
                     { label: "processor", metric: computers + " computers", sub: traceStacks + " trace stacks", inherited: computerR.inherited || tracerR.inherited, tid: "/m/mach/component/processor", vid: (here || "::") + "proc" }
                 ]);
@@ -4167,7 +4167,7 @@ function compilerPanel(env, api) {
     if (profileBtn) form.appendChild(profileBtn);
     box.appendChild(form);
 
-    /* WHICH COMPONENTS THIS MACHINE COMPOSES: ~::compiler names the parser, rewriter,
+    /* WHICH COMPONENTS THIS MACHINE COMPOSES: ~::compiler/process names the parser, rewriter,
        resolver (and its selector/binder) and typer in use — each a rec whose TYPE is
        the implementation (mtron_parser, scoring_resolver, specificity_selector,
        generic_binder, fixpoint_rewriter, typer). shown as a small list above the
@@ -4177,7 +4177,7 @@ function compilerPanel(env, api) {
     const impl = {};
     const componentsReady = (async () => {
         try {
-            const text = String((await api.mtron("*<~::compiler>")) || "").trim();
+            const text = String((await api.mtron("*<~::compiler/process>")) || "").trim();
             const rec = text ? parse(text) : null;
             const at = (obj, name) => (obj ? obj.at(name).orElse(null) : null);
             const nameOf = (obj) => {
@@ -4199,7 +4199,7 @@ function compilerPanel(env, api) {
                 const el = node("span", "compiler-component" + (sub ? " sub" : ""));
                 el.appendChild(node("span", "compiler-component-name", label));
                 el.appendChild(node("span", "compiler-component-impl", value));
-                const vid = path ? base + "/" + path : null;
+                const vid = path ? base + "/process/" + path : null;
                 if (vid && api && typeof api.open === "function") {
                     el.classList.add("openable");
                     el.title = "open " + vid;
@@ -4374,7 +4374,7 @@ function compilerPanel(env, api) {
             const src = "[" + quote1(expr) + "]";
 
             /* 1. parse — present it the moment it lands */
-            const parsed = await evalObj(src + "==[!*<::compiler/parser>]");
+            const parsed = await evalObj(src + "==[!*<::compiler/process/parser>]");
             const parsedText = textOf(parsed);
             tree.appendChild(branch(head("_", "parser"), [code(parsedText || "noobj")]));
             explainBtn.disabled = false;   /* it compiled: now it can be explained */
@@ -4382,7 +4382,7 @@ function compilerPanel(env, api) {
 
             /* 2. resolve */
             status.textContent = "resolving …";
-            const resolved = await evalObj(src + "==[!*<::compiler/parser>]==[!*<::compiler/resolver>]");
+            const resolved = await evalObj(src + "==[!*<::compiler/process/parser>]==[!*<::compiler/process/resolver>]");
             const resolvedText = textOf(resolved);
             /* the binder node reads the component's own map once the resolve has
                run: GenericBinder publishes nothing (its map is local to apply), so
@@ -4393,7 +4393,7 @@ function compilerPanel(env, api) {
                 branch(head("|__", "binder"), [binderKids])
             ]));
             binderKids.appendChild(node("div", "compiler-status", "reading the binder …"));
-            api.mtron("*<~::compiler/resolver/binder/generic_binding>").then((text) => {
+            api.mtron("*<~::compiler/process/resolver/binder/generic_binding>").then((text) => {
                 binderKids.textContent = "";
                 const rows = binderRows(text);
                 if (rows.length) {
@@ -4401,7 +4401,7 @@ function compilerPanel(env, api) {
                 } else {
                     binderKids.appendChild(node("div", "cnode-empty",
                         "no generic bound — this chain bound no generic (the binder publishes what its last "
-                        + "resolve deduced at ~::compiler/resolver/binder/generic_binding)"));
+                        + "resolve deduced at ~::compiler/process/resolver/binder/generic_binding)"));
                 }
             }).catch((error) => {
                 binderKids.textContent = "";
@@ -4482,7 +4482,7 @@ function compilerPanel(env, api) {
    the binder works with a Map<fURI,fURI> (A => int, B => str): an all-caps
    generic name bound to the type it met. GenericBinder publishes what its last
    resolve deduced into its own rec (ScoringResolver mints one binder per
-   compiler), read at ~::compiler/resolver/binder/generic_binding. */
+   compiler), read at ~::compiler/process/resolver/binder/generic_binding. */
 function binderRows(text) {
     const source = String(text == null ? "" : text).trim();
     if (!source || source === "noobj") return [];
