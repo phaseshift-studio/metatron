@@ -385,7 +385,7 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(LAW).maybe(),
                               laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
-                                   Law.right_distributive))).create();
+                                   Law.right_distributive), uri(RULE).maybe(), ringAndRigRules())).create();
     public static final Type GROUP_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(GROUP_THEORY_TID,
                                                                                          "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE, uri(LAW).maybe(),
@@ -424,7 +424,8 @@ public class mInstSet extends AbstractInstSet {
                                                                                        "the theory of rigs (semirings) \\(\\langle S, +, \\cdot, 0, 1 \\rangle\\): an additive and a multiplicative monoid with \\(\\cdot\\) distributive over \\(+\\), and no additive inverses")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative, Law.left_distributive, Law.right_distributive)))
+                              laws(Law.monoidic, Law.unit, Law.commutative, Law.left_distributive, Law.right_distributive),
+                              uri(RULE).maybe(), ringAndRigRules()))
             .create();
     public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(BOOLEAN_THEORY_TID,
                                                                                            "the theory of Boolean algebras \\(\\langle B, \\lor, \\land, \\lnot, 0, 1 \\rangle\\): a complemented distributive lattice, \\(b \\lor \\lnot b = 1\\) and \\(b \\land \\lnot b = 0\\)")
@@ -622,6 +623,29 @@ public class mInstSet extends AbstractInstSet {
         if (!THEORY_TID.equals(parent))
             roles.put(uri(ISA_EDGE), INST_TYPE);
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
+    }
+
+    private static Code ruleTerm(final Call left, final fURI instruction, final Call right) {
+        final List<Inst> term = new ArrayList<>(left.insts());
+        term.add(instB(instruction, lst(right.tryToInst())));
+        return MCode.code(term);
+    }
+
+    private static Rec ringAndRigRules() {
+        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
+        final Call zero = from_(f("$zero")), one = from_(f("$one"));
+        final fURI add = f("$add"), mul = f("$mul");
+        final Code abSum = ruleTerm(a, add, b), bcSum = ruleTerm(b, add, c);
+        final Code ab = ruleTerm(a, mul, b), ac = ruleTerm(a, mul, c), bc = ruleTerm(b, mul, c);
+        return rec(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, add, zero), EQ_INST_TID, a),
+                                             ruleTerm(ruleTerm(zero, add, a), EQ_INST_TID, a),
+                                             ruleTerm(ruleTerm(a, mul, one), EQ_INST_TID, a),
+                                             ruleTerm(ruleTerm(one, mul, a), EQ_INST_TID, a)),
+                   uri(Law.monoidic.name()), lst(ruleTerm(ruleTerm(abSum, add, c), EQ_INST_TID, ruleTerm(a, add, bcSum)),
+                                                ruleTerm(ruleTerm(ab, mul, c), EQ_INST_TID, ruleTerm(a, mul, bc))),
+                   uri(Law.commutative.name()), lst(ruleTerm(abSum, EQ_INST_TID, ruleTerm(b, add, a))),
+                   uri(Law.left_distributive.name()), lst(ruleTerm(ruleTerm(a, mul, bcSum), EQ_INST_TID, ruleTerm(ab, add, ac))),
+                   uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(abSum, mul, c), EQ_INST_TID, ruleTerm(ac, add, bc))));
     }
 
     private static Inst ruleOp(final Obj argument) {

@@ -158,6 +158,29 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             assertEquals(bool(expected), motif.apply(), motif::toString);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"ring % true", "rig % true", "ring % false"})
+    public void storedRingAndRigRules(final String form, final boolean declaredProduct) {
+        final boolean ring = form.equals("ring");
+        final Rec instance = TheoryHelper.instance(ring ? INT_TYPE : BOOL_TYPE, f(form));
+        final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
+        for (final String role : List.of(ADD, MUL, ZERO, ONE))
+            Machine.write(f("$" + role), instance.at(uri(role)));
+        Machine.write(f("$a"), ring ? jnt(2) : bool(false));
+        Machine.write(f("$b"), ring ? jnt(3) : bool(true));
+        Machine.write(f("$c"), ring ? jnt(5) : bool(true));
+        if (!declaredProduct)
+            Machine.write(f("$mul"), instance.at(uri(ADD)));
+        for (final Law law : List.of(Law.unit, Law.monoidic, Law.commutative, Law.left_distributive, Law.right_distributive)) {
+            final List<Obj> motifs = rules.atDirect(uri(law.name())).lstValue();
+            assertEquals(law == Law.unit ? 4 : law == Law.monoidic ? 2 : 1, motifs.size());
+            for (int i = 0; i < motifs.size(); i++) {
+                final boolean expected = declaredProduct || law == Law.monoidic || law == Law.commutative || (law == Law.unit && i < 2);
+                assertEquals(bool(expected), motifs.get(i).apply(), motifs.get(i)::toString);
+            }
+        }
+    }
+
     /**
      * A TRUE CLAIM — int declares a ring (an add_group and a mul_monoid), so its declared monoidicity,
      * commutativity and (multiplicative) distributivity all hold.
