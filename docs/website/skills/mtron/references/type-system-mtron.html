@@ -721,8 +721,10 @@ mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[{?}a=&gt;_]      [-- admitted: 
 </code></pre>
 <p>An unbounded span on a key's type makes the key a tail, which speaks for the fields no other key takes:
 <code>{*}uri::T=&gt;int::T</code> lays a run of slots along them, as a lst lays a span along its indices, so every field no other key
-takes must fill one, a uri holding an int. A typed key with a bounded span takes as many fields as its span. The span
-goes in front, as on any type (<code>{span}uri{point}::T</code>), and <code>{+}uri::T</code> requires at least one such field:</p>
+takes must fill one, a uri holding an int. A typed key with a bounded span takes as many fields as its span. The keys
+are independent checks, as a refinement's levels are, so one field may satisfy several, and a nested rec judges as its
+paths do (<code>[a=&gt;[b=&gt;1]]</code> as <code>[a/b=&gt;1]</code>), as a space reads them. The span goes in front, as on any type
+(<code>{span}uri{point}::T</code>), and <code>{+}uri::T</code> requires at least one such field:</p>
 <pre><code class="language-mtron">mtron&gt; [name=&gt;'a b',age=&gt;150,height=&gt;180]?[name=&gt;str::T,{*}uri::T=&gt;int::T]   [-- admitted: every other field holds an int --]
 ==&gt;[name=&gt;'a b',age=&gt;150,height=&gt;180]
 mtron&gt; [name=&gt;'a b',age=&gt;150,nick=&gt;'ab']?[name=&gt;str::T,{*}uri::T=&gt;int::T]     [-- nothing: nick holds no int --]

@@ -157,8 +157,10 @@ name unless a tail speaks for them (below). A coefficient on a key makes the key
 
 An unbounded span on a key's type makes the key a tail, which speaks for the fields no other key takes:
 `{*}uri::T=>int::T` lays a run of slots along them, as a lst lays a span along its indices, so every field no other key
-takes must fill one, a uri holding an int. A typed key with a bounded span takes as many fields as its span. The span
-goes in front, as on any type (`{span}uri{point}::T`), and `{+}uri::T` requires at least one such field:
+takes must fill one, a uri holding an int. A typed key with a bounded span takes as many fields as its span. The keys
+are independent checks, as a refinement's levels are, so one field may satisfy several, and a nested rec judges as its
+paths do (`[a=>[b=>1]]` as `[a/b=>1]`), as a space reads them. The span goes in front, as on any type
+(`{span}uri{point}::T`), and `{+}uri::T` requires at least one such field:
 
 ```mtron_pre
 [name=>'a b',age=>150,height=>180]?[name=>str::T,{*}uri::T=>int::T]   [-- admitted: every other field holds an int --]
