@@ -64,10 +64,18 @@ public class CommonUtilTest extends AbstractMetatronTest {
                 Machine.write(base.extend(Integer.toHexString(i)), uri("occupied"));
             assertEquals(base.extend("f"), CommonUtil.mintShortUUID(base, true, false, 1));
             assertTrue(CommonUtil.mintShortUUID(base, true).name().matches("[0-9a-f]{8}"));
+            Machine.write(base.extend("f"), uri("occupied"));
+            assertThrows(MTronException.class, () -> CommonUtil.mintShortUUID(base, true, false, 1));
         } finally {
-            for (int i = 0; i < 15; i++)
+            for (int i = 0; i < 16; i++)
                 Machine.write(base.extend(Integer.toHexString(i)), noobj());
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"0", "9"}, delimiter = '%')
+    void testInvalidShortUUIDWidth(final int length) {
+        assertThrows(MTronException.class, () -> CommonUtil.mintShortUUID(null, true, false, length));
     }
 
     /**

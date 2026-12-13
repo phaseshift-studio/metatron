@@ -518,16 +518,16 @@ public final class CommonUtil {
 
     /** Mint a UUID prefix, checking the resulting address at the requested length. */
     public static fURI mintShortUUID(final fURI baseURI, final boolean retryIfCollision, final boolean prefixHexCode, final int length) {
-        if (length < 1 || length > 8) throw new IllegalArgumentException("short UUID length must be between 1 and 8");
-        fURI shortId;
-        do {
-            final String hex = UUID.randomUUID().toString().substring(0, length);
+        if (length < 1 || length > 8) throw MTronException.of("short UUID length must be between 1 and 8: %s", length);
+        final long capacity = 1L << (4 * length);
+        final long start = UUID.randomUUID().getMostSignificantBits() >>> (64 - 4 * length);
+        for (long offset = 0; offset < capacity; offset++) {
+            final String hex = HexFormat.of().toHexDigits((start + offset) % capacity, length);
             final String segment = prefixHexCode ? "0x" + hex : hex;
-            // A null base means "no parent", so mint absolutely — exactly as mintUUID does. Without this, extend()
-            // NPEs, which is how a machine with no vid surfaced: Machine.push() mints from this.vid().
-            shortId = (null == baseURI || baseURI.equals(f("::"))) ? f(segment) : baseURI.extend(segment);
-        } while (retryIfCollision && !Machine.read(shortId).isNoObj());
-        return shortId;
+            final fURI shortId = null == baseURI || baseURI.equals(f("::")) ? f(segment) : baseURI.extend(segment);
+            if (!retryIfCollision || Machine.read(shortId).isNoObj()) return shortId;
+        }
+        throw MTronException.of("all %s short UUIDs of length %s are occupied under %s", capacity, length, baseURI);
     }
 
     public static String clipString(final String string, final int maxLength, final boolean ellipses) {
