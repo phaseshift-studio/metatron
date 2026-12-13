@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.WILD_ONE;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -126,10 +127,12 @@ public interface SchemaSpace extends Space {
     class Helper {
 
         /**
-         * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, the space's root extended by its name.
+         * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, where the space's reads put it
+         * ({@link Space.Helper#external}), so a table of a space mounted at {@code /{bodies,laplace}/#} routed
+         * {@code [/ => <>]} has its type at {@code /laplace?typeq}, not at a branch below the pattern's head.
          */
         public static fURI address(final SchemaSpace space, final String collection) {
-            return space.pattern().retractPattern().extend(collection);
+            return Space.Helper.external(space, f(collection));
         }
 
         /**

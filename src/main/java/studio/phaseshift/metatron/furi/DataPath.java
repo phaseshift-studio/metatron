@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -202,20 +202,6 @@ public record DataPath(String db, String collection, String entry, String field,
         else return path;
         if (this.hasField()) path = path.extend(this.field);
         return path;
-    }
-
-    /**
-     * Build a fully-qualified VID from a space's base pattern
-     * by stripping the pattern wildcard and extending with the path
-     * components of this DataPath.  Does not include {@link #db} —
-     * the space pattern already accounts for the database context.
-     */
-    public fURI vid(final fURI spacePattern) {
-        fURI result = spacePattern.retractPattern();
-        if (this.hasCollection()) result = result.extend(this.collection);
-        if (this.hasEntry()) result = result.extend(this.entry);
-        if (this.hasField()) result = result.extend(this.field);
-        return result;
     }
 
     /**

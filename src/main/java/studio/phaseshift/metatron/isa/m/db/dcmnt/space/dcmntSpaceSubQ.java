@@ -38,6 +38,7 @@ import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.BaseQ;
 import studio.phaseshift.metatron.furi.q.QCollection;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.thread.AbstractThread;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
@@ -50,6 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static studio.phaseshift.metatron.Tokens.SUBQ;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.db.dcmnt.dcmntInstSet.DCMNT_SPACE_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -262,7 +264,7 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
             LOG.debug("change event without _id in document key, skipping");
             return;
         }
-        final fURI docVID = this.space.pattern().retractPattern().extend(collectionName).extend(dcmntSpace.idToString(key));
+        final fURI docVID = Space.Helper.external(this.space, f(collectionName).extend(dcmntSpace.idToString(key)));
 
         // Determine the obj to send to subscribers
         final Obj obj;
@@ -286,21 +288,6 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
         // Dispatch to subscriptions via qlessWrite
         LOG.debug("dispatching change event to %s: %s => %s", subscriptionPath, docVID, opType);
         this.onWrite.qlessWrite(docVID, obj);
-    }
-
-    /**
-     * Strip the space's route prefix from a fURI to get the relative path.
-     */
-    private fURI stripPatternPrefix(final fURI furi) {
-        if (!space.routes().isEmpty()) {
-            final studio.phaseshift.metatron.isa.m.type.Uri routeTarget = (studio.phaseshift.metatron.isa.m.type.Uri) space.routes().values().iterator().next();
-            final fURI prefix = routeTarget.asUri().uriValue().asNode();
-            if (!prefix.path().isEmpty() && prefix.path().stream().anyMatch(s -> !s.isEmpty())) {
-                return furi.removePrefix(prefix);
-            }
-        }
-        final fURI patternBase = space.pattern().asNode();
-        return furi.removePrefix(patternBase);
     }
 
     /**

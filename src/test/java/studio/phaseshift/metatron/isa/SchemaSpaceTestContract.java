@@ -32,6 +32,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
@@ -78,6 +79,13 @@ public interface SchemaSpaceTestContract {
      * Drop a collection's data, so a row starts from a store without it.
      */
     void dropDeducedCollection(final String collectionName);
+
+    /**
+     * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as the fURI
+     * article mounts its dataset: a path's first segment is its collection ({@code /fen/1} is fen's record 1),
+     * whatever the pattern's head. The row that mounts the space unmounts and closes it.
+     */
+    Space mountRoutedFromRoot(final String pattern);
 
     static Stream<Arguments> schemaInferenceRows() {
         final List<String> none = List.of();
@@ -290,5 +298,40 @@ public interface SchemaSpaceTestContract {
         assertEquals(
                 ObjmtronSerializer.parse("#{*}::T"),
                 Machine.read(this.schemaCollection("+").addQ(QCollection.TYPEQ)));
+    }
+
+    /**
+     * A COLLECTION READS AND IS TYPED WHERE ITS SPACE'S ROUTES PUT IT, WHATEVER THE PATTERN (2026-12-12): a space
+     * mounted at a branch pattern routed from the root ({@code /{fen,dell}/#}), or at a single root ({@code /fen/#}),
+     * reads fen's record at {@code /fen/1}, walks below {@code /fen/+}, and keeps fen's type at {@code /fen?typeq}
+     * (Space.Helper.external). Built from the pattern's head, the type was declared at {@code /{fen,dell}/fen?typeq}
+     * and {@code /fen/fen?typeq}, where no read of the collection looks; a document store named its documents below
+     * that head, so a walk below {@code /fen/+} read nothing; and a graph took the single root's {@code fen/1} for the
+     * db fen. The rows are {@code the mount's pattern}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{fen,dell}/#",
+            "/fen/#",
+    })
+    default void testACollectionReadsAndIsTypedWhereItsRoutesPutIt(final String pattern) {
+        this.dropDeducedCollection("fen");
+        final Space mounted = this.mountRoutedFromRoot(pattern);
+        try {
+            final Machine machine = Machine.current();
+            final Obj written = Machine.Helper.evalAt(
+                    machine, () -> ObjmtronSerializer.parse("/fen/1 -> [name=>'ratty',age=>3]").apply());
+            assertFalse(written.stream().anyMatch(Obj::isFail), "/fen/1 -> [name=>'ratty',age=>3] answered " + written);
+            AbstractMetatronTest.checkCodeParseApply(
+                    Graphitty.log(SchemaSpaceTestContract.class), "*</fen/1/name>", "'ratty'");
+            AbstractMetatronTest.checkCodeParseApply(
+                    Graphitty.log(SchemaSpaceTestContract.class), "*</fen/+/name>", "'ratty'");
+            assertEquals(f("/fen?typeq"), Machine.read(f("/fen?typeq")).vid(),
+                    "fen's inferred type, named by its ?typeq");
+        } finally {
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
+            this.dropDeducedCollection("fen");
+        }
     }
 }

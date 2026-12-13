@@ -24,12 +24,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -72,6 +74,13 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
      */
     public void dropDeducedCollection(final String collectionName) {
     }
+
+    /**
+     * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as the fURI
+     * article mounts its dataset: a path's first segment is its collection ({@code /fen/1} is fen's entry 1), whatever
+     * the pattern's head. The row that mounts the space unmounts and closes it.
+     */
+    public abstract Space mountRoutedFromRoot(final String pattern);
 
     /**
      * A dedicated collection (derived from {@link #deducedBaseUri()}) so these
@@ -303,6 +312,67 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
                     "an address below the cell answers what the referent holds there");
         } finally {
             this.dropDeducedCollection(collection.name());
+        }
+    }
+
+    // =========================================================================
+    //  A space mounted at a pattern routed from the root
+    // =========================================================================
+
+    /**
+     * A REFERENCE CELL READS AS WRITTEN WHEREVER ITS SPACE IS MOUNTED (2026-12-12): under a branch pattern routed from
+     * the root ({@code /{fen,dell}/#}) or a single root ({@code /fen/#}), the cell is rebuilt at its referent's own
+     * address (Space.Helper.external), and a read below it re-docks there. Rebuilt below the pattern's head, a
+     * document's DBRef read back {@code !*</{fen,dell}/fen/1>} ({@code /fen/fen/1} under the single root), which
+     * answers nothing. The rows are {@code the mount's pattern}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{fen,dell}/#",
+            "/fen/#",
+    })
+    public void testAReferenceCellReadsAsWrittenWhereverItsSpaceIsMounted(final String pattern) {
+        this.dropDeducedCollection("fen");
+        final Space mounted = this.mountRoutedFromRoot(pattern);
+        try {
+            mounted.write(f("/fen/1"), rec(uri("name"), str("ratty")));
+            mounted.write(f("/fen/2"),
+                    rec(uri("name"), str("mole"), uri("friend"), auto_from_(f("/fen/1")).tryToInst()));
+            final Obj cell = Space.Helper.detach(mounted.read(f("/fen/2"))).asRec().recValue().get(uri("friend"));
+            assertTrue(null != cell && cell.isAutoFrom(), "the cell holds a reference: " + cell);
+            assertEquals(f("/fen/1"), cell.asInst().arg(0).uriValue(), "the cell holds the reference written");
+            assertEquals(str("ratty"), Space.Helper.detach(mounted.read(f("/fen/2/friend/name"))),
+                    "an address below the cell answers what the referent holds there");
+        } finally {
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
+            this.dropDeducedCollection("fen");
+        }
+    }
+
+    /**
+     * A FLAT ENTRY IS LISTED WHERE ITS SPACE'S ROUTES PUT IT (2026-12-12): a value written below no collection the
+     * store holds (the deduced flat namespace) is named at its own address under a branch pattern routed from the root
+     * or a single root, so a walk below {@code /fen/+} reaches it. Named below the pattern's head, a graph's flat entry
+     * was listed at {@code /{fen,dell}/fen/a/b} ({@code /fen/fen/a/b} under the single root), which no walk of /fen
+     * meets. The rows are {@code the mount's pattern}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{fen,dell}/#",
+            "/fen/#",
+    })
+    public void testAFlatEntryIsListedWhereItsSpacesRoutesPutIt(final String pattern) {
+        this.dropDeducedCollection("fen");
+        final Space mounted = this.mountRoutedFromRoot(pattern);
+        try {
+            mounted.write(f("/fen/a/b"), jnt(23));
+            assertEquals(jnt(23), Space.Helper.detach(mounted.read(f("/fen/+/b"))),
+                    "a walk below /fen/+ reaches the entry");
+        } finally {
+            mounted.write(f("/fen/a/b"), noobj());
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
         }
     }
 }

@@ -785,17 +785,18 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
      /**
       * A routed path that kept this space's prefix ({@code /g/person/+}, which no route strips) reads as db/collection;
-      * any other ({@code V/1}) has its collection first.
+      * any other ({@code V/1}, or {@code fen/1} under {@code /fen/#} routed {@code [/ => <>]}) has its collection
+      * first. The prefix is asked as an address (2026-12-12): a first segment compared with the pattern's as text read
+      * that single root's {@code fen/1} as the db fen.
       */
      @Override
      public DataPath dataPath(final fURI routed) {
-         final java.util.List<String> segments = routed.segments();
-         final java.util.List<String> head = this.pattern().segments();
+         final fURI prefix = this.pattern().retractPattern();
          // A ROUTE CAN STRIP AN ADDRESS TO THE SPACE'S OWN ROOT: a scheme space mounted `t:#` with the route
          // `t: => <>` leaves `t:` as the EMPTY path, which names no collection. Indexing that absent first
          // segment threw "Index 0 out of bounds for length 0" out of every root read and every walk over one
          // (<t:> >>, the walk's held(address) at the root), so an empty routed path reads as the bare root.
-         return segments.isEmpty() || (!head.isEmpty() && segments.get(0).equals(head.get(0)))
+         return routed.segments().isEmpty() || (!prefix.segments().isEmpty() && routed.hasPrefix(prefix))
                  ? DataPath.of(routed)
                  : DataPath.withoutDB(routed);
      }
@@ -843,7 +844,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (relativePath.hasPattern()) {
              return IteratorUtil.stream(this.sjvm.V().hasLabel(KV_STORE)).flatMap(v -> {
                  final String key = v.value(KV_KEY).toString();
-                 final fURI vid = this.pattern().retractPattern().extend(f(key));
+                 final fURI vid = Space.Helper.external(this, f(key));
                  final Obj val = SERIALIZER.read(v.value(KV_VALUE).toString());
                  final List<IdObj> out = new ArrayList<>();
                  if (vid.test(nodePattern))

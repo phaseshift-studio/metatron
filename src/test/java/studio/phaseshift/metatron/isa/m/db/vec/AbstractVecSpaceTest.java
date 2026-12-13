@@ -340,6 +340,21 @@ public abstract class AbstractVecSpaceTest extends AbstractDataPathTest implemen
     }
 
     @Override
+    public Space mountRoutedFromRoot(final String pattern) {
+        return vecSpace.of(
+                staticClient,
+                rec(
+                                uri(PATTERN), uri(pattern),
+                                uri(HOST), uri("http://chromadb:8000/api/v2"),
+                                uri(QPROC), lst(QCollection.embedQ()),
+                                uri(DRIVER), uri("studio.phaseshift.metatron.isa.m.db.vec.space.ChromaV2Client"),
+                                uri(ROUTE), rec(uri("/"), uri("")),
+                                uri(CONFIG), rec(uri(EMBED), rec(uri("#"), lst(real(0.1), real(2.3)))))
+                        .jvm(),
+                f("::mem/space/vctr/rooted"));
+    }
+
+    @Override
     public void seedCollection(final String name, final List<Rec> records) {
         if (records.isEmpty()) return;
         try {

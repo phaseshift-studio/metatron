@@ -388,8 +388,22 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         public static fURI routeToSpace(final fURI vid, Map<Uri, Obj> routes) {
-            if (null == vid)
-                return null;
+            return null == vid ? null : routedToSpace(vid, routes).orElse(vid);
+        }
+
+        /**
+         * THE ADDRESS A STORE'S PATH HAS OUTSIDE THE STORE (2026-12-12): the path routed back out by the route that
+         * covers it ({@link #routeToSpace}), as the space's reads name what they answer, else below the pattern's
+         * literal head, where a space keeps what no route maps (a graph's labels below {@code /g/}, its routes mapping
+         * only V, E and S; a space mounted with no route). Built from the pattern alone, a branch pattern stayed in the
+         * address: {@code /{bodies,laplace}/#} routed {@code [/ => <>]} put the table laplace at
+         * {@code /{bodies,laplace}/laplace}, where its rows are read at {@code /laplace/…}
+         */
+        public static fURI external(final Space space, final fURI path) {
+            return routedToSpace(path, space.routes()).orElseGet(() -> space.pattern().retractPattern().extend(path));
+        }
+
+        private static Optional<fURI> routedToSpace(final fURI vid, final Map<Uri, Obj> routes) {
             final Uri vidURI = uri(vid);
             // THE WAY BACK, matched the same way as the way in: a target is an ADDRESS, not a text prefix, and when two
             // targets both contain the vid the LONGER one owns it. String surgery got both wrong -- /srv/mcp captured
@@ -403,8 +417,7 @@ public interface Space extends Addressable, Rec, Closeable {
                             .comparingInt((Map.Entry<fURI, Uri> route) -> route.getKey().pathLength())
                             .thenComparing(route -> route.getKey().toString()))
                     .map(route -> route.getValue().apply(vidURI).uriValue()
-                            .extend(vid.removePrefix(route.getKey()).qLess()).q(vid.qMap()))
-                    .orElse(vid);
+                            .extend(vid.removePrefix(route.getKey()).qLess()).q(vid.qMap()));
         }
 
         public static fURI routeFromSpace(final fURI vid, Map<Uri, Obj> routes) {

@@ -1,12 +1,12 @@
 /*
  * metatron: a distributed virtual machine and language
  *  Copyright (C) 2025- PhaseShift Studio, LLC
- *  
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *  
+ *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -169,24 +169,6 @@ public class DataPathTest extends AbstractMetatronTest {
     public void testFieldPathStr(final String furiStr, final String expected) {
         final DataPath dp = DataPath.of(f(furiStr));
         assertEquals(expected, dp.fieldPathStr(), "fieldPathStr mismatch for " + furiStr);
-    }
-
-    // =======================================================================
-    // vid() — fully-qualified VID from space pattern
-    // =======================================================================
-
-    @ParameterizedTest
-    @CsvSource(value = {
-            "users/abc/name | mongo:#   | null | mongo:users/abc/name",
-            "users/abc      | mongo:#   | null | mongo:users/abc",
-            "users          | mongo:#   | null | mongo:users",
-            "               | mongo:#   | null | mongo:",
-            "users/abc      | /g/#      | g    | /g/users/abc",
-    }, delimiter = '|', nullValues = "null")
-    public void testVid(final String furiStr, final String spacePattern, final String db, final String expected) {
-        final fURI qualified = f(db != null ? db : DataPath.NONE).extend(f(furiStr));
-        final DataPath dp = DataPath.of(qualified);
-        assertEquals(f(expected), dp.vid(f(spacePattern)), "vid mismatch for " + furiStr);
     }
 
     // =======================================================================

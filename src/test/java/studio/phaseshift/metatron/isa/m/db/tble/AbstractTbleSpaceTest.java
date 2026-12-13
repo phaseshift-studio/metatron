@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.TypeHelper;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -1206,7 +1207,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     @CsvSource(delimiter = '%', value = {
             "*</bodies/earth>                                                     % [radius=>6371,period=>365.256]",
             "*</bodies/+/period>                                                  % {365.256,686.98,4332.589}",
-            "*::mem/space/tble/article.sql('SELECT period FROM bodies')>>period   % {365.256,686.98,4332.589}",
+            "*::mem/space/tble/rooted.sql('SELECT period FROM bodies')>>period    % {365.256,686.98,4332.589}",
     })
     public void testTheArticlesBodiesReadBackTheirReals(final String code, final String expected) throws Exception {
         final tbleSpace article = mountArticle("/{bodies,resonance,laplace,probes}/#");
@@ -1250,7 +1251,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             checkCodeParseApply(LOG, "*</laplace/" + first + "/next/europa>", "90");
             checkCodeParseApply(LOG, "*</laplace/" + first + "/next/ganymede>", "180");
             checkCodeParseApply(LOG, "*</laplace/+/next/ganymede>", "{180,0}");
-            checkCodeParseApply(LOG, "*::mem/space/tble/article"
+            checkCodeParseApply(LOG, "*::mem/space/tble/rooted"
                     + ".sql('SELECT b.ganymede FROM laplace a JOIN laplace b ON a.next = b.id')>>ganymede", "{180,0}");
         } finally {
             unmountArticle(article);
@@ -1291,15 +1292,20 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * the article's mount over this class's database, its tables dropped first: the pattern routed from the root
+     * the article's mount over this class's database, its tables dropped first
      */
-    private static tbleSpace mountArticle(final String pattern) throws Exception {
+    private tbleSpace mountArticle(final String pattern) throws Exception {
         dropArticle();
+        return (tbleSpace) this.mountRoutedFromRoot(pattern);
+    }
+
+    @Override
+    public Space mountRoutedFromRoot(final String pattern) {
         return tbleSpace.of(rec(uri(PATTERN), uri(pattern),
                                 uri(HOST), uri(staticDbConfig.getJdbcHost()),
                                 uri(DRIVER), uri(staticDbConfig.getDriverClass()),
                                 uri(ROUTE), rec(uri("/"), uri(""))).jvm(),
-                            f("::mem/space/tble/article"));
+                            f("::mem/space/tble/rooted"));
     }
 
     private static void unmountArticle(final tbleSpace article) throws Exception {

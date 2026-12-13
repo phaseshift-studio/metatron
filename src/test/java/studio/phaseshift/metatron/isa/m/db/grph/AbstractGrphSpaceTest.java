@@ -57,6 +57,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.PATTERN;
+import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.Tokens.SCHEMA;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
@@ -98,7 +100,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // /g/dp_ref/1 is refused ("vertex 1 is a person, not a dp_ref"), and JanusGraph's /g/dp_ref/0 reads no next
         // cell (null), as grphSpace.writeStructured keeps no auto value as a vertex property (measured 2026-12-12); the
         // str-keyed row passes on both
-        @SkipRegexTest.Skip(method = "testAReferenceCellReadsAsWrittenAndBelowItAtItsReferent", params = {"^0$"})
+        @SkipRegexTest.Skip(method = "testAReferenceCellReadsAsWrittenAndBelowItAtItsReferent", params = {"^0$"}),
+        // the reference-cell contract under a mount routed from the root writes int-keyed records, which are vertices,
+        // and a vertex keeps no auto value as a property (grphSpace.writeStructured): the cell reads noobj under
+        // /{fen,dell}/# and null under /fen/# (measured 2026-12-12)
+        @SkipRegexTest.Skip(method = "testAReferenceCellReadsAsWrittenWhereverItsSpaceIsMounted")
 })
 public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest implements CommonRewritesTestContract, SchemaSpaceTestContract {
 
@@ -347,6 +353,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @Override
     public fURI schemaCollection(final String name) {
         return f("/g/" + name);
+    }
+
+    /**
+     * a graph of its own (no host: an in-memory TinkerGraph), its labels the first segment of a path
+     */
+    @Override
+    public Space mountRoutedFromRoot(final String pattern) {
+        return grphSpace.of(rec(uri(PATTERN), uri(pattern), uri(ROUTE), rec(uri("/"), uri(""))),
+                            f("/sys/space/grph/rooted"));
     }
 
     @Override

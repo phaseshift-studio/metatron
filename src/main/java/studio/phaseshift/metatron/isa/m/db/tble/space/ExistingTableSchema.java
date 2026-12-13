@@ -541,10 +541,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * Build the reference path for an FK column value.
      * The targetPath is like "office/+/officeCode" or "db:office/+/officeCode".
      * We extract the table part (before /+) and append the row ID. A bare table is
-     * one of this space's, its row named as a read names its rows, through the
-     * space's routes (2026-12-12): the pattern's head before the table kept a branch
-     * pattern in the reference (!*</{bodies,laplace}/laplace/1>), and a single root
-     * twice (/laplace/laplace/1). An address (a scheme or an absolute path) is
+     * one of this space's, its row named where the space's reads put it
+     * (Space.Helper.external, 2026-12-12): the pattern's head before the table kept a
+     * branch pattern in the reference (!*</{bodies,laplace}/laplace/1>), and a single
+     * root twice (/laplace/laplace/1). An address (a scheme or an absolute path) is
      * where the reference was written to point, kept as written.
      */
     private fURI buildFKReferencePath(final String targetPath, final String rowId) {
@@ -557,7 +557,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         final String refTable = sepIdx > 0 ? targetPath.substring(0, sepIdx) : targetPath;
         return refTable.startsWith("/") || refTable.indexOf(':') >= 0
                 ? f(refTable).extend(rowId)
-                : Space.Helper.routeToSpace(f(refTable).extend(rowId), this.space.routes());
+                : Space.Helper.external(this.space, f(refTable).extend(rowId));
     }
 
     /**

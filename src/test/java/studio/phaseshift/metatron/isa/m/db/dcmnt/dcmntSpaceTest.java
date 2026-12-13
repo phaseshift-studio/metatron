@@ -225,6 +225,18 @@ public class dcmntSpaceTest extends AbstractDataPathSpaceTest implements CommonR
     }
 
     @Override
+    public Space mountRoutedFromRoot(final String pattern) {
+        return dcmntSpace.of(
+                rec(
+                        uri(PATTERN), uri(pattern),
+                        uri(HOST), uri(connectionString + "/" + DB_NAME),
+                        uri(ROUTE), rec(uri("/"), uri("")),
+                        uri(COLLECTION), lst()
+                ).jvm(),
+                f("::mem/space/doc/rooted"));
+    }
+
+    @Override
     public void seedCollection(final String name, final List<Rec> records) {
         if (records.isEmpty())
             return;
