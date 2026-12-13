@@ -518,3 +518,59 @@ function featurePanel(id) {
     if ('loading' === document.readyState) document.addEventListener('DOMContentLoaded', contents);
     else contents();
 })();
+
+// THE CALLOUT LINKS (Marko, 2026-12-13): a callout's title gets the link the footer gives each heading, an
+// a.heading-anchor that copies the address of its place and shows the footer's "Link copied" toast, so a reader can
+// share a link into the middle of an article. A callout takes its id from its title (box-<title>) unless its <aside>
+// names one, and the footer's navigateToHash scrolls to it at load.
+(function () {
+    "use strict";
+    var slug = function (text) {
+        return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    };
+    var links = function () {
+        document.querySelectorAll('.article-body aside.deep-dive').forEach(function (aside) {
+            // the title is a paragraph of bold text alone, so a box opening on a bold run-in has none
+            var line = aside.querySelector(':scope > p:first-child');
+            var title = line && line.querySelector(':scope > strong');
+            if (!title || line.textContent.trim() !== title.textContent.trim()) return;
+            if (!aside.id) {
+                var id = 'box-' + slug(title.textContent);
+                for (var n = 2; document.getElementById(id); n++) id = 'box-' + slug(title.textContent) + '-' + n;
+                aside.id = id;
+            }
+            var anchor = document.createElement('a');
+            anchor.className = 'heading-anchor bi bi-link-45deg';
+            anchor.href = '#' + aside.id;
+            anchor.title = 'Copy link to this section';
+            anchor.setAttribute('aria-label', 'Copy link to section');
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                var url = window.location.origin + window.location.pathname + '#' + aside.id;
+                var copied = function () {
+                    anchor.classList.add('copied');
+                    var toast = document.querySelector('.heading-toast');
+                    if (toast) {
+                        toast.classList.add('show');
+                        setTimeout(function () { toast.classList.remove('show'); }, 1800);
+                    }
+                    setTimeout(function () { anchor.classList.remove('copied'); }, 1500);
+                };
+                (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(copied).catch(function () {
+                    var tmp = document.createElement('input');
+                    tmp.value = url;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tmp);
+                    copied();
+                });
+            });
+            line.appendChild(anchor);
+        });
+    };
+    // this file loads in the page's head, before the article it reads
+    if ('loading' === document.readyState) document.addEventListener('DOMContentLoaded', links);
+    else links();
+})();

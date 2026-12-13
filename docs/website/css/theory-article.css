@@ -141,3 +141,13 @@ strong {
        look-alike glyphs — mtron source must read back as the exact characters */
     font-variant-ligatures: none;
 }
+
+/* A CALLOUT'S LINK (metatron.js): its title carries the a.heading-anchor a heading does (metatron.css), shown while the
+ * title is hovered, and the callout scrolls clear of the navbar as a heading does. */
+.article-body aside.deep-dive > p:first-child:hover .heading-anchor {
+    opacity: 1;
+}
+
+.article-body aside.deep-dive[id] {
+    scroll-margin-top: 65px;
+}
