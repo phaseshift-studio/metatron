@@ -730,18 +730,18 @@ mtron&gt; {0,1}.clstr:harvest()
 <p>The coordinator is aware of the other two nodes as identified by its respective network prefix table.
 The peers acknowledge no peers.</p>
 <pre><code class="language-mtron">mtron&gt; *::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112]
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron]
 mtron&gt; *//0::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112,
-    //2=&gt;ws://localhost:1113,
-    //3=&gt;ws://localhost:1114]
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron,
+    //2=&gt;ws://localhost:1113/mtron,
+    //3=&gt;ws://localhost:1114/mtron]
 mtron&gt; *//1::net/prefix
-==&gt;[//0=&gt;ws://localhost:1111,
-    //1=&gt;ws://localhost:1112,
-    //4=&gt;ws://localhost:1115,
-    //5=&gt;ws://localhost:1116]
+==&gt;[//0=&gt;ws://localhost:1111/mtron,
+    //1=&gt;ws://localhost:1112/mtron,
+    //4=&gt;ws://localhost:1115/mtron,
+    //5=&gt;ws://localhost:1116/mtron]
 </code></pre>
 <p>Both peer tables are empty, written as <code>[=&gt;]</code>. To each peer, the coordinator is simply a client that connects to read
 and write data.</p>
@@ -843,16 +843,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[678,//1/data/weather]
-==&gt;[857,//0/data/weather]
-==&gt;[7226,//1/data/weather]
-==&gt;[8867,//0/data/weather]
-==&gt;[4403,//0/data/weather]
-==&gt;[926,//1/data/weather]
-==&gt;[4756,//1/data/weather]
-==&gt;[5312,//1/data/weather]
-==&gt;[6584,//1/data/weather]
-==&gt;[2854,//1/data/weather]
+==&gt;[7592,//1/data/weather]
+==&gt;[3641,//1/data/weather]
+==&gt;[9324,//0/data/weather]
+==&gt;[8871,//0/data/weather]
+==&gt;[7862,//1/data/weather]
+==&gt;[2710,//1/data/weather]
+==&gt;[6391,//1/data/weather]
+==&gt;[979,//1/data/weather]
+==&gt;[9429,//0/data/weather]
+==&gt;[5386,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -1652,7 +1652,7 @@ needs an order. The companion article derives the corresponding rules for distri
 <h2 id="sec-the-menu">The Menu</h2>
 <p>Read the Menu as a sequence of experiments on the same structure. In each experiment, specify the public
 read or write, change the layout or its routes, and give an expression that would detect a wrong answer.
-A check in the <em>mtron</em> column marks an available operation. Entries A–E also have two-peer cases in
+A check in the <em>mtron</em> column marks an available operation. Entries A–E and U also have two-peer cases in
 <code>AbstractDistributedStructuresTest</code>. <a href="#sec-placing-a-station-by-field">Split the stations</a> for C,
 <a href="#sec-summing-across-partitions">sum across partitions</a> for D, and <a href="#sec-reading-a-replica">add and remove the replica</a>
 for E.</p>
@@ -1695,7 +1695,7 @@ exclude one that changes a required answer.</p>
 <tr><td><strong>R</strong></td><td>\(\checkmark\)</td><td>in-place anchored mutation</td><td>\(v@p \xrightarrow{f} f(v)@p\)</td><td>carrying a resolved vid across pure walks commits computed updates back to the original leaf or poly slot in space</td></tr>
 <tr><td><strong>S</strong></td><td>\(\checkmark\)</td><td>staged &amp; reversible programs</td><td>\(\mathrm{fold}(u\,v)=\mathrm{fold}(u)\,\mathrm{fold}(v),\quad\mathrm{fold}(u+v)=\mathrm{fold}(u)+\mathrm{fold}(v)\)</td><td>for distributive steps, the fold carries list concatenation to composition and list sum to branch (Claim 22)</td></tr>
 <tr><td><strong>T</strong></td><td>\(\checkmark\)</td><td>pattern subsumption &amp; specificity</td><td>\(u \le v \iff \mathcal{L}(u) \subseteq \mathcal{L}(v)\)</td><td>wildcards (<code>+</code>, <code>#</code>) induce a <code>poset_theory</code> on <code>uri::T</code> for route priority (<code>order()</code>), ACL filtering (<code>?</code>), and disjoint writes</td></tr>
-<tr><td><strong>U</strong></td><td> </td><td>minimal automaton / layout optimizer</td><td>\(\min_{\text{admissible layouts }L}\mathrm{cost}(L)\)</td><td>price the layouts that preserve the required reads, for example by counting objects or weighting cross-peer reads</td></tr>
+<tr><td><strong>U</strong></td><td>\(\checkmark\)</td><td>minimal automaton / layout optimizer</td><td>\(\min_{\text{admissible layouts }L}\mathrm{cost}(L)\)</td><td>price the layouts that preserve the required reads, for example by counting objects or weighting cross-peer reads</td></tr>
 <tr><td><strong>V</strong></td><td> </td><td>Peirce block partitioning</td><td>\(D = \sum_{i,j} \pi_i D \pi_j\)</td><td>cutting the reference graph by orthogonal idempotents isolates cross-place <code>!*</code> glues in off-diagonal blocks \(\text{min-cut}\)</td></tr>
 <tr><td><strong>W</strong></td><td>\(\checkmark\)</td><td>point-share load balancing</td><td>\(n\,(p \Rightarrow x) = n_1\,(p \Rightarrow x) + n_2\,(p \Rightarrow x)\)</td><td>splitting an object's point multiplicity across places distributes weighted/replicated entries evenly (Claim 10)</td></tr>
 <tr><td><strong>X</strong></td><td> </td><td>sorted merge / interleaving</td><td>\(u \; \text{shuffle} \; v,\quad \mathrm{take}(k)\)</td><td>lifting list concatenation to the shuffle algebra models sorted merges (<code>kmerge</code>) and causal top \(k\) push-downs</td></tr>
@@ -1925,7 +1925,7 @@ July 22, 2013.</li>
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

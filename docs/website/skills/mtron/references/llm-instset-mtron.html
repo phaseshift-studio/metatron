@@ -751,7 +751,8 @@ one. <code>close()</code> releases it; <code>clone()</code> returns the same cli
 transport-agnostic: mount it, and the carrier supplies the bytes.</p>
 <p>Because a tool is an instruction, a server is a <strong>selection over instructions</strong>, and that selection is boot data:</p>
 <pre><code class="language-mtron">mtron&gt; mcp_server::[tool =&gt; [!*eval, !*eval]]@~::mem/space/mcp/two_say
-==&gt;mcp_server::[tool=&gt;[m_inst_eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;}],status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;}]@::mem/space/mcp/two_say
+==&gt;mcp_server::[tool=&gt;[m_inst_eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;}],
+                status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;}]@::mem/space/mcp/two_say
 mtron&gt; *~::mem/space/mcp/two_say&gt;&gt;tool     [-- one entry: a collection is keyed by the instruction --]
 ==&gt;[m_inst_eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;}]
 </code></pre>
@@ -1054,7 +1055,7 @@ spawned subprocess) inside a single <code>tool_feature</code>.</li>
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

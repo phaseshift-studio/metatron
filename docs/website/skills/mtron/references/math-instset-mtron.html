@@ -636,7 +636,7 @@ under <code>/m/math/+</code> and available via the standard type resolution syst
 </table>
 <h5>construction</h5>
 <pre><code class="language-mtron">mtron&gt; datetime_now()
-==&gt;datetime::&lt;//2026.12:11/16/11/26/374?tz=-0700&gt;
+==&gt;datetime::&lt;//2026.12:13/03/42/02/673?tz=-0700&gt;
 mtron&gt; [host=&gt;&lt;2024.12&gt;,port=&gt;25,path=&gt;[&lt;&gt;,&lt;09&gt;,&lt;00&gt;,&lt;00&gt;,&lt;000&gt;],
         c=&gt;[min=&gt;1,max=&gt;1],q=&gt;[tz=&gt;'-0500']].as(uri::T).as(datetime::T)
 ==&gt;datetime::&lt;//2024.12:25/09/00/00/000?tz=-0500&gt;
@@ -1279,7 +1279,7 @@ mtron&gt; yard::7200.0.normalize()
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

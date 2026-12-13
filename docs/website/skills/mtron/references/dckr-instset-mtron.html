@@ -882,81 +882,87 @@ mtron&gt; *mydb:people/+/name                                      [-- all names
 mtron&gt; *mydb:people/+.?[role=&gt;developer]==[name=&gt;_]           [-- all developer names   --]
 ==&gt;[name=&gt;'stynx']
 mtron&gt; *mydb:people/+.?[role=&gt;developer]==[name=&gt;_].explain() [-- sql rewrite usage     --]
-==&gt;/m/inst/explain/explanation::[
-    format=&gt;!inst(){&lt;j&gt;},
-    desc=&gt;[
-     rng=&gt;&lt;#&gt;,
-     insts=&gt;2,
-     rewrite=&gt;/m/inst/explain/explanation::[
-      format=&gt;!λ?str&lt;=(){&lt;j&gt;},
-      desc=&gt;[rng=&gt;&lt;#&gt;,insts=&gt;2],
-      per_inst=&gt;[
-       [
-        op=&gt;sql_where,
-        args=&gt;[mydb:people/+,&quot;role = 'developer'&quot;],
-        f=&gt;'&lt;j&gt;',
-        form=&gt;standard,
-        c_dom=&gt;0,
-        c_rng=&gt;0,
-        c_out=&gt;0],
-       [
-        op=&gt;select,
-        dom=&gt;&lt;#&gt;,
-        rng=&gt;&lt;#&gt;,
-        args=&gt;[[name=&gt;id()]],
-        form=&gt;mapper,
-        c_dom=&gt;1,
-        c_rng=&gt;1,
-        ...(1 more)]],
-      equation=&gt;'((+).isa([role=&gt;developer])).selec...']],
-    per_inst=&gt;[
-     [
-      op=&gt;sql_where,
-      args=&gt;[mydb:people/+,&quot;role = 'developer'&quot;],
-      f=&gt;'&lt;j&gt;',
-      form=&gt;standard,
-      c_dom=&gt;0,
-      c_rng=&gt;0,
-      c_out=&gt;0],
-     [
-      op=&gt;select,
-      dom=&gt;&lt;#&gt;,
-      rng=&gt;&lt;#&gt;,
-      args=&gt;[[name=&gt;id()]],
-      form=&gt;mapper,
-      c_dom=&gt;1,
-      c_rng=&gt;1,
-      ...(1 more)]],
-    equation=&gt;'((+).isa([role=&gt;developer])).selec...']
+==&gt;explain_report::[format=&gt;!inst(){&lt;j&gt;},
+                    desc=&gt;[
+                     rng=&gt;&lt;#&gt;,
+                     insts=&gt;2,
+                     rewrite=&gt;explain_report::[
+                      format=&gt;!λ?str&lt;=(){&lt;j&gt;},
+                      desc=&gt;[rng=&gt;&lt;#&gt;,insts=&gt;2],
+                      per_inst=&gt;[
+                       [
+                        op=&gt;sql_where,
+                        args=&gt;[mydb:people/+,&quot;role = 'developer'&quot;],
+                        f=&gt;'&lt;j&gt;',
+                        form=&gt;standard,
+                        c_dom=&gt;0,
+                        c_rng=&gt;0,
+                        c_out=&gt;0],
+                       [
+                        op=&gt;select,
+                        dom=&gt;&lt;#&gt;,
+                        rng=&gt;&lt;#&gt;,
+                        args=&gt;[[name=&gt;id()]],
+                        form=&gt;mapper,
+                        c_dom=&gt;1,
+                        c_rng=&gt;1,
+                        ...(1 more)]],
+                      equation=&gt;'((+).isa([role=&gt;developer])).selec...']],
+                    per_inst=&gt;[
+                     [
+                      op=&gt;sql_where,
+                      args=&gt;[mydb:people/+,&quot;role = 'developer'&quot;],
+                      f=&gt;'&lt;j&gt;',
+                      form=&gt;standard,
+                      c_dom=&gt;0,
+                      c_rng=&gt;0,
+                      c_out=&gt;0],
+                     [
+                      op=&gt;select,
+                      dom=&gt;&lt;#&gt;,
+                      rng=&gt;&lt;#&gt;,
+                      args=&gt;[[name=&gt;id()]],
+                      form=&gt;mapper,
+                      c_dom=&gt;1,
+                      c_rng=&gt;1,
+                      ...(1 more)]],
+                    equation=&gt;'((+).isa([role=&gt;developer])).selec...',
+                    ext=&gt;[equation=&gt;report::[
+                     format=&gt;'((+).isa([role=&gt;developer])).selec...',
+                     submitted=&gt;'((+).isa([role=&gt;developer])).selec...',
+                     compiled=&gt;&quot;&quot;&quot;(sql_where(mydb:people/+,&quot;role = '...&quot;&quot;&quot;]]]
 mtron&gt; *mydb:people/+.count()                                   [-- number of rows        --]
 ==&gt;3
 mtron&gt; *mydb:people/+.count().explain()                         [-- sql rewrite usage     --]
-==&gt;/m/inst/explain/explanation::[
-    format=&gt;!λ?str&lt;=(){&lt;j&gt;},
-    desc=&gt;[
-     rng=&gt;int,
-     insts=&gt;1,
-     rewrite=&gt;/m/inst/explain/explanation::[
-      format=&gt;!λ?str&lt;=(){&lt;j&gt;},
-      desc=&gt;[rng=&gt;int,insts=&gt;1],
-      per_inst=&gt;[[op=&gt;sql_count,
-                  rng=&gt;int,
-                  args=&gt;[people/+],
-                  f=&gt;'&lt;j&gt;',
-                  form=&gt;initial,
-                  c_dom=&gt;0,
-                  c_rng=&gt;1,
-                  ...(1 more)]],
-      equation=&gt;'(+).count()']],
-    per_inst=&gt;[[op=&gt;sql_count,
-                rng=&gt;int,
-                args=&gt;[people/+],
-                f=&gt;'&lt;j&gt;',
-                form=&gt;initial,
-                c_dom=&gt;0,
-                c_rng=&gt;1,
-                ...(1 more)]],
-    equation=&gt;'(+).count()']
+==&gt;explain_report::[format=&gt;!λ?str&lt;=(){&lt;j&gt;},
+                    desc=&gt;[
+                     rng=&gt;int,
+                     insts=&gt;1,
+                     rewrite=&gt;explain_report::[
+                      format=&gt;!λ?str&lt;=(){&lt;j&gt;},
+                      desc=&gt;[rng=&gt;int,insts=&gt;1],
+                      per_inst=&gt;[[op=&gt;sql_count,
+                                  rng=&gt;int,
+                                  args=&gt;[people/+],
+                                  f=&gt;'&lt;j&gt;',
+                                  form=&gt;initial,
+                                  c_dom=&gt;0,
+                                  c_rng=&gt;1,
+                                  ...(1 more)]],
+                      equation=&gt;'(+).count()']],
+                    per_inst=&gt;[[op=&gt;sql_count,
+                                rng=&gt;int,
+                                args=&gt;[people/+],
+                                f=&gt;'&lt;j&gt;',
+                                form=&gt;initial,
+                                c_dom=&gt;0,
+                                c_rng=&gt;1,
+                                ...(1 more)]],
+                    equation=&gt;'(+).count()',
+                    ext=&gt;[equation=&gt;report::[
+                     format=&gt;'(+).count()',
+                     submitted=&gt;'(+).count()',
+                     compiled=&gt;'(+).count()']]]
 </code></pre>
 <h4>step 5: The container sees the same data</h4>
 <p>The Docker container has the database mounted at <code>/data/mydb.sqlite</code>. Any process inside the container can read and
@@ -1202,7 +1208,7 @@ mtron write.</p>
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

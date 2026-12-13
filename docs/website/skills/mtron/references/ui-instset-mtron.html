@@ -810,8 +810,8 @@ mtron&gt; matrix_widget::[grid=&gt;!*/usr/uidoc/g10, style=&gt;[anchor=&gt;top_r
       style=&gt;[anchor=&gt;top_right,border=&gt;continuous]]@/usr/uidoc/board
          X=&gt;
      widget::T[?[{?}grid=&gt;lst::T,{?}title=&gt;str::T]][ctor?matrix_widget&lt;=(#{*}::T){&lt;j&gt;}]@/m/sys/ui/widget/matrix_widget
-     ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-     [grid=&gt;(==&gt;{?}grid)=&gt;[['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.'],['.','.','.','.','.','.','.','.','.','.']]=&gt;==&gt;lst::T,
+     ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+     [grid=&gt;(==&gt;{?}grid)=&gt;!*/usr/uidoc/g10=&gt;==&gt;lst::T,
       noobj=&gt;(==&gt;{?}title)=&gt;noobj=&gt;/=&gt;str::T,
       style=&gt;(/=&gt;{?}style)=&gt;[anchor=&gt;top_right,border=&gt;continuous]=&gt;X=&gt;style::T]]
      predicate apply failed on execution (at /m/inst/ctor)&quot;&quot;&quot;]
@@ -1143,7 +1143,7 @@ suites that drive the pointer and the viewport in a real console.</li>
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

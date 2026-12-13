@@ -34,7 +34,8 @@
     <!-- FONTS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
     <!-- CSS PACKAGES -->
     <link href="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.css" rel="stylesheet"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -115,7 +116,7 @@
         }
     </style>
     <script src="../js/metatron.js" type="text/javascript"></script>
-    
+
 </head>
 <body class="d-flex flex-column min-vh-100" spellcheck="false">
 <!------------------------------------------------------->
@@ -199,83 +200,113 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="isa_dropdown">
                     <li><a class="code dropdown-item d-flex align-items-center" href="../instset/index.html">
                         <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
-                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0" href="../instset/m.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0"
+                           href="../instset/m.html"><img
                                 src="../images/icons/space/mtron-icon.svg" class="isa-row icon-color me-2"
                                 alt="mtron"/>/m</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/m-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/ai</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/ai
+                    </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_ai_llm.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2"
+                           href="../instset/m_ai_llm.html"><img
                                 src="../images/icons/space/llm-icon.svg" class="isa-row icon-color me-2"
                                 alt="llm"/>/m/ai/llm</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/llm-instset-mtron.html">doc</a></span>
                     </li>
-                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/db</li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_dcmnt.html"><img
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/db
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2"
+                           href="../instset/m_db_dcmnt.html"><img
                             src="../images/icons/space/dcmnt-icon.svg" class="isa-row icon-color me-2"
                             alt="dcmnt"/>/m/db/dcmnt</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_grph.html"><img
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2"
+                           href="../instset/m_db_grph.html"><img
                             src="../images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
                             alt="grph"/>/m/db/grph</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_tble.html"><img
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2"
+                           href="../instset/m_db_tble.html"><img
                             src="../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
                             alt="tble"/>/m/db/tble</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_vec.html"><img
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2"
+                           href="../instset/m_db_vec.html"><img
                             src="../images/icons/space/vec-icon.svg" class="isa-row icon-color me-2"
                             alt="vec"/>/m/db/vec</a></li>
-                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/dev</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/dev
+                    </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_dev_dckr.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2"
+                           href="../instset/m_dev_dckr.html"><img
                                 src="../images/icons/space/dckr-icon.svg" class="isa-row icon-color me-2"
                                 alt="dckr"/>/m/dev/dckr</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/dckr-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/dckr-instset-mtron.html">doc</a></span>
                     </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_dev_ide.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2"
+                           href="../instset/m_dev_ide.html"><img
                                 src="../images/icons/space/ide-icon.svg" class="isa-row icon-color me-2"
                                 alt="ide"/>/m/dev/ide</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/ide-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/ide-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_iot.html"><img
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1"
+                           href="../instset/m_iot.html"><img
                             src="../images/icons/space/iot-icon.svg" class="isa-row icon-color me-2"
                             alt="iot"/>/m/iot</a></li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_mach.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1"
+                           href="../instset/m_mach.html"><img
                                 src="../images/icons/space/mach-icon.svg" class="isa-row icon-color me-2"
                                 alt="mach"/>/m/mach</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/mach-instset-mtron.html">doc</a></span>
                     </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_math.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1"
+                           href="../instset/m_math.html"><img
                                 src="../images/icons/space/math-icon.svg" class="isa-row icon-color me-2"
                                 alt="math"/>/m/math</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
                     </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_cat.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2"
+                           href="../instset/m_math_cat.html"><img
                                 src="../images/icons/space/cat-icon.svg" class="isa-row icon-color me-2"
                                 alt="cat"/>/m/math/cat</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/cat-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/cat-instset-mtron.html">doc</a></span>
                     </li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_geo.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2"
+                           href="../instset/m_math_geo.html"><img
                                 src="../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
                                 alt="geo"/>/m/math/geo</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1"
+                           href="../instset/m_sys.html"><img
                             src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
                             alt="sys"/>/m/sys</a></li>
                     <li class="article-row">
-                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_sys_ui.html"><img
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2"
+                           href="../instset/m_sys_ui.html"><img
                                 src="../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
                                 alt="ui"/>/m/sys/ui</a>
-                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/ui-instset-mtron.html">doc</a></span>
+                        <span class="article-formats"><a class="article-format"
+                                                         href="../skills/mtron/references/ui-instset-mtron.html">doc</a></span>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_web.html"><img
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1"
+                           href="../instset/m_web.html"><img
                             src="../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
                             alt="web"/>/m/web</a></li>
                 </ul>
@@ -297,71 +328,112 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 <ul class="dropdown-menu dropdown-menu-dark" id="skills-accordion" aria-labelledby="skills_dropdown">
                     <li class="skill-group">
                         <div class="d-flex align-items-center">
-                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/drstynx/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>drstynx</a>
-                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-drstynx" aria-expanded="false" aria-label="drstynx resources"><i class="bi bi-chevron-down"></i></button>
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1"
+                               href="../skills/drstynx/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>drstynx</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#skill-drstynx" aria-expanded="false"
+                                    aria-label="drstynx resources"><i class="bi bi-chevron-down"></i></button>
                         </div>
                         <div id="skill-drstynx" class="collapse" data-bs-parent="#skills-accordion">
                             <div class="skill-resources">
                                 <div class="skill-resource-group">assets</div>
-                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.boot.mtron">drstynx.boot.mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.page.mtron">drstynx.page.mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/drstynx/assets/drstynx.boot.mtron">drstynx.boot.mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/drstynx/assets/drstynx.page.mtron">drstynx.page.mtron</a>
                             </div>
                         </div>
                     </li>
-                    <li><a class="code dropdown-item d-flex align-items-center" href="../skills/ide/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>ide</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../skills/ide/SKILL.html"><i
+                            class="bi bi-robot icon-color me-2 isa-row"></i>ide</a></li>
                     <li class="skill-group">
                         <div class="d-flex align-items-center">
-                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/metatron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>metatron</a>
-                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-metatron" aria-expanded="false" aria-label="metatron resources"><i class="bi bi-chevron-down"></i></button>
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1"
+                               href="../skills/metatron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>metatron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#skill-metatron" aria-expanded="false"
+                                    aria-label="metatron resources"><i class="bi bi-chevron-down"></i></button>
                         </div>
                         <div id="skill-metatron" class="collapse" data-bs-parent="#skills-accordion">
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/type-system-java.html">type-system-java</a>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/ui-instset-java.html">ui-instset-java</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/references/type-system-java.html">type-system-java</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/references/ui-instset-java.html">ui-instset-java</a>
                                 <div class="skill-resource-group">scripts</div>
-                                <a class="skill-resource dropdown-item" href="../skills/metatron/scripts/wsplus">wsplus</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/metatron/scripts/wsplus">wsplus</a>
                             </div>
                         </div>
                     </li>
                     <li class="skill-group">
                         <div class="d-flex align-items-center">
-                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/mtron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>mtron</a>
-                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-mtron" aria-expanded="false" aria-label="mtron resources"><i class="bi bi-chevron-down"></i></button>
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1"
+                               href="../skills/mtron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>mtron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#skill-mtron" aria-expanded="false" aria-label="mtron resources"><i
+                                    class="bi bi-chevron-down"></i></button>
                         </div>
                         <div id="skill-mtron" class="collapse" data-bs-parent="#skills-accordion">
                             <div class="skill-resources">
                                 <div class="skill-resource-group">references</div>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
                                 <div class="skill-resource-group">scripts</div>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/unsloth_studio.py">unsloth_studio.py</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/scripts/unsloth_studio.py">unsloth_studio.py</a>
                                 <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/wsplus">wsplus</a>
                                 <div class="skill-resource-group">assets</div>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
-                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
+                                <a class="skill-resource dropdown-item"
+                                   href="../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
                             </div>
                         </div>
                     </li>
@@ -398,36 +470,44 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/parametric-identities-in-ring-theory.html">
-                            <i class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
+                            <i class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring
+                            Theory</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.html">html</a>
+                            <a class="article-format"
+                               href="../articles/parametric-identities-in-ring-theory.html">html</a>
                             <a class="article-format" href="../articles/parametric-identities-in-ring-theory.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/span-and-point-coefficient-algebra.html"><i
-                                class="bi bi-three-dots icon-color me-2 isa-row"></i>A Span and Point Coefficient Algebra for Stream Rings</a>
+                                class="bi bi-three-dots icon-color me-2 isa-row"></i>A Span and Point Coefficient
+                            Algebra for Stream Rings</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.html">html</a>
+                            <a class="article-format"
+                               href="../articles/span-and-point-coefficient-algebra.html">html</a>
                             <a class="article-format" href="../articles/span-and-point-coefficient-algebra.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/ring-theoretic-distributed-computing.html"><i
-                                class="bi bi-plus-slash-minus icon-color me-2 isa-row"></i>Ring Theoretic Distributed Computing</a>
+                                class="bi bi-plus-slash-minus icon-color me-2 isa-row"></i>Ring Theoretic Distributed
+                            Computing</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.html">html</a>
+                            <a class="article-format"
+                               href="../articles/ring-theoretic-distributed-computing.html">html</a>
                             <a class="article-format" href="../articles/ring-theoretic-distributed-computing.md">md</a>
                         </span>
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/ring-theoretic-distributed-structures.html"><i
-                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed
+                            Structures</a>
                         <span class="article-formats">
-                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.html">html</a>
+                            <a class="article-format"
+                               href="../articles/ring-theoretic-distributed-structures.html">html</a>
                             <a class="article-format" href="../articles/ring-theoretic-distributed-structures.md">md</a>
                         </span>
                     </li>
@@ -459,13 +539,17 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     software guild
                 </a>
                 <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="guild_dropdown">
-                    <li><a class="code dropdown-item d-flex align-items-center" href="https://opencollective.com/metatron">
+                    <li><a class="code dropdown-item d-flex align-items-center"
+                           href="https://opencollective.com/metatron">
                         <i class="bi bi-steam icon-color me-2 isa-row"></i>open collective</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center" href="https://github.com/phaseshift-studio/metatron">
+                    <li><a class="code dropdown-item d-flex align-items-center"
+                           href="https://github.com/phaseshift-studio/metatron">
                         <i class="bi bi-github icon-color me-2 isa-row"></i>github</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center" href="https://huggingface.co/phaseshift-studio">
+                    <li><a class="code dropdown-item d-flex align-items-center"
+                           href="https://huggingface.co/phaseshift-studio">
                         <i class="bi bi-emoji-laughing icon-color me-2 isa-row"></i>hugging face</a></li>
-                    <li><a class="code dropdown-item d-flex align-items-center" href="https://groups.google.com/u/1/g/metatron-phaseshift">
+                    <li><a class="code dropdown-item d-flex align-items-center"
+                           href="https://groups.google.com/u/1/g/metatron-phaseshift">
                         <i class="bi bi-envelope-at icon-color me-2 isa-row"></i>mailing list</a></li>
                     <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">live coding</a></li>-->
                     <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">artifacts</a></li>-->
@@ -481,15 +565,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
             </li>-->
         </div>
     </div>
-   <!-- <div>
-        <div class="d-flex pt-1 m-n1">
-            <a class="btn btn-lg-square btn-dark text-primary m-1"
-               href="http://localhost:8777/portal"
-               title="the metatron web console — served by this machine">
-                <i class="bi bi-terminal text-primary"></i>
-            </a>
-        </div>
-    </div> -->
+    <!-- <div>
+         <div class="d-flex pt-1 m-n1">
+             <a class="btn btn-lg-square btn-dark text-primary m-1"
+                href="http://localhost:8777/portal"
+                title="the metatron web console — served by this machine">
+                 <i class="bi bi-terminal text-primary"></i>
+             </a>
+         </div>
+     </div> -->
 </nav>
 <script>
     // Click-to-copy for the download dropdown bash commands: the whole block is
@@ -522,126 +606,148 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
     })();
 </script>
 <main class="container my-4 flex-grow-1"><h2 id="sec-the-file-system" class="discrete">The File System</h2>
-<div class="legend-index">
-<ul>
-<li class="legend-lvl-3"><a href="#sec-bash-commands" onclick="var t=document.getElementById('sec-bash-commands');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Bash Commands</a></li>
-<li class="legend-lvl-3"><a href="#sec-shell-scripts" onclick="var t=document.getElementById('sec-shell-scripts');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Shell Scripts</a></li>
-<li class="legend-lvl-3"><a href="#sec-directories-as-navigable-polys" onclick="var t=document.getElementById('sec-directories-as-navigable-polys');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Directories as Navigable Polys</a></li>
-</ul>
-</div>
-<details>
-<summary class="title">documentation setup</summary>
-<div class="content">
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; import(/m/mach)</code></pre>
-</div>
-</div>
-</div>
-</details>
-<div class="paragraph">
-<p>The underlying operating system&#8217;s resources are explicitly accessible to metatron: threads, files, network, etc. This section focuses on <code>fsspace::T</code> (file system space) and the types <code>file::T</code> and <code>dir::T</code>.</p>
-</div>
-<div class="listingblock">
-<div class="content">
+    <div class="legend-index">
+        <ul>
+            <li class="legend-lvl-3"><a href="#sec-bash-commands"
+                                        onclick="var t=document.getElementById('sec-bash-commands');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Bash
+                Commands</a></li>
+            <li class="legend-lvl-3"><a href="#sec-shell-scripts"
+                                        onclick="var t=document.getElementById('sec-shell-scripts');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Shell
+                Scripts</a></li>
+            <li class="legend-lvl-3"><a href="#sec-directories-as-navigable-polys"
+                                        onclick="var t=document.getElementById('sec-directories-as-navigable-polys');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Directories
+                as Navigable Polys</a></li>
+        </ul>
+    </div>
+    <details>
+        <summary class="title">documentation setup</summary>
+        <div class="content">
+            <div class="listingblock">
+                <div class="content">
+                    <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; import(/m/mach)</code></pre>
+                </div>
+            </div>
+        </div>
+    </details>
+    <div class="paragraph">
+        <p>The underlying operating system&#8217;s resources are explicitly accessible to metatron: threads, files,
+            network, etc. This section focuses on <code>fsspace::T</code> (file system space) and the types <code>file::T</code>
+            and <code>dir::T</code>.</p>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; fsspace::[pattern  =&gt; fs:#,
                  route    =&gt; [fs:m =&gt; &lt;~/software/metatron&gt;,
                               fs:  =&gt; &lt;~/&gt; ],
                  script   =&gt; !*boot/script]@/sys/space/localfs     ​1​</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>The <code>fs:m</code> prefix is mapped to the users local metatron repo.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>The <code>fs:</code> prefix is mapped to the users home directory.</td>
-</tr>
-</table>
-</div>
-<div class="openblock card">
-<div class="content">
-<h4 id="_space_mount_vs_space_pattern" class="discrete">space mount vs. space pattern</h4>
-<div class="paragraph">
-<p>The type <code>space::T &lt; rec::T</code>. Thus, each space is an obj that can be referenced. The space itself is a referencing structure responsible for objs with uris matching the spaces pattern. The space&#8217;s pattern is what the space controls. The spaces mount is the address used to refer to the space (which is typically another space). In short, mounts are different than patterns.</p>
-</div>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
+        </div>
+    </div>
+    <div class="colist arabic">
+        <table>
+            <tr>
+                <td><i class="conum" data-value="1"></i><b>1</b></td>
+                <td>The <code>fs:m</code> prefix is mapped to the users local metatron repo.</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="2"></i><b>2</b></td>
+                <td>The <code>fs:</code> prefix is mapped to the users home directory.</td>
+            </tr>
+        </table>
+    </div>
+    <div class="openblock card">
+        <div class="content">
+            <h4 id="_space_mount_vs_space_pattern" class="discrete">space mount vs. space pattern</h4>
+            <div class="paragraph">
+                <p>The type <code>space::T &lt; rec::T</code>. Thus, each space is an obj that can be referenced. The
+                    space itself is a referencing structure responsible for objs with uris matching the spaces pattern.
+                    The space&#8217;s pattern is what the space controls. The spaces mount is the address used to refer
+                    to the space (which is typically another space). In short, mounts are different than patterns.</p>
+            </div>
+        </div>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/space/localfs     ​1​
 mtron&gt; *fs:software/metatron     ​2​
 mtron&gt; *fs:m     ​3​</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td><code>localfs</code> is mounted to <code>/sys</code> (other deployments may have another mount address).</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td><code>fs:</code> is an arbitrarily choosen moniker to denote the filesystem.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
-<td><code>fs:m</code> provides a short hand to accessing the user&#8217;s local metatron repo.</td>
-</tr>
-</table>
-</div>
-<div class="listingblock">
-<div class="content">
+        </div>
+    </div>
+    <div class="colist arabic">
+        <table>
+            <tr>
+                <td><i class="conum" data-value="1"></i><b>1</b></td>
+                <td><code>localfs</code> is mounted to <code>/sys</code> (other deployments may have another mount
+                    address).
+                </td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="2"></i><b>2</b></td>
+                <td><code>fs:</code> is an arbitrarily choosen moniker to denote the filesystem.</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="3"></i><b>3</b></td>
+                <td><code>fs:m</code> provides a short hand to accessing the user&#8217;s local metatron repo.</td>
+            </tr>
+        </table>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; */sys/space/localfs     ​1​
 mtron&gt; */sys/space/localfs/script     ​2​
 mtron&gt; *&lt;fs:m/bin/metatron&gt;     ​3​
 mtron&gt; *&lt;fs:m/bin/metatron&gt;.as(bytes::T)     ​4​
 mtron&gt; *&lt;fs:m/bin/metatron&gt;.as(bytes::T).as(str::T)     ​5​</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td><code>localfs</code> is mounted to <code>/sys</code> (other deployments may have another mount address).</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>set of scripting environments accessible to metatron.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>files and directories are accessible through dereferencing.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>the binary content of a file is accessed by transforming <code>file::T</code> to <code>bytes::T</code>.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="5"></i><b>5</b></td>
-<td>accessing the text content of a file requires a <code>file =&gt; bytes =&gt; str</code> chain of transformations.</td>
-</tr>
-</table>
-</div>
-<h3 id="sec-bash-commands" class="discrete">Bash Commands</h3>
-<div class="paragraph">
-<p>It&#8217;s possible to evaluate <code>bash</code> commands within the current working directory by referencing the bash binary as an mtron <code>inst</code>. Before doing so, <code>bash</code> must be accessible via some <code>fspsace</code> pattern.</p>
-</div>
-<div class="listingblock">
-<div class="content">
+        </div>
+    </div>
+    <div class="colist arabic">
+        <table>
+            <tr>
+                <td><i class="conum" data-value="1"></i><b>1</b></td>
+                <td><code>localfs</code> is mounted to <code>/sys</code> (other deployments may have another mount
+                    address).
+                </td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="2"></i><b>2</b></td>
+                <td>set of scripting environments accessible to metatron.</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="3"></i><b>3</b></td>
+                <td>files and directories are accessible through dereferencing.</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="4"></i><b>4</b></td>
+                <td>the binary content of a file is accessed by transforming <code>file::T</code> to
+                    <code>bytes::T</code>.
+                </td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="5"></i><b>5</b></td>
+                <td>accessing the text content of a file requires a <code>file =&gt; bytes =&gt; str</code> chain of
+                    transformations.
+                </td>
+            </tr>
+        </table>
+    </div>
+    <h3 id="sec-bash-commands" class="discrete">Bash Commands</h3>
+    <div class="paragraph">
+        <p>It&#8217;s possible to evaluate <code>bash</code> commands within the current working directory by
+            referencing the bash binary as an mtron <code>inst</code>. Before doing so, <code>bash</code> must be
+            accessible via some <code>fspsace</code> pattern.</p>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; fsspace::[
          pattern =&gt; bin:#,
            route =&gt; [bin: =&gt; /usr/bin]]@&lt;/sys/space/fs/bin&gt;</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>From there,the <code>bash</code> binary has <code>obj</code> args applied to it. These <code>obj</code> args are turned into strings. Thus, uris can be used to reduce quoting.</p>
-</div>
-<div class="listingblock">
-<div class="content">
+        </div>
+    </div>
+    <div class="paragraph">
+        <p>From there,the <code>bash</code> binary has <code>obj</code> args applied to it. These <code>obj</code> args
+            are turned into strings. Thus, uris can be used to reduce quoting.</p>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; bin:bash('-c',df)
 ==&gt;'Filesystem     1K-blocks      Used Available Use% Mounted on'
 ==&gt;'overlay        959786032 634981584 275976240  70% /'
@@ -682,15 +788,17 @@ mtron&gt; bin:bash('-c',ls)
 ==&gt;target
 mtron&gt; bin:bash('-c','ls -all').split(' ').count()
 ==&gt;87</code></pre>
-</div>
-</div>
-<h3 id="sec-shell-scripts" class="discrete">Shell Scripts</h3>
-<div class="paragraph">
-<p>Shell scripts can also be transformed into instructions on the fly. The <code>#!</code> (shebang) of a text file is analyzed. A <code>script</code> relation in <code>fsspace</code> serves as a lookup table regarding
-the location of the respective script engine. If found, then what were originally file references, have now become inst references.</p>
-</div>
-<div class="listingblock">
-<div class="content">
+        </div>
+    </div>
+    <h3 id="sec-shell-scripts" class="discrete">Shell Scripts</h3>
+    <div class="paragraph">
+        <p>Shell scripts can also be transformed into instructions on the fly. The <code>#!</code> (shebang) of a text
+            file is analyzed. A <code>script</code> relation in <code>fsspace</code> serves as a lookup table regarding
+            the location of the respective script engine. If found, then what were originally file references, have now
+            become inst references.</p>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; fsspace::[
          pattern =&gt; local:#,
                q =&gt; [mimeq::[=&gt;]],
@@ -701,48 +809,58 @@ the location of the respective script engine. If found, then what were originall
                      perl   =&gt; /usr/bin/perl,
                      mtron  =&gt; /bin/metatron],
            route =&gt; [local: =&gt; &lt;~&gt;]]@&lt;/sys/space/fs/local&gt;</code></pre>
-</div>
-</div>
-<h3 id="sec-directories-as-navigable-polys" class="discrete">Directories as Navigable Polys</h3>
-<div class="paragraph">
-<p>Reading a directory returns a navigable <code>dir::T</code> poly — a rec of <code>child-name &#8658; !*&lt;child uri&gt;</code> refs, single depth and lazy. Each child dereferences through the router only on access, so <code>&gt;&gt;sub&gt;&gt;sub</code> descends one level at a time without materializing the tree or evaluating file contents.</p>
-</div>
-<div class="listingblock">
-<div class="content">
+        </div>
+    </div>
+    <h3 id="sec-directories-as-navigable-polys" class="discrete">Directories as Navigable Polys</h3>
+    <div class="paragraph">
+        <p>Reading a directory returns a navigable <code>dir::T</code> poly — a rec of <code>child-name &#8658; !*&lt;child
+            uri&gt;</code> refs, single depth and lazy. Each child dereferences through the router only on access, so
+            <code>&gt;&gt;sub&gt;&gt;sub</code> descends one level at a time without materializing the tree or
+            evaluating file contents.</p>
+    </div>
+    <div class="listingblock">
+        <div class="content">
 <pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; *&lt;fs:m/src&gt;     ​1​
 mtron&gt; *&lt;fs:m/src&gt; &gt;&gt; main &gt;&gt; java     ​2​
 mtron&gt; fs:m/src &gt;&gt;     ​3​
 mtron&gt; fs:m/src &gt;&gt; 2     ​4​
 mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
-</div>
-</div>
-<div class="colist arabic">
-<table>
-<tr>
-<td><i class="conum" data-value="1"></i><b>1</b></td>
-<td>the <code>dir::T</code> poly — <code>child-name &#8658; !*&lt;child uri&gt;</code> refs, single depth, lazy.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>descend the obj tree one hop per <code>&gt;&gt;</code>.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="3"></i><b>3</b></td>
-<td>the child uris, obj-less (the reference walk).</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="4"></i><b>4</b></td>
-<td>the descendants exactly 2 levels deep.</td>
-</tr>
-<tr>
-<td><i class="conum" data-value="5"></i><b>5</b></td>
-<td><code>/</code> path navigation to the referent.</td>
-</tr>
-</table>
-</div>
-<div class="paragraph">
-<p>The <code>dir::T</code> poly is the <strong>additive container</strong> of the filesystem — a read projection, not a write target. The write/update path consults the space&#8217;s <code>isWritableBase(Obj)</code> and never merges into a directory projection; writes land on the leaves. The same structure generalizes to every space via <code>Space.Helper.treeFromUri(root)</code>: a space&#8217;s node reads as its emanating uris, regardless of storage (see <code>docs/design/ring-uri.md</code>).</p>
-</div></main>
+        </div>
+    </div>
+    <div class="colist arabic">
+        <table>
+            <tr>
+                <td><i class="conum" data-value="1"></i><b>1</b></td>
+                <td>the <code>dir::T</code> poly — <code>child-name &#8658; !*&lt;child uri&gt;</code> refs, single
+                    depth, lazy.
+                </td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="2"></i><b>2</b></td>
+                <td>descend the obj tree one hop per <code>&gt;&gt;</code>.</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="3"></i><b>3</b></td>
+                <td>the child uris, obj-less (the reference walk).</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="4"></i><b>4</b></td>
+                <td>the descendants exactly 2 levels deep.</td>
+            </tr>
+            <tr>
+                <td><i class="conum" data-value="5"></i><b>5</b></td>
+                <td><code>/</code> path navigation to the referent.</td>
+            </tr>
+        </table>
+    </div>
+    <div class="paragraph">
+        <p>The <code>dir::T</code> poly is the <strong>additive container</strong> of the filesystem — a read
+            projection, not a write target. The write/update path consults the space&#8217;s
+            <code>isWritableBase(Obj)</code> and never merges into a directory projection; writes land on the leaves.
+            The same structure generalizes to every space via <code>Space.Helper.treeFromUri(root)</code>: a space&#8217;s
+            node reads as its emanating uris, regardless of storage (see <code>docs/design/ring-uri.md</code>).</p>
+    </div>
+</main>
 <footer class="container-fluid fixed-bottom text-light footer">
     <div class="d-flex pt-1 mb-0">
         <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i
@@ -760,15 +878,15 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
     // [copy] rollover and hljs.highlightAll().
     hljs.configure({
         ignoreUnescapedHTML: true,
-        languages: ['mtron','java','bash','sql','json']
+        languages: ['mtron', 'java', 'bash', 'sql', 'json']
     });
     hljs.addPlugin(new CopyButtonPlugin({
-        callback: function(text, el) {
+        callback: function (text, el) {
             // Strip multi-line [== ... ==] comments
             text = text.replace(/\[==[\s\S]*?==\]/g, '');
             var inResult = false;
             return text.split('\n')
-                .map(function(line) {
+                .map(function (line) {
                     // mtron> prompt — exit result mode, include the input
                     if (/^\s*mtron>/.test(line)) {
                         inResult = false;
@@ -787,7 +905,9 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
                     line = line.replace(/\[--[^\]\[]*--\]/g, '');
                     return line.trim();
                 })
-                .filter(function(line) { return line !== null && line.length > 0; })
+                .filter(function (line) {
+                    return line !== null && line.length > 0;
+                })
                 .join('\n');
         }
     }));
@@ -808,7 +928,7 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
     // Classless code only: blocks already carry language-* classes and were highlighted above,
     // so a blanket querySelectorAll('code') would double-highlight them.
     document.querySelectorAll('code:not([class])').forEach(function (el) {
-        el.innerHTML = hljs.highlight(el.textContent, { language: 'mtron' }).value;
+        el.innerHTML = hljs.highlight(el.textContent, {language: 'mtron'}).value;
     });
 
     // ── Vanilla JS tab switching (replaces Zepto) ─────────────────
@@ -816,7 +936,7 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
         var primaries = document.querySelectorAll('.primary');
         if (primaries.length === 0) return;
 
-        primaries.forEach(function(primary) {
+        primaries.forEach(function (primary) {
             var sw = document.createElement('div');
             sw.className = 'switch';
             primary.insertBefore(sw, primary.firstChild);
@@ -829,7 +949,7 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
             item.className = 'switch--item selected';
             item.textContent = primaryTitle ? primaryTitle.textContent : '';
             // Click handler for the primary tab
-            item.addEventListener('click', function() {
+            item.addEventListener('click', function () {
                 var allItems = sw.querySelectorAll('.switch--item');
                 for (var i = 0; i < allItems.length; i++)
                     allItems[i].classList.remove('selected');
@@ -846,7 +966,7 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
             if (primaryTitle) primaryTitle.style.display = 'none';
         });
 
-        document.querySelectorAll('.secondary').forEach(function(secondary) {
+        document.querySelectorAll('.secondary').forEach(function (secondary) {
             var candidate = secondary.previousElementSibling;
             while (candidate && !candidate.classList.contains('primary'))
                 candidate = candidate.previousElementSibling;
@@ -868,7 +988,7 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
             item.className = 'switch--item';
             item.textContent = title ? title.textContent : '';
 
-            item.addEventListener('click', function() {
+            item.addEventListener('click', function () {
                 var allItems = sw.querySelectorAll('.switch--item');
                 for (var i = 0; i < allItems.length; i++)
                     allItems[i].classList.remove('selected');
@@ -888,12 +1008,12 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
 
     // Run after MathJax v2 finishes typesetting (loaded sync at page bottom,
     // typesetting is queued, so 'load' + small delay ensures it completes)
-    window.addEventListener('load', function() {
+    window.addEventListener('load', function () {
         setTimeout(initTabs, 200);
     });
 
     // ── Hash navigation into collapsed cards ─────────────────────
-    (function() {
+    (function () {
         function navigateToHash() {
             var hash = window.location.hash;
             if (!hash) return;
@@ -903,49 +1023,55 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
             if (card && !card.classList.contains('show')) {
                 card.addEventListener('shown.bs.collapse', function scrollAfter() {
                     card.removeEventListener('shown.bs.collapse', scrollAfter);
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    target.scrollIntoView({behavior: 'smooth', block: 'start'});
                 });
                 var inst = bootstrap.Collapse.getInstance(card)
-                        || new bootstrap.Collapse(card, { toggle: false });
+                    || new bootstrap.Collapse(card, {toggle: false});
                 inst.show();
             } else {
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                target.scrollIntoView({behavior: 'smooth', block: 'start'});
             }
         }
+
         window.addEventListener('hashchange', navigateToHash);
-        window.addEventListener('load', function() {
+        window.addEventListener('load', function () {
             setTimeout(navigateToHash, 80);
         });
     })();
 
     // ── Section heading anchor links + copy-to-clipboard ──────────
-    (function() {
+    (function () {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;
+
         function showToast() {
             toast.classList.add('show');
             if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+            toastTimer = setTimeout(function () {
+                toast.classList.remove('show');
+            }, 1800);
         }
 
-        document.querySelectorAll('h2[id]:not(.accordion-header), h3[id], h4[id], h5[id], h6[id]').forEach(function(heading) {
+        document.querySelectorAll('h2[id]:not(.accordion-header), h3[id], h4[id], h5[id], h6[id]').forEach(function (heading) {
             var anchor = document.createElement('a');
             anchor.className = 'heading-anchor bi bi-link-45deg';
             anchor.href = '#' + heading.id;
             anchor.title = 'Copy link to this section';
             anchor.setAttribute('aria-label', 'Copy link to section');
-            anchor.addEventListener('click', function(e) {
+            anchor.addEventListener('click', function (e) {
                 e.preventDefault();
                 var url = window.location.origin + window.location.pathname + '#' + heading.id;
-                navigator.clipboard.writeText(url).then(function() {
+                navigator.clipboard.writeText(url).then(function () {
                     anchor.classList.add('copied');
                     showToast();
-                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
-                }).catch(function() {
+                    setTimeout(function () {
+                        anchor.classList.remove('copied');
+                    }, 1500);
+                }).catch(function () {
                     // Fallback for older browsers
                     var tmp = document.createElement('input');
                     tmp.value = url;
@@ -955,7 +1081,9 @@ mtron&gt; *&lt;fs:m/src/main/java&gt;     ​5​</code></pre>
                     document.body.removeChild(tmp);
                     anchor.classList.add('copied');
                     showToast();
-                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                    setTimeout(function () {
+                        anchor.classList.remove('copied');
+                    }, 1500);
                 });
             });
             heading.appendChild(anchor);

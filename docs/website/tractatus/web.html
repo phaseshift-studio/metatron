@@ -613,7 +613,8 @@ When <code><a href="http://#" class="bare">http://#</a></code> is the pattern, t
        ]@/sys/space/web/http
 ==&gt;httpspace::[host=&gt;http://localhost:8777,
                pattern=&gt;http://#,
-               q=&gt;[mimeq::[pattern=&gt;mimeq,post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
+               q=&gt;[mimeq::[pattern=&gt;mimeq,
+                           post_read=&gt;inst(uri::T,#::T){&lt;j&gt;}]],
                route=&gt;[
                 /=&gt;&lt;&gt;,
                 /mcp=&gt;mcp_mtron_http,
@@ -1208,7 +1209,7 @@ This triggers Predicate validation (e.g., <code>html::T</code> validates the str
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

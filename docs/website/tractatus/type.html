@@ -575,6 +575,11 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
 <li class="legend-lvl-4"><a href="#sec-algebra-inheritance" onclick="var t=document.getElementById('sec-algebra-inheritance');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Algebra Inheritance</a></li>
 <li class="legend-lvl-3"><a href="#sec-mono-types" onclick="var t=document.getElementById('sec-mono-types');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">mono types</a></li>
 <li class="legend-lvl-3"><a href="#sec-poly-types" onclick="var t=document.getElementById('sec-poly-types');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">poly types</a></li>
+<li class="legend-lvl-3"><a href="#sec-points-and-spans" onclick="var t=document.getElementById('sec-points-and-spans');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Points and Spans</a></li>
+<li class="legend-lvl-4"><a href="#sec-brackets" onclick="var t=document.getElementById('sec-brackets');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Brackets</a></li>
+<li class="legend-lvl-4"><a href="#sec-open-and-closed-records" onclick="var t=document.getElementById('sec-open-and-closed-records');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Open and Closed Records</a></li>
+<li class="legend-lvl-4"><a href="#sec-closing-an-open-world" onclick="var t=document.getElementById('sec-closing-an-open-world');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Closing an Open World</a></li>
+<li class="legend-lvl-4"><a href="#sec-refinements-share-their-fields" onclick="var t=document.getElementById('sec-refinements-share-their-fields');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">Refinements Share Their Fields</a></li>
 <li class="legend-lvl-3"><a href="#sec-isa-types" onclick="var t=document.getElementById('sec-isa-types');if(t){var c=t.closest('.collapse');if(c&&!c.classList.contains('show')){var bs=bootstrap.Collapse.getInstance(c)||new bootstrap.Collapse(c,{toggle:false});bs.show();c.addEventListener('shown.bs.collapse',function f(){c.removeEventListener('shown.bs.collapse',f);t.scrollIntoView({behavior:'smooth',block:'start'});});}else{t.scrollIntoView({behavior:'smooth',block:'start'});}}return false;">instruction set architecture types</a></li>
 </ul>
 </div>
@@ -1125,7 +1130,7 @@ mtron&gt; minute::1.0.as(second::T)     ​3​
 <div class="paragraph">
 <p>While every <code>type</code> is an <code>obj</code>, not every <code>obj</code> is a <code>type</code>.
 Those <code>objs</code> that are not <code>types</code> are <em>instances</em> of some <code>type</code>.
-This is the foundation for all other <code>objs</code> in {{y}}M{{m}}E{{c}}T{{y}}a{{c}}T{{m}}R{{c}}O{{g}}N{{X}}.</p>
+This is the foundation for all other <code>objs</code> in {{b}}m{{r}}E{{r}}t{{c}}a{{g}}T{{r}}R{{y}}o{{c}}n{{X}}.</p>
 </div>
 <h3 id="sec-algebras" class="discrete">Algebras</h3>
 <div class="paragraph">
@@ -1267,7 +1272,7 @@ mtron&gt; {hour::27.0,hour::26.0}.order()     ​6​
 ==&gt;fail::[lhs range does not match inst domain: fail::T =&gt; lst[{*}A{*}]{*}::T [/m/inst/kmerge?/m/lst[{*}/m/math/time{*}]&lt;=/m/lst[{*}A{*}]{*}(noobj)@&lt;1&gt;]]
 mtron&gt; {hour::26.0,minute::90.0}.order()     ​7​
 ==&gt;fail::[inst apply failure: minute::T and hour::T share no order (at /m/inst/order@1)]@::proc/fail/16
-mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))     ​8​
+mtron&gt; hour::26.0.gt(minute::90.0)     ​8​
 ==&gt;true</code></pre>
 </div>
 </div>
@@ -1299,11 +1304,11 @@ mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))     ​8​
 </tr>
 <tr>
 <td><i class="conum" data-value="7"></i><b>7</b></td>
-<td>Hours and minutes share no order: 26 hours is more than 90 minutes, but 26 is not more than 90.</td>
+<td>Hours and minutes normalize to one <code>time</code> and order: 90 minutes is an hour and a half, before 26 hours&#8230;&#8203;</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="8"></i><b>8</b></td>
-<td>Normalize first, then compare: 26 hours is more than an hour and a half.</td>
+<td>&#8230;&#8203;and compare the same way: 26 hours is more than 90 minutes.</td>
 </tr>
 </table>
 </div>
@@ -1523,6 +1528,435 @@ mtron&gt; ['snowbutt','punky','fuzzy feet']&gt;-.count()     ​4​
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
 <td>&#8230;&#8203;of three hens: <code>&gt;-</code> splits a poly into its elements.</td>
+</tr>
+</table>
+</div>
+<h3 id="sec-points-and-spans" class="discrete">Points and Spans</h3>
+<div class="paragraph">
+<p>Every <code>obj</code> carries two coefficients.
+Its <strong>point</strong> counts the copies of it at one place, and its <strong>span</strong> lays it along a run of places.
+A value is written <code>{point}value{span}</code>, and a type the mirror, <code>{span}T{point}</code>.
+A hen does both: three eggs in one spot is a point, and an egg a day for three days is a span.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; {3}'egg'     ​1​
+==&gt;{3}'egg'
+mtron&gt; ['egg'{3}]     ​2​
+==&gt;['egg','egg','egg']
+mtron&gt; [{3}'egg']     ​3​
+==&gt;[{3}'egg']
+mtron&gt; ['egg'{3}].count()     ​4​
+==&gt;1
+mtron&gt; ['egg'{3}]&gt;-.count()     ​5​
+==&gt;3
+mtron&gt; str{3}::'egg'     ​6​
+==&gt;{3}'egg'
+mtron&gt; 'egg'.isa({2}str::T)     ​7​
+==&gt;'egg'</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Three eggs at one place: a point.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>An egg laid along three slots: a span, which a <code>lst</code> lays out.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>One slot holding three eggs.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>One nest&#8230;&#8203;</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>&#8230;&#8203;of three eggs.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>A type&#8217;s point is its values' point: <code>str{3}</code> is three copies of a <code>str</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>A type&#8217;s span is a power, and a predicate&#8217;s power is itself: an egg tested twice for being a <code>str</code> is tested once.</td>
+</tr>
+</table>
+</div>
+<h4 id="sec-brackets" class="discrete">Brackets</h4>
+<div class="paragraph">
+<p>A <code>lst</code> type names its positions in a bracket.
+An entry of a bracket is a uri, and so it is written as a value is: its prefix is a mass (how many values one position holds), and its suffix a run (how many positions in a row).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lst[str{3}]::['snowbutt','punky','fuzzy feet']     ​1​
+==&gt;lst[str{3}]::['snowbutt',
+                 'punky',
+                 'fuzzy feet']
+mtron&gt; lst[{2}str,str]::[{'snowbutt','punky'},'fuzzy feet']     ​2​
+==&gt;lst[{2}str,str]::[{'snowbutt','punky'},
+                     'fuzzy feet']
+mtron&gt; lst[{2}str,str]::['snowbutt','fuzzy feet']     ​3​
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[{2}/m/str,/m/str]::T
+     [['snowbutt','fuzzy feet']
+         X=&gt;
+     lst[{2}str,str]::T
+     ───────────────────────────────
+     [X=&gt;'snowbutt',==&gt;'fuzzy feet']]
+     predicate apply failed on poly
+   	while parsing: lst[{2}str,str]::['snowbutt','fuzzy feet']]
+mtron&gt; lst[str,{?}int]::['snowbutt']     ​4​
+==&gt;lst[str,{?}int]::['snowbutt']
+mtron&gt; lst[str,{?}int]::['snowbutt','seven']     ​5​
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/str,{?}/m/int]::T
+     [['snowbutt','seven']
+         X=&gt;
+     lst[str,{?}int]::T
+     ──────────────────────────
+     [==&gt;'snowbutt',X=&gt;'seven']]
+     predicate apply failed on poly
+   	while parsing: lst[str,{?}int]::['snowbutt','seven']]
+mtron&gt; lst[str{2}]::['snowbutt','punky',7]     ​6​
+==&gt;lst[str{2}]::['snowbutt','punky',7]
+mtron&gt; lst[str{*}]::['snowbutt','punky',7]     ​7​
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/str{*}]::T
+     [['snowbutt','punky',7]
+         X=&gt;
+     lst[str{*}]::T
+     ───────────────────────────────
+     [==&gt;'snowbutt',==&gt;'punky',X=&gt;7]]
+     predicate apply failed on poly
+   	while parsing: lst[str{*}]::['snowbutt','punky',7]]</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The flock: a run of three <code>str</code> positions.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Snowbutt and punky share the first nest: one position holding two <code>str</code> values.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>One hen is too few for a nest that holds two.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>A trailing position that admits zero may go unfilled&#8230;&#8203;</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>&#8230;&#8203;but once filled, it must still hold an <code>int</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>A <code>lst</code> is open past a bounded run: the 7 after two hens is none of the bracket&#8217;s business.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>An unbounded run is a <strong>tail</strong>, and a tail closes the <code>lst</code>: every position must be a <code>str</code>.</td>
+</tr>
+</table>
+</div>
+<h4 id="sec-open-and-closed-records" class="discrete">Open and Closed Records</h4>
+<div class="paragraph">
+<p>A <code>rec</code> in a predicate is a <strong>pattern</strong>.
+A pattern is open: it requires what its keys name and says nothing of any other field.
+A key whose type carries an unbounded span is a tail, as in a bracket: it speaks for every field no other key takes, and so closes the pattern.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; chicken::[name=&gt;'snowbutt',age=&gt;7,eggs=&gt;212]     ​1​
+==&gt;chicken::[name=&gt;'snowbutt',
+             age=&gt;7,
+             eggs=&gt;212]
+mtron&gt; rec::T[?[{*}uri::T=&gt;nat::T]]@coop     ​2​
+mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;2]     ​3​
+==&gt;coop::[snowbutt=&gt;7,punky=&gt;2]
+mtron&gt; coop::[=&gt;]     ​4​
+==&gt;coop::[=&gt;]
+mtron&gt; coop::[snowbutt=&gt;7,punky=&gt;'two']     ​5​
+==&gt;fail::[parse error at line 1, col 1: obj does not match coop::T
+     [[snowbutt=&gt;7,punky=&gt;'two']
+         X=&gt;
+     rec::T[?[{*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@coop
+     ────────────────────────────────────────────────────────────────────────
+     [snowbutt=&gt;(==&gt;{*}uri::T)=&gt;7=&gt;==&gt;nat::T,
+      punky=&gt;(/=&gt;{*}uri::T)=&gt;'two'=&gt;X=&gt;nat::T]]
+     predicate apply failed on execution
+   	while parsing: coop::[snowbutt=&gt;7,punky=&gt;'two']]
+mtron&gt; coop::[snowbutt=&gt;7,445=&gt;2]     ​6​
+==&gt;fail::[parse error at line 1, col 1: obj does not match coop::T
+     [[snowbutt=&gt;7,445=&gt;2]
+         X=&gt;
+     rec::T[?[{*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@coop
+     ────────────────────────────────────────────────────────────────────────
+     [snowbutt=&gt;(==&gt;{*}uri::T)=&gt;7=&gt;==&gt;nat::T,
+      445=&gt;(X=&gt;{*}uri::T)=&gt;2=&gt;==&gt;nat::T]]
+     predicate apply failed on execution
+   	while parsing: coop::[snowbutt=&gt;7,445=&gt;2]]
+mtron&gt; rec::T[?[name=&gt;str::T,{*}uri::T=&gt;nat::T]]@tally     ​7​
+mtron&gt; tally::[name=&gt;'coop a',snowbutt=&gt;7,punky=&gt;2]     ​8​
+==&gt;tally::[name=&gt;'coop a',
+           snowbutt=&gt;7,
+           punky=&gt;2]
+mtron&gt; tally::[name=&gt;'coop a',punky=&gt;'two']     ​9​
+==&gt;fail::[parse error at line 1, col 1: obj does not match tally::T
+     [[name=&gt;'coop a',punky=&gt;'two']
+         X=&gt;
+     rec::T[?[name=&gt;str::T,
+              {*}uri::T=&gt;int::T[/m/inst/is(/m/inst/gt(0))]@/m/math/nat]]@tally
+     ─────────────────────────────────────────────────────────────────────────
+     [name=&gt;(==&gt;name)=&gt;'coop a'=&gt;==&gt;str::T,
+      punky=&gt;(/=&gt;{*}uri::T)=&gt;'two'=&gt;X=&gt;nat::T]]
+     predicate apply failed on execution
+   	while parsing: tally::[name=&gt;'coop a',punky=&gt;'two']]</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>A chicken is open: snowbutt&#8217;s 212 eggs are no part of the definition, and no obstacle to it.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>A coop is closed: every field is a hen&#8217;s name holding her egg count.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Snowbutt laid 7 and punky 2.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>An empty coop is still a coop: <code>{*}</code> admits zero hens.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td><code>'two'</code> is no count.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>445 is no hen&#8217;s name.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>A tally names its coop, and every other field is a count.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>The name is the name&#8217;s, and the tail takes the hens.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="9"></i><b>9</b></td>
+<td>Punky&#8217;s count fails the tail.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>A record reads the same nested or flattened: <code>[coop=&gt;[snowbutt=&gt;7]]</code> and <code>[coop/snowbutt=&gt;7]</code> are one record, as a space stores them, and a pattern judges them alike.
+This is what lets \(a(b+c)\) be read as \(ab + ac\), the two terms on two machines.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [coop=&gt;[snowbutt=&gt;7]].isa([coop/snowbutt=&gt;nat::T,{*}uri::T=&gt;nat::T])     ​1​
+==&gt;[coop=&gt;[snowbutt=&gt;7]]
+mtron&gt; [coop/snowbutt=&gt;7].isa([coop/snowbutt=&gt;nat::T,{*}uri::T=&gt;nat::T])     ​2​
+==&gt;[coop/snowbutt=&gt;7]
+mtron&gt; [coop=&gt;[snowbutt=&gt;7,punky=&gt;'two']].isa([coop/snowbutt=&gt;nat::T,{*}uri::T=&gt;nat::T])     ​3​</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Snowbutt&#8217;s count, nested in the coop&#8230;&#8203;</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>&#8230;&#8203;and written as a path: the same record, and the same verdict.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Nothing: the pattern names snowbutt, the tail takes punky, and <code>'two'</code> is no count.</td>
+</tr>
+</table>
+</div>
+<h4 id="sec-closing-an-open-world" class="discrete">Closing an Open World</h4>
+<div class="paragraph">
+<p>A <code>lst</code> and a <code>rec</code> are open: a bracket says nothing past its last bounded run, and a pattern says nothing of a field it does not name.
+A tail closes either one, and the tail&#8217;s slot says what the rest must be.
+To say the rest must be nothing, the slot holds nothing: <code>{0}#</code> is a mass of zero, no value at all, and <code>{0}#{*}</code> a run of such positions, a <strong>cap</strong>.
+<code>lst[int{2},{0}#{*}]</code> is exactly two ints.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; lst[str{2}]::['snowbutt','punky','fuzzy feet']     ​1​
+==&gt;lst[str{2}]::['snowbutt',
+                 'punky',
+                 'fuzzy feet']
+mtron&gt; lst[str{2},int{*}]::['snowbutt','punky',7,2]     ​2​
+==&gt;lst[str{2},int{*}]::['snowbutt',
+                        'punky',
+                        7,
+                        2]
+mtron&gt; lst[str{2},{0}#{*}]::['snowbutt','punky']     ​3​
+==&gt;lst[str{2},{0}#{*}]::['snowbutt',
+                         'punky']
+mtron&gt; lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']     ​4​
+==&gt;fail::[parse error at line 1, col 1: obj does not match /m/lst[/m/str{2},{0}#{*}]::T
+     [['snowbutt','punky','fuzzy feet']
+         X=&gt;
+     lst[str{2},{0}#{*}]::T
+     ─────────────────────────────────
+     [==&gt;'snowbutt',
+      ==&gt;'punky',
+      X=&gt;'fuzzy feet']]
+     predicate apply failed on poly
+   	while parsing: lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']]</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Open: two hens, and fuzzy feet past the run is none of the bracket&#8217;s business.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Closed: two hens, and every position after them an <code>int</code>.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Capped: exactly two hens&#8230;&#8203;</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>&#8230;&#8203;and fuzzy feet has no place, as every position past them holds nothing.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>A <code>rec</code> closes the same way, with a tail of keys: <code>{*}uri::T=&gt;nat::T</code> makes every unnamed field a count, as the coop above.
+A <code>rec</code> has no cap of nothing, though: a relation to the zero goes away when it is built, so a tail of nothing leaves with it and the pattern stays open.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; [name=&gt;'snowbutt',age=&gt;7].isa([name=&gt;str::T])     ​1​
+==&gt;[name=&gt;'snowbutt',age=&gt;7]
+mtron&gt; [name=&gt;'snowbutt',age=&gt;7].isa([name=&gt;str::T,{*}uri::T=&gt;nat::T])     ​2​
+==&gt;[name=&gt;'snowbutt',age=&gt;7]
+mtron&gt; [name=&gt;'snowbutt',nick=&gt;'snowy'].isa([name=&gt;str::T,{*}uri::T=&gt;nat::T])     ​3​
+mtron&gt; [name=&gt;str::T,{*}uri::T=&gt;{0}#]     ​4​
+==&gt;[name=&gt;str::T]</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Open: the pattern names her name, and her age is free.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Closed: every other field is a count, and 7 is.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Nothing: <code>'snowy'</code> is no count.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>No cap: <code>{0}#</code> is the zero, a relation to it is none, and the pattern is the open <code>[name=&gt;str::T]</code>.</td>
+</tr>
+</table>
+</div>
+<h4 id="sec-refinements-share-their-fields" class="discrete">Refinements Share Their Fields</h4>
+<div class="paragraph">
+<p>The levels of a refinement are independent checks, walked up its path: a value passes each level on its own, and one field may satisfy several of them.
+The keys of a pattern are the same kind of check, so a refinement and the pattern that merges its levels agree.
+To ask for two fields, a key says so with its span.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-mtron hljs" data-lang="mtron">mtron&gt; rec::T[?[uri::T=&gt;str::T]]@labeled     ​1​
+mtron&gt; labeled::[name=&gt;'snowbutt',age=&gt;7]     ​2​
+==&gt;labeled::[name=&gt;'snowbutt',age=&gt;7]
+mtron&gt; labeled::[age=&gt;7]     ​3​
+==&gt;fail::[parse error at line 1, col 1: obj does not match labeled::T
+     [[age=&gt;7]
+         X=&gt;
+     rec::T[?[uri::T=&gt;str::T]]@labeled
+     ─────────────────────────────────
+     [age=&gt;(/=&gt;uri::T)=&gt;7=&gt;X=&gt;str::T]]
+     predicate apply failed on execution
+   	while parsing: labeled::[age=&gt;7]]
+mtron&gt; labeled::T[?[name=&gt;str::T]]@hen     ​4​
+mtron&gt; hen::[name=&gt;'snowbutt']     ​5​
+==&gt;hen::[name=&gt;'snowbutt']
+mtron&gt; [name=&gt;'snowbutt'].isa([uri::T=&gt;str::T,name=&gt;str::T])     ​6​
+==&gt;[name=&gt;'snowbutt']
+mtron&gt; hen::[nick=&gt;'snowy',age=&gt;7]     ​7​
+==&gt;fail::[parse error at line 1, col 1: obj does not match hen::T
+     [[nick=&gt;'snowy',age=&gt;7]
+         X=&gt;
+     labeled::T[?[name=&gt;str::T]]@hen
+     ───────────────────────────────────────
+     [noobj=&gt;(X=&gt;name)=&gt;noobj=&gt;X=&gt;str::T,
+      nick=&gt;(==&gt;uri::T)=&gt;'snowy'=&gt;==&gt;str::T]]
+     predicate apply failed on execution
+   	while parsing: hen::[nick=&gt;'snowy',age=&gt;7]]
+mtron&gt; [nick=&gt;'snowy',name=&gt;'snowbutt'].isa([{2}uri::T=&gt;str::T])     ​8​
+==&gt;[nick=&gt;'snowy',name=&gt;'snowbutt']
+mtron&gt; [name=&gt;'snowbutt',age=&gt;7].isa([{2}uri::T=&gt;str::T])     ​9​</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Something labeled has a field holding a <code>str</code>: a key typed <code>uri::T</code> is a span of one.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Snowbutt is labeled by her name, and the open pattern ignores her age.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>An age labels nothing.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>A hen is labeled, and named.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="5"></i><b>5</b></td>
+<td>One field passes both levels: her name is the <code>str</code> that labels her and the name that names her.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="6"></i><b>6</b></td>
+<td>The pattern that merges the two levels agrees: checks do not add up.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="7"></i><b>7</b></td>
+<td>Snowy is labeled by her nick, but a hen needs a name.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="8"></i><b>8</b></td>
+<td>Two labels are asked for by a span: <code>{2}uri::T</code> is two fields.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="9"></i><b>9</b></td>
+<td>Nothing: an age is no label.</td>
 </tr>
 </table>
 </div>
@@ -1768,7 +2202,7 @@ mtron&gt; ['snowbutt','punky','fuzzy feet']&gt;-.count()     ​4​
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

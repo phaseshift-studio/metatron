@@ -144,7 +144,7 @@ Declaring a `?decq` of its own is how a type says its algebra differs (nat decla
 it replaces the inherited one; writing an inherited declaration back stores nothing.
 
 A one-off type, one a frame binds by a relative name (`real::T@grams`), has its parent's algebra as well: `order()`,
-the law rewrites and `~::compiler/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
+the law rewrites and `~::compiler/process/typer/audit(T)` read it through the same walk. Its own `?decq` is not that read: a frame
 answers a relative name with its binding, so `*grams?decq` is `grams` itself. An algebra worth declaring is declared at
 a stable, absolute address. (An unnamed refinement is named by its tid, so `int::T[?>0]` reads int's declaration as int
 does.)
@@ -616,11 +616,17 @@ three steps below are the same vertex after each application — the path shrink
 ```mtron
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]
 ==>[path::[obj=>start(5).plus(0).neg().neg(),
-           theory_unit_removal=>plan::[name=>theory_unit_removal,result=>!λ(#{*}::T){<j>}],
-           law_involution=>plan::[name=>law_involution,result=>!λ(#{*}::T){<j>}]]]
+           theory_unit_removal=>plan::[
+            name=>theory_unit_removal,
+            result=>!λ(#{*}::T){<j>}],
+           law_involution=>plan::[
+            name=>law_involution,
+            result=>!λ(#{*}::T){<j>}]]]
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[>>law_involution>>result]
 ==>[path::[obj=>start(5).plus(0),
-           theory_unit_removal=>plan::[name=>theory_unit_removal,result=>!λ(#{*}::T){<j>}]]]
+           theory_unit_removal=>plan::[
+            name=>theory_unit_removal,
+            result=>!λ(#{*}::T){<j>}]]]
 mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[>>law_involution>>result]==[>>theory_unit_removal>>result]
 ==>[path::[obj=>start(5)]]
 ```
@@ -741,7 +747,7 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:42831/mtron
+==>ws://localhost:34457/mtron
 mtron> *::net
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
@@ -750,7 +756,9 @@ With the `machine::T` now holding that `peer::T`, the `path::T` lists `law_shard
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]
 ==>[path::[obj=>start({1,2,3,4,5}).plus(10).sum(),
-           law_shard=>plan::[name=>law_shard,result=>!λ(#{*}::T){<j>}]]]
+           law_shard=>plan::[
+            name=>law_shard,
+            result=>!λ(#{*}::T){<j>}]]]
 ```
 `law_shard` is Theorem 19 of the stream-ring algebra ([Stream Ring Theory](../../../articles/stream-ring-theory.html)):
 monoidic reducers are **semi-right distributive**,
@@ -772,18 +780,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:42831?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34457?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:42831=>1]]]]
+           where=>[[span=>at]=>[//localhost:34457=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:42831?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34457?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:42831=>1]]]]
+           where=>[[span=>at]=>[//localhost:34457=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -820,7 +828,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:42831],
+           authority=>[ws://localhost:34457],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

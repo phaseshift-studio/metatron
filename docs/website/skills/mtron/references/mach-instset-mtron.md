@@ -491,10 +491,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           code=>"the thread's executing code",
            {?}time=>'the datetime::T when the thread wa...',
            {?}loop=>'delay to repeat code evaluation (d...',
-           {?}rhs=>'the right-hand side: the last resu...'],
+           {?}rhs=>'the right-hand side: the last resu...',
+           code=>"the thread's executing code"],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -562,13 +562,13 @@ mtron> */m/mach/component/network?docq
      {?}prefix=>{?}[uri::T=>uri::T],
      ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
+           {?}analyzer=>"the network's statistics (analyzer...",
+           {?}listener=>'the sockets this machine serves th...',
            {?}peer=>"machine's own connections, one per...",
            {?}topology=>'the directed topology visible from...',
            {?}roster=>'what the system knows, connectionl...',
            {?}status=>'the health method — an auto inst c...',
-           {?}pattern=>'the branch this network answers as...',
-           {?}analyzer=>"the network's statistics (analyzer...",
-           {?}listener=>'the sockets this machine serves th...'],
+           {?}pattern=>'the branch this network answers as...'],
           desc=>"a machine's network: the endpoints...",
           example=>[
            'network::[roster=>[machine=>[lab=>...',
@@ -826,6 +826,8 @@ mtron> push(~::xyz::)
 mtron> *~.vid()
 ==>::xyz::
 mtron> <::>.>>
+==>/phaseshift
+==>/deref-example
 ==>/sys
 ==>/m
 mtron> <::xyz::>.>>
@@ -944,7 +946,7 @@ service authority.
 
 ```mtron
 mtron> *~::net/host
-==><2a38d6108307>
+==>booger
 ```
 ## appendix — registered types
 

@@ -634,8 +634,7 @@ mtron&gt; 1.plus(id())     ​2​
 ==&gt;2
 mtron&gt; 1.plus(plus(2))     ​3​
 ==&gt;4
-mtron&gt; 1.map(matches(bool::T))     ​4​
-==&gt;fail::[unable to locate inst-f int::T =&gt; matches(bool::T)]
+mtron&gt; 1.map(?bool::T)     ​4​
 mtron&gt; 1.map(isa(bool::T))     ​5​
 mtron&gt; 1.as(bool::T)     ​6​
 ==&gt;true
@@ -659,7 +658,7 @@ mtron&gt; 1.isa(as(bool::T))     ​7​
 </tr>
 <tr>
 <td><i class="conum" data-value="4"></i><b>4</b></td>
-<td><code>1</code> is applied to the instruction <code>matches(bool::T)</code> to yield and then emit <code>bool::false</code>.</td>
+<td><code>1</code> is applied to the instruction <code>?bool::T</code>, sugar for <code>isa(bool::T)</code>, to yield and then emit <code>noobj</code> (i.e. nothing).</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="5"></i><b>5</b></td>
@@ -1476,7 +1475,7 @@ mtron&gt; {1,2,3,4,5,6}.trpl()
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

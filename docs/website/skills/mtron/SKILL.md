@@ -491,10 +491,10 @@ The entry doc above is deliberately brief. These are the deep dives, keyed by ta
 ### execution & the machine
 
 * [mach instruction set](references/mach-instset-mtron.md) -- `/m/mach`: the machine (`machine::T` and its five slots,
-  and how a machine nests as a frame of reference) and, at its centre, the compiler as four atomic stages --
+  and how a machine nests as a frame of reference) and, at its centre, the compiler with its process and structure branches. The process branch has four stages --
   `parser::T` (the language seam: any language can be parsed as long as it generates `code::T`) -> `rewriter::T` ->
   `resolver::T` (the walk plus its two collaborators, selector and binder) -> `typer::T` -- each an optional rec entry
-  with a default, so `compiler::[=>]` is the default compiler and naming one entry overrides that stage. Then the
+  with a default, so `compiler::[=>]` loads both branches with their default stages. Then the
   processor that runs what the compiler produced, the other slots, threads, and the recipe for hosting another
   language.
 * [distributed computing](references/distributed-computing-mtron.md) -- the pattern menu (A–S): distribution is a

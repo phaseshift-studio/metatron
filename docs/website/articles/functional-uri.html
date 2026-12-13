@@ -707,7 +707,7 @@ reference, <code>!*</code>, to the moon the flyby visited. The walk continues th
 which holds a reference into another machine, an archive, where the walk ends at a string. Each part of the address
 locks into its own site, the way a folded protein's residues lock into theirs.</p>
 <!-- figure source: images/functional-uri/fig-00.tex (the PDF surface typesets it; the svg is its render) -->
-<p><img src="images/functional-uri/fig-00.svg" alt="One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str." /></p>
+<img src="images/functional-uri/fig-00.svg" alt="One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str." width="100%">
 <p>The same walk runs in one process, with the two machines pushed beside each other. On a cluster it begins with the hop
 to <code>//jupiter</code>.</p>
 <pre><code class="language-mtron">mtron&gt; push(~::juno::)
@@ -750,7 +750,7 @@ segment at a time. Figure 2 cuts a URL from the running example that way and set
 fURI keeps the scheme and the query. Its authority grows a hierarchy, its path becomes a polynomial, and the fragment
 has no counterpart.</p>
 <!-- figure source: images/functional-uri/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
-<p><img src="images/functional-uri/fig-02.svg" alt="Two anatomies, part for part. Above, the URL https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&amp;sort=newest#latest cut into RFC 3986's scheme, authority (userinfo, host, port), path, query and fragment. Below, the fURI ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}real{2}?hop=0 cut into its scheme, location (two stops, each a host with a machine part), data, poly, point and query. Arrows show the scheme and query kept, the authority growing a hierarchy, and the path becoming a polynomial; the fragment has none." /></p>
+<img src="images/functional-uri/fig-02.svg" alt="Two anatomies, part for part. Above, the URL https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest cut into RFC 3986's scheme, authority (userinfo, host, port), path, query and fragment. Below, the fURI ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0 cut into its scheme, location (two stops, each a host with a machine part), data, poly, point and query. Arrows show the scheme and query kept, the authority growing a hierarchy, and the path becoming a polynomial; the fragment has none." width="100%">
 <p><strong>The authority grows a hierarchy.</strong> A fURI's authority is its <strong>location</strong>, a word of stops. A stop is a host with an
 optional port, followed by an optional <strong>machine part</strong>: the labels of the machines the host runs, each label a child of
 the one before it. <code>::juno::jiram::</code> names Juno's infrared mapper, a machine the spacecraft runs, the way
@@ -814,11 +814,11 @@ mtron&gt; &lt;https://jpl.example.org:8443/{missions,plans}/{landings,flybys}&gt
          &lt;https://jpl.example.org:8443/missions/flybys&gt;)
 ==&gt;true
 </code></pre>
-<p><strong>Three delimiters, three dimensions.</strong> <code>//</code> separates stops, <code>::</code> separates the labels of a machine part, and <code>/</code>
-separates segments. They are the network, machine and data dimensions of the Introduction, and a step along each has
-its own cost. A <code>//</code> hop crosses between processes, and to Mars it costs 3 to 22 minutes of light. A <code>::</code> step changes
-frames inside one process. A <code>/</code> step is a lookup in a space. By its delimiters alone, a fURI says how far each part of
-a reference reaches before anything reads it.</p>
+<p><strong>Three delimiters, three dimensions.</strong> <code>//</code> separates host stops, <code>::</code> separates machine components, and <code>/</code>
+separates data path segments. They are the network, machine and data dimensions of the Introduction, and a step along
+each has its own cost. A <code>//</code> hop crosses between processes, and to Mars it costs 3 to 22 minutes of light. A <code>::</code> step
+changes frames inside one process. A <code>/</code> step is a lookup in a space. By its delimiters alone, a fURI says how far each
+part of a reference reaches before anything reads it.</p>
 <p>In mtron the parts are values. <code>scheme()</code> reads the scheme, and <code>host()</code> and <code>port()</code> read the first stop's. A split
 (<code>-&lt;</code>) expands the data's sum into its terms, and every term keeps the location, the poly, the point and the query.
 <code>as(lst::T)</code> reads a fURI as the word of its letters, its stops first and then its segments, a homomorphism that
@@ -923,10 +923,12 @@ each branch of two doubles them.</p>
 ==&gt;512
 ==&gt;1024
 </code></pre>
-<p>If all 1024 of those paths end at one shared address (<code>!*d</code>), read it once and give the value the point 1024; do not
-read it 1024 times. The same holds for any evaluation. Five additions of <code>3</code> and <code>2</code> and one addition carried five times
-give the same stream, and the second does a fifth of the work. metatron reads a literal stream that way already: the
-five <code>3</code>s bulk into <code>{5}3</code> as they are read, so <code>plus</code> runs once on either.</p>
+<p>The significance of the pinch is that if all 1024 of those paths end at one shared address (<code>!*d</code>), then that address
+need only be dereferenced once and the resultant referent is given a point coefficient of 1024. In other words, do not
+read the same reference 1024 times to only get the same referent 1024 times. The same principle holds for any
+evaluation. Don't perform five additions of <code>3</code> and <code>2</code> when one addition with a point coefficient of 5
+yields the same stream with a fifth of the work. metatron reads a stream in this manner: the
+five <code>3</code>s <em>bulk</em> into <code>{5}3</code>, so <code>plus</code> runs once on both expressions below.</p>
 <pre><code class="language-mtron">mtron&gt; {3,3,3,3,3}
 ==&gt;{5}3
 mtron&gt; {3,3,3,3,3}.plus(2)
@@ -1041,9 +1043,11 @@ mtron&gt; &lt;/jupiter/moons/{io,europa,ganymede}/radius&gt; &lt;&lt; &lt;{io,eu
 <p><strong>A Sum Is a Table</strong></p>
 <p>A sum of paths is a table, a row for each path and a column for each segment, and its points are one more column.
 Figure 4's craft are the table <code>status(planet, craft, readings)</code>, two readings from each craft at Jupiter and three at
-Mars, in an SQLite database the page mounts as a <code>tblespace</code> and calls <code>lite</code>. SQL is run off the space, a string
-handed to the database, and mtron is run in it, on the paths themselves. They answer the same questions, SQL in rows
-and mtron in a sum it prints factored.</p>
+Mars. In an SQLite database the page mounts as a <code>tblespace::T</code> with variable <code>lite</code> (relative uris exist in a machine's
+variable frame). Both SQL and mtron can evaluate against the space. In the examples below, both SQL and mtron answer the
+same questions, where SQL answers in rows and mtron in a sum of factored paths. In this section and others, realize that
+mtron need not touch the underlying data. the computation occurs completely in the uri arithmetic, agnostic to the
+referents referenced.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;/jupiter/{{2}orbiter,{2}lander}/status&gt; + (&lt;/mars/{{3}orbiter,{3}lander}/status&gt;).to(readings)
 ...
 [== SQL: four rows, each a path and its readings ==]
@@ -1130,7 +1134,7 @@ is the worst: three of a rectangle's four corners stay three terms. Between the 
 absorb duplicates, spans absorb repetition, and a rule names an unbounded family in a few symbols (<a href="#sec-generated-patterns">Generated
 Patterns</a>). How far factoring goes is a rank. A sum \(\sum_{i,j} c_{ij}\, x_i y_j\) written as
 \(r\) products has a point matrix \(C\) of rank at most \(r\), so it needs at least as many products as \(C\) has rank, and
-Proposition 1 is the rank-one case. Structured data has a low rank, and data without structure has nothing to share.</p>
+Proposition 1 is the rank-one case. Structured data has a low rank, and data without structure has nothing to offer.</p>
 <pre><code class="language-mtron">[== ten branches of two: 1024 paths in twenty segments ==]
 mtron&gt; &lt;{a,b}&gt;{10}
 ==&gt;&lt;{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}/{a,b}&gt;
@@ -1140,13 +1144,13 @@ mtron&gt; &lt;{a,b}&gt;{10}.-&lt;.count()
 mtron&gt; &lt;/{jupiter/orbiter,jupiter/lander,mars/orbiter}/status&gt;
 ==&gt;&lt;/{jupiter/orbiter,jupiter/lander,mars/orbiter}/status&gt;
 </code></pre>
-<p>This is the territory of factorised databases <a href="#sec-references">[31]</a>. A factored sum is a factorised representation
+<p>This is the territory of factorized databases <a href="#sec-references">[31]</a>. A factored sum is a factorized representation
 in Olteanu and Závodný's sense, its positions their attributes and its points multiplicities: the left factoring is
 their f-representation, and a node the right factoring shares is the sharing of their d-representations. Their tight
 bounds, powers of the database size set by a query's fractional edge covers and hypertree decompositions, apply to a
-uri as to any factorised representation. A factored sum is as small as the best factorisation of what it names, and no
+uri as to any factorized representation. A factored sum is as small as the best factorization of what it names, and no
 smaller. Only a rule steps past those bounds: a span names \(n + 1\) paths in a few symbols, and a span is a rule, not a
-factorisation. What the ring adds within the bounds is that the factored form is a term to compute with, not only a
+factorization. What the ring adds within the bounds is that the factored form is a term to compute with, not only a
 format to store.</p>
 <p>None of this beats a database's asymptotics. A one-line quotient over a large stored reference is a scan, as SQL
 without an index is, and at scale the catalog lives in a space whose planner pushes the read into its indexes, as the
@@ -3114,7 +3118,7 @@ Computer Science Symposia Series 6, Prentice-Hall, pages 65–98, 1972.</li>
 pages 22–28, 2003.</li>
 <li>Koch, C., “Incremental Query Evaluation in a Ring of Databases,” in <em>Proceedings of the 29th ACM
 SIGMOD-SIGACT-SIGART Symposium on Principles of Database Systems</em>, pages 87–98, 2010.</li>
-<li>Olteanu, D., Závodný, J., “Size Bounds for Factorised Representations of Query Results,” <em>ACM Transactions on
+<li>Olteanu, D., Závodný, J., “Size Bounds for factorized Representations of Query Results,” <em>ACM Transactions on
 Database Systems</em> 40(1), pages 1–44, 2015.</li>
 </ol>
 
@@ -3299,7 +3303,7 @@ Database Systems</em> 40(1), pages 1–44, 2015.</li>
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

@@ -901,14 +901,16 @@ table name (case-insensitive, with or without trailing &quot;s&quot;) is treated
 it checks naming convention on the first read and registers the FK permanently.</p>
 <h4>FK target path</h4>
 <p><code>FKTarget.targetPath</code> is <code>&quot;tableName/+/columnName&quot;</code> — e.g. <code>&quot;session/+/id&quot;</code>.  <code>buildFKReferencePath()</code> strips the
-<code>/+columnName</code> suffix to get the target table, then prepends the space's pattern to build the full reference path.</p>
+<code>/+columnName</code> suffix to get the target table, then names the row as the space's reads name its rows: through the
+space's routes, else below the pattern's literal head (<code>Space.Helper.routeToSpace(space, path)</code>). A target that is an
+address, a scheme or an absolute path, is kept as written.</p>
 <h4>Path construction and the scheme-vs-path trap</h4>
-<p><code>buildFKReferencePath()</code> constructs the FK reference path by prepending <code>space.pattern().retractPattern()</code> (the
-space's base path) to the target table name and row ID:</p>
-<pre><code class="language-java">// For space pattern &lt;/usr/dr/#&gt;:
-this.space.pattern().retractPattern()  // → /usr/dr/
-    .extend(refTable)                   // → /usr/dr/session
-    .extend(rowId);                     // → /usr/dr/session/1   ← correct when rowId is bare PK
+<p><code>buildFKReferencePath()</code> routes the target table and row ID back out of the space, so the reference is named where
+the space's reads put the row (2026-12-12). Before, it prepended <code>space.pattern().retractPattern()</code>, which kept a
+branch pattern in the reference (<code>!*&lt;/{bodies,laplace}/laplace/1&gt;</code> under <code>/{bodies,laplace}/#</code> routed <code>[/ =&gt; &lt;&gt;]</code>):</p>
+<pre><code class="language-java">// For a space mounted at &lt;/usr/dr/#&gt; routed [/usr/dr/ =&gt; &lt;&gt;]:
+Space.Helper.routeToSpace(this.space, f(refTable).extend(rowId))  // session/1 → /usr/dr/session/1
+// and at &lt;/{bodies,laplace}/#&gt; routed [/ =&gt; &lt;&gt;]:                  // laplace/1 → /laplace/1
 </code></pre>
 <p><strong>Critical distinction</strong>: scheme-based patterns (<code>drdb:#</code>) vs path-based patterns (<code>/usr/dr/#</code>):</p>
 <table>
@@ -943,9 +945,11 @@ the path-based pattern can't distinguish them — both look like path segments.<
 </ol>
 <h4>FK persistence in <code>_mtron_meta</code></h4>
 <p><code>persistColumnType()</code> writes FK info to <code>_mtron_meta.ref_table</code>. When reading rows, <code>processMetaRow()</code> calls
-<code>registerFK()</code>, which records the key in the foreign keys <code>ExistingTableSchema</code> keeps. The <code>ref_table</code> column stores
-only the target table name (e.g. <code>&quot;session&quot;</code>), not a full path — <code>buildFKReferencePath()</code> reconstructs the path
-at read time.</p>
+<code>registerFK()</code>, which records the key in the foreign keys <code>ExistingTableSchema</code> keeps. For a reference to a row of the
+space's own tables the <code>ref_table</code> column stores the bare table name (e.g. <code>&quot;session&quot;</code>); any other reference (another
+space's, an absolute path, one below a row) keeps the address before its key (<code>g:V</code>, <code>/other/x</code>, <code>/</code> for <code>/ollama</code>).
+<code>buildFKReferencePath()</code> reconstructs the path at read time. The cell holds the key, in a column typed as the referenced
+key column is (INTEGER for an int key, text otherwise), so SQL joins the two like with like.</p>
 <h4>When to avoid FK columns</h4>
 <p>If a column stores a <strong>list</strong> of references (e.g. <code>message =&gt; [!*/usr/dr/msg/1, !*/usr/dr/msg/2]</code>), the column
 should NOT have a FK inferred. The naming convention may still match (e.g. column <code>message</code> matches table <code>message</code>),
@@ -1139,7 +1143,7 @@ columns differently from their target tables to avoid the convention match entir
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

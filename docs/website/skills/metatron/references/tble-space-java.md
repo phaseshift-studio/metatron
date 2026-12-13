@@ -396,18 +396,20 @@ it checks naming convention on the first read and registers the FK permanently.
 ### FK target path
 
 `FKTarget.targetPath` is `"tableName/+/columnName"` — e.g. `"session/+/id"`.  `buildFKReferencePath()` strips the
-`/+columnName` suffix to get the target table, then prepends the space's pattern to build the full reference path.
+`/+columnName` suffix to get the target table, then names the row as the space's reads name its rows: through the
+space's routes, else below the pattern's literal head (`Space.Helper.routeToSpace(space, path)`). A target that is an
+address, a scheme or an absolute path, is kept as written.
 
 ### Path construction and the scheme-vs-path trap
 
-`buildFKReferencePath()` constructs the FK reference path by prepending `space.pattern().retractPattern()` (the
-space's base path) to the target table name and row ID:
+`buildFKReferencePath()` routes the target table and row ID back out of the space, so the reference is named where
+the space's reads put the row (2026-12-12). Before, it prepended `space.pattern().retractPattern()`, which kept a
+branch pattern in the reference (`!*</{bodies,laplace}/laplace/1>` under `/{bodies,laplace}/#` routed `[/ => <>]`):
 
 ```java
-// For space pattern </usr/dr/#>:
-this.space.pattern().retractPattern()  // → /usr/dr/
-    .extend(refTable)                   // → /usr/dr/session
-    .extend(rowId);                     // → /usr/dr/session/1   ← correct when rowId is bare PK
+// For a space mounted at </usr/dr/#> routed [/usr/dr/ => <>]:
+Space.Helper.routeToSpace(this.space, f(refTable).extend(rowId))  // session/1 → /usr/dr/session/1
+// and at </{bodies,laplace}/#> routed [/ => <>]:                  // laplace/1 → /laplace/1
 ```
 
 **Critical distinction**: scheme-based patterns (`drdb:#`) vs path-based patterns (`/usr/dr/#`):
@@ -440,9 +442,11 @@ Without these guards, three bugs occur:
 ### FK persistence in `_mtron_meta`
 
 `persistColumnType()` writes FK info to `_mtron_meta.ref_table`. When reading rows, `processMetaRow()` calls
-`registerFK()`, which records the key in the foreign keys `ExistingTableSchema` keeps. The `ref_table` column stores
-only the target table name (e.g. `"session"`), not a full path — `buildFKReferencePath()` reconstructs the path
-at read time.
+`registerFK()`, which records the key in the foreign keys `ExistingTableSchema` keeps. For a reference to a row of the
+space's own tables the `ref_table` column stores the bare table name (e.g. `"session"`); any other reference (another
+space's, an absolute path, one below a row) keeps the address before its key (`g:V`, `/other/x`, `/` for `/ollama`).
+`buildFKReferencePath()` reconstructs the path at read time. The cell holds the key, in a column typed as the referenced
+key column is (INTEGER for an int key, text otherwise), so SQL joins the two like with like.
 
 ### When to avoid FK columns
 

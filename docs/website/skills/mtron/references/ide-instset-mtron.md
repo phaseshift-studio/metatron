@@ -102,9 +102,9 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
      mvn_exec=>!command('mvn -f src/test/resources/scratch ...')]]
 mtron> */dev/scratch/command/mvn_clean
 ==>result::[status=>success,
-            runtime=>millis::945.0,
+            runtime=>millis::902.0,
             command=>'mvn -f src/test/resources/scratch ...',
-            output=>!*/sys/tmp/6e03174b]
+            output=>!*/sys/tmp/7a77f53b]
 mtron> */dev/scratch/command/mvn_build>>output
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.
@@ -245,56 +245,59 @@ mtron> @/dev/scratch/idx/Echo/method/speak >>= [body =>
          [?>2.?<4 => 'return "marko";'])>>.
          >-?str<=str{*}('
 ')].explain()
-==>/m/inst/explain/explanation::[
-    format=>!λ?str<=(){<j>},
-    desc=>[
-     rng=><#>,
-     insts=>2,
-     rewrite=>/m/inst/explain/explanation::[
-      format=>!λ?str<=(){<j>},
-      desc=>[rng=><#>,insts=>2],
-      per_inst=>[
-       [
-        op=>at,
-        args=>[/dev/scratch/idx/Echo/method/speak],
-        f=>'<j>',
-        form=>standard,
-        c_dom=>0,
-        c_rng=>0,
-        c_out=>0],
-       [
-        op=>update,
-        dom=><#>,
-        rng=><#>,
-        args=>[[body=>split('
+==>explain_report::[format=>!λ?str<=(){<j>},
+                    desc=>[
+                     rng=><#>,
+                     insts=>2,
+                     rewrite=>explain_report::[
+                      format=>!λ?str<=(){<j>},
+                      desc=>[rng=><#>,insts=>2],
+                      per_inst=>[
+                       [
+                        op=>at,
+                        args=>[/dev/scratch/idx/Echo/method/speak],
+                        f=>'<j>',
+                        form=>standard,
+                        c_dom=>0,
+                        c_rng=>0,
+                        c_out=>0],
+                       [
+                        op=>update,
+                        dom=><#>,
+                        rng=><#>,
+                        args=>[[body=>split('
    ').as(rec::T).update([is(gt(2)).is(lt(4))=>'return "marko";']).rshift().merge?str<=str{*}('
    ')]],
-        form=>mapper,
-        c_dom=>1,
-        c_rng=>1,
-        ...(1 more)]],
-      equation=>'at(/dev/scratch/idx/Echo/method/sp...']],
-    per_inst=>[
-     [
-      op=>at,
-      args=>[/dev/scratch/idx/Echo/method/speak],
-      f=>'<j>',
-      form=>standard,
-      c_dom=>0,
-      c_rng=>0,
-      c_out=>0],
-     [
-      op=>update,
-      dom=><#>,
-      rng=><#>,
-      args=>[[body=>split('
+                        form=>mapper,
+                        c_dom=>1,
+                        c_rng=>1,
+                        ...(1 more)]],
+                      equation=>'at(/dev/scratch/idx/Echo/method/sp...']],
+                    per_inst=>[
+                     [
+                      op=>at,
+                      args=>[/dev/scratch/idx/Echo/method/speak],
+                      f=>'<j>',
+                      form=>standard,
+                      c_dom=>0,
+                      c_rng=>0,
+                      c_out=>0],
+                     [
+                      op=>update,
+                      dom=><#>,
+                      rng=><#>,
+                      args=>[[body=>split('
    ').as(rec::T).update([is(gt(2)).is(lt(4))=>'return "marko";']).rshift().merge?str<=str{*}('
    ')]],
-      form=>mapper,
-      c_dom=>1,
-      c_rng=>1,
-      ...(1 more)]],
-    equation=>'at(/dev/scratch/idx/Echo/method/sp...']
+                      form=>mapper,
+                      c_dom=>1,
+                      c_rng=>1,
+                      ...(1 more)]],
+                    equation=>'at(/dev/scratch/idx/Echo/method/sp...',
+                    ext=>[equation=>report::[
+                     format=>'at(/dev/scratch/idx/Echo/method/sp...',
+                     submitted=>'at(/dev/scratch/idx/Echo/method/sp...',
+                     compiled=>'at(/dev/scratch/idx/Echo/method/sp...']]]
 ```
 **NOTE**: when working in the `console::T`, the the interactive `explain_tool::T` provides a much richer analysis of an
 expression with pre- and post- compilation switching, drill down into nested code structures, and access reified

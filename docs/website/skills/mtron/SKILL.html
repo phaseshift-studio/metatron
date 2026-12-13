@@ -1009,10 +1009,10 @@ machine makes that machine dial); rewriting code by pattern (a program is a valu
 <h4>execution &amp; the machine</h4>
 <ul>
 <li><a href="references/mach-instset-mtron.html">mach instruction set</a> -- <code>/m/mach</code>: the machine (<code>machine::T</code> and its five slots,
-and how a machine nests as a frame of reference) and, at its centre, the compiler as four atomic stages --
+and how a machine nests as a frame of reference) and, at its centre, the compiler with its process and structure branches. The process branch has four stages --
 <code>parser::T</code> (the language seam: any language can be parsed as long as it generates <code>code::T</code>) -&gt; <code>rewriter::T</code> -&gt;
 <code>resolver::T</code> (the walk plus its two collaborators, selector and binder) -&gt; <code>typer::T</code> -- each an optional rec entry
-with a default, so <code>compiler::[=&gt;]</code> is the default compiler and naming one entry overrides that stage. Then the
+with a default, so <code>compiler::[=&gt;]</code> loads both branches with their default stages. Then the
 processor that runs what the compiler produced, the other slots, threads, and the recipe for hosting another
 language.</li>
 <li><a href="references/distributed-computing-mtron.html">distributed computing</a> -- the pattern menu (A–S): distribution is a
@@ -1272,7 +1272,7 @@ a stale build artifact under <code>docs/website/skills/mtron/references/http-pag
     (function() {
         var toast = document.createElement('div');
         toast.className = 'heading-toast';
-        toast.textContent = 'Link copied to clipboard';
+        toast.textContent = 'link copied to clipboard';
         document.body.appendChild(toast);
 
         var toastTimer = null;

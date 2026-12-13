@@ -139,7 +139,7 @@ mtron> *uri?decq
             mul=>!*</m/inst/shuffle?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
             one=><>],
-           ...(3 more)]]
+           ...(4 more)]]
 ```
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:
