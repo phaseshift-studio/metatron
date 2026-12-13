@@ -208,6 +208,37 @@ public class RecTest extends AbstractObjTest {
             "[a=>'x',b=>'y']                       % [uri::T=>str::T,{*}uri::T=>int::T]         % false",
             "[a=>1,b=>'x']                         % [uri::T=>#::T,{*}uri::T=>int::T]           % true",
             "[a=>1,b=>'x',c=>'y']                  % [uri::T=>#::T,{*}uri::T=>int::T]           % false",
+            // THE KEYS ARE INDEPENDENT CHECKS (Marko, 2026-12-13), as a refinement's levels are: one entry may fill
+            // several keys, and only a tail closes the pattern
+            "[a=>1]                                % [{+}uri::T=>int::T,{+}#::T=>int::T]                     % true",
+            "[name=>'io',radius=>1821]             % [name=>str::T,uri::T=>str::T,{*}uri::T=>int::T]         % true",
+            "[a=>'x']                              % [uri::T=>str::T,#::T=>str::T,{*}uri::T=>int::T]         % true",
+            // a key matching many addresses (#) names none: its slots take as many entries as its span
+            "[a=>1,b=>true]                        % [#=>int::T,{*}uri::T=>str::T]                           % false",
+            "[a=>1,b=>'x']                         % [#=>int::T,{*}uri::T=>str::T]                           % true",
+            // the typed keys' slots are matched, so no order of the keys decides
+            "[a=>'x',b=>true]                      % [uri::T=>#::T,{?}uri::T=>str::T,{*}uri::T=>int::T]      % true",
+            "[a=>'x',b=>true]                      % [{?}uri::T=>str::T,uri::T=>#::T,{*}uri::T=>int::T]      % true",
+            "[a=>1,b=>'x']                         % [uri::T=>#::T,{+}uri::T=>int::T,{*}uri::T=>str::T]      % true",
+            // a key that is itself a run fills the run whole: a signature against a signature
+            "[{*}uri::T=>int::T]                   % [{*}uri::T=>int::T]                                     % true",
+            "[{+}uri::T=>int::T]                   % [{+}uri::T=>int::T]                                     % true",
+            // a nested rec judges as its paths do, as a space reads them both: a * (b + c) is a b + a c
+            "[a=>[b=>1]]                           % [a/b=>int::T,{*}uri::T=>int::T]                         % true",
+            "[a/b=>1]                              % [a/b=>int::T,{*}uri::T=>int::T]                         % true",
+            "[a=>[b=>1,c=>2]]                      % [a/b=>int::T,{*}uri::T=>int::T]                         % true",
+            "[a=>[b=>1,c=>'x']]                    % [a/b=>int::T,{*}uri::T=>int::T]                         % false",
+            "[a/b=>1,a/c=>'x']                     % [a/b=>int::T,{*}uri::T=>int::T]                         % false",
+            "[a/b=>1]                              % [a=>[b=>int::T],{*}uri::T=>str::T]                      % true",
+            "[a=>[b=>1]]                           % [a=>[b=>int::T],{*}uri::T=>str::T]                      % true",
+            // a run of two is two keys; a range takes any count it admits; a tail may ask for two
+            "[a=>'x',b=>'y']                       % [{2}uri::T=>str::T]                                     % true",
+            "[a=>'x']                              % [{2}uri::T=>str::T]                                     % false",
+            "[a=>'x',b=>'y',c=>1]                  % [{2}uri::T=>str::T,{*}uri::T=>int::T]                   % true",
+            "[a=>'x',b=>'y',c=>'z']                % [{2}uri::T=>str::T,{*}uri::T=>int::T]                   % false",
+            "[a=>'x',b=>'y',c=>1]                  % [{0,2}uri::T=>str::T,{*}uri::T=>int::T]                 % true",
+            "[a=>1,b=>2]                           % [{2,}uri::T=>int::T]                                    % true",
+            "[a=>1]                                % [{2,}uri::T=>int::T]                                    % false",
 
     }, delimiter = '%')
     public void testMatches(final String recA, final String recB, final boolean matches) {

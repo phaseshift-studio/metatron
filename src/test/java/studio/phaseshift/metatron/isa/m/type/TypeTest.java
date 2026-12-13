@@ -989,7 +989,8 @@ public class TypeTest extends AbstractMetatronTest {
      * one slot. Worlds nest, each rec answering for its own entries.
      */
     @ParameterizedTest
-    @TestData(value = {"rec::T[?[radius=>int::T,{?}moons=>[{*}uri::T=>rec::T[?[radius=>int::T]]@moon]]]@planet"})
+    @TestData(value = {"rec::T[?[radius=>int::T,{?}moons=>[{*}uri::T=>rec::T[?[radius=>int::T]]@moon]]]@planet",
+            "rec::T[?[uri::T=>str::T]]@labeled", "labeled::T[?[name=>str::T]]@titled"})
     @CsvSource(value = {
             // OPEN WORLD: a named key, required or optional, and nothing said of any other entry
             "[name=>'io']                                              % [name=>str::T]                                     % true",
@@ -1062,6 +1063,14 @@ public class TypeTest extends AbstractMetatronTest {
             "[radius=>58232,moons=>[titan=>[radius=>2575],hyperion=>[radius=>'unknown']]] % planet::T % false",
             "[radius=>58232,moons=>[titan=>2575]]                                       % planet::T % false",
             "[radius=>2575]                                                             % moon::T   % true",
+            // A PATTERN IS THE MEET OF ITS KEYS, AS A REFINEMENT IS THE MEET OF ITS LEVELS (Marko, 2026-12-13): one name
+            // satisfies titled's level and labeled's, and the pattern that merges the two levels says the same
+            "[name=>'io']                                                               % titled::T                 % true",
+            "[name=>'io']                                                               % [uri::T=>str::T,name=>str::T] % true",
+            "[name=>'io',radius=>1821]                                                  % titled::T                 % true",
+            "[radius=>1821]                                                             % titled::T                 % false",
+            "[radius=>'x']                                                              % labeled::T                % true",
+            "[radius=>'x']                                                              % titled::T                 % false",
     }, delimiter = '%')
     public void testOpenAndClosedRecPatterns(final String instance, final String pattern, final boolean matches) {
         AbstractMetatronTest.checkMatches(LOG, instance, pattern, matches);

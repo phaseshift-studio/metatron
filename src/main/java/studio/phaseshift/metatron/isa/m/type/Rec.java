@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.ProjectionFailureException;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -143,8 +144,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return true;
         if (rhs.isRec()) {
             return rhs.asRec().elements().allMatch(r -> {
-                // a tail is no witness: its run fills with the entries the other keys leave, which Helper.runs decides
-                if (Helper.isTail(r.jvm().get0()))
+                // a run is no single witness: Helper.runs counts the entries that fill its slots
+                if (Helper.isRun(r.jvm().get0()))
                     return true;
                 // a value is tested only under a key that matched: pairing it with every value of rhs ran unrelated
                 // predicates on it (an instset tested against itself ran percent::T's ?>=0 on its docq), and a
@@ -316,72 +317,157 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * THE TAIL (Marko, 2026-12-12): a key whose span is unbounded, {@code {*}uri::T} (its span {*}, its point {1}),
-         * lays a run along the rec's keys as a lst lays a token along its indices ({@link Type.Helper#runs}), so
-         * {@code [name=>str::T,{*}uri::T=>int::T]} is {@code [name=>str::T,{?}uri::T=>int::T,{?}uri::T=>int::T,...]}.
-         * An entry no other key claims fills one slot of the run, each slot the key without its span, as a span on a
-         * predicate is its power and a predicate's power is itself. An entry that fills none walks the slots forever,
-         * and the rec fails. Several tails are one infinite pattern, so an entry fills a slot of any of them, and each
-         * tail holds at least its span's least ({@code {+}uri::T} one). A pattern without a tail ends, and a rec is
-         * open past its end. A point lays nothing: {@code uri{*}::T} is one slot.
+         * THE RUNS OF A REC PATTERN (Marko, 2026-12-12). A key whose type has a span other than one lays a run of slots
+         * along the rec's keys, as a lst lays a span along its indices ({@link Type.Helper#runs}): {@code
+         * {2}uri::T=>str::T} is two uri keys holding a str. A tail, a span without a bound, {@code {*}uri::T} (its span
+         * {*}, its point {1}), lays one without end, so {@code [name=>str::T,{*}uri::T=>int::T]} is
+         * {@code [name=>str::T,{?}uri::T=>int::T,{?}uri::T=>int::T,...]}. A slot is the key without its span, as a span on
+         * a predicate is its power and a predicate's power is itself; a key that is itself a run fills the run whole, a
+         * signature tested against a signature.
          * <p>
-         * A named key claims its entry by its key, and Rec#test judges the entry there. Any other typed key lays a run
-         * of as many slots as its span: {@code [uri::T=>str::T]} is a span of one, a rec with at least one uri key
-         * holding a str, and open to anything else ({@code 445=>[22,3]}); {@code [uri::T=>str::T,{*}uri::T=>#::T]} makes
-         * every other key a uri. It takes the entries its slots hold that no tail would fill before those a tail would.
+         * The keys are independent checks, as a refinement's levels are (Marko, 2026-12-13): a run holds when as many
+         * entries as its span's least fill it, and one entry may fill several keys ({@code name=>'io'} is a
+         * {@code name=>str::T} and a {@code uri::T=>str::T}). Only a tail closes the pattern: every entry no other key
+         * specifies must fill a slot of a tail, or it walks the slots forever and the rec fails. Most specific first: a
+         * named key specifies the entries at, below or above its address, one above opened into its parts
+         * ({@link #opened}); a typed key, {@code [uri::T=>str::T]} a span of one, specifies as many of the others as its
+         * span's most ({@link #matched}); a tail takes every other. A pattern without a tail ends, and a rec is open past
+         * its end ({@code [uri::T=>str::T]} admits {@code 445=>[22,3]} beside its str).
          */
         static boolean runs(final Rec value, final Rec pattern) {
-            // a rec test whose witnesses held passes here, so a pattern without a tail leaves before any rel is built
-            if (pattern.jvm().keySet().stream().noneMatch(Helper::isTail))
+            // a rec test whose witnesses held passes here, so a pattern without a run leaves before any rel is built
+            if (pattern.jvm().keySet().stream().noneMatch(Helper::isRun))
                 return true;
-            final List<Rel> keys = pattern.elements().toList();
-            final List<Rel> tails = keys.stream().filter(key -> isTail(key.jvm().get0())).toList();
-            final List<Rel> left = new ArrayList<>(value.elements().filter(entry -> keys.stream()
-                    .noneMatch(key -> !key.jvm().get0().isType() && entry.jvm().get0().test(key.jvm().get0()))).toList());
-            for (final Rel key : keys) {
-                if (!key.jvm().get0().isType() || isTail(key.jvm().get0()))
+            final List<Slot> keys = pattern.elements().map(Slot::of).toList();
+            final List<Slot> named = keys.stream().filter(key -> isNamed(key.key())).toList();
+            final List<Rel> entries = opened(value, named);
+            for (final Slot key : keys) {
+                if (!isRun(key.key()))
                     continue;
-                final List<Rel> fits = left.stream().filter(entry -> fills(entry, key)).toList();
-                final List<Rel> claimed = Stream.concat(
-                                fits.stream().filter(entry -> tails.stream().noneMatch(tail -> fills(entry, tail))),
-                                fits.stream().filter(entry -> tails.stream().anyMatch(tail -> fills(entry, tail))))
-                        .limit(Math.max(0L, key.jvm().get0().tid().s().max())).toList();
-                left.removeIf(entry -> claimed.stream().anyMatch(other -> other == entry));
+                final long least = Math.max(0L, key.key().tid().s().min());
+                if (least > 0 && entries.stream().noneMatch(entry -> isRun(entry.jvm().get0()) && key.fills(entry))
+                        && entries.stream().filter(key::fills).limit(least).count() < least)
+                    return false;
             }
-            final long[] held = new long[tails.size()];
-            for (final Rel entry : left) {
-                boolean filled = false;
-                for (int i = 0; i < tails.size(); i++) {
-                    if (fills(entry, tails.get(i))) {
-                        held[i]++;
-                        filled = true;
-                    }
+            final List<Slot> tails = keys.stream().filter(key -> isTail(key.key())).toList();
+            if (tails.isEmpty())
+                return true;
+            return matched(entries.stream()
+                    .filter(entry -> named.stream().noneMatch(key -> claims(key.key(), entry.jvm().get0())))
+                    .filter(entry -> tails.stream().noneMatch(tail -> tail.fills(entry)))
+                    .toList(), keys.stream().filter(key -> !isNamed(key.key()) && !isTail(key.key())).toList());
+        }
+
+        /**
+         * Whether a pattern key is a run ({@link #runs}): a type whose span is not one and holds no negative count.
+         */
+        static boolean isRun(final Obj key) {
+            return key.isType() && !key.tid().s().isOne() && null != key.tid().s().min() && key.tid().s().min() >= 0;
+        }
+
+        /**
+         * Whether a pattern key is a tail ({@link #runs}): a run without a bound.
+         */
+        static boolean isTail(final Obj key) {
+            return isRun(key) && null == key.tid().s().max();
+        }
+
+        /**
+         * Whether a pattern key names one address: a uri with no {@code #} or {@code +} in it, which claims its entry by
+         * that address.
+         */
+        private static boolean isNamed(final Obj key) {
+            return key.isUri() && !key.uriValue().hasPattern();
+        }
+
+        /**
+         * Whether a named key claims an entry: the entry's key is the address, or lies below it (a flat {@code a/b}
+         * under a key {@code a}).
+         */
+        private static boolean claims(final Obj name, final Obj key) {
+            return key.test(name) || (key.isUri() && Space.Helper.runsThrough(name.uriValue(), key.uriValue()));
+        }
+
+        /**
+         * The rec's entries, every one whose key a named key's address runs through opened into its parts, one level a
+         * segment ({@code a=>[b=>1,c=>2]} is {@code a/b=>1} and {@code a/c=>2} before a key {@code a/b}), so a nested rec
+         * judges as its paths do, as a space reads them both.
+         */
+        private static List<Rel> opened(final Rec value, final List<Slot> named) {
+            final List<Rel> entries = new ArrayList<>(value.elements().toList());
+            for (int i = 0; i < entries.size(); i++) {
+                final Obj key = entries.get(i).jvm().get0();
+                final Obj inner = entries.get(i).jvm().get1();
+                if (key.isUri() && inner.isRec() && inner.asRec().jvm().keySet().stream().allMatch(Obj::isUri)
+                        && named.stream().anyMatch(name -> Space.Helper.runsThrough(key.uriValue(), name.key().uriValue()))) {
+                    entries.remove(i--);
+                    inner.asRec().jvm().forEach((part, at) -> entries.add(rel(uri(key.uriValue().extend(part.uriValue())), at)));
                 }
-                if (!filled)
-                    return false;
             }
-            for (int i = 0; i < tails.size(); i++) {
-                final cInt span = tails.get(i).jvm().get0().tid().s();
-                if (held[i] < Math.max(0L, null == span.min() ? 0L : span.min()))
+            return entries;
+        }
+
+        /**
+         * Whether the typed keys' slots take every one of the entries, each key as many as its span's most: a bipartite
+         * matching grown by augmenting paths, so no order of the keys decides it.
+         */
+        private static boolean matched(final List<Rel> entries, final List<Slot> keys) {
+            final long[] most = keys.stream().mapToLong(key -> key.key().isType() ? Math.max(0L, key.key().tid().s().max()) : 1L).toArray();
+            final boolean[][] fits = new boolean[entries.size()][keys.size()];
+            for (int i = 0; i < entries.size(); i++)
+                for (int j = 0; j < keys.size(); j++)
+                    fits[i][j] = most[j] > 0 && keys.get(j).fills(entries.get(i));
+            final int[] owner = new int[entries.size()];
+            Arrays.fill(owner, -1);
+            final long[] load = new long[keys.size()];
+            for (int i = 0; i < entries.size(); i++)
+                if (!augment(i, fits, most, owner, load, new boolean[keys.size()]))
                     return false;
-            }
             return true;
         }
 
         /**
-         * Whether a pattern key is a tail ({@link #runs}): a type whose span is unbounded.
+         * An augmenting path for one entry: a key with a free slot takes it, or a full key takes it once an entry it
+         * holds moves to another of its keys.
          */
-        static boolean isTail(final Obj key) {
-            return key.isType() && null == key.tid().s().max();
+        private static boolean augment(final int entry, final boolean[][] fits, final long[] most, final int[] owner,
+                                       final long[] load, final boolean[] seen) {
+            for (int key = 0; key < most.length; key++) {
+                if (!fits[entry][key] || seen[key])
+                    continue;
+                seen[key] = true;
+                if (load[key] < most[key]) {
+                    owner[entry] = key;
+                    load[key]++;
+                    return true;
+                }
+                for (int other = 0; other < owner.length; other++) {
+                    if (owner[other] == key && augment(other, fits, most, owner, load, seen)) {
+                        owner[entry] = key;
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /**
-         * Whether an entry fills a slot of a typed key's run: its key holds the key without its span, one index of the
-         * run as {@link Type.Helper#runs} lays it, and its value holds the key's value.
+         * A pattern key and the slot its run lays, the key without its span, built once a test.
          */
-        private static boolean fills(final Rel entry, final Rel key) {
-            final Obj type = key.jvm().get0();
-            return entry.jvm().get0().test(type.tid(type.tid().s(null))) && entry.jvm().get1().test(key.jvm().get1());
+        private record Slot(Obj key, Obj value, Obj slot) {
+            static Slot of(final Rel entry) {
+                final Obj key = entry.jvm().get0();
+                return new Slot(key, entry.jvm().get1(), isRun(key) ? key.tid(key.tid().s(null)) : key);
+            }
+
+            /**
+             * Whether an entry fills one of this key's slots: its key holds the slot, or the whole key when it is itself
+             * a run, and its value holds the key's value.
+             */
+            boolean fills(final Rel entry) {
+                final Obj at = entry.jvm().get0();
+                return at.test(isRun(at) ? this.key : this.slot) && entry.jvm().get1().test(this.value);
+            }
         }
 
         /**
