@@ -144,7 +144,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         if (rhs.isRec()) {
             return rhs.asRec().elements().allMatch(r -> {
                 // a rest is no witness: its slots take the entries the other keys leave, which Helper.rest decides
-                if (Helper.isRest(r))
+                if (Helper.isRest(r.jvm().get0()))
                     return true;
                 // a value is tested only under a key that matched: pairing it with every value of rhs ran unrelated
                 // predicates on it (an instset tested against itself ran percent::T's ?>=0 on its docq), and a
@@ -326,16 +326,17 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * open past its end. A point lays nothing: {@code uri{*}::T} is one slot.
          */
         public static boolean rest(final Rec value, final Rec pattern) {
-            final List<Rel> keys = pattern.elements().toList();
-            final List<Rel> rests = keys.stream().filter(Helper::isRest).toList();
-            if (rests.isEmpty())
+            // every rec test passes here, so a pattern without a rest leaves before any rel is built
+            if (pattern.jvm().keySet().stream().noneMatch(Helper::isRest))
                 return true;
+            final List<Rel> keys = pattern.elements().toList();
+            final List<Rel> rests = keys.stream().filter(key -> isRest(key.jvm().get0())).toList();
             // one slot of each rest's run, as Type.Helper.run lays it: the key without its span
             final List<Obj> slots = rests.stream().map(rest -> rest.jvm().get0().tid(rest.jvm().get0().tid().s(null))).toList();
             final long[] held = new long[rests.size()];
             for (final Rel entry : value.elements().toList()) {
                 // a claimed entry is judged under its key in Rec#test
-                if (keys.stream().anyMatch(key -> !isRest(key) && entry.jvm().get0().test(key.jvm().get0())))
+                if (keys.stream().anyMatch(key -> !isRest(key.jvm().get0()) && entry.jvm().get0().test(key.jvm().get0())))
                     continue;
                 boolean taken = false;
                 for (int i = 0; i < rests.size(); i++) {
@@ -356,10 +357,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * Whether a pattern entry is a rest ({@link #rest}): its key is a type whose span is unbounded.
+         * Whether a pattern key is a rest ({@link #rest}): a type whose span is unbounded.
          */
-        static boolean isRest(final Rel entry) {
-            final Obj key = entry.jvm().get0();
+        static boolean isRest(final Obj key) {
             return key.isType() && null == key.tid().s().max();
         }
 
