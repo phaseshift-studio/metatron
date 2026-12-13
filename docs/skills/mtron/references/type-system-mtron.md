@@ -147,7 +147,7 @@ rec::T[?[age=>nat::T,name=>str::T[has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@h
 
 Filters chain, each narrowing what the last admitted. A rec after `?` is a type too: a **pattern**, matched
 open-world. It requires the fields it names, each satisfying its value, and it says nothing of the fields it does not
-name. A coefficient on a key makes the key optional:
+name unless a tail speaks for them (below). A coefficient on a key makes the key optional:
 
 ```mtron_pre
 [name=>'a b',age=>150]?human::T?[age=>?<120]   [-- nothing: a human, but not one under 120 --]
@@ -155,9 +155,10 @@ name. A coefficient on a key makes the key optional:
 [name=>'a b',age=>150]?human::T?[{?}a=>_]      [-- admitted: {?}a is a field a that may be absent --]
 ```
 
-A span on a key's type speaks for the fields the pattern does not name: `{*}uri::T=>int::T` lays its key along them,
-as a lst lays a span along its indices, so every field no other key names must be a uri holding an int. The span goes
-in front, as on any type (`{span}uri{point}::T`), and `{+}uri::T` requires at least one such field:
+An unbounded span on a key's type makes the key a tail, which speaks for the fields no other key takes:
+`{*}uri::T=>int::T` lays a run of slots along them, as a lst lays a span along its indices, so every field no other key
+takes must fill one, a uri holding an int. A typed key with a bounded span takes as many fields as its span. The span
+goes in front, as on any type (`{span}uri{point}::T`), and `{+}uri::T` requires at least one such field:
 
 ```mtron_pre
 [name=>'a b',age=>150,height=>180]?[name=>str::T,{*}uri::T=>int::T]   [-- admitted: every other field holds an int --]
