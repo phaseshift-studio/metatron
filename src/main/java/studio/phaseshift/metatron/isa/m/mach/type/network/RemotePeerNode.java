@@ -30,6 +30,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.net.ServerSocket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -46,6 +47,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -147,6 +149,16 @@ public final class RemotePeerNode implements PeerNode {
      *             instruction sets and spaces. A relative path resolves against this process's working directory.
      */
     public static fURI spawn(final fURI requested, final fURI boot, final Rec bootArgs) {
+        return spawn(requested, null == boot ? null : Path.of(boot.pathString()).toAbsolutePath().toString(), noobj(), bootArgs);
+    }
+
+    /** Run the boot value evaluated by the spawning machine on its new peer. */
+    public static fURI spawnWithBoot(final fURI requested, final Obj boot, final Rec bootArgs) {
+        if (boot.isFail()) throw boot.asFail().asException();
+        return spawn(requested, boot.isNoObj() ? null : "-", boot, bootArgs);
+    }
+
+    private static fURI spawn(final fURI requested, final String boot, final Obj data, final Rec bootArgs) {
         final fURI authority = resolve(requested);
         final fURI key = authority.origin();
         if (FORKED.containsKey(key) || DECLARED.contains(key)) return address(authority);
@@ -158,15 +170,7 @@ public final class RemotePeerNode implements PeerNode {
                 if (Network.Helper.listeningAt(authority, 1000)) {
                     LOG.warn("{{g}}listening{{/g}} node {{b}}%s{{/b}} already alive (no boot provided)", key);
                 } else {
-                    final Process process = fork(
-                            authority,
-                            log,
-                            boot,
-                            bootArgs,
-                            ProcessHandle.current().pid());
-                    pid = process.pid();
-                    FORKED.put(key, new Forked(process, log));
-                    awaitReady(process, log, authority);
+                    pid = startPeer(authority, log, boot, data, bootArgs);
                 }
             }
             final fURI address = address(authority);
@@ -190,6 +194,40 @@ public final class RemotePeerNode implements PeerNode {
         } catch (final IOException | RuntimeException e) {
             cleanup(key);
             throw e instanceof RuntimeException runtime ? runtime : MTronException.of(e);
+        }
+    }
+
+    private static long startPeer(final fURI authority, final Path log, final String boot, final Obj data, final Rec bootArgs)
+            throws IOException {
+        final String source;
+        if (boot == null) source = "";
+        else if (data.isNoObj()) source = Files.readString(Path.of(boot));
+        else source = data.isStr() ? data.strValue() : ObjmtronSerializer.single().write(data);
+        final var parsed = mParser.m_source_header().parse(source);
+        if (parsed.isFailure())
+            throw MTronException.of("invalid peer boot header (offset %d): %s", parsed.getPosition(), parsed.getMessage());
+        final mParser.SourceHeader header = parsed.get();
+        final Obj jvm = header.metadata().atDirect(uri("jvm"));
+        if (!jvm.isNoObj() && !jvm.isRec()) throw MTronException.of("peer boot header requires a record for jvm");
+        final Obj options = jvm.isRec() ? jvm.asRec().atDirect(uri("options")) : noobj();
+        if (!options.isNoObj() && !options.isStr()) throw MTronException.of("peer boot header requires a string for jvm/options");
+        Path optionsFile = null;
+        try {
+            if (options.isStr() && !options.strValue().isBlank()) {
+                optionsFile = Files.createTempFile("metatron-node-jvm-", ".options");
+                Files.writeString(optionsFile, options.strValue());
+            }
+            final Process process = fork(authority, log, boot == null ? null : "-", bootArgs, ProcessHandle.current().pid(), optionsFile);
+            FORKED.put(authority.origin(), new Forked(process, log));
+            if (boot != null) {
+                try (final var input = process.getOutputStream()) {
+                    input.write(header.body().getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            awaitReady(process, log, authority);
+            return process.pid();
+        } finally {
+            if (optionsFile != null) Files.deleteIfExists(optionsFile);
         }
     }
 
@@ -275,7 +313,7 @@ public final class RemotePeerNode implements PeerNode {
      * @param parent the pid of the process the node lives no longer than ({@link #PARENT}): this one when {@link #spawn}
      *               forks, a stand-in when a test plays the parent
      */
-    static Process fork(final fURI authority, final Path log, final fURI boot, final Rec bootArgs, final long parent)
+    static Process fork(final fURI authority, final Path log, final String boot, final Rec bootArgs, final long parent, final Path optionsFile)
             throws IOException {
         final List<String> command = new ArrayList<>();
         command.add(Paths.get(System.getProperty("java.home"), "bin", "java").toString());
@@ -284,6 +322,7 @@ public final class RemotePeerNode implements PeerNode {
                     || arg.startsWith("--add-modules")
                     || arg.startsWith("--enable-native-access")
                     || arg.startsWith("--sun-misc-unsafe-memory-access")) command.add(arg);
+        if (optionsFile != null) command.add("-XX:VMOptionsFile=" + optionsFile.toAbsolutePath());
         command.add("-D" + PARENT + "=" + parent);
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
@@ -291,7 +330,7 @@ public final class RemotePeerNode implements PeerNode {
         command.add(authority.origin().toString());
         command.add(authority.localize().toString());
         if (null != boot)
-            command.add(Path.of(boot.pathString()).toAbsolutePath().toString());
+            command.add(boot);
         if (bootArgs != null && !bootArgs.isNoObj())
             command.add("\"" + ObjmtronSerializer.single().write(bootArgs) + "\"");
         LOG.warn("{{y}}forking{{/y}} node {{b}}%s{{/b}}", authority.origin());
@@ -425,7 +464,7 @@ public final class RemotePeerNode implements PeerNode {
         final int port = origin.port();
         final String root = args[1];
         final String boot = args.length > 2 ? args[2] : null;
-        if (null != boot && !java.nio.file.Files.exists(java.nio.file.Path.of(boot)))
+        if (null != boot && !"-".equals(boot) && !Files.exists(Path.of(boot)))
             throw new IllegalStateException("boot file does not exist: " + boot);
         BootLoader.BOOTING = true;
         BootLoader.TESTING = true;
@@ -433,7 +472,10 @@ public final class RemotePeerNode implements PeerNode {
         InstSet.importInstSet(f("/m/web"));
         if (null != boot) {
             try {
-                Machine.Helper.evaluate(java.nio.file.Path.of(boot).toFile(), error -> {
+                final String program = "-".equals(boot)
+                        ? new String(System.in.readAllBytes(), StandardCharsets.UTF_8)
+                        : Files.readString(Path.of(boot));
+                Machine.Helper.evaluate(program, error -> {
                             throw MTronException.of("boot file %s: %s", boot, error);
                         })
                         .count();

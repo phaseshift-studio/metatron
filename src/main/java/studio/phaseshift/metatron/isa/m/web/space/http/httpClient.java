@@ -36,6 +36,7 @@ import java.util.Optional;
 import static studio.phaseshift.metatron.Tokens.HOST;
 import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -106,6 +107,8 @@ public final class httpClient {
                 }
                 // a text/plain body takes its file extension's type: a .json file served without its content type
                 MIME.MIMEType contentType = MIME.MIMEType.of(response.contentType());
+                if (MIME.MIMEType.APPLICATION_OCTET_STREAM == contentType)
+                    return steps == 0 ? bytes(response.bodyAsBytes()) : noobj();
                 if (null == contentType || MIME.MIMEType.TEXT_PLAIN == contentType)
                     contentType = MIME.MIMEType.fromExtension(running.name(), contentType);
                 final fURI contentTid = null == contentType ? null : contentType.toTid();

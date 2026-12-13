@@ -55,11 +55,19 @@
 <p>Instruction set <code>/phaseshift/clstr</code></p>
 <p>harvest local peers, share their network prefixes, and connect their shared machine stacks.</p>
 <h2>Instructions</h2>
-<pre><code class="language-mtron">harvest?rec&lt;=int{*}(uri{?}::T)
+<pre><code class="language-mtron">harvest?rec&lt;=int{*}(#{?}::T)
+harvest?rec&lt;=uri(#{?}::T)
+spread?#{*}&lt;=uri(#::T)
+</code></pre>
+<p>To grow two generations, have each spawning machine fetch the boot as plain text. The spawning machine reads the header for JVM options, then the new peer evaluates the body.</p>
+<pre><code class="language-mtron">&lt;//{0,1}//{0,1}&gt;.clstr:spread(|clstr:harvest(*&lt;http://localhost:8777/peer/boot?mimeq=text/plain&gt;))
+</code></pre>
+<p>The boot can set a heap cap for each peer it starts.</p>
+<pre><code class="language-mtron">[== | [jvm=&gt;[options=&gt;"-Xmx5g"]] | ==]
 </code></pre>
 <pre><code class="language-mtron">clique?rec&lt;=rec()
 </code></pre>
-<pre><code class="language-mtron">cluster?rec&lt;={0}(prefixes=&gt;uri{*}::T,shared_machine_name=&gt;uri::T)
+<pre><code class="language-mtron">clstr:inst/cluster?rec&lt;={0}(prefixes=&gt;uri{*}::T,shared_machine_name=&gt;uri::T)
 </code></pre>
 </main>
 </body>

@@ -2702,8 +2702,8 @@ public class machInstSet extends AbstractInstSet {
                                                                 "the authority to serve, path included because the node's store mounts there: `<//localhost/worker>` names a node on this physical machine, so a JVM is forked to serve /worker, while an authority naming another host is only declared. A port that is not named is a free one",
                                                                 T(URI_TID.maybe()),
                                                                 "a name to call the spawned authority by this machine's network prefix, `//worker`. Absent, the peer is known by its address alone",
-                                                                T(URI_TID.maybe()),
-                                                                "a boot file the forked node evaluates before it mounts its store and serves — the instruction sets, spaces and processors the peer should own from the start (a category, an fsspace, a processor), named as a uri: `<boot/peer.mtron>`. A relative path resolves against this machine's working directory. Ignored for a remote authority (nothing is forked) and for an address already declared (one node per address)",
+                                                                T(ALL.maybe()),
+                                                                "boot data evaluated here and passed to the forked node. A string contains mtron source; other values are sent as mtron objects. Read boot source as text with *<uri?mimeq=text/plain> to preserve its header for the fork. A boot header can set JVM options before the peer starts, e.g. [== | [jvm=>[options=>\"-Xms32m -Xmx5g\"]] | ==].",
                                                                 T(REC_TID.maybe()),
                                                                 "boot args to use with the boot file")
                                                         .desc("""
@@ -2720,18 +2720,14 @@ public class machInstSet extends AbstractInstSet {
                                                         .example(
                                                                 "spawn(<//localhost/worker>, <//worker>)                     [-- and call it //worker: move(<//worker>) now reaches that node --]")
                                                         .example(
-                                                                "spawn(<//localhost/worker>, <//worker>, <boot/peer.mtron>)  [-- fork it, but boot it with the specified boot file --]")
+                                                                "spawn(<//localhost/worker>, <//worker>, *<fs:boot/peer.mtron?mimeq=text/plain>)  [-- fork it with the program read from fs: --]")
                                                         .example(
                                                                 "spawn(<ws://worker:8555/worker>)                            [-- a remote authority: declared in the roster, nothing forked --]")
                                                         .body((_, inst) -> {
-                                                            final fURI spawn = RemotePeerNode.spawn(
+                                                            final fURI spawn = RemotePeerNode.spawnWithBoot(
                                                                     inst.arg(0)
                                                                             .uriValue(),
-                                                                    inst.arg(2)
-                                                                            .isNoObj()
-                                                                            ? null
-                                                                            : inst.arg(2)
-                                                                            .uriValue(),
+                                                                    inst.arg(2),
                                                                     inst.arg(3)
                                                                             .orElse(Rec.rec_noobj()));
                                                             if (!inst.arg(1)

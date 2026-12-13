@@ -55,7 +55,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), Machine.parse("noobj"), true);
                 checkCodeParseApply(LOG, "*clstr:.move(//1).import(_,clstr)", "noobj");
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), uri("/phaseshift/clstr"), true);
-                checkEquality(LOG, peers.script(1, "*clstr:harvest"), Machine.parse("[=>]"), true);
+                checkEquality(LOG, peers.script(1, "*clstr:harvest.count()"), Machine.parse("2"), true);
             }
         } finally {
             frame.pop();
@@ -63,9 +63,42 @@ class NetworkInstSetTest extends AbstractMetatronTest {
     }
 
     @Test
+    void spreadsHarvestThroughTwoGenerations(@TempDir final Path directory) throws IOException, InterruptedException {
+        final String module = "fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules;\n"
+                + "import(<modules:clstr.instset.mtron>,clstr);\n";
+        final int port;
+        try (final java.net.ServerSocket free = new java.net.ServerSocket(0)) {
+            port = free.getLocalPort();
+        }
+        final String origin = "http://localhost:" + port;
+        final String client = "http_client::[host=><http://#>];\n";
+        final String boot = "[== | [jvm=>[options=>\"-Xmx5g\"]] | ==]\n" + Files.readString(Path.of("boot/peer.boot.mtron")).replace("http://localhost:8777", origin)
+                + "\nmemspace::[pattern=>/probe/#]@~::mem/space/probe; 73.to(/probe/booted);\n";
+        Files.writeString(directory.resolve("peer.boot.mtron"), boot);
+        final Machine frame = Machine.current().push(f("~::spread_test::"));
+        try {
+            InstSet.importInstSet(WEB_ISA_TID);
+            Machine.evaluate(module + client);
+            Machine.evaluate("fsspace::[pattern=>profiles:#,q=>[mimeq::[=>]],route=>[profiles:=><" + directory + ">]]@~::mem/space/profiles");
+            Machine.evaluate("http_server::[origin=><" + origin + ">,route=>[/peer/boot=><profiles:peer.boot.mtron>,/lib/phaseshift/clstr=>modules:]]");
+            Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::120000.0]]");
+            final String readBoot = "*<" + origin + "/peer/boot?mimeq=text/plain>";
+            final var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(origin + "/peer/boot?mimeq=text/plain")).build();
+            final var response = java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, response.statusCode());
+            assertEquals(boot, response.body());
+            assertEquals(boot, Machine.evaluate(readBoot).strValue());
+            checkCodeParseApply(LOG, "*<~::mem/space/probe>", "noobj");
+            checkCodeParseApply(LOG, "<//{0,1}//{0,1}>.clstr:spread(|clstr:harvest(" + readBoot + ")).count()", "4");
+            checkCodeParseApply(LOG, "*<//{0,1}//{0,1}/probe/booted>", "{4}73");
+        } finally {
+            frame.pop();
+        }
+    }
+
+    @Test
     void testSharedMachineStack(@TempDir final Path directory) throws IOException {
-        final Path boot = directory.resolve("network.boot.mtron");
-        Files.writeString(boot, "memspace::[pattern=>/abc]@::mem/space/cluster_test;\n");
+        Files.writeString(directory.resolve("peer"), "memspace::[pattern=>/abc]@::mem/space/cluster_test;\n");
         final Machine frame = Machine.current().push(f("~::network_test::"));
         try {
             InstSet.importInstSet(f("/m/math"));
@@ -81,7 +114,8 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             final String prefixes = "{//32,//35,//36}";
             final String listeners =
                     "[//32=><ws://localhost:1143/mtron>,//35=><ws://localhost:1146/mtron>,//36=><ws://localhost:1147/mtron>]";
-            checkCodeParseApply(LOG, "{32,35,36}.clstr:harvest(<" + boot + ">)", listeners);
+            Machine.evaluate("fsspace::[pattern=>profiles:#,q=>[mimeq::[=>]],route=>[profiles:=><" + directory + ">]]@~::mem/space/profiles");
+            checkCodeParseApply(LOG, "{32,35,36}.clstr:harvest(*<profiles:peer?mimeq=text/plain>)", listeners);
             checkCodeParseApply(LOG, "*<~::net/prefix>", listeners);
             final Network network = frame.network();
             final var localTopology = Machine.parse("[<" + frame.vid() + ">=>" + prefixes + "]");
@@ -99,12 +133,12 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
 
-            checkCodeParseApply(LOG, "clstr:cluster({//32,//35},<::a::blue>)", "<ERROR>");
-            checkCodeParseApply(LOG, "clstr:cluster({//32,//35},<blue>)", "<ERROR>");
-            checkCodeParseApply(LOG, "clstr:cluster(" + prefixes + ",<::a::b::>)", listeners);
+            checkCodeParseApply(LOG, "clstr:inst/cluster({//32,//35},<::a::blue>)", "<ERROR>");
+            checkCodeParseApply(LOG, "clstr:inst/cluster({//32,//35},<blue>)", "<ERROR>");
+            checkCodeParseApply(LOG, "clstr:inst/cluster(" + prefixes + ",<::a::b::>)", listeners);
             checkCodeParseApply(LOG, "32.to(<//32::a::b::/abc>)", "32");
             checkCodeParseApply(LOG, "35.to(<//35::a::b::/abc>)", "35");
-            checkCodeParseApply(LOG, "clstr:cluster(" + prefixes + ",<::a::b::>)", listeners);
+            checkCodeParseApply(LOG, "clstr:inst/cluster(" + prefixes + ",<::a::b::>)", listeners);
             checkCodeParseApply(LOG, "*<//32::a::b::/abc>", "32");
             checkCodeParseApply(LOG, "*<//35::a::b::/abc>", "35");
             checkCodeParseApply(LOG, "0.move(<//32::a::b::>).*<//35::a::b::/abc>", "35");

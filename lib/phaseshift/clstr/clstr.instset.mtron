@@ -13,16 +13,43 @@
   ],
   inst=>[
     [== create a pool of local node, isolate core metatron vms ==]
-    clstr:inst/harvest?rec<=int{*}(uri{?}::T){
+    clstr:inst/harvest?rec<=int{*}(#{?}::T){
       -<[prefix=><//${_}>,
-         listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
+         listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
            -<[host=>_].as(ws_client::T).barrier()>>host].
         (member=>rec::T){
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }.sum?rec<=rec{*}()
     },
+    clstr:inst/harvest?rec<=uri(#{?}::T){
+      -<[prefix=>_,listener=>spawn(<//localhost/${host()}>,_,*0).
+          -<[host=>_].as(ws_client::T).barrier()>>host].
+        (member=>rec::T){
+          *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
+        }
+    },
+    clstr:inst/spread?#{*}<=uri(#::T){
+      -<[routes=>_,action=>*0]./phaseshift/clstr/inst/spread?#{*}<=rec()
+    },
+    clstr:inst/spread?#{*}<=rec(){
+      inst?#{*}<=rec(job=>rec::T){
+        *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).>-.
+          inst?#{*}<=rel(edge=>rel::T){
+            *edge.rng()-<|[
+              is(eq(<>))=>!*job/action.apply(*edge.dom()),
+              _=>!*job/action.apply(*edge.dom()).count().
+                -<[routes=>*edge.rng(),action=>*job/action].move(*edge.dom()).
+                /phaseshift/clstr/inst/spread?#{*}<=rec()
+            ] >>
+          }
+      }
+    },
     [== have all the prefixes in rec dial each other ==]
-    clstr:inst/clique?rec<=rec(){ dom().to(d).*lhs.move(*d).to(::net/prefix)>-.-<[host=>rng()].as(ws_client::T) },
+    clstr:inst/clique?rec<=rec(){ (members=>rec::T){
+      *members.side(dom().(peer=>uri::T){
+        *members.move(*peer).to(~::net/prefix).>-.rng().-<[host=>_].as(ws_client::T)
+      })
+    } },
     clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
     },

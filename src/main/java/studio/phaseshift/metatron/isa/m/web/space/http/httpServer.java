@@ -55,6 +55,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.q.QCollection.MIMEQ_PATTERN;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.INST_TYPE;
@@ -267,7 +268,7 @@ public final class httpServer extends Listener {
     }
 
     private void serve(final HttpExchange exchange, final Route route, final fURI request) {
-        final RouteLane lane = this.lane(route, request);
+        final RouteLane lane = this.lane(route, request, exchange.getRequestMethod());
         if (RouteLane.Kind.NONE == lane.kind()) {
             LOG.warn("no lane for %s => %s", request, route.target().toShortString());
             respond(exchange, 500, "no handler for " + route.key());
@@ -287,9 +288,17 @@ public final class httpServer extends Listener {
      * otherwise the lane resolved the first time the route served, kept until its value changes. A value that resolves
      * to no lane is not kept — what it names may yet be constructed.
      */
-    private RouteLane lane(final Route route, final fURI request) {
+    private RouteLane lane(final Route route, final fURI request, final String method) {
         final Obj value = route.target();
-        if (webHelper.isTemplated(value))
+        final boolean templated = webHelper.isTemplated(value);
+        if ("GET".equals(method) && request.hasQ(MIMEQ_PATTERN)) {
+            final Obj routed = webHelper.align(null, value, request);
+            // A GET asking for a representation reads the routed address in its handler.
+            if (routed.isUri())
+                return templated ? RouteLane.addressed(routed.uriValue()) : RouteLane.web(routed.uriValue());
+            return RouteLane.classify(routed, templated);
+        }
+        if (templated)
             return RouteLane.resolve(value, request);
         final LaneKey key = new LaneKey(route.machine().vid(), route.key(), value.toString());
         final RouteLane kept = this.lanes.get(key);

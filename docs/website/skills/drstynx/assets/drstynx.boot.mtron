@@ -108,6 +108,8 @@ http_server::[origin   => !*<boot/args/external/web/http>,
                            /mcp       => mcp_mtron,
                            /docker    => docker:,
                            /usr       => /usr,
+                           /peer/boot => <fs:boot/peer.boot.mtron>,
+                           /lib       => fs:lib/,
                            /portal    => fs:boot/space/web,
                            /css       => fs:docs/website/css,
                            /js        => fs:docs/website/js,
@@ -124,6 +126,8 @@ http_server::[origin   => !*<boot/args/external/web/https>,
                            /mcp       => mcp_mtron,
                            /docker    => docker:,
                            /usr       => /usr,
+                           /peer/boot => <fs:boot/peer.boot.mtron>,
+                           /lib       => fs:lib/,
                            /portal    => fs:boot/space/web,
                            /css       => fs:docs/website/css,
                            /js        => fs:docs/website/js,
@@ -140,7 +144,7 @@ mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~::net/listener
   spawn a series of sibling jvms on current physical machine.
   make spawns ws_client::T peers.
 ==]
-harvest?rec<=int{*}(uri{?}::T){
+harvest?rec<=int{*}(#{?}::T){
   spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
         [=====================]

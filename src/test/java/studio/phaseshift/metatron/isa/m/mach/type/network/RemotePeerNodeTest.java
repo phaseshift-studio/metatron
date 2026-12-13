@@ -19,6 +19,10 @@
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -43,6 +47,26 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  */
 public class RemotePeerNodeTest extends AbstractMetatronTest {
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void testPeerBootSetsHeap(boolean fileBoot, @TempDir Path directory) throws Exception {
+        final Path gcLog = directory.resolve("gc.log");
+        final String source = "[== | [jvm=>[options=>\"-Xms32m -Xmx5g -XX:+UseG1GC -Xlog:gc+init=info:file="
+                + gcLog + "\"]] | ==]\n1";
+        final fURI authority = f("ws://localhost").port(generatePort()).extend("/worker");
+        try {
+            if (fileBoot) {
+                final Path boot = Files.writeString(directory.resolve("peer.boot.mtron"), source);
+                RemotePeerNode.spawn(authority, f(boot.toString()), Rec.rec_noobj());
+            } else {
+                RemotePeerNode.spawnWithBoot(authority, str(source), Rec.rec_noobj());
+            }
+            assertTrue(Files.readString(gcLog).contains("Heap Max Capacity: 5G"), Files.readString(gcLog));
+        } finally {
+            RemotePeerNode.cleanup(authority.origin());
+        }
+    }
+
     /**
      * The parent dies after the node is serving: the node exits through the watch (its line in the log, exit 0), and
      * its port with it.
@@ -52,7 +76,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         final Process parent = new ProcessBuilder("sleep", "300").start();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/reaped"));
         final Path log = Files.createTempFile("metatron-node-reap-", ".log");
-        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
+        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid(), null);
         try {
             RemotePeerNode.awaitReady(node, log, authority);
             parent.destroy();
@@ -77,7 +101,7 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         parent.waitFor();
         final fURI authority = f("").scheme(WS).host("localhost").port(generatePort()).extend(f("/orphaned"));
         final Path log = Files.createTempFile("metatron-node-orphan-", ".log");
-        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid());
+        final Process node = RemotePeerNode.fork(authority, log, null, Rec.rec_noobj(), parent.pid(), null);
         try {
             assertTrue(node.waitFor(30, TimeUnit.SECONDS),
                     "a node whose parent was gone kept running:\n" + Files.readString(log));

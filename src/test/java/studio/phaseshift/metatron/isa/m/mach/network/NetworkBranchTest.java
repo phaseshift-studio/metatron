@@ -35,7 +35,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -70,11 +69,11 @@ public class NetworkBranchTest extends AbstractMetatronTest {
     }
 
     @Test
-    void harvestReadsTheOptionalBootFromItsOwnArgs(@TempDir final Path tempDir) throws IOException {
-        final Path boot = Files.writeString(tempDir.resolve("harvest-test.boot.mtron"), """
+    void harvestReadsTheOptionalBootFromItsOwnArgs() throws IOException {
+        final String boot = """
                 memspace::[pattern=>/data/#]@~::mem/space/data;
                 /data/harvest_probe -> 42;
-                """);
+                """;
         final Machine child = Machine.current().push(f("~::harvest_args::"));
         try {
             this.script("[STATE] <0> -> |print('boot banner');");
@@ -85,7 +84,8 @@ public class NetworkBranchTest extends AbstractMetatronTest {
             final int end = profile.indexOf(terminator, start) + terminator.length();
             this.script("[STATE] " + profile.substring(start, end));
             checkCodeParseApply(LOG, "{0,1}.harvest().dom()", "{0,1}");
-            checkCodeParseApply(LOG, "{2,3}.harvest(<%s>).dom()".formatted(boot), "{0,1}");
+            Machine.write(f("peer_program"), studio.phaseshift.metatron.isa.m.type.impl.MStr.str(boot));
+            checkCodeParseApply(LOG, "{2,3}.harvest(*peer_program).dom()", "{0,1}");
             final fURI address = RemotePeerNode.address(f("ws://localhost:1113"));
             try (final WebSocketRecClient client = new WebSocketRecClient(
                     new WebSocketRec(mutableMap(uri(HOST), uri(address)), WS_CLIENT_TID, null))) {

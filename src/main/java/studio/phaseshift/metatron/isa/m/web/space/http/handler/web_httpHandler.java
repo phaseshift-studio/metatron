@@ -108,7 +108,12 @@ public class web_httpHandler extends HttpRec {
                 }
 
                 // 1 — Direct read from Router (space-agnostic: fsSpace, memSpace, etc.)
-                Obj requestObj = Machine.read(requestURI.qprocLess());
+                // The backing space must see the requested representation on its first read.
+                final boolean represented = requestURI.hasQ(MIMEQ_PATTERN);
+                final fURI readAddress = represented
+                        ? requestURI.qprocLess().addQ(MIMEQ_PATTERN.toString(), requestURI.q(MIMEQ_PATTERN))
+                        : requestURI.qprocLess();
+                Obj requestObj = Machine.read(readAddress);
 
                 // 1.5 — When the request URI looks like a directory (no file extension),
                 // try the DEFAULT_PAGE.  This handles / → local:web where fsSpace returns

@@ -3,11 +3,13 @@ import(/m/sys);
 import(/m/math,math);
 import(/m/math/cat,cat);
 import(/m/web,web);
+http_client::[host=><http://#>];
+import(<http://localhost:8777/lib/phaseshift/clstr/clstr.instset.mtron>,clstr);
 [== all peer to discover peers ==]
 mdns_discovery::[=>];
 fsspace::[pattern=>fs:#,
           route  => [fs: => <~>]]@~::mem/space/fs;
-harvest?rec<=int{*}(uri{?}::T){
+harvest?rec<=int{*}(#{?}::T){
   spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*args>>0).
     -<[host=>_].as(ws_client::T).barrier()>>host.>-[,].as(rec::T)}@harvest;
 
