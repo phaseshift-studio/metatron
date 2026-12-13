@@ -36,9 +36,9 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandler;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.mtron_wsHandler;
-import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.space.ws.handler.portal_wsHandler;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.type.mcpServer;
@@ -119,14 +119,14 @@ public final class wsServer extends Listener {
             .tid(WS_WEBSOCKET_TID)
             .vid(WS_HANDLER_TID)
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_WEBSOCKET_TID),
-                    lst(T(REC_TID)), (_, inst) ->
-                            new WebSocketRec(inst.arg(0).asRec().jvm(), inst.arg(0).vid()))).create();
+                               lst(T(REC_TID)), (_, inst) ->
+                                       new WebSocketRec(inst.arg(0).asRec().jvm(), inst.arg(0).vid()))).create();
 
     public static final Type WS_CLIENT_TYPE = TypeBuilder.build()
             .tid(WS_WEBSOCKET_TID)
             .vid(WS_CLIENT_TID)
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_WEBSOCKET_TID),
-                    lst(T(REC_TID)), (_, inst) -> {
+                               lst(T(REC_TID)), (_, inst) -> {
                         try {
                             // THE IDIOMATIC DIAL: ws_client::[pattern=><ws://host:port/mtron>] —
                             // the claim derives the host (pattern retracted), the constructor connects, and
@@ -184,7 +184,7 @@ public final class wsServer extends Listener {
                     // the socket to serve, scheme://host:port; origin, routes and status are the listener's own fields
                     uri(HOST).maybe().asUri(), URI_TYPE))
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_SERVER_TID),
-                    lst(T(REC_TID)), (_, inst) -> wsServer.of(inst.arg(0).asRec()))).create();
+                               lst(T(REC_TID)), (_, inst) -> wsServer.of(inst.arg(0).asRec()))).create();
 
     /**
      * a connection's lot: the route it took, its session, the inbound peer it minted there (null when declined), and
@@ -545,7 +545,7 @@ public final class wsServer extends Listener {
         try {
             callback.run();
         } catch (final Throwable e) {
-            LOG.warn("dropping %s: %s", null == conn ? "<no connection>" : conn.getRemoteSocketAddress(), e);
+            LOG.status(DEBUG, "dropping %s: %s", null == conn ? "<no connection>" : conn.getRemoteSocketAddress(), e);
             if (null != conn) {
                 try {
                     conn.closeConnection(3000, "error on connection: " + e.getClass().getSimpleName());
