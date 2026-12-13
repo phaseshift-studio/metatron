@@ -1338,7 +1338,8 @@ public interface Space extends Addressable, Rec, Closeable {
          * nests as views ({@link #nest})
          */
         public static Obj sum(final List<IdObj> entries) {
-            final Obj tree = Poly.Helper.added(entries.stream().map(entry -> (Obj) rec().at(uri(entry.furi()), entry.obj())).toList());
+            // A suffix of an absolute key keeps its leading slash after pretract. Inside this subtree it is relative.
+            final Obj tree = Poly.Helper.added(entries.stream().map(entry -> (Obj) rec().at(uri(entry.furi().asRelative()), entry.obj())).toList());
             return tree.isRec() && tree.asRec().isEmpty() ? noobj() : tree;
         }
 

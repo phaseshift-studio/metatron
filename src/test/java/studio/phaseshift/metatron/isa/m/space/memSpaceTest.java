@@ -226,6 +226,7 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
             "/t/br/{a,b}/c -> 23"
     })
     @CsvSource(value = {
+            "/t/session -> [renderer=>[/m/web/portal_page/hello=>[js=>42]]]; */t/session/renderer/m % [web=>[portal_page=>[hello=>[js=>42]]]]",
             "*/t/br/{a,b}/c                        % {2}23",
             // two branched segments are the product of their terms, four addresses, two of them written
             "*/t/br/{a,b}/{c,d}                    % {2}23",

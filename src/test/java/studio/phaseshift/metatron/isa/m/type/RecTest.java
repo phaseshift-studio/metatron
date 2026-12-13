@@ -105,6 +105,8 @@ public class RecTest extends AbstractObjTest {
     @ParameterizedTest
     @CsvSource(value = {
             // rec                                 % key                  % value
+            "[/m/web/portal_page/hello=>[js=>42]]   % m                    % [web=>[portal_page=>[hello=>[js=>42]]]]",
+            "[/m/web/portal_page/hello=>[js=>42]]   % m/web/portal_page     % [hello=>[js=>42]]",
             "[a=>b]                                % c                    % noobj",
             "[a=>b]                                % </>                  % noobj",
             "[a=>b]                                % a                    % b",
