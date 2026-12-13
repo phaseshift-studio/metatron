@@ -29,6 +29,8 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.fURI.Singleton;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalysis;
 import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -79,6 +81,19 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         Assertions.assertFalse(written.contains("\n"), String.format("a short rec belongs on one line: %s", written));
         Assertions.assertTrue(written.contains("name=>'marko'"), written);
         Assertions.assertTrue(written.contains("age=>29"), written);
+    }
+
+    @Test
+    public void testAnalyzerFormatIsPlainTextInsideTheConsoleString() {
+        final BasicAnalysis snapshot = new BasicAnalysis(Map.of(MUri.uri("process"),
+                MRec.rec("code", MRec.rec("count", BasicAnalysis.counter(5229)))));
+        final String table = Analysis.Helper.format(snapshot);
+        Assertions.assertEquals(Graphitty.strip(table), table);
+        Assertions.assertFalse(table.contains("\u001b"));
+        Assertions.assertTrue(table.lines().anyMatch(line -> line.contains("process/code/count") && line.contains("5229")), table);
+        final String rendered = ObjmtronUISerializer.single().write(MStr.str(table));
+        Assertions.assertTrue(rendered.contains(table), rendered);
+        Assertions.assertEquals("\"\"\"" + table + "\"\"\"", Graphitty.strip(rendered));
     }
 
     @Test

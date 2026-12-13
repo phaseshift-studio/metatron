@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.analyzer;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.TableWidget;
 
 import java.util.List;
@@ -55,7 +56,7 @@ public interface Analysis extends Rec {
         public static String format(final Analysis snapshot) {
             try (final TableWidget table = new TableWidget(List.of("probe", "meter", "value", "count", "total ns", "min ns", "max ns"))) {
                 rows(table, "", snapshot);
-                return table.format();
+                return Graphitty.strip(table.format());
             }
         }
 
