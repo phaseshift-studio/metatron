@@ -94,9 +94,11 @@ public final class RemotePeerNode implements PeerNode {
      */
     public static final String MTRON_ROUTE = "/mtron";
 
-    // A node boots in ~2-4s. 30s is generous headroom, and the difference matters: a starved container (no free
-    // processes to fork) must FAIL LOUDLY AND FAST rather than look like a suite hung for three minutes per test.
-    private static final long READY_TIMEOUT_MS = 30_000L;
+    // A node boots in ~2-4s on an idle host. The full suite is the load that sets the budget: three surefire forks,
+    // each with its own workers, boot their nodes on one host, and the 2026-12-12 full run failed at 30s with the
+    // node's log stopped at 21:39:37.825 after its boot warning and no READY line (NetworkInstSetTest). 60s gives that
+    // contention the time it needs; a genuinely stuck node still fails, named by the test's own 5-minute timeout.
+    private static final long READY_TIMEOUT_MS = 60_000L;
 
     private static final GraphittyLogger LOG = Graphitty.log(RemotePeerNode.class);
 
