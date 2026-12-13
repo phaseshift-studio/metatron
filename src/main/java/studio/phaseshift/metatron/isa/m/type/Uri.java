@@ -448,7 +448,7 @@ public interface Uri extends Mono, Comparable<Uri> {
                                 factor.machine(), List.of(), cInt.ONE(), List.of(), new TreeMap<>(), List.of())));
                     else if (0 == i && null != factor.scheme())
                         letters.add(uri(f(factor.scheme() + ":" + (factor.isAbsolute() ? "/" : ""))));
-                    else if (0 == i && factor.isAbsolute())
+                    else if (0 == i && !factor.path().isEmpty() && factor.isAbsolute())
                         letters.add(uri(f("/")));
                     factor.segments().forEach(segment -> letters.add(uri(f(segment))));
                 }
@@ -520,7 +520,7 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
-        /** The left quotient of the location and data words, linear in each operand. */
+        /** The component-wise left quotient, linear in each operand. */
         public static fURI derivative(final fURI uri, final fURI prefix) {
             final fURI prefixes = withoutHoles(prefix);
             if (isHole(prefixes)) return ZERO.uriValue();
@@ -549,8 +549,10 @@ public interface Uri extends Mono, Comparable<Uri> {
         private static Stream<fURI> residual(final fURI word, final fURI prefix) {
             final List<String> letters = fURI.Helper.positions(prefix);
             final boolean location = prefix.hasHost() || prefix.hasMachine() || null != prefix.scheme();
-            if (!prefix.qMap().isEmpty() || prefix.hasPoly())
-                throw MTronException.of("a derivative prefix names location and data words: %s", prefix);
+            final List<String> poly = word.poly();
+            final int consumed = prefix.poly().size();
+            if (consumed > poly.size() || !poly.subList(0, consumed).equals(prefix.poly())
+                    || !word.qMap().entrySet().containsAll(prefix.qMap().entrySet())) return Stream.empty();
             fURI rest = word;
             if (location) {
                 for (final fURI stop : prefix.splitByAuthority()) {
@@ -585,12 +587,19 @@ public interface Uri extends Mono, Comparable<Uri> {
                     if (authority) rest = rest.localize();
                 }
             }
-            if (!letters.isEmpty() || !location && prefix.isAbsolute()) {
+            if (!letters.isEmpty() || !location && !prefix.path().isEmpty()) {
                 final List<String> data = fURI.Helper.positions(rest);
                 if ((prefix.isAbsolute() && !rest.isAbsolute()) || letters.size() > data.size()
                         || !data.subList(0, letters.size()).equals(letters)) return Stream.empty();
                 rest = fURI.Helper.respelled(rest, data.subList(letters.size(), data.size()));
             }
+            final List<String> remainingPoly = poly.subList(consumed, poly.size());
+            if (!rest.poly().equals(remainingPoly)) rest = rest.poly(remainingPoly);
+            if (prefix.hasQ()) {
+                final Map<String, String> remainingQuery = new TreeMap<>(word.qMap());
+                remainingQuery.keySet().removeAll(prefix.qMap().keySet());
+                rest = rest.q(remainingQuery);
+            } else if (!rest.qMap().equals(word.qMap())) rest = rest.q(word.qMap());
             return Stream.of(rest.p(word.p().mult(prefix.p())));
         }
 

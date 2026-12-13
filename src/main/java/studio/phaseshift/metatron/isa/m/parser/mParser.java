@@ -1306,6 +1306,10 @@ public class mParser {
                               x -> empty().p(coefficientOrOne(pick(x, 1))).qString(pick(x, 2))) : none(),
                       seq(of('<'), m_furi_internal(FULL_FURI_CHARS, polynomial, coefficient, query, true),
                           labeledCloser(of('>'), "'>' to close the uri")).pick(1),
+                      // A quoted URI can name only its poly positions, optionally with a point and query.
+                      polynomial ? seq(of('<'), m_furi_poly_type(), opt(coefficient ? m_furi_coefficient() : none(), null),
+                                       opt(query ? m_furi_query() : none(), null), of('>')).map(
+                              x -> empty().poly(pick(x, 1)).p(coefficientOrOne(pick(x, 2))).qString(pick(x, 3))) : none(),
                       m_furi_bare(furiCharacterSet, polynomial, coefficient, query), of("{0}").trim().map(t -> NOOBJ));
     }
 

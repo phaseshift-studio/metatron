@@ -1147,7 +1147,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(DERIV_INST_TID, "consume the location and data prefixes named by the argument uri")
+                        .tid(DERIV_INST_TID, "consume the matching components named by the argument uri")
                         .dom(URI_TID, "the uri polynomial")
                         .rng(URI_TID.maybe(), "the sum of the residuals")
                         .argLst(T(URI_TID.any()), "the prefixes to consume, with their points")
@@ -1163,7 +1163,7 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
                         .form(Inst.Form.mapper)
                         .desc("The empty list leaves the uri unchanged. Concatenating two lists acts as applying "
-                                + "the first and then the second. Each step consumes the location and data it names.")
+                                + "the first and then the second. Each step consumes the location, data, poly positions and query entries it names.")
                         .example("<//h/a/b>.deriv([<//h>,a])   [-- /b --]")
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
@@ -1930,7 +1930,11 @@ public final class mInsts {
                         .rng(LST_TID, "the remaining suffix")
                         .argLst(T(LST_TID.any()), "the prefix to consume")
                         .body((lhs, inst) -> Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst()))
-                        .law(Law.pure, Law.left_distributive, Law.right_distributive)
+                        .form(Inst.Form.mapper)
+                        .desc("Prefix words act by concatenation. The empty word leaves the list unchanged; "
+                                + "a miss contributes [noobj]. The derivative distributes over both sums of words.")
+                        .example("[a,b,c].deriv([a,b])   [-- [c] --]")
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
                         .create(),
                 /* InstBuilder.build().tid(MAP_INST_TID, "apply arg to every element of lhs lst")
                 .dom(LST_TID, "the lhs lst containing elements to map")

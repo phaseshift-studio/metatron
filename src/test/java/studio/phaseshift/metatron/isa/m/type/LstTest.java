@@ -29,6 +29,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
@@ -45,6 +48,12 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.ACTION;
+import static studio.phaseshift.metatron.Tokens.GOT;
+import static studio.phaseshift.metatron.Tokens.LST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
+import static studio.phaseshift.metatron.isa.m.mTypes.LST_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -56,6 +65,54 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public class LstTest extends AbstractObjTest {
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[1,2,3].deriv([1,2]) % [3]",
+            "[1,2].deriv([2]) % [noobj]",
+            "[a,b].deriv([,]) % [a,b]",
+            "[a,b].deriv([a,b]) % [,]",
+            "[a,b].deriv([noobj]) % [noobj]",
+            "[a,b].deriv([a,b,c]) % [noobj]",
+            "[{a,b},c].deriv([{a,b}]) % [{2}c]",
+            "[a,b,c].deriv([a].mult([b])) % [a,b,c].deriv([a]).deriv([b])",
+            "[{a,b},c].deriv([a].plus([b])) % [{a,b},c].deriv([a]).plus([{a,b},c].deriv([b]))",
+    }, delimiter = '%')
+    public void testDeriv(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<a/b/c> % <a/b> % [c]",
+            "<a/b> % <b> % [noobj]",
+            "<a/b> % <a/b> % [,]",
+            "<{a,b}/c> % <{a,b}> % [{2}c]",
+            "<//h::a::b:://peer/x> % <//h::a::b::> % [<//peer>,x]",
+    }, delimiter = '%')
+    public void testDerivUriWords(final String word, final String prefix, final String suffix) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, word + ".as(lst::T).deriv(" + prefix + ".as(lst::T))", suffix);
+        AbstractMetatronTest.checkCodeParseApply(LOG, word + ".deriv(" + prefix + ").as(lst::T)", suffix);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "action % [3]",
+            "unit % [1,2,3]",
+            "absorbing % [noobj]",
+            "left_distributive % [2,3]",
+            "right_distributive % [2,3]",
+    }, delimiter = '%')
+    public void testDerivMonoidAction(final String law, final String expected) {
+        AlgebraTool.registerSample(LST_TID, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)));
+        final Rec form = TheoryHelper.instance(LST_TYPE, MONOID_ACTION_FORM_B);
+        final Inst action = instB(TheoryHelper.roleAddress(form, ACTION), lst());
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(LST_TYPE, action, List.of(Law.valueOf(law)));
+        assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());
+        final Obj answer = ObjmtronSerializer.parse(expected).apply();
+        final Rec verdict = report.holds().lstValue().getFirst().asRec();
+        assertEquals(List.of(answer, answer), verdict.atDirect(uri(GOT)).lstValue(), () -> verdict.toString());
+    }
 
     /**
      * THE WORD RING (Marko, 2026-11-24 and 11-25; Claims 19 and 20 of ring-theoretic-distributed-structures.md): a lst

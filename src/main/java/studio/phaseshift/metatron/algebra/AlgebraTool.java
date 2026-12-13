@@ -166,6 +166,7 @@ public final class AlgebraTool {
      * ({@link #probe}).
      */
     private static final Map<Pair<fURI, fURI>, Pair<Obj, Obj>> SCALARS = Map.of(
+            Pair.with(LST_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(jnt(1)), lst(jnt(2))),
             Pair.with(URI_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(uri("a")), lst(uri("b"))),
             Pair.with(URI_TID.basePath(), mInstSet.SELECT_INST_TID), Pair.with(
                     lst(uri("e"), objs(instB(mInstSet.PLUS_INST_TID, lst(uri("f"))),
@@ -984,10 +985,10 @@ public final class AlgebraTool {
         final fURI sort = 1 == args.size() ? args.getFirst() : null;
         final Pair<Obj, Obj> held = null == sort || null == type.tid() ? null
                 : SCALARS.get(Pair.with(type.tid().basePath(), op.address().basePath()));
-        final Pair<Obj, Obj> scalars = null != held ? held : null == sort ? null : probe(T(sort));
+        final Pair<Obj, Obj> scalars = null != held ? held : null == sort ? null : probe(T(sort.one()));
         if (null == scalars || null == scalars.get0() || null == scalars.get1())
             return List.of(Result.uncheckable(law, op.role(), "no scalar probe"));
-        final String reason = degenerate(T(sort), scalars.get0(), scalars.get1());
+        final String reason = degenerate(T(sort.one()), scalars.get0(), scalars.get1());
         if (null != reason)
             return List.of(Result.uncheckable(law, op.role(), "the scalars: " + reason));
         slot("s", scalars.get0());
@@ -1025,9 +1026,9 @@ public final class AlgebraTool {
                 return List.of(evaluate(law, op.role(), apply(act, hole, "*s"), hole));
             }
             case left_distributive: {
-                // a monoid action names the monoid its scalars act through, and no sum of scalars stands beside it:
-                // the law reads that sum, and is no law of it (uri's rotation, where int's plus adds two shifts)
-                if (!op.block().atDirect(uri(MONOID)).isNoObj())
+                // The monoid supplies only the product. An action that also declares linearity in
+                // its scalars (the list derivative) uses the sum declared on their type.
+                if (!op.block().atDirect(uri(MONOID)).isNoObj() && !Law.Helper.declares(op.inst(), type, law))
                     return List.of(Result.uncheckable(law, op.role(),
                                                       "the law is about a sum of scalars, and a monoid action has none"));
                 final fURI scaled = roles(T(sort.basePath())).add();

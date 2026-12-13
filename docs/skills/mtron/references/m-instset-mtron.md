@@ -319,13 +319,22 @@ and sum the suffixes. A full match contributes the empty word. A miss contribute
 Lists use `[,]` and `[noobj]` for these two answers, URIs use `<>` and `<noobj>`, and
 strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.
 
-A URI prefix selects the location and data components it names. A data prefix consumes leading data segments with the
+A URI prefix selects the components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, `<//h/a/b> ∂ a` yields `//h/b`, while
 `<//h/a/b> ∂ <//h>` yields `/a/b`. A mixed prefix consumes both components in one call. A mismatch in either contributes zero.
+A query consumes matching key/value entries in any order. A bare query flag matches the same flag.
+A bracketed poly consumes its leading parameter positions in order, including repeated positions.
+A missing entry, a different value, or a different leading position contributes zero.
+
 A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
 The second monoid action in `*uri?decq` names the list multiplication monoid, whose product
 concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
+
+On `lst::T`, the same action consumes leading letters under list concatenation.
+For a relative data word this commutes with conversion: differentiating `a/b/c` by `a/b`
+and converting to a list gives `[c]`, just as `[a,b,c].deriv([a,b])` does.
+An fURI can also select a component inside a word, while a list prefix starts at the first letter.
 
 The laws below concern words in a single dimension. Mixing data and location in a URI
 product can move a network hop ahead of data already present.
@@ -335,6 +344,8 @@ product can move a network hop ahead of data already present.
 <//h/a/b> ∂ a
 <//h/a/b>.deriv([<//h>,a])
 <::a::b::c::/x/y> ∂ <::a::b::/x>
+<a/b[int,int,str]> ∂ <[int]>
+<//h::a::b::/x/y[int,str]?q=red&k=blue> ∂ <//h::a::/x[int]?q=red>
 [{a,b},c] ∂ [{a,b}]
 ```
 

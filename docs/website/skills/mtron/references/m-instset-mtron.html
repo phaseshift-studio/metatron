@@ -954,13 +954,20 @@ For a polynomial, apply this to each matching word, multiply its point by the pr
 and sum the suffixes. A full match contributes the empty word. A miss contributes zero.
 Lists use <code>[,]</code> and <code>[noobj]</code> for these two answers, URIs use <code>&lt;&gt;</code> and <code>&lt;noobj&gt;</code>, and
 strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.</p>
-<p>A URI prefix selects the location and data components it names. A data prefix consumes leading data segments with the
+<p>A URI prefix selects the components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, <code>&lt;//h/a/b&gt; ∂ a</code> yields <code>//h/b</code>, while
 <code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. A mixed prefix consumes both components in one call. A mismatch in either contributes zero.
-A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
+A query consumes matching key/value entries in any order. A bare query flag matches the same flag.
+A bracketed poly consumes its leading parameter positions in order, including repeated positions.
+A missing entry, a different value, or a different leading position contributes zero.</p>
+<p>A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
 The second monoid action in <code>*uri?decq</code> names the list multiplication monoid, whose product
 concatenates the steps. Thus <code>P.deriv(S.mult(T))</code> equals <code>P.deriv(S).deriv(T)</code>.</p>
+<p>On <code>lst::T</code>, the same action consumes leading letters under list concatenation.
+For a relative data word this commutes with conversion: differentiating <code>a/b/c</code> by <code>a/b</code>
+and converting to a list gives <code>[c]</code>, just as <code>[a,b,c].deriv([a,b])</code> does.
+An fURI can also select a component inside a word, while a list prefix starts at the first letter.</p>
 <p>The laws below concern words in a single dimension. Mixing data and location in a URI
 product can move a network hop ahead of data already present.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{0//{a,b},1//c}&gt; ∂ &lt;//0&gt;
@@ -971,6 +978,10 @@ mtron&gt; &lt;//h/a/b&gt;.deriv([&lt;//h&gt;,a])
 ==&gt;/b
 mtron&gt; &lt;::a::b::c::/x/y&gt; ∂ &lt;::a::b::/x&gt;
 ==&gt;::c::/y
+mtron&gt; &lt;a/b[int,int,str]&gt; ∂ &lt;[int]&gt;
+==&gt;a/b[int,str]
+mtron&gt; &lt;//h::a::b::/x/y[int,str]?q=red&amp;k=blue&gt; ∂ &lt;//h::a::/x[int]?q=red&gt;
+==&gt;&lt;::b::/y[str]?k=blue&gt;
 mtron&gt; [{a,b},c] ∂ [{a,b}]
 ==&gt;[{2}c]
 </code></pre>
