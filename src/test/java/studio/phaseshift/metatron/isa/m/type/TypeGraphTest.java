@@ -36,6 +36,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -172,6 +173,9 @@ public class TypeGraphTest extends AbstractMetatronTest {
         final CountDownLatch go = new CountDownLatch(1);
         final CountDownLatch done = new CountDownLatch(workers);
         final AtomicInteger errors = new AtomicInteger(0);
+        // the first error a worker throws, named in the assertion: an intermittent errors=1 (2026-11-18, 2026-12-13)
+        // was never attributable without it
+        final AtomicReference<Exception> first = new AtomicReference<>();
         for (int i = 0; i < workers; i++) {
             new Thread(() -> {
                 try {
@@ -184,6 +188,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
                     }
                 } catch (final Exception e) {
                     errors.incrementAndGet();
+                    first.compareAndSet(null, e);
                 } finally {
                     done.countDown();
                 }
@@ -192,7 +197,7 @@ public class TypeGraphTest extends AbstractMetatronTest {
         ready.await();
         go.countDown();
         done.await();
-        assertEquals(0, errors.get(), "concurrent resolve/write must not throw: errors=" + errors.get());
+        assertEquals(0, errors.get(), "concurrent resolve/write must not throw: errors=" + errors.get() + ", first: " + first.get());
         // quiesced: the memo must have settled into hits for the same key
         final Type finalState = graph.memo(key, resolve);
         final int settlesAt = resolves.get();
