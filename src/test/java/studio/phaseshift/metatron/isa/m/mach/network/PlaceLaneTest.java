@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlanInterpreter;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -87,21 +88,32 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 public class PlaceLaneTest extends AbstractMetatronTest {
 
     /**
-     * A stated home authority — what makes {@code local} a place in a synthetic env.
+     * A stated home authority — what makes {@code local} a place in a synthetic env. Loopback only: the loop transport
+     * is the identity client, so a place is a label here, never a LAN host.
      */
-    private static final fURI MINE = f("loop://mantis:8555");
+    private static final fURI MINE = f("loop://localhost:8556");
     /**
      * The two loop peers the duplicate-designator row names by address.
      */
-    private static final fURI GINGER = f("loop://ginger:8555");
-    private static final fURI BOOGER = f("loop://booger:8555");
+    private static final fURI PEER_B = f("loop://localhost:8557");
+    private static final fURI PEER_C = f("loop://localhost:8558");
     /**
      * The one loop peer the default and S rows fan out over.
      */
     private static final fURI PEER = f("loop://localhost:8555");
 
+    /**
+     * The compiler this class found, put back when it leaves: it installs the category compiler for its own lowering, and
+     * a fork reused by the next class must not inherit it.
+     */
+    private Compiler previousCompiler;
+
     @BeforeEach
     void setup() {
+        // A FRESH PEER TABLE: the root network is shared by every class a reused fork runs, and a peer another class left
+        // connected is one more place this class's place set would deal over. The class dials its own in each method.
+        dropConnectedPeers();
+        this.previousCompiler = Machine.current().compiler();
         // the boot default: every type check on except code_resolve (Marko, 2026-11-18)
         InstSet.importInstSet(MATH_ISA_TID);
         InstSet.importInstSet(CAT_ISA_TID);
@@ -112,8 +124,25 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     @AfterEach
     void teardown() {
         Machine.current().network().drop(PEER);
-        Machine.current().network().drop(GINGER);
-        Machine.current().network().drop(BOOGER);
+        Machine.current().network().drop(PEER_B);
+        Machine.current().network().drop(PEER_C);
+        Machine.current().compiler(this.previousCompiler);
+    }
+
+    /**
+     * Drop every member this level holds, whatever class dialed it: this class's place sets are functions of the peer
+     * table, so a leak from the class before it would be a different test.
+     */
+    private static void dropConnectedPeers() {
+        final Network network = Machine.current().network();
+        network.peers()
+                .jvm()
+                .keySet()
+                .stream()
+                .filter(Obj::isUri)
+                .map(Obj::uriValue)
+                .toList()
+                .forEach(network::drop);
     }
 
     /**
@@ -180,27 +209,28 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     }
 
     /**
-     * DUPLICATES SUM — {@code ?place=[//ginger,//ginger,//booger]} over two loop peers: two lanes, ginger's weighted
-     * two shares. The brace-free spelling of the same 2:1 weight {@code [{2}//ginger,//booger]} states, so the second
-     * ginger is a share, not a starved duplicate: ginger weighs two in the hash that deals the seed, and draws
-     * {1,2,3,4} of the six. Each row: the fold % its value.
+     * DUPLICATES SUM — {@code ?place=[loop://localhost:8557,loop://localhost:8557,loop://localhost:8558]} over two loop
+     * peers: two lanes, the first peer's weighted two shares. The brace-free spelling of the same 2:1 weight
+     * {@code [{2}loop://localhost:8557,loop://localhost:8558]} states, so the second 8557 is a share, not a starved
+     * duplicate: 8557 weighs two in the hash that deals the seed, and draws four of the six. Each row: the fold % its
+     * value.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "plus(1).sum() % 27",
     }, delimiter = '%')
     void testDuplicateDesignatorsSumTheirShare(final String tail, final int expected) {
-        Network.Helper.connect(Machine.current().network(), GINGER);
-        Network.Helper.connect(Machine.current().network(), BOOGER);
+        Network.Helper.connect(Machine.current().network(), PEER_B);
+        Network.Helper.connect(Machine.current().network(), PEER_C);
         final Code emitted = PlanInterpreter.lower(PlanInterpreter.SHARD_PLAN,
-                                                   ObjmtronSerializer.parse("start?place=[//ginger,//ginger,//booger]({1,2,3,4,5,6})." + tail).asCode());
+                                                   ObjmtronSerializer.parse("start?place=[loop://localhost:8557,loop://localhost:8557,loop://localhost:8558]({1,2,3,4,5,6})." + tail).asCode());
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
-        assertEquals(List.of(GINGER, BOOGER), layout.routes(), "one lane per place: " + emitted);
+        assertEquals(List.of(PEER_B, PEER_C), layout.routes(), "one lane per place: " + emitted);
         // THE SHARES ARE HASH'S WEIGHTS, each peer named by its authority, never a point on a lane's cut, which would be
         // copies of its answer, nor a query on the branch, which states none
-        hashed(layout, "[{2}<" + GINGER + ">,<" + BOOGER + ">]");
+        hashed(layout, "[{2}<" + PEER_B + ">,<" + PEER_C + ">]");
         assertEquals(List.of(4, 2), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                     "ginger takes two shares and booger one: " + emitted);
+                     "8557 takes two shares and 8558 one: " + emitted);
         final Inst branch = emitted.insts().stream().filter(BranchInst::isLayout).findFirst().orElseThrow();
         assertFalse(branch.tid().hasQ(SPLIT), "the branch states no ?split: " + emitted);
         assertEquals(List.of(true, true), branch.args().<Obj>elements().map(lane -> lane.tid().p().isOne()).toList(),
@@ -215,36 +245,36 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      */
     @Test
     void testHomeLanesBesideAWeightedPeer() {
-        Network.Helper.connect(Machine.current().network(), GINGER);
-        final Code emitted = lower(homeAndPeer(), "start?place=[local,local,//ginger,//ginger]({1,2,3,4,5,6,7,8}).plus(1).sum()");
+        Network.Helper.connect(Machine.current().network(), PEER_B);
+        final Code emitted = lower(homeAndPeer(), "start?place=[local,local,loop://localhost:8557,loop://localhost:8557]({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum()");
         final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
-        hashed(layout, "[<local/0>,<local/1>,{2}<" + GINGER + ">]");
-        // {1,6,8} and {3} at the home lanes and {2,4,5,7} at ginger: a hash deals by content
-        assertEquals(List.of(3, 1, 4), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                     "each home lane takes its label's one share and ginger two: " + emitted);
-        checkEquality(LOG, jnt(44), evaluate(emitted).clone().selfVID(null), true);
+        hashed(layout, "[<local/0>,<local/1>,{2}<" + PEER_B + ">]");
+        // a hash deals by content: the home labels take their one share each and the peer its two
+        assertEquals(List.of(4, 2, 10), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
+                     "each home lane takes its label's one share and the peer two: " + emitted);
+        checkEquality(LOG, jnt(152), evaluate(emitted).clone().selfVID(null), true);
     }
 
     /**
      * TWO TRANSPORTS OF ONE HOST ARE TWO PLACES IN THE HASH: law_shard names each peer by its authority, which names
      * that one service, where an address would name every transport of the host, so the 2:1 a place set states for two
-     * ports of ginger is the 2:1 the hash weighs.
+     * ports of localhost is the 2:1 the hash weighs.
      */
     @Test
     void testTwoTransportsOfOneHostKeepTheirShares() {
-        final fURI gingerToo = f("loop://ginger:8556");
-        Network.Helper.connect(Machine.current().network(), GINGER);
-        Network.Helper.connect(Machine.current().network(), gingerToo);
+        final fURI peerBToo = f("loop://localhost:8559");
+        Network.Helper.connect(Machine.current().network(), PEER_B);
+        Network.Helper.connect(Machine.current().network(), peerBToo);
         try {
-            final Code emitted = lower(homeAndPeer(), "start?place=[{2}loop://ginger:8555,loop://ginger:8556]({1,2,3,4,5,6,7,8}).plus(1).sum()");
+            final Code emitted = lower(homeAndPeer(), "start?place=[{2}loop://localhost:8557,loop://localhost:8559]({1,2,3,4,5,6,7,8}).plus(1).sum()");
             final DistributedSweep.Layout layout = DistributedSweep.layout(emitted);
-            hashed(layout, "[{2}<" + GINGER + ">,<" + gingerToo + ">]");
-            // the hash weighs 8555 two and 8556 one, and places {3} at 8556 alone
+            hashed(layout, "[{2}<" + PEER_B + ">,<" + peerBToo + ">]");
+            // the hash weighs 8557 two and 8559 one
             assertEquals(List.of(7, 1), layout.lanes().stream().map(lane -> lane.part().size()).toList(),
-                         "8555 takes two shares and 8556 one: " + emitted);
+                         "8557 takes two shares and 8559 one: " + emitted);
             checkEquality(LOG, jnt(44), evaluate(emitted).clone().selfVID(null), true);
         } finally {
-            Machine.current().network().drop(gingerToo);
+            Machine.current().network().drop(peerBToo);
         }
     }
 
@@ -369,7 +399,7 @@ public class PlaceLaneTest extends AbstractMetatronTest {
     void testTheArityCapsEveryNodeNotOnlyTheRoot() {
         connectAll();
         final DistributedSweep.Lane root = DistributedSweep.layout(lower(homeAndPeer(),
-                                                                         "start?hop={2}3({1,2,3,4,5,6,7,8}).plus(1).sum()")).lane(0);
+                                                                         "start?hop={2}3({1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16}).plus(1).sum()")).lane(0);
         assertEquals("{2}2", root.budget(), "the root states the form one height down: " + root.code());
         Machine.current().network().drop(root.authority());
         final Code replanned = Machine.current().compiler().process().rewriter().apply(root.code()).asCode();
@@ -811,8 +841,8 @@ public class PlaceLaneTest extends AbstractMetatronTest {
      */
     private static void connectAll() {
         Network.Helper.connect(Machine.current().network(), PEER);
-        Network.Helper.connect(Machine.current().network(), GINGER);
-        Network.Helper.connect(Machine.current().network(), BOOGER);
+        Network.Helper.connect(Machine.current().network(), PEER_B);
+        Network.Helper.connect(Machine.current().network(), PEER_C);
     }
 
     /**
