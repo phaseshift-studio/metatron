@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MDoc;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MPckg;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MTest;
+import studio.phaseshift.metatron.isa.m.parser.mFluent;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
@@ -626,7 +627,50 @@ public class mInstSet extends AbstractInstSet {
                                                uri(IN_A), INST_TYPE, uri(LAW).maybe(), laws(battery));
         if (!THEORY_TID.equals(parent))
             roles.put(uri(ISA_EDGE), INST_TYPE);
+        final Map<Obj, Obj> rules = new LinkedHashMap<>();
+        rules.put(uri(Law.incidence.name()), lst(
+                graphConverse("$a", OUT_I, "$b", OUT_I), graphConverse("$a", IN_I, "$b", IN_I),
+                graphConverse("$a", OUT_A, "$b", IN_A)));
+        if (Arrays.asList(battery).contains(Law.binary_incidence)) {
+            final List<Obj> binary = new ArrayList<>();
+            binary.add(graphWalk("$va", ISA_EDGE).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false)));
+            binary.add(graphWalk("$ea", ISA_EDGE));
+            binary.add(graphConverse("$va", OUT_I, "$ea", OUT_I));
+            binary.add(graphConverse("$vb", IN_I, "$ea", IN_I));
+            binary.add(graphConverse("$ea", OUT_A, "$eb", IN_A));
+            binary.add(graphWalk("$ea", OUT_I).count_().eq_(jnt(1)));
+            binary.add(graphWalk("$ea", IN_I).count_().eq_(jnt(1)));
+            for (final String role : List.of(OUT_A, IN_A)) {
+                final String first = role.equals(OUT_A) ? OUT_I : IN_I;
+                final String second = role.equals(OUT_A) ? IN_I : OUT_I;
+                binary.add(graphCount("$va", "$vb", role).eq_(graphCount("$va", "$vb", first, second)));
+                binary.add(graphCount("$ea", "$eb", role).eq_(graphCount("$ea", "$eb", second, first)));
+            }
+            rules.put(uri(Law.binary_incidence.name()), lst(binary));
+        }
+        if (Arrays.asList(battery).contains(Law.boolean_adjacency))
+            rules.put(uri(Law.boolean_adjacency.name()), lst(graphCount("$va", "$vb", OUT_A).lte_(jnt(1))));
+        roles.put(uri(RULE).maybe(), rec(rules));
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
+    }
+
+    private static <F extends mFluent<F>> F graphWalk(final String start, final String... roles) {
+        final F walk = from_(f(start));
+        for (final String role : roles)
+            walk.addInst(instB(f("$" + role), lst()));
+        return walk;
+    }
+
+    private static <F extends mFluent<F>> F graphCount(final String start, final String target, final String... roles) {
+        final F walk = graphWalk(start, roles);
+        walk.is_(eq_(from_(f(target)).tryToInst())).count_();
+        return walk;
+    }
+
+    private static Code graphConverse(final String start, final String forward, final String end, final String reverse) {
+        final mFluent<?> count = graphCount(start, end, forward);
+        count.eq_(graphCount(end, start, reverse));
+        return count;
     }
 
     private static Code ruleTerm(final Call left, final fURI instruction, final Call right) {

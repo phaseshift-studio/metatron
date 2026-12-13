@@ -1430,7 +1430,29 @@ public final class AlgebraTool {
                 new GraphSamples(pair.get0(), pair.get1(), null, null);
         if (samples == null)
             return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph sample")).toList();
-        return probe.check(claims, samples, supplied != null);
+        final List<Result> results = new ArrayList<>(probe.check(claims, samples, supplied != null));
+        if (!results.stream().allMatch(result -> result.verdict() == Verdict.holds))
+            return results;
+        roles.forEach((role, inst) -> slot("$" + role, inst));
+        if (predicate.isInst()) slot("$" + ISA_EDGE, predicate);
+        for (final Law law : claims) {
+            final boolean binary = law != Law.incidence;
+            if (samples.va() == null || samples.vb() == null || (binary && (samples.ea() == null || samples.eb() == null)))
+                continue;
+            slot("$a", samples.va());
+            slot("$b", samples.vb());
+            if (binary) {
+                slot("$va", samples.va());
+                slot("$vb", samples.vb());
+                slot("$ea", samples.ea());
+                slot("$eb", samples.eb());
+            }
+            final Obj rules = TheoryHelper.stated(instance.tid(), RULE);
+            if (rules.isRec())
+                for (final Obj motif : rules.asRec().atDirect(uri(law.name())).lstValue())
+                    results.add(evaluateRule(law, "graph", motif));
+        }
+        return results;
     }
 
     /** One evaluation of the four declared roles per sampled object. The cache belongs to this check. */
