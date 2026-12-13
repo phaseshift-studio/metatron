@@ -980,6 +980,94 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
+     * OPEN AND CLOSED WORLDS (Marko, 2026-12-12). A rec pattern is open: it requires what its keys name and says
+     * nothing of any other entry. A named key claims its entry by its key. A typed key is a span of one,
+     * {@code [uri::T=>str::T]} a rec with at least one uri key holding a str, open to {@code 445=>[22,3]} beside it,
+     * and an optional one, {@code {?}uri::T}, asks for none. A key whose span is unbounded, {@code {*}uri::T}, lays its
+     * entry along the keys forever and so closes the pattern: every entry no other key takes must take one of its
+     * slots, and a typed key beside it takes as many entries as its span. A point lays nothing: {@code uri{*}::T} is
+     * one slot. Worlds nest, each rec answering for its own entries.
+     */
+    @ParameterizedTest
+    @TestData(value = {"rec::T[?[radius=>int::T,{?}moons=>[{*}uri::T=>rec::T[?[radius=>int::T]]@moon]]]@planet"})
+    @CsvSource(value = {
+            // OPEN WORLD: a named key, required or optional, and nothing said of any other entry
+            "[name=>'io']                                              % [name=>str::T]                                     % true",
+            "[name=>'io',radius=>1821,445=>[22,3]]                     % [name=>str::T]                                     % true",
+            "[radius=>1821]                                            % [name=>str::T]                                     % false",
+            "[name=>1821]                                              % [name=>str::T]                                     % false",
+            "[radius=>1821]                                            % [{?}name=>str::T]                                  % true",
+            "[name=>1821]                                              % [{?}name=>str::T]                                  % false",
+            // OPEN WORLD, A TYPED KEY: a span of one, at least one entry, the rest of the rec unconstrained
+            "[a=>'x']                                                  % [uri::T=>str::T]                                   % true",
+            "[a=>'x',b=>1,445=>[22,3]]                                 % [uri::T=>str::T]                                   % true",
+            "[a=>1]                                                    % [uri::T=>str::T]                                   % false",
+            "[445=>'x']                                                % [uri::T=>str::T]                                   % false",
+            "[=>]                                                      % [uri::T=>str::T]                                   % false",
+            "[a=>1]                                                    % [{?}uri::T=>str::T]                                % true",
+            "[=>]                                                      % [{?}uri::T=>str::T]                                % true",
+            // A POINT LAYS NOTHING: uri{*}::T is one slot, so the pattern stays open
+            "[a=>1,b=>'x']                                             % [uri{*}::T=>int::T]                                % true",
+            // CLOSED WORLD: an unbounded span takes every entry, and {+} at least one
+            "[=>]                                                      % [{*}uri::T=>int::T]                                % true",
+            "[a=>1,b=>2]                                               % [{*}uri::T=>int::T]                                % true",
+            "[a=>1,b=>'x']                                             % [{*}uri::T=>int::T]                                % false",
+            "[a=>1,445=>2]                                             % [{*}uri::T=>int::T]                                % false",
+            "[=>]                                                      % [{+}uri::T=>int::T]                                % false",
+            "[a=>1]                                                    % [{+}uri::T=>int::T]                                % true",
+            // CLOSED ON ITS KEYS AND OPEN ON ITS VALUES, and the other way around
+            "[a=>1,b=>'x',c=>[22,3]]                                   % [{*}uri::T=>#::T]                                  % true",
+            "[a=>1,445=>'x']                                           % [{*}uri::T=>#::T]                                  % false",
+            "[a=>1,445=>2]                                             % [{*}#::T=>int::T]                                  % true",
+            "[a=>1,445=>'x']                                           % [{*}#::T=>int::T]                                  % false",
+            // CLOSED BESIDE A NAMED KEY: the key claims its entry by its key, and the rest takes the others
+            "[name=>'io',radius=>1821]                                 % [name=>str::T,{*}uri::T=>int::T]                   % true",
+            "[name=>'io']                                              % [name=>str::T,{*}uri::T=>int::T]                   % true",
+            "[name=>'io',radius=>'big']                                % [name=>str::T,{*}uri::T=>int::T]                   % false",
+            "[radius=>1821]                                            % [name=>str::T,{*}uri::T=>int::T]                   % false",
+            "[name=>1821]                                              % [name=>str::T,{*}uri::T=>int::T]                   % false",
+            "[radius=>1821]                                            % [{?}name=>str::T,{*}uri::T=>int::T]                % true",
+            "[name=>1821]                                              % [{?}name=>str::T,{*}uri::T=>int::T]                % false",
+            "[name=>'io']                                              % [name=>str::T,{+}uri::T=>int::T]                   % false",
+            "[name=>'io',radius=>1821]                                 % [name=>str::T,{+}uri::T=>int::T]                   % true",
+            // CLOSED BESIDE A TYPED KEY: it takes as many entries as its span, those no rest would take first
+            "[a=>'x',b=>3]                                             % [uri::T=>str::T,{*}uri::T=>#::T]                   % true",
+            "[a=>'x',445=>[22,3]]                                      % [uri::T=>str::T,{*}uri::T=>#::T]                   % false",
+            "[a=>'x',b=>2]                                             % [uri::T=>str::T,{*}uri::T=>int::T]                 % true",
+            "[a=>'x',b=>'y']                                           % [uri::T=>str::T,{*}uri::T=>int::T]                 % false",
+            "[b=>2]                                                    % [uri::T=>str::T,{*}uri::T=>int::T]                 % false",
+            "[a=>1,b=>'x']                                             % [uri::T=>#::T,{*}uri::T=>int::T]                   % true",
+            "[a=>1,b=>'x',c=>'y']                                      % [uri::T=>#::T,{*}uri::T=>int::T]                   % false",
+            "[b=>2]                                                    % [{?}uri::T=>str::T,{*}uri::T=>int::T]              % true",
+            "[a=>'x',b=>2]                                             % [{?}uri::T=>str::T,{*}uri::T=>int::T]              % true",
+            "[a=>'x',b=>'y']                                           % [{?}uri::T=>str::T,{*}uri::T=>int::T]              % false",
+            "[name=>'io',visible=>true,radius=>1821]                   % [name=>str::T,uri::T=>bool::T,{*}uri::T=>int::T]   % true",
+            "[name=>'io',radius=>1821]                                 % [name=>str::T,uri::T=>bool::T,{*}uri::T=>int::T]   % false",
+            "[name=>'io',visible=>true,hidden=>false]                  % [name=>str::T,uri::T=>bool::T,{*}uri::T=>int::T]   % false",
+            // SEVERAL RESTS ARE ONE INFINITE PATTERN: an entry takes a slot of any of them
+            "[a=>1,445=>'x']                                           % [{*}uri::T=>int::T,{*}int::T=>str::T]              % true",
+            "[a=>'x']                                                  % [{*}uri::T=>int::T,{*}int::T=>str::T]              % false",
+            "[445=>1]                                                  % [{*}uri::T=>int::T,{*}int::T=>str::T]              % false",
+            // WORLDS NEST: closed in closed, closed in open, open in closed
+            "[io=>[radius=>1821,mass=>89]]                             % [{*}uri::T=>[{*}uri::T=>int::T]]                   % true",
+            "[io=>[radius=>1821,name=>'io']]                           % [{*}uri::T=>[{*}uri::T=>int::T]]                   % false",
+            "[moons=>[io=>1821],name=>'jupiter']                       % [moons=>[{*}uri::T=>int::T]]                       % true",
+            "[moons=>[io=>'big']]                                      % [moons=>[{*}uri::T=>int::T]]                       % false",
+            "[io=>[radius=>1821,name=>'io']]                           % [{*}uri::T=>[radius=>int::T]]                      % true",
+            "[io=>[name=>'io']]                                        % [{*}uri::T=>[radius=>int::T]]                      % false",
+            // A NAMED TYPE CARRIES ITS WORLDS: a planet is open, its moons closed, every one a moon
+            "[radius=>3390,moons=>[phobos=>[radius=>11],deimos=>[radius=>6]]]           % planet::T % true",
+            "[radius=>6052]                                                             % planet::T % true",
+            "[radius=>6371,moons=>[moon=>[radius=>1737]],rings=>'none']                 % planet::T % true",
+            "[radius=>58232,moons=>[titan=>[radius=>2575],hyperion=>[radius=>'unknown']]] % planet::T % false",
+            "[radius=>58232,moons=>[titan=>2575]]                                       % planet::T % false",
+            "[radius=>2575]                                                             % moon::T   % true",
+    }, delimiter = '%')
+    public void testOpenAndClosedRecPatterns(final String instance, final String pattern, final boolean matches) {
+        AbstractMetatronTest.checkMatches(LOG, instance, pattern, matches);
+    }
+
+    /**
      * A STREAM IS ONE OF A TYPE ONLY WHEN EVERY OBJ IN IT IS. A type applied filters a stream obj by obj
      * ({@link Type#apply}), and a stream's tid is the sum of its objs' ({@code {/m/rec,being}}), which a type's name
      * matches when one summand does, so asking only whether anything survived the filter let one being carry a
