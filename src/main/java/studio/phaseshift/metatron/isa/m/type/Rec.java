@@ -324,6 +324,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * and the rec fails. Several rests are one infinite pattern, so an entry takes a slot of any of them, and each
          * rest holds at least its span's least ({@code {+}uri::T} one). A pattern without a rest ends, and a rec is
          * open past its end. A point lays nothing: {@code uri{*}::T} is one slot.
+         * <p>
+         * A named key claims its entry by its key, and Rec#test judges the entry there. Any other typed key lays as many
+         * slots as its span: {@code [uri::T=>str::T]} is a span of one, a rec with at least one uri key holding a str,
+         * and open to anything else ({@code 445=>[22,3]}); {@code [uri::T=>str::T,{*}uri::T=>#::T]} makes every other
+         * key a uri. It takes the entries its slots hold that no rest would take before those a rest would.
          */
         public static boolean rest(final Rec value, final Rec pattern) {
             // every rec test passes here, so a pattern without a rest leaves before any rel is built
@@ -331,16 +336,23 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 return true;
             final List<Rel> keys = pattern.elements().toList();
             final List<Rel> rests = keys.stream().filter(key -> isRest(key.jvm().get0())).toList();
-            // one slot of each rest's run, as Type.Helper.run lays it: the key without its span
-            final List<Obj> slots = rests.stream().map(rest -> rest.jvm().get0().tid(rest.jvm().get0().tid().s(null))).toList();
-            final long[] held = new long[rests.size()];
-            for (final Rel entry : value.elements().toList()) {
-                // a claimed entry is judged under its key in Rec#test
-                if (keys.stream().anyMatch(key -> !isRest(key.jvm().get0()) && entry.jvm().get0().test(key.jvm().get0())))
+            final List<Rel> left = new ArrayList<>(value.elements().filter(entry -> keys.stream()
+                    .noneMatch(key -> !key.jvm().get0().isType() && entry.jvm().get0().test(key.jvm().get0()))).toList());
+            for (final Rel key : keys) {
+                if (!key.jvm().get0().isType() || isRest(key.jvm().get0()))
                     continue;
+                final List<Rel> fits = left.stream().filter(entry -> takes(entry, key)).toList();
+                final List<Rel> claimed = Stream.concat(
+                                fits.stream().filter(entry -> rests.stream().noneMatch(rest -> takes(entry, rest))),
+                                fits.stream().filter(entry -> rests.stream().anyMatch(rest -> takes(entry, rest))))
+                        .limit(Math.max(0L, key.jvm().get0().tid().s().max())).toList();
+                left.removeIf(entry -> claimed.stream().anyMatch(other -> other == entry));
+            }
+            final long[] held = new long[rests.size()];
+            for (final Rel entry : left) {
                 boolean taken = false;
                 for (int i = 0; i < rests.size(); i++) {
-                    if (entry.jvm().get0().test(slots.get(i)) && entry.jvm().get1().test(rests.get(i).jvm().get1())) {
+                    if (takes(entry, rests.get(i))) {
                         held[i]++;
                         taken = true;
                     }
@@ -361,6 +373,15 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          */
         static boolean isRest(final Obj key) {
             return key.isType() && null == key.tid().s().max();
+        }
+
+        /**
+         * Whether an entry takes a slot a typed key lays: its key holds the key without its span, one index of the run
+         * as {@link Type.Helper#runs} lays it, and its value holds the key's value.
+         */
+        private static boolean takes(final Rel entry, final Rel key) {
+            final Obj type = key.jvm().get0();
+            return entry.jvm().get0().test(type.tid(type.tid().s(null))) && entry.jvm().get1().test(key.jvm().get1());
         }
 
         /**

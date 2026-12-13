@@ -199,6 +199,15 @@ public class RecTest extends AbstractObjTest {
             "[x=>[radius=>3],y=>[radius=>'big']]   % [{*}uri::T=>[radius=>int::T]]              % false",
             "[a=>1,b=>'x']                         % [{*}uri::T=>int::T,{*}#::T=>str::T]        % true",
             "[a=>true]                             % [{*}uri::T=>int::T,{*}#::T=>str::T]        % false",
+            // a typed key is a span of one (Marko, 2026-12-12): at least one entry, open to the rest of the rec unless a
+            // rest closes it, and its slot takes an entry no rest would before one a rest would
+            "[a=>'x',445=>[22,3]]                  % [uri::T=>str::T]                           % true",
+            "[a=>'x',b=>3]                         % [uri::T=>str::T,{*}uri::T=>#::T]           % true",
+            "[a=>'x',445=>[22,3]]                  % [uri::T=>str::T,{*}uri::T=>#::T]           % false",
+            "[a=>'x',b=>2]                         % [uri::T=>str::T,{*}uri::T=>int::T]         % true",
+            "[a=>'x',b=>'y']                       % [uri::T=>str::T,{*}uri::T=>int::T]         % false",
+            "[a=>1,b=>'x']                         % [uri::T=>#::T,{*}uri::T=>int::T]           % true",
+            "[a=>1,b=>'x',c=>'y']                  % [uri::T=>#::T,{*}uri::T=>int::T]           % false",
 
     }, delimiter = '%')
     public void testMatches(final String recA, final String recB, final boolean matches) {
