@@ -26,10 +26,12 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.StatefulCSVSource;
 import studio.phaseshift.metatron.StatefulParametrizedTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 
 /**
@@ -52,17 +54,30 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
  */
 public class MemoryIsolationScriptTest extends AbstractMetatronTest {
 
+    /**
+     * THE ANALYZER IS NOT THIS SUITE'S SUBJECT, and its publication is a thread: a step-later publish between the two
+     * reads of {@code /sys/thread} counted 18 then 19 (no other class ran, and the same race starts one from the
+     * suite's own compiler activity). A quiet analyzer keeps the thread set still while the script counts it; the
+     * inheritance rows still read its settings.
+     */
+    @BeforeEach
+    void quietTheAnalyzer() {
+        final Compiler compiler = Machine.current().compiler();
+        if (null != compiler.analyzer())
+            compiler.analyzer().active(false);
+    }
+
     @StatefulParametrizedTest
     @StatefulCSVSource({
         // at root: /thread and ~/thread name the same set — no machine pushed, current is the root
-        "*/sys/thread/+.count() % *~/sys/thread/+.count()        % true",
+        "*/sys/thread % *~/sys/thread % true",
         // push a child: /thread is still the root's own set; ~/thread is now the child's own (empty)
         "[STATE] *~.push(~::xyz::)",
         "*/sys/thread/+.count().gt(*~/sys/thread/+.count())      % true",
         "*<::xyz::/sys/thread/+>.count() % *~/sys/thread/+.count()    % true",
         // pop back to root: the two agree again
         "[STATE] *~.pop(_)",
-        "*/sys/thread/+.count() % *~/sys/thread/+.count()        % true"
+        "*/sys/thread % *~/sys/thread % true"
     })
     void testThreadCountAcrossPushPop() {}
 
@@ -167,8 +182,9 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         // parent's — for the components a machine actually mints: memory, the instruction set, and the processor,
         // which indexes the machine's computers and holds its fail stacks. The other two are still the enclosing
         // machine's INSTANCE: the network's roster is shared by design today (the open shadow-and-deny question),
-        // and the compiler is a stateless axis whose accessor clones per fetch, so a row for it would assert the
-        // aliasing rather than the ownership.
+        // and the compiler's PROCESS and STRUCTURE axes are inherited whole, so those rows hold across frames.
+        // Its ANALYZER is the machine's own, however: it inherits the settings and starts its own counts
+        // (analyzer::T), so the compiler as a value is per-machine and its whole-rec row is false.
         "*~::mem % *<::mem> % false",
         "*<::xyz::mem> % *<::mem> % false",
         "*~::instset % *<::instset> % false",
@@ -181,12 +197,18 @@ public class MemoryIsolationScriptTest extends AbstractMetatronTest {
         "*~::mem % *<::mem> % false",
         "*~::instset % *<::instset> % false",
         "*~::net % *<::net> % false",
-        "*~::compiler % *<::compiler> % true", // compiler propagates through
+        "*~::compiler/process % *<::compiler/process> % true",
+        "*~::compiler/structure % *<::compiler/structure> % true",
+        "*~::compiler/analyzer/state % *<::compiler/analyzer/state> % true",
+        "*~::compiler % *<::compiler> % false", // the analyzer is this machine's, its counts started here
         "*~::proc % *<::proc> % false",
         "*~::mem % *<::mem> % false",
         "*~::instset % *<::instset> % false",
         "*~::net % *<::net> % false",
-        "*~::compiler % *<::compiler> % true", // compiler propagates through
+        "*~::compiler/process % *<::compiler/process> % true",
+        "*~::compiler/structure % *<::compiler/structure> % true",
+        "*~::compiler/analyzer/state % *<::compiler/analyzer/state> % true",
+        "*~::compiler % *<::compiler> % false", // the analyzer is this machine's, its counts started here
         "*~::proc % *<::proc> % false",
         "*~::mem % noobj % false",
         "*~::instset % noobj % false",
