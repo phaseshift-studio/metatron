@@ -213,6 +213,26 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         }
     }
 
+    @Test
+    public void storedBooleanRulesHoldOnEveryInput() {
+        final Rec instance = TheoryHelper.instance(BOOL_TYPE, f("boolean"));
+        final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
+        for (final String role : List.of(AND, OR, NOT, ZERO, ONE))
+            Machine.write(f("$" + role), instance.at(uri(role)));
+        assertEquals(8, rules.jvm().size());
+        for (int bits = 0; bits < 8; bits++) {
+            Machine.write(f("$a"), bool((bits & 4) != 0));
+            Machine.write(f("$b"), bool((bits & 2) != 0));
+            Machine.write(f("$c"), bool((bits & 1) != 0));
+            for (final Obj law : rules.jvm().values())
+                for (final Obj motif : law.lstValue())
+                    assertEquals(bool(true), motif.apply(), motif::toString);
+        }
+        Machine.write(f("$zero"), instance.at(uri(ONE)));
+        final Obj meetComplement = rules.atDirect(uri(Law.complement.name())).lstValue().getFirst();
+        assertEquals(bool(false), meetComplement.apply(), meetComplement::toString);
+    }
+
     /**
      * A TRUE CLAIM — int declares a ring (an add_group and a mul_monoid), so its declared monoidicity,
      * commutativity and (multiplicative) distributivity all hold.

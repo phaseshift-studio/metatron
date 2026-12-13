@@ -433,13 +433,13 @@ public class mInstSet extends AbstractInstSet {
                     rec(uri(OR), INST_TYPE, uri(AND), INST_TYPE, uri(NOT), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
                         ALL_TYPE, uri(LAW).maybe(),
                         laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
-                             Law.complement, Law.left_distributive, Law.right_distributive))).create();
+                             Law.complement, Law.left_distributive, Law.right_distributive), uri(RULE).maybe(), booleanRules())).create();
     public static final Type LATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(LATTICE_THEORY_TID,
                                                                                            "the theory of lattices \\(\\langle L, \\sqcap, \\sqcup \\rangle\\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \\(\\bot\\) (the join's identity) and above by \\(\\top\\) (the meet's) when the carrier has them")
             .isaPredicate(
                     rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(),
                         ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent),
-                        uri(RULE).maybe(), latticeRules()))
+                        uri(RULE).maybe(), latticeRules(MEET, JOIN, TOP, BOTTOM)))
             .create();
     public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(SEMILATTICE_THEORY_TID,
                                                                                                "the theory of semilattices \\(\\langle S, \\sqcup, 0 \\rangle\\): an idempotent commutative monoid (a single meet or join side of a lattice)")
@@ -640,13 +640,13 @@ public class mInstSet extends AbstractInstSet {
         return rec(rules);
     }
 
-    private static Rec latticeRules() {
+    private static Rec latticeRules(final String meet, final String join, final String top, final String bottom) {
         final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
         final List<Obj> associative = new ArrayList<>(), commutative = new ArrayList<>(),
                 idempotent = new ArrayList<>(), units = new ArrayList<>();
-        for (final String role : List.of(MEET, JOIN)) {
+        for (final String role : List.of(meet, join)) {
             final fURI op = f("$" + role);
-            final Call identity = from_(f(role.equals(MEET) ? "$top" : "$bottom"));
+            final Call identity = from_(f("$" + (role.equals(meet) ? top : bottom)));
             final Code ab = ruleTerm(a, op, b);
             associative.add(ruleTerm(ruleTerm(ab, op, c), EQ_INST_TID, ruleTerm(a, op, ruleTerm(b, op, c))));
             commutative.add(ruleTerm(ab, EQ_INST_TID, ruleTerm(b, op, a)));
@@ -656,6 +656,26 @@ public class mInstSet extends AbstractInstSet {
         }
         return rec(uri(Law.monoidic.name()), lst(associative), uri(Law.commutative.name()), lst(commutative),
                    uri(Law.idempotent.name()), lst(idempotent), uri(Law.unit.name()), lst(units));
+    }
+
+    private static Rec booleanRules() {
+        final Map<Obj, Obj> rules = new LinkedHashMap<>(latticeRules(AND, OR, ONE, ZERO).jvm());
+        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
+        final Inst not = instB(f("$not"), lst());
+        final Code complement = from_(f("$a")).addInst(not);
+        rules.put(uri(Law.involution.name()), lst(from_(f("$a")).addInst(not).addInst(not).eq_(a)));
+        rules.put(uri(Law.complement.name()), lst(ruleTerm(ruleTerm(a, f("$and"), complement), EQ_INST_TID, from_(f("$zero"))),
+                                                  ruleTerm(ruleTerm(a, f("$or"), complement), EQ_INST_TID, from_(f("$one")))));
+        final List<Obj> left = new ArrayList<>(), right = new ArrayList<>();
+        for (final String role : List.of(AND, OR)) {
+            final fURI op = f("$" + role), other = f(role.equals(AND) ? "$or" : "$and");
+            final Code ac = ruleTerm(a, op, c);
+            left.add(ruleTerm(ruleTerm(a, op, ruleTerm(b, other, c)), EQ_INST_TID, ruleTerm(ruleTerm(a, op, b), other, ac)));
+            right.add(ruleTerm(ruleTerm(ruleTerm(a, other, b), op, c), EQ_INST_TID, ruleTerm(ac, other, ruleTerm(b, op, c))));
+        }
+        rules.put(uri(Law.left_distributive.name()), lst(left));
+        rules.put(uri(Law.right_distributive.name()), lst(right));
+        return rec(rules);
     }
 
     private static Rec ringAndRigRules() {
