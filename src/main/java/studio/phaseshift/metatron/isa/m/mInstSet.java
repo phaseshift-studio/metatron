@@ -390,6 +390,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                          "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE, uri(LAW).maybe(),
                               laws(Law.monoidic, Law.unit, Law.involution),
+                              uri(RULE).maybe(), groupRules(),
                               // an element and its inverse cancel on either side, a·a⁻¹ = 1 and a⁻¹·a = 1, in the theory's own
                               // role names over a named operand: op(inv(a)) binds the instruction DEFINED that way (minus ≡
                               // plus∘neg, div ≡ mult∘inv), so int's add_group gives plus(a)·minus(a) and minus(a)·plus(a)
@@ -402,7 +403,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_THEORY_TID,
                                                                                           "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
-                              uri(RULE).maybe(), rec(uri(Law.unit.name()), lst(monoidUnitRule("$a", "$id"), monoidUnitRule("$id", "$a"))),
+                              uri(RULE).maybe(), rec(monoidRules()),
                               // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                               // instance binds op and id (Law.Helper.bind)
                               uri(REWRITE).maybe(),
@@ -411,7 +412,7 @@ public class mInstSet extends AbstractInstSet {
             .vid(COMMUTATIVE_MONOID_THEORY_TID,
                  "the theory of commutative monoids \\(\\langle M, \\cdot, 1 \\rangle\\): a monoid whose operation commutes, \\(m \\cdot n = n \\cdot m\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative))).create();
+                              laws(Law.monoidic, Law.unit, Law.commutative), uri(RULE).maybe(), commutativeMonoidRules())).create();
     public static final Type FIELD_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(FIELD_THEORY_TID,
                                                                                          "the theory of fields \\(\\langle F, +, \\cdot, 0, 1, {}^{-1} \\rangle\\): a commutative ring where every non-\\(0\\) element has a multiplicative inverse, \\(x \\cdot x^{-1} = 1\\)")
             .isaPredicate(
@@ -623,9 +624,39 @@ public class mInstSet extends AbstractInstSet {
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
     }
 
-    private static Code monoidUnitRule(final String left, final String right) {
-        return from_(f(left)).addInst(instB(f("$op"), lst(from_(f(right)).tryToInst())))
-                .eq_(from_(f("$a")).tryToInst());
+    private static Inst ruleOp(final Obj argument) {
+        return instB(f("$op"), lst(argument));
+    }
+
+    private static Map<Obj, Obj> monoidRules() {
+        final Call a = from_(f("$a")).tryToInst();
+        final Call b = from_(f("$b")).tryToInst();
+        final Call c = from_(f("$c")).tryToInst();
+        final Call id = from_(f("$id")).tryToInst();
+        final Code rightUnit = from_(f("$a")).addInst(ruleOp(id)).eq_(a);
+        final Code leftUnit = from_(f("$id")).addInst(ruleOp(a)).eq_(a);
+        final Code bc = from_(f("$b")).addInst(ruleOp(c));
+        final Code associative = from_(f("$a")).addInst(ruleOp(b)).addInst(ruleOp(c))
+                .eq_(from_(f("$a")).addInst(ruleOp(bc)));
+        return mutableMap(uri(Law.unit.name()), lst(rightUnit, leftUnit), uri(Law.monoidic.name()), lst(associative));
+    }
+
+    private static Rec groupRules() {
+        final Map<Obj, Obj> rules = monoidRules();
+        final Call a = from_(f("$a")).tryToInst();
+        final Call id = from_(f("$id")).tryToInst();
+        final Inst inverse = instB(f("$inv"), lst());
+        final Code rightInverse = from_(f("$a")).addInst(ruleOp(from_(f("$a")).addInst(inverse))).eq_(id);
+        final Code leftInverse = from_(f("$a")).addInst(inverse).addInst(ruleOp(a)).eq_(id);
+        rules.put(uri(Law.involution.name()), lst(rightInverse, leftInverse));
+        return rec(rules);
+    }
+
+    private static Rec commutativeMonoidRules() {
+        final Map<Obj, Obj> rules = monoidRules();
+        final Code ba = from_(f("$b")).addInst(ruleOp(from_(f("$a")).tryToInst()));
+        rules.put(uri(Law.commutative.name()), lst(from_(f("$a")).addInst(ruleOp(from_(f("$b")).tryToInst())).eq_(ba)));
+        return rec(rules);
     }
 
     /**

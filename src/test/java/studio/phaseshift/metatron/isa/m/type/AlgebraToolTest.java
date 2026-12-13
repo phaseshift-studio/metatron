@@ -41,6 +41,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MUL_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
@@ -129,6 +130,32 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             assertTrue(motif.isCode(), motif::toString);
             assertEquals(bool(declaredIdentity), motif.apply(), motif::toString);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "group_theory % monoidic % plus % true % 1",
+            "group_theory % monoidic % minus % false % 1",
+            "group_theory % involution % plus % true % 2",
+            "group_theory % involution % minus % false % 2",
+            "commutative_monoid_theory % commutative % plus % true % 1",
+            "commutative_monoid_theory % commutative % minus % false % 1"
+    })
+    public void storedGroupAndCommutativeMonoidRules(final String theory, final String law, final String operation,
+                                                     final boolean expected, final int count) {
+        final Rec rules = TheoryHelper.stated(THEORY_TID.extend(theory), RULE).asRec();
+        final Rec group = TheoryHelper.instance(INT_TYPE, f("add_group"));
+        Machine.write(f("$a"), jnt(2));
+        Machine.write(f("$b"), jnt(3));
+        Machine.write(f("$c"), jnt(5));
+        Machine.write(f("$op"), operation.equals("plus") ? group.at(uri(OP)) :
+                ObjmtronSerializer.parse("|minus?int<=int(int::T)").apply());
+        Machine.write(f("$inv"), group.at(uri(INV)));
+        Machine.write(f("$id"), group.at(uri(ID)));
+        final List<Obj> motifs = rules.atDirect(uri(law)).lstValue();
+        assertEquals(count, motifs.size());
+        for (final Obj motif : motifs)
+            assertEquals(bool(expected), motif.apply(), motif::toString);
     }
 
     /**
