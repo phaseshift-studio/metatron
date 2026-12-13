@@ -530,14 +530,15 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * THE INDEX DIFF, index by index — the tensor's answer to the path diff above. A lst poly IS the value's
-         * shape ({@code lst[int,str]} is a two-index list holding an int and a str), so the failure report pairs each
-         * element of the value with the type at its index, {@code =} where they agree and {@code X} where they do
-         * not: the pairing {@link Lst#test(Obj)} decides against the same {@code polyParsed()} types, and the pairing
-         * the path diff renders for a chain, so a lst mismatch and a rel mismatch read as siblings. An index the
-         * value does not fill is judged by its own coefficient (an index that admits zero conforms), and an element
-         * the poly has no index for is an arity mark, so both are shown in place. Diagnostic only: it must never
-         * throw.
+         * THE INDEX DIFF, read as the run walk reads a bracket ({@link Type.Helper#testTensor}), so the report blames
+         * what the verdict failed — the tensor's answer to the path diff above. A lst poly IS the value's shape
+         * ({@code lst[int,str]} is a two-index list holding an int and a str): each entry takes its run, as many values
+         * as its span allows that each fill one of its slots, the entry without its span, by the judgment the walk asks
+         * of an index ({@link Type.Helper#fills}), {@code =} on each. A run short of its span's least is marked
+         * {@code X} on the value that broke it, or on the entry when no value is left, and a trailing entry that admits
+         * zero may take none. Past the last entry a value is marked only where the bracket closes, at an unbounded last
+         * run: an open bracket says nothing of it. Held against the whole spanned entry, a run of {@code int{2}} took
+         * no int while {@code {1,2}}, two ints at one position, passed for one. Diagnostic only: it must never throw.
          */
         public static Lst diffTypeLstPolyRecursion(final Lst lhs, final Type rhs) {
             final List<Type> indices = rhs.lstIndices();
@@ -546,35 +547,31 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             boolean conforming = true;
             int v = 0;
             for (final Type declared : indices) {
-                final Long spanMax = declared.tid().s().max();
-                final Long pointMax = declared.c().max();
-                if (null == spanMax || spanMax > 1 || null == pointMax || pointMax > 1) {
-                    // AN INDEX THAT ADMITS MANY ELEMENTS TAKES THE CONFORMING RUN (Marko, 2026-12-02): its span (the run,
-                    // {*}int) or its point (int{*}, which the bracket's predicate reads as every element an int), up to
-                    // the larger bound, and an index that admits none is unfilled when the run is empty. Paired one index
-                    // to one element, lst[int{*}]::[1,2,3,4,6,a,b,c] marked every int past the first
-                    final Long max = null == spanMax || null == pointMax ? null : Math.max(spanMax, pointMax);
-                    long taken = 0;
-                    while (v < values.size() && (null == max || taken < max) && values.get(v).test(declared)) {
+                // AN INDEX THAT ADMITS MANY ELEMENTS TAKES THE CONFORMING RUN (Marko, 2026-12-02), as the walk lays it
+                // (Type.Helper.run): a value that is itself a run takes the entry whole, a signature against a
+                // signature, and otherwise each value fills one slot, up to the span's most
+                final cInt span = declared.tid().s();
+                final Obj slot = declared.tid(declared.tid().s(null));
+                final long least = null == span.min() ? 0L : Math.max(0L, span.min());
+                long taken = 0;
+                if (v < values.size() && !values.get(v).tid().s().isOne() && values.get(v).test(declared)) {
+                    result.jvm().add(rel(GOOD, values.get(v++)));
+                    taken = least;
+                } else
+                    while (v < values.size() && (null == span.max() || taken < span.max()) && Type.Helper.fills(values.get(v), slot)) {
                         result.jvm().add(rel(GOOD, values.get(v++)));
                         taken++;
                     }
-                    if (0 == taken && !declared.c().isZeroable() && !Long.valueOf(0L).equals(declared.tid().s().min())) {
-                        conforming = false;
-                        result.jvm().add(rel(FAIL, declared));
-                    }
-                } else {
-                    // an unfilled index is rendered as the type it wanted, judged by its own coefficient
-                    final Obj value = v < values.size() ? values.get(v++) : noobj();
-                    final boolean good = value.isNoObj() ? declared.c().isZeroable() : value.test(declared);
-                    conforming &= good;
-                    result.jvm().add(rel(good ? GOOD : FAIL, value.isNoObj() ? declared : value));
+                if (taken < least && !(0 == taken && v == values.size() && declared.c().isZeroable())) {
+                    conforming = false;
+                    result.jvm().add(rel(FAIL, v < values.size() ? values.get(v++) : declared));
                 }
             }
-            // an extra element, the value that has nowhere to go
+            // past the last entry a closed bracket has no place for a value, and an open one says nothing of it
+            final boolean open = indices.isEmpty() || null != indices.getLast().tid().s().max();
             for (; v < values.size(); v++) {
-                conforming = false;
-                result.jvm().add(rel(FAIL, values.get(v)));
+                conforming &= open;
+                result.jvm().add(rel(open ? GOOD : FAIL, values.get(v)));
             }
             // EVERY INDEX CONFORMS while the value still failed, so the failure is the type's own predicates: the
             // index reading alone would show no X at all, so keep the predicate chain's reading too.

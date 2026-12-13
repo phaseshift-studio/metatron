@@ -1136,6 +1136,36 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
+     * THE REPORT BLAMES THE VALUE THE VERDICT FAILED, IN A BRACKET TOO. The diff of a lst against its bracket reads the
+     * bracket as the run walk does ({@link Poly.Helper#diffTypeLstPolyRecursion}): each entry takes a run of values
+     * that each fill one of its slots, a run short of its least is marked on the value that broke it, and past the last
+     * entry a value is marked only where the bracket closes. Held against the whole spanned entry, a cap blamed every
+     * hen, one int at a position holding two blamed the str after it too, and two ints at one position passed for a
+     * run of two with no mark at all.
+     */
+    @Training.SkipTraining(reason = "the rows assert the text of a fail message, which no mtron expression evaluates to")
+    @ParameterizedTest
+    @CsvSource(value = {
+            // construction                                              % the diff that closes its report
+            "lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']      % [==>'snowbutt',==>'punky',X=>'fuzzy feet']",
+            // a position holding two ints, and a run of two positions holding one each
+            "lst[{2}int,str]::[1,'a']                                    % [X=>1,==>'a']",
+            "lst[int{2},str]::[{1,2},'a']                                % [X=>{1,2},==>'a']",
+            // a tail closes the lst, and an open bracket says nothing past its last run
+            "lst[int{*}]::[1,2,'x']                                      % [==>1,==>2,X=>'x']",
+            "lst[int,str{2}]::['x','a','b',9]                            % [X=>'x',==>'a',==>'b',==>9]",
+            // a run short of its least with no value left is marked on the entry
+            "lst[str{3}]::['snowbutt','punky']                           % [==>'snowbutt',==>'punky',X=>str{3}::T]",
+    }, delimiter = '%')
+    public void testLstBracketReportBlamesTheValue(final String construction, final String diff) {
+        final Obj constructed = ObjmtronSerializer.parse(construction);
+        final Fail rejected = constructed.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
+                .orElseThrow(() -> new AssertionError(construction + " must be rejected, got: " + constructed));
+        final String report = String.join("", rejected.message().lines().map(String::strip).toList());
+        assertTrue(report.contains(diff), () -> "the report must hold the diff\n  " + diff + "\nbut reads:\n" + rejected.message());
+    }
+
+    /**
      * A LST TYPE'S CODE PREDICATE IS HELD, NOT CAST. The diff that explains a lst's mismatch read every predicate level
      * as a lst pattern, so a predicate that is code ({@code lst::T[is(lt(5))]}) was cast to a lst, and the cast's
      * exception replaced the report ("unable to convert minst to lst::T"). The level is held against the whole lst, as

@@ -530,13 +530,13 @@ To say the rest must be nothing, the slot holds nothing: `+{0}#+` is a mass of z
 lst[str{2}]::['snowbutt','punky','fuzzy feet']                    [-- <1> --]
 lst[str{2},int{*}]::['snowbutt','punky',7,2]                      [-- <2> --]
 lst[str{2},{0}#{*}]::['snowbutt','punky']                         [-- <3> --]
-['snowbutt','punky','fuzzy feet'].isa(lst[str{2},{0}#{*}]::T)    [-- <4> --]
+[ERROR] lst[str{2},{0}#{*}]::['snowbutt','punky','fuzzy feet']    [-- <4> --]
 ----
 
 <1> Open: two hens, and fuzzy feet past the run is none of the bracket's business.
 <2> Closed: two hens, and every position after them an `int`.
 <3> Capped: exactly two hens...
-<4> Nothing: fuzzy feet has no place, as every position past the two holds nothing.
+<4> ...and fuzzy feet has no place, as every position past them holds nothing.
 
 A `rec` closes the same way, with a tail of keys: `+{*}uri::T=>nat::T+` makes every unnamed field a count, as the coop above.
 A `rec` has no cap of nothing, though: a relation to the zero goes away when it is built, so a tail of nothing leaves with it and the pattern stays open.

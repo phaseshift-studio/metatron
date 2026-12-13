@@ -1247,8 +1247,8 @@ mtron&gt; lst[{2}int,str]::[1,'a']          [-- one int is an int{1}: too few fo
      [[1,'a']
          X=&gt;
      lst[{2}int,str]::T
-     ──────────────────────────
-     [X=&gt;int{2}::T,X=&gt;1,X=&gt;'a']]
+     ──────────────────
+     [X=&gt;1,==&gt;'a']]
      predicate apply failed on poly
    	while parsing: lst[{2}int,str]::[1,'a']]
 mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no run of two positions --]
@@ -1257,7 +1257,7 @@ mtron&gt; lst[int{2},str]::[{1,2},'a']      [-- two ints at one position are no 
          X=&gt;
      lst[int{2},str]::T
      ──────────────────
-     [==&gt;{1,2},==&gt;'a']]
+     [X=&gt;{1,2},==&gt;'a']]
      predicate apply failed on poly
    	while parsing: lst[int{2},str]::[{1,2},'a']]
 mtron&gt; rel[int,{2}wayfarer]::(1=&gt;wayfarer::[name=&gt;'bob'])   [-- one wayfarer is too few for a vertex holding two --]

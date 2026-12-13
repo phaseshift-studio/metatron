@@ -999,7 +999,7 @@ public interface Type extends Obj {
          * patterns does. A value that is itself a spanned type or instruction is a run of its own rather than one
          * index, so it is tested whole, as a signature is against a signature ({@link #run}'s whole-run step).
          */
-        private static boolean fills(final Obj value, final Obj slot) {
+        static boolean fills(final Obj value, final Obj slot) {
             return value.tid().s().isOne() ? holds(value, slot) : value.test(slot);
         }
 
