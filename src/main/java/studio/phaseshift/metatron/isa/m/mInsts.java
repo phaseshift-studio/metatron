@@ -1163,7 +1163,7 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
                         .form(Inst.Form.mapper)
                         .desc("The empty list leaves the uri unchanged. Concatenating two lists acts as applying "
-                                + "the first and then the second. Each step consumes the location, data, poly positions and query entries it names.")
+                                      + "the first and then the second. Each step consumes the location, data, poly positions and query entries it names.")
                         .example("<//h/a/b>.deriv([<//h>,a])   [-- /b --]")
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
@@ -1932,7 +1932,7 @@ public final class mInsts {
                         .body((lhs, inst) -> Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst()))
                         .form(Inst.Form.mapper)
                         .desc("Prefix words act by concatenation. The empty word leaves the list unchanged; "
-                                + "a miss contributes [noobj]. The derivative distributes over both sums of words.")
+                                      + "a miss contributes [noobj]. The derivative distributes over both sums of words.")
                         .example("[a,b,c].deriv([a,b])   [-- [c] --]")
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
                         .create(),
@@ -3976,35 +3976,62 @@ public final class mInsts {
                         // idempotent). A single isa?A{?}<=A answered noobj on RecTest's and TypeTest's fibered rows and
                         // broke the
                         // parse of bracketed type references (catInstSetTest, mParserTest)
-                        Stream.of(
-                                        INT_TID,
-                                        REC_TID,
-                                        REL_TID,
-                                        BOOL_TID,
-                                        LST_TID,
-                                        URI_TID,
-                                        STR_TID,
-                                        REAL_TID,
-                                        BYTES_TID,
-                                        CODE_TID,
-                                        M_ISA_INST_TID)
-                                .map(tid -> InstBuilder.build()
-                                        .tid(ISA_INST_TID)
-                                        .dom(tid, "the obj to test")
-                                        .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
-                                        .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
-                                        .desc(
-                                                "a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. The arg is read as given, never evaluated against the lhs first")
-                                        .example("5.?(int::T)                 [-- 5 --]")
-                                        .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")
-                                        .example("{1,'a',2.5}.?(int::T)       [-- 1 --]")
-                                        .example(
-                                                "[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
-                                        .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
-                                        .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
-                                        .law(Law.partial, Law.pure, Law.idempotent)
-                                        .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
-                                        .create()))
+                        Stream.concat(Stream.of(
+                                                      INT_TID,
+                                                      REC_TID,
+                                                      REL_TID,
+                                                      BOOL_TID,
+                                                      LST_TID,
+                                                      URI_TID,
+                                                      STR_TID,
+                                                      REAL_TID,
+                                                      BYTES_TID,
+                                                      CODE_TID,
+                                                      M_ISA_INST_TID)
+                                              .map(tid -> InstBuilder.build()
+                                                      .tid(ISA_INST_TID)
+                                                      .dom(tid, "the obj to test")
+                                                      .rng(tid.maybe(), "the lhs obj, or noobj when it fails the test")
+                                                      .argLst(ANY_TYPE, "the type, value or code to test the lhs against")
+                                                      .desc(
+                                                              "a type filter: the lhs passes through when it is an instance of the arg type (a type lhs, when the arg type subsumes it), when it matches the arg value (a rec by the entries the arg names), or when the arg code answers an obj on it, and is filtered out otherwise. The arg is read as given, never evaluated against the lhs first")
+                                                      .example("5.?(int::T)                 [-- 5 --]")
+                                                      .example("'a'.?(int::T)               [-- nothing: a str is not an int --]")
+                                                      .example("{1,'a',2.5}.?(int::T)       [-- 1 --]")
+                                                      .example(
+                                                              "[a=>1,b=>2].?([a=>int::T])  [-- [a=>1,b=>2]: the arg names a, which holds an int --]")
+                                                      .example("5.?(plus(1))                [-- 5: the code answers 6 on it --]")
+                                                      .body((lhs, inst) -> lhs.test(inst.arg(0)) ? lhs : noobj())
+                                                      .law(Law.partial, Law.pure, Law.idempotent)
+                                                      .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
+                                                      .create()),
+                                      Stream.of(
+                                                      INT_TID,
+                                                      REC_TID,
+                                                      REL_TID,
+                                                      BOOL_TID,
+                                                      LST_TID,
+                                                      URI_TID,
+                                                      STR_TID,
+                                                      REAL_TID,
+                                                      BYTES_TID,
+                                                      CODE_TID,
+                                                      M_ISA_INST_TID)
+                                              .map(tid -> InstBuilder.build()
+                                                      .tid(TEST_INST_TID)
+                                                      .dom(tid, "the obj to test")
+                                                      .rng(BOOL_TID, "whether the lhs fails the test")
+                                                      .argLst(T(ALL_STAR), "the type, value or code to test the lhs against")
+                                                      .desc(
+                                                              "the lhs maps to true when it is an instance of the arg")
+                                                      .example("5.test(int::T)                 [-- true  --]")
+                                                      .example("'a'.test(int::T)               [-- false --]")
+                                                      .example("{1,'a',2.5}.test(int::T)       [-- true  --]")
+                                                      .example("[a=>1,b=>2].test([a=>int::T])  [-- true: the arg names a, which holds an int --]")
+                                                      .example("5.test(plus(1))                [-- true --]")
+                                                      .body((lhs, inst) -> bool(lhs.test(inst.arg(0))))
+                                                      .law(Law.pure)
+                                                      .create())))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

@@ -251,6 +251,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI AT_INST_TID = M_ISA_INST_TID.extend("at");
     public static final fURI IS_INST_TID = M_ISA_INST_TID.extend("is");
     public static final fURI ISA_INST_TID = M_ISA_INST_TID.extend("isa");
+    public static final fURI TEST_INST_TID = M_ISA_INST_TID.extend("test");
     public static final fURI SORTA_INST_TID = M_ISA_INST_TID.extend("sorta");
     public static final fURI OR_INST_TID = M_ISA_INST_TID.extend("or");
     public static final fURI AND_INST_TID = M_ISA_INST_TID.extend("and");
