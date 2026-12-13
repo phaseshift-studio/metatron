@@ -116,6 +116,22 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+        "*int?decq.>>theory/mul_monoid.verify(int::T,2,3) % true",
+        "*int?decq.>>theory/add_monoid.verify(int::T,2,3) % true",
+        "*int?decq.>>theory/add_monoid.verify(int::T,2,'bad') % <ERROR>",
+        "*int?decq.>>theory/add_monoid.verify(int::T) % <ERROR>",
+        "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(int::T,0,2) % false"
+    })
+    void verifySelectedTheory(final String expression, final String expected) {
+        Machine.write(f("$a"), jnt(73));
+        final Obj result = ObjmtronSerializer.eval(expression);
+        assertEquals(jnt(73), Machine.read(f("$a")));
+        if ("<ERROR>".equals(expected)) assertTrue(result.isFail(), result::toString);
+        else assertEquals(bool(Boolean.parseBoolean(expected)), result, result::toString);
+    }
+
+    @ParameterizedTest
     @CsvSource(delimiter = '%', value = {"add_monoid % true", "mul_monoid % true", "mul_monoid % false"})
     public void storedMonoidUnitRules(final String form, final boolean declaredIdentity) {
         final Rec instance = Machine.read(INT_TID.addQ(DECQ)).asRec().at(uri(THEORY)).asRec().at(uri(form));
@@ -727,6 +743,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             if ("modern".equals(variant))
                 new AlgebraTester().register(type, samples).verify();
             if ("modern".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
+                final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
+                assertEquals(bool(true), AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())));
+                assertTrue(AlgebraTool.verify(instance, type, List.of(samples.va())).isFail());
                 final AlgebraTool.Report inferred = AlgebraTool.analyzeType(type, claims);
                 assertEquals(List.of(), laws(inferred.uncheckable()));
                 assertTrue(inferred.ok(), () -> inferred.toRec().toString());

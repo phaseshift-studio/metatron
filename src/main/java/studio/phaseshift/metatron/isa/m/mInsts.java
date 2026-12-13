@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m;
 import com.google.common.hash.Hashing;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -2281,6 +2282,18 @@ public final class mInsts {
      */
     public static Set<Inst> rec_insts() {
         return new LinkedHashSet<>(List.of(
+                InstBuilder.build()
+                        .tid(VERIFY_INST_TID, "verify a selected theory instance over a carrier and its samples")
+                        .dom(THEORY_TID, "the theory instance supplying the rule roles")
+                        .rng(BOOL_TID, "true when every stored rule holds for the samples")
+                        .argLst(ANY_TYPE, "the carrier type", T(ALL.some()), "one or more sample values")
+                        .body((lhs, inst) -> {
+                            final List<Obj> args = inst.args().lstValue();
+                            if (args.isEmpty() || !args.getFirst().isType()) return fail("verify requires a carrier type");
+                            return AlgebraTool.verify(lhs.asRec(), args.getFirst().asType(), args.subList(1, args.size()));
+                        })
+                        .example("*int?decq.>>theory/mul_monoid.verify(int::T,2,3) [-- true --]")
+                        .create(),
                 InstBuilder.build()
                         .tid(
                                 CONV_INST_TID,

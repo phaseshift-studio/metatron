@@ -44,6 +44,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -269,6 +270,100 @@ public final class AlgebraTool {
      */
     public static Report analyzeType(final Type type, final List<Law> claimedLaws) {
         return analyzeType(type, claimedLaws, null);
+    }
+
+    /** Evaluate the selected instance's stored rules over all assignments from the supplied sample pool. */
+    public static Obj verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples) {
+        if (samples.isEmpty()) return fail("verify requires at least one sample");
+        for (final Obj sample : samples)
+            if (sample.isFail() || sample.isNoObj() || !sample.test(carrier))
+                return fail("verify sample %s is outside %s", sample, carrier);
+        final Obj rules = TheoryHelper.stated(theoryInstance.tid(), RULE);
+        if (!rules.isRec() || rules.asRec().isEmpty())
+            return fail("no stored rules for %s", theoryInstance.tid());
+        final Machine frame = Machine.current().push();
+        try {
+            final Map<String, List<Obj>> pools = new LinkedHashMap<>();
+            for (final String name : List.of("a", "b", "c")) pools.put(name, samples);
+            slot("$A", carrier);
+            for (final Obj key : theoryInstance.jvm().keySet()) {
+                final Obj value = theoryInstance.at(key);
+                if (value.isNoObj() || value.isFail()) return fail("unresolved verify role %s", key);
+                slot("$" + key.uriValue(), value);
+            }
+            if (theoryInstance.has(uri(ISA_EDGE))) {
+                final Obj predicate = theoryInstance.at(uri(ISA_EDGE));
+                final List<Obj> vertices = new ArrayList<>(), edges = new ArrayList<>();
+                for (final Obj sample : samples) {
+                    final Obj edge = predicate.apply(sample);
+                    if (!edge.isBool() || !edge.c().isOne()) return fail("isa_edge returned %s for %s", edge, sample);
+                    (edge.boolValue() ? edges : vertices).add(sample);
+                }
+                pools.put("va", vertices);
+                pools.put("vb", vertices);
+                pools.put("ea", edges);
+                pools.put("eb", edges);
+            }
+            for (final Map.Entry<Obj, Obj> law : rules.asRec().jvm().entrySet()) {
+                if (!law.getValue().isLst() || law.getValue().lstValue().isEmpty())
+                    return fail("no motifs for %s", law.getKey());
+                for (final Obj motif : law.getValue().lstValue()) {
+                    if (!motif.isCall()) return fail("invalid motif for %s: %s", law.getKey(), motif);
+                    final Set<String> slots = new LinkedHashSet<>();
+                    verifySlots(motif, slots);
+                    final List<String> variables = new ArrayList<>();
+                    for (final String name : slots) {
+                        if (pools.containsKey(name)) {
+                            if (pools.get(name).isEmpty()) return fail("no verify sample for $%s", name);
+                            variables.add(name);
+                        } else if (!"A".equals(name) && !theoryInstance.jvm().containsKey(uri(name)))
+                            return fail("missing verify role $%s for %s", name, law.getKey());
+                    }
+                    final Obj result = verifyAssignments(motif, variables, pools, 0);
+                    if (result.isFail() || !result.boolValue()) return result;
+                }
+            }
+            return bool(true);
+        } catch (final RuntimeException e) {
+            return fail("could not verify %s: %s", theoryInstance.tid(), message(e));
+        } finally {
+            frame.pop();
+        }
+    }
+
+    private static void verifySlots(final Obj expression, final Set<String> slots) {
+        if (expression.isUri()) {
+            final String name = expression.uriValue().toString();
+            if (name.startsWith("$")) slots.add(name.substring(1));
+        } else if (expression.isCall()) {
+            for (final Inst inst : expression.asCall().insts()) {
+                final String name = inst.tid().basePath().toString();
+                if (name.startsWith("$")) slots.add(name.substring(1));
+                verifySlots(inst.args(), slots);
+            }
+        } else if (expression.isLst()) {
+            expression.lstValue().forEach(arg -> verifySlots(arg, slots));
+        } else if (expression.isRec()) {
+            expression.asRec().jvm().forEach((key, value) -> {
+                verifySlots(key, slots);
+                verifySlots(value, slots);
+            });
+        }
+    }
+
+    private static Obj verifyAssignments(final Obj motif, final List<String> variables,
+                                        final Map<String, List<Obj>> pools, final int index) {
+        if (index == variables.size()) {
+            final Obj result = motif.apply();
+            return result.isBool() && result.c().isOne() ? result : fail("verify expected one boolean from %s, got %s", motif, result);
+        }
+        final String name = variables.get(index);
+        for (final Obj sample : pools.get(name)) {
+            slot("$" + name, sample);
+            final Obj result = verifyAssignments(motif, variables, pools, index + 1);
+            if (result.isFail() || !result.boolValue()) return result;
+        }
+        return bool(true);
     }
 
     /** Samples for one graph instance. The sample binding identifies which objects play each role. */

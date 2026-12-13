@@ -439,6 +439,12 @@ Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtr
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
 The selected monoid instance supplies the instruction bound to `$op` and the value bound to `$id`.
 
+Verify a selected instance by passing the carrier type followed by one or more sample values.
+For example, `*int?decq.>>theory/mul_monoid.verify(int::T,2,3)` returns `true`.
+Each stored motif runs over the assignments of its sample slots from that pool, including repeated values.
+A counterexample returns `false`. A sample outside the carrier, a missing witness, or a theory without
+stored rules returns `fail::`. Binary graph samples are classified by the instance's `isa_edge` instruction.
+
 A declaration is not documentation, and mtron acts on it:
 
 | what mtron does | what it reads                           | example                                                     |
