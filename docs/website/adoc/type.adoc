@@ -421,6 +421,133 @@ A poly type is composed of other `objs`: `lst::T`, `rec::T` and `rel::T`.
 <4> ...of three hens: `>-` splits a poly into its elements.
 
 [discrete]
+[[sec-points-and-spans]]
+=== Points and Spans
+
+Every `obj` carries two coefficients.
+Its **point** counts the copies of it at one place, and its **span** lays it along a run of places.
+A value is written `{point}value{span}`, and a type the mirror, `{span}T{point}`.
+A hen does both: three eggs in one spot is a point, and an egg a day for three days is a span.
+
+[mtron]
+----
+{3}'egg'                      [-- <1> --]
+['egg'{3}]                    [-- <2> --]
+[{3}'egg']                    [-- <3> --]
+['egg'{3}].count()            [-- <4> --]
+['egg'{3}]>-.count()          [-- <5> --]
+str{3}::'egg'                 [-- <6> --]
+'egg'.isa({2}str::T)          [-- <7> --]
+----
+
+<1> Three eggs at one place: a point.
+<2> An egg laid along three slots: a span, which a `lst` lays out.
+<3> One slot holding three eggs.
+<4> One nest...
+<5> ...of three eggs.
+<6> A type's point is its values' point: `str{3}` is three copies of a `str`.
+<7> A type's span is a power, and a predicate's power is itself: an egg tested twice for being a `str` is tested once.
+
+[discrete]
+==== Brackets
+
+A `lst` type names its positions in a bracket.
+An entry of a bracket is a uri, and so it is written as a value is: its prefix is a mass (how many values one position holds), and its suffix a run (how many positions in a row).
+
+[mtron]
+----
+lst[str{3}]::['snowbutt','punky','fuzzy feet']           [-- <1> --]
+lst[{2}str,str]::[{'snowbutt','punky'},'fuzzy feet']     [-- <2> --]
+[ERROR] lst[{2}str,str]::['snowbutt','fuzzy feet']       [-- <3> --]
+lst[str,{?}int]::['snowbutt']                            [-- <4> --]
+[ERROR] lst[str,{?}int]::['snowbutt','seven']            [-- <5> --]
+lst[str{2}]::['snowbutt','punky',7]                      [-- <6> --]
+[ERROR] lst[str{*}]::['snowbutt','punky',7]              [-- <7> --]
+----
+
+<1> The flock: a run of three `str` positions.
+<2> Snowbutt and punky share the first nest: one position holding two `str` values.
+<3> One hen is too few for a nest that holds two.
+<4> A trailing position that admits zero may go unfilled...
+<5> ...but once filled, it must still hold an `int`.
+<6> A `lst` is open past a bounded run: the 7 after two hens is none of the bracket's business.
+<7> An unbounded run is a **tail**, and a tail closes the `lst`: every position must be a `str`.
+
+[discrete]
+==== Open and Closed Records
+
+A `rec` in a predicate is a **pattern**.
+A pattern is open: it requires what its keys name and says nothing of any other field.
+A key whose type carries an unbounded span is a tail, as in a bracket: it speaks for every field no other key takes, and so closes the pattern.
+
+[mtron]
+----
+chicken::[name=>'snowbutt',age=>7,eggs=>212]      [-- <1> --]
+rec::T[?[{*}uri::T=>nat::T]]@coop                 [-- <2> --]
+coop::[snowbutt=>7,punky=>2]                      [-- <3> --]
+coop::[=>]                                        [-- <4> --]
+[ERROR] coop::[snowbutt=>7,punky=>'two']          [-- <5> --]
+[ERROR] coop::[snowbutt=>7,445=>2]                [-- <6> --]
+rec::T[?[name=>str::T,{*}uri::T=>nat::T]]@tally   [-- <7> --]
+tally::[name=>'coop a',snowbutt=>7,punky=>2]      [-- <8> --]
+[ERROR] tally::[name=>'coop a',punky=>'two']      [-- <9> --]
+----
+
+<1> A chicken is open: snowbutt's 212 eggs are no part of the definition, and no obstacle to it.
+<2> A coop is closed: every field is a hen's name holding her egg count.
+<3> Snowbutt laid 7 and punky 2.
+<4> An empty coop is still a coop: `{+*+}` admits zero hens.
+<5> `'two'` is no count.
+<6> 445 is no hen's name.
+<7> A tally names its coop, and every other field is a count.
+<8> The name is the name's, and the tail takes the hens.
+<9> Punky's count fails the tail.
+
+A record reads the same nested or flattened: `+[coop=>[snowbutt=>7]]+` and `+[coop/snowbutt=>7]+` are one record, as a space stores them, and a pattern judges them alike.
+This is what lets latexmath:[a(b+c)] be read as latexmath:[ab + ac], the two terms on two machines.
+
+[mtron]
+----
+[coop=>[snowbutt=>7]].isa([coop/snowbutt=>nat::T,{*}uri::T=>nat::T])                [-- <1> --]
+[coop/snowbutt=>7].isa([coop/snowbutt=>nat::T,{*}uri::T=>nat::T])                   [-- <2> --]
+[coop=>[snowbutt=>7,punky=>'two']].isa([coop/snowbutt=>nat::T,{*}uri::T=>nat::T])   [-- <3> --]
+----
+
+<1> Snowbutt's count, nested in the coop...
+<2> ...and written as a path: the same record, and the same verdict.
+<3> Nothing: the pattern names snowbutt, the tail takes punky, and `'two'` is no count.
+
+[discrete]
+==== Refinements Share Their Fields
+
+The levels of a refinement are independent checks, walked up its path: a value passes each level on its own, and one field may satisfy several of them.
+The keys of a pattern are the same kind of check, so a refinement and the pattern that merges its levels agree.
+To ask for two fields, a key says so with its span.
+
+[mtron]
+----
+rec::T[?[uri::T=>str::T]]@labeled                           [-- <1> --]
+labeled::[name=>'snowbutt',age=>7]                          [-- <2> --]
+[ERROR] labeled::[age=>7]                                   [-- <3> --]
+labeled::T[?[name=>str::T]]@hen                             [-- <4> --]
+hen::[name=>'snowbutt']                                     [-- <5> --]
+[name=>'snowbutt'].isa([uri::T=>str::T,name=>str::T])       [-- <6> --]
+[ERROR] hen::[nick=>'snowy',age=>7]                         [-- <7> --]
+[nick=>'snowy',name=>'snowbutt'].isa([{2}uri::T=>str::T])   [-- <8> --]
+[name=>'snowbutt',age=>7].isa([{2}uri::T=>str::T])          [-- <9> --]
+----
+
+<1> Something labeled has a field holding a `str`: a key typed `uri::T` is a span of one.
+<2> Snowbutt is labeled by her name, and the open pattern ignores her age.
+<3> An age labels nothing.
+<4> A hen is labeled, and named.
+<5> One field passes both levels: her name is the `str` that labels her and the name that names her.
+<6> The pattern that merges the two levels agrees: checks do not add up.
+<7> Snowy is labeled by her nick, but a hen needs a name.
+<8> Two labels are asked for by a span: `{2}uri::T` is two fields.
+<9> Nothing: an age is no label.
+
+[discrete]
 [[sec-isa-types]]
 === instruction set architecture types
 
