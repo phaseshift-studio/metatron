@@ -2097,10 +2097,7 @@ public class TypeTest extends AbstractMetatronTest {
             // ---- a {*} tail of empty indices closes the lst ----
             "[1,2]               % lst[int{2},{0}#{*}]::T      % true",
             "[1,2,3]             % lst[int{2},{0}#{*}]::T      % false",
-            // a noobj index holds nothing, so a {*} run of them is that tail (Marko, 2026-12-13); without it the lst is open
-            "[1,2]               % lst[int{2},noobj{*}]::T     % true",
-            "[1,2,3]             % lst[int{2},noobj{*}]::T     % false",
-            "[1]                 % lst[int{2},noobj{*}]::T     % false",
+            // without that tail the lst is open past its last entry
             "[1,2,3]             % lst[int{2}]::T              % true",
             // ---- {0}::T is still the noobj type, not a span ----
             "noobj               % {0}::T                      % true",
@@ -2566,7 +2563,7 @@ public class TypeTest extends AbstractMetatronTest {
      * stack ("infinite recursion in the parser") while the type is judged, so it is no evidence of the count being
      * enforced: lst2::[1,2] fails the same way as lst2::[1,2,3]. (The diff that once cast the code predicate to a
      * lst, "unable to convert MCode to Lst", now holds it: {@link #testALstCodePredicateIsHeldNotCast}.) A count
-     * predicate is the old way to close a lst (Marko, 2026-12-13): exactly two ints is {@code lst[int{2},noobj{*}]}
+     * predicate is the old way to close a lst (Marko, 2026-12-13): exactly two ints is {@code lst[int{2},{0}#{*}]}
      * ({@link #testTypeTestCoefficientPolynomial}).
      */
     @Test

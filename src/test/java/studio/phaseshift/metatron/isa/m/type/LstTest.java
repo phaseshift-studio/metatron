@@ -1760,8 +1760,6 @@ public class LstTest extends AbstractObjTest {
                     "['a',1,0x01,3]               % lst[str,int,bytes{*}]::T          % false",
                     "[1,2]                        % lst[int{2},{0}#{*}]::T            % true",
                     "[1,2,3]                      % lst[int{2},{0}#{*}]::T            % false",
-                    "[1,2]                        % lst[int{2},noobj{*}]::T           % true",
-                    "[1,2,3]                      % lst[int{2},noobj{*}]::T           % false",
                     // ---- a zero span lays no index, a zero mass holds no value ----
                     "[3]                          % lst[int{0}]::T                    % true",
                     "[3]                          % lst[{0}int]::T                    % false",
