@@ -692,24 +692,71 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
 
+        /**
+         * THE PATTERN DIFF, key by key, read as {@link Rec#test} reads a rec pattern, so the report blames the entry the
+         * verdict failed (Rec.Helper.runs): each row pairs an entry of the value with a key of the pattern, {@code =}
+         * where the entry fills the key, {@code /} where its key holds the key and its value does not, {@code X} where
+         * its key does not, or nothing fills the key. A named key pairs with the entry at its address, or with what a
+         * read of the address finds below or above it ({@code [a=>[b=>1]]} answers {@code a/b} as {@code [a/b=>1]}
+         * does); a typed key with the entries its slots take, a run as many as its span; a tail with the rest, every
+         * entry that fills no slot marked against it; and a run short of its span's least shows the slot nothing fills.
+         * Diagnostic only: it must never throw.
+         */
         public static Rec diffRecRecursion(final Rec lhs, final Rec rhs) {
             final Rec result = rec();
-            rhs.elements().forEach(x -> {
-                final Optional<Rel> kvMatch = lhs.asRec().elements().filter(y -> y.first().test(x.first()) && y.second().test(x.second())).findFirst();
-                if (kvMatch.isPresent())
-                    result.at(rel(kvMatch.get().first(), rel(GOOD, x.first())), rel(kvMatch.get().second(), rel(GOOD, x.second())), MUTABLE);
-                else {
-                    final Optional<Rel> kMatch = lhs.asRec().elements().filter(y -> y.first().test(x.first())).findFirst();
-                    if (kMatch.isPresent())
-                        result.at(rel(kMatch.get().first(), rel(SORTA, x.first())), diffObjRecursion(kMatch.get().second(), x.second()), MUTABLE);
-                    else if (!x.first().c().isZeroable() && !x.second().c().isZeroable())
-                        result.at(rel(noobj(), rel(FAIL, x.first())), rel(noobj(), rel(FAIL, x.second())), MUTABLE);
-                    else if (!x.second().c().isZeroable())
-                        result.at(rel(noobj(), rel(GOOD, x.first())), rel(noobj(), rel(SORTA, x.second())), MUTABLE);
-                    else
-                        result.at(rel(noobj(), rel(x.first().c().isZeroable() ? GOOD : SORTA, x.first())), rel(noobj(), rel(GOOD, x.second())), MUTABLE);
+            final List<Rec.Helper.Slot> keys = rhs.elements().map(Rec.Helper.Slot::of).toList();
+            // the entries the runs read: a pattern without a run reads none, as its keys are only witnessed
+            final List<Rel> entries = keys.stream().anyMatch(key -> Rec.Helper.isRun(key.key())) ? Rec.Helper.opened(lhs, keys) : List.of();
+            final boolean closed = keys.stream().anyMatch(key -> Rec.Helper.isTail(key.key()));
+            final Rec.Helper.Slot[] owners = closed ? Rec.Helper.owners(keys, entries) : new Rec.Helper.Slot[entries.size()];
+            for (final Rec.Helper.Slot key : keys) {
+                final Obj k = key.key();
+                final Obj p = key.value();
+                final Long most = k.tid().s().max();
+                long held = 0;
+                for (int i = 0; i < entries.size(); i++) {
+                    final Obj at = entries.get(i).jvm().get0();
+                    final Obj value = entries.get(i).jvm().get1();
+                    // closed, a key takes what its owners give it, a named key's claims aside (its read shows them); open,
+                    // a run takes as many entries that fill it as its span's most
+                    if (closed ? key == owners[i] && !Rec.Helper.isNamed(k)
+                            : Rec.Helper.isRun(k) && (null == most || held < most) && key.fills(entries.get(i))) {
+                        result.at(rel(at, rel(GOOD, k)), rel(value, rel(GOOD, p)), MUTABLE);
+                        held++;
+                    } else if (closed && null == owners[i] && Rec.Helper.isTail(k))
+                        result.at(rel(at, rel(key.holds(at) ? SORTA : FAIL, k)), diffObjRecursion(value, p), MUTABLE);
                 }
-            });
+                if (Rec.Helper.isRun(k)) {
+                    // the keys are independent checks, so a run's least also counts the entries other keys take
+                    final long least = Math.max(0L, k.tid().s().min());
+                    for (int i = 0; closed && held < least && i < entries.size(); i++)
+                        if (key != owners[i] && key.fills(entries.get(i))) {
+                            result.at(rel(entries.get(i).jvm().get0(), rel(GOOD, k)), rel(entries.get(i).jvm().get1(), rel(GOOD, p)), MUTABLE);
+                            held++;
+                        }
+                    if (Rec.Helper.isShort(key, entries))
+                        result.at(rel(noobj(), rel(FAIL, k)), rel(noobj(), rel(FAIL, p)), MUTABLE);
+                } else if (0 == held) {
+                    // as Rec.test's witness loop reads the key: an entry that fills it; an optional key nothing holds; a
+                    // named key's read of its address, at, below or above it; an entry whose key holds it
+                    final Optional<Rel> filled = lhs.elements().filter(y -> y.jvm().get0().test(k) && y.jvm().get1().test(p)).findFirst();
+                    final Optional<Rel> holder = lhs.elements().filter(y -> y.jvm().get0().test(k)).findFirst();
+                    final Obj read = filled.isEmpty() && Rec.Helper.isNamed(k) && !(k.c().isZeroable() && holder.isEmpty()) ? lhs.at(k) : noobj();
+                    if (filled.isPresent())
+                        result.at(rel(filled.get().jvm().get0(), rel(GOOD, k)), rel(filled.get().jvm().get1(), rel(GOOD, p)), MUTABLE);
+                    else if (!read.isNoObj())
+                        result.at(rel(holder.isPresent() ? holder.get().jvm().get0() : k, rel(read.test(p) ? GOOD : SORTA, k)),
+                                  read.test(p) ? rel(read, rel(GOOD, p)) : diffObjRecursion(read, p), MUTABLE);
+                    else if (holder.isPresent())
+                        result.at(rel(holder.get().jvm().get0(), rel(SORTA, k)), diffObjRecursion(holder.get().jvm().get1(), p), MUTABLE);
+                    else if (!k.c().isZeroable() && !p.c().isZeroable())
+                        result.at(rel(noobj(), rel(FAIL, k)), rel(noobj(), rel(FAIL, p)), MUTABLE);
+                    else if (!p.c().isZeroable())
+                        result.at(rel(noobj(), rel(GOOD, k)), rel(noobj(), rel(SORTA, p)), MUTABLE);
+                    else
+                        result.at(rel(noobj(), rel(k.c().isZeroable() ? GOOD : SORTA, k)), rel(noobj(), rel(GOOD, p)), MUTABLE);
+                }
+            }
             return result;
         }
 

@@ -1077,6 +1077,48 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
+     * THE REPORT BLAMES THE ENTRY THE VERDICT FAILED. A typed construction that fails a rec pattern ends its report with
+     * the diff of the value against the pattern ({@link Poly.Helper#diffRecRecursion}), and the diff reads the keys as
+     * the verdicts of {@link #testOpenAndClosedRecPatterns} do: a named key pairs with what a read of its address finds
+     * at, above or below it; a typed key with the entries it takes, a run as many as its span; a tail with the rest,
+     * every entry that fills no slot marked against it; and a run short of its span's least shows the slot nothing
+     * fills. When each key paired with the first entry whose key held it, tally's report blamed name for the tail's nat
+     * and never named punky, the entry that fails. A row pins a whole diff: the report's lines, stripped and joined,
+     * hold it from its opening bracket to its closing one.
+     */
+    @Training.SkipTraining(reason = "the rows assert the text of a fail message, which no mtron expression evaluates to")
+    @ParameterizedTest
+    @TestData(value = {
+            "rec::T[?[name=>str::T,{*}uri::T=>nat::T]]@tally",
+            "rec::T[?[{*}uri::T=>nat::T]]@coop",
+            "rec::T[?[uri::T=>str::T,{*}uri::T=>#::T]]@ledger",
+            "rec::T[?[{2}uri::T=>nat::T]]@brood",
+            "rec::T[?[{2}uri::T=>nat::T,{*}uri::T=>str::T]]@clutch",
+            "rec::T[?[hens/snowbutt=>nat::T,{*}uri::T=>nat::T]]@henhouse",
+            "rec::T[?[hens=>[snowbutt=>nat::T],{*}uri::T=>str::T]]@roost"})
+    @CsvSource(value = {
+            // construction                                 % the diff that ends its report
+            "tally::[name=>'coop a',punky=>'two']           % [name=>(==>name)=>'coop a'=>==>str::T,punky=>(/=>{*}uri::T)=>'two'=>X=>nat::T]",
+            "coop::[snowbutt=>7,punky=>'two']               % [snowbutt=>(==>{*}uri::T)=>7=>==>nat::T,punky=>(/=>{*}uri::T)=>'two'=>X=>nat::T]",
+            // an entry whose key holds no slot is marked at its key; a typed key the tail leaves nothing shows its witness
+            "ledger::[name=>'coop a',445=>[22,3]]           % [name=>(==>uri::T)=>'coop a'=>==>str::T,name=>(==>{*}uri::T)=>'coop a'=>==>#::T,445=>(X=>{*}uri::T)=>[22,3]=>==>#::T]",
+            // a run short of its span's least shows the slot nothing fills
+            "brood::[snowbutt=>7]                           % [snowbutt=>(==>{2}uri::T)=>7=>==>nat::T,noobj=>(X=>{2}uri::T)=>noobj=>X=>nat::T]",
+            // a run takes as many entries as its span, and an entry past them fills no slot
+            "clutch::[snowbutt=>7,punky=>2,speckles=>3]     % [snowbutt=>(==>{2}uri::T)=>7=>==>nat::T,punky=>(==>{2}uri::T)=>2=>==>nat::T,speckles=>(/=>{*}uri::T)=>3=>X=>str::T]",
+            // a named key reads its address above and below it, as a space does, so nested and flat entries pair alike
+            "henhouse::[hens=>[snowbutt=>7,punky=>'two']]   % [hens/snowbutt=>(==>hens/snowbutt)=>7=>==>nat::T,hens/punky=>(/=>{*}uri::T)=>'two'=>X=>nat::T]",
+            "roost::[hens/snowbutt=>'two',name=>'coop a']   % [hens=>(/=>hens)=>[snowbutt=>(/=>snowbutt)=>'two'=>X=>nat::T],name=>(==>{*}uri::T)=>'coop a'=>==>str::T]",
+    }, delimiter = '%')
+    public void testRecPatternReportBlamesTheEntry(final String construction, final String diff) {
+        final Obj constructed = ObjmtronSerializer.parse(construction);
+        final Fail rejected = constructed.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
+                .orElseThrow(() -> new AssertionError(construction + " must be rejected, got: " + constructed));
+        final String report = String.join("", rejected.message().lines().map(String::strip).toList());
+        assertTrue(report.contains(diff), () -> "the report must end with the diff\n  " + diff + "\nbut reads:\n" + rejected.message());
+    }
+
+    /**
      * A STREAM IS ONE OF A TYPE ONLY WHEN EVERY OBJ IN IT IS. A type applied filters a stream obj by obj
      * ({@link Type#apply}), and a stream's tid is the sum of its objs' ({@code {/m/rec,being}}), which a type's name
      * matches when one summand does, so asking only whether anything survived the filter let one being carry a
