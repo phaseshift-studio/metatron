@@ -190,6 +190,23 @@ mtron> [name=>'a b',age=>150,height=>180]?[name=>str::T,{*}uri::T=>int::T]   [--
 ==>[name=>'a b',age=>150,height=>180]
 mtron> [name=>'a b',age=>150,nick=>'ab']?[name=>str::T,{*}uri::T=>int::T]     [-- nothing: nick holds no int --]
 ```
+Built through a type, the same pattern refuses the field no key takes, and the refusal marks it against the tail:
+`nick` is a uri, so its key fits (`/`), but `'ab'` is no int (`X`).
+
+```mtron
+mtron> rec::T[?[name=>str::T,{*}uri::T=>int::T]]@vitals
+mtron> vitals::[name=>'a b',age=>150,nick=>'ab']
+==>fail::[parse error at line 1, col 1: obj does not match vitals::T
+     [[name=>'a b',age=>150,nick=>'ab']
+         X=>
+     rec::T[?[name=>str::T,{*}uri::T=>int::T]]@vitals
+     ────────────────────────────────────────────────
+     [name=>(==>name)=>'a b'=>==>str::T,
+      age=>(==>{*}uri::T)=>150=>==>int::T,
+      nick=>(/=>{*}uri::T)=>'ab'=>X=>int::T]]
+     predicate apply failed on execution
+   	while parsing: vitals::[name=>'a b',age=>150,nick=>'ab']]
+```
 On a mono literal, write the filter with a dot. `5.?int::T` filters 5, while the glued `5?int::T` answers nothing.
 
 ```mtron

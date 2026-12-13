@@ -731,6 +731,21 @@ paths do (<code>[a=&gt;[b=&gt;1]]</code> as <code>[a/b=&gt;1]</code>), as a spac
 ==&gt;[name=&gt;'a b',age=&gt;150,height=&gt;180]
 mtron&gt; [name=&gt;'a b',age=&gt;150,nick=&gt;'ab']?[name=&gt;str::T,{*}uri::T=&gt;int::T]     [-- nothing: nick holds no int --]
 </code></pre>
+<p>Built through a type, the same pattern refuses the field no key takes, and the refusal marks it against the tail:
+<code>nick</code> is a uri, so its key fits (<code>/</code>), but <code>'ab'</code> is no int (<code>X</code>).</p>
+<pre><code class="language-mtron">mtron&gt; rec::T[?[name=&gt;str::T,{*}uri::T=&gt;int::T]]@vitals
+mtron&gt; vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']
+==&gt;fail::[parse error at line 1, col 1: obj does not match vitals::T
+     [[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']
+         X=&gt;
+     rec::T[?[name=&gt;str::T,{*}uri::T=&gt;int::T]]@vitals
+     ────────────────────────────────────────────────
+     [name=&gt;(==&gt;name)=&gt;'a b'=&gt;==&gt;str::T,
+      age=&gt;(==&gt;{*}uri::T)=&gt;150=&gt;==&gt;int::T,
+      nick=&gt;(/=&gt;{*}uri::T)=&gt;'ab'=&gt;X=&gt;int::T]]
+     predicate apply failed on execution
+   	while parsing: vitals::[name=&gt;'a b',age=&gt;150,nick=&gt;'ab']]
+</code></pre>
 <p>On a mono literal, write the filter with a dot. <code>5.?int::T</code> filters 5, while the glued <code>5?int::T</code> answers nothing.</p>
 <pre><code class="language-mtron">mtron&gt; 5.?int::T                   [-- 5 --]
 ==&gt;5

@@ -169,6 +169,14 @@ paths do (`[a=>[b=>1]]` as `[a/b=>1]`), as a space reads them. The span goes in 
 [name=>'a b',age=>150,nick=>'ab']?[name=>str::T,{*}uri::T=>int::T]     [-- nothing: nick holds no int --]
 ```
 
+Built through a type, the same pattern refuses the field no key takes, and the refusal marks it against the tail:
+`nick` is a uri, so its key fits (`/`), but `'ab'` is no int (`X`).
+
+```mtron_pre
+rec::T[?[name=>str::T,{*}uri::T=>int::T]]@vitals
+[ERROR] vitals::[name=>'a b',age=>150,nick=>'ab']
+```
+
 On a mono literal, write the filter with a dot. `5.?int::T` filters 5, while the glued `5?int::T` answers nothing.
 
 ```mtron_pre
