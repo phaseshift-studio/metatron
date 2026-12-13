@@ -136,12 +136,6 @@ public final class AlgebraTester {
             "*a.one().mult(*a.one())                                  % *a.one()                                   % mult",
             "*a.one().mult(*a)                                        % *a                                         % mult",
             "*a.mult(*a.one())                                        % *a                                         % mult",
-            // THE POSET's one-element equations (a ≤ a, ¬ a < a): its two-element ones (antisymmetry, the converses, and
-            // the comparisons' faithfulness to the declared projection) are the tool's, over the partner
-            "*a.lte(*a)                                               % true                                       % poset",
-            "*a.gte(*a)                                               % true                                       % poset",
-            "*a.lt(*a)                                                % false                                      % poset",
-            "*a.gt(*a)                                                % false                                      % poset",
             // PARAMETRIC IDENTITIES: the identity elements are instructions whose identity properties are realized at
             // evaluation time, uniformly over every element of the ring. one()/zero() do not depend on the element they
             // are asked of (Reynolds' parametricity): one polymorphic instruction covers what would otherwise need an

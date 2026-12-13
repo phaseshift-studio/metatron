@@ -457,7 +457,8 @@ public class mInstSet extends AbstractInstSet {
     // spellings of one instant are each at least the other
     public static final Type POSET_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(POSET_THEORY_TID,
                                                                                          "the theory of partially ordered sets \\(\\langle P, \\leq \\rangle\\), the order stated by a projection into objs the comparator orders: \\(x \\leq y \\Leftrightarrow \\mathrm{order}(x) \\leq \\mathrm{order}(y)\\), with \\(\\mathrm{order} = \\mathrm{id}\\) for a carrier ordered as itself (int, real, str, bool)")
-            .isaPredicate(rec(uri(ORDER), INST_TYPE, uri(LAW).maybe(), laws(Law.poset))).create();
+            .isaPredicate(rec(uri(ORDER), INST_TYPE, uri(LAW).maybe(), laws(Law.poset),
+                              uri(RULE).maybe(), posetRules())).create();
 
     // grphSpace still declares the relation algebra of its elements.
     public static final Type PROPERTY_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID)
@@ -632,6 +633,13 @@ public class mInstSet extends AbstractInstSet {
         final List<Inst> term = new ArrayList<>(left.insts());
         term.add(instB(instruction, lst(right.tryToInst())));
         return MCode.code(term);
+    }
+
+    private static Rec posetRules() {
+        final Call a = from_(f("$a")).tryToInst();
+        return rec(uri(Law.poset.name()), lst(from_(f("$a")).lte_(a), from_(f("$a")).gte_(a),
+                from_(f("$a")).lt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false)),
+                from_(f("$a")).gt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false))));
     }
 
     private static Rec semilatticeRules() {

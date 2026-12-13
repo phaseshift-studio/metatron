@@ -1217,15 +1217,18 @@ public final class AlgebraTool {
         final String lte = mInstSet.LTE_INST_TID.name();
         final String gt = mInstSet.GT_INST_TID.name();
         final String gte = mInstSet.GTE_INST_TID.name();
-        return List.of(
-                evaluate(Law.poset, ORDER, apply(lte, A, A), "true"),
-                evaluate(Law.poset, ORDER, apply(gte, A, A), "true"),
-                evaluate(Law.poset, ORDER, apply(lt, A, A), "false"),
-                evaluate(Law.poset, ORDER, apply(gt, A, A), "false"),
+        final Rec instance = TheoryHelper.instance(type, mInstSet.POSET_FORM);
+        final List<Result> results = new ArrayList<>();
+        slot("$a", probe);
+        final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
+        for (final Obj motif : rules.atDirect(uri(Law.poset.name())).lstValue())
+            results.add(evaluateRule(Law.poset, ORDER, motif));
+        results.addAll(List.of(
                 evaluate(Law.poset, ORDER, apply(mInstSet.MULT_INST_TID.name(), apply(lte, A, B), apply(lte, B, A)), String.valueOf(0 == against)),
                 evaluate(Law.poset, ORDER, apply(lt, A, B), apply(gt, B, A)),
                 evaluate(Law.poset, ORDER, apply(lte, A, B), apply(gte, B, A)),
-                evaluate(Law.poset, ORDER, apply(lt, A, B), String.valueOf(against < 0)));
+                evaluate(Law.poset, ORDER, apply(lt, A, B), String.valueOf(against < 0))));
+        return results;
     }
 
     private static Result notBinary(final Law law, final Op op) {
@@ -1327,6 +1330,19 @@ public final class AlgebraTool {
                     : Result.failed(law, role, lhs, rhs, left, right);
         } catch (final Throwable e) {
             return Result.uncheckable(law, role, "the equation could not be evaluated: " + message(e));
+        }
+    }
+
+    private static Result evaluateRule(final Law law, final String role, final Obj motif) {
+        try {
+            final Obj verdict = motif.apply();
+            if (!verdict.isBool())
+                return Result.uncheckable(law, role, motif + " yielded " + verdict);
+            final String expression = motif.toString();
+            return verdict.boolValue() ? Result.holds(law, role, expression, "true", verdict, bool(true))
+                                       : Result.failed(law, role, expression, "true", verdict, bool(true));
+        } catch (final RuntimeException e) {
+            return Result.uncheckable(law, role, "the rule could not be evaluated: " + message(e));
         }
     }
 
