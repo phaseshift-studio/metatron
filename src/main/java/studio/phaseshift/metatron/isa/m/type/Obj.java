@@ -18,6 +18,34 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import org.zeroturnaround.exec.ProcessExecutor;
+import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Addressable;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
+import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
+import studio.phaseshift.metatron.isa.m.type.impl.*;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
+import studio.phaseshift.metatron.util.*;
+
+import java.nio.ByteBuffer;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
 import static java.lang.System.lineSeparator;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -47,34 +75,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.type.ObjSerializer.OBJ_SERIAL_TID;
 import static studio.phaseshift.metatron.util.CommonUtil.*;
 import static studio.phaseshift.metatron.util.Tuple.Pair;
-
-import java.nio.ByteBuffer;
-import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
-
-import org.zeroturnaround.exec.ProcessExecutor;
-import studio.phaseshift.metatron.BootLoader;
-import studio.phaseshift.metatron.algebra.Law;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.Addressable;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
-import studio.phaseshift.metatron.isa.m.mach.type.processor.monad.StatefulMonad;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.FutureObj;
-import studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread;
-import studio.phaseshift.metatron.isa.m.type.impl.*;
-import studio.phaseshift.metatron.isa.m.web.type.MIME;
-import studio.phaseshift.metatron.isa.m.web.type.ObjSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
-import studio.phaseshift.metatron.util.*;
 
 public interface Obj
         extends PlatonicObj, Function<Obj, Obj>, Streamable<Obj>, Iterable<Obj>, Feature.HasLogger, Cloneable,
@@ -1270,8 +1270,8 @@ public interface Obj
                 if (!BASE_TYPES.contains(bigTID.basePath()) && Machine.loaded()) {
                     Obj type = Machine.read(bigTID);
                     if (!type.isNoObj() && type.isType()) {
-
-                        final Obj protoObj = MObjFactory.of().toObj(jvm, null, vid, clazz);
+                        // The constructor receives the vid, but only its result belongs at that address.
+                        final Obj protoObj = ScopedValue.where(SELF_VID, true).call(() -> MObjFactory.of().toObj(jvm, null, vid, clazz));
                         if (!protoObj.baseTypeID().test(type.baseTypeID()))
                             throw MTronException.of("%s is not a %s".formatted(protoObj, type));
                         if (type.asType().hasConstructor()) {
