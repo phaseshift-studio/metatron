@@ -435,7 +435,7 @@ for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theor
 `action`, the monoid action theory by `monoid_action`, and a second structure over one sum by its operation's family and
 its theory's name (`shuffle_rig`, `shuffle_commutative_monoid`). A declaration keyed by anything else is refused.
 
-Reading `*monoid_theory` shows its `rules` record. The `unit` entry holds two mtron code objects,
+Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtron code objects,
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
 The selected monoid instance supplies the instruction bound to `$op` and the value bound to `$id`.
 

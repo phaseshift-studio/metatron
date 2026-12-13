@@ -564,6 +564,7 @@ public final class Tokens {
     public static final String APPLY = "apply";
     public static final String SPLIT = "split";
     public static final String FLOW = "flow";
+    public static final String RULE = "rule";
     public static final String RULES = "rules";
     public static final String INSTS = "insts";
     public static final String LAYOUT = "layout";

@@ -118,7 +118,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {"add_monoid % true", "mul_monoid % true", "mul_monoid % false"})
     public void storedMonoidUnitRules(final String form, final boolean declaredIdentity) {
         final Rec instance = Machine.read(INT_TID.addQ(DECQ)).asRec().at(uri(THEORY)).asRec().at(uri(form));
-        final Rec rules = TheoryHelper.stated(instance.tid(), RULES).asRec();
+        final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
         final List<Obj> motifs = rules.atDirect(uri(Law.unit.name())).lstValue();
         assertEquals(2, motifs.size());
         final Obj sample = jnt(2);

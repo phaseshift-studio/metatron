@@ -375,7 +375,8 @@ public class mInstSet extends AbstractInstSet {
      */
     public static final Type THEORY_TYPE = TypeBuilder.build().tid(REC_TID).vid(THEORY_TID,
                                                                                 "the nominal super-type of the algebraic theories: a theory names its operations by role, e.g. \\(\\mathrm{ring} \\mapsto \\{\\mathrm{add}, \\mathrm{mul}, \\mathrm{zero}, \\mathrm{one}\\}\\)")
-            .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME))))).create();
+            .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME))),
+                              uri(RULE).maybe(), rec(URI_TYPE, LST_TYPE))).create();
     // A THEORY'S LAW BATTERY AND ITS REWRITE RULES ARE THE THEORY'S OWN DATA: an instance rec carries the theory's
     // roles (e.g. add/mul/zero/one) and never its `law` or `rewrite` slots, so those keys are OPTIONAL in the shape an
     // instance is held to. The battery is read from the type (TheoryHelper.stated), never matched against the value.
@@ -401,7 +402,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_THEORY_TID,
                                                                                           "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
-                              uri(RULES).maybe(), rec(uri(Law.unit.name()), lst(monoidUnitRule("$a", "$id"), monoidUnitRule("$id", "$a"))),
+                              uri(RULE).maybe(), rec(uri(Law.unit.name()), lst(monoidUnitRule("$a", "$id"), monoidUnitRule("$id", "$a"))),
                               // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                               // instance binds op and id (Law.Helper.bind)
                               uri(REWRITE).maybe(),
