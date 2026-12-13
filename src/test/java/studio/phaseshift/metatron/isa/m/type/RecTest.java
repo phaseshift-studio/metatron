@@ -180,8 +180,8 @@ public class RecTest extends AbstractObjTest {
             "[=>]                                  % [uri{?}::a=>int::T,uri{?}::b=>str::T]      % true",
             "[a=>'bad']                            % [uri{?}::a=>int::T,uri{?}::b=>str::T]      % false",
             "[a=>2,b=>0]                           % [uri{?}::a=>int::T,uri{?}::b=>str::T]      % false",
-            // THE REST (Marko, 2026-12-12): {*}uri::T, span {*} and point {1}, lays its entry along the keys, and an entry
-            // no other key claims must take one of its slots; a point lays nothing, so uri{*}::T is one slot
+            // THE TAIL (Marko, 2026-12-12): {*}uri::T, span {*} and point {1}, lays a run along the keys, and an entry no
+            // other key claims must fill one of its slots; a point lays nothing, so uri{*}::T is one slot
             "[name=>'marko',a=>1,b=>2]             % [name=>str::T,{*}uri::T=>int::T]           % true",
             "[name=>'marko',a=>1,b=>'x']           % [name=>str::T,{*}uri::T=>int::T]           % false",
             "[name=>'marko']                       % [name=>str::T,{*}uri::T=>int::T]           % true",
@@ -200,7 +200,7 @@ public class RecTest extends AbstractObjTest {
             "[a=>1,b=>'x']                         % [{*}uri::T=>int::T,{*}#::T=>str::T]        % true",
             "[a=>true]                             % [{*}uri::T=>int::T,{*}#::T=>str::T]        % false",
             // a typed key is a span of one (Marko, 2026-12-12): at least one entry, open to the rest of the rec unless a
-            // rest closes it, and its slot takes an entry no rest would before one a rest would
+            // tail closes it, and its slot takes an entry no tail would fill before one a tail would
             "[a=>'x',445=>[22,3]]                  % [uri::T=>str::T]                           % true",
             "[a=>'x',b=>3]                         % [uri::T=>str::T,{*}uri::T=>#::T]           % true",
             "[a=>'x',445=>[22,3]]                  % [uri::T=>str::T,{*}uri::T=>#::T]           % false",

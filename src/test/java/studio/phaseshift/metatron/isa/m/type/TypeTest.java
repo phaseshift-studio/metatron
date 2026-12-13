@@ -1020,7 +1020,7 @@ public class TypeTest extends AbstractMetatronTest {
             "[a=>1,445=>'x']                                           % [{*}uri::T=>#::T]                                  % false",
             "[a=>1,445=>2]                                             % [{*}#::T=>int::T]                                  % true",
             "[a=>1,445=>'x']                                           % [{*}#::T=>int::T]                                  % false",
-            // CLOSED BESIDE A NAMED KEY: the key claims its entry by its key, and the rest takes the others
+            // CLOSED BESIDE A NAMED KEY: the key claims its entry by its key, and the tail fills with the others
             "[name=>'io',radius=>1821]                                 % [name=>str::T,{*}uri::T=>int::T]                   % true",
             "[name=>'io']                                              % [name=>str::T,{*}uri::T=>int::T]                   % true",
             "[name=>'io',radius=>'big']                                % [name=>str::T,{*}uri::T=>int::T]                   % false",
@@ -1030,7 +1030,7 @@ public class TypeTest extends AbstractMetatronTest {
             "[name=>1821]                                              % [{?}name=>str::T,{*}uri::T=>int::T]                % false",
             "[name=>'io']                                              % [name=>str::T,{+}uri::T=>int::T]                   % false",
             "[name=>'io',radius=>1821]                                 % [name=>str::T,{+}uri::T=>int::T]                   % true",
-            // CLOSED BESIDE A TYPED KEY: it takes as many entries as its span, those no rest would take first
+            // CLOSED BESIDE A TYPED KEY: it takes as many entries as its span, those no tail would fill first
             "[a=>'x',b=>3]                                             % [uri::T=>str::T,{*}uri::T=>#::T]                   % true",
             "[a=>'x',445=>[22,3]]                                      % [uri::T=>str::T,{*}uri::T=>#::T]                   % false",
             "[a=>'x',b=>2]                                             % [uri::T=>str::T,{*}uri::T=>int::T]                 % true",
@@ -1044,7 +1044,7 @@ public class TypeTest extends AbstractMetatronTest {
             "[name=>'io',visible=>true,radius=>1821]                   % [name=>str::T,uri::T=>bool::T,{*}uri::T=>int::T]   % true",
             "[name=>'io',radius=>1821]                                 % [name=>str::T,uri::T=>bool::T,{*}uri::T=>int::T]   % false",
             "[name=>'io',visible=>true,hidden=>false]                  % [name=>str::T,uri::T=>bool::T,{*}uri::T=>int::T]   % false",
-            // SEVERAL RESTS ARE ONE INFINITE PATTERN: an entry takes a slot of any of them
+            // SEVERAL TAILS ARE ONE INFINITE PATTERN: an entry fills a slot of any of them
             "[a=>1,445=>'x']                                           % [{*}uri::T=>int::T,{*}int::T=>str::T]              % true",
             "[a=>'x']                                                  % [{*}uri::T=>int::T,{*}int::T=>str::T]              % false",
             "[445=>1]                                                  % [{*}uri::T=>int::T,{*}int::T=>str::T]              % false",

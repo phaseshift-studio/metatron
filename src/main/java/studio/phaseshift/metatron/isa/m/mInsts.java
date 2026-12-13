@@ -3250,14 +3250,12 @@ public final class mInsts {
                                                 A.maybe(),
                                                 "maybe an obj: one obj at a time (`{n}` pages it, `{*}` gathers the whole lhs)")
                                         .rng(B.maybeSome(), "the branch results as objs")
-                                        // REC ARGS ARE ROUTES — `place => program`. The key is a TYPE (uri::T), not a
-                                        // name: the
-                                        // declaration states the SHAPE of the caller's keys, so the caller supplies
-                                        // them all and
-                                        // the resolver keeps every one (a rec is open-world: it may carry more than its
-                                        // contract
-                                        // names). An ordered call is still the local branch, so one definition serves
-                                        // both.
+                                        // REC ARGS ARE ROUTES — `place => program`. The key is a TYPE, not a name, and
+                                        // a tail: {*}uri::T speaks for every key the caller writes, each a uri, a place,
+                                        // as many as there are (Rec.Helper.runs), so the resolver keeps every one. Each
+                                        // holds {*}B{+}: a value's point is one or more, and the span {*} holds the many
+                                        // branches that go to the same uri (Marko, 2026-12-13). An ordered call is still
+                                        // the local branch, so one definition serves both.
                                         .args(rec(
                                                 T(URI_TID.s(cInt.MAYBESOME())),
                                                 T(B.s(cInt.MAYBESOME()).some())))

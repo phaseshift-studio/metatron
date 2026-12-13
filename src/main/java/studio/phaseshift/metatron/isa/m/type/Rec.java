@@ -143,8 +143,8 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return true;
         if (rhs.isRec()) {
             return rhs.asRec().elements().allMatch(r -> {
-                // a rest is no witness: its slots take the entries the other keys leave, which Helper.rest decides
-                if (Helper.isRest(r.jvm().get0()))
+                // a tail is no witness: its run fills with the entries the other keys leave, which Helper.runs decides
+                if (Helper.isTail(r.jvm().get0()))
                     return true;
                 // a value is tested only under a key that matched: pairing it with every value of rhs ran unrelated
                 // predicates on it (an instset tested against itself ran percent::T's ?>=0 on its docq), and a
@@ -158,7 +158,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (notFound) return true;
                 final Obj thisValue = this.at(r.jvm().get0()); // can't make this jvm()-based
                 return (thisValue.isNoObj() && r.jvm().get0().c().isZeroable()) || thisValue.test(r.jvm().get1());
-            }) && Helper.rest(this, rhs.asRec());
+            }) && Helper.runs(this, rhs.asRec());
         } else {
             return Poly.super.test(rhs);
         }
@@ -316,52 +316,52 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * THE REST (Marko, 2026-12-12): a key whose span is unbounded, {@code {*}uri::T} (its span {*}, its point {1}),
-         * lays its entry along the rec's keys as a lst lays a token along its indices ({@link Type.Helper#runs}), so
+         * THE TAIL (Marko, 2026-12-12): a key whose span is unbounded, {@code {*}uri::T} (its span {*}, its point {1}),
+         * lays a run along the rec's keys as a lst lays a token along its indices ({@link Type.Helper#runs}), so
          * {@code [name=>str::T,{*}uri::T=>int::T]} is {@code [name=>str::T,{?}uri::T=>int::T,{?}uri::T=>int::T,...]}.
-         * An entry no other key claims takes one of those slots, each the key without its span, as a span on a
-         * predicate is its power and a predicate's power is itself. An entry that takes none walks the slots forever,
-         * and the rec fails. Several rests are one infinite pattern, so an entry takes a slot of any of them, and each
-         * rest holds at least its span's least ({@code {+}uri::T} one). A pattern without a rest ends, and a rec is
+         * An entry no other key claims fills one slot of the run, each slot the key without its span, as a span on a
+         * predicate is its power and a predicate's power is itself. An entry that fills none walks the slots forever,
+         * and the rec fails. Several tails are one infinite pattern, so an entry fills a slot of any of them, and each
+         * tail holds at least its span's least ({@code {+}uri::T} one). A pattern without a tail ends, and a rec is
          * open past its end. A point lays nothing: {@code uri{*}::T} is one slot.
          * <p>
-         * A named key claims its entry by its key, and Rec#test judges the entry there. Any other typed key lays as many
-         * slots as its span: {@code [uri::T=>str::T]} is a span of one, a rec with at least one uri key holding a str,
-         * and open to anything else ({@code 445=>[22,3]}); {@code [uri::T=>str::T,{*}uri::T=>#::T]} makes every other
-         * key a uri. It takes the entries its slots hold that no rest would take before those a rest would.
+         * A named key claims its entry by its key, and Rec#test judges the entry there. Any other typed key lays a run
+         * of as many slots as its span: {@code [uri::T=>str::T]} is a span of one, a rec with at least one uri key
+         * holding a str, and open to anything else ({@code 445=>[22,3]}); {@code [uri::T=>str::T,{*}uri::T=>#::T]} makes
+         * every other key a uri. It takes the entries its slots hold that no tail would fill before those a tail would.
          */
-        public static boolean rest(final Rec value, final Rec pattern) {
-            // every rec test passes here, so a pattern without a rest leaves before any rel is built
-            if (pattern.jvm().keySet().stream().noneMatch(Helper::isRest))
+        static boolean runs(final Rec value, final Rec pattern) {
+            // a rec test whose witnesses held passes here, so a pattern without a tail leaves before any rel is built
+            if (pattern.jvm().keySet().stream().noneMatch(Helper::isTail))
                 return true;
             final List<Rel> keys = pattern.elements().toList();
-            final List<Rel> rests = keys.stream().filter(key -> isRest(key.jvm().get0())).toList();
+            final List<Rel> tails = keys.stream().filter(key -> isTail(key.jvm().get0())).toList();
             final List<Rel> left = new ArrayList<>(value.elements().filter(entry -> keys.stream()
                     .noneMatch(key -> !key.jvm().get0().isType() && entry.jvm().get0().test(key.jvm().get0()))).toList());
             for (final Rel key : keys) {
-                if (!key.jvm().get0().isType() || isRest(key.jvm().get0()))
+                if (!key.jvm().get0().isType() || isTail(key.jvm().get0()))
                     continue;
-                final List<Rel> fits = left.stream().filter(entry -> takes(entry, key)).toList();
+                final List<Rel> fits = left.stream().filter(entry -> fills(entry, key)).toList();
                 final List<Rel> claimed = Stream.concat(
-                                fits.stream().filter(entry -> rests.stream().noneMatch(rest -> takes(entry, rest))),
-                                fits.stream().filter(entry -> rests.stream().anyMatch(rest -> takes(entry, rest))))
+                                fits.stream().filter(entry -> tails.stream().noneMatch(tail -> fills(entry, tail))),
+                                fits.stream().filter(entry -> tails.stream().anyMatch(tail -> fills(entry, tail))))
                         .limit(Math.max(0L, key.jvm().get0().tid().s().max())).toList();
                 left.removeIf(entry -> claimed.stream().anyMatch(other -> other == entry));
             }
-            final long[] held = new long[rests.size()];
+            final long[] held = new long[tails.size()];
             for (final Rel entry : left) {
-                boolean taken = false;
-                for (int i = 0; i < rests.size(); i++) {
-                    if (takes(entry, rests.get(i))) {
+                boolean filled = false;
+                for (int i = 0; i < tails.size(); i++) {
+                    if (fills(entry, tails.get(i))) {
                         held[i]++;
-                        taken = true;
+                        filled = true;
                     }
                 }
-                if (!taken)
+                if (!filled)
                     return false;
             }
-            for (int i = 0; i < rests.size(); i++) {
-                final cInt span = rests.get(i).jvm().get0().tid().s();
+            for (int i = 0; i < tails.size(); i++) {
+                final cInt span = tails.get(i).jvm().get0().tid().s();
                 if (held[i] < Math.max(0L, null == span.min() ? 0L : span.min()))
                     return false;
             }
@@ -369,17 +369,17 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
-         * Whether a pattern key is a rest ({@link #rest}): a type whose span is unbounded.
+         * Whether a pattern key is a tail ({@link #runs}): a type whose span is unbounded.
          */
-        static boolean isRest(final Obj key) {
+        static boolean isTail(final Obj key) {
             return key.isType() && null == key.tid().s().max();
         }
 
         /**
-         * Whether an entry takes a slot a typed key lays: its key holds the key without its span, one index of the run
-         * as {@link Type.Helper#runs} lays it, and its value holds the key's value.
+         * Whether an entry fills a slot of a typed key's run: its key holds the key without its span, one index of the
+         * run as {@link Type.Helper#runs} lays it, and its value holds the key's value.
          */
-        private static boolean takes(final Rel entry, final Rel key) {
+        private static boolean fills(final Rel entry, final Rel key) {
             final Obj type = key.jvm().get0();
             return entry.jvm().get0().test(type.tid(type.tid().s(null))) && entry.jvm().get1().test(key.jvm().get1());
         }
