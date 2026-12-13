@@ -28,11 +28,11 @@ import studio.phaseshift.metatron.isa.m.type.Uri;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -231,6 +231,38 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
                     "lst index 0 + wildcard field should resolve the rec's value");
             assertEquals(objs(jnt(10), jnt(20)), Space.Helper.detach(this.space.read(entry.extend("+/+"))),
                     "wildcard index + wildcard field should enumerate all rec values");
+        } finally {
+            this.dropDeducedCollection(collection.name());
+        }
+    }
+
+    // =========================================================================
+    //  A cell reads back what was written — shared contract across spaces
+    // =========================================================================
+
+    /**
+     * A REAL READS BACK THE DOUBLE IT WROTE (2026-12-12): {@code real::T} is a double, so a row, a field and a field
+     * across the rows each read back the value written, to the last bit. tble bound a real as a JDBC float and declared
+     * its column {@code REAL} (PostgreSQL's float4), so the fURI article's orbital periods came back as float32's
+     * nearest double: 365.256 as 365.2560119628906, 686.98 as 686.97998046875 and 4332.589 as 4332.5888671875. No float
+     * holds these three, and the comparison is exact. The rows are keyed as the article keys them.
+     */
+    @Test
+    public void testARealReadsBackTheDoubleItWrote() {
+        final fURI collection = this.deducedCollection("dp_real");
+        try {
+            this.space.write(collection.extend("earth"), rec(uri("radius"), jnt(6371), uri("period"), real(365.256)));
+            this.space.write(collection.extend("mars"), rec(uri("radius"), jnt(3390), uri("period"), real(686.98)));
+            this.space.write(collection.extend("jupiter"),
+                    rec(uri("radius"), jnt(69911), uri("period"), real(4332.589)));
+            assertEquals(real(365.256),
+                    Space.Helper.detach(this.space.read(collection.extend("earth"))).asRec().at(uri("period")),
+                    "a row reads back the real written");
+            assertEquals(real(686.98), Space.Helper.detach(this.space.read(collection.extend("mars/period"))),
+                    "a field reads back the real written");
+            assertEquals(objs(real(365.256), real(686.98), real(4332.589)),
+                    Space.Helper.detach(this.space.read(collection.extend("+/period"))),
+                    "a field across the rows reads back each real written");
         } finally {
             this.dropDeducedCollection(collection.name());
         }

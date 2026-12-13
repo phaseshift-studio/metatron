@@ -1191,6 +1191,74 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
         }
     }
 
+    // =========================================================================
+    //  The fURI article's dataset, mounted as the article mounts it
+    // =========================================================================
+
+    /**
+     * THE ARTICLE'S BODIES READ BACK THEIR REALS (2026-12-12): docs/articles/functional-uri.md mounts its dataset in a
+     * table space at a branch pattern routed from the root, as here, and .sql() and *&lt;uri&gt; read the same rows by
+     * the DataPath mapping (a table, its row, its column). A real column holds the double written: tble bound a real as
+     * a float, so both doors read 365.2560119628906 for 365.256. The rows are {@code code % what it answers}, each over
+     * the article's three bodies, written as the article writes them.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*</bodies/earth>                                                     % [radius=>6371,period=>365.256]",
+            "*</bodies/+/period>                                                  % {365.256,686.98,4332.589}",
+            "*::mem/space/tble/article.sql('SELECT period FROM bodies')>>period   % {365.256,686.98,4332.589}",
+    })
+    public void testTheArticlesBodiesReadBackTheirReals(final String code, final String expected) throws Exception {
+        final tbleSpace article = mountArticle("/{bodies,resonance,laplace,probes}/#");
+        try {
+            for (final String write : List.of(
+                    "/bodies/earth -> [radius=>6371,period=>365.256]",
+                    "/bodies/mars -> [radius=>3390,period=>686.98]",
+                    "/bodies/jupiter -> [radius=>69911,period=>4332.589]"))
+                assertWrites(write);
+            checkCodeParseApply(LOG, code, expected);
+        } finally {
+            unmountArticle(article);
+        }
+    }
+
+    /**
+     * a write the article makes, evaluated as its console evaluates it: it answers no fail, uncaught or caught
+     */
+    private static void assertWrites(final String write) {
+        final Obj written = Machine.evaluate(write);
+        assertFalse(written.isFail() || written.isCaughtFail(), write + " answered " + written);
+    }
+
+    /**
+     * the article's mount over this class's database, its tables dropped first: the pattern routed from the root
+     */
+    private static tbleSpace mountArticle(final String pattern) throws Exception {
+        dropArticle();
+        return tbleSpace.of(rec(uri(PATTERN), uri(pattern),
+                                uri(HOST), uri(staticDbConfig.getJdbcHost()),
+                                uri(DRIVER), uri(staticDbConfig.getDriverClass()),
+                                uri(ROUTE), rec(uri("/"), uri(""))).jvm(),
+                            f("::mem/space/tble/article"));
+    }
+
+    private static void unmountArticle(final tbleSpace article) throws Exception {
+        try {
+            dropArticle();
+        } finally {
+            Machine.current().memory().removeSpace(article.vid());
+            article.close();
+        }
+    }
+
+    private static void dropArticle() throws Exception {
+        try (final Connection conn = staticDbConfig.getConnection();
+             final Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("DROP TABLE IF EXISTS bodies");
+            stmt.executeUpdate("DROP TABLE IF EXISTS laplace");
+        }
+    }
+
     /**
      * Verifies that writing {@code none} to a NOT NULL column throws a clear
      * {@link studio.phaseshift.metatron.util.MTronException} rather than

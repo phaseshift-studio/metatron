@@ -803,10 +803,15 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         }
     }
 
+    /**
+     * A REAL IS A DOUBLE (2026-12-12), so its column is one: {@code REAL} is PostgreSQL's float4, which rounded
+     * 365.256 to 365.2560119628906 on a binary read, and {@code DOUBLE PRECISION} is 8 bytes on every backend tested
+     * (sqlite's REAL affinity, MySQL's and MariaDB's DOUBLE)
+     */
     private static int sqlTypeForMono(final Obj value) {
         if (value.isBool()) return Types.BOOLEAN;
         if (value.isInt()) return Types.INTEGER;
-        if (value.isReal()) return Types.REAL;
+        if (value.isReal()) return Types.DOUBLE;
         return Types.VARCHAR;
     }
 
@@ -814,7 +819,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         return switch (jdbcType) {
             case Types.BOOLEAN -> "BOOLEAN";
             case Types.INTEGER -> "INTEGER";
-            case Types.REAL -> "REAL";
+            case Types.DOUBLE -> "DOUBLE PRECISION";
             case Types.TIMESTAMP -> "TIMESTAMP";
             default -> "TEXT";
         };

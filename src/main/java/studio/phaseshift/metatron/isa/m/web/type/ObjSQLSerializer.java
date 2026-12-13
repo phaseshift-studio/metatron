@@ -529,18 +529,10 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
                     stmt.setLong(paramIndex, Long.parseLong(value.toString()));
                 }
             }
-            case Types.REAL, Types.FLOAT -> {
-                if (value.isReal()) {
-                    stmt.setFloat(paramIndex, Double.valueOf(value.asReal().jvm()).floatValue());
-                } else if (value.isInt()) {
-                    stmt.setFloat(paramIndex, Long.valueOf(value.asInt().jvm()).floatValue());
-                } else if (value.isStr()) {
-                    stmt.setFloat(paramIndex, Float.parseFloat(value.asStr().jvm()));
-                } else {
-                    stmt.setFloat(paramIndex, Float.parseFloat(value.toString()));
-                }
-            }
-            case Types.DOUBLE, Types.DECIMAL, Types.NUMERIC -> {
+            // A REAL IS A DOUBLE (2026-12-12), bound as one whatever the column's type: a float binding (setFloat)
+            // rounded it to float32 before the store saw it (365.256 read back 365.2560119628906), and sqlite answers
+            // its 8-byte REAL columns as FLOAT. A single-precision column rounds what it is given itself
+            case Types.REAL, Types.FLOAT, Types.DOUBLE, Types.DECIMAL, Types.NUMERIC -> {
                 if (value.isReal()) {
                     stmt.setDouble(paramIndex, value.asReal().jvm());
                 } else if (value.isInt()) {
