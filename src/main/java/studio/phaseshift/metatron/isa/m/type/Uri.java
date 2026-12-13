@@ -520,6 +520,13 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
+        /** Numeric lshift retracts each path. Terms that reach the same prefix add their points. */
+        public static fURI retract(final fURI uri, final int steps) {
+            if (steps <= 0 || isHole(uri)) return uri;
+            if (!uri.hasBranches()) return uri.retract(steps);
+            return termwise(uri, term -> Stream.of(term.retract(steps)));
+        }
+
         /** The component-wise left quotient, linear in each operand. */
         public static fURI derivative(final fURI uri, final fURI prefix) {
             final fURI prefixes = withoutHoles(prefix);

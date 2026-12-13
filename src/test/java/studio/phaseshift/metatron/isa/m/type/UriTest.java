@@ -449,6 +449,21 @@ public class UriTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "/a/{b,c}/d . << % </a/{b,c}>",
+            "/a/{b,c}/d . << . << % </a{2}>",
+            "</a/{b,c}/d>.lshift(2) % </a{2}>",
+            "</a/{{2}b,{3}c}/d>.lshift(2) % </a{5}>",
+            "</a/{b,{-1}c}/d>.lshift(2) % <noobj>",
+            "</{a/b,c/d}/x>.lshift(2) % </{a,c}>",
+            "</a/{b,c}>.lshift(0) % </a/{b,c}>",
+            "<noobj>.lshift() % <noobj>",
+    }, delimiter = '%')
+    public void testLshiftAddsRetractedBranches(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * THE QUOTIENT IS LINEAR ON EITHER SIDE (Marko, 2026-12-11; Definition 2 of The Functional URI): each path of the
      * divisor comes off every term that ends with it, segment for segment, and a term that ends with none is zero, so

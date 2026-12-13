@@ -1860,9 +1860,8 @@ public interface Obj
                                                                return Rec.Helper.lshiftRec(lhs.asRec(), arg);
                                                            if (lhs.isUri()) {
                                                                final fURI u = lhs.uriValue();
-                                                               if (arg.isNoObj()) return uri(u.retract(1));
-                                                               if (arg.isInt())
-                                                                   return uri(u.retract(arg.intValue().intValue()));
+                                                               if (arg.isNoObj() || arg.isInt())
+                                                                   return uri(Uri.Helper.retract(u, arg.isNoObj() ? 1 : arg.intValue().intValue()));
                                                                if (arg.isUri()) {
                                                                    final fURI quotient = fURI.Helper.quotient(u, arg.uriValue());
                                                                    return quotient.p().isZero() ? noobj() : uri(quotient);
