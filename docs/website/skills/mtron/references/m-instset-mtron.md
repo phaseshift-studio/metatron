@@ -428,6 +428,47 @@ mtron> {1,2,3,4,5}.?>2.?<5                [-- {3,4} (using sugar'd syntax)--]
 mtron> 1.and(gt(2),lt(5))                 [-- false --]
 ==>false
 ```
+### Derivative by a prefix
+
+`P ∂ v` reads as “the remainder of P after v.” For a word, remove v at the beginning.
+For a polynomial, apply this to each matching word, multiply its point by the prefix's point,
+and sum the suffixes. A full match contributes the empty word. A miss contributes zero.
+Lists use `[,]` and `[noobj]` for these two answers, URIs use `<>` and `<noobj>`, and
+strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.
+
+A URI prefix selects a dimension. A data prefix consumes leading data segments with the
+location carried along. A location prefix consumes leading stops and retains the remaining
+address as seen from that location. For example, `<//h/a/b> ∂ a` yields `//h/b`, while
+`<//h/a/b> ∂ <//h>` yields `/a/b`. Differentiate a mixed route in successive calls.
+The laws below concern words in a single dimension. Mixing data and location in a URI
+product can move a network hop ahead of data already present.
+
+```mtron
+mtron> <//{0//{a,b},1//c}> ∂ <//0>
+==><//{a,b}>
+mtron> <//h/a/b> ∂ a
+==>//h/b
+mtron> [{a,b},c] ∂ [{a,b}]
+==>[{2}c]
+```
+For a fixed prefix v, write D(v) for the operator and ε(P) for the coefficient of the empty word.
+The benchmark for these identities is a finite sum of exact words.
+
+| Law | Consequence |
+| --- | --- |
+| D(v)(P + Q) = D(v)P + D(v)Q | It distributes over word sums, including weighted and cancelling terms. Extending over a sum of prefixes gives linearity in the prefix as well. |
+| D(empty) = identity, D(uv) = D(v) ∘ D(u) | Consume successive letters from left to right. Composition reverses the written order of the prefix operators. |
+| D(a)(PQ) = (D(a)P)Q + ε(P)D(a)Q | For a single letter a, a match enters Q only through the empty term of P. For multiple letters sum over all splits of the prefix across the product boundary. |
+| D(a)(P shuffle Q) = (D(a)P) shuffle Q + P shuffle (D(a)Q) | The first letter of an interleaving came from one of its two inputs. This ordinary derivation law applies to the shuffle product on words, with multiplicities. |
+| D(v)(vP) = P for one unit-weight word v | Prepending v is a right inverse of D(v). Prepending after differentiating projects onto the terms starting with v. Discarded terms prevent a two-sided inverse for nonempty v. |
+| Reverse, take a right quotient by the reversed prefix, then reverse again | This gives the left quotient on a word carrier whose converse reverses those letters. URI converse reverses data and preserves network stops. |
+
+The transpose of D(v) on the word basis prepends v: the coefficient at w after differentiating
+is the original coefficient at vw. This is the converse of the operator as a relation on words.
+It is distinct from reversing the letters inside an input value. A derivative by a polynomial
+can merge distinct residuals, so projection and single-prefix inversion need the unit-word hypothesis.
+
+
 ---
 
 ## 5. String Operations
@@ -1200,6 +1241,7 @@ nothing, so it defines no type. So:
 | `_`       | `id()`           | identity function        |
 | `>>=`     | `update()`       | update-and-write-back    |
 | `>>`      | `rshift()`       | descend to the children  |
+| `P ∂ v`   | `P.derivative(v)` | left quotient by a prefix |
 | `<<`      | `lshift()`       | converse or uri retract  |
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |

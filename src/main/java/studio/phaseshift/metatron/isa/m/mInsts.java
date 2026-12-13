@@ -750,6 +750,23 @@ public final class mInsts {
     public static Set<Inst> bytes_insts() {
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build()
+                        .tid(DERIVATIVE_INST_TID, "remove a matching byte prefix, yielding noobj on a miss")
+                        .dom(BYTES_TID, "the byte sequence")
+                        .rng(BYTES_TID.maybe(), "the remaining bytes")
+                        .argLst(T(BYTES_TID), "the prefix to consume")
+                        .body((lhs, inst) -> {
+                            final ByteBuffer word = lhs.bytesValue().duplicate();
+                            final ByteBuffer prefix = inst.arg(0).bytesValue();
+                            if (prefix.remaining() > word.remaining()
+                                    || !word.slice(word.position(), prefix.remaining()).equals(prefix)) return noobj();
+                            word.position(word.position() + prefix.remaining());
+                            final byte[] rest = new byte[word.remaining()];
+                            word.get(rest);
+                            return lhs.jvm(ByteBuffer.wrap(rest));
+                        })
+                        .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
                         .tid(AS_INST_TID, "convert the lhs bytes type to a reified rec")
                         .dom(BYTES_TID, "the bytes type to convert")
                         .rng(REC_TID, "the bytes type deconstructed to its component parts")
@@ -807,6 +824,18 @@ public final class mInsts {
      */
     public static Set<Inst> str_insts() {
         return new LinkedHashSet<>(List.of(
+                InstBuilder.build()
+                        .tid(DERIVATIVE_INST_TID, "remove a matching string prefix, yielding noobj on a miss")
+                        .dom(STR_TID, "the word to differentiate")
+                        .rng(STR_TID.maybe(), "the remaining suffix")
+                        .argLst(T(STR_TID), "the prefix to consume")
+                        .body((lhs, inst) -> {
+                            final String word = lhs.strValue();
+                            final String prefix = inst.arg(0).strValue();
+                            return word.startsWith(prefix) ? lhs.jvm(word.substring(prefix.length())) : noobj();
+                        })
+                        .law(Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(AS_INST_TID, "convert the lhs str type to a reified rec")
                         .dom(STR_TID, "the str type to convert")
@@ -1116,6 +1145,19 @@ public final class mInsts {
                         // the dual (A => A{*}) -- the fold it pairs with is merge, which declares monoidic. Split is
                         // pure.
                         .law(Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(DERIVATIVE_INST_TID, "the left quotient by a data prefix or a location prefix")
+                        .dom(URI_TID, "the uri polynomial")
+                        .rng(URI_TID.maybe(), "the sum of the residuals")
+                        .argLst(T(URI_TID.any()), "the prefixes to consume, with their points")
+                        .body((lhs, inst) -> {
+                            final Obj prefix = inst.arg(0);
+                            return lhs.jvm(Uri.Helper.derivative(lhs.uriValue(),
+                                    prefix.uriValue().p(prefix.uriValue().p().mult(prefix.c()))));
+                        })
+                        .example("<//{0//a,1//b}>.derivative(<//0>)   [-- //a --]")
+                        .law(Law.pure, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
                         .tid(LOCALIZE_INST_TID, "strip location component from the uri")
@@ -1874,6 +1916,14 @@ public final class mInsts {
      */
     public static Set<Inst> lsts_insts() {
         return new LinkedHashSet<>(List.of(
+                InstBuilder.build()
+                        .tid(DERIVATIVE_INST_TID, "the left quotient of two list word polynomials")
+                        .dom(LST_TID, "the word to differentiate")
+                        .rng(LST_TID, "the remaining suffix")
+                        .argLst(T(LST_TID.any()), "the prefix to consume")
+                        .body((lhs, inst) -> Lst.Helper.derivative(lhs.asLst(), inst.arg(0).asLst()))
+                        .law(Law.pure, Law.left_distributive, Law.right_distributive)
+                        .create(),
                 /* InstBuilder.build().tid(MAP_INST_TID, "apply arg to every element of lhs lst")
                 .dom(LST_TID, "the lhs lst containing elements to map")
                 .rng(LST_TID, "the lhs lst with mapped elements")

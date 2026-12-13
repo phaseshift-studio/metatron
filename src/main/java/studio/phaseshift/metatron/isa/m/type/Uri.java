@@ -520,6 +520,40 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
+        /** The left quotient of the data word or of the network stops, linear in each operand. */
+        public static fURI derivative(final fURI uri, final fURI prefix) {
+            final fURI prefixes = withoutHoles(prefix);
+            if (isHole(prefixes)) return ZERO.uriValue();
+            final List<fURI> terms = prefixes.resolve().branches().map(fURI::resolve).toList();
+            return termwise(uri, word -> terms.stream().flatMap(term -> residual(word, term)));
+        }
+
+        private static Stream<fURI> residual(final fURI word, final fURI prefix) {
+            final List<String> letters = fURI.Helper.positions(prefix);
+            final boolean location = prefix.hasHost() || prefix.hasMachine() || null != prefix.scheme();
+            if ((location && !letters.isEmpty()) || !prefix.qMap().isEmpty() || prefix.hasPoly())
+                throw MTronException.of("a derivative prefix names one location or data word: %s", prefix);
+            fURI rest = word;
+            if (location) {
+                for (final fURI stop : prefix.splitByAuthority()) {
+                    final boolean authority = stop.hasHost() || null != stop.scheme();
+                    if (authority && (!Objects.equals(stop.host(), rest.host()) || stop.port() != rest.port()
+                            || !Objects.equals(stop.scheme(), rest.scheme()))) return Stream.empty();
+                    final List<String> stack = rest.machine();
+                    final int depth = stop.machine().size();
+                    if (depth > stack.size() || !stack.subList(0, depth).equals(stop.machine())) return Stream.empty();
+                    if (depth > 0) rest = rest.machine(stack.subList(depth, stack.size()));
+                    if (authority) rest = rest.localize();
+                }
+            } else {
+                final List<String> data = fURI.Helper.positions(word);
+                if ((prefix.isAbsolute() && !word.isAbsolute()) || letters.size() > data.size()
+                        || !data.subList(0, letters.size()).equals(letters)) return Stream.empty();
+                if (!letters.isEmpty()) rest = fURI.Helper.respelled(word, data.subList(letters.size(), data.size()));
+            }
+            return Stream.of(rest.p(word.p().mult(prefix.p())));
+        }
+
         /**
          * THE ROTATION (Marko, 2026-12-11), {@code rot?uri<=uri[int]}: each term's data pushed forward k positions,
          * cyclically, its location, query and branch marker riding along ({@link fURI.Helper#rotated}): {@code a/b/c}

@@ -348,6 +348,18 @@ public interface Lst extends Poly<Lst, List<Obj>> {
             return lst(slots);
         }
 
+        /** The left quotient, linear in both word polynomials. The processor carries the outer lhs point. */
+        public static Lst derivative(final Lst lhs, final Lst prefix) {
+            final Map<List<Obj>, cInt> prefixes = words(prefix.lstValue(), prefix.tid().p());
+            return sum(words(lhs.lstValue(), cInt.ONE()).entrySet().stream().flatMap(term -> {
+                final List<Obj> word = term.getKey();
+                return prefixes.entrySet().stream()
+                        .filter(p -> word.size() >= p.getKey().size()
+                                && word.subList(0, p.getKey().size()).equals(p.getKey()))
+                        .map(p -> scaled(word.subList(p.getKey().size(), word.size()), term.getValue().mult(p.getValue())));
+            }));
+        }
+
         /**
          * THE WORDS A LST IS (Definition 11), each its letters at point one with its coefficient, the product of the
          * points along it and the lst's own: {@code [{2}a,b]} is the word {@code a b} twice, as a lst is multilinear in

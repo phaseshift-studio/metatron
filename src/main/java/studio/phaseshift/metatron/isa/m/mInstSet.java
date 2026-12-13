@@ -215,6 +215,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI PURE_FROM_INST_TID = M_ISA_INST_TID.extend("pure_from");
     public static final fURI HASH_INST_TID = M_ISA_INST_TID.extend(HASH);
     public static final fURI REF_INST_TID = M_ISA_INST_TID.extend("ref");
+    public static final fURI DERIVATIVE_INST_TID = M_ISA_INST_TID.extend("derivative");
     public static final fURI LOCALIZE_INST_TID = M_ISA_INST_TID.extend("localize"); // -<
     public static final fURI BRANCH_INST_TID = M_ISA_INST_TID.extend("branch"); // -<[]>-
     public static final fURI PARTITION_INST_TID = M_ISA_INST_TID.extend("partition");
@@ -2914,7 +2915,7 @@ public class mInstSet extends AbstractInstSet {
                                            // Sugar.prefix("^*", List.of(M_ISA_INST_TID.extend("auto_to")), 0),
                                            Sugar.prefix("!*", List.of(AUTO_FROM_INST_TID), 1), Sugar.prefix("!", List.of(AUTO_INST_TID), 1),
                                            // Sugar.prefix("~", List.of(THREAD_INST_TID), 1),
-                                           Sugar.infix(" & ", List.of(AND_INST_TID)), Sugar.infix(" | ", List.of(OR_INST_TID))));
+                                           Sugar.prefix("∂", List.of(DERIVATIVE_INST_TID), 1), Sugar.infix(" & ", List.of(AND_INST_TID)), Sugar.infix(" | ", List.of(OR_INST_TID))));
     }
 
     static {

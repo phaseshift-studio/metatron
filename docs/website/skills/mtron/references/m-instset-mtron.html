@@ -948,6 +948,44 @@ mtron&gt; {1,2,3,4,5}.?&gt;2.?&lt;5                [-- {3,4} (using sugar'd synt
 mtron&gt; 1.and(gt(2),lt(5))                 [-- false --]
 ==&gt;false
 </code></pre>
+<h4>Derivative by a prefix</h4>
+<p><code>P ∂ v</code> reads as “the remainder of P after v.” For a word, remove v at the beginning.
+For a polynomial, apply this to each matching word, multiply its point by the prefix's point,
+and sum the suffixes. A full match contributes the empty word. A miss contributes zero.
+Lists use <code>[,]</code> and <code>[noobj]</code> for these two answers, URIs use <code>&lt;&gt;</code> and <code>&lt;noobj&gt;</code>, and
+strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.</p>
+<p>A URI prefix selects a dimension. A data prefix consumes leading data segments with the
+location carried along. A location prefix consumes leading stops and retains the remaining
+address as seen from that location. For example, <code>&lt;//h/a/b&gt; ∂ a</code> yields <code>//h/b</code>, while
+<code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. Differentiate a mixed route in successive calls.
+The laws below concern words in a single dimension. Mixing data and location in a URI
+product can move a network hop ahead of data already present.</p>
+<pre><code class="language-mtron">mtron&gt; &lt;//{0//{a,b},1//c}&gt; ∂ &lt;//0&gt;
+==&gt;&lt;//{a,b}&gt;
+mtron&gt; &lt;//h/a/b&gt; ∂ a
+==&gt;//h/b
+mtron&gt; [{a,b},c] ∂ [{a,b}]
+==&gt;[{2}c]
+</code></pre>
+<p>For a fixed prefix v, write D(v) for the operator and ε(P) for the coefficient of the empty word.
+The benchmark for these identities is a finite sum of exact words.</p>
+<table>
+<thead>
+<tr><th>Law</th><th>Consequence</th></tr>
+</thead>
+<tbody>
+<tr><td>D(v)(P + Q) = D(v)P + D(v)Q</td><td>It distributes over word sums, including weighted and cancelling terms. Extending over a sum of prefixes gives linearity in the prefix as well.</td></tr>
+<tr><td>D(empty) = identity, D(uv) = D(v) ∘ D(u)</td><td>Consume successive letters from left to right. Composition reverses the written order of the prefix operators.</td></tr>
+<tr><td>D(a)(PQ) = (D(a)P)Q + ε(P)D(a)Q</td><td>For a single letter a, a match enters Q only through the empty term of P. For multiple letters sum over all splits of the prefix across the product boundary.</td></tr>
+<tr><td>D(a)(P shuffle Q) = (D(a)P) shuffle Q + P shuffle (D(a)Q)</td><td>The first letter of an interleaving came from one of its two inputs. This ordinary derivation law applies to the shuffle product on words, with multiplicities.</td></tr>
+<tr><td>D(v)(vP) = P for one unit-weight word v</td><td>Prepending v is a right inverse of D(v). Prepending after differentiating projects onto the terms starting with v. Discarded terms prevent a two-sided inverse for nonempty v.</td></tr>
+<tr><td>Reverse, take a right quotient by the reversed prefix, then reverse again</td><td>This gives the left quotient on a word carrier whose converse reverses those letters. URI converse reverses data and preserves network stops.</td></tr>
+</tbody>
+</table>
+<p>The transpose of D(v) on the word basis prepends v: the coefficient at w after differentiating
+is the original coefficient at vw. This is the converse of the operator as a relation on words.
+It is distinct from reversing the letters inside an input value. A derivative by a polynomial
+can merge distinct residuals, so projection and single-prefix inversion need the unit-word hypothesis.</p>
 <hr />
 <h3>5. String Operations</h3>
 <pre><code class="language-mtron">mtron&gt; &quot;goodbye&quot;.plus(&quot; nowhere&quot;)                    [-- &quot;goodbye nowhere&quot; --]
@@ -1584,6 +1622,7 @@ and die there; in one shared machine their definitions collide.</li>
 <tr><td><code>_</code></td><td><code>id()</code></td><td>identity function</td></tr>
 <tr><td><code>&gt;&gt;=</code></td><td><code>update()</code></td><td>update-and-write-back</td></tr>
 <tr><td><code>&gt;&gt;</code></td><td><code>rshift()</code></td><td>descend to the children</td></tr>
+<tr><td><code>P ∂ v</code></td><td><code>P.derivative(v)</code></td><td>left quotient by a prefix</td></tr>
 <tr><td><code>&lt;&lt;</code></td><td><code>lshift()</code></td><td>converse or uri retract</td></tr>
 <tr><td><code>&gt;-</code></td><td><code>merge()</code></td><td>flatten / merge barrier</td></tr>
 <tr><td><code>-&lt;</code></td><td><code>split()</code></td><td>distribute into branches</td></tr>
