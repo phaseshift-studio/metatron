@@ -76,6 +76,8 @@ public class TypeTest extends AbstractMetatronTest {
             "int::T[?>0][][step?int<=(){plus(1)}]@inline_positive % 1",
             "int::T[][][step?int<=(){plus(1)},step?int<=int(int::T){plus(2)}]@inline_integer % 2",
             "int::T[?>0][plus(1)][step?int<=(){plus(2)}]@inline_constructed % 1",
+            "int::T[][][probe?int<=(){?}]@inline_contract % 1",
+            "int::T[][][/m/inst/from?int<=(uri::T){plus(1)}]@inline_sugar % 1",
             "int::T[?>0][]@inline_legacy % 0"
     })
     public void inlineDeclarationRoundTrip(final String source, final int count) {
@@ -97,11 +99,31 @@ public class TypeTest extends AbstractMetatronTest {
 
     @Test
     public void importedTypeSuppliesInstruction() {
-        checkCodeParseApply(LOG, "/m/instset::[pattern=>/inline/#,type=>[int::T[?>0][][" +
-                "successor?int<=(){mult(3)},plus?int<=(int::T){mult(2)}]@/inline/positive]]@/inline .import(_,inline)", "noobj");
-        checkCodeParseApply(LOG, "inline:positive::2.plus(99)", "inline:positive::4");
-        checkCodeParseApply(LOG, "2.plus(99)", "101");
-        checkCodeParseApply(LOG, "inline:positive::2.inline:successor()", "inline:positive::6");
+        final String wire;
+        final Machine sender = Machine.current().push();
+        try {
+            wire = Machine.Helper.evalAt(sender, () -> {
+                checkCodeParseApply(LOG, "/m/instset::[pattern=>/inline/#,type=>[int::T[?>0][][" +
+                        "successor?int<=(){mult(3)},plus?int<=(int::T){mult(2)}]@/inline/positive]]@/inline .import(_,inline)", "noobj");
+                checkCodeParseApply(LOG, "inline:positive::2.plus(99)", "inline:positive::4");
+                checkCodeParseApply(LOG, "2.plus(99)", "101");
+                return ObjmtronSerializer.declaration(Machine.read(f("/inline")));
+            });
+        } finally {
+            sender.pop();
+        }
+        assertTrue(wire.contains("/inline/inst/successor"), wire);
+        final Machine receiver = Machine.current().push();
+        try {
+            Machine.Helper.evalAt(receiver, () -> {
+                receiver.memory().registerRedirect(f("successor"), f("/other/inst/successor"));
+                checkCodeParseApply(LOG, wire + ".import(_,inline)", "noobj");
+                checkCodeParseApply(LOG, "inline:positive::2.inline:successor()", "inline:positive::6");
+                return noobj();
+            });
+        } finally {
+            receiver.pop();
+        }
     }
 
     // TODO: work in progress

@@ -71,7 +71,7 @@ generic, so it names no value.
 
 ## defining, reading and redefining a type
 
-A definition is a statement, `tid::T[predicate][constructor]@vid`, in which every part after the tid is optional. It
+A definition is a statement, `tid::T[predicate][constructor][dom-insts]@vid`, in which every part after the tid is optional. It
 prints nothing. Here is a human: an int age, a name of two words, and any number of friends, each a human in turn.
 
 ```mtron_pre
@@ -79,6 +79,11 @@ rec::T[?[age=>int::T,name=>str::T[has('[a-z]+\s[a-z]+')],friend=>human{*}::T]]@h
 *human.vid()                [-- human: a relative name, so a one-off type of this frame --]
 *human.tid()                [-- /m/rec: the type it refines --]
 ```
+
+The third bracket lists instructions declared with this type. An omitted domain takes the type's own name.
+For example, `int::T[?>0][][twice?int<=(){mult(2)}]@positive` has a predicate, an empty constructor slot,
+and one instruction on `positive`. Importing its instruction set indexes `twice` for ordinary dispatch and
+signature lookup. An instruction declared separately in the set's `inst` list keeps its original placement.
 
 The type refers to itself: `friend=>human{*}::T` admits zero or more values of the type being defined. Read back in a
 console, `*human` prints the definition with every instruction resolved to its address (`has` becomes `/m/inst/has`),

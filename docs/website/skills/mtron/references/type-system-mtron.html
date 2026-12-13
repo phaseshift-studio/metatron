@@ -629,7 +629,7 @@ documentation at its address before you use it:</p>
 <p>Name your own types and variables in lowercase. <code>A</code>, <code>B</code> and every other relative uri in capitals is read as a
 generic, so it names no value.</p>
 <h3>defining, reading and redefining a type</h3>
-<p>A definition is a statement, <code>tid::T[predicate][constructor]@vid</code>, in which every part after the tid is optional. It
+<p>A definition is a statement, <code>tid::T[predicate][constructor][dom-insts]@vid</code>, in which every part after the tid is optional. It
 prints nothing. Here is a human: an int age, a name of two words, and any number of friends, each a human in turn.</p>
 <pre><code class="language-mtron">mtron&gt; rec::T[?[age=&gt;int::T,name=&gt;str::T[has('[a-z]+\s[a-z]+')],friend=&gt;human{*}::T]]@human
 mtron&gt; *human.vid()                [-- human: a relative name, so a one-off type of this frame --]
@@ -637,6 +637,10 @@ mtron&gt; *human.vid()                [-- human: a relative name, so a one-off t
 mtron&gt; *human.tid()                [-- /m/rec: the type it refines --]
 ==&gt;/m/rec
 </code></pre>
+<p>The third bracket lists instructions declared with this type. An omitted domain takes the type's own name.
+For example, <code>int::T[?&gt;0][][twice?int&lt;=(){mult(2)}]@positive</code> has a predicate, an empty constructor slot,
+and one instruction on <code>positive</code>. Importing its instruction set indexes <code>twice</code> for ordinary dispatch and
+signature lookup. An instruction declared separately in the set's <code>inst</code> list keeps its original placement.</p>
 <p>The type refers to itself: <code>friend=&gt;human{*}::T</code> admits zero or more values of the type being defined. Read back in a
 console, <code>*human</code> prints the definition with every instruction resolved to its address (<code>has</code> becomes <code>/m/inst/has</code>),
 which is the quickest check that a predicate means what you meant.</p>

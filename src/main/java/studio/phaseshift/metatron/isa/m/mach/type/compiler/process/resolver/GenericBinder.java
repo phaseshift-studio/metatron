@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Binder;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
+import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
 
 /*
@@ -104,7 +105,14 @@ public class GenericBinder extends Component.Base implements Binder {
                     ? unaddressed
                     : Inst.Helper.bindGenerics(input, unaddressed, userInst, generics, new HashMap<>());
             if (null == bound) return null;
-            if (!input.isObjInst() && !Inst.Helper.filterOnDomainAllowUnique(input, bound.dom())) return null;
+            // A generic domain takes its type from this input. Testing the resulting refinement against
+            // the same input would execute its predicate again while binding that predicate's own call.
+            if (!input.isObjInst()) {
+                final Type domain = bound.dom();
+                final Type admission = domain.hasPredicate() && unaddressed.dom().typeId().one().isGeneric()
+                        && domain.typeId().one().equals(input.type().typeId().one()) ? unaddressed.dom() : domain;
+                if (!Inst.Helper.filterOnDomainAllowUnique(input, admission)) return null;
+            }
             // 2. arguments: resolve the user's args against the bound candidate (this is where nested
             //    code arguments are compiled), then seed an initial inst's range from its own argument
             //    and carry the call's coefficient onto the result.

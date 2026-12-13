@@ -578,6 +578,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     }
 
     protected StringBuilder generateInstHead(final StringBuilder sb, final Inst inst) {
+        return this.generateInstHead(sb, inst, false);
+    }
+
+    private StringBuilder generateInstHead(final StringBuilder sb, final Inst inst, final boolean declaration) {
         final fURI tid = inst.tid();
         // THE SPAN IS THE INSTRUCTION'S OWN LEADING COEFFICIENT ({m,n}op), and the parser reads it back into the tid's
         // span. basePath() carries no coefficient, so a run written {0,10}op printed as op — every narrowed share a
@@ -598,7 +602,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         // drawn whenever they are there, and take the '?' when the pair is absent.
         final StringBuilder params = new StringBuilder();
         final String rng = defaultRng(tid) ? "" : tid.rng().isZero() ? "{0}" : tid.rng().toString();
-        final String dom = defaultDom(tid) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
+        final String dom = defaultDom(tid) && !(declaration && tid.hasDom()) ? "" : tid.dom().isZero() ? "{0}" : tid.dom().toString();
         if (!rng.isEmpty() || !dom.isEmpty()) params.append(rng).append("<=").append(dom);
         tid.qMap().forEach((key, value) -> {
             if (!key.equals(Tokens.RNG) && !key.equals(Tokens.DOM)) {
@@ -670,21 +674,32 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             }
             this.renderInstArg(sb, depth + 1, inst.arg(0));
         } else {
-            final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
-            final String internal = args.stream().map(o -> {
-                final StringBuilder temp = new StringBuilder();
-                this.renderInstArg(temp, depth + 1, o);
-                final String written = this.cleanEnding(temp).toString();
-                // A POSITIONAL REL IS WRITTEN WRAPPED (Marko, 2026-11-27: "if they are a rel::T, the rel::T has
-                // to be ( )-wrapped so as not to confuse it as a key => value rec element"). Written bare, the
-                // start(a=>b) a cut ships its lhs in read back as a keyed call, so the peer ran on a uri
-                return inst.args().isLst() && o.isRel() ? "(" + written + ")" : written;
-            }).reduce(",", (a, b) -> a + b + ",");
-            sb.append(this.handleIds(inst,
-                    "(" + (args.isEmpty() ? "" : internal.substring(1, internal.length() - 1)) + ")" +
-                            (inst.f() == null || inst.f().isLambda() ? "" : "{" + inst.f() + "}")));
+            sb.append(this.handleIds(inst, this.instArguments(inst, depth) +
+                    (inst.f() == null || inst.f().isLambda() ? "" : "{" + inst.f() + "}")));
         }
         return this.cleanEnding(sb);
+    }
+
+    private String instArguments(final Inst inst, final int depth) {
+        final List<Obj> args = inst.args().elements().filter(o -> !this.skipped(o)).toList();
+        final String internal = args.stream().map(o -> {
+            final StringBuilder temp = new StringBuilder();
+            this.renderInstArg(temp, depth + 1, o);
+            final String written = this.cleanEnding(temp).toString();
+            // A POSITIONAL REL IS WRITTEN WRAPPED (Marko, 2026-11-27: "if they are a rel::T, the rel::T has
+            // to be ( )-wrapped so as not to confuse it as a key => value rec element"). Written bare, the
+            // start(a=>b) a cut ships its lhs in read back as a keyed call, so the peer ran on a uri
+            return inst.args().isLst() && o.isRel() ? "(" + written + ")" : written;
+        }).reduce(",", (a, b) -> a + b + ",");
+        return "(" + (args.isEmpty() ? "" : internal.substring(1, internal.length() - 1)) + ")";
+    }
+
+    private void writeTypeInstruction(final StringBuilder sb, final Inst inst, final int depth) {
+        this.generateInstHead(sb, inst, true).append(this.instArguments(inst, depth)).append('{');
+        if (!inst.hasf()) sb.append('?');
+        else if (inst.f().isLambda()) sb.append("<j>");
+        else this.renderInstArg(sb, depth, (Obj) inst.f().func());
+        this.handleVID(sb.append('}'), inst);
     }
 
     @Override
@@ -912,7 +927,10 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
             // no entry to drop inside a type, and the name is already on the buffer
             if (!this.beginWrite(type)) return sb;
             try {
-                if (type.hasPredicate()) {
+                final boolean predicateWritten = type.hasPredicate() &&
+                        !(type.isIsaPredicate() && this.skipped(type.isPredicateObj()));
+                final boolean constructorWritten = type.hasConstructor() && !this.skipped(type.constructor());
+                if (predicateWritten) {
                     if (type.isIsaPredicate()) {
                         if (!this.skipped(type.isPredicateObj())) {
                             sb.append("[?");
@@ -931,8 +949,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                         sb.append("]");
                     }
                 }
-                if (type.hasConstructor() && !this.skipped(type.constructor())) {
-                    if (!type.hasPredicate()) sb.append("[]");
+                if (constructorWritten) {
+                    if (!predicateWritten) sb.append("[]");
                     sb.append("[");
                     final StringBuilder temp = new StringBuilder();
                     this.renderInstArg(temp, depth, type.constructor());
@@ -941,14 +959,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     sb.append("]");
                 }
                 if (!type.insts().isEmpty()) {
-                    if (!type.hasConstructor()) {
-                        if (!type.hasPredicate()) sb.append("[]");
+                    if (!constructorWritten) {
+                        if (!predicateWritten) sb.append("[]");
                         sb.append("[]");
                     }
                     sb.append("[");
                     for (int i = 0; i < type.insts().size(); i++) {
                         if (i > 0) sb.append(",");
-                        this.generateInst(sb, type.insts().get(i), depth + 1);
+                        this.writeTypeInstruction(sb, type.insts().get(i), depth + 1);
                     }
                     sb.append("]");
                 }

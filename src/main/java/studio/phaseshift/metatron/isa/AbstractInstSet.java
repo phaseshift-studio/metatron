@@ -296,22 +296,23 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                             }
                         });
             } else if (k.equals(uri(TYPE))) {
-                v.lstValue().stream()
-                        .filter(t -> checkDepth(t, this.tid))
-                        .filter(t -> !Objects.isNull(t))
-                        .forEach(t -> {
-                            for (final Inst declared : t.asType().insts()) {
-                                final fURI name = declared.tid().big();
-                                final fURI address = name.isRelative() && !name.hasScheme() ?
-                                        this.vid().extend(INST).extend(name.basePath()).q(name.qMap()) : name;
-                                this.loadInstruction(declared.tid(address).asInst(), keepDeclarations);
-                            }
-                            if (!keepDeclarations && !checkPattern(t)) Machine.write(t);
-                            else {
-                                TYPE_TABLE.put(t.vid(), t.as());
-                                this.registerDeclarationName(t.vid(), keepDeclarations);
-                            }
-                        });
+                final List<Obj> declarations = new ArrayList<>(v.lstValue());
+                boolean qualified = false;
+                for (int i = 0; i < declarations.size(); i++) {
+                    final Type type = declarations.get(i).asType();
+                    if (!checkDepth(type, this.tid)) continue;
+                    final Type bound = this.loadTypeInstructions(type, keepDeclarations);
+                    if (bound != type) {
+                        declarations.set(i, bound);
+                        qualified = true;
+                    }
+                    if (!keepDeclarations && !checkPattern(bound)) Machine.write(bound);
+                    else {
+                        TYPE_TABLE.put(bound.vid(), bound);
+                        this.registerDeclarationName(bound.vid(), keepDeclarations);
+                    }
+                }
+                if (qualified) this.jvm().put(k, lst(declarations, v.tid(), v.vid()));
             } else if (k.equals(uri(INST))) {
                 v.lstValue().stream()
                         .filter(i -> checkDepth(i, this.tid.extend(INST)))
@@ -354,6 +355,21 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
         } catch (final Exception e) {
             LOG.error("unable to evaluate %s for %s: %s", mtron, this.vid(), e);
         }
+    }
+
+    private Type loadTypeInstructions(final Type type, final boolean keepDeclarations) {
+        if (type.insts().isEmpty()) return type;
+        final List<Inst> insts = new ArrayList<>();
+        for (final Inst declared : type.insts()) {
+            final fURI name = declared.tid().big();
+            final fURI address = name.isRelative() && !name.hasScheme() ?
+                    this.vid().extend(INST).extend(name).s(name.s()).p(name.p()) : name;
+            final Inst bound = declared.tid().equals(address) ? declared : declared.clone().selfTID(address).asInst();
+            this.loadInstruction(bound, keepDeclarations);
+            insts.add(bound);
+        }
+        // A child imports these addresses even if it has different redirects for the source names.
+        return type.clone(type.jvm().inject(2, List.copyOf(insts)), type.tid(), type.vid());
     }
 
     private void loadInstruction(final Inst inst, final boolean keepDeclarations) {
