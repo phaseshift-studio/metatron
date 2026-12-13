@@ -1408,8 +1408,18 @@ $h\sigma = \sigma h$ for every $h \in L$ and $\sigma \in \Sigma$ [[13, 14]](#sec
 ::: **Proposition 9** (A uri is a pair). Let $\pi_L$ keep a word's stops and $\pi_\Sigma$ its segments, each in their
 order. Then $\varphi(w) = (\pi_L(w), \pi_\Sigma(w))$ is an isomorphism of monoids
 $\mathbb M(L \sqcup \Sigma, I) \cong L^* \times \Sigma^*$, and linearly
-$\mathcal C\langle L \sqcup \Sigma\rangle / (h\sigma - \sigma h) \cong \mathcal C\langle L\rangle \otimes
-\mathcal C\langle\Sigma\rangle$, where $(x \otimes u)(y \otimes v) = xy \otimes uv$.
+
+$$
+\mathcal C\langle L \sqcup \Sigma\rangle / (h\sigma - \sigma h) \cong \mathcal C\langle L\rangle \otimes
+\mathcal C\langle\Sigma\rangle,
+$$
+
+where
+
+$$
+(x \otimes u)(y \otimes v) = xy \otimes uv.
+$$
+
 :::
 
 ::: *Proof.* The map $\varphi$ is well defined, as $h\sigma = \sigma h$ changes the order of a stop and a segment alone,
