@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.network;
 import org.junit.jupiter.api.Test;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import java.nio.file.Files;
@@ -88,6 +89,25 @@ public class RemotePeerNodeTest extends AbstractMetatronTest {
         } finally {
             node.destroyForcibly();
             Files.deleteIfExists(log);
+        }
+    }
+
+    /**
+     * A NAME A SPAWN DECLARES KEEPS THE NODE'S DIAL ADDRESS, route included: a prefix row written as the origin alone
+     * would make {@code move(<//worker>)} dial {@code ws://worker.invalid:8555} and reach no {@code /mtron} endpoint.
+     */
+    @Test
+    public void testASpawnedNameKeepsTheDialRoute() {
+        try {
+            final var answer = Machine.evaluate("spawn(<ws://worker.invalid:8555/worker>,<//worker>)");
+            assertEquals(f("ws://worker.invalid:8555/mtron"), answer.uriValue(),
+                         "the spawn answers its dial address");
+            assertEquals(f("ws://worker.invalid:8555/mtron"),
+                         Machine.read(f("::net/prefix/worker")).uriValue(),
+                         "the prefix row keeps the route the node answers on");
+        } finally {
+            Machine.current().network().unregisterPrefix(f("//worker"));
+            RemotePeerNode.cleanup(f("ws://worker.invalid:8555"));
         }
     }
 }

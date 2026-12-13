@@ -2741,7 +2741,7 @@ public class machInstSet extends AbstractInstSet {
                                                                         .registerPrefix(
                                                                                 inst.arg(1)
                                                                                         .uriValue(),
-                                                                                spawn.origin());
+                                                                                spawn);
                                                             return uri(spawn);
                                                         })
                                                         .create(),

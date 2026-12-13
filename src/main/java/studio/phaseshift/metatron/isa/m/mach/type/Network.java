@@ -342,14 +342,16 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
     }
 
     /**
-     * BIND A NAME to an origin — the declaration side of {@link #alignPrefix(fURI)}, and the reason a peer can be
-     * spelled {@code //ginger} instead of {@code ws://ginger.local:8555}.
+     * BIND A NAME to an address — the declaration side of {@link #alignPrefix(fURI)}, and the reason a peer can be
+     * spelled {@code //ginger} instead of {@code ws://ginger.local:8555/mtron}.
      * <p>
      * <b>THE DIAL IS NOT THE DECLARATION.</b> A connection is REACH — per frame, retractable, one member per surface —
      * while a name is DENOTATION: a row that accumulates by shadowing, so a {@code pop} gives a shadowed meaning back.
-     * This binds the name and nothing else; dial with a client, as always:
+     * This binds the name and nothing else; dial with a client, as always. The address is kept WHOLE, its route
+     * included, because a dial by name reaches the endpoint the row states, while a read aligns the name to the row's
+     * origin alone:
      * <pre>
-     *   network().registerPrefix(&lt;ginger&gt;, &lt;ws://ginger.local:8555&gt;);      [-- the name --]
+     *   network().registerPrefix(&lt;ginger&gt;, &lt;ws://ginger.local:8555/mtron&gt;);   [-- the name --]
      *   ws_client::[pattern= &gt;&lt;ws://ginger.local:8555/mtron&gt;];                [-- the reach --]
      * </pre>
      * The row lands in THIS level's table, so a declaration made in a frame is that frame's to shadow, and one made at
@@ -377,8 +379,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             // (and a legacy row the table still holds is repaired by the same pass).
             final Map<Obj, Obj> rows = new LinkedHashMap<>(this.prefixes().jvm());
             // THE ROW KEEPS WHAT WAS DECLARED, its route included (ws://ginger.local:8555/mtron): a dial by name needs
-            // the
-            // route, and an address aligns to the row's origin alone (alignPrefix) (Marko, 2026-11-27)
+            // the route, and an address aligns to the row's origin alone (alignPrefix) (Marko, 2026-11-27)
             rows.put(uri(label), uri(origin));
             // WRITTEN THROUGH THIS NETWORK's OWN DOOR, at the field's RELATIVE address, not the machine gatekeeper:
             // Machine.write routes by where the CALLING THREAD stands, so a caller holding a frame's network from
