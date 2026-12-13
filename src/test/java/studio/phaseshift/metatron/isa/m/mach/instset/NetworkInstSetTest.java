@@ -129,6 +129,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
             assertEquals(localTopology, Machine.evaluate("*<~::net/topology>"));
             assertEquals(localTopology, Machine.Helper.evalAt(frame.parent(),
                     () -> Machine.evaluate("*<" + frame.vid() + "net/topology>")));
+            checkCodeParseApply(LOG, "1./m/mach/inst/topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
             checkCodeParseApply(LOG, listeners + ".clstr:clique()", listeners);
             checkCodeParseApply(LOG, "*<//32::net/prefix>", listeners);
             checkCodeParseApply(LOG, "*<//35::net/prefix>", listeners);
@@ -147,7 +148,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
 
             final String topology = "1./m/mach/inst/topology(" + prefixes + ",<::a::b::>)";
             checkCodeParseApply(LOG, topology, "[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]");
-            checkCodeParseApply(LOG, "1./m/mach/inst/topology(" + prefixes + ",<::>)", "[//32=>[,],//35=>[,],//36=>[,]]");
+            checkCodeParseApply(LOG, "1./m/mach/inst/topology(" + prefixes + ",<::>)", "[//32=>{//35,//36},//35=>{//32,//36},//36=>{//32,//35}]");
             checkCodeParseApply(LOG, "1./m/mach/inst/topology({//32},<::missing::>)", "<ERROR>");
 
             checkCodeParseApply(LOG, "*<//35::a::b::net/topology>", "[//35=>{//32,//36},//32=>{//35,//36},//36=>{//32,//35}]");
