@@ -2248,7 +2248,7 @@ restores Pluto and SQL's next query finds it, while Vulcan, written with a radiu
 type. A read that SQL can say is handed to SQL: summed in the space, the radii are SQL's <code>SUM</code>, as <code>explain()</code> shows.</p>
 <pre><code class="language-mtron">[== mtron declares the table ==]
 mtron&gt; rec::T[?[radius=&gt;nat::T,
-                {?}moons=&gt;[uri::T=&gt;rec::T[?[radius=&gt;nat::T]]@moon]]]@planet
+                {?}moons=&gt;[{*}uri::T=&gt;rec::T[?[radius=&gt;nat::T]]@moon]]]@planet
 mtron&gt; solar:planets?typeq -&gt; {2}planet{*}::T
 [== mtron writes three rows ==]
 mtron&gt; solar:planets/earth -&gt; [radius=&gt;6371,moons=&gt;[moon=&gt;[radius=&gt;1737]]]

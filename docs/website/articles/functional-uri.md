@@ -1933,7 +1933,7 @@ type. A read that SQL can say is handed to SQL: summed in the space, the radii a
 ```mtron
 [== mtron declares the table ==]
 mtron> rec::T[?[radius=>nat::T,
-                {?}moons=>[uri::T=>rec::T[?[radius=>nat::T]]@moon]]]@planet
+                {?}moons=>[{*}uri::T=>rec::T[?[radius=>nat::T]]@moon]]]@planet
 mtron> solar:planets?typeq -> {2}planet{*}::T
 [== mtron writes three rows ==]
 mtron> solar:planets/earth -> [radius=>6371,moons=>[moon=>[radius=>1737]]]

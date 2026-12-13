@@ -1696,7 +1696,7 @@ type. A read that SQL can say is handed to SQL: summed in the space, the radii a
 [HIDDEN] *lite.sql("DROP TABLE IF EXISTS planets; SELECT 1")
 [NO_PROMPT] [== mtron declares the table ==]
 rec::T[?[radius=>nat::T,  /
-         {?}moons=>[uri::T=>rec::T[?[radius=>nat::T]]@moon]]]@planet
+         {?}moons=>[{*}uri::T=>rec::T[?[radius=>nat::T]]@moon]]]@planet
 solar:planets?typeq -> {2}planet{*}::T
 [NO_PROMPT] [== mtron writes three rows ==]
 solar:planets/earth -> [radius=>6371,moons=>[moon=>[radius=>1737]]]
