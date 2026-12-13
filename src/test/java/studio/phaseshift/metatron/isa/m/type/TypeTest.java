@@ -33,6 +33,8 @@ import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
@@ -1134,6 +1136,45 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
+     * A LST TYPE'S CODE PREDICATE IS HELD, NOT CAST. The diff that explains a lst's mismatch read every predicate level
+     * as a lst pattern, so a predicate that is code ({@code lst::T[is(lt(5))]}) was cast to a lst, and the cast's
+     * exception replaced the report ("unable to convert minst to lst::T"). The level is held against the whole lst, as
+     * a rec's code predicate is, and the report is the type mismatch it was to explain.
+     */
+    @Training.SkipTraining(reason = "the rows assert the text of a fail message, which no mtron expression evaluates to")
+    @ParameterizedTest
+    @TestData(value = {"lst::T[is(lt(5))]@small"})
+    @CsvSource(value = {
+            // construction   % the report holds
+            "small::[1,2]     % obj does not match small::T",
+            "small::[1,2]     % [small::[1,2]=>X=>is(lt(5))]",
+    }, delimiter = '%')
+    public void testALstCodePredicateIsHeldNotCast(final String construction, final String reported) {
+        final Obj constructed = ObjmtronSerializer.parse(construction);
+        final Fail rejected = constructed.stream().filter(Obj::isFail).map(Obj::asFail).findFirst()
+                .orElseThrow(() -> new AssertionError(construction + " must be rejected, got: " + constructed));
+        final String report = String.join("", rejected.message().lines().map(String::strip).toList());
+        assertTrue(report.contains(reported), () -> "the report must hold\n  " + reported + "\nbut reads:\n" + rejected.message());
+    }
+
+    /**
+     * A DIFF EXPLAINS A MISMATCH AND NEVER REPLACES IT ({@link Obj.Helper#diffText}): a diff that throws is drawn as
+     * failed, so a type mismatch's report, and an instruction's args mismatch with its body's exception, survive it.
+     * No construction's diff throws once a lst's code predicate is held ({@link #testALstCodePredicateIsHeldNotCast}),
+     * so a stand-in throws here; a diff that draws is drawn as it is.
+     */
+    @Test
+    public void testADiffThatThrowsIsDrawnAsFailed() {
+        final String failed = Obj.Helper.diffText(() -> {
+            throw MTronException.of("the diff could not read its type");
+        });
+        assertTrue(failed.startsWith("diff failed: ") && failed.contains("the diff could not read its type"),
+                   () -> "a throwing diff is drawn as failed: " + failed);
+        final Obj drawn = Poly.Helper.diffObjRecursion(ObjmtronSerializer.parse("[a=>1]"), ObjmtronSerializer.parse("[a=>str::T]"));
+        assertEquals(ObjmtronUISerializer.diagnostic().write(drawn), Obj.Helper.diffText(() -> drawn));
+    }
+
+    /**
      * A STREAM IS ONE OF A TYPE ONLY WHEN EVERY OBJ IN IT IS. A type applied filters a stream obj by obj
      * ({@link Type#apply}), and a stream's tid is the sum of its objs' ({@code {/m/rec,being}}), which a type's name
      * matches when one summand does, so asking only whether anything survived the filter let one being carry a
@@ -2056,6 +2097,11 @@ public class TypeTest extends AbstractMetatronTest {
             // ---- a {*} tail of empty indices closes the lst ----
             "[1,2]               % lst[int{2},{0}#{*}]::T      % true",
             "[1,2,3]             % lst[int{2},{0}#{*}]::T      % false",
+            // a noobj index holds nothing, so a {*} run of them is that tail (Marko, 2026-12-13); without it the lst is open
+            "[1,2]               % lst[int{2},noobj{*}]::T     % true",
+            "[1,2,3]             % lst[int{2},noobj{*}]::T     % false",
+            "[1]                 % lst[int{2},noobj{*}]::T     % false",
+            "[1,2,3]             % lst[int{2}]::T              % true",
             // ---- {0}::T is still the noobj type, not a span ----
             "noobj               % {0}::T                      % true",
             // ---- a named entry keeps its span ----
@@ -2516,11 +2562,12 @@ public class TypeTest extends AbstractMetatronTest {
      * taken. With the dot the zero-argument rule applies, and count() is a sibling instruction on the same
      * level, so the count is taken and the predicate discriminates.
      * <p>
-     * What does not work either way is CONSTRUCTION. Building a value through the closed type fails with
-     * "unable to convert MCode to Lst" — the predicate is stored as a one-element lst whose element is code,
-     * and the construction path casts it to a Lst — so it fails before the count is ever consulted. That is
-     * why lst2::[1,2,3] fails, and it is not evidence of the count being enforced: lst2::[1,2] fails the same
-     * way, as does either spelling.
+     * What does not work either way is CONSTRUCTION. Building a value through the closed type overflows the parser's
+     * stack ("infinite recursion in the parser") while the type is judged, so it is no evidence of the count being
+     * enforced: lst2::[1,2] fails the same way as lst2::[1,2,3]. (The diff that once cast the code predicate to a
+     * lst, "unable to convert MCode to Lst", now holds it: {@link #testALstCodePredicateIsHeldNotCast}.) A count
+     * predicate is the old way to close a lst (Marko, 2026-12-13): exactly two ints is {@code lst[int{2},noobj{*}]}
+     * ({@link #testTypeTestCoefficientPolynomial}).
      */
     @Test
     @TestData(value = {

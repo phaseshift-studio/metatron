@@ -1125,6 +1125,20 @@ public interface Obj
         }
 
         /**
+         * A DIFF EXPLAINS A MISMATCH AND NEVER REPLACES IT: the diff a mismatch report draws, rendered for a message
+         * ({@link ObjmtronUISerializer#diagnostic}), or, when computing or drawing it throws, its failure in its place, so
+         * the report keeps the verdict it explains and the exception that raised it. A type mismatch draws one
+         * ({@link #objTypeCheck}), and so does an instruction whose computed args miss its declared ones (Processor).
+         */
+        public static String diffText(final Supplier<Obj> diff) {
+            try {
+                return ObjmtronUISerializer.diagnostic().write(diff.get());
+            } catch (final RuntimeException whyless) {
+                return "diff failed: " + whyless.getMessage();
+            }
+        }
+
+        /**
          * Check that {@code obj} satisfies its declared type (when type-checking is enabled).
          * Throws {@link MTronException} on failure. Does NOT trigger a space write.
          */
@@ -1190,8 +1204,7 @@ public interface Obj
                         // serializer (legal mtron, deliberately one line); the diagnostic instance nests and
                         // indents, and — this text travels to logs, tests and other processes — carries no link
                         // or color markup.
-                        final String matchDiffString =
-                                ObjmtronUISerializer.diagnostic().write(Poly.Helper.diffTypeRecursion(obj, objType));
+                        final String matchDiffString = diffText(() -> Poly.Helper.diffTypeRecursion(obj, objType));
                         final String objTypeString = ObjmtronUISerializer.diagnostic().write(objType);
                         final String objTidString = ObjmtronUISerializer.diagnostic().write(obj.tid(obj.baseTypeID()));
                         final int width =

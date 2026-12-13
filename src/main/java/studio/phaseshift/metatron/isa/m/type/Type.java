@@ -501,7 +501,10 @@ public interface Type extends Obj {
          * asks it at the domain gate ({@link Inst.Helper#filterOnDomainAllowUnique}), so {@code {3}5} is an int as
          * 5 is, and a value or an instruction is asked as a pattern is ({@code is(gt(3))} runs its predicate). An
          * index with no mass holds what its mass allows, so a missing index is {@code holds(noobj(), expected)}, and
-         * a type of span zero, its filter run zero times (P⁰ = id), takes any copy.
+         * a type of span zero, its filter run zero times (P⁰ = id), takes any copy. An index of the noobj type holds
+         * nothing, whatever its count: at the domain gate noobj is the dom of an instruction that takes no input, which
+         * admits any, so a run of noobj indices took every value and {@code lst[int{2},noobj{*}]} held
+         * {@code [1,2,3]}; the run is a tail of empty indices, exactly two ints, as {@code lst[int{2},{0}#{*}]} is.
          */
         public static boolean holds(final Obj value, final Obj expected) {
             final cInt has = mass(value);
@@ -509,6 +512,8 @@ public interface Type extends Obj {
                 return false;
             if (has.isZero() || (expected.isType() && expected.tid().s().isZero()))
                 return true;
+            if (expected.isType() && basePathEquals(expected.tid(), Tokens.NOOBJ_TID))
+                return false;
             final Obj one = unit(expected);
             return value.stream().allMatch(copy -> expected.isType() ?
                     Inst.Helper.filterOnDomainAllowUnique(unit(copy), one) :

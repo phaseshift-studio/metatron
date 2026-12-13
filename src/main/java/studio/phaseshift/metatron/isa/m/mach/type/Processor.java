@@ -370,7 +370,8 @@ public interface Processor extends Component {
                             final Lst declared = lst(cinst.tid().args().stream().map(type -> (Obj) T(type)).toList());
                             final String given = ObjmtronUISerializer.diagnostic().write(cinst.args());
                             final String wanted = ObjmtronUISerializer.diagnostic().write(declared);
-                            final String diff = ObjmtronUISerializer.diagnostic().write(Poly.Helper.diffObjRecursion(cinst.args(), declared));
+                            // a diff that throws is drawn as failed, so the mismatch and the body's exception both survive
+                            final String diff = Obj.Helper.diffText(() -> Poly.Helper.diffObjRecursion(computed.args(), declared));
                             final int width = Math.max(Math.max(CommonUtil.width(given), CommonUtil.width(wanted)), CommonUtil.width(diff));
                             throw MTronException.of(e, "args do not match %s's args\n%s\n%s\n%s\n%s\n%s",
                                                     cinst.tid().basePath().name(),

@@ -587,7 +587,13 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             Type temp = rhs;
             final Lst result = lst();
             while (!temp.isRootType() && !temp.isNoObj() && !temp.isNone() && temp.asType().hasPredicate()) {
-                result.jvm().addAll(Poly.Helper.diffLstRecursion(lhs.asLst(), Type.Helper.typePredicateObj(temp).asLst()).jvm());
+                // a predicate that is no lst pattern (lst::T[is(lt(5))]) is code, held against the whole lst as the rec
+                // branch holds one; cast to a lst, it threw in place of the mismatch it was to explain
+                final Obj typePredObj = Type.Helper.typePredicateObj(temp);
+                if (typePredObj.isLst())
+                    result.jvm().addAll(Poly.Helper.diffLstRecursion(lhs.asLst(), typePredObj.asLst()).jvm());
+                else
+                    result.jvm().add(Poly.Helper.diffObjRecursion(lhs, typePredObj));
                 temp = temp.parentType();
             }
             return result;
