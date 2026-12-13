@@ -300,6 +300,12 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         .filter(t -> checkDepth(t, this.tid))
                         .filter(t -> !Objects.isNull(t))
                         .forEach(t -> {
+                            for (final Inst declared : t.asType().insts()) {
+                                final fURI name = declared.tid().big();
+                                final fURI address = name.isRelative() && !name.hasScheme() ?
+                                        this.vid().extend(INST).extend(name.basePath()).q(name.qMap()) : name;
+                                this.loadInstruction(declared.tid(address).asInst(), keepDeclarations);
+                            }
                             if (!keepDeclarations && !checkPattern(t)) Machine.write(t);
                             else {
                                 TYPE_TABLE.put(t.vid(), t.as());
@@ -309,15 +315,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
             } else if (k.equals(uri(INST))) {
                 v.lstValue().stream()
                         .filter(i -> checkDepth(i, this.tid.extend(INST)))
-                        .forEach(i -> {
-                            if (!keepDeclarations && !checkPattern(i)) Machine.write(i.tid(), i);
-                            else {
-                                INST_TABLE
-                                        .computeIfAbsent(i.tid().basePath(), kk -> new LinkedHashSet<>())
-                                        .add(i.as());
-                                this.registerDeclarationName(i.tid().basePath(), keepDeclarations);
-                            }
-                        });
+                        .forEach(i -> this.loadInstruction(i.asInst(), keepDeclarations));
             } else if (k.equals(uri(REWRITE))) {
                 v.lstValue().stream()
                         .filter(r -> checkDepth(r, this.tid.extend(INST).extend(REWRITE)))
@@ -355,6 +353,14 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                         .forEach(fail -> LOG.error("unable to evaluate %s for %s: %s", mtron, this.vid(), fail));
         } catch (final Exception e) {
             LOG.error("unable to evaluate %s for %s: %s", mtron, this.vid(), e);
+        }
+    }
+
+    private void loadInstruction(final Inst inst, final boolean keepDeclarations) {
+        if (!keepDeclarations && !checkPattern(inst)) Machine.write(inst.tid(), inst);
+        else {
+            INST_TABLE.computeIfAbsent(inst.tid().basePath(), key -> new LinkedHashSet<>()).add(inst);
+            this.registerDeclarationName(inst.tid().basePath(), keepDeclarations);
         }
     }
 

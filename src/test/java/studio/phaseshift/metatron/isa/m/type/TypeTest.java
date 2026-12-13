@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
+import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
@@ -69,6 +70,39 @@ public class TypeTest extends AbstractMetatronTest {
         InstSet.importInstSet(MATH_ISA_TID);
     }
 
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "int::T[?>0][][step?int<=(){plus(1)}]@inline_positive % 1",
+            "int::T[][][step?int<=(){plus(1)},step?int<=int(int::T){plus(2)}]@inline_integer % 2",
+            "int::T[?>0][plus(1)][step?int<=(){plus(2)}]@inline_constructed % 1",
+            "int::T[?>0][]@inline_legacy % 0"
+    })
+    public void inlineDeclarationRoundTrip(final String source, final int count) {
+        final Type type = mParser.parse(source).asType();
+        assertEquals(count, type.insts().size());
+        final String text = ObjmtronSerializer.declaration(type);
+        final ObjJSONSerializer json = new ObjJSONSerializer();
+        final var encoded = json.write(type);
+        Machine.write(type.vid(), noobj());
+        final Type copy = mParser.parse(text).asType();
+        assertEquals(count, copy.insts().size());
+        assertEquals(text, ObjmtronSerializer.declaration(copy));
+        Machine.write(type.vid(), noobj());
+        assertEquals(text, ObjmtronSerializer.declaration(json.read(encoded)));
+        assertEquals(type.hashCode(), copy.hashCode());
+        if (count > 0) assertEquals(type.vid().big(), type.insts().getFirst().tid().dom().big());
+        if (count == 2) assertEquals(INT_TID, type.insts().getLast().tid().dom().big());
+    }
+
+    @Test
+    public void importedTypeSuppliesInstruction() {
+        checkCodeParseApply(LOG, "/m/instset::[pattern=>/inline/#,type=>[int::T[?>0][][" +
+                "successor?int<=(){mult(3)},plus?int<=(int::T){mult(2)}]@/inline/positive]]@/inline .import(_,inline)", "noobj");
+        checkCodeParseApply(LOG, "inline:positive::2.plus(99)", "inline:positive::4");
+        checkCodeParseApply(LOG, "2.plus(99)", "101");
+        checkCodeParseApply(LOG, "inline:positive::2.inline:successor()", "inline:positive::6");
+    }
 
     // TODO: work in progress
     @Test

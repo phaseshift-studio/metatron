@@ -907,7 +907,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         sb.append("::T");
         // the predicate and the constructor are the only places a type descends into objs, so the
         // guard belongs around them and not around a name that is written as text
-        if (type.hasPredicate() || type.hasConstructor()) {
+        if (type.hasPredicate() || type.hasConstructor() || !type.insts().isEmpty()) {
             // a predicate that closes a cycle leaves the type written by its name alone: there is
             // no entry to drop inside a type, and the name is already on the buffer
             if (!this.beginWrite(type)) return sb;
@@ -938,6 +938,18 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
                     this.renderInstArg(temp, depth, type.constructor());
                     this.cleanEnding(temp);
                     sb.append(temp);
+                    sb.append("]");
+                }
+                if (!type.insts().isEmpty()) {
+                    if (!type.hasConstructor()) {
+                        if (!type.hasPredicate()) sb.append("[]");
+                        sb.append("[]");
+                    }
+                    sb.append("[");
+                    for (int i = 0; i < type.insts().size(); i++) {
+                        if (i > 0) sb.append(",");
+                        this.generateInst(sb, type.insts().get(i), depth + 1);
+                    }
                     sb.append("]");
                 }
             } finally {

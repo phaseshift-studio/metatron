@@ -1811,11 +1811,24 @@ public class mParser {
         // a type literal has two coefficient places, {span}int{point}::T, and none after the ::T: int::T{3} once
         // named the type /m/type{3}, a count no algebra reads (Marko, 2026-11-18: "We should not allow it to parse
         // until (and if) we find how it incorporates algebraically into mtron")
+        final Parser slot = seq(of('['), opt(m_obj(), null), of(']')).pick(1);
+        final Parser declarations = seq(of('[').trim(), opt(m_inst_c().separatedBy(of(',').trim()), List.of()),
+                of(']').trim()).pick(1);
+        // Each slot follows its predecessor. An absent constructor before declarations is written [].
+        final Parser slots = seq(slot, opt(seq(slot, opt(declarations, List.of())),
+                Arrays.asList(null, List.of())));
         return seq(new TypeCoefficientParser(m_type_prefix(null)), of('T'),
-                   opt(seq(of('['), opt(m_obj(), null), of(']')).map(t -> pick(t, 1)), null),
-                   opt(seq(of('['), opt(m_obj(), null), of(']')).map(t -> pick(t, 1)), null), m_vid_postfix()).map(
-                t -> T(Tuple.Pair.with(pick(t, 2), pick(t, 3)),
-                       pick(t, 0).toString().equals("noobj") ? NOOBJ_TID : pick(t, 0), pick(t, 4)));
+                   opt(slots, Arrays.asList(null, Arrays.asList(null, List.of()))), m_vid_postfix()).map(t -> {
+            final fURI tid = pick(t, 0).toString().equals("noobj") ? NOOBJ_TID : pick(t, 0);
+            final fURI vid = pick(t, 3);
+            final List<?> fields = pick(t, 2);
+            final List<?> tail = pick(fields, 1);
+            final List<Inst> insts = mParser.<List<Object>>pick(tail, 1).stream()
+                    .filter(Inst.class::isInstance).map(Inst.class::cast)
+                    .map(inst -> inst.hasDom() ? inst : inst.tid(inst.tid().dom(vid == null ? tid : vid)).asInst())
+                    .toList();
+            return T(Triplet.with(pick(fields, 0), pick(tail, 0), insts), tid, vid);
+        });
     }
 
     /**

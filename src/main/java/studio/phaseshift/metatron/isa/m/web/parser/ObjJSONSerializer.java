@@ -491,6 +491,11 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             final Call constructor = obj.<Type>as().constructor();
             if (null != predicate && !predicate.isNoObj()) parts.add(Tokens.PRED, this.node(predicate));
             if (null != constructor && !constructor.isNoObj()) parts.add(Tokens.CTOR, this.node(constructor));
+            if (!obj.asType().insts().isEmpty()) {
+                final JsonArray insts = new JsonArray();
+                obj.asType().insts().forEach(inst -> insts.add(this.node(inst)));
+                parts.add(Tokens.INST, insts);
+            }
             return parts;
         }
         if (obj.isRel()) {
@@ -631,13 +636,15 @@ public class ObjJSONSerializer extends AbstractObjSerializer<JsonElement> {
             // (str{?}::T@/m/str{?}), or a name an instruction holds from before the name was defined (as/geo/line's
             // arg). Resolving it would read the definition the name has here, its tid that definition's base
             // (/m/math/geo/geometry), which the name never said.
-            if (predicate.isNoObj() && constructor.isNoObj() && null != vid)
+            if (predicate.isNoObj() && constructor.isNoObj() && !parts.has(Tokens.INST) && null != vid)
                 return MObjFactory.of().toObj(Tuple.Pair.with((Call) null, (Call) null), tid, vid, Type.class);
             // written with either it is a definition, resolved as the parser resolves one, its tid and vid then the
             // ones it was written with
-            final Type type = T(tid.s((cInt) null).p((cInt) null), vid,
-                    predicate.isNoObj() ? null : (Call) predicate,
-                    constructor.isNoObj() ? null : (Call) constructor);
+            final List<Inst> insts = parts.has(Tokens.INST) ? this.decodeAll(parts.getAsJsonArray(Tokens.INST))
+                    .stream().map(Obj::asInst).toList() : List.of();
+            final Type type = T(Tuple.Triplet.with(predicate.isNoObj() ? null : (Call) predicate,
+                            constructor.isNoObj() ? null : (Call) constructor, insts),
+                    tid.s((cInt) null).p((cInt) null), vid);
             // A CLONE, NEVER self() NOR selfTID/selfVID, which write to the obj they are asked of: T answers the type
             // graph's memoized type, which they would rewrite for every reader of that name (has's #, #{?}, #{?} read
             // back as three #{?})

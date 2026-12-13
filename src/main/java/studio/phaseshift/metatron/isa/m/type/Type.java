@@ -362,6 +362,10 @@ public interface Type extends Obj {
         return Objects.equals(this.vid(), ALL) || (null == this.vid() && Objects.equals(this.tid().basePath(), ALL));
     }
 
+    default List<Inst> insts() {
+        return this.jvm() instanceof Tuple.Triplet<?, ?, ?> parts ? (List<Inst>) parts.get2() : List.of();
+    }
+
     default Call constructor() {
         return this.jvm().get1();
     }
@@ -371,7 +375,7 @@ public interface Type extends Obj {
     }
 
     default Type predicate(final Call predicate) {
-        return this.clone(Tuple.Pair.with(predicate, this.constructor()), this.tid(), this.vid());
+        return this.clone(this.jvm().inject(0, predicate), this.tid(), this.vid());
     }
 
     default boolean hasPredicate() {

@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Call;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.TypeGraph;
@@ -29,6 +30,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -57,6 +59,9 @@ public class MType extends MObj implements Type {
     }
 
     public static Type T(final Tuple.Pair<Call, Call> jvm, final fURI tid, final fURI vid) {
+        // A declaration carries executable bodies. Resolve it directly so a memoized signature cannot hide a changed body.
+        if (jvm instanceof Tuple.Triplet<?, ?, ?> parts && !((List<?>) parts.get2()).isEmpty())
+            return T0(tid, vid, jvm.get0(), jvm.get1(), (List<Inst>) parts.get2());
         return T(tid, vid, jvm.get0(), jvm.get1());
     }
 
@@ -130,6 +135,17 @@ public class MType extends MObj implements Type {
     }
 
     private static Type T0(final fURI tid, final fURI vid, final Call predicate, final Call constructor) {
+        return T0(tid, vid, predicate, constructor, List.of());
+    }
+
+    private static Tuple.Pair<Call, Call> parts(final Call predicate, final Call constructor, final List<Inst> insts) {
+        return insts.isEmpty() ? Tuple.Pair.with(predicate, constructor) :
+                Tuple.Triplet.with(predicate, constructor, List.copyOf(insts));
+    }
+
+    private static Type T0(final fURI tid, final fURI vid, final Call predicate, final Call constructor,
+                           final List<Inst> insts) {
+        if (null != NOOBJ_TYPE && ((tid != null && tid.p().isZero()) || (vid != null && vid.p().isZero()))) return NOOBJ_TYPE;
         final fURI bigTID = null == tid ? vid.big() : tid.big();
         final fURI bigVID = null == vid ? null : vid.big();
         final fURI checkID = null == bigVID ? bigTID : bigVID;
@@ -137,7 +153,7 @@ public class MType extends MObj implements Type {
         // A GENERIC NAME IS A BINDER VARIABLE, never a machine type, so it is neither looked up nor registered. A bare A::T
         // is a label (its tid is its own name); X::T@A DECLARES it ("A is X"), so the type it names over is kept
         if (checkID.isGeneric())
-            return checkPolyPoly(new MType(Tuple.Pair.with(null, null), null == tid || null == vid ? checkID : bigTID, checkID));
+            return checkPolyPoly(new MType(parts(null, null, insts), null == tid || null == vid ? checkID : bigTID, checkID));
         // THE IN-FLIGHT BRAKE. the registry read below can re-enter this very resolution: a space read
         // walks its q-proc list, which constructs objs whose type checks resolve this same name, which
         // reads the registry, which walks the q-proc list... the memoized first lap broke that cycle BY
@@ -175,7 +191,8 @@ public class MType extends MObj implements Type {
                     final boolean sameTID = null == tid || null == vid || Objects.equals(bigTID, obj.tid());
                     if (sameTID && checkID.c().equals(obj.c()) &&
                             Objects.equals(obj.asType().predicate(), predicate) &&
-                            Objects.equals(obj.asType().constructor(), constructor)) {
+                            Objects.equals(obj.asType().constructor(), constructor) &&
+                            (insts.isEmpty() && (tid == null || vid == null || obj.asType().insts().isEmpty()))) {
                         // THE REQUESTED BRACKET SURVIVES THE REGISTERED FORM. The read answers with the
                         // declaration; a request that named type arguments (person[ninja] against a
                         // registered person[role]) must keep them on what it gets back, or the instantiation
@@ -207,7 +224,8 @@ public class MType extends MObj implements Type {
                             // different Call objects (the bodies are distinct lambdas), so object equality cannot
                             // tell them apart from a genuine change -- the RENDERED form can.
                             sameDeclaration = String.valueOf(obj.asType().predicate()).equals(String.valueOf(predicate))
-                                    && String.valueOf(obj.asType().constructor()).equals(String.valueOf(constructor));
+                                    && String.valueOf(obj.asType().constructor()).equals(String.valueOf(constructor))
+                                    && obj.asType().insts().toString().equals(insts.toString());
                             if (!sameDeclaration) {
                                 LOG.warn("unable to redefine %s without first performing %s -> noobj", obj.asType().vid(), obj.asType().vid());
                                 if (REFUSE_REDEFINITION)
@@ -241,9 +259,10 @@ public class MType extends MObj implements Type {
                         // and constructor -- the ones that carry their functions -- are what the request resolves to.
                         final Call keptPredicate = sameDeclaration ? obj.asType().predicate() : predicate;
                         final Call keptConstructor = sameDeclaration ? obj.asType().constructor() : constructor;
-                        return checkPolyPoly(new MType(Tuple.Pair.with(
+                        return checkPolyPoly(new MType(parts(
                                 null == keptPredicate || keptPredicate.isNoObj() ? obj.asType().predicate() : keptPredicate,
-                                null == keptConstructor || keptConstructor.isNoObj() ? obj.asType().constructor() : keptConstructor),
+                                null == keptConstructor || keptConstructor.isNoObj() ? obj.asType().constructor() : keptConstructor,
+                                useRequested || !insts.isEmpty() ? insts : obj.asType().insts()),
                                 derivedTID, derivedVID, useRequested && null != derivedVID && !derivedTID.equals(derivedVID)).as());
                     }
                 }
@@ -255,14 +274,14 @@ public class MType extends MObj implements Type {
         // constrains nothing, so it defines no type of the machine and is not registered, as a generic is not
         if (BASE_TYPES.contains(checkID.basePath()) || bigTID.basePath().equals(ALL)) {
             final fURI named = null == bigVID || BASE_TYPES.contains(checkID.basePath()) ? bigTID : bigVID;
-            return checkPolyPoly(new MType(Tuple.Pair.with(predicate, constructor), bigTID, named, false));
+            return checkPolyPoly(new MType(parts(predicate, constructor, insts), bigTID, named, false));
         }
         //if (Objects.equals(bigVID, bigTID))
         //    return new MType(Tuple.Pair.with(predicate, constructor), bigTID, bigVID);
         //if ((null != vid && null != tid) || checkID.hasPattern())
         //    return new MType(Tuple.Pair.with(predicate, constructor), bigTID, bigVID);
         //throw MTronException.of("type not found: %s@%s", tid, vid); // TODO: a few cases fail --namely around equality checks. fix and then replace the bottom with this/
-        return checkPolyPoly(new MType(Tuple.Pair.with(predicate, constructor), bigTID, null == bigVID ? checkID : bigVID))/*.c(checkID.c()).as()*/;
+        return checkPolyPoly(new MType(parts(predicate, constructor, insts), bigTID, null == bigVID ? checkID : bigVID))/*.c(checkID.c()).as()*/;
     }
 
     @Override
@@ -302,8 +321,7 @@ public class MType extends MObj implements Type {
     @Override
     public int hashCode() {
         // a zero-coefficient type equals every zero (above), so it hashes as one
-        return this.isNoObj() ? Obj.Helper.objHashCode(this) : Objects.hash(this.vid(), this.jvm());
-        //  return Objects.hash(this.vid(), this.tid());
+        return this.isNoObj() ? Obj.Helper.objHashCode(this) : Objects.hash(this.vid(), this.tid());
     }
 
 }
