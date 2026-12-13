@@ -954,10 +954,10 @@ For a polynomial, apply this to each matching word, multiply its point by the pr
 and sum the suffixes. A full match contributes the empty word. A miss contributes zero.
 Lists use <code>[,]</code> and <code>[noobj]</code> for these two answers, URIs use <code>&lt;&gt;</code> and <code>&lt;noobj&gt;</code>, and
 strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.</p>
-<p>A URI prefix selects a dimension. A data prefix consumes leading data segments with the
+<p>A URI prefix selects the location and data components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, <code>&lt;//h/a/b&gt; ∂ a</code> yields <code>//h/b</code>, while
-<code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. Differentiate a mixed route in successive calls.
+<code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. A mixed prefix consumes both components in one call. A mismatch in either contributes zero.
 A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
 The second monoid action in <code>*uri?decq</code> names the list multiplication monoid, whose product
 concatenates the steps. Thus <code>P.deriv(S.mult(T))</code> equals <code>P.deriv(S).deriv(T)</code>.</p>
@@ -969,6 +969,8 @@ mtron&gt; &lt;//h/a/b&gt; ∂ a
 ==&gt;//h/b
 mtron&gt; &lt;//h/a/b&gt;.deriv([&lt;//h&gt;,a])
 ==&gt;/b
+mtron&gt; &lt;::a::b::c::/x/y&gt; ∂ &lt;::a::b::/x&gt;
+==&gt;::c::/y
 mtron&gt; [{a,b},c] ∂ [{a,b}]
 ==&gt;[{2}c]
 </code></pre>

@@ -520,7 +520,7 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
-        /** The left quotient of the data word or of the network stops, linear in each operand. */
+        /** The left quotient of the location and data words, linear in each operand. */
         public static fURI derivative(final fURI uri, final fURI prefix) {
             final fURI prefixes = withoutHoles(prefix);
             if (isHole(prefixes)) return ZERO.uriValue();
@@ -549,8 +549,8 @@ public interface Uri extends Mono, Comparable<Uri> {
         private static Stream<fURI> residual(final fURI word, final fURI prefix) {
             final List<String> letters = fURI.Helper.positions(prefix);
             final boolean location = prefix.hasHost() || prefix.hasMachine() || null != prefix.scheme();
-            if ((location && !letters.isEmpty()) || !prefix.qMap().isEmpty() || prefix.hasPoly())
-                throw MTronException.of("a derivative prefix names one location or data word: %s", prefix);
+            if (!prefix.qMap().isEmpty() || prefix.hasPoly())
+                throw MTronException.of("a derivative prefix names location and data words: %s", prefix);
             fURI rest = word;
             if (location) {
                 for (final fURI stop : prefix.splitByAuthority()) {
@@ -584,11 +584,12 @@ public interface Uri extends Mono, Comparable<Uri> {
                     }
                     if (authority) rest = rest.localize();
                 }
-            } else {
-                final List<String> data = fURI.Helper.positions(word);
-                if ((prefix.isAbsolute() && !word.isAbsolute()) || letters.size() > data.size()
+            }
+            if (!letters.isEmpty() || !location && prefix.isAbsolute()) {
+                final List<String> data = fURI.Helper.positions(rest);
+                if ((prefix.isAbsolute() && !rest.isAbsolute()) || letters.size() > data.size()
                         || !data.subList(0, letters.size()).equals(letters)) return Stream.empty();
-                if (!letters.isEmpty()) rest = fURI.Helper.respelled(word, data.subList(letters.size(), data.size()));
+                rest = fURI.Helper.respelled(rest, data.subList(letters.size(), data.size()));
             }
             return Stream.of(rest.p(word.p().mult(prefix.p())));
         }

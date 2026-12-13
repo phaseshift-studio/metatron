@@ -436,10 +436,10 @@ and sum the suffixes. A full match contributes the empty word. A miss contribute
 Lists use `[,]` and `[noobj]` for these two answers, URIs use `<>` and `<noobj>`, and
 strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.
 
-A URI prefix selects a dimension. A data prefix consumes leading data segments with the
+A URI prefix selects the location and data components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, `<//h/a/b> ∂ a` yields `//h/b`, while
-`<//h/a/b> ∂ <//h>` yields `/a/b`. Differentiate a mixed route in successive calls.
+`<//h/a/b> ∂ <//h>` yields `/a/b`. A mixed prefix consumes both components in one call. A mismatch in either contributes zero.
 A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
 The second monoid action in `*uri?decq` names the list multiplication monoid, whose product
 concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
@@ -454,6 +454,8 @@ mtron> <//h/a/b> ∂ a
 ==>//h/b
 mtron> <//h/a/b>.deriv([<//h>,a])
 ==>/b
+mtron> <::a::b::c::/x/y> ∂ <::a::b::/x>
+==>::c::/y
 mtron> [{a,b},c] ∂ [{a,b}]
 ==>[{2}c]
 ```

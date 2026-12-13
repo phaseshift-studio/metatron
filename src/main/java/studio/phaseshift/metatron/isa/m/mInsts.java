@@ -1147,7 +1147,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(DERIV_INST_TID, "the left quotient by a data prefix or a location prefix")
+                        .tid(DERIV_INST_TID, "consume the location and data prefixes named by the argument uri")
                         .dom(URI_TID, "the uri polynomial")
                         .rng(URI_TID.maybe(), "the sum of the residuals")
                         .argLst(T(URI_TID.any()), "the prefixes to consume, with their points")
@@ -1163,7 +1163,7 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
                         .form(Inst.Form.mapper)
                         .desc("The empty list leaves the uri unchanged. Concatenating two lists acts as applying "
-                                + "the first and then the second. Each step consumes one data or location prefix.")
+                                + "the first and then the second. Each step consumes the location and data it names.")
                         .example("<//h/a/b>.deriv([<//h>,a])   [-- /b --]")
                         .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
