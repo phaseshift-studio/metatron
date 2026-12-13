@@ -1639,64 +1639,30 @@ public class catInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * THE GRAPH THEORIES REFINE THE RIG (Marko, 2026-12-03), the first theories that refine another: a property graph
-     * is a rig with a converse and a projection (2026-12-09), a multigraph a constrained property graph, and a binary
-     * graph a multigraph with a meet. An instance of a refinement is an instance of what it refines, and the refinement
-     * refuses (at construction) an instance its parent admits. A multigraph's constraint, edges with no label and no
-     * property, is a law no battery states yet, so its roles are the property graph's. rec models no graph since
-     * 2026-12-09: its walks are the tensor's ({@link #testTheTensorTheoryRefinesTheRig}).
+     * The binary and Boolean refinements require one edge predicate in addition to the four traversal roles.
      */
     @Test
-    void testTheGraphTheoriesRefineTheRig() {
-        final Map<Obj, Obj> roles = mutableMap(
-                uri(ADD),
-                instB(PLUS_INST_TID, lst()),
-                uri(MUL),
-                instB(MULT_INST_TID, lst()),
-                uri(ZERO),
-                jnt(0),
-                uri(ONE),
-                jnt(1));
-        final Rec rig = rec(mutableMap(roles), RIG_THEORY_TID, null);
-        roles.put(uri(CONVERSE), instB(CONV_INST_TID, lst()));
-        final Map<Obj, Obj> involutive = mutableMap(roles);
-        roles.put(uri(PROJ), instB(RSHIFT_INST_TID, lst()));
-        final Rec property = rec(mutableMap(roles), PROPERTY_GRAPH_THEORY_TID, null);
-        final Rec multi = rec(mutableMap(roles), MULTI_GRAPH_THEORY_TID, null);
-        roles.put(uri(MEET), instB(MEET_INST_TID, lst()));
-        final Rec binary = rec(mutableMap(roles), BINARY_GRAPH_THEORY_TID, null);
-        checkEquality(LOG, property, T(PROPERTY_GRAPH_THEORY_TID).apply(property), true);
+    void testTheGraphTheories() {
+        final Obj id = instB(ID_INST_TID, lst());
+        final Rec property = rec(mutableMap(uri(ADD), id, uri(MUL), id, uri(ZERO), jnt(0),
+                                            uri(ONE), jnt(1), uri(CONVERSE), id, uri(PROJ), id),
+                                 PROPERTY_GRAPH_THEORY_TID, null);
         checkEquality(LOG, property, T(RIG_THEORY_TID).apply(property), true);
-        checkEquality(LOG, multi, T(MULTI_GRAPH_THEORY_TID).apply(multi), true);
-        checkEquality(LOG, multi, T(PROPERTY_GRAPH_THEORY_TID).apply(multi), true);
-        checkEquality(LOG, binary, T(BINARY_GRAPH_THEORY_TID).apply(binary), true);
-        checkEquality(LOG, binary, T(MULTI_GRAPH_THEORY_TID).apply(binary), true);
-        checkEquality(LOG, binary, T(PROPERTY_GRAPH_THEORY_TID).apply(binary), true);
-        checkEquality(LOG, binary, T(RIG_THEORY_TID).apply(binary), true);
-        checkEquality(LOG, rig, T(RIG_THEORY_TID).apply(rig), true);
-        assertThrows(
-                MTronException.class,
-                () -> rec(mutableMap(rig.jvm()), PROPERTY_GRAPH_THEORY_TID, null),
-                "a property graph has a converse, a rig need not");
-        assertThrows(
-                MTronException.class,
-                () -> rec(mutableMap(involutive), PROPERTY_GRAPH_THEORY_TID, null),
-                "a property graph projects, an involutive rig need not");
-        assertThrows(
-                MTronException.class,
-                () -> rec(mutableMap(involutive), MULTI_GRAPH_THEORY_TID, null),
-                "a multigraph projects, as the property graph it constrains does");
-        assertThrows(
-                MTronException.class,
-                () -> rec(mutableMap(rig.jvm()), MULTI_GRAPH_THEORY_TID, null),
-                "a multigraph has a converse, a rig need not");
-        assertThrows(
-                MTronException.class,
-                () -> rec(mutableMap(multi.jvm()), BINARY_GRAPH_THEORY_TID, null),
-                "a binary graph has a meet, a multigraph need not");
-        assertFalse(
-                TheoryHelper.instances(REC_TYPE).models(GRAPH_FORM),
-                "rec's walks keep their middles: it declares them under tensor, not graph");
+        final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), id, uri(IN_I), id, uri(OUT_A), id, uri(IN_A), id);
+        final Map<Obj, Obj> classified = mutableMap(roles);
+        classified.put(uri(ISA_EDGE), id);
+        for (final fURI refinement : List.of(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+            assertThrows(MTronException.class, () -> rec(mutableMap(roles), refinement, null));
+        final Rec instance = rec(classified, BOOLEAN_GRAPH_THEORY_TID, null);
+        for (final fURI parent : List.of(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+            checkEquality(LOG, instance, T(parent).apply(instance), true);
+        for (final Obj role : roles.keySet()) {
+            final Map<Obj, Obj> missing = mutableMap(roles);
+            missing.remove(role);
+            assertThrows(MTronException.class, () -> rec(missing, GRAPH_THEORY_TID, null));
+        }
+        assertEquals(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TYPE.tid());
+        assertEquals(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TYPE.tid());
     }
 
     /**

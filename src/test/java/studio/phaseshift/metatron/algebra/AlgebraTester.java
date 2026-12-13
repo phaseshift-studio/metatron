@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,6 +43,16 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.M_ISA_INST_TID;
+import static studio.phaseshift.metatron.Tokens.OUT_I;
+import static studio.phaseshift.metatron.Tokens.IN_I;
+import static studio.phaseshift.metatron.Tokens.OUT_A;
+import static studio.phaseshift.metatron.Tokens.IN_A;
+import static studio.phaseshift.metatron.Tokens.ISA_EDGE;
+import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.Tokens.ROLE;
+import static studio.phaseshift.metatron.Tokens.REASON;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
@@ -99,6 +110,24 @@ public final class AlgebraTester {
             "*a.inv().mult(*a)                                        % *a.one()                                   % mult inv",
             "*a.div(*a)                                               % *a.one()                                   % mult inv",
             "*a.one().div(*a)                                         % *a.inv()                                   % mult inv",
+            // Incidence is self-converse. Adjacency reverses direction, preserving multiplicity.
+            "*a.outI().is(eq(*b)).count()                             % *b.outI().is(eq(*a)).count()               % law:incidence",
+            "*a.inI().is(eq(*b)).count()                              % *b.inI().is(eq(*a)).count()                % law:incidence",
+            "*a.outA().is(eq(*b)).count()                             % *b.inA().is(eq(*a)).count()                % law:incidence",
+            // The binary graph. Each edge has one tail and one head. The two sorts compose incidence in opposite orders.
+            "*va.isa_edge()                                           % false                                      % law:binary_incidence",
+            "*ea.isa_edge()                                           % true                                       % law:binary_incidence",
+            "*va.outI().is(eq(*ea)).count()                           % *ea.outI().is(eq(*va)).count()             % law:binary_incidence",
+            "*vb.inI().is(eq(*ea)).count()                            % *ea.inI().is(eq(*vb)).count()              % law:binary_incidence",
+            "*ea.outA().is(eq(*eb)).count()                           % *eb.inA().is(eq(*ea)).count()              % law:binary_incidence",
+            "*ea.outI().count()                                       % 1                                          % law:binary_incidence",
+            "*ea.inI().count()                                        % 1                                          % law:binary_incidence",
+            "*va.outA()                                               % *va.outI().inI()                           % law:binary_incidence",
+            "*va.inA()                                                % *va.inI().outI()                           % law:binary_incidence",
+            "*ea.outA()                                               % *ea.inI().outI()                           % law:binary_incidence",
+            "*ea.inA()                                                % *ea.outI().inI()                           % law:binary_incidence",
+            // A Boolean graph has at most one edge for the ordered vertex pair.
+            "*va.outA().is(eq(*vb)).count().lte(1)                    % true                                       % law:boolean_adjacency",
             // THE ADDITIVE MONOID: 0 + a = a = a + 0
             "*a.zero().plus(*a.zero())                                % *a.zero()                                  % plus",
             "*a.zero().plus(*a)                                       % *a                                         % plus",
@@ -216,7 +245,7 @@ public final class AlgebraTester {
      * A type under test with the two of its elements its equations are written over, and the checks that wait on a
      * named gap.
      */
-    private record Registration(Type type, Obj sample, Obj partner, String gap, List<Pattern> waiting) {
+    private record Registration(Type type, Obj sample, Obj partner, String gap, List<Pattern> waiting, AlgebraTool.GraphSamples graph) {
     }
 
     private final List<Registration> registrations = new ArrayList<>();
@@ -238,7 +267,13 @@ public final class AlgebraTester {
      * never a silent skip.
      */
     public AlgebraTester register(final Type type, final Obj sample, final Obj partner, final String gap, final String... waiting) {
-        this.registrations.add(new Registration(type, sample, partner, gap, Arrays.stream(waiting).map(Pattern::compile).toList()));
+        this.registrations.add(new Registration(type, sample, partner, gap, Arrays.stream(waiting).map(Pattern::compile).toList(), null));
+        return this;
+    }
+
+    /** Register the two sorts of a binary graph without requiring vertex and edge types in its declaration. */
+    public AlgebraTester register(final Type type, final AlgebraTool.GraphSamples samples) {
+        this.registrations.add(new Registration(type, samples.va(), samples.vb(), null, List.of(), samples));
         return this;
     }
 
@@ -289,7 +324,13 @@ public final class AlgebraTester {
                 if (!waiting.isEmpty())
                     LOG.warn("%s: the claims %s wait on %s", type.namedType(), waiting, registration.gap());
                 if (!judged.isEmpty()) {
-                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, judged);
+                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, judged, registration.graph());
+                    final List<String> unprobed = report.uncheckable().lstValue().stream()
+                            .map(Obj::asRec).filter(row -> uri("graph").equals(row.atDirect(uri(ROLE))))
+                            .<Obj>map(row -> row.atDirect(uri(REASON)))
+                            .map(Obj::strValue).distinct().toList();
+                    if (!unprobed.isEmpty())
+                        failures.add(type.namedType() + " lacks graph samples for its declared laws: " + unprobed);
                     if (!report.ok())
                         failures.add(type.namedType() + " fails its declared algebra " + judged + ": " + report.toRec());
                     else if (report.holds().lstValue().isEmpty())
@@ -298,13 +339,31 @@ public final class AlgebraTester {
                 final List<String> waited = new ArrayList<>();
                 final List<String> unrelated = new ArrayList<>();
                 final Set<String> lacks = new TreeSet<>();
+                final Rec graph = instances.theory(GRAPH_FORM);
+                final Map<String, Obj> graphSamples = new LinkedHashMap<>();
+                if (registration.graph() != null) {
+                    final AlgebraTool.GraphSamples samples = registration.graph();
+                    graphSamples.put("va", samples.va());
+                    graphSamples.put("vb", samples.vb());
+                    graphSamples.put("ea", samples.ea());
+                    graphSamples.put("eb", samples.eb());
+                    graphSamples.forEach((name, sample) -> {
+                        if (sample != null) machine.memory().write(f(name), sample);
+                    });
+                }
                 for (final String template : TEMPLATES) {
                     final String[] row = template.split("%");
                     // a need is an operation the type binds or an instance it models, or, spelled role:<name>, a role an
                     // instance holds: spelled out, because a name can be both (inv is the multiplicative inverse
                     // instruction and the role every additive group binds to neg)
+                    final boolean graphRow = row[2].trim().startsWith("law:");
+                    if (graphRow && !row[2].trim().equals("law:incidence") && (graphSamples.isEmpty()
+                            || graphSamples.entrySet().stream().anyMatch(e -> e.getValue() == null && template.contains("*" + e.getKey())))) {
+                        unrelated.add(row[0].trim());
+                        continue;
+                    }
                     final List<String> lacking = Arrays.stream(row[2].trim().split(" +")).filter(need -> !"-".equals(need)
-                            && (need.startsWith(ROLE_NEED)
+                            && (need.startsWith("law:") ? !judged.contains(Law.valueOf(need.substring(4))) : need.startsWith(ROLE_NEED)
                             ? !holdsRole(instances, need.substring(ROLE_NEED.length()))
                             : !instances.models(f(need)) && !AlgebraTool.binds(type, M_ISA_INST_TID.extend(need)))).toList();
                     if (!lacking.isEmpty()) {
@@ -318,10 +377,12 @@ public final class AlgebraTester {
                         continue;
                     }
                     machine.memory().write(f("a"), registration.sample());
+                    if (graphRow && registration.partner() != null)
+                        machine.memory().write(f("b"), registration.partner());
                     try {
-                        final Obj left = ObjmtronSerializer.parse(row[0].trim()).apply();
-                        final Obj right = ObjmtronSerializer.parse(row[1].trim()).apply();
-                        if (!AlgebraTool.equal(left, right))
+                        final Obj left = evaluate(row[0].trim(), graphRow, graph);
+                        final Obj right = evaluate(row[1].trim(), graphRow, graph);
+                        if ((graphRow && (left.isFail() || right.isFail())) || !AlgebraTool.equal(left, right))
                             failures.add(type.namedType() + ": " + row[0].trim() + " != " + row[1].trim() + " (got " + left + " and " + right + ")");
                     } catch (final Throwable e) {
                         failures.add(type.namedType() + ": " + row[0].trim() + " = " + row[1].trim() + " could not be evaluated: " + e.getMessage());
@@ -335,6 +396,18 @@ public final class AlgebraTester {
             }
         }
         assertTrue(failures.isEmpty(), () -> "types whose declared algebra does not hold:\n  " + String.join("\n  ", failures));
+    }
+
+    /** Bind each graph role in a motif to the instruction the instance declares, including inline instructions. */
+    private static Obj evaluate(final String expression, final boolean graphRow, final Rec graph) {
+        final Obj program = ObjmtronSerializer.parse(expression);
+        if (!graphRow || !program.isCall())
+            return program.apply();
+        final List<Inst> bound = program.asCall().insts().stream().map(inst -> {
+            final String role = inst.tid().basePath().name();
+            return List.of(OUT_I, IN_I, OUT_A, IN_A, ISA_EDGE).contains(role) ? graph.at(f(role)).asInst() : inst;
+        }).toList();
+        return code(bound).apply();
     }
 
     /**

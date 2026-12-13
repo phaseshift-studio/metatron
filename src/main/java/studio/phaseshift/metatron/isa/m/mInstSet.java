@@ -105,8 +105,9 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
     public static final fURI PROPERTY_GRAPH_THEORY_TID = THEORY_TID.extend("property_graph_theory");
-    public static final fURI MULTI_GRAPH_THEORY_TID = THEORY_TID.extend("multi_graph_theory");
+    public static final fURI GRAPH_THEORY_TID = THEORY_TID.extend("graph_theory");
     public static final fURI BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("binary_graph_theory");
+    public static final fURI BOOLEAN_GRAPH_THEORY_TID = THEORY_TID.extend("boolean_graph_theory");
     public static final fURI TENSOR_THEORY_TID = THEORY_TID.extend("tensor_theory");
     public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
     public static final fURI MONOID_ACTION_THEORY_TID = THEORY_TID.extend("monoid_action_theory");
@@ -451,17 +452,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                          "the theory of partially ordered sets \\(\\langle P, \\leq \\rangle\\), the order stated by a projection into objs the comparator orders: \\(x \\leq y \\Leftrightarrow \\mathrm{order}(x) \\leq \\mathrm{order}(y)\\), with \\(\\mathrm{order} = \\mathrm{id}\\) for a carrier ordered as itself (int, real, str, bool)")
             .isaPredicate(rec(uri(ORDER), INST_TYPE, uri(LAW).maybe(), laws(Law.poset))).create();
 
-    // THE GRAPH THEORIES (Marko, 2026-12-03) are the algebra of relations: one-sorted, a graph the carrier, so they
-    // refine rig_theory rather than stand beside it (the first theories that refine another). The property graph is
-    // the general one (2026-12-09): labeled edges that carry properties, composed as relations that keep a walk's
-    // ends, {a=>b,a=>c}·{b=>a,b=>c,c=>a} answering {2}(a=>a) and a=>c (the paths are the tensor's). mul traverses out
-    // and, through the converse, in, and proj reads an element's key, a property or its adjacency by label (>>). A
-    // multigraph is a constrained property graph, its edges carrying no label and no property, so its adjacency is a
-    // matrix over the naturals: add the union, mul the composition of walks, zero the empty graph, one the diagonal,
-    // and converse the transpose, an involution that reverses a composition, (r·s)ᵀ = sᵀ·rᵀ. A vertex is a point, the
-    // subidentity [v=>v], so its out-neighbors are [v=>v]·G and its in-neighbors G·[v=>v]: no out or in role. A binary
-    // graph is a matrix over the Booleans, the same roles with a meet beside the union and both idempotent. A carrier
-    // declares the one it models under the graph form; the property graph is grph's, a multigraph per label
+    // grphSpace still declares the relation algebra of its elements.
     public static final Type PROPERTY_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID)
             .vid(PROPERTY_GRAPH_THEORY_TID,
                  "the theory of property graphs \\(\\langle G, +, \\cdot, 0, 1, {}^{\\top}, \\pi \\rangle\\): an involutive rig of labeled edges that carry properties, composed as relations that keep a walk's ends, \\(+\\) the union, \\(\\cdot\\) the composition, \\(0\\) the empty graph, \\(1\\) the diagonal, \\({}^{\\top}\\) the converse, \\(G^{\\top\\top} = G\\) and \\((G \\cdot H)^{\\top} = H^{\\top} \\cdot G^{\\top}\\), and \\(\\pi\\) the projection that reads an element's key, a property or its adjacency by label")
@@ -469,22 +460,16 @@ public class mInstSet extends AbstractInstSet {
                               uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
                               laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
                                    Law.right_distributive, Law.anti_distributive))).create();
-    public static final Type MULTI_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(PROPERTY_GRAPH_THEORY_TID)
-            .vid(MULTI_GRAPH_THEORY_TID,
-                 "the theory of multigraphs \\(\\langle G, +, \\cdot, 0, 1, {}^{\\top}, \\pi \\rangle\\): a property graph whose edges carry no label and no property, the adjacency matrices over \\(\\mathbb{N}\\), \\(+\\) the union, \\(\\cdot\\) the composition of walks, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, \\(G^{\\top\\top} = G\\) and \\((G \\cdot H)^{\\top} = H^{\\top} \\cdot G^{\\top}\\)")
-            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
-                              uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
-                                   Law.right_distributive, Law.anti_distributive))).create();
-    public static final Type BINARY_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(MULTI_GRAPH_THEORY_TID)
-            .vid(BINARY_GRAPH_THEORY_TID,
-                 "the theory of binary graphs \\(\\langle G, \\cup, \\cap, \\cdot, \\emptyset, 1, {}^{\\top} \\rangle\\): a multigraph whose edges are present or absent, the adjacency matrices over the Booleans, so the union and the intersection are idempotent and the composition is modular, \\((G \\cdot H) \\cap K = ((G \\cap K \\cdot H^{\\top}) \\cdot H) \\cap K\\)")
-            .isaPredicate(
-                    rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(MEET), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
-                        ALL_TYPE, uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
-                        laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
-                             Law.left_distributive, Law.right_distributive, Law.anti_distributive, Law.modular)))
-            .create();
+    public static final Type GRAPH_THEORY_TYPE = graphTheory(THEORY_TID, GRAPH_THEORY_TID,
+            "Incidence and adjacency on objects. Each incidence is its own converse, and incoming adjacency is the converse of outgoing adjacency.",
+            Law.incidence);
+    public static final Type BINARY_GRAPH_THEORY_TYPE = graphTheory(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID,
+            "isa_edge returns true for an edge and false for a vertex. Each edge has one tail and one head. Adjacency composes the two incidences in vertex or edge order.",
+            Law.incidence, Law.binary_incidence);
+    public static final Type BOOLEAN_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
+            "A binary graph with at most one edge for each ordered pair of vertices.",
+            Law.incidence, Law.binary_incidence, Law.boolean_adjacency);
+
     // THE TENSOR THEORY (Marko, 2026-12-09) is the graph algebra that keeps its walks: a product keeps the vertex it
     // joined at, [a=>b]·[b=>c] = [a=>b=>c], where a multigraph's product keeps only a walk's ends and counts the walks
     // between them: {a=>b,a=>c}·{b=>a,b=>c,c=>a} answers {2}(a=>a) and a=>c. It holds what the multigraph theory first
@@ -627,6 +612,14 @@ public class mInstSet extends AbstractInstSet {
                                                           List.of(instB(RANGE_INST_TID, lst(T(INT_TID, f("i"), null, null), T(INT_TID, f("n"), null, null))))),
                                                   MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
                                                                      instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null))))));
+
+    private static Type graphTheory(final fURI parent, final fURI address, final String description, final Law... battery) {
+        final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), INST_TYPE, uri(IN_I), INST_TYPE, uri(OUT_A), INST_TYPE,
+                                               uri(IN_A), INST_TYPE, uri(LAW).maybe(), laws(battery));
+        if (!THEORY_TID.equals(parent))
+            roles.put(uri(ISA_EDGE), INST_TYPE);
+        return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
+    }
 
     /**
      * A theory's law battery as its type states it: the labels, a lst of {@code law::T}.
@@ -875,7 +868,7 @@ public class mInstSet extends AbstractInstSet {
                                                          THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
-                                                         PROPERTY_GRAPH_THEORY_TYPE, MULTI_GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE,
+                                                         PROPERTY_GRAPH_THEORY_TYPE, GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
                                                          TENSOR_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                     "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                                                                                                                     "theory_form::ring         [-- a theory with several op roles: its own name          --]",
@@ -932,7 +925,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                                                  not all spaces have the same set of attached qprocs.
                                                                  qprocs must be attached to a space before use. a space's qprocs are accessible at
-                                                                 
+
                                                                       *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                                                  """),
                                                          /// ///////////////////////////////////

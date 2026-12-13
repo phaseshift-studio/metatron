@@ -25,9 +25,14 @@ import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.PROPERTY_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BOOLEAN_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
@@ -36,7 +41,6 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_THEORY_TID;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MULTI_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MUL_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MULT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.NEG_INST_TID;
@@ -58,6 +62,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -393,12 +399,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * <ul>
      *   <li>rec's tensor of walks holds anti_distributive, its products' walks reversed: the converse is read under
      *       tensor, where rec keeps its walks, as under graph (2026-12-09);</li>
-     *   <li>bool is a binary graph on one vertex: {@code and} is its product and its meet, {@code id} its converse,
+     *   <li>bool models relations on one vertex: {@code and} is its product and its meet, {@code id} its converse,
      *       and it holds both;</li>
      *   <li>a graph whose converse is {@code id} keeps a product's order and fails anti_distributive, and with no meet
      *       declared it over-claims modular;</li>
      *   <li>rec's walks keep their middles, so a product met back through the converse meets none of the left factor's
-     *       walks: declared a binary graph with the walks' meet, rec fails modular. The equation is pinned as written,
+     *       walks: with the walks' meet in its relation algebra, rec fails modular. The equation is pinned as written,
      *       since no carrier today holds modular with a converse that is not the identity;</li>
      *   <li>int declares no graph, so neither law is checked on it: the over-claim.</li>
      * </ul>
@@ -420,7 +426,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                 bool(false),
                 bool(true),
-                BINARY_GRAPH_THEORY_TID);
+                PROPERTY_GRAPH_THEORY_TID);
         AlgebraTool.registerSample(vertex, bool(true).tid(vertex), bool(false).tid(vertex));
         final AlgebraTool.Report one = AlgebraTool.analyzeType(vertexType, claims);
         assertTrue(one.ok(), "a one-vertex binary graph holds both, got " + one.toRec());
@@ -437,7 +443,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 null,
                 rec(),
                 rec(id_().tryToInst(), id_().tryToInst()),
-                MULTI_GRAPH_THEORY_TID);
+                PROPERTY_GRAPH_THEORY_TID);
         walks(flipless);
         final AlgebraTool.Report kept = AlgebraTool.analyzeType(fliplessType, claims);
         assertEquals(
@@ -457,7 +463,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                 rec(),
                 rec(id_().tryToInst(), id_().tryToInst()),
-                BINARY_GRAPH_THEORY_TID);
+                PROPERTY_GRAPH_THEORY_TID);
         walks(binary);
         final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
         assertEquals(
@@ -467,7 +473,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(
                 List.of(Law.modular.name()),
                 laws(walks.failed()),
-                "walks keep their middles: no binary graph, got " + walks.toRec());
+                "walks keep their middles: the modular law fails, got " + walks.toRec());
         final Rec semijoin = walks.failed().lstValue().getFirst().asRec();
         assertEquals(
                 str("*a.mult(*b).meet(*a.mult(*b))"),
@@ -518,6 +524,107 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 .create();
         PendingWrites.drainUnder(f("/m/algebratool"));
         return type;
+    }
+
+    private static final String MODERN = "[marko=>knows=>josh,marko=>created=>lop,marko=>knows=>vadas,"
+            + "josh=>created=>ripple,josh=>created=>lop,peter=>created=>ripple]";
+
+    /** The incidence tables hold edge identifiers so parallel edges remain independently addressable. */
+    @ParameterizedTest
+    @CsvSource({
+            "modern, true, true",
+            "parallel, true, false",
+            "missing_head, false, false",
+            "two_heads, false, false",
+            "misclassified_neighbor, false, false",
+            "empty_predicate, false, false",
+            "wrong_converse, false, false",
+            "wrong_edge_adjacency, false, false"
+    })
+    void modernGraphLaws(final String variant, final boolean binaryOK, final boolean booleanOK) {
+        final Rec modern = ObjmtronSerializer.eval(MODERN).asRec();
+        checkCodeParseApply(LOG, MODERN + ">>marko", "{knows=>josh,created=>lop,knows=>vadas}");
+        checkCodeParseApply(LOG, MODERN + ">>marko>>knows", "{josh,vadas}");
+        final Map<String, Map<String, List<String>>> steps = new LinkedHashMap<>();
+        for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A))
+            steps.put(role, new LinkedHashMap<>());
+        for (final Map.Entry<Obj, Obj> row : modern.jvm().entrySet()) {
+            final String tail = row.getKey().uriValue().toString();
+            for (final Obj labeled : row.getValue().stream().toList()) {
+                final Rel rel = labeled.asRel();
+                final String head = rel.second().uriValue().toString();
+                modernEdge(steps, tail + "/" + rel.first().uriValue() + "/" + head, tail, head);
+            }
+        }
+        if ("parallel".equals(variant))
+            modernEdge(steps, "second_knows", "marko", "josh");
+        final String ea = "marko/knows/josh";
+        final String eb = "josh/created/ripple";
+        final List<String> edges = modern.jvm().keySet().stream()
+                .flatMap(tail -> steps.get(OUT_I).get(tail.uriValue().toString()).stream()).toList();
+        for (final String edge : edges) {
+            final String head = steps.get(IN_I).get(edge).getFirst();
+            for (final String next : steps.get(OUT_I).getOrDefault(head, List.of())) {
+                steps.get(OUT_A).computeIfAbsent(edge, k -> new ArrayList<>()).add(next);
+                steps.get(IN_A).computeIfAbsent(next, k -> new ArrayList<>()).add(edge);
+            }
+        }
+        switch (variant) {
+            case "two_heads" -> {
+                steps.get(IN_I).get(ea).add("vadas");
+                steps.get(IN_I).get("vadas").add(ea);
+            }
+            case "missing_head" -> steps.get(IN_I).get(ea).clear();
+            case "wrong_converse" -> steps.get(IN_A).get("josh").clear();
+            case "wrong_edge_adjacency" -> steps.get(OUT_A).get(ea).clear();
+        }
+        for (final fURI theory : List.of(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID)) {
+            final fURI vid = f("/m/algebratool/modern_" + variant + "_" + theory.name());
+            final Map<Obj, Obj> roles = new LinkedHashMap<>();
+            steps.forEach((role, table) -> roles.put(uri(role),
+                    instC(vid.extend(role).dom(URI_TID).rng(URI_TID.maybeSome()), lst(), input ->
+                            objs(table.getOrDefault(input.uriValue().toString(), List.of()).stream()
+                                         .map(key -> uri(key).tid(vid))))));
+            if (!theory.equals(GRAPH_THEORY_TID))
+                roles.put(uri(ISA_EDGE), instC(vid.extend(ISA_EDGE).dom(URI_TID).rng(BOOL_TID), lst(), input -> {
+                    final String name = input.uriValue().toString();
+                    if ("empty_predicate".equals(variant)) return noobj();
+                    return bool(edges.contains(name) || ("misclassified_neighbor".equals(variant) && "vadas".equals(name)));
+                }));
+            final Type type = TypeBuilder.build().tid(URI_TID).vid(vid)
+                    .law(rec(uri(GRAPH_FORM), rec(roles, theory, null))).create();
+            PendingWrites.drainUnder(f("/m/algebratool"));
+            final AlgebraTool.GraphSamples samples = new AlgebraTool.GraphSamples(
+                    uri("marko").tid(vid), uri("josh").tid(vid), uri(ea).tid(vid), uri(eb).tid(vid));
+            final List<Law> claims = axiomsOf(theory);
+            final AlgebraTool.Report report = AlgebraTool.analyzeType(type, claims, samples);
+            final boolean expected = theory.equals(GRAPH_THEORY_TID)
+                    ? List.of("modern", "parallel", "two_heads", "misclassified_neighbor", "empty_predicate").contains(variant)
+                    : theory.equals(BINARY_GRAPH_THEORY_TID) ? binaryOK : booleanOK;
+            assertEquals(expected, report.ok(), () -> report.toRec().toString());
+            assertEquals(List.of(), laws(report.uncheckable()), () -> report.toRec().toString());
+            if (report.ok())
+                assertEquals(Set.copyOf(claims.stream().map(Enum::name).toList()), Set.copyOf(laws(report.holds())));
+            if ("modern".equals(variant))
+                new AlgebraTester().register(type, samples).verify();
+            if ("modern".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
+                final AlgebraTool.Report inferred = AlgebraTool.analyzeType(type, claims);
+                assertEquals(List.of(), laws(inferred.uncheckable()));
+                assertTrue(inferred.ok(), () -> inferred.toRec().toString());
+            }
+            if ("parallel".equals(variant) && theory.equals(BOOLEAN_GRAPH_THEORY_TID))
+                assertEquals(Set.of("boolean_adjacency"), Set.copyOf(laws(report.failed())));
+        }
+    }
+
+    private static void modernEdge(final Map<String, Map<String, List<String>>> steps,
+                                   final String edge, final String tail, final String head) {
+        steps.get(OUT_I).computeIfAbsent(tail, k -> new ArrayList<>()).add(edge);
+        steps.get(OUT_I).put(edge, List.of(tail));
+        steps.get(IN_I).computeIfAbsent(head, k -> new ArrayList<>()).add(edge);
+        steps.get(IN_I).put(edge, new ArrayList<>(List.of(head)));
+        steps.get(OUT_A).computeIfAbsent(tail, k -> new ArrayList<>()).add(head);
+        steps.get(IN_A).computeIfAbsent(head, k -> new ArrayList<>()).add(tail);
     }
 
     /**

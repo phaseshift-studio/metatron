@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple.Pair;
 
 import java.nio.ByteBuffer;
@@ -267,6 +268,13 @@ public final class AlgebraTool {
      * ({@link #poset}), whether or not the type declares an operation.
      */
     public static Report analyzeType(final Type type, final List<Law> claimedLaws) {
+        return analyzeType(type, claimedLaws, null);
+    }
+
+    /** Samples for one graph instance. The sample binding identifies which objects play each role. */
+    public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb) { }
+
+    public static Report analyzeType(final Type type, final List<Law> claimedLaws, final GraphSamples graphSamples) {
         final List<Law> claimed = null == claimedLaws ? List.of() : claimedLaws;
         // THE ORDER IS THE TYPE'S, NOT AN OPERATION'S (Marko, 2026-12-02): a poset claim is judged once, by the poset
         // handler, over the order the type declares and the comparisons its values dispatch to; every other claim is
@@ -274,7 +282,10 @@ public final class AlgebraTool {
         final List<Report> reports = new ArrayList<>();
         if (claimed.contains(Law.poset))
             reports.add(report(type, null, claimed, poset(type)));
-        final List<Law> operational = claimed.stream().filter(law -> Law.poset != law).toList();
+        final List<Law> graph = claimed.stream().filter(GRAPH_LAWS::contains).toList();
+        if (!graph.isEmpty())
+            reports.add(report(type, null, graph, graph(type, graph, graphSamples)));
+        final List<Law> operational = claimed.stream().filter(law -> Law.poset != law && !GRAPH_LAWS.contains(law)).toList();
         final List<Op> ops = opsOf(type);
         if (ops.isEmpty()) {
             final List<Result> results = new ArrayList<>();
@@ -1381,6 +1392,176 @@ public final class AlgebraTool {
                 results.addAll(test(type, op, roles, law));
         }
         return results;
+    }
+
+    private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.binary_incidence, Law.boolean_adjacency);
+
+    private static List<Result> graph(final Type type, final List<Law> claims, final GraphSamples supplied) {
+        if (!Machine.loaded())
+            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no machine to evaluate against")).toList();
+        final Rec instance = TheoryHelper.instance(type, mInstSet.GRAPH_FORM);
+        final Map<String, Inst> roles = new LinkedHashMap<>();
+        for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
+            final Obj bound = instance.at(f(role));
+            if (bound.isNoObj() || !bound.isInst())
+                return claims.stream().map(law -> Result.unchecked(law, role, "the graph declares no " + role + " instruction")).toList();
+            roles.put(role, bound.asInst());
+        }
+        final Obj predicate = instance.at(f(ISA_EDGE));
+        final GraphProbe probe = new GraphProbe(type, roles, predicate);
+        final Pair<Obj, Obj> pair = supplied == null ? probe(type) : null;
+        final GraphSamples samples = supplied != null ? supplied : pair == null ? null :
+                new GraphSamples(pair.get0(), pair.get1(), null, null);
+        if (samples == null)
+            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph sample")).toList();
+        return probe.check(claims, samples, supplied != null);
+    }
+
+    /** One evaluation of the four declared roles per sampled object. The cache belongs to this check. */
+    private static final class GraphProbe {
+        private final Type type;
+        private final Map<String, Inst> roles;
+        private final Obj predicate;
+        private final Map<Object, Boolean> classifications = new HashMap<>();
+        private final Map<Object, Obj> objects = new LinkedHashMap<>();
+        private final Map<String, Map<Object, Map<Object, Long>>> steps = new HashMap<>();
+
+        GraphProbe(final Type type, final Map<String, Inst> roles, final Obj predicate) {
+            this.predicate = predicate;
+            this.type = type;
+            this.roles = roles;
+        }
+
+        // Addressed elements keep their identity even when their properties agree. A pure value is its own key.
+        private Object key(final Obj value) {
+            final Obj unit = value.c().isOne() ? value : value.c(1L);
+            final Object key = unit.vid() == null ? unit : unit.vid();
+            this.objects.putIfAbsent(key, unit);
+            return key;
+        }
+
+        private Map<Object, Long> step(final String role, final Object from) {
+            return this.steps.computeIfAbsent(role, k -> new HashMap<>()).computeIfAbsent(from, k -> {
+                final Map<Object, Long> counts = new LinkedHashMap<>();
+                final Obj input = this.objects.get(k);
+                this.roles.get(role).apply(input).stream().forEach(value -> {
+                    if (value.isFail() || !value.c().isExact() || value.c().min() < 0L || !isValue(this.type, value.c(1L)))
+                        throw MTronException.of("%s(%s) returned an invalid graph element: %s", role, input, value);
+                    counts.merge(this.key(value), value.c().min(), Math::addExact);
+                });
+                return counts;
+            });
+        }
+
+        private List<Result> check(final List<Law> claims, final GraphSamples samples, final boolean named) {
+            final List<Obj> values = Stream.of(samples.va(), samples.vb(), samples.ea(), samples.eb()).filter(Objects::nonNull).toList();
+            if (values.isEmpty() || values.stream().anyMatch(x -> !isValue(this.type, x) || !x.c().isOne()))
+                return claims.stream().map(law -> Result.uncheckable(law, "graph", "the probe is not a graph carrier value")).toList();
+            final List<Object> all = values.stream().map(this::key).distinct().toList();
+            final List<Result> results = new ArrayList<>();
+            for (final Law law : claims) {
+                if (law != Law.incidence && (!this.predicate.isInst() || this.predicate.isNoObj())) {
+                    results.add(Result.unchecked(law, ISA_EDGE, "the graph declares no edge predicate"));
+                    continue;
+                }
+                try {
+                    switch (law) {
+                        case incidence -> all.forEach(x -> this.converse(x, all, results));
+                        case binary_incidence -> {
+                            if (named) {
+                                Stream.of(samples.va(), samples.vb()).filter(Objects::nonNull).map(this::key).forEach(v -> this.checkSort(v, false));
+                                Stream.of(samples.ea(), samples.eb()).filter(Objects::nonNull).map(this::key).forEach(e -> this.checkSort(e, true));
+                            }
+                            final Set<Object> witnesses = new LinkedHashSet<>(all);
+                            // Include both ends of sampled incidences so ordinary a/b samples can exercise both sorts.
+                            for (final Object x : all) {
+                                witnesses.addAll(this.step(OUT_I, x).keySet());
+                                witnesses.addAll(this.step(IN_I, x).keySet());
+                            }
+                            for (final Object x : witnesses)
+                                this.binary(x, this.isEdge(x), results);
+                            if (witnesses.stream().noneMatch(this::isEdge))
+                                results.add(Result.uncheckable(law, "graph", "no edge was sampled or reached for the endpoint law"));
+                        }
+                        case boolean_adjacency -> {
+                            final Set<Object> vertices = new LinkedHashSet<>();
+                            for (final Object x : all) {
+                                if (this.isEdge(x)) {
+                                    vertices.addAll(this.step(OUT_I, x).keySet());
+                                    vertices.addAll(this.step(IN_I, x).keySet());
+                                } else vertices.add(x);
+                            }
+                            for (final Object v : vertices) {
+                                this.checkSort(v, false);
+                                final long max = this.step(OUT_A, v).values().stream().mapToLong(Long::longValue).max().orElse(0L);
+                                results.add(compare(law, OUT_A, "maximum outgoing multiplicity at " + v, "at most one", max, Math.min(max, 1L)));
+                            }
+                        }
+                    }
+                } catch (final Exception e) {
+                    results.add(new Result(law, "graph", Verdict.failed, "graph role application", "a bag of carrier values", null, null, message(e)));
+                }
+            }
+            return results;
+        }
+
+        private void converse(final Object x, final List<Object> samples, final List<Result> results) {
+            for (final String role : this.roles.keySet()) {
+                final String reverse = OUT_A.equals(role) ? IN_A : IN_A.equals(role) ? OUT_A : role;
+                final Map<Object, Long> forward = this.step(role, x);
+                final Set<Object> targets = new LinkedHashSet<>(samples);
+                targets.addAll(forward.keySet());
+                for (final Object y : targets)
+                    results.add(compare(Law.incidence, role, x + "." + role + "() at " + y, y + "." + reverse + "() at " + x,
+                                        forward.getOrDefault(y, 0L), this.step(reverse, y).getOrDefault(x, 0L)));
+            }
+        }
+
+        private void binary(final Object x, final boolean edge, final List<Result> results) {
+            for (final String adjacency : List.of(OUT_A, IN_A)) {
+                final String first = OUT_A.equals(adjacency) != edge ? OUT_I : IN_I;
+                final String second = OUT_I.equals(first) ? IN_I : OUT_I;
+                final Map<Object, Long> incident = this.step(first, x);
+                incident.keySet().forEach(y -> this.checkSort(y, !edge));
+                if (edge)
+                    results.add(compare(Law.binary_incidence, first, x + "." + first + "().count()", "1",
+                                        incident.values().stream().reduce(0L, Math::addExact), 1L));
+                final Map<Object, Long> composed = new LinkedHashMap<>();
+                incident.forEach((via, n) -> this.step(second, via).forEach((y, m) ->
+                        composed.merge(y, Math.multiplyExact(n, m), Math::addExact)));
+                final Map<Object, Long> direct = this.step(adjacency, x);
+                direct.keySet().forEach(y -> this.checkSort(y, edge));
+                composed.keySet().forEach(y -> this.checkSort(y, edge));
+                final String lhs = x + "." + adjacency + "()";
+                final String rhs = x + "." + first + "()." + second + "()";
+                final Set<Object> targets = new LinkedHashSet<>(direct.keySet());
+                targets.addAll(composed.keySet());
+                if (targets.isEmpty())
+                    results.add(compare(Law.binary_incidence, adjacency, lhs, rhs, 0L, 0L));
+                for (final Object y : targets)
+                    results.add(compare(Law.binary_incidence, adjacency, lhs + " at " + y, rhs + " at " + y,
+                                        direct.getOrDefault(y, 0L), composed.getOrDefault(y, 0L)));
+            }
+        }
+
+        private boolean isEdge(final Object element) {
+            return this.classifications.computeIfAbsent(element, key -> {
+                final Obj result = this.predicate.asInst().apply(this.objects.get(key));
+                if (result.isObjs() || !result.isBool() || !result.c().isOne())
+                    throw MTronException.of("%s(%s) must return one bool, got %s", ISA_EDGE, key, result);
+                return result.boolValue();
+            });
+        }
+
+        private void checkSort(final Object element, final boolean edge) {
+            if (this.isEdge(element) != edge)
+                throw MTronException.of("%s(%s) must be %s", ISA_EDGE, element, edge);
+        }
+
+        private static Result compare(final Law law, final String role, final String lhs, final String rhs, final long left, final long right) {
+            return left == right ? Result.holds(law, role, lhs, rhs, jnt(left), jnt(right))
+                                 : Result.failed(law, role, lhs, rhs, jnt(left), jnt(right));
+        }
     }
 
     /* ------------------------------------------------------------------ the probe precondition */

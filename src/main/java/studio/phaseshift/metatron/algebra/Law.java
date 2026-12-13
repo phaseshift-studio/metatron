@@ -118,6 +118,12 @@ public enum Law {
      * a monoid/group acting on a carrier — {@code f(gh)x = f(g)f(h)x}
      */
     action,
+    /** Each incidence is reciprocal and adjacency reverses with the opposite direction, including multiplicity. */
+    incidence,
+    /** Each edge has one endpoint in each direction and adjacency is the composition of incidence steps. */
+    binary_incidence,
+    /** At most one edge connects each ordered pair of vertices. */
+    boolean_adjacency,
     /**
      * an atomic/indecomposable element — no nontrivial factorization
      */
@@ -140,7 +146,7 @@ public enum Law {
      * the modular (Dedekind) law of a relation algebra — {@code (a·b) ∧ c = ((a ∧ c·bᵀ)·b) ∧ c}: a composite met with
      * a third relation keeps only the steps of its left factor from which the third is reached back through the
      * right one, so the meet may be pushed into the left factor before composing (the semijoin pushdown). Stated with
-     * the product, the meet and the converse a binary graph declares
+     * the product, the meet and the converse of a relation algebra
      */
     modular,
     /**
@@ -306,6 +312,9 @@ public enum Law {
                     + "prefix, law_shard's floatable run) admits only declared-pure instructions";
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "
                     + "is compiled, in another machine — a compilation boundary no stage crosses";
+            case incidence -> "outI and inI are each self-converse, and outA and inA are converses with multiplicity";
+            case binary_incidence -> "each edge has one tail and one head, and adjacency composes the two incidences in vertex or edge order";
+            case boolean_adjacency -> "each ordered pair of vertices has at most one edge";
             case action -> "a monoid/group acting on a carrier — f(gh)x = f(g)f(h)x";
             case prime -> "an atomic/indecomposable element — no nontrivial factorization";
             case left_distributive -> "distributes over + on the left — a(b+c) = ab+ac";
@@ -390,6 +399,7 @@ public enum Law {
             case absorbing, idempotent, involution, prime, unit -> List.of(ENDO);
             // the comparisons of a partially ordered carrier (A × A → bool)
             case poset -> List.of(RELATION);
+            case incidence, binary_incidence, boolean_adjacency -> List.of(f("inst?dom=A&rng=A{*}"));
             // the reducer's distributivity, and the closure it iterates: both are laws of an unbounded iterate
             case semi_right_distributive, kleene -> List.of(FOLD);
             // coefficient/form laws: read off the instruction's form, no operation on a carrier to state
