@@ -50,6 +50,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -1078,8 +1079,8 @@ public class mathInstSetTest extends AbstractInstSetTest {
     /**
      * A TYPE THAT DECLARES NOTHING HAS THE ALGEBRA ON ITS PATH (Marko, 2026-12-02): time refines real and declares
      * nothing, and second refines time and declares nothing either (its constructor is a normalization), so both read
-     * real's declaration and sort by real's order. nat declares its own, its order among it, and two units still share
-     * no order.
+     * real's declaration and sort by real's order. nat declares its own, its order among it, and two units meet in one
+     * (Marko, 2026-12-13): three seconds sort before a minute.
      */
     @ParameterizedTest
     @CsvSource(
@@ -1090,7 +1091,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "{nat::3,nat::1,nat::2}.order()                        % [nat::1,nat::2,nat::3]",
                     "{second::3.0,second::1.0,second::2.0}.order()         % [second::1.0,second::2.0,second::3.0]",
                     "{minute::3.0,minute::1.0}.order()                     % [minute::1.0,minute::3.0]",
-                    "{second::3.0,minute::1.0}.order()                     % <ERROR>",
+                    "{second::3.0,minute::1.0}.order()                     % [second::3.0,minute::1.0]",
             },
             delimiter = '%')
     public void testAUnitHasTheAlgebraOnItsPath(final String code, final String expected) {
@@ -1117,16 +1118,54 @@ public class mathInstSetTest extends AbstractInstSetTest {
     }
 
     /**
-     * TWO UNITS SHARE NO ORDER: a second and a minute each have one (real's, the first on their paths), but not one they
-     * share, so the order refuses the pair for that reason, never for having none.
+     * TWO UNITS MEET IN ONE TIME (Marko, 2026-12-13: an hour and a minute normalize to one time and order): each pair is
+     * compared once one side is cast into the other's type, so a sort keeps the values as written and orders them as
+     * durations. The bounds read the same order, a tie goes by written form, and a refinement meets its carrier: nat::3
+     * is the int 3.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "{hour::26.0,minute::90.0}.order()                % [minute::90.0,hour::26.0]",
+                    "{hour::1.0,minute::30.0,second::5400.0}.order()  % [minute::30.0,hour::1.0,second::5400.0]",
+                    "{minute::60.0,hour::1.0}.order()                 % [hour::1.0,minute::60.0]",
+                    "{hour::26.0,minute::90.0}.sup()                  % hour::26.0",
+                    "{hour::26.0,minute::90.0}.inf()                  % minute::90.0",
+                    "{nat::3,-2}.order()                              % [-2,nat::3]",
+            },
+            delimiter = '%')
+    public void testTwoUnitsMeetInOneTime(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A REFINEMENT THAT REFUSES THE CAST IS MET IN THE OTHER TYPE: a pair is cast into the type whose path sorts first,
+     * and nat::130 is no /farm/age (an age is under 120), so the age is cast into nat instead. Two carriers still share
+     * no order.
      */
     @Test
-    public void testTwoUnitsShareNoOrder() {
-        final Obj mixed =
-                ObjmtronSerializer.parse("{second::3.0,minute::1.0}.order()").apply();
-        assertTrue(
-                mixed.toString().contains("share no order"),
-                "a second and a minute are refused for sharing no order, got " + mixed);
+    public void testARefusedCastIsMetInTheOtherType() {
+        ObjmtronSerializer.parse("/m/math/nat::T[?<120]@/farm/age").apply();
+        AbstractMetatronTest.checkCodeParseApply(LOG, "{nat::130,/farm/age::100}.order()", "[/farm/age::100,nat::130]");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "{datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()", "<ERROR>");
+    }
+
+    /**
+     * ONE COPY AT NO ADDRESS: the comparator casts a unit copy that holds no vid. A member's mass is no part of its order,
+     * so three seconds of mass two are still before a minute, and a cast builds its copy at the vid the obj carries, so
+     * the minute at /abc/laid is still 90 minutes once the comparator has cast it into an hour.
+     */
+    @Test
+    public void testAComparisonCastsAUnitCopyAtNoAddress() {
+        ObjmtronSerializer.parse("/abc/laid -> minute::90.0").apply();
+        final Obj laid = ObjmtronSerializer.parse("minute::90.0").apply().selfVID(f("/abc/laid"));
+        final Obj seconds = ObjmtronSerializer.parse("second::3.0").apply().c(2L);
+        final Obj hour = ObjmtronSerializer.parse("hour::26.0").apply();
+        assertEquals(-1, Integer.signum(CommonUtil.ObjComparator.single().compare(seconds, laid)),
+                     "three seconds of mass two are before 90 minutes");
+        assertEquals(1, Integer.signum(CommonUtil.ObjComparator.single().compare(hour, laid)),
+                     "26 hours are after 90 minutes");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*/abc/laid", "minute::90.0");
     }
 
     /**

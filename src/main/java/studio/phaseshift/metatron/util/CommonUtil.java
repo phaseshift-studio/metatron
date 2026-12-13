@@ -1092,7 +1092,8 @@ public final class CommonUtil {
      * are: {@code id()} for a carrier ordered as itself (int, real, str, bool), {@code as(int::T)} for a datetime, which
      * orders by its instant whatever its zone. A type that declares no order cannot be compared, so a comparison or a
      * sort of one fails rather than answer an order its values do not have (a uri's jvm is Comparable, and that
-     * compareTo is a routing test, not an order).
+     * compareTo is a routing test, not an order). Two types of one carrier meet in one first (Marko, 2026-12-13): an
+     * hour and a minute compare as hours.
      */
     public static class ObjComparator implements Comparator<Obj> {
 
@@ -1111,13 +1112,40 @@ public final class CommonUtil {
             // AN ORDER IS ONE TYPE'S: two carriers share none, though each may project to an int (a datetime's epoch
             // millis is no int's peer). The type is read at its base path, as its declaration is keyed: a member of
             // mass two (int{2}::1) is an int
-            if (!o1.tid().basePath().equals(o2.tid().basePath()))
-                throw MTronException.of("%s and %s share no order", T(o1.tid().basePath()), T(o2.tid().basePath()));
-            final Type type = T(o1.tid().basePath());
-            final Inst order = TheoryHelper.inst(type, POSET_FORM, ORDER);
+            final fURI t1 = o1.tid().basePath();
+            final fURI t2 = o2.tid().basePath();
+            if (t1.equals(t2))
+                return compare(declared(t1), o1, o2);
+            // ...BUT TWO TYPES OF ONE CARRIER MEET IN ONE (Marko, 2026-12-13: an hour and a minute normalize to one time
+            // and order): one side is cast into the other's type, as gt and its kin cast their lhs
+            // (Inst.Helper.alignLHSType), so 90 minutes is an hour and a half, before 26 hours. A pair is cast the same
+            // way whichever end hands it in, into the type whose path sorts first, else into the other, so a sort reads
+            // one order, and a refinement that refuses the cast (nat::130 is no /farm/age) is met in the other
+            final boolean flip = t1.toString().compareTo(t2.toString()) > 0;
+            final Obj first = loose(flip ? o2 : o1);
+            final Obj second = loose(flip ? o1 : o2);
+            final Obj[] met = Inst.Helper.alignLHSType(second, first).map(s -> new Obj[]{first, s})
+                    .or(() -> Inst.Helper.alignLHSType(first, second).map(f -> new Obj[]{f, second}))
+                    .orElseThrow(() -> MTronException.of("%s and %s share no order", T(t1), T(t2)));
+            final int order = compare(declared(met[1].tid().basePath()), met[0], met[1]);
+            return flip ? -order : order;
+        }
+
+        private static Inst declared(final fURI type) {
+            final Inst order = TheoryHelper.inst(T(type), POSET_FORM, ORDER);
             if (order.isNoObj())
-                throw MTronException.of("%s declares no order", type);
-            return compare(order, o1, o2);
+                throw MTronException.of("%s declares no order", T(type));
+            return order;
+        }
+
+        /**
+         * ONE COPY AT NO ADDRESS, what a member is cast through to meet another. Its mass is no part of its order
+         * ({@code second{2}::3.0} is three seconds), and a cast runs its type's constructor, which builds its copy at the
+         * vid the obj carries and so writes it there ({@link Obj.Helper#objCheckAndSave(Obj)}), where a comparison writes
+         * nothing. A unit obj with no vid is cast as it is.
+         */
+        private static Obj loose(final Obj obj) {
+            return null == obj.vid() && obj.c().isOne() ? obj : obj.clone().self(obj.jvm(), obj.tid().one(), null);
         }
 
         /**

@@ -598,16 +598,20 @@ mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7]
 The projection is code that the comparator applies to each value (`>>age` is stored as `rshift(age)`), so write it
 unblocked. A blocked `|>>age` would hand the comparator the code itself, which nothing can compare.
 
-### no order across types
+### order across types
 
-Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
-types on its own. Cast the values into one type with `as()`, then compare:
+Two types of one carrier meet in one: hours and minutes both refine `real`, so mtron casts one value into the other's
+type before it compares them, as `gt` and its kin cast their lhs, and a sort keeps the values as written. A pair is
+cast into the type whose path sorts first, and into the other when that type refuses the value (`nat::130` is no age
+under 120). Two carriers share no order:
 
 ```mtron
-mtron> {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]
-mtron> hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
+mtron> {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
+==>[minute::90.0,hour::26.0]
+mtron> hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==>true
+mtron> {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]
+==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]
 ```
 Which casts exist between two types, and the families they form, is read from the as-graph in the
 [category graph](cat-instset-mtron.md).

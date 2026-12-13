@@ -323,8 +323,8 @@ real::T@/farm/grams                                        [-- <1> --]
 /farm/grams::61.5 + /farm/grams::57.25                     [-- <4> --]
 */m/math/time/hour?decq.eq(*/m/real?decq)                  [-- <5> --]
 {hour::27.0,hour::26.0}.order()                            [-- <6> --]
-[ERROR] {hour::26.0,minute::90.0}.order()                  [-- <7> --]
-hour::26.0.gt(minute::90.0.as(hour::T))                    [-- <8> --]
+{hour::26.0,minute::90.0}.order()                          [-- <7> --]
+hour::26.0.gt(minute::90.0)                                [-- <8> --]
 ----
 
 <1> An egg's weight in grams: a nominal `real`.
@@ -333,8 +333,8 @@ hour::26.0.gt(minute::90.0.as(hour::T))                    [-- <8> --]
 <4> ...and weigh together by `real`'s plus.
 <5> `hour` refines `time`, which refines `real`, and neither declares an algebra: the constructor normalizes, it declares nothing.
 <6> Hours sort as reals do.
-<7> Hours and minutes share no order: 26 hours is more than 90 minutes, but 26 is not more than 90.
-<8> Normalize first, then compare: 26 hours is more than an hour and a half.
+<7> Hours and minutes normalize to one `time` and order: 90 minutes is an hour and a half, before 26 hours...
+<8> ...and compare the same way: 26 hours is more than 90 minutes.
 
 The walk passes predicates, as instruction resolution does: `*plus?nat\<=nat` answers `int`'s `plus`, and the value it computes is then checked against `nat`.
 A structural type that declares nothing therefore reads its parent's algebra too, and mtron checks the result of each of its operations at run time.

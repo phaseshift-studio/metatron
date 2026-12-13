@@ -1093,13 +1093,17 @@ mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowb
 </code></pre>
 <p>The projection is code that the comparator applies to each value (<code>&gt;&gt;age</code> is stored as <code>rshift(age)</code>), so write it
 unblocked. A blocked <code>|&gt;&gt;age</code> would hand the comparator the code itself, which nothing can compare.</p>
-<h4>no order across types</h4>
-<p>Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
-types on its own. Cast the values into one type with <code>as()</code>, then compare:</p>
-<pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
-mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
+<h4>order across types</h4>
+<p>Two types of one carrier meet in one: hours and minutes both refine <code>real</code>, so mtron casts one value into the other's
+type before it compares them, as <code>gt</code> and its kin cast their lhs, and a sort keeps the values as written. A pair is
+cast into the type whose path sorts first, and into the other when that type refuses the value (<code>nat::130</code> is no age
+under 120). Two carriers share no order:</p>
+<pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hour::26.0]: 90 minutes is an hour and a half --]
+==&gt;[minute::90.0,hour::26.0]
+mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
+mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
