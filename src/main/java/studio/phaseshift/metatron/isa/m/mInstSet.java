@@ -694,30 +694,30 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI EXPLAIN_REPORT_TID = REPORT_TID.extend("explain_report");
     public static final Type EXPLAIN_REPORT_TYPE =
             TypeBuilder.build().tid(REPORT_TID).vid(EXPLAIN_REPORT_TID).isaPredicate(rec(uri(FORMAT), STR_TYPE,
-                                                                                   // dom/rng/rewrite/f are optional keys: the rec builder drops a noobj field (and cleanMap
-                                                                                   // drops the whole key with it), and every one of these is legitimately noobj — `dom` for
-                                                                                   // any expression starting at a literal, `rewrite` when the submitted code is the last
-                                                                                   // stage, `f` for an inst with no function. a mandatory key made explain() fail its own
-                                                                                   // type_pred check.
-                                                                                   uri(DESC),
-                                                                                   rec(uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE, uri(INSTS), INT_TYPE,
-                                                                                       uri(REWRITE).maybe().asUri(), T(EXPLAIN_REPORT_TID.maybe())), uri(PER_INST),
-                                                                                   lst(rec(uri(OP), URI_TYPE, uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE,
-                                                                                           uri(ARGS), union_(LST_TYPE, REC_TYPE).tryToInst(), uri(Tokens.F).maybe().asUri(), ALL_TYPE,
-                                                                                           uri(FORM), URI_TYPE,
-                                                                                           // omitted when the coefficient is unbounded below (cc's A.any()): such a
-                                                                                           // range has no least count
-                                                                                           uri(C_DOM).maybe().asUri(), INT_TYPE, uri(C_RNG).maybe().asUri(), INT_TYPE)),
-                                                                                   uri(EQUATION).maybe().asUri(), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS), Map.of(uri(FORMAT),
-                                                                                                                                                                        "lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively",
-                                                                                                                                                                        uri(DESC),
-                                                                                                                                                                        "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
-                                                                                                                                                                        uri(PER_INST),
-                                                                                                                                                                        "lst of per-instruction stage recs (op/dom/rng/args/f/form/c_dom/c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java/opaque)",
-                                                                                                                                                                        uri(EQUATION),
-                                                                                                                                                                        "the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone",
-                                                                                                                                                                        uri(EXT),
-                                                                                                                                                                        "the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext/<name> (ext/topology) and appending that rec's format to this one's"))
+                                                                                         // dom/rng/rewrite/f are optional keys: the rec builder drops a noobj field (and cleanMap
+                                                                                         // drops the whole key with it), and every one of these is legitimately noobj — `dom` for
+                                                                                         // any expression starting at a literal, `rewrite` when the submitted code is the last
+                                                                                         // stage, `f` for an inst with no function. a mandatory key made explain() fail its own
+                                                                                         // type_pred check.
+                                                                                         uri(DESC),
+                                                                                         rec(uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE, uri(INSTS), INT_TYPE,
+                                                                                             uri(REWRITE).maybe().asUri(), T(EXPLAIN_REPORT_TID.maybe())), uri(PER_INST),
+                                                                                         lst(rec(uri(OP), URI_TYPE, uri(DOM).maybe().asUri(), URI_TYPE, uri(RNG).maybe().asUri(), URI_TYPE,
+                                                                                                 uri(ARGS), union_(LST_TYPE, REC_TYPE).tryToInst(), uri(Tokens.F).maybe().asUri(), ALL_TYPE,
+                                                                                                 uri(FORM), URI_TYPE,
+                                                                                                 // omitted when the coefficient is unbounded below (cc's A.any()): such a
+                                                                                                 // range has no least count
+                                                                                                 uri(C_DOM).maybe().asUri(), INT_TYPE, uri(C_RNG).maybe().asUri(), INT_TYPE)),
+                                                                                         uri(EQUATION).maybe().asUri(), STR_TYPE, uri(EXT).maybe().asUri(), REPORT_EXTENSIONS), Map.of(uri(FORMAT),
+                                                                                                                                                                                       "lazily constructed pretty-print format (the current text table) — a lazy inst, materialized interactively",
+                                                                                                                                                                                       uri(DESC),
+                                                                                                                                                                                       "expression-level metadata of the COMPILED chain: whole-expression dom/rng, inst count, and the rewrite chain — desc.rewrite is the SUBMITTED expression's explanation ({?}), which terminates the chain (noobj)",
+                                                                                                                                                                                       uri(PER_INST),
+                                                                                                                                                                                       "lst of per-instruction stage recs (op/dom/rng/args/f/form/c_dom/c_rng) — args are the real objs, not their string renderings; f is the wrapped function ('<j>' = java/opaque)",
+                                                                                                                                                                                       uri(EQUATION),
+                                                                                                                                                                                       "the equation the chain realizes, in unicode (Marko, 2026-11-30): the expression as written = the plan that runs, Σ(g·g) = Σₚ Σ((Δₚg)·g); desc.rewrite's explanation holds the term as written alone",
+                                                                                                                                                                                       uri(EXT),
+                                                                                                                                                                                       "the explain extensions (Marko, 2026-11-20): rewrites beside explain_analysis, each writing its rec at ext/<name> (ext/topology) and appending that rec's format to this one's"))
                     .desc("a structured explanation of a resolved expression produced by explain()")
                     .example("1.plus(2).explain()>>desc>>rng     [-- int — the type flowing out of the expression --]")
                     .example(
@@ -932,7 +932,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                                                  not all spaces have the same set of attached qprocs.
                                                                  qprocs must be attached to a space before use. a space's qprocs are accessible at
-
+                                                                 
                                                                       *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                                                  """),
                                                          /// ///////////////////////////////////
@@ -964,8 +964,10 @@ public class mInstSet extends AbstractInstSet {
                                                                  "a documentation structure to attach to objs and access via docq query processor"),
                                                          docWrap(DECS_TYPE,
                                                                  "an algebraic declaration to attach to objs and access via decq query processor"),
-                                                         docWrap(DOCQ_TYPE, "addr documentation qproc", "*docq?docq [-- this documentation --]",
+                                                         docWrap(DOCQ_TYPE, "documentation qproc",
+                                                                 "*docq?docq [-- this documentation --]",
                                                                  "*int?docq  [-- documentation for int::T --]"),
+                                                         docWrap(DECQ_TYPE, "declaration qproc"),
                                                          docWrap(MINTQ_TYPE, "mint a unique uri extension to obj vid",
                                                                  "1@abc?mintq [-- 1@abc/235ae3 --]"),
                                                          docWrap(SHORTQ_TYPE, "create an untyped smaller representation of obj referent",

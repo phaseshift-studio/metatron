@@ -11,7 +11,13 @@
              prefix     => [uri::T => uri::T],
              {?}machine => uri::T]]@clstr:cluster
   ],
+  sealed=>[
+    x => plus(int::T)
+  ],
   inst=>[
+    clstr:inst/play(int::T) {
+      *<../../../sealed/x>
+    },
     [== create a pool of local node, isolate core metatron vms ==]
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
       -<[prefix=><//${_}>,

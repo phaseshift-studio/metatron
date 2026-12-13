@@ -18,6 +18,37 @@
 
 package studio.phaseshift.metatron.furi.q;
 
+import studio.phaseshift.metatron.Tokens;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.c.cInt;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.AbstractInstSet;
+import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.TypeHelper;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Memory;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.math.mathInstSet;
+import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
+import studio.phaseshift.metatron.isa.m.type.impl.MStr;
+import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
+import studio.phaseshift.metatron.isa.m.web.type.MIME;
+import studio.phaseshift.metatron.util.*;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.QProc.QPROC_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -41,41 +72,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import studio.phaseshift.metatron.Tokens;
-import studio.phaseshift.metatron.furi.QProc;
-import studio.phaseshift.metatron.furi.c.cInt;
-import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.AbstractInstSet;
-import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.TypeHelper;
-import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.Memory;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
-import studio.phaseshift.metatron.isa.m.math.mathInstSet;
-import studio.phaseshift.metatron.isa.m.space.memSpace;
-import studio.phaseshift.metatron.isa.m.type.*;
-import studio.phaseshift.metatron.isa.m.type.impl.MRec;
-import studio.phaseshift.metatron.isa.m.type.impl.MStr;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
-import studio.phaseshift.metatron.isa.m.web.type.MIME;
-import studio.phaseshift.metatron.util.CommonUtil;
-import studio.phaseshift.metatron.util.IteratorUtil;
-import studio.phaseshift.metatron.util.MTronException;
-import studio.phaseshift.metatron.util.TriConsumer;
-import studio.phaseshift.metatron.util.Tuple;
 
 /*
  * @author Marko A. Rodriguez (http://markorodriguez.com)
@@ -194,8 +190,11 @@ public final class QCollection {
             .create();
     //
     public static final String DOCQ = "docq";
+    public static final String DECQ = "decq";
     public static final fURI DOCQ_PATTERN = f(DOCQ);
+    public static final fURI DECQ_PATTERN = f(DECQ);
     public static final fURI DOCQ_TID = QPROC_TID.extend(DOCQ_PATTERN);
+    public static final fURI DECQ_TID = QPROC_TID.extend(DECQ_PATTERN);
     // dual-mode interface doc key: a docs::T carrying 'build' (how to implement the interface)
     // alongside 'desc' (how to use it) is an interface doc.  docQ().preRead branches on the
     // implementation status of the docq'd inst — unimplemented → build docs, implemented → use docs.
@@ -204,6 +203,11 @@ public final class QCollection {
             .tid(QPROC_TID)
             .vid(DOCQ_TID)
             .constructor(rec -> rec.isNoObj() || rec.asRec().isEmpty() ? QCollection.docQ() : QCollection.docQ(rec))
+            .create();
+    public static final Type DECQ_TYPE = TypeBuilder.build()
+            .tid(QPROC_TID)
+            .vid(DECQ_TID)
+            .constructor(rec -> rec.isNoObj() || rec.asRec().isEmpty() ? QCollection.decQ() : QCollection.decQ(rec))
             .create();
     public static final fURI DOCS_TID = DOCQ_TID.extend("docs");
     public static final Type DOCS_TYPE = TypeBuilder.build()
@@ -1484,13 +1488,6 @@ public final class QCollection {
     // an algebra user-declarable and inspectable: nothing is held in a side table, and the declaring instset
     // need not be the one that analyzes it (the category lift merely READS).
 
-    /**
-     * the q name a declaration is written under ({@code int::T?decq}).
-     */
-    public static final String DECQ = "decq";
-
-    public static final fURI DECQ_PATTERN = f(DECQ);
-    public static final fURI DECQ_TID = QPROC_TID.extend(DECQ_PATTERN);
     /**
      * the declaration record a {@code ?decq} holds — {@code decs::T}, as {@code docs::T} is to {@code ?docq}: the obj the
      * declaration is about (required) and the facets it declares. The slots are {@code #::T} for now.
