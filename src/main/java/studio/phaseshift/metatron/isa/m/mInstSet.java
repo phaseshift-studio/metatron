@@ -401,6 +401,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_THEORY_TID,
                                                                                           "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
+                              uri(RULES).maybe(), rec(uri(Law.unit.name()), lst(monoidUnitRule("$a", "$id"), monoidUnitRule("$id", "$a"))),
                               // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                               // instance binds op and id (Law.Helper.bind)
                               uri(REWRITE).maybe(),
@@ -619,6 +620,11 @@ public class mInstSet extends AbstractInstSet {
         if (!THEORY_TID.equals(parent))
             roles.put(uri(ISA_EDGE), INST_TYPE);
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
+    }
+
+    private static Code monoidUnitRule(final String left, final String right) {
+        return from_(f(left)).addInst(instB(f("$op"), lst(from_(f(right)).tryToInst())))
+                .eq_(from_(f("$a")).tryToInst());
     }
 
     /**

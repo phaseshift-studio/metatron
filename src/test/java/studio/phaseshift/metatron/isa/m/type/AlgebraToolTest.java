@@ -114,6 +114,23 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         Machine.current().pop();
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"add_monoid % true", "mul_monoid % true", "mul_monoid % false"})
+    public void storedMonoidUnitRules(final String form, final boolean declaredIdentity) {
+        final Rec instance = Machine.read(INT_TID.addQ(DECQ)).asRec().at(uri(THEORY)).asRec().at(uri(form));
+        final Rec rules = TheoryHelper.stated(instance.tid(), RULES).asRec();
+        final List<Obj> motifs = rules.atDirect(uri(Law.unit.name())).lstValue();
+        assertEquals(2, motifs.size());
+        final Obj sample = jnt(2);
+        Machine.write(f("$a"), sample);
+        Machine.write(f("$op"), instance.at(uri(OP)));
+        Machine.write(f("$id"), declaredIdentity ? instance.at(uri(ID)) : jnt(0));
+        for (final Obj motif : motifs) {
+            assertTrue(motif.isCode(), motif::toString);
+            assertEquals(bool(declaredIdentity), motif.apply(), motif::toString);
+        }
+    }
+
     /**
      * A TRUE CLAIM — int declares a ring (an add_group and a mul_monoid), so its declared monoidicity,
      * commutativity and (multiplicative) distributivity all hold.
