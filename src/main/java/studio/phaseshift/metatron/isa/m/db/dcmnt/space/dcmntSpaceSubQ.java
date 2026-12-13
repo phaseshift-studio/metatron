@@ -264,7 +264,7 @@ public class dcmntSpaceSubQ extends BaseQ implements Closeable {
             LOG.debug("change event without _id in document key, skipping");
             return;
         }
-        final fURI docVID = Space.Helper.external(this.space, f(collectionName).extend(dcmntSpace.idToString(key)));
+        final fURI docVID = Space.Helper.routeToSpace(this.space, f(collectionName).extend(dcmntSpace.idToString(key)));
 
         // Determine the obj to send to subscribers
         final Obj obj;

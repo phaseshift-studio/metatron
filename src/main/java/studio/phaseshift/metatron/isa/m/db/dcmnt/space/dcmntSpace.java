@@ -213,8 +213,8 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                             return f(collection).extend(refInfo.id());
                         } else {
                             // Intra-space DBRef: $ref: "users" → mongo:users/507f..., the document named as a read
-                            // names it, through the space's routes (Space.Helper.external)
-                            return Space.Helper.external(dcmntSpace.this, f(collection).extend(refInfo.id()));
+                            // names it, through the space's routes (Space.Helper.routeToSpace)
+                            return Space.Helper.routeToSpace(dcmntSpace.this, f(collection).extend(refInfo.id()));
                         }
                     });
                 }
@@ -537,7 +537,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                     final Document doc = this.database.getCollection(dp.collection())
                             .find(Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
                     if (doc != null) {
-                        final fURI docVID = Space.Helper.external(this, f(dp.collection()).extend(dp.entry()));
+                        final fURI docVID = Space.Helper.routeToSpace(this, f(dp.collection()).extend(dp.entry()));
                         final Obj docObj = processDocument(doc);
                         final List<IdObj> results = new ArrayList<>();
                         if (docVID.test(nodePattern))
@@ -550,7 +550,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                     // Specific collection, wildcard document
                     return IteratorUtil.stream(this.database.getCollection(dp.collection()).find()).flatMap(x -> {
                         final String idStr = idToString(x);
-                        final fURI docVID = Space.Helper.external(this, f(dp.collection()).extend(idStr));
+                        final fURI docVID = Space.Helper.routeToSpace(this, f(dp.collection()).extend(idStr));
                         final Obj docObj = processDocument(x);
                         final List<IdObj> results = new ArrayList<>();
                         if (docVID.test(nodePattern))
@@ -566,7 +566,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                             .flatMap(collection -> IteratorUtil.stream(collection.find()).map(x -> Pair.with(collection, x)))
                             .flatMap(pair -> {
                                 final String idStr = idToString(pair.getValue1());
-                                final fURI docVID = Space.Helper.external(this,
+                                final fURI docVID = Space.Helper.routeToSpace(this,
                                         f(pair.getValue0().getNamespace().getCollectionName()).extend(idStr));
                                 final Obj docObj = processDocument(pair.getValue1());
                                 final List<IdObj> results = new ArrayList<>();
@@ -618,7 +618,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                         final String idStr = doc_id instanceof ObjectId
                                 ? ((ObjectId) doc_id).toHexString()
                                 : doc_id.toString();
-                        final fURI docVID = Space.Helper.external(this, f(collName).extend(idStr));
+                        final fURI docVID = Space.Helper.routeToSpace(this, f(collName).extend(idStr));
                         final IdObj idObj = IdObj.of(docVID, processDocument(doc));
                         allResults.add(idObj);
                         if (pattern.hasPattern() && idObj.obj().isPoly()) {
@@ -631,7 +631,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                     final Document doc = collection.find(
                             Filters.eq(ID_FIELD, parseObjectId(dp.entry()))).first();
                     if (doc != null) {
-                        final fURI docVID = Space.Helper.external(this, f(dp.collection()).extend(dp.entry()));
+                        final fURI docVID = Space.Helper.routeToSpace(this, f(dp.collection()).extend(dp.entry()));
                         allResults.add(IdObj.of(docVID, processDocument(doc)));
                     }
                 }
@@ -709,7 +709,7 @@ public class dcmntSpace extends AbstractDataPathSpace<MongoClient> implements Sc
                 .filter(doc -> null != doc.get(ID_FIELD))
                 .map(doc -> {
                     final Obj document = this.processDocument(doc).selfVID(
-                            Space.Helper.external(this, f(collection).extend(idToString(doc))));
+                            Space.Helper.routeToSpace(this, f(collection).extend(idToString(doc))));
                     return null == collectionType || !document.test(collectionType)
                             ? document : document.tid(collectionType.vid());
                 }));

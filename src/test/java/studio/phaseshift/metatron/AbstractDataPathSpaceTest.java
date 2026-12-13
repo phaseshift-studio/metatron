@@ -76,9 +76,10 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
     }
 
     /**
-     * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as the fURI
-     * article mounts its dataset: a path's first segment is its collection ({@code /fen/1} is fen's entry 1), whatever
-     * the pattern's head. The row that mounts the space unmounts and closes it.
+     * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as Marko
+     * mounted the fURI article's dataset in a docs VM (2026-12-12): a path's first segment is its collection
+     * ({@code /fen/1} is fen's entry 1), whatever the pattern's head. The row that mounts the space unmounts and closes
+     * it.
      */
     public abstract Space mountRoutedFromRoot(final String pattern);
 
@@ -255,9 +256,10 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
     /**
      * A REAL READS BACK THE DOUBLE IT WROTE (2026-12-12): {@code real::T} is a double, so a row, a field and a field
      * across the rows each read back the value written, to the last bit. tble bound a real as a JDBC float and declared
-     * its column {@code REAL} (PostgreSQL's float4), so the fURI article's orbital periods came back as float32's
-     * nearest double: 365.256 as 365.2560119628906, 686.98 as 686.97998046875 and 4332.589 as 4332.5888671875. No float
-     * holds these three, and the comparison is exact. The rows are keyed as the article keys them.
+     * its column {@code REAL} (PostgreSQL's float4), so the orbital periods of the fURI article's dataset, written into
+     * a sqlite table space, came back as float32's nearest double: 365.256 as 365.2560119628906, 686.98 as
+     * 686.97998046875 and 4332.589 as 4332.5888671875. No float holds these three, and the comparison is exact. The
+     * rows are keyed as the article keys them.
      */
     @Test
     public void testARealReadsBackTheDoubleItWrote() {
@@ -300,11 +302,9 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
                     uri("next"), auto_from_(collection.extend(second)).tryToInst()));
             this.space.write(collection.extend(second), rec(uri("europa"), jnt(90), uri("ganymede"), jnt(180),
                     uri("next"), auto_from_(collection.extend(first)).tryToInst()));
-            final Obj cell = Space.Helper.detach(this.space.read(collection.extend(first)))
-                    .asRec().recValue().get(uri("next"));
-            assertTrue(null != cell && cell.isAutoFrom(), "the cell holds a reference: " + cell);
-            assertEquals(collection.extend(second), cell.asInst().arg(0).uriValue(),
-                    "the cell holds the reference written");
+            checkEquality(LOG, auto_from_(collection.extend(second)).tryToInst(),
+                    Space.Helper.detach(this.space.read(collection.extend(first))).asRec().recValue().get(uri("next")),
+                    true);
             final fURI next = collection.extend(first).extend("next");
             assertEquals(jnt(90), Space.Helper.detach(this.space.read(next)).asRec().at(uri("europa")),
                     "the cell's address answers its referent");
@@ -322,7 +322,7 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
     /**
      * A REFERENCE CELL READS AS WRITTEN WHEREVER ITS SPACE IS MOUNTED (2026-12-12): under a branch pattern routed from
      * the root ({@code /{fen,dell}/#}) or a single root ({@code /fen/#}), the cell is rebuilt at its referent's own
-     * address (Space.Helper.external), and a read below it re-docks there. Rebuilt below the pattern's head, a
+     * address (Space.Helper.routeToSpace), and a read below it re-docks there. Rebuilt below the pattern's head, a
      * document's DBRef read back {@code !*</{fen,dell}/fen/1>} ({@code /fen/fen/1} under the single root), which
      * answers nothing. The rows are {@code the mount's pattern}.
      */
@@ -338,9 +338,8 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
             mounted.write(f("/fen/1"), rec(uri("name"), str("ratty")));
             mounted.write(f("/fen/2"),
                     rec(uri("name"), str("mole"), uri("friend"), auto_from_(f("/fen/1")).tryToInst()));
-            final Obj cell = Space.Helper.detach(mounted.read(f("/fen/2"))).asRec().recValue().get(uri("friend"));
-            assertTrue(null != cell && cell.isAutoFrom(), "the cell holds a reference: " + cell);
-            assertEquals(f("/fen/1"), cell.asInst().arg(0).uriValue(), "the cell holds the reference written");
+            checkEquality(LOG, auto_from_(f("/fen/1")).tryToInst(),
+                    Space.Helper.detach(mounted.read(f("/fen/2"))).asRec().recValue().get(uri("friend")), true);
             assertEquals(str("ratty"), Space.Helper.detach(mounted.read(f("/fen/2/friend/name"))),
                     "an address below the cell answers what the referent holds there");
         } finally {

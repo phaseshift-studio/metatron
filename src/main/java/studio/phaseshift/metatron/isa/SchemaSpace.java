@@ -128,11 +128,11 @@ public interface SchemaSpace extends Space {
 
         /**
          * THE ADDRESS A COLLECTION'S TYPE IS DECLARED AT: the collection's own, where the space's reads put it
-         * ({@link Space.Helper#external}), so a table of a space mounted at {@code /{bodies,laplace}/#} routed
+         * ({@link Space.Helper#routeToSpace(Space, fURI)}), so a table of a space mounted at {@code /{bodies,laplace}/#} routed
          * {@code [/ => <>]} has its type at {@code /laplace?typeq}, not at a branch below the pattern's head.
          */
         public static fURI address(final SchemaSpace space, final String collection) {
-            return Space.Helper.external(space, f(collection));
+            return Space.Helper.routeToSpace(space, f(collection));
         }
 
         /**

@@ -652,9 +652,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  });
              else if (1 == rel.segmentLength())
                  SchemaSpace.Helper.type(this, rel.name());
-         } else if (!vid.hasQ() && !vid.isBranch() && vid.equals(this.pattern().retractPattern()))
+         } else if (!vid.hasQ() && !vid.isBranch()
+                 && 0 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength())
              // the graph's root holds nothing of its own (Marko, 2026-12-06: "there is no harm in returning noobj. I'd
-             // prefer that than an error"): its walk into V and E failed on a scheme-rooted graph
+             // prefer that than an error"): its walk into V and E failed on a scheme-rooted graph. The root is the
+             // address the store's empty path is read at (2026-12-12): under /fen/# routed [/ => <>], /fen is the
+             // collection fen, which the pattern's head took for the root
              return noobj();
          else if (!vid.hasQ() && ("V".equals(vid.name()) || "E".equals(vid.name()))
                  && 1 == this.relative(Space.Helper.routeFromSpace(vid, this.routes())).segmentLength() && !vid.isBranch())
@@ -844,7 +847,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          if (relativePath.hasPattern()) {
              return IteratorUtil.stream(this.sjvm.V().hasLabel(KV_STORE)).flatMap(v -> {
                  final String key = v.value(KV_KEY).toString();
-                 final fURI vid = Space.Helper.external(this, f(key));
+                 final fURI vid = Space.Helper.routeToSpace(this, f(key));
                  final Obj val = SERIALIZER.read(v.value(KV_VALUE).toString());
                  final List<IdObj> out = new ArrayList<>();
                  if (vid.test(nodePattern))

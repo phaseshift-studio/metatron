@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
+import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -81,9 +82,10 @@ public interface SchemaSpaceTestContract {
     void dropDeducedCollection(final String collectionName);
 
     /**
-     * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as the fURI
-     * article mounts its dataset: a path's first segment is its collection ({@code /fen/1} is fen's record 1),
-     * whatever the pattern's head. The row that mounts the space unmounts and closes it.
+     * Mount this backend's store at {@code pattern}, routed from the root ({@code route => [/ => <>]}), as Marko
+     * mounted the fURI article's dataset in a docs VM (2026-12-12): a path's first segment is its collection
+     * ({@code /fen/1} is fen's record 1), whatever the pattern's head. The row that mounts the space unmounts and
+     * closes it.
      */
     Space mountRoutedFromRoot(final String pattern);
 
@@ -304,10 +306,11 @@ public interface SchemaSpaceTestContract {
      * A COLLECTION READS AND IS TYPED WHERE ITS SPACE'S ROUTES PUT IT, WHATEVER THE PATTERN (2026-12-12): a space
      * mounted at a branch pattern routed from the root ({@code /{fen,dell}/#}), or at a single root ({@code /fen/#}),
      * reads fen's record at {@code /fen/1}, walks below {@code /fen/+}, and keeps fen's type at {@code /fen?typeq}
-     * (Space.Helper.external). Built from the pattern's head, the type was declared at {@code /{fen,dell}/fen?typeq}
-     * and {@code /fen/fen?typeq}, where no read of the collection looks; a document store named its documents below
-     * that head, so a walk below {@code /fen/+} read nothing; and a graph took the single root's {@code fen/1} for the
-     * db fen. The rows are {@code the mount's pattern}.
+     * (Space.Helper.routeToSpace), a type that holds fen's records and refuses another. Built from the pattern's head,
+     * the type was declared at {@code /{fen,dell}/fen?typeq} and {@code /fen/fen?typeq}, where no read of the
+     * collection looks; a document store named its documents below that head, so a walk below {@code /fen/+} read
+     * nothing; and a graph took the single root's {@code fen/1} for the db fen. The rows are {@code the mount's
+     * pattern}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -318,16 +321,14 @@ public interface SchemaSpaceTestContract {
         this.dropDeducedCollection("fen");
         final Space mounted = this.mountRoutedFromRoot(pattern);
         try {
-            final Machine machine = Machine.current();
-            final Obj written = Machine.Helper.evalAt(
-                    machine, () -> ObjmtronSerializer.parse("/fen/1 -> [name=>'ratty',age=>3]").apply());
-            assertFalse(written.stream().anyMatch(Obj::isFail), "/fen/1 -> [name=>'ratty',age=>3] answered " + written);
-            AbstractMetatronTest.checkCodeParseApply(
-                    Graphitty.log(SchemaSpaceTestContract.class), "*</fen/1/name>", "'ratty'");
-            AbstractMetatronTest.checkCodeParseApply(
-                    Graphitty.log(SchemaSpaceTestContract.class), "*</fen/+/name>", "'ratty'");
+            final GraphittyLogger log = Graphitty.log(SchemaSpaceTestContract.class);
+            AbstractMetatronTest.checkCodeEvaluate(
+                    log, "/fen/1 -> [name=>'ratty',age=>3]", "*</fen/1/name>", "'ratty'");
+            AbstractMetatronTest.checkCodeParseApply(log, "*</fen/+/name>", "'ratty'");
             assertEquals(f("/fen?typeq"), Machine.read(f("/fen?typeq")).vid(),
                     "fen's inferred type, named by its ?typeq");
+            AbstractMetatronTest.checkCodeParseApply(log, "{[name=>'mole',age=>4],[name=>4]}.isa("
+                    + ObjmtronSerializer.typeName(f("/fen?typeq")) + "::T).count()", "1");
         } finally {
             Machine.current().memory().removeSpace(mounted.vid());
             mounted.close();

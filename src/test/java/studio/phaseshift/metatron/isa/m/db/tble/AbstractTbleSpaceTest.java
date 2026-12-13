@@ -1076,7 +1076,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(1, arenaMetaList.size(),
                          "_mtron_meta should have exactly one row for arena.location");
             assertEquals(str("grph:vertices"), arenaMetaList.get(0).asRec().at(uri("ref_table")),
-                         "multi-segment cross-space ref stores scheme:firstSegment");
+                         "a cross-space ref stores the address before its key");
 
             // Verify the instruction is properly reconstructed
             final Obj row = Machine.read(f("play:arena/1"));
@@ -1193,15 +1193,17 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     // =========================================================================
-    //  The fURI article's dataset, mounted as the article mounts it
+    //  The fURI article's dataset, mounted as Marko mounted it in a docs VM
     // =========================================================================
 
     /**
-     * THE ARTICLE'S BODIES READ BACK THEIR REALS (2026-12-12): docs/articles/functional-uri.md mounts its dataset in a
-     * table space at a branch pattern routed from the root, as here, and .sql() and *&lt;uri&gt; read the same rows by
-     * the DataPath mapping (a table, its row, its column). A real column holds the double written: tble bound a real as
-     * a float, so both doors read 365.2560119628906 for 365.256. The rows are {@code code % what it answers}, each over
-     * the article's three bodies, written as the article writes them.
+     * THE ARTICLE'S BODIES READ BACK THEIR REALS (2026-12-12): putting the dataset of docs/articles/functional-uri.md
+     * into a sqlite table space in a docs VM, Marko mounted it at a branch pattern routed from the root
+     * ({@code /{bodies,resonance,laplace,probes}/#}, route {@code [/ => <>]}), as here, so that .sql() and *&lt;uri&gt;
+     * read the same rows by the DataPath mapping (a table, its row, its column); the article itself mounts
+     * {@code solar:#} and fills its sql table by INSERT. A real column holds the double written: tble bound a real as a
+     * float, so both doors read 365.2560119628906 for 365.256. The rows are {@code code % what it answers}, each over
+     * the article's three bodies.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1229,7 +1231,8 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
      * written; an address below it reads what the referent holds there, as a memspace's rec reads. A str key threw
      * NumberFormatException (the cell's column was INTEGER), an int key read back with the space's pattern before it
      * ({@code !*</{bodies,…}/laplace/1>}, {@code /laplace/laplace/1} under a single root), and next/ganymede read the
-     * whole referent. The rows are {@code pattern % the first row's key % the second's}.
+     * whole referent; a cell that holds no reference holds nothing below it either ({@code europa/x}, which read the
+     * cell's 180). The rows are {@code pattern % the first row's key % the second's}.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
@@ -1250,6 +1253,7 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
                                 "[europa=>180,ganymede=>0,next=>!*</laplace/" + second + ">]");
             checkCodeParseApply(LOG, "*</laplace/" + first + "/next/europa>", "90");
             checkCodeParseApply(LOG, "*</laplace/" + first + "/next/ganymede>", "180");
+            checkCodeParseApply(LOG, "*</laplace/" + first + "/europa/x>", "noobj");
             checkCodeParseApply(LOG, "*</laplace/+/next/ganymede>", "{180,0}");
             checkCodeParseApply(LOG, "*::mem/space/tble/rooted"
                     + ".sql('SELECT b.ganymede FROM laplace a JOIN laplace b ON a.next = b.id')>>ganymede", "{180,0}");
@@ -1280,6 +1284,87 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
             checkCodeParseApply(LOG, "*</laplace/" + second + "/next/europa>", "180");
         } finally {
             unmountArticle(article);
+        }
+    }
+
+    /**
+     * A REFERENCE COLUMN HOLDS A STR KEY AFTER AN INT ONE (2026-12-12): the column a first int key made INTEGER widens
+     * to text for a str key (sqlite keeps the text in its int column, any other store alters the column), and the
+     * cell's binding parses only an int key, where Long.parseLong("t0") threw. Both cells read back as written.
+     */
+    @Test
+    public void testAReferenceColumnHoldsAStrKeyAfterAnIntOne() throws Exception {
+        final tbleSpace article = mountArticle("/{bodies,resonance,laplace,probes}/#");
+        try {
+            assertWrites("/laplace/0 -> [europa=>180,ganymede=>0,next=>!*</laplace/1>]");
+            assertWrites("/laplace/1 -> [europa=>90,ganymede=>180,next=>!*</laplace/t0>]");
+            checkCodeParseApply(LOG, "*</laplace/0>", "[europa=>180,ganymede=>0,next=>!*</laplace/1>]");
+            checkCodeParseApply(LOG, "*</laplace/1>", "[europa=>90,ganymede=>180,next=>!*</laplace/t0>]");
+            checkCodeParseApply(LOG, "*</laplace/0/next/ganymede>", "180");
+        } finally {
+            unmountArticle(article);
+        }
+    }
+
+    /**
+     * A REFERENCE NOT TO A ROW OF THE SPACE'S TABLES KEEPS ITS ADDRESS (2026-12-12): another space's, an absolute
+     * path's, one below a row of this space, or a one-segment one is no foreign key, so {@code _mtron_meta} keeps the
+     * address before its key (rooted for a one-segment reference: its retracted empty path kept nothing and read back
+     * as {@code !*</+/id/ollama>}), and the cell reads back as written, after the space is mounted again too, as
+     * {@code _mtron_meta} rebuilds it. The rows are {@code the reference}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "grph:a/b/42",
+            "/other/x/1",
+            "/ollama",
+            "/laplace/t1/next",
+    })
+    public void testAReferenceNotToARowKeepsItsAddress(final String reference) throws Exception {
+        final tbleSpace written = mountArticle("/{bodies,resonance,laplace,probes}/#");
+        try {
+            assertWrites("/laplace/t0 -> [europa=>180,next=>!*<" + reference + ">]");
+            checkCodeParseApply(LOG, "*</laplace/t0>", "[europa=>180,next=>!*<" + reference + ">]");
+        } finally {
+            Machine.current().memory().removeSpace(written.vid());
+            written.close();
+        }
+        final tbleSpace remounted = (tbleSpace) this.mountRoutedFromRoot("/{bodies,resonance,laplace,probes}/#");
+        try {
+            checkCodeParseApply(LOG, "*</laplace/t0>", "[europa=>180,next=>!*<" + reference + ">]");
+        } finally {
+            unmountArticle(remounted);
+        }
+    }
+
+    /**
+     * A SPACE MOUNTED WITH NO ROUTE REBUILDS A REFERENCE BELOW ITS PATTERN'S HEAD (2026-12-12): no route maps the
+     * referenced table's path back out, so the reference is named where such a space's rows are, below {@code nr:}
+     * (Space.Helper.routeToSpace's fallback); routed alone, it read back as the relative {@code !*<people/1>}.
+     */
+    @Test
+    public void testARoutelessSpaceRebuildsAReferenceBelowItsHead() throws Exception {
+        try (final Connection conn = staticDbConfig.getConnection();
+             final Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("DROP TABLE IF EXISTS people");
+            stmt.executeUpdate("DROP TABLE IF EXISTS pets");
+        }
+        final tbleSpace routeless = tbleSpace.of(rec(uri(PATTERN), uri("nr:#"),
+                                                     uri(HOST), uri(staticDbConfig.getJdbcHost()),
+                                                     uri(DRIVER), uri(staticDbConfig.getDriverClass())).jvm(),
+                                                 f("::mem/space/tble/routeless"));
+        try {
+            assertWrites("nr:people/1 -> [name=>'ada']");
+            assertWrites("nr:pets/1 -> [name=>'rex',owner=>!*<nr:people/1>]");
+            checkCodeParseApply(LOG, "*<nr:pets/1>", "[name=>'rex',owner=>!*<nr:people/1>]");
+        } finally {
+            try (final Connection conn = staticDbConfig.getConnection();
+                 final Statement stmt = conn.createStatement()) {
+                stmt.executeUpdate("DROP TABLE IF EXISTS pets");
+                stmt.executeUpdate("DROP TABLE IF EXISTS people");
+            }
+            Machine.current().memory().removeSpace(routeless.vid());
+            routeless.close();
         }
     }
 

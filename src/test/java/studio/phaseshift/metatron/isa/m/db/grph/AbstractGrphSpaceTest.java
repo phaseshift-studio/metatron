@@ -356,12 +356,32 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
-     * a graph of its own (no host: an in-memory TinkerGraph), its labels the first segment of a path
+     * a graph of its own (no host: an in-memory TinkerGraph, in JanusGrphSpaceTest too, as a Janus host mints its own
+     * ids and no record written at {@code /fen/1} reads back there), its labels the first segment of a path
      */
     @Override
     public Space mountRoutedFromRoot(final String pattern) {
         return grphSpace.of(rec(uri(PATTERN), uri(pattern), uri(ROUTE), rec(uri("/"), uri(""))),
                             f("/sys/space/grph/rooted"));
+    }
+
+    /**
+     * A LABEL'S ADDRESS READS AS THE LABEL UNDER A SINGLE ROOT (2026-12-12): a graph mounted at {@code /fen/#} routed
+     * {@code [/ => <>]} reads {@code /fen} as the label fen, its type, as {@code /g/person} reads person under
+     * {@code /g/#}. The graph's root is the address the store's empty path is read at; the pattern's head, /fen, was
+     * taken for the root, which answers noobj. The graph's vertices are named by V ({@code /V/1}), which such a mount
+     * reads only where its pattern holds V.
+     */
+    @Test
+    public void testALabelsAddressReadsAsTheLabelUnderASingleRoot() {
+        final Space mounted = this.mountRoutedFromRoot("/fen/#");
+        try {
+            mounted.write(f("/fen/1"), rec(uri("name"), str("ratty")));
+            assertEquals(f("/fen?typeq"), Machine.read(f("/fen")).vid(), "the label's address answers its type");
+        } finally {
+            Machine.current().memory().removeSpace(mounted.vid());
+            mounted.close();
+        }
     }
 
     @Override

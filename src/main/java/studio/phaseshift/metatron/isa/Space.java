@@ -392,15 +392,15 @@ public interface Space extends Addressable, Rec, Closeable {
         }
 
         /**
-         * THE ADDRESS A STORE'S PATH HAS OUTSIDE THE STORE (2026-12-12): the path routed back out by the route that
-         * covers it ({@link #routeToSpace}), as the space's reads name what they answer, else below the pattern's
-         * literal head, where a space keeps what no route maps (a graph's labels below {@code /g/}, its routes mapping
-         * only V, E and S; a space mounted with no route). Built from the pattern alone, a branch pattern stayed in the
-         * address: {@code /{bodies,laplace}/#} routed {@code [/ => <>]} put the table laplace at
-         * {@code /{bodies,laplace}/laplace}, where its rows are read at {@code /laplace/…}
+         * A STORE'S PATH ROUTED OUT OF A SPACE, WITH THE SPACE'S OWN FALLBACK (2026-12-12): the path routed back out by
+         * the route that covers it ({@link #routeToSpace(fURI, Map)}), as the space's reads name what they answer, else
+         * below the pattern's literal head ({@link #head}), where a space keeps what no route maps (a graph's labels
+         * below {@code /g/}, its routes mapping only V, E and S; a space mounted with no route). Built from the pattern
+         * alone, a branch pattern stayed in the address: {@code /{bodies,laplace}/#} routed {@code [/ => <>]} put the
+         * table laplace at {@code /{bodies,laplace}/laplace}, where its rows are read at {@code /laplace/…}
          */
-        public static fURI external(final Space space, final fURI path) {
-            return routedToSpace(path, space.routes()).orElseGet(() -> space.pattern().retractPattern().extend(path));
+        public static fURI routeToSpace(final Space space, final fURI path) {
+            return routedToSpace(path, space.routes()).orElseGet(() -> head(space.pattern()).extend(path));
         }
 
         private static Optional<fURI> routedToSpace(final fURI vid, final Map<Uri, Obj> routes) {

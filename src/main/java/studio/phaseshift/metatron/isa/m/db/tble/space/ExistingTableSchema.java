@@ -542,7 +542,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * The targetPath is like "office/+/officeCode" or "db:office/+/officeCode".
      * We extract the table part (before /+) and append the row ID. A bare table is
      * one of this space's, its row named where the space's reads put it
-     * (Space.Helper.external, 2026-12-12): the pattern's head before the table kept a
+     * (Space.Helper.routeToSpace, 2026-12-12): the pattern's head before the table kept a
      * branch pattern in the reference (!*</{bodies,laplace}/laplace/1>), and a single
      * root twice (/laplace/laplace/1). An address (a scheme or an absolute path) is
      * where the reference was written to point, kept as written.
@@ -557,7 +557,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
         final String refTable = sepIdx > 0 ? targetPath.substring(0, sepIdx) : targetPath;
         return refTable.startsWith("/") || refTable.indexOf(':') >= 0
                 ? f(refTable).extend(rowId)
-                : Space.Helper.external(this.space, f(refTable).extend(rowId));
+                : Space.Helper.routeToSpace(this.space, f(refTable).extend(rowId));
     }
 
     /**
@@ -823,20 +823,31 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
-     * THE TYPE A REFERENCE CELL'S COLUMN TAKES (2026-12-12): its key's, INTEGER for an int and text for any other, as
-     * a row's own key column is typed ({@link #createTableFromRecord}), so the cell holds what the referent's key does.
-     * An INTEGER column for every key threw NumberFormatException on {@code !*</laplace/t1>}
+     * THE TYPE A REFERENCE CELL'S COLUMN TAKES (2026-12-12): the referenced key column's, as a foreign key's column is,
+     * so a JOIN of the two compares like with like (PostgreSQL refuses integer = character varying): INTEGER for an int
+     * key column, text for any other. A table not made yet is typed as its first row will key it
+     * ({@link #createTableFromRecord}): by the row being written when the reference is to its own table, else by the
+     * key the reference spells. An INTEGER column for every key threw NumberFormatException on
+     * {@code !*</laplace/t1>}
      */
-    private static int referenceType(final Obj reference) {
-        return CommonUtil.isInt(reference.asInst().arg(0).uriValue().name()) ? Types.INTEGER : Types.VARCHAR;
+    private int referenceType(final Obj reference, final String table, final String rowId) {
+        final String referenced = this.referenceTable(reference);
+        final TableMetadata metadata = this.tableSchemas.get(referenced.toLowerCase());
+        if (null != metadata && !metadata.primaryKeys.isEmpty())
+            return metadata.columns.stream()
+                    .filter(column -> column.name.equalsIgnoreCase(metadata.primaryKeys.getFirst()))
+                    .anyMatch(ColumnMetadata::isIntegerType) ? Types.INTEGER : Types.VARCHAR;
+        final String key = referenced.equalsIgnoreCase(table) ? rowId : reference.asInst().arg(0).uriValue().name();
+        return null == key || CommonUtil.isInt(key) ? Types.INTEGER : Types.VARCHAR;
     }
 
     /**
      * WHERE A REFERENCE CELL'S ROW IS, AS {@link #MTRON_META_TABLE} KEEPS IT (its {@code ref_table}); the cell keeps
      * the key, the reference's last segment. A reference to a row of this space's tables is a foreign key, its table
      * named bare, as SQL names it; any other reference (another space's, or below a row of this one) keeps the address
-     * before its key ({@code g:V/1} keeps {@code g:V}). {@link #buildFKReferencePath} puts the two back together as
-     * written
+     * before its key ({@code g:V/1} keeps {@code g:V}), rooted when the key is its only segment ({@code /ollama} keeps
+     * {@code /}, where the retracted empty path kept nothing). {@link #buildFKReferencePath} puts the two back together
+     * as written
      */
     private String referenceTable(final Obj reference) {
         final fURI target = reference.asInst().arg(0).uriValue();
@@ -848,7 +859,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             if (row.hasEntry() && !row.hasField())
                 return row.collection();
         }
-        return target.retract(1).toString();
+        final fURI before = target.retract(1);
+        return (0 == before.segmentLength() ? Space.Helper.root(target) : before).toString();
     }
 
     /**
@@ -863,15 +875,15 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * for a silent TEXT column would be the worse outcome.
      * <p>
      * Two exclusions for the same reason: an {@code auto_from} FK pointer stores the referenced PK
-     * value, so the numeric column is right for an int key (a str key widens it, {@link #referenceType});
-     * and a {@code datetime::T} URI belongs in its TIMESTAMP/DATE/TIME column, which
-     * {@code writeParameter} formats for it.
+     * value, so the numeric column is right for an int key (a str key widens it); and a
+     * {@code datetime::T} URI belongs in its TIMESTAMP/DATE/TIME column, which {@code writeParameter}
+     * formats for it.
      */
     private static boolean needsTextColumn(final ColumnMetadata column, final Obj value) {
         if (!column.isNumeric() && column.sqlType != Types.BOOLEAN && column.sqlType != Types.BIT)
             return false;
         if (value.isAutoFrom())
-            return Types.INTEGER != referenceType(value);
+            return !CommonUtil.isInt(value.asInst().arg(0).uriValue().name());
         if (value.isUri() && "datetime".equals(value.tid().name()))
             return false;
         return value.isUri() || value.isPoly();
@@ -1104,7 +1116,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      */
     private ColumnMetadata addColumnOnTheFly(final Connection conn, final TableMetadata metadata,
                                              final String columnName, final Obj value) throws SQLException {
-        final int jdbcType = value.isAutoFrom() ? referenceType(value) : sqlTypeForMono(value);
+        final int jdbcType = value.isAutoFrom()
+                ? this.referenceType(value, metadata.tableName, null) : sqlTypeForMono(value);
         final String sqlType = sqlTypeName(jdbcType);
 
         final String ddl = String.format("ALTER TABLE %s ADD COLUMN %s %s",
@@ -1584,7 +1597,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
             final Obj val = entry.getValue();
             if (val.isAutoFrom()) {
-                ddl.append(q(colName)).append(" ").append(sqlTypeName(referenceType(val)));
+                ddl.append(q(colName)).append(" ").append(sqlTypeName(this.referenceType(val, tableName, rowId)));
             } else {
                 final int jdbcType = sqlTypeForMono(val);
                 ddl.append(q(colName)).append(" ").append(sqlTypeName(jdbcType));
@@ -1619,7 +1632,8 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             if (val.isAutoFrom()) {
                 // FK column: its key's base, ref_table populated
                 persistColumnType(conn, tbl, colName.toLowerCase(),
-                        (Types.INTEGER == referenceType(val) ? Tokens.INT_TID : Tokens.STR_TID).toString(),
+                        (Types.INTEGER == this.referenceType(val, tableName, rowId)
+                                ? Tokens.INT_TID : Tokens.STR_TID).toString(),
                         val.tid().toString(), this.referenceTable(val));
             } else {
                 persistColumnType(conn, tbl, colName.toLowerCase(),

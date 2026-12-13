@@ -514,8 +514,7 @@ exists, uniformly, across every database-backed space** — so the web layer mus
 segment, plus a **parallel schema map**: `typeOf(ROLE_DB | ROLE_COLLECTION | ROLE_ENTRY | ROLE_FIELD)` returns
 the metatron `Type` each segment resolved to (annotated by the space's `resolveDataPath`), `type(role, type)`
 sets it, and equality deliberately ignores it (the schema is an annotation, not address identity). Also useful:
-`of(furi)` / `withoutDB(furi)`, `spaceURI()` (container reconstruction), `vid(spacePattern)` (fully-qualified
-vid from a space pattern, db excluded), `fieldPathStr()` (dot notation), `navigateWithin(stream, extension,
+`of(furi)` / `withoutDB(furi)`, `spaceURI()` (container reconstruction), `fieldPathStr()` (dot notation), `navigateWithin(stream, extension,
 detached)` (type-dispatched descent over Space / Poly / Rec / Lst / Uri / Rel), and
 `expandStructural(base, rec | lst)` (decompose a structural delta into leaf `(uri, value)` operations,
 unwrapping `+[rec]` into per-field sets).
@@ -722,7 +721,7 @@ Against today:
 
 1. **One table.** Carriers name a table and a wire; they never mention a protocol or a handler type.
 2. **`pattern ⇒ pattern` is a rewrite mount** — the RHS's wildcard is `retractPattern()`ed and extended with the
-   captured remainder, which is exactly what `DataPath.vid(spacePattern)` already does. That single rule is the
+   captured remainder. That single rule is the
    classic webserver — and it is the **degenerate case of stage 2** in the three-stage form (§8.1.3), a template
    with no `${}`.
 3. **`<obj>.as(<surface>)` is an obj mount** — `rest::T` (REST), `mcp::T`, `mtron::T`, `stream::T`. The mount
