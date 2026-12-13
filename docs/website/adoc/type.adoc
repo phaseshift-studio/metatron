@@ -518,6 +518,43 @@ This is what lets latexmath:[a(b+c)] be read as latexmath:[ab + ac], the two ter
 <3> Nothing: the pattern names snowbutt, the tail takes punky, and `'two'` is no count.
 
 [discrete]
+==== Closing an Open World
+
+A `lst` and a `rec` are open: a bracket says nothing past its last bounded run, and a pattern says nothing of a field it does not name.
+A tail closes either one, and the tail's slot says what the rest must be.
+To say the rest must be nothing, the slot holds nothing: `+{0}#+` is a mass of zero, no value at all, and `+{0}#{*}+` a run of such positions, a **cap**.
+`+lst[int{2},{0}#{*}]+` is exactly two ints.
+
+[mtron]
+----
+lst[str{2}]::['snowbutt','punky','fuzzy feet']                    [-- <1> --]
+lst[str{2},int{*}]::['snowbutt','punky',7,2]                      [-- <2> --]
+lst[str{2},{0}#{*}]::['snowbutt','punky']                         [-- <3> --]
+['snowbutt','punky','fuzzy feet'].isa(lst[str{2},{0}#{*}]::T)    [-- <4> --]
+----
+
+<1> Open: two hens, and fuzzy feet past the run is none of the bracket's business.
+<2> Closed: two hens, and every position after them an `int`.
+<3> Capped: exactly two hens...
+<4> Nothing: fuzzy feet has no place, as every position past the two holds nothing.
+
+A `rec` closes the same way, with a tail of keys: `+{*}uri::T=>nat::T+` makes every unnamed field a count, as the coop above.
+A `rec` has no cap of nothing, though: a relation to the zero goes away when it is built, so a tail of nothing leaves with it and the pattern stays open.
+
+[mtron]
+----
+[name=>'snowbutt',age=>7].isa([name=>str::T])                          [-- <1> --]
+[name=>'snowbutt',age=>7].isa([name=>str::T,{*}uri::T=>nat::T])        [-- <2> --]
+[name=>'snowbutt',nick=>'snowy'].isa([name=>str::T,{*}uri::T=>nat::T]) [-- <3> --]
+[name=>str::T,{*}uri::T=>{0}#]                                         [-- <4> --]
+----
+
+<1> Open: the pattern names her name, and her age is free.
+<2> Closed: every other field is a count, and 7 is.
+<3> Nothing: `'snowy'` is no count.
+<4> No cap: `+{0}#+` is the zero, a relation to it is none, and the pattern is the open `+[name=>str::T]+`.
+
+[discrete]
 ==== Refinements Share Their Fields
 
 The levels of a refinement are independent checks, walked up its path: a value passes each level on its own, and one field may satisfy several of them.
