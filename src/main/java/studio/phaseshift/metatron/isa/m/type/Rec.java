@@ -39,12 +39,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.ObjFactory.LOG;
+import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.FAIL;
+import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.GOOD;
+import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.SORTA;
 import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
 import static studio.phaseshift.metatron.isa.m.type.Rel.rel_noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -144,23 +148,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         if (Obj.Helper.isAuto(rhs))
             return true;
         if (rhs.isRec()) {
-            return rhs.asRec().elements().allMatch(r -> {
-                // a run is no single witness: Helper.runs counts the entries that fill its slots
-                if (Helper.isRun(r.jvm().get0()))
-                    return true;
-                // a value is tested only under a key that matched: pairing it with every value of rhs ran unrelated
-                // predicates on it (an instset tested against itself ran percent::T's ?>=0 on its docq), and a
-                // predicate that runs as code is an evaluation, which files its miss. A MISSING KEY DOES NOT MATCH A
-                // VALUE PATTERN: only an optional key may be absent, which the zeroable checks below decide -- a rec
-                // without `services` is not a compose, and a rec without `b` is not a `[b=>2]`.
-                final boolean found = this.elements()
-                        .anyMatch(l -> l.jvm().get0().test(r.jvm().get0()) && l.jvm().get1().test(r.jvm().get1()));
-                if (found) return true;
-                boolean notFound = r.jvm().get0().c().isZeroable() && this.elements().noneMatch(l -> l.jvm().get0().test(r.jvm().get0()));
-                if (notFound) return true;
-                final Obj thisValue = this.at(r.jvm().get0()); // can't make this jvm()-based
-                return (thisValue.isNoObj() && r.jvm().get0().c().isZeroable()) || thisValue.test(r.jvm().get1());
-            }) && Helper.runs(this, rhs.asRec());
+            // a run is no single witness: Helper.runs counts the entries that fill its slots
+            return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.witness(this, r.jvm().get0(), r.jvm().get1()).holds())
+                    && Helper.runs(this, rhs.asRec());
         } else {
             return Poly.super.test(rhs);
         }
@@ -318,6 +308,37 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
+         * THE WITNESS OF A KEY THAT IS NOT A RUN, as {@link Rec#test} judges one: an entry whose key and value fill the
+         * key; else, for an optional key no entry's key holds, nothing, and the key holds; else the read of the key's
+         * address ({@link Rec#at}, which reads at, below and above it), which holds when it holds the key's value, or
+         * when it is nothing and the key is optional. A value is tested only under a key that matched: pairing it with
+         * every value of the pattern ran unrelated predicates on it (an instset tested against itself ran
+         * percent::T's ?>=0 on its docq), and a predicate that runs as code is an evaluation, which files its miss. A
+         * MISSING KEY DOES NOT MATCH A VALUE PATTERN: only an optional key may be absent -- a rec without
+         * {@code services} is not a compose, and a rec without {@code b} is not a {@code [b=>2]}. The diff shows the
+         * witness ({@link #diff}): the entry that fills the key, else the entry whose key holds it, else the read
+         * under the key.
+         */
+        private static Witness witness(final Rec value, final Obj key, final Obj pattern) {
+            final Rel filled = value.elements().filter(l -> l.jvm().get0().test(key) && l.jvm().get1().test(pattern)).findFirst().orElse(null);
+            if (null != filled)
+                return new Witness(filled, true);
+            final Rel holder = value.elements().filter(l -> l.jvm().get0().test(key)).findFirst().orElse(null);
+            if (null == holder && key.c().isZeroable())
+                return new Witness(null, true);
+            final Obj read = value.at(key); // can't make this jvm()-based
+            return new Witness(null != holder ? holder : read.isNoObj() ? null : rel(key, read),
+                               (read.isNoObj() && key.c().isZeroable()) || read.test(pattern));
+        }
+
+        /**
+         * What answers a key that is not a run ({@link #witness}): an entry of the rec, or the read of the key's address
+         * under the key, null where nothing does; and whether the key holds.
+         */
+        private record Witness(Rel entry, boolean holds) {
+        }
+
+        /**
          * THE RUNS OF A REC PATTERN (Marko, 2026-12-12). A key whose type has a span other than one lays a run of slots
          * along the rec's keys, as a lst lays a span along its indices ({@link Type.Helper#runs}): {@code
          * {2}uri::T=>str::T} is two uri keys holding a str. A tail, a span without a bound, {@code {*}uri::T} (its span
@@ -334,7 +355,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * ({@link #opened}); a typed key, {@code [uri::T=>str::T]} a span of one, specifies as many of the others as its
          * span's most ({@link #owners}); a tail takes every other. A pattern without a tail ends, and a rec is open past
          * its end ({@code [uri::T=>str::T]} admits {@code 445=>[22,3]} beside its str). The diff that explains a failed
-         * test reads the keys the same way ({@link Poly.Helper#diffRecRecursion}).
+         * test reads the keys the same way ({@link #diff}).
          */
         static boolean runs(final Rec value, final Rec pattern) {
             // a rec test whose witnesses held passes here, so a pattern without a run leaves before any rel is built
@@ -364,7 +385,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * Whether a pattern key names one address: a uri with no {@code #} or {@code +} in it, which claims its entry by
          * that address.
          */
-        static boolean isNamed(final Obj key) {
+        private static boolean isNamed(final Obj key) {
             return key.isUri() && !key.uriValue().hasPattern();
         }
 
@@ -381,7 +402,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * parts, one level a segment ({@code a=>[b=>1,c=>2]} is {@code a/b=>1} and {@code a/c=>2} before a key
          * {@code a/b}), so a nested rec judges as its paths do, as a space reads them both.
          */
-        static List<Rel> opened(final Rec value, final List<Slot> keys) {
+        private static List<Rel> opened(final Rec value, final List<Slot> keys) {
             final List<Rel> entries = new ArrayList<>(value.elements().toList());
             for (int i = 0; i < entries.size(); i++) {
                 final Obj key = entries.get(i).jvm().get0();
@@ -399,7 +420,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
          * Whether a run holds fewer entries than its span's least: the entries that fill it, shared with any key, as the
          * keys are independent checks, unless one is itself a run that fills it whole.
          */
-        static boolean isShort(final Slot key, final List<Rel> entries) {
+        private static boolean isShort(final Slot key, final List<Rel> entries) {
             if (!isRun(key.key()))
                 return false;
             final long least = Math.max(0L, key.key().tid().s().min());
@@ -410,35 +431,34 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         /**
          * The key that takes each entry in a pattern a tail closes, most specific first ({@link #runs}): a named key the
          * entries it claims, a tail the others it fills, and the typed keys the rest, each key as many as its span's
-         * most, by a bipartite matching grown by augmenting paths, so no order of the keys decides it. Null where no
-         * key takes the entry: it fills no slot.
+         * most, by a bipartite matching grown by augmenting paths. The matching is maximum, so how many entries no key
+         * takes does not hang on the order of the keys; which ones are left follows the order of the entries. Null
+         * where no key takes the entry.
          */
-        static Slot[] owners(final List<Slot> keys, final List<Rel> entries) {
+        private static Slot[] owners(final List<Slot> keys, final List<Rel> entries) {
             final Slot[] owners = new Slot[entries.size()];
-            final List<Integer> rest = new ArrayList<>();
             for (int i = 0; i < entries.size(); i++) {
                 final Rel entry = entries.get(i);
                 owners[i] = keys.stream().filter(key -> isNamed(key.key()) && claims(key.key(), entry.jvm().get0())).findFirst()
                         .or(() -> keys.stream().filter(key -> isTail(key.key()) && key.fills(entry)).findFirst())
                         .orElse(null);
-                if (null == owners[i])
-                    rest.add(i);
             }
+            final int[] rest = IntStream.range(0, entries.size()).filter(i -> null == owners[i]).toArray();
             final List<Slot> typed = keys.stream().filter(key -> !isNamed(key.key()) && !isTail(key.key())).toList();
             final long[] most = typed.stream().mapToLong(key -> key.key().isType() ? Math.max(0L, key.key().tid().s().max()) : 1L).toArray();
-            final boolean[][] fits = new boolean[rest.size()][typed.size()];
-            for (int i = 0; i < rest.size(); i++)
+            final boolean[][] fits = new boolean[rest.length][typed.size()];
+            for (int i = 0; i < rest.length; i++)
                 for (int j = 0; j < typed.size(); j++)
-                    fits[i][j] = most[j] > 0 && typed.get(j).fills(entries.get(rest.get(i)));
-            final int[] owner = new int[rest.size()];
+                    fits[i][j] = most[j] > 0 && typed.get(j).fills(entries.get(rest[i]));
+            final int[] owner = new int[rest.length];
             Arrays.fill(owner, -1);
             final long[] load = new long[typed.size()];
             // an entry no augmenting path reaches stays unmatched, and one pass leaves the matching maximum
-            for (int i = 0; i < rest.size(); i++)
+            for (int i = 0; i < rest.length; i++)
                 augment(i, fits, most, owner, load, new boolean[typed.size()]);
-            for (int i = 0; i < rest.size(); i++)
+            for (int i = 0; i < rest.length; i++)
                 if (owner[i] >= 0)
-                    owners[rest.get(i)] = typed.get(owner[i]);
+                    owners[rest[i]] = typed.get(owner[i]);
             return owners;
         }
 
@@ -470,7 +490,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         /**
          * A pattern key and the slot its run lays, the key without its span, built once a test.
          */
-        record Slot(Obj key, Obj value, Obj slot) {
+        private record Slot(Obj key, Obj value, Obj slot) {
             static Slot of(final Rel entry) {
                 final Obj key = entry.jvm().get0();
                 return new Slot(key, entry.jvm().get1(), isRun(key) ? key.tid(key.tid().s(null)) : key);
@@ -489,6 +509,70 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             boolean fills(final Rel entry) {
                 return this.holds(entry.jvm().get0()) && entry.jvm().get1().test(this.value);
             }
+        }
+
+        /**
+         * THE DIFF OF A REC AGAINST A PATTERN, read as {@link Rec#test} reads the pattern, so the report of a failed test
+         * blames what its verdict failed ({@link Poly.Helper#diffTypeRecursion} draws it). A row pairs an entry of the
+         * rec with a key of the pattern, {@code =} where the entry fills the key, {@code /} where its key holds the key
+         * and its value does not, and {@code X} where its key does not, or where nothing answers the key. A key that is
+         * not a run pairs with its witness ({@link #witness}), so {@code [a=>[b=>1]]} answers {@code a/b} as
+         * {@code [a/b=>1]} does, and a typed key in a pattern a tail closes with the entries it takes, its witness
+         * shown too where the witness fails. A run pairs with the entries it takes, as many as its span, a tail with the
+         * rest, every entry no key takes marked against it, and a run short of its span's least shows the slot nothing
+         * fills. Diagnostic only: it must never throw.
+         */
+        static Rec diff(final Rec value, final Rec pattern) {
+            final Rec result = rec();
+            final List<Slot> keys = pattern.elements().map(Slot::of).toList();
+            // the entries the runs read: a pattern without a run reads none, as its keys are only witnessed
+            final List<Rel> entries = keys.stream().anyMatch(key -> isRun(key.key())) ? opened(value, keys) : List.of();
+            final boolean closed = keys.stream().anyMatch(key -> isTail(key.key()));
+            final Slot[] owners = closed ? owners(keys, entries) : new Slot[entries.size()];
+            for (final Slot key : keys) {
+                final Obj k = key.key();
+                final Obj p = key.value();
+                final Long most = k.tid().s().max();
+                long held = 0;
+                for (int i = 0; i < entries.size(); i++) {
+                    final Rel entry = entries.get(i);
+                    // closed, a key takes the entries it owns, a named key's claims aside (its witness reads them); open,
+                    // a run takes as many entries that fill it as its span's most
+                    if (closed ? key == owners[i] && !isNamed(k) : isRun(k) && (null == most || held < most) && key.fills(entry)) {
+                        result.at(rel(entry.jvm().get0(), rel(GOOD, k)), rel(entry.jvm().get1(), rel(GOOD, p)), MUTABLE);
+                        held++;
+                    } else if (closed && null == owners[i] && isTail(k))
+                        result.at(rel(entry.jvm().get0(), rel(key.holds(entry.jvm().get0()) ? SORTA : FAIL, k)),
+                                  Poly.Helper.diffObjRecursion(entry.jvm().get1(), p), MUTABLE);
+                }
+                if (isRun(k)) {
+                    // the keys are independent checks, so a run's least also counts the entries other keys take
+                    final long least = Math.max(0L, k.tid().s().min());
+                    for (int i = 0; closed && held < least && i < entries.size(); i++)
+                        if (key != owners[i] && key.fills(entries.get(i))) {
+                            result.at(rel(entries.get(i).jvm().get0(), rel(GOOD, k)), rel(entries.get(i).jvm().get1(), rel(GOOD, p)), MUTABLE);
+                            held++;
+                        }
+                    if (isShort(key, entries))
+                        result.at(rel(noobj(), rel(FAIL, k)), rel(noobj(), rel(FAIL, p)), MUTABLE);
+                    continue;
+                }
+                // the key's own check: shown where the key took nothing, and always where it fails
+                final Witness witness = witness(value, k, p);
+                if (witness.holds() && held > 0)
+                    continue;
+                if (null != witness.entry())
+                    result.at(rel(witness.entry().jvm().get0(), rel(witness.holds() ? GOOD : SORTA, k)),
+                              witness.holds() ? rel(witness.entry().jvm().get1(), rel(GOOD, p)) : Poly.Helper.diffObjRecursion(witness.entry().jvm().get1(), p),
+                              MUTABLE);
+                else if (!witness.holds())
+                    result.at(rel(noobj(), rel(FAIL, k)), rel(noobj(), rel(FAIL, p)), MUTABLE);
+                else if (!p.c().isZeroable())
+                    result.at(rel(noobj(), rel(GOOD, k)), rel(noobj(), rel(SORTA, p)), MUTABLE);
+                else
+                    result.at(rel(noobj(), rel(k.c().isZeroable() ? GOOD : SORTA, k)), rel(noobj(), rel(GOOD, p)), MUTABLE);
+            }
+            return result;
         }
 
         /**

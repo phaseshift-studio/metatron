@@ -110,7 +110,9 @@ human::[name=>'dr sir',age=>35,friend=>!*mam]@sir
 
 The refusal is a table with one row per field the predicate names: the field's path, the value found there, and the
 type it must satisfy, with `X` on each row that fails. `age` is absent (`noobj`) where an `int::T` is required, and
-`'marko'` is one word where the name asks for two. `friend` is absent too, which `human{*}::T` admits.
+`'marko'` is one word where the name asks for two. `friend` is absent too, which `human{*}::T` admits. A run or a tail
+in a pattern (below) has a row for each field it takes, and a field no key takes is marked against the tail: `/` where
+its key fits the tail and its value does not, `X` where its key does not.
 
 `@mam` stores the value at the uri `mam`. `friend=>!*mam` stores a **reference** to it, not a copy. The field is
 resolved when it is read, so it answers `mam`'s value as it stands at that moment:

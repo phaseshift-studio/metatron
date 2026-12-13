@@ -680,7 +680,9 @@ mtron&gt; human::[name=&gt;'dr sir',age=&gt;35,friend=&gt;!*mam]@sir
 </code></pre>
 <p>The refusal is a table with one row per field the predicate names: the field's path, the value found there, and the
 type it must satisfy, with <code>X</code> on each row that fails. <code>age</code> is absent (<code>noobj</code>) where an <code>int::T</code> is required, and
-<code>'marko'</code> is one word where the name asks for two. <code>friend</code> is absent too, which <code>human{*}::T</code> admits.</p>
+<code>'marko'</code> is one word where the name asks for two. <code>friend</code> is absent too, which <code>human{*}::T</code> admits. A run or a tail
+in a pattern (below) has a row for each field it takes, and a field no key takes is marked against the tail: <code>/</code> where
+its key fits the tail and its value does not, <code>X</code> where its key does not.</p>
 <p><code>@mam</code> stores the value at the uri <code>mam</code>. <code>friend=&gt;!*mam</code> stores a <strong>reference</strong> to it, not a copy. The field is
 resolved when it is read, so it answers <code>mam</code>'s value as it stands at that moment:</p>
 <pre><code class="language-mtron">mtron&gt; *sir&gt;&gt;friend                [-- the reference, resolved: mam's value --]
