@@ -40,6 +40,7 @@ import static studio.phaseshift.metatron.Tokens.GOT;
 import static studio.phaseshift.metatron.Tokens.LHS;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
+import static studio.phaseshift.metatron.isa.m.mInstSet.URI_PREFIX_STEPS_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
@@ -458,10 +459,20 @@ public class UriTest extends AbstractObjTest {
             "</a/{b,{-1}c}/d>.lshift(2) % <noobj>",
             "</{a/b,c/d}/x>.lshift(2) % </{a,c}>",
             "</a/{b,c}>.lshift(0) % </a/{b,c}>",
+            "<{noobj,a}/x>.lshift() % a",
+            "<noobj/x/..>.lshift() % <noobj>",
+            "<a/x/..>.lshift() % <>",
+            "<a/x/..>.plus(<b/y/..>).lshift() % <>.plus(<>)",
             "<noobj>.lshift() % <noobj>",
     }, delimiter = '%')
     public void testLshiftAddsRetractedBranches(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    public void testLshiftPreservesFactoredPrefix() {
+        final String prefix = "/{a,b}".repeat(28);
+        assertEquals(prefix, Uri.Helper.retract(f(prefix + "/tail"), 1).toString());
     }
 
     /**
@@ -1274,6 +1285,8 @@ public class UriTest extends AbstractObjTest {
             "<//0::m::/x>.deriv(<//0>) % <::m::/x>",
             "<//h/a/b>.deriv(a).deriv(<//h>) % </b>",
             "<a/b>.deriv(<>) % <a/b>",
+            "</x>.deriv(</x>) % </>",
+            "</a>.mult(b).deriv(</a>) % </b>",
             "<a/b>.deriv(</>) % <noobj>",
             "<a/b?k=blue&q=red&n=one>.deriv(<?q=red&k=blue>) % <a/b?n=one>",
             "<a/b?q=red>.deriv(<?q>) % <noobj>",
@@ -1318,6 +1331,7 @@ public class UriTest extends AbstractObjTest {
     public void testDerivMonoidAction(final String law, final String expected) {
         AlgebraTool.registerSample(URI_TID, uri(f("/a/b/tail")), uri(f("/c/d")));
         final fURI address = TheoryHelper.roleAddress(TheoryHelper.instance(URI_TYPE, MONOID_ACTION_FORM_B), ACTION);
+        assertEquals(List.of(URI_PREFIX_STEPS_TID), address.args());
         final Inst action = instB(address, lst());
         final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(URI_TYPE, action, List.of(Law.valueOf(law)));
         assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());

@@ -951,8 +951,8 @@ mtron&gt; 1.and(gt(2),lt(5))                 [-- false --]
 <h4>Derivative by a prefix</h4>
 <p><code>P ∂ v</code> reads as “the remainder of P after v.” For a word, remove v at the beginning.
 For a polynomial, apply this to each matching word, multiply its point by the prefix's point,
-and sum the suffixes. A full match contributes the empty word. A miss contributes zero.
-Lists use <code>[,]</code> and <code>[noobj]</code> for these two answers, URIs use <code>&lt;&gt;</code> and <code>&lt;noobj&gt;</code>, and
+and sum the suffixes. A full word match contributes the empty word. A miss contributes zero.
+Lists use <code>[,]</code> and <code>[noobj]</code> for these two answers, relative data words use <code>&lt;&gt;</code> and <code>&lt;noobj&gt;</code>, and
 strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.</p>
 <p>A URI prefix selects the components it names. A data prefix consumes leading data segments with the
 location carried along. A location prefix consumes leading stops and retains the remaining
@@ -965,11 +965,17 @@ A missing entry, a different value, or a different leading position contributes 
 The second monoid action in <code>*uri?decq</code> names the list multiplication monoid, whose product
 concatenates the steps. Thus <code>P.deriv(S.mult(T))</code> equals <code>P.deriv(S).deriv(T)</code>.</p>
 <p>On <code>lst::T</code>, the same action consumes leading letters under list concatenation.
-For a relative data word this commutes with conversion: differentiating <code>a/b/c</code> by <code>a/b</code>
+For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating <code>a/b/c</code> by <code>a/b</code>
 and converting to a list gives <code>[c]</code>, just as <code>[a,b,c].deriv([a,b])</code> does.
 An fURI can also select a component inside a word, while a list prefix starts at the first letter.</p>
-<p>The laws below concern words in a single dimension. Mixing data and location in a URI
-product can move a network hop ahead of data already present.</p>
+<p>A rooted data path retains its root. For example, <code>&lt;/x&gt; ∂ &lt;/x&gt;</code> yields <code>/</code> and
+<code>&lt;/a&gt;.mult(b).deriv(&lt;/a&gt;)</code> yields <code>/b</code>. A trailing slash contributes an extra empty
+letter on conversion to a list, while URI differentiation compares data segments.
+Conversion also drops bracketed parameters, so <code>&lt;x[int]&gt; ∂ &lt;x[str]&gt;</code> misses even
+though the converted lists match.</p>
+<p>The word laws below apply to list words and to relative URI data words with ordinary
+segments, without directory markers, query entries or bracketed parameters. Mixing
+data and location in a URI product can move a network hop ahead of existing data.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{0//{a,b},1//c}&gt; ∂ &lt;//0&gt;
 ==&gt;&lt;//{a,b}&gt;
 mtron&gt; &lt;//h/a/b&gt; ∂ a

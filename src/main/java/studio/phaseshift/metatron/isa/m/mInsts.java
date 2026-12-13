@@ -1159,7 +1159,7 @@ public final class mInsts {
                         .tid(DERIV_INST_TID, "consume an ordered list of URI prefixes")
                         .dom(URI_TID, "the uri polynomial")
                         .rng(URI_TID, "the residual after the last prefix")
-                        .argLst(LST_TYPE, "the prefix steps, consumed from left to right")
+                        .argLst(T(URI_PREFIX_STEPS_TID), "the prefix steps, consumed from left to right")
                         .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
                         .form(Inst.Form.mapper)
                         .desc("The empty list leaves the uri unchanged. Concatenating two lists acts as applying "

@@ -97,6 +97,18 @@ public class LstTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "<a/b> % <a/b/> % <> % [noobj]",
+            "<a/b/> % <a/b> % <> % [<>]",
+            "<x[int]> % <x[str]> % <noobj> % [,]",
+            "</a/b> % </a> % </b> % [b]",
+    }, delimiter = '%')
+    public void testDerivUriComponents(final String word, final String prefix, final String uri, final String list) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, word + ".deriv(" + prefix + ")", uri);
+        AbstractMetatronTest.checkCodeParseApply(LOG, word + ".as(lst::T).deriv(" + prefix + ".as(lst::T))", list);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
             "action % [3]",
             "unit % [1,2,3]",
             "absorbing % [noobj]",

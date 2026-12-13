@@ -432,8 +432,8 @@ mtron> 1.and(gt(2),lt(5))                 [-- false --]
 
 `P ∂ v` reads as “the remainder of P after v.” For a word, remove v at the beginning.
 For a polynomial, apply this to each matching word, multiply its point by the prefix's point,
-and sum the suffixes. A full match contributes the empty word. A miss contributes zero.
-Lists use `[,]` and `[noobj]` for these two answers, URIs use `<>` and `<noobj>`, and
+and sum the suffixes. A full word match contributes the empty word. A miss contributes zero.
+Lists use `[,]` and `[noobj]` for these two answers, relative data words use `<>` and `<noobj>`, and
 strings and bytes return the empty sequence or no result. Each string or byte sequence supplies one word under concatenation.
 
 A URI prefix selects the components it names. A data prefix consumes leading data segments with the
@@ -449,12 +449,19 @@ The second monoid action in `*uri?decq` names the list multiplication monoid, wh
 concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
 
 On `lst::T`, the same action consumes leading letters under list concatenation.
-For a relative data word this commutes with conversion: differentiating `a/b/c` by `a/b`
+For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by `a/b`
 and converting to a list gives `[c]`, just as `[a,b,c].deriv([a,b])` does.
 An fURI can also select a component inside a word, while a list prefix starts at the first letter.
 
-The laws below concern words in a single dimension. Mixing data and location in a URI
-product can move a network hop ahead of data already present.
+A rooted data path retains its root. For example, `</x> ∂ </x>` yields `/` and
+`</a>.mult(b).deriv(</a>)` yields `/b`. A trailing slash contributes an extra empty
+letter on conversion to a list, while URI differentiation compares data segments.
+Conversion also drops bracketed parameters, so `<x[int]> ∂ <x[str]>` misses even
+though the converted lists match.
+
+The word laws below apply to list words and to relative URI data words with ordinary
+segments, without directory markers, query entries or bracketed parameters. Mixing
+data and location in a URI product can move a network hop ahead of existing data.
 
 ```mtron
 mtron> <//{0//{a,b},1//c}> ∂ <//0>

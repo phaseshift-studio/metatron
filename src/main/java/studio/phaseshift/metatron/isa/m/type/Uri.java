@@ -520,15 +520,32 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(left, first -> rights.stream().flatMap(second -> fURI.Helper.shuffle(first, second)));
         }
 
+        private static final Pattern DATA_LETTER = Pattern.compile("[a-zA-Z0-9_-]+");
+        private static final Pattern DATA_CHOICE = Pattern.compile("\\{[a-zA-Z_][a-zA-Z0-9_-]*(?:,[a-zA-Z_][a-zA-Z0-9_-]*)+\\}");
+
         /** Numeric lshift retracts each path. Terms that reach the same prefix add their points. */
         public static fURI retract(final fURI uri, final int steps) {
-            if (steps <= 0 || isHole(uri)) return uri;
-            if (!uri.hasBranches()) return uri.retract(steps);
+            if (steps <= 0) return uri;
+            if (!uri.hasBranches()) {
+                final fURI word = uri.resolve();
+                return isHole(word) ? word : word.retract(steps);
+            }
+            // A literal suffix retracts from every alternative in the same way. Keep the
+            // product factored when each remaining position is one ordinary data letter.
+            final List<String> path = uri.path();
+            final int cut = path.size() - steps;
+            if (cut > 0 && !uri.hasHost() && !uri.hasMachine() && !uri.hasTemplates()
+                    && (cut > 1 || !path.getFirst().contains(ZERO.uriValue().toString()))
+                    && path.subList(cut, path.size()).stream().allMatch(s -> DATA_LETTER.matcher(s).matches())
+                    && path.subList(0, cut).stream().allMatch(s -> s.isEmpty() || DATA_LETTER.matcher(s).matches()
+                            || DATA_CHOICE.matcher(s).matches()))
+                return uri.retract(steps);
             return termwise(uri, term -> Stream.of(term.retract(steps)));
         }
 
         /** The component-wise left quotient, linear in each operand. */
         public static fURI derivative(final fURI uri, final fURI prefix) {
+            if (prefix.toString().isEmpty()) return uri;
             final fURI prefixes = withoutHoles(prefix);
             if (isHole(prefixes)) return ZERO.uriValue();
             final List<fURI> terms = prefixes.resolve().branches().map(fURI::resolve).toList();

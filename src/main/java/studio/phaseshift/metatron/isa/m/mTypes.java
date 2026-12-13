@@ -339,7 +339,7 @@ public final class mTypes {
                 // from lst's multiplicative monoid; its action is the identity function on the URI.
                 uri(MONOID_ACTION_FORM_B), rec(mutableMap(
                                 uri(ACTION), auto_from_(DERIV_INST_TID.dom(URI_TID).rng(URI_TID)
-                                        .args(LST_TID)).tryToInst(),
+                                        .args(URI_PREFIX_STEPS_TID)).tryToInst(),
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), id_().tryToInst(),
