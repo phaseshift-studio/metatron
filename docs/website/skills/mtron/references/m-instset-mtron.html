@@ -958,12 +958,17 @@ strings and bytes return the empty sequence or no result. Each string or byte se
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, <code>&lt;//h/a/b&gt; ∂ a</code> yields <code>//h/b</code>, while
 <code>&lt;//h/a/b&gt; ∂ &lt;//h&gt;</code> yields <code>/a/b</code>. Differentiate a mixed route in successive calls.
-The laws below concern words in a single dimension. Mixing data and location in a URI
+A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
+The second monoid action in <code>*uri?decq</code> names the list multiplication monoid, whose product
+concatenates the steps. Thus <code>P.deriv(S.mult(T))</code> equals <code>P.deriv(S).deriv(T)</code>.</p>
+<p>The laws below concern words in a single dimension. Mixing data and location in a URI
 product can move a network hop ahead of data already present.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{0//{a,b},1//c}&gt; ∂ &lt;//0&gt;
 ==&gt;&lt;//{a,b}&gt;
 mtron&gt; &lt;//h/a/b&gt; ∂ a
 ==&gt;//h/b
+mtron&gt; &lt;//h/a/b&gt;.deriv([&lt;//h&gt;,a])
+==&gt;/b
 mtron&gt; [{a,b},c] ∂ [{a,b}]
 ==&gt;[{2}c]
 </code></pre>
@@ -1622,7 +1627,7 @@ and die there; in one shared machine their definitions collide.</li>
 <tr><td><code>_</code></td><td><code>id()</code></td><td>identity function</td></tr>
 <tr><td><code>&gt;&gt;=</code></td><td><code>update()</code></td><td>update-and-write-back</td></tr>
 <tr><td><code>&gt;&gt;</code></td><td><code>rshift()</code></td><td>descend to the children</td></tr>
-<tr><td><code>P ∂ v</code></td><td><code>P.derivative(v)</code></td><td>left quotient by a prefix</td></tr>
+<tr><td><code>P ∂ v</code></td><td><code>P.deriv(v)</code></td><td>left quotient by a prefix</td></tr>
 <tr><td><code>&lt;&lt;</code></td><td><code>lshift()</code></td><td>converse or uri retract</td></tr>
 <tr><td><code>&gt;-</code></td><td><code>merge()</code></td><td>flatten / merge barrier</td></tr>
 <tr><td><code>-&lt;</code></td><td><code>split()</code></td><td>distribute into branches</td></tr>

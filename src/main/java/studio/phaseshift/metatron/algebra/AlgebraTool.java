@@ -154,19 +154,20 @@ public final class AlgebraTool {
     private static final Map<fURI, Pair<Obj, Obj>> SAMPLE = sample();
 
     /**
-     * THE SCALARS AN ACTION IS PROBED WITH (Marko, 2026-12-11), keyed by its carrier and the sort its argument
-     * declares, apart from that sort's own elements, which probe it as a carrier: a lst acting on a uri is a mask, where
+     * THE SCALARS AN ACTION IS PROBED WITH (Marko, 2026-12-11), keyed by carrier and operation.
+     * On a uri, deriv takes prefix words while select takes masks. As a mask,
      * lst's own [1,2,3] only replaces. The first mask replaces with {@code e}, then sums three slots in a brace: code
      * ({@code plus(f)}, whose answer is itself a sum), a match ({@code ?(b)}, which keeps b and misses d) and a deletion
      * ({@code <>}). The second replaces with {@code g} and keeps the rest with a run, {@code {*}_}, so their product
      * keeps whatever the brace answered ({@link #compose}), and their sum is a sum of words. No other span is held, as
      * compose refuses one, and no code that reads its segment as an int, as the carrier's segments read as none. The
      * first leads with a uri: a mask of two instructions reads as a pair of reals, cmplx::T, whose plus a sum of masks
-     * would run wherever /m/math is mounted. A carrier and sort with none here are probed as the sort's type is
+     * would run wherever /m/math is mounted. A carrier and operation with none here are probed as the sort's type is
      * ({@link #probe}).
      */
     private static final Map<Pair<fURI, fURI>, Pair<Obj, Obj>> SCALARS = Map.of(
-            Pair.with(URI_TID.basePath(), LST_TID.basePath()), Pair.with(
+            Pair.with(URI_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(uri("a")), lst(uri("b"))),
+            Pair.with(URI_TID.basePath(), mInstSet.SELECT_INST_TID), Pair.with(
                     lst(uri("e"), objs(instB(mInstSet.PLUS_INST_TID, lst(uri("f"))),
                                        instB(mInstSet.ISA_INST_TID, lst(uri("b"))), uri())),
                     lst(uri("g"), instB(mInstSet.ID_INST_TID.s(cInt.MAYBESOME()), lst()))));
@@ -970,7 +971,7 @@ public final class AlgebraTool {
     /**
      * AN ACTION'S LAWS ARE TWO-SORTED (Marko, 2026-12-10: action_theory): the carrier's two elements, {@code *a} and
      * {@code *b}, and two scalars of the sort the action's argument declares, {@code *s} and {@code *t}, the ones held
-     * for its carrier and sort ({@link #SCALARS}), else probed as that type is ({@link #probe}). {@code action} is
+     * for its carrier and operation ({@link #SCALARS}), else probed as that type is ({@link #probe}). {@code action} is
      * {@code (x·s)·t = x·(st)}, the scalars' product the op of the monoid a monoid action names by its form (uri's
      * rotation: int's add_monoid, whose op is plus, 2026-12-11), else as masks compose ({@link #compose});
      * {@code absorbing} is {@code 0·s = 0}, the
@@ -982,7 +983,7 @@ public final class AlgebraTool {
         final List<fURI> args = op.inst().tid().args();
         final fURI sort = 1 == args.size() ? args.getFirst() : null;
         final Pair<Obj, Obj> held = null == sort || null == type.tid() ? null
-                : SCALARS.get(Pair.with(type.tid().basePath(), sort.basePath()));
+                : SCALARS.get(Pair.with(type.tid().basePath(), op.address().basePath()));
         final Pair<Obj, Obj> scalars = null != held ? held : null == sort ? null : probe(T(sort));
         if (null == scalars || null == scalars.get0() || null == scalars.get1())
             return List.of(Result.uncheckable(law, op.role(), "no scalar probe"));

@@ -440,6 +440,10 @@ A URI prefix selects a dimension. A data prefix consumes leading data segments w
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, `<//h/a/b> ∂ a` yields `//h/b`, while
 `<//h/a/b> ∂ <//h>` yields `/a/b`. Differentiate a mixed route in successive calls.
+A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
+The second monoid action in `*uri?decq` names the list multiplication monoid, whose product
+concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
+
 The laws below concern words in a single dimension. Mixing data and location in a URI
 product can move a network hop ahead of data already present.
 
@@ -448,6 +452,8 @@ mtron> <//{0//{a,b},1//c}> ∂ <//0>
 ==><//{a,b}>
 mtron> <//h/a/b> ∂ a
 ==>//h/b
+mtron> <//h/a/b>.deriv([<//h>,a])
+==>/b
 mtron> [{a,b},c] ∂ [{a,b}]
 ==>[{2}c]
 ```
@@ -1241,7 +1247,7 @@ nothing, so it defines no type. So:
 | `_`       | `id()`           | identity function        |
 | `>>=`     | `update()`       | update-and-write-back    |
 | `>>`      | `rshift()`       | descend to the children  |
-| `P ∂ v`   | `P.derivative(v)` | left quotient by a prefix |
+| `P ∂ v`   | `P.deriv(v)` | left quotient by a prefix |
 | `<<`      | `lshift()`       | converse or uri retract  |
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |

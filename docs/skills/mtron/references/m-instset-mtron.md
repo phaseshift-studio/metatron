@@ -323,12 +323,17 @@ A URI prefix selects a dimension. A data prefix consumes leading data segments w
 location carried along. A location prefix consumes leading stops and retains the remaining
 address as seen from that location. For example, `<//h/a/b> ∂ a` yields `//h/b`, while
 `<//h/a/b> ∂ <//h>` yields `/a/b`. Differentiate a mixed route in successive calls.
+A list of URI prefixes acts on the URI from left to right. The empty list is the identity.
+The second monoid action in `*uri?decq` names the list multiplication monoid, whose product
+concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
+
 The laws below concern words in a single dimension. Mixing data and location in a URI
 product can move a network hop ahead of data already present.
 
 ```mtron_pre
 <//{0//{a,b},1//c}> ∂ <//0>
 <//h/a/b> ∂ a
+<//h/a/b>.deriv([<//h>,a])
 [{a,b},c] ∂ [{a,b}]
 ```
 

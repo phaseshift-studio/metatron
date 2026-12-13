@@ -24,14 +24,26 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
+import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.ACTION;
+import static studio.phaseshift.metatron.Tokens.GOT;
+import static studio.phaseshift.metatron.Tokens.LHS;
 import static studio.phaseshift.metatron.Tokens.URI_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
+import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
@@ -1215,6 +1227,15 @@ public class UriTest extends AbstractObjTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "<//h/a/b>.deriv([,]) % <//h/a/b>",
+            "<//h/a/b> ∂ [<//h>,a] % </b>",
+            "<//h/a/b>.deriv([<//h>].mult([a])) % <//h/a/b>.deriv([<//h>]).deriv([a])",
+            "<a/b/c>.deriv([b,a]) % <noobj>",
+            "<//h/a>.deriv([<//h>,a]) % </>",
+            "<a/b/c>.deriv([a,b]) % c",
+            "<noobj>.deriv([a,b]) % <noobj>",
+            "<a/{b,c}/d>.deriv([a,<{b,c}>]) % <d{2}>",
+            "<a/b>.deriv([a,42]) % <ERROR>",
             "<//{0//a,1//b}> ∂ <//0> % //a",
             "<//h/a/b>.deriv(a) % <//h/b>",
             "<//h/a/b>.deriv(<//h>) % </a/b>",
@@ -1229,6 +1250,12 @@ public class UriTest extends AbstractObjTest {
             "<a/b>.deriv(a).deriv(b) % <>",
             "a.mult(<b/c>).deriv(a) % <b/c>",
             "<{a,b}/x>.deriv(a).eq(<{a,b}/x>.conv().lshift(a.conv()).conv()) % true",
+            "<::a::b::c::>.deriv(<::a::b::>) % <::c::>",
+            "<::a::b::c::>.deriv([<::a::>,<::b::>,<::c::>]) % <>",
+            "<::a::b::c::/x/y>.deriv([<::a::b::>,x]) % <::c::/y>",
+            "<::a::b::c::/x>.deriv([<::a::>,<::c::>]) % <noobj>",
+            "<::a::b::c::>.deriv(<::a::b::c::d::>) % <noobj>",
+            "<//h::a::b::c:://peer/x>.deriv([<//h>,<::a::b::c::>,<//peer>]) % </x>",
             "<//0::m::/x>.deriv(<//0>) % <::m::/x>",
             "<//h/a/b>.deriv(a).deriv(<//h>) % </b>",
             "<//x/a>.deriv(<//x/a>) % <ERROR>",
@@ -1242,6 +1269,25 @@ public class UriTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testDeriv(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "action             % /tail",
+            "unit               % /a/b/tail",
+            "absorbing          % noobj",
+            "right_distributive % /b/tail"
+    }, delimiter = '%')
+    public void testDerivMonoidAction(final String law, final String expected) {
+        AlgebraTool.registerSample(URI_TID, uri(f("/a/b/tail")), uri(f("/c/d")));
+        final fURI address = TheoryHelper.roleAddress(TheoryHelper.instance(URI_TYPE, MONOID_ACTION_FORM_B), ACTION);
+        final Inst action = instB(address, lst());
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(URI_TYPE, action, List.of(Law.valueOf(law)));
+        assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());
+        final Rec verdict = report.holds().lstValue().getFirst().asRec();
+        assertTrue(verdict.atDirect(uri(LHS)).strValue().contains(".deriv("), () -> verdict.toString());
+        assertEquals(List.of(uri(f(expected)), uri(f(expected))), verdict.atDirect(uri(GOT)).lstValue(),
+                () -> verdict.toString());
     }
 
     /**

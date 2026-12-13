@@ -528,6 +528,24 @@ public interface Uri extends Mono, Comparable<Uri> {
             return termwise(uri, word -> terms.stream().flatMap(term -> residual(word, term)));
         }
 
+        /** Consume the evaluated prefix argument. A list composes its steps in order and weights each word by its point. */
+        public static fURI derivative(final fURI uri, final Obj prefix) {
+            if (!prefix.isLst()) {
+                final fURI word = prefix.uriValue();
+                return derivative(uri, word.p(word.p().mult(prefix.c())));
+            }
+            final Lst steps = prefix.asLst();
+            if (steps.lstValue().isEmpty() && steps.tid().p().isOne()) return uri;
+            return sum(Lst.Helper.words(steps.lstValue(), steps.tid().p()).entrySet().stream().map(word -> {
+                fURI rest = uri;
+                for (final Obj step : word.getKey()) {
+                    if (!step.isUri()) throw MTronException.of("deriv expects a URI prefix, got %s", step);
+                    rest = derivative(rest, step.uriValue());
+                }
+                return rest.p(rest.p().mult(word.getValue()));
+            }));
+        }
+
         private static Stream<fURI> residual(final fURI word, final fURI prefix) {
             final List<String> letters = fURI.Helper.positions(prefix);
             final boolean location = prefix.hasHost() || prefix.hasMachine() || null != prefix.scheme();
@@ -540,9 +558,30 @@ public interface Uri extends Mono, Comparable<Uri> {
                     if (authority && (!Objects.equals(stop.host(), rest.host()) || stop.port() != rest.port()
                             || !Objects.equals(stop.scheme(), rest.scheme()))) return Stream.empty();
                     final List<String> stack = rest.machine();
-                    final int depth = stop.machine().size();
-                    if (depth > stack.size() || !stack.subList(0, depth).equals(stop.machine())) return Stream.empty();
-                    if (depth > 0) rest = rest.machine(stack.subList(depth, stack.size()));
+                    if (stop.hasMachine()) {
+                        final List<String> prefixStack = stop.machine();
+                        // A trailing empty label closes a machine. In ::a::b:: that closing is shared
+                        // with the next frame when ::a::b::c:: is read as a word.
+                        final boolean anchorOnly = prefixStack.size() == 1;
+                        final boolean closed = !anchorOnly && prefixStack.getLast().isEmpty();
+                        final int depth = prefixStack.size() - (closed ? 1 : 0);
+                        if (depth > stack.size() || !stack.subList(0, depth).equals(prefixStack.subList(0, depth)))
+                            return Stream.empty();
+                        if (closed && depth == stack.size() || !closed && !anchorOnly && depth != stack.size())
+                            return Stream.empty();
+                        final List<String> tail = stack.subList(depth, stack.size());
+                        final boolean exhausted = tail.isEmpty() || tail.size() == 1 && tail.getFirst().isEmpty();
+                        if (exhausted) {
+                            final List<fURI> hops = rest.splitByAuthority();
+                            rest = !rest.hasHost() && rest.scheme() == null && hops.size() > 1
+                                    ? hops.subList(1, hops.size()).stream().reduce(fURI::mult).orElseThrow()
+                                    : rest.machine(List.of());
+                        } else {
+                            final List<String> machine = new ArrayList<>(tail);
+                            machine.addFirst(stack.getFirst());
+                            rest = rest.machine(machine);
+                        }
+                    }
                     if (authority) rest = rest.localize();
                 }
             } else {

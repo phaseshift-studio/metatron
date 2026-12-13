@@ -904,7 +904,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
         final List<String> ring = equations(report.holds()).stream()
                 .filter(e -> !e.contains(".select(") && !e.contains(".shuffle(") && !e.contains(".rot(")
-                        && !e.contains(".meet(") && !e.contains(".join("))
+                        && !e.contains(".meet(") && !e.contains(".join(") && !e.contains(".deriv("))
                 .toList();
         assertEquals(
                 List.of(

@@ -335,6 +335,16 @@ public final class mTypes {
                                 uri(Tokens.ONE), id_().tryToInst(),
                                 uri(MONOID), uri(ADD_MONOID_FORM)),
                         MONOID_ACTION_THEORY_TID, null),
+                // Ordered prefix steps act by successive left quotients. The scalar identity is the empty list
+                // from lst's multiplicative monoid; its action is the identity function on the URI.
+                uri(MONOID_ACTION_FORM_B), rec(mutableMap(
+                                uri(ACTION), auto_from_(DERIV_INST_TID.dom(URI_TID).rng(URI_TID)
+                                        .args(LST_TID)).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri(Tokens.ZERO), Uri.ZERO,
+                                uri(Tokens.ONE), id_().tryToInst(),
+                                uri(MONOID), uri(MUL_MONOID_FORM)),
+                        MONOID_ACTION_THEORY_TID, null),
                 // THE LATTICE OF WALKS (2026-12-11): meet keeps each walk at the lesser of its two points and join at the
                 // greater, rec's lattice read through a uri's patterns (Uri.Helper.bound). A point may be negative and
                 // none is greatest, so no uri is below or above every uri, and the lattice names no bottom and no top:

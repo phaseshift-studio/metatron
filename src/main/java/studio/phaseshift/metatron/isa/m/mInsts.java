@@ -1151,13 +1151,21 @@ public final class mInsts {
                         .dom(URI_TID, "the uri polynomial")
                         .rng(URI_TID.maybe(), "the sum of the residuals")
                         .argLst(T(URI_TID.any()), "the prefixes to consume, with their points")
-                        .body((lhs, inst) -> {
-                            final Obj prefix = inst.arg(0);
-                            return lhs.jvm(Uri.Helper.derivative(lhs.uriValue(),
-                                    prefix.uriValue().p(prefix.uriValue().p().mult(prefix.c()))));
-                        })
+                        .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
                         .example("<//{0//a,1//b}>.deriv(<//0>)   [-- //a --]")
                         .law(Law.pure, Law.left_distributive, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
+                        .tid(DERIV_INST_TID, "consume an ordered list of URI prefixes")
+                        .dom(URI_TID, "the uri polynomial")
+                        .rng(URI_TID, "the residual after the last prefix")
+                        .argLst(LST_TYPE, "the prefix steps, consumed from left to right")
+                        .body((lhs, inst) -> lhs.jvm(Uri.Helper.derivative(lhs.uriValue(), inst.arg(0))))
+                        .form(Inst.Form.mapper)
+                        .desc("The empty list leaves the uri unchanged. Concatenating two lists acts as applying "
+                                + "the first and then the second. Each step consumes one data or location prefix.")
+                        .example("<//h/a/b>.deriv([<//h>,a])   [-- /b --]")
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
                         .tid(LOCALIZE_INST_TID, "strip location component from the uri")
