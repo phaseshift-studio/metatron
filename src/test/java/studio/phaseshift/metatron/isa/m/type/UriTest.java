@@ -1213,6 +1213,37 @@ public class UriTest extends AbstractObjTest {
                 LOG, ObjmtronSerializer.parse(not).apply(), ObjmtronSerializer.parse(code).apply(), false);
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "<//{0//a,1//b}> ∂ <//0> % //a",
+            "<//h/a/b>.deriv(a) % <//h/b>",
+            "<//h/a/b>.deriv(<//h>) % </a/b>",
+            "<//a//b//c>.deriv(<//a//b>) % //c",
+            "<//h>.deriv(<//h>) % <>",
+            "<//h>.deriv(<//x>) % <noobj>",
+            "<ws://h:1234/a>.deriv(<ws://h:1234>) % </a>",
+            "<ws://h:1234/a>.deriv(<ws://h:1235>) % <noobj>",
+            "<ws://h:1234/a>.deriv(<ws:>) % <noobj>",
+            "<//h>.plus(<//h//a>).deriv(<//h>) % <>.plus(<//a>)",
+            "<{a,b}/x>.deriv(<{a,b}>) % <x{2}>",
+            "<a/b>.deriv(a).deriv(b) % <>",
+            "a.mult(<b/c>).deriv(a) % <b/c>",
+            "<{a,b}/x>.deriv(a).eq(<{a,b}/x>.conv().lshift(a.conv()).conv()) % true",
+            "<//0::m::/x>.deriv(<//0>) % <::m::/x>",
+            "<//h/a/b>.deriv(a).deriv(<//h>) % </b>",
+            "<//x/a>.deriv(<//x/a>) % <ERROR>",
+            "a.plus(<>).mult(<a/b>).deriv(a) % <a/b>.plus(b)",
+            "a.shuffle(a).deriv(a) % <a{2}>",
+            "<{a,b}/x>.deriv(<{a,b}>).minus(<x{2}>) % <noobj>",
+            "<a/b/c>.deriv(<b/c>) % <noobj>",
+            "<//north//{leaf,peer}>.deriv(<//north>).deriv(<//leaf>) % <>",
+            "<//north/a/b?q=here>.deriv(a) % <//north/b?q=here>",
+            "<a/bee>.deriv(<a/b>) % <noobj>",
+    }, delimiter = '%')
+    public void testDeriv(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * THE ROTATION (Marko, 2026-12-11): rot(k) pushes each term's data forward k positions, cyclically, the last wrapping
      * to the front (a/b/c.rot(1) is c/a/b), while its location, query and branch marker ride along. The integers act

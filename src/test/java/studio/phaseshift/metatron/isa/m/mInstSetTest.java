@@ -84,34 +84,15 @@ public class mInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "<//{0//a,1//b}> ∂ <//0> % //a",
-            "<//h/a/b>.derivative(a) % <//h/b>",
-            "<//h/a/b>.derivative(<//h>) % </a/b>",
-            "<//a//b//c>.derivative(<//a//b>) % //c",
-            "<//h>.derivative(<//h>) % <>",
-            "<//h>.derivative(<//x>) % <noobj>",
-            "<ws://h:1234/a>.derivative(<ws://h:1234>) % </a>",
-            "<ws://h:1234/a>.derivative(<ws://h:1235>) % <noobj>",
-            "<ws://h:1234/a>.derivative(<ws:>) % <noobj>",
-            "<//h>.plus(<//h//a>).derivative(<//h>) % <>.plus(<//a>)",
-            "<{a,b}/x>.derivative(<{a,b}>) % <x{2}>",
-            "<a/b>.derivative(a).derivative(b) % <>",
-            "a.mult(<b/c>).derivative(a) % <b/c>",
-            "<{a,b}/x>.derivative(a).eq(<{a,b}/x>.conv().lshift(a.conv()).conv()) % true",
-            "<//0::m::/x>.derivative(<//0>) % <::m::/x>",
-            "<//h/a/b>.derivative(a).derivative(<//h>) % </b>",
-            "<//x/a>.derivative(<//x/a>) % <ERROR>",
-            "a.plus(<>).mult(<a/b>).derivative(a) % <a/b>.plus(b)",
-            "a.shuffle(a).derivative(a) % <a{2}>",
-            "0x010203.derivative(0x0102) % 0x03",
-            "0x010203.derivative(0x02) % noobj",
-            "[a,b,c].derivative([a,b]) % [c]",
+            "0x010203.deriv(0x0102) % 0x03",
+            "0x010203.deriv(0x02) % noobj",
+            "[a,b,c].deriv([a,b]) % [c]",
             "[a,b] ∂ [a,b] % [,]",
-            "[a,b].derivative([x]) % [noobj]",
-            "[a,b].derivative([,]) % [a,b]",
-            "[{a,b},c].derivative([{a,b}]) % [{2}c]",
-            "\"hello\".derivative(\"he\") % \"llo\"",
-            "\"hello\".derivative(\"x\") % noobj"
+            "[a,b].deriv([x]) % [noobj]",
+            "[a,b].deriv([,]) % [a,b]",
+            "[{a,b},c].deriv([{a,b}]) % [{2}c]",
+            "\"hello\".deriv(\"he\") % \"llo\"",
+            "\"hello\".deriv(\"x\") % noobj"
     })
     void derivative(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);

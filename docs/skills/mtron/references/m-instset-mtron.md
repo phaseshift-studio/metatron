@@ -951,7 +951,7 @@ nothing, so it defines no type. So:
 | `_`       | `id()`           | identity function        |
 | `>>=`     | `update()`       | update-and-write-back    |
 | `>>`      | `rshift()`       | descend to the children  |
-| `P ∂ v`   | `P.derivative(v)` | left quotient by a prefix |
+| `P ∂ v`   | `P.deriv(v)` | left quotient by a prefix |
 | `<<`      | `lshift()`       | converse or uri retract  |
 | `>-`      | `merge()`        | flatten / merge barrier  |
 | `-<`      | `split()`        | distribute into branches |

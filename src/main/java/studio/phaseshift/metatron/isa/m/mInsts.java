@@ -750,7 +750,7 @@ public final class mInsts {
     public static Set<Inst> bytes_insts() {
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build()
-                        .tid(DERIVATIVE_INST_TID, "remove a matching byte prefix, yielding noobj on a miss")
+                        .tid(DERIV_INST_TID, "remove a matching byte prefix, yielding noobj on a miss")
                         .dom(BYTES_TID, "the byte sequence")
                         .rng(BYTES_TID.maybe(), "the remaining bytes")
                         .argLst(T(BYTES_TID), "the prefix to consume")
@@ -825,7 +825,7 @@ public final class mInsts {
     public static Set<Inst> str_insts() {
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build()
-                        .tid(DERIVATIVE_INST_TID, "remove a matching string prefix, yielding noobj on a miss")
+                        .tid(DERIV_INST_TID, "remove a matching string prefix, yielding noobj on a miss")
                         .dom(STR_TID, "the word to differentiate")
                         .rng(STR_TID.maybe(), "the remaining suffix")
                         .argLst(T(STR_TID), "the prefix to consume")
@@ -1147,7 +1147,7 @@ public final class mInsts {
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
-                        .tid(DERIVATIVE_INST_TID, "the left quotient by a data prefix or a location prefix")
+                        .tid(DERIV_INST_TID, "the left quotient by a data prefix or a location prefix")
                         .dom(URI_TID, "the uri polynomial")
                         .rng(URI_TID.maybe(), "the sum of the residuals")
                         .argLst(T(URI_TID.any()), "the prefixes to consume, with their points")
@@ -1156,7 +1156,7 @@ public final class mInsts {
                             return lhs.jvm(Uri.Helper.derivative(lhs.uriValue(),
                                     prefix.uriValue().p(prefix.uriValue().p().mult(prefix.c()))));
                         })
-                        .example("<//{0//a,1//b}>.derivative(<//0>)   [-- //a --]")
+                        .example("<//{0//a,1//b}>.deriv(<//0>)   [-- //a --]")
                         .law(Law.pure, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()
@@ -1917,7 +1917,7 @@ public final class mInsts {
     public static Set<Inst> lsts_insts() {
         return new LinkedHashSet<>(List.of(
                 InstBuilder.build()
-                        .tid(DERIVATIVE_INST_TID, "the left quotient of two list word polynomials")
+                        .tid(DERIV_INST_TID, "the left quotient of two list word polynomials")
                         .dom(LST_TID, "the word to differentiate")
                         .rng(LST_TID, "the remaining suffix")
                         .argLst(T(LST_TID.any()), "the prefix to consume")
