@@ -719,6 +719,13 @@ mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[a=&gt;_]         [-- nothing: t
 mtron&gt; [name=&gt;'a b',age=&gt;150]?human::T?[{?}a=&gt;_]      [-- admitted: {?}a is a field a that may be absent --]
 ==&gt;[name=&gt;'a b',age=&gt;150]
 </code></pre>
+<p>A span on a key's type speaks for the fields the pattern does not name: <code>{*}uri::T=&gt;int::T</code> lays its key along them,
+as a lst lays a span along its indices, so every field no other key names must be a uri holding an int. The span goes
+in front, as on any type (<code>{span}uri{point}::T</code>), and <code>{+}uri::T</code> requires at least one such field:</p>
+<pre><code class="language-mtron">mtron&gt; [name=&gt;'a b',age=&gt;150,height=&gt;180]?[name=&gt;str::T,{*}uri::T=&gt;int::T]   [-- admitted: every other field holds an int --]
+==&gt;[name=&gt;'a b',age=&gt;150,height=&gt;180]
+mtron&gt; [name=&gt;'a b',age=&gt;150,nick=&gt;'ab']?[name=&gt;str::T,{*}uri::T=&gt;int::T]     [-- nothing: nick holds no int --]
+</code></pre>
 <p>On a mono literal, write the filter with a dot. <code>5.?int::T</code> filters 5, while the glued <code>5?int::T</code> answers nothing.</p>
 <pre><code class="language-mtron">mtron&gt; 5.?int::T                   [-- 5 --]
 ==&gt;5
@@ -909,18 +916,7 @@ type of what arrives, and the <code>{*}</code> on the dom is a barrier that gath
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;fail::[unable to determine inst function:
-   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
-==&gt;fail::[unable to determine inst function:
-   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
-   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
-   	int::T     ==&gt; [,]   |  \_args]
+==&gt;{3}1
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -998,7 +994,7 @@ its theory's name (<code>shuffle_rig</code>, <code>shuffle_commutative_monoid</c
 <tr><td>identities</td><td>the monoid ids, the ring's zero and one</td><td><code>zero()</code>, <code>one()</code></td></tr>
 <tr><td>comparison</td><td>the poset's projection</td><td><code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code>, <code>order()</code>, <code>kmerge</code>, <code>sup</code>, <code>inf</code></td></tr>
 <tr><td>rewriting</td><td>every instance</td><td><code>x + 0</code> and <code>x + 3 - 3</code> compile to <code>x</code> (see <em>rewrites</em>)</td></tr>
-<tr><td>verification</td><td>the laws you name</td><td><code>~::compiler/typer/verify(T,[laws])</code> (see <em>the typer</em>)</td></tr>
+<tr><td>verification</td><td>the laws you name</td><td><code>~::compiler/process/typer/verify(T,[laws])</code> (see <em>the typer</em>)</td></tr>
 </tbody>
 </table>
 <h4>inheritance</h4>
@@ -1007,7 +1003,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==&gt;[/farm/grams::57.25,/farm/grams::61.5]
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1027,7 +1023,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
+==&gt;[/farm/age::7,/farm/age::29]
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1055,7 +1051,7 @@ mtron&gt; /farm/eggs?decq -&gt; decs::[obj=&gt;/farm/eggs::T,theory=&gt;[rig=&gt
             op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
             id=&gt;1],
            poset=&gt;poset_theory::[order=&gt;id()]]]
-mtron&gt; ~::compiler/typer/audit(/farm/eggs::T)&gt;&gt;theory       [-- the declaration replaced int's ring --]
+mtron&gt; ~::compiler/process/typer/audit(/farm/eggs::T)&gt;&gt;theory       [-- the declaration replaced int's ring --]
 ==&gt;[rig,add_monoid,mul_monoid,poset]
 </code></pre>
 <p>A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
@@ -1064,12 +1060,14 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
+==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
+    /farm/hen::[name=&gt;'punky',age=&gt;3],
+    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1079,7 +1077,7 @@ unblocked. A blocked <code>|&gt;&gt;age</code> would hand the comparator the cod
 <p>Hours and minutes both read real's declaration, yet mtron will not compare an hour with a minute: it never aligns two
 types on its own. Cast the values into one type with <code>as()</code>, then compare:</p>
 <pre><code class="language-mtron">mtron&gt; {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]@::proc/fail/32
+==&gt;fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute&lt;=(&lt;#{*}&gt;::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour&lt;=(&lt;#{*}&gt;::T)]@hour share no order (at /m/inst/order@1)]
 mtron&gt; hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
 ==&gt;true
 </code></pre>
@@ -1126,7 +1124,7 @@ an instruction can declare beside itself (<code>involution</code>, <code>idempot
 derivations that <code>derivation_contraction</code> reads, and the rewrites that distribute a fold across peers.</p>
 <h3>the typer: audit and verify</h3>
 <p>The typer stage answers two questions about a type's algebra. <code>audit(T)</code> reports where <code>T</code>'s algebra comes from:</p>
-<pre><code class="language-mtron">mtron&gt; ~::compiler/typer/audit(/farm/grams::T)
+<pre><code class="language-mtron">mtron&gt; ~::compiler/process/typer/audit(/farm/grams::T)
 ==&gt;[type=&gt;real::T@/farm/grams,
     obj=&gt;real::T,
     theory=&gt;[
@@ -1139,7 +1137,7 @@ derivations that <code>derivation_contraction</code> reads, and the rewrites tha
      poset],
     structural=&gt;false,
     order=&gt;true]
-mtron&gt; ~::compiler/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: a predicate stands between age and nat's declaration --]
+mtron&gt; ~::compiler/process/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: a predicate stands between age and nat's declaration --]
 ==&gt;true
 </code></pre>
 <table>
@@ -1156,13 +1154,13 @@ mtron&gt; ~::compiler/typer/audit(/farm/age::T)&gt;&gt;structural     [-- true: 
 </table>
 <p><code>verify(T,[laws])</code> tests the laws you name against <code>T</code>'s operations on sample elements, and reports what held, what
 failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:</p>
-<pre><code class="language-mtron">mtron&gt; ~::compiler/typer/verify(str::T,[commutative])&gt;&gt;failed
+<pre><code class="language-mtron">mtron&gt; ~::compiler/process/typer/verify(str::T,[commutative])&gt;&gt;failed
 ==&gt;[[law=&gt;commutative,
      role=&gt;op,
      lhs=&gt;'*a.plus(*b)',
      rhs=&gt;'*b.plus(*a)',
      got=&gt;['abcxyz','xyzabc']]]
-mtron&gt; ~::compiler/typer/verify(int::T,[commutative])&gt;&gt;failed     [-- [,]: the empty lst, nothing failed --]
+mtron&gt; ~::compiler/process/typer/verify(int::T,[commutative])&gt;&gt;failed     [-- [,]: the empty lst, nothing failed --]
 ==&gt;[,]
 </code></pre>
 <h3>poly types: three readings of the bracket</h3>

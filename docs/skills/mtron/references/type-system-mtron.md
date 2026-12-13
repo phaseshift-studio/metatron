@@ -155,6 +155,15 @@ name. A coefficient on a key makes the key optional:
 [name=>'a b',age=>150]?human::T?[{?}a=>_]      [-- admitted: {?}a is a field a that may be absent --]
 ```
 
+A span on a key's type speaks for the fields the pattern does not name: `{*}uri::T=>int::T` lays its key along them,
+as a lst lays a span along its indices, so every field no other key names must be a uri holding an int. The span goes
+in front, as on any type (`{span}uri{point}::T`), and `{+}uri::T` requires at least one such field:
+
+```mtron_pre
+[name=>'a b',age=>150,height=>180]?[name=>str::T,{*}uri::T=>int::T]   [-- admitted: every other field holds an int --]
+[name=>'a b',age=>150,nick=>'ab']?[name=>str::T,{*}uri::T=>int::T]     [-- nothing: nick holds no int --]
+```
+
 On a mono literal, write the filter with a dot. `5.?int::T` filters 5, while the glued `5?int::T` answers nothing.
 
 ```mtron_pre

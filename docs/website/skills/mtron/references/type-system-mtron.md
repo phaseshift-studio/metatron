@@ -176,6 +176,15 @@ mtron> [name=>'a b',age=>150]?human::T?[a=>_]         [-- nothing: the pattern r
 mtron> [name=>'a b',age=>150]?human::T?[{?}a=>_]      [-- admitted: {?}a is a field a that may be absent --]
 ==>[name=>'a b',age=>150]
 ```
+A span on a key's type speaks for the fields the pattern does not name: `{*}uri::T=>int::T` lays its key along them,
+as a lst lays a span along its indices, so every field no other key names must be a uri holding an int. The span goes
+in front, as on any type (`{span}uri{point}::T`), and `{+}uri::T` requires at least one such field:
+
+```mtron
+mtron> [name=>'a b',age=>150,height=>180]?[name=>str::T,{*}uri::T=>int::T]   [-- admitted: every other field holds an int --]
+==>[name=>'a b',age=>150,height=>180]
+mtron> [name=>'a b',age=>150,nick=>'ab']?[name=>str::T,{*}uri::T=>int::T]     [-- nothing: nick holds no int --]
+```
 On a mono literal, write the filter with a dot. `5.?int::T` filters 5, while the glued `5?int::T` answers nothing.
 
 ```mtron
@@ -393,18 +402,7 @@ initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a b
 
 ```mtron
 mtron> {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==>fail::[unable to determine inst function:
-   	1           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
-==>fail::[unable to determine inst function:
-   	2           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
-==>fail::[unable to determine inst function:
-   	3           => /m/inst()@<1>   | [inst]
-   	int::T      => <#>::T   |  \_dom
-   	int::T     ==> [,]   |  \_args]
+==>{3}1
 mtron> {1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==>3
 mtron> {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -489,7 +487,7 @@ A declaration is not documentation, and mtron acts on it:
 | identities      | the monoid ids, the ring's zero and one | `zero()`, `one()`                                           |
 | comparison      | the poset's projection                  | `gt`, `gte`, `lt`, `lte`, `order()`, `kmerge`, `sup`, `inf` |
 | rewriting       | every instance                          | `x + 0` and `x + 3 - 3` compile to `x` (see *rewrites*)     |
-| verification    | the laws you name                       | `~::compiler/typer/verify(T,[laws])` (see *the typer*)       |
+| verification    | the laws you name                       | `~::compiler/process/typer/verify(T,[laws])` (see *the typer*)       |
 
 ### inheritance
 
@@ -500,7 +498,7 @@ root, unchanged, so the declaration's `obj` names the type that made it. Grams a
 mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==>true
 mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==>fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
+==>[/farm/grams::57.25,/farm/grams::61.5]
 mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==>/farm/grams::118.75
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -519,7 +517,7 @@ An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave i
 
 ```mtron
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==>fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
+==>[/farm/age::7,/farm/age::29]
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
@@ -551,7 +549,7 @@ mtron> /farm/eggs?decq -> decs::[obj=>/farm/eggs::T,theory=>[rig=>rig_theory::[a
             op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,
             id=>1],
            poset=>poset_theory::[order=>id()]]]
-mtron> ~::compiler/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
+mtron> ~::compiler/process/typer/audit(/farm/eggs::T)>>theory       [-- the declaration replaced int's ring --]
 ==>[rig,add_monoid,mul_monoid,poset]
 ```
 A declaration replaces the inherited one whole; it does not merge with it. Writing back a declaration identical to the
@@ -564,12 +562,14 @@ age:
 
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
+==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>rec::T[?[name=>str::T,age=>int::T]]@/farm/hen,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
-==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
+==>[/farm/hen::[name=>'fuzzy feet',age=>2],
+    /farm/hen::[name=>'punky',age=>3],
+    /farm/hen::[name=>'snowbutt',age=>7]]
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
@@ -583,7 +583,7 @@ types on its own. Cast the values into one type with `as()`, then compare:
 
 ```mtron
 mtron> {hour::26.0,minute::90.0}.order()           [-- hour and minute share no order --]
-==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]@::proc/fail/32
+==>fail::[inst apply failure: time::T[][/m/inst/ctor?/m/math/time/minute<=(<#{*}>::T)]@minute and time::T[][/m/inst/ctor?/m/math/time/hour<=(<#{*}>::T)]@hour share no order (at /m/inst/order@1)]
 mtron> hour::26.0.gt(minute::90.0.as(hour::T))             [-- true: 26 hours is more than an hour and a half --]
 ==>true
 ```
@@ -642,7 +642,7 @@ derivations that `derivation_contraction` reads, and the rewrites that distribut
 The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
 
 ```mtron
-mtron> ~::compiler/typer/audit(/farm/grams::T)
+mtron> ~::compiler/process/typer/audit(/farm/grams::T)
 ==>[type=>real::T@/farm/grams,
     obj=>real::T,
     theory=>[
@@ -655,7 +655,7 @@ mtron> ~::compiler/typer/audit(/farm/grams::T)
      poset],
     structural=>false,
     order=>true]
-mtron> ~::compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
+mtron> ~::compiler/process/typer/audit(/farm/age::T)>>structural     [-- true: a predicate stands between age and nat's declaration --]
 ==>true
 ```
 | key          | answers                                                                                                                |
@@ -670,13 +670,13 @@ mtron> ~::compiler/typer/audit(/farm/age::T)>>structural     [-- true: a predica
 failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
 
 ```mtron
-mtron> ~::compiler/typer/verify(str::T,[commutative])>>failed
+mtron> ~::compiler/process/typer/verify(str::T,[commutative])>>failed
 ==>[[law=>commutative,
      role=>op,
      lhs=>'*a.plus(*b)',
      rhs=>'*b.plus(*a)',
      got=>['abcxyz','xyzabc']]]
-mtron> ~::compiler/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
+mtron> ~::compiler/process/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
 ==>[,]
 ```
 ## poly types: three readings of the bracket
