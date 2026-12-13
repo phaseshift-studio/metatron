@@ -181,6 +181,38 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "lattice_theory % true", "lattice_theory % false",
+            "semilattice_theory % true", "semilattice_theory % false"
+    })
+    public void storedLatticeRules(final String theory, final boolean declaredIdentity) {
+        final Rec lattice = TheoryHelper.instance(BOOL_TYPE, LATTICE_FORM);
+        final boolean twoOperations = theory.equals("lattice_theory");
+        final Rec rules = TheoryHelper.stated(THEORY_TID.extend(theory), RULE).asRec();
+        Machine.write(f("$b"), bool(false));
+        Machine.write(f("$c"), bool(true));
+        for (final String role : List.of(MEET, JOIN))
+            Machine.write(f("$" + role), lattice.at(uri(role)));
+        Machine.write(f("$op"), lattice.at(uri(JOIN)));
+        Machine.write(f("$id"), lattice.at(uri(declaredIdentity ? BOTTOM : TOP)));
+        Machine.write(f("$top"), lattice.at(uri(declaredIdentity ? TOP : BOTTOM)));
+        Machine.write(f("$bottom"), lattice.at(uri(declaredIdentity ? BOTTOM : TOP)));
+        for (final Law law : List.of(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)) {
+            final List<Obj> motifs = rules.atDirect(uri(law.name())).lstValue();
+            assertEquals((twoOperations ? 2 : 1) * (law == Law.unit ? 2 : 1), motifs.size());
+            for (final Obj motif : motifs) {
+                // A wrong boolean identity still works for one sample. Check both.
+                Machine.write(f("$a"), bool(false));
+                final Obj onFalse = motif.apply();
+                Machine.write(f("$a"), bool(true));
+                final Obj onTrue = motif.apply();
+                assertTrue(onFalse.isBool() && onTrue.isBool(), motif::toString);
+                assertEquals(declaredIdentity || law != Law.unit, onFalse.boolValue() && onTrue.boolValue(), motif::toString);
+            }
+        }
+    }
+
     /**
      * A TRUE CLAIM — int declares a ring (an add_group and a mul_monoid), so its declared monoidicity,
      * commutativity and (multiplicative) distributivity all hold.

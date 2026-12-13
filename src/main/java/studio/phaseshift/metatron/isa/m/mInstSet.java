@@ -438,12 +438,14 @@ public class mInstSet extends AbstractInstSet {
                                                                                            "the theory of lattices \\(\\langle L, \\sqcap, \\sqcup \\rangle\\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \\(\\bot\\) (the join's identity) and above by \\(\\top\\) (the meet's) when the carrier has them")
             .isaPredicate(
                     rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(),
-                        ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)))
+                        ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent),
+                        uri(RULE).maybe(), latticeRules()))
             .create();
     public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(SEMILATTICE_THEORY_TID,
                                                                                                "the theory of semilattices \\(\\langle S, \\sqcup, 0 \\rangle\\): an idempotent commutative monoid (a single meet or join side of a lattice)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent))).create();
+                              laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent),
+                              uri(RULE).maybe(), semilatticeRules())).create();
     public static final Type NEAR_RING_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(NEAR_RING_THEORY_TID,
                                                                                              "the theory of near-rings \\(\\langle N, +, \\cdot, 0 \\rangle\\): \\(+\\) a group, \\(\\cdot\\) a semigroup, one-sided distributivity, no multiplicative \\(1\\) (reserved for barrier types)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(LAW).maybe(),
@@ -629,6 +631,31 @@ public class mInstSet extends AbstractInstSet {
         final List<Inst> term = new ArrayList<>(left.insts());
         term.add(instB(instruction, lst(right.tryToInst())));
         return MCode.code(term);
+    }
+
+    private static Rec semilatticeRules() {
+        final Map<Obj, Obj> rules = new LinkedHashMap<>(commutativeMonoidRules().jvm());
+        final Call a = from_(f("$a"));
+        rules.put(uri(Law.idempotent.name()), lst(ruleTerm(ruleTerm(a, f("$op"), a), EQ_INST_TID, a)));
+        return rec(rules);
+    }
+
+    private static Rec latticeRules() {
+        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
+        final List<Obj> associative = new ArrayList<>(), commutative = new ArrayList<>(),
+                idempotent = new ArrayList<>(), units = new ArrayList<>();
+        for (final String role : List.of(MEET, JOIN)) {
+            final fURI op = f("$" + role);
+            final Call identity = from_(f(role.equals(MEET) ? "$top" : "$bottom"));
+            final Code ab = ruleTerm(a, op, b);
+            associative.add(ruleTerm(ruleTerm(ab, op, c), EQ_INST_TID, ruleTerm(a, op, ruleTerm(b, op, c))));
+            commutative.add(ruleTerm(ab, EQ_INST_TID, ruleTerm(b, op, a)));
+            idempotent.add(ruleTerm(ruleTerm(a, op, a), EQ_INST_TID, a));
+            units.add(ruleTerm(ruleTerm(identity, op, a), EQ_INST_TID, a));
+            units.add(ruleTerm(ruleTerm(a, op, identity), EQ_INST_TID, a));
+        }
+        return rec(uri(Law.monoidic.name()), lst(associative), uri(Law.commutative.name()), lst(commutative),
+                   uri(Law.idempotent.name()), lst(idempotent), uri(Law.unit.name()), lst(units));
     }
 
     private static Rec ringAndRigRules() {
