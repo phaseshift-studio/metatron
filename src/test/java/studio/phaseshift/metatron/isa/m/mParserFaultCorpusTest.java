@@ -18,7 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -120,6 +119,7 @@ public class mParserFaultCorpusTest extends AbstractMetatronTest {
             "=>                                   % operator with no left side",
             "int::                                % type marker with no value",
             "int{}::T                             % an empty type coefficient",
+            "x.<<()                               % an empty sugar argument",
             // ── quotes ───────────────────────────────────────────────
             "\"unterminated                       % unclosed double quote",
             "'unterminated                        % unclosed single quote",

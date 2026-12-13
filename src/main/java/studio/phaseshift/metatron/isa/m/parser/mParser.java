@@ -1885,9 +1885,20 @@ public class mParser {
     /// ///////////////////////////////////// SUGAR PARSERS //////////////////////////////////////
     /// //////////////////////////////////////////////////////////////////////////////////////////
 
+    /**
+     * A PREFIX SUGAR'S PARENS GROUP ITS WHOLE ARGUMENT (Marko, 2026-12-12): {@code (} and {@code )} are grouping and
+     * demarcation, so everything between them is the one argument, read as an instruction call reads its argument
+     * ({@link #m_call_prefix(Parser, fURI)}). That admits a value head and the chain after it:
+     * {@code a/b/d/c.<<(c/d.conv())} is {@code lshift(c/d.conv())}, which the old {@code obj_rel_back_parser} could not
+     * read — a code cannot BEGIN with a value, since its first element is an instruction and only an element after a
+     * dot may be a value. Bare, the sugar still takes the one obj and the chain after it is the caller's:
+     * {@code a/b/d/c.<<c/d.conv()} is {@code lshift(c/d).conv()}. An empty group is no argument.
+     */
     private static Parser sugar_args(boolean endToken) {
         if (endToken) return m_paren_wrap(obj_rel_back_parser);
-        return choice(seq(of("(").trim(), obj_rel_back_parser, of(")").trim()).map(t -> pick(t, 1)),
+        // the opener is '(' not followed by ')' — an empty group is no argument
+        return choice(seq(seq(of("(").trim(), of(")").not()).pick(0), m_call_prefix(MAP_INST_TID),
+                           of(")").trim()).map(t -> pick(t, 1)),
                       obj_rel_back_parser2);
     }
 

@@ -475,6 +475,15 @@ public class mParserTest extends AbstractMetatronTest {
             "1.{0,3}>>a.plus(1)               % 1.{0,3}rshift(a).plus(1)",
             "{0,3}.>>a                        % {0,3}.rshift(a)",
             "{0,3}<<a                         % {0,3}lshift(a)",
+            // A PREFIX SUGAR'S PARENS GROUP ITS WHOLE ARGUMENT (Marko, 2026-12-12): a value head and the chain
+            // after it are one argument, as an instruction call reads it; bare, the sugar still takes the one obj
+            // and the chain after it is the caller's — a/b/d/c.<<c/d.conv() is lshift(c/d).conv()
+            "a/b/d/c.<<(c/d.conv()).conv()    % a/b/d/c.lshift(c/d.conv()).conv()",
+            "a/b/d/c.<<(c/d.conv())           % a/b/d/c.lshift(c/d.conv())",
+            "a/b/d/c.<<c/d.conv()             % a/b/d/c.lshift(c/d).conv()",
+            "x.<<((c/d).conv())               % x.lshift((c/d).conv())",
+            "x.>>(c.plus(1))                  % x.rshift(c.plus(1))",
+            "x.<<(plus(1).plus(2))            % x.lshift(plus(1).plus(2))",
             "{2}->a                           % {2}ref(a)",
             "{2}@a                            % {2}at(a)",
             // a value is {point}value{span} (Marko, 2026-11-10): a span of one is no span (testValueSpans has the rest)
