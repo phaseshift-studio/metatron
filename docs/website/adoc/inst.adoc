@@ -60,7 +60,7 @@ It is important to understand the mechanics of instruction evaluation. Every ins
 1.plus(2)                  [-- <1> --]
 1.plus(id())               [-- <2> --]
 1.plus(plus(2))            [-- <3> --]
-1.map(matches(bool::T))    [-- <4> --]
+1.map(?bool::T)            [-- <4> --]
 1.map(isa(bool::T))        [-- <5> --]
 1.as(bool::T)              [-- <6> --]
 1.isa(as(bool::T))         [-- <7> --]
@@ -69,7 +69,7 @@ It is important to understand the mechanics of instruction evaluation. Every ins
 <1> `1` is applied to `2` and then `1` is added to `2` to yield `3`.
 <2> `1` is applied to the identity function to yield `1` and then `1` is added to `1` to yield `2`.
 <3> `1` is applied to the instruction `plus(2)` to yield `3` and then `1` is added to `3` to yield `4`.
-<4> `1` is applied to the instruction `matches(bool::T)` to yield and then emit `bool::false`.
+<4> `1` is applied to the instruction `?bool::T`, sugar for `isa(bool::T)`, to yield and then emit `noobj` (i.e. nothing).
 <5> `1` is applied to the instruction `isa(bool::T)` to yield and then emit `noobj` (i.e. nothing).
 <6> `1` is applied to the instruction `as()` to emit `bool::true` (`0` would emit `bool::false`).
 <7> `1` is applied to the instruction `as(bool::T)` to yield `true` and then is applied to `isa` to allow `1` to pass unfiltered (i.e. not nothing).
