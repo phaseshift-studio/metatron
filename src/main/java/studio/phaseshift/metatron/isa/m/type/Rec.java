@@ -143,6 +143,9 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
             return true;
         if (rhs.isRec()) {
             return rhs.asRec().elements().allMatch(r -> {
+                // a rest is no witness: its slots take the entries the other keys leave, which Helper.rest decides
+                if (Helper.isRest(r))
+                    return true;
                 // a value is tested only under a key that matched: pairing it with every value of rhs ran unrelated
                 // predicates on it (an instset tested against itself ran percent::T's ?>=0 on its docq), and a
                 // predicate that runs as code is an evaluation, which files its miss. A MISSING KEY DOES NOT MATCH A
@@ -155,7 +158,7 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
                 if (notFound) return true;
                 final Obj thisValue = this.at(r.jvm().get0()); // can't make this jvm()-based
                 return (thisValue.isNoObj() && r.jvm().get0().c().isZeroable()) || thisValue.test(r.jvm().get1());
-            });
+            }) && Helper.rest(this, rhs.asRec());
         } else {
             return Poly.super.test(rhs);
         }
@@ -310,6 +313,54 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
     final class Helper {
         public Helper() {
             // do nothing
+        }
+
+        /**
+         * THE REST (Marko, 2026-12-12): a key whose span is unbounded, {@code {*}uri::T} (its span {*}, its point {1}),
+         * lays its entry along the rec's keys as a lst lays a token along its indices ({@link Type.Helper#runs}), so
+         * {@code [name=>str::T,{*}uri::T=>int::T]} is {@code [name=>str::T,{?}uri::T=>int::T,{?}uri::T=>int::T,...]}.
+         * An entry no other key claims takes one of those slots, each the key without its span, as a span on a
+         * predicate is its power and a predicate's power is itself. An entry that takes none walks the slots forever,
+         * and the rec fails. Several rests are one infinite pattern, so an entry takes a slot of any of them, and each
+         * rest holds at least its span's least ({@code {+}uri::T} one). A pattern without a rest ends, and a rec is
+         * open past its end. A point lays nothing: {@code uri{*}::T} is one slot.
+         */
+        public static boolean rest(final Rec value, final Rec pattern) {
+            final List<Rel> keys = pattern.elements().toList();
+            final List<Rel> rests = keys.stream().filter(Helper::isRest).toList();
+            if (rests.isEmpty())
+                return true;
+            // one slot of each rest's run, as Type.Helper.run lays it: the key without its span
+            final List<Obj> slots = rests.stream().map(rest -> rest.jvm().get0().tid(rest.jvm().get0().tid().s(null))).toList();
+            final long[] held = new long[rests.size()];
+            for (final Rel entry : value.elements().toList()) {
+                // a claimed entry is judged under its key in Rec#test
+                if (keys.stream().anyMatch(key -> !isRest(key) && entry.jvm().get0().test(key.jvm().get0())))
+                    continue;
+                boolean taken = false;
+                for (int i = 0; i < rests.size(); i++) {
+                    if (entry.jvm().get0().test(slots.get(i)) && entry.jvm().get1().test(rests.get(i).jvm().get1())) {
+                        held[i]++;
+                        taken = true;
+                    }
+                }
+                if (!taken)
+                    return false;
+            }
+            for (int i = 0; i < rests.size(); i++) {
+                final cInt span = rests.get(i).jvm().get0().tid().s();
+                if (held[i] < Math.max(0L, null == span.min() ? 0L : span.min()))
+                    return false;
+            }
+            return true;
+        }
+
+        /**
+         * Whether a pattern entry is a rest ({@link #rest}): its key is a type whose span is unbounded.
+         */
+        static boolean isRest(final Rel entry) {
+            final Obj key = entry.jvm().get0();
+            return key.isType() && null == key.tid().s().max();
         }
 
         /**
