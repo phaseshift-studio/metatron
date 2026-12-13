@@ -1020,10 +1020,10 @@ mtron&gt; &lt;/bodies/jupiter/moons/{io/radius,europa/period}&gt; &lt;&lt; &lt;r
 [== no such suffix: zero ==]
 mtron&gt; &lt;/bodies/jupiter/moons/io/radius&gt; &lt;&lt; &lt;period&gt;
 [== the left quotient ==]
-mtron&gt; &lt;jupiter/moons/{io,europa}&gt;.conv().lshift(&lt;jupiter/moons&gt;.conv()).conv()
+mtron&gt; &lt;jupiter/moons/{io,europa}&gt;.conv().&lt;&lt;(&lt;jupiter/moons&gt;.conv()).conv()
 ==&gt;&lt;{europa,io}&gt;
 [== no such prefix: zero ==]
-mtron&gt; &lt;jupiter/rings/halo&gt;.conv().lshift(&lt;jupiter/moons&gt;.conv()).conv()
+mtron&gt; &lt;jupiter/rings/halo&gt;.conv().&lt;&lt;(&lt;jupiter/moons&gt;.conv()).conv()
 </code></pre>
 <p>A quotient distributes over the sum, so a single quotient strips a factor from every term at once. Both moons lose
 their shared <code>radius</code> in one step, and a term without the factor contributes nothing.</p>
@@ -1044,7 +1044,7 @@ Figure 4's craft are the table <code>status(planet, craft, readings)</code>, two
 Mars, in an SQLite database the page mounts as a <code>tblespace</code> and calls <code>lite</code>. SQL is run off the space, a string
 handed to the database, and mtron is run in it, on the paths themselves. They answer the same questions, SQL in rows
 and mtron in a sum it prints factored.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;/jupiter/{{2}orbiter,{2}lander}/status&gt;.plus(&lt;/mars/{{3}orbiter,{3}lander}/status&gt;).to(readings)
+<pre><code class="language-mtron">mtron&gt; &lt;/jupiter/{{2}orbiter,{2}lander}/status&gt; + (&lt;/mars/{{3}orbiter,{3}lander}/status&gt;).to(readings)
 ...
 [== SQL: four rows, each a path and its readings ==]
 mtron&gt; *lite.sql(&quot;SELECT planet || '/' || craft AS path, readings FROM status&quot;)
@@ -1097,7 +1097,7 @@ mtron&gt; *lite.sql(&quot;SELECT craft, readings FROM status WHERE planet = 'jup
 ==&gt;[craft=&gt;'orbiter',readings=&gt;2]
 ==&gt;[craft=&gt;'lander',readings=&gt;2]
 [== mtron: the left quotient, through the converse ==]
-mtron&gt; *readings.conv().lshift(&lt;jupiter&gt;).conv()
+mtron&gt; *readings.conv().&lt;&lt;(&lt;jupiter&gt;).conv()
 ==&gt;&lt;/{lander,orbiter}/status{2}&gt;
 [== SQL: the landers' rows, a suffix ==]
 mtron&gt; *lite.sql(&quot;SELECT planet, readings FROM status WHERE craft = 'lander'&quot;)
@@ -1356,7 +1356,7 @@ mtron&gt; /bodies/jupiter/moons/io ==[_,_,_,io/lander]
 mtron&gt; /bodies/jupiter/moons/io ==[_,_]
 ==&gt;/bodies/jupiter
 [== code computes a segment: the next flyby ==]
-mtron&gt; /flybys/1 ==[_,plus(1)]
+mtron&gt; /flybys/1 ==[_,+1]
 ==&gt;/flybys/2
 [== {*}_ keeps the rest, and the last segment extends ==]
 mtron&gt; /bodies/jupiter/moons/io ==[{*}_,mult(radius)]
@@ -1514,33 +1514,37 @@ mtron&gt; &lt;io/europa/ganymede&gt;.conv().rot(-1)
 list over it. <code>_</code> keeps a column, a segment replaces it with a constant, <code>&lt;&gt;</code> drops it, and a match is a <code>WHERE</code>: the
 hole is the row the <code>WHERE</code> leaves out. A SELECT runs on every row, which is why the select is linear (Definition 4).
 Each SQL list below joins its slots with <code>/</code>, in the mask's order.</p>
-<pre><code class="language-mtron">mtron&gt; &lt;/bodies/jupiter/moons/{io,europa}&gt;.plus(&lt;/bodies/mars/moons/{phobos,deimos}&gt;).to(paths)
+<pre><code class="language-mtron">mtron&gt; &lt;/bodies/jupiter/moons/{io,europa}&gt; +(&lt;/bodies/mars/moons/{phobos,deimos}&gt;).to(paths)
 ...
 [== SQL: replace a slot ==]
-mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || 'saturn' || '/' || s2 || '/' || s3 AS path FROM paths&quot;)
-==&gt;[path=&gt;'bodies/saturn/moons/io']
-==&gt;[path=&gt;'bodies/saturn/moons/europa']
-==&gt;[path=&gt;'bodies/saturn/moons/phobos']
-==&gt;[path=&gt;'bodies/saturn/moons/deimos']
+mtron&gt; *lite.sql(&quot;SELECT '/' || s0 || '/' || 'saturn' || '/' || s2 || '/' || s3 AS path FROM paths&quot;)
+==&gt;[path=&gt;'/bodies/saturn/moons/io']
+==&gt;[path=&gt;'/bodies/saturn/moons/europa']
+==&gt;[path=&gt;'/bodies/saturn/moons/phobos']
+==&gt;[path=&gt;'/bodies/saturn/moons/deimos']
 [== mtron ==]
 mtron&gt; *paths ==[_,saturn,_,_]
 ==&gt;&lt;/bodies/saturn/moons/{deimos,europa,io,phobos}&gt;
 [== SQL: drop a slot ==]
-mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || s1 || '/' || s3 AS path FROM paths&quot;)
-==&gt;[path=&gt;'bodies/jupiter/io']
-==&gt;[path=&gt;'bodies/jupiter/europa']
-==&gt;[path=&gt;'bodies/mars/phobos']
-==&gt;[path=&gt;'bodies/mars/deimos']
+mtron&gt; *lite.sql(&quot;SELECT '/' || s0 || '/' || s1 || '/' || s3 AS path FROM paths&quot;)
+==&gt;[path=&gt;'/bodies/jupiter/io']
+==&gt;[path=&gt;'/bodies/jupiter/europa']
+==&gt;[path=&gt;'/bodies/mars/phobos']
+==&gt;[path=&gt;'/bodies/mars/deimos']
 [== mtron ==]
 mtron&gt; *paths ==[_,_,&lt;&gt;,_]
 ==&gt;&lt;/bodies/{jupiter/europa,jupiter/io,mars/deimos,mars/phobos}&gt;
 [== SQL: a match is a WHERE ==]
-mtron&gt; *lite.sql(&quot;SELECT s0 || '/' || s1 || '/' || s2 || '/' || s3 AS path FROM paths
+mtron&gt; *lite.sql(&quot;SELECT '/' || s0 || '/' || s1 || '/' || s2 || '/' || s3 AS path FROM paths
                   WHERE s1 = 'jupiter'&quot;)
-==&gt;[path=&gt;'bodies/jupiter/moons/io']
-==&gt;[path=&gt;'bodies/jupiter/moons/europa']
+==&gt;[path=&gt;'/bodies/jupiter/moons/io']
+==&gt;[path=&gt;'/bodies/jupiter/moons/europa']
 [== mtron: the others fall into the hole ==]
 mtron&gt; *paths ==[_,?(jupiter),_,_]
+==&gt;&lt;/bodies/jupiter/moons/{europa,io}&gt;
+[== demonstrating moving between sql and mtron as sql() is an inst and its results are objs ==]
+mtron&gt; *lite.sql(&quot;SELECT '/' || s0 || '/' || s1 || '/' || s2 || '/' || s3 AS path FROM paths
+                  WHERE s1 = 'jupiter'&quot;).&gt;&gt;path.as(uri::T).sum()
 ==&gt;&lt;/bodies/jupiter/moons/{europa,io}&gt;
 </code></pre>
 <p><strong>A turn is a column permutation.</strong> <code>rot(k)</code> cycles the columns, the necklace is the <code>UNION ALL</code> of every turn, and
@@ -2242,16 +2246,16 @@ reference, and a read that reaches one follows it, re-docking the walk at the re
 </aside>
 <aside class="deep-dive">
 <p><strong>Same Data, Two Languages</strong></p>
-<p>A read runs on whatever space owns its address. Here the space is <code>lite</code>, an SQLite database mounted as a <code>tblespace</code>
-at the namespace prefix <code>solar:</code>, a shortname its route table resolves, and the path maps onto the database as
-DataPath lays it out: <code>solar:planets</code> is a table, <code>earth</code> a row and <code>radius</code> a column. mtron declares the table before
-it holds a row, in one statement: a planet is a rec with a <code>nat</code> radius and perhaps its moons, keyed by name, each a
-moon with a <code>nat</code> radius of its own, and the table's type, <code>{2}planet{*}::T</code> at <code>solar:planets?typeq</code>, holds any
+<p>A read runs on whatever space owns its address. Here the space is <code>lite</code>, an SQLite database mounted as a <code>tblespace::T</code>
+at the namespace prefix <code>solar:</code>, a shortname its route table resolves, and the path maps onto the database with
+<code>solar:planets</code> as a table, <code>earth</code> a row and <code>radius</code> a column. mtron declares the table before
+it holds a row, in one statement: a planet is a rec with a <code>nat::T</code> radius and perhaps its moons, keyed by name, each a
+moon with a <code>nat::T</code> radius of its own, and the table's type, <code>{2}planet{*}::T</code> at <code>solar:planets?typeq</code>, holds any
 number of planets one level below it. Then both
 languages write to the table and both read from it. mtron writes three planets and SQL reads them as rows; SQL inserts
 five more and mtron reads all eight; SQL sets Jupiter to its equatorial radius and mtron reads the new value; mtron
 restores Pluto and SQL's next query finds it, while Vulcan, written with a radius of <code>'unknown'</code>, is refused by the
-type. A read that SQL can say is handed to SQL: summed in the space, the radii are SQL's <code>SUM</code>, as <code>explain()</code> shows.</p>
+type, and so is a Saturn with one moon of unknown size: the type holds every moon to its <code>nat::T</code> radius.</p>
 <pre><code class="language-mtron">[== mtron declares the table ==]
 mtron&gt; rec::T[?[radius=&gt;nat::T,
                 {?}moons=&gt;[{*}uri::T=&gt;rec::T[?[radius=&gt;nat::T]]@moon]]]@planet
@@ -2305,8 +2309,11 @@ mtron&gt; solar:planets/pluto -&gt; [radius=&gt;1188]
 mtron&gt; *lite.sql(&quot;SELECT id, radius FROM planets WHERE radius &lt; 3000&quot;)
 ==&gt;[id=&gt;'mercury',radius=&gt;2440]
 ==&gt;[id=&gt;'pluto',radius=&gt;1188]
-[== the type refuses Vulcan ==]
+[== the type refuses Vulcan, and a Saturn with a moon of unknown size ==]
 mtron&gt; [radius=&gt;'unknown'].to(solar:planets/vulcan).catch('refused')
+==&gt;'refused'
+mtron&gt; [radius=&gt;58232,moons=&gt;[titan    =&gt; [radius=&gt;2575],
+                              hyperion =&gt; [radius=&gt;'unknown']]].to(solar:planets/saturn).catch('refused')
 ==&gt;'refused'
 [== summed in the space, the read is SQL's SUM ==]
 mtron&gt; *solar:planets/+/radius.sum()
@@ -2319,7 +2326,8 @@ mtron&gt; *solar:planets/+/radius.sum().explain()&gt;&gt;format
     Σ(radius) = sql_sum(planets/+/radius)
    &quot;&quot;&quot;
 </code></pre>
-<p><strong>Where SQL stops.</strong> A planet's moons ride in one column. To SQL the cell is a string of text, and mtron walks into
+<p><strong>Where SQL stops.</strong> A planet's moons ride in one column. From SQL's perspective, the cell is a string of text, while
+mtron walks into
 it: the address goes on past the column, into the rec the cell holds.</p>
 <pre><code class="language-mtron">[== SQL: one cell of text ==]
 mtron&gt; *lite.sql(&quot;SELECT typeof(moons) AS kind FROM planets WHERE id = 'jupiter'&quot;)
@@ -2433,7 +2441,7 @@ mtron&gt; from(*anyio.join(*jovian))
 ==&gt;2631
 ==&gt;2410
 [== the sum is the meet plus the join ==]
-mtron&gt; *anyio.plus(*jovian).eq(*anyio.meet(*jovian).plus(*anyio.join(*jovian)))
+mtron&gt; *anyio +(*jovian).eq(*anyio.meet(*jovian) + (*anyio.join(*jovian)))
 ==&gt;true
 [== a reference split into its positive and negative parts ==]
 mtron&gt; &lt;bodies/jupiter/moons/{io,{-1}europa}/radius&gt;.join(&lt;noobj&gt;)
@@ -2469,7 +2477,7 @@ nothing.</p>
 </thead>
 <tbody>
 <tr><td><code>*visits &lt;&lt; &lt;saturn&gt;</code></td><td><code>SELECT craft FROM visits WHERE planet = 'saturn'</code></td><td>an inverted-index lookup</td></tr>
-<tr><td><code>*visits.conv().lshift(&lt;voyager2&gt;).conv()</code></td><td><code>SELECT planet FROM visits WHERE craft = 'voyager2'</code></td><td>a primary-key range scan</td></tr>
+<tr><td><code>*visits.conv() &lt;&lt;(&lt;voyager2&gt;).conv()</code></td><td><code>SELECT planet FROM visits WHERE craft = 'voyager2'</code></td><td>a primary-key range scan</td></tr>
 <tr><td><code>*visits &lt;&lt; *giants</code></td><td><code>SELECT craft, COUNT(*) FROM visits WHERE planet IN ('jupiter', 'saturn', 'uranus', 'neptune') GROUP BY craft</code></td><td>ranked retrieval</td></tr>
 <tr><td>the meet of the four posting lists</td><td>the same, with <code>HAVING COUNT(*) = 4</code></td><td>relational division</td></tr>
 <tr><td><code>*visits &lt;&lt; &lt;{saturn,{-1}jupiter}&gt;</code>, its positive part</td><td><code>SELECT craft FROM visits WHERE planet = 'saturn' EXCEPT SELECT craft FROM visits WHERE planet = 'jupiter'</code></td><td>an anti-join</td></tr>
@@ -2518,7 +2526,7 @@ backwards, <code>com.cnn.www</code>, for the same reason: a domain becomes a pre
 mtron&gt; *visits &lt;&lt; &lt;saturn&gt;
 ==&gt;&lt;{cassini,pioneer11,voyager1,voyager2}&gt;
 [== where Voyager 2 went: a row, through the converse ==]
-mtron&gt; *visits.conv().lshift(&lt;voyager2&gt;).conv()
+mtron&gt; *visits.conv().&lt;&lt;(&lt;voyager2&gt;).conv()
 ==&gt;&lt;{jupiter,neptune,saturn,uranus}&gt;
 [== the converse keeps Saturn's column under one prefix ==]
 mtron&gt; *visits.conv().meet(&lt;saturn/+&gt;)
@@ -2542,12 +2550,12 @@ Voyager 2, the only craft to fly the Grand Tour. Figure 9 maps the query into th
 mtron&gt; *visits &lt;&lt; *giants
 ==&gt;&lt;{{2}cassini,galileo,juno,newhorizons,pioneer10,{2}pioneer11,ulysses,{2}voyager1,{4}voyager2}&gt;
 [== term at a time: the four posting lists add ==]
-mtron&gt; *visits.lshift(&lt;jupiter&gt;).plus(*visits.lshift(&lt;saturn&gt;)).plus(*visits.lshift(&lt;uranus&gt;))
-              .plus(*visits.lshift(&lt;neptune&gt;)).eq(*visits &lt;&lt; *giants)
+mtron&gt; *visits.&lt;&lt;(&lt;jupiter&gt;).plus(*visits.&lt;&lt;(&lt;saturn&gt;)) + (*visits.&lt;&lt;(&lt;uranus&gt;))
+              .plus(*visits.&lt;&lt;(&lt;neptune&gt;)).eq(*visits &lt;&lt; *giants)
 ==&gt;true
 [== every giant planet: the meet of the posting lists ==]
-mtron&gt; *visits.lshift(&lt;jupiter&gt;).meet(*visits.lshift(&lt;saturn&gt;)).meet(*visits.lshift(&lt;uranus&gt;))
-              .meet(*visits.lshift(&lt;neptune&gt;))
+mtron&gt; *visits.&lt;&lt;(&lt;jupiter&gt;).meet(*visits.&lt;&lt;(&lt;saturn&gt;)).meet(*visits.&lt;&lt;(&lt;uranus&gt;))
+              .meet(*visits.&lt;&lt;(&lt;neptune&gt;))
 ==&gt;voyager2
 </code></pre>
 <!-- figure source: images/functional-uri/fig-09.tex (the PDF surface typesets it; the svg is its render) -->
@@ -2561,7 +2569,7 @@ less Jupiter.</p>
 mtron&gt; *visits &lt;&lt; &lt;{saturn,{-1}jupiter}&gt;
 ==&gt;&lt;{galileo,juno,newhorizons,pioneer10,ulysses}{-1}&gt;
 [== its positive part: no craft ==]
-mtron&gt; *visits.lshift(&lt;{saturn,{-1}jupiter}&gt;).join(&lt;noobj&gt;)
+mtron&gt; *visits.&lt;&lt;(&lt;{saturn,{-1}jupiter}&gt;).join(&lt;noobj&gt;)
 ==&gt;&lt;noobj&gt;
 [== the launch years of the craft that reached Saturn: four lookups ==]
 mtron&gt; from(&lt;launched&gt;.mult(*visits &lt;&lt; &lt;saturn&gt;))
@@ -2569,14 +2577,14 @@ mtron&gt; from(&lt;launched&gt;.mult(*visits &lt;&lt; &lt;saturn&gt;))
 ==&gt;1973
 ==&gt;{2}1977
 [== Saturn less Jupiter: no lookups ==]
-mtron&gt; from(&lt;launched&gt;.mult(*visits.lshift(&lt;{saturn,{-1}jupiter}&gt;).join(&lt;noobj&gt;)))
+mtron&gt; from(&lt;launched&gt;.mult(*visits.&lt;&lt;(&lt;{saturn,{-1}jupiter}&gt;).join(&lt;noobj&gt;)))
 </code></pre>
 <p><strong>A row is a query.</strong> Divided by a craft's own row, the grid counts every craft by the planets the two share:
 \(E \ll \partial_x E\) is row \(x\) of \(C\,C^{\mathsf T}\). Library science calls it bibliographic coupling, two papers
 coupled by the references they share <a href="#sec-references">[27]</a>, and a join index stores such pairs ahead of the query
 <a href="#sec-references">[28]</a>. Voyager 2's row is the giant planets, so the craft most like Voyager 2 are the answer above.</p>
 <pre><code class="language-mtron">[== the craft most like Voyager 2 ==]
-mtron&gt; *visits.lshift(*visits.conv().lshift(&lt;voyager2&gt;).conv()).eq(*visits &lt;&lt; *giants)
+mtron&gt; *visits.&lt;&lt;(*visits.conv().&lt;&lt;(&lt;voyager2&gt;).conv()).eq(*visits &lt;&lt; *giants)
 ==&gt;true
 </code></pre>
 <p><strong>Linear on either side.</strong> The quotient is linear in the store and in the query, and these are the two ways a search
@@ -2586,7 +2594,7 @@ could keep its own log. Linear in the query, each posting list answers alone, as
 That is <em>term partitioning</em>: each planet, a place, keeps a log of its visitors, and the query of the giant planets
 dials four places rather than nine machines.</p>
 <pre><code class="language-mtron">[== document partitioning: each shard divides alone ==]
-mtron&gt; *early.lshift(*giants).plus(*late.lshift(*giants)).eq(*visits &lt;&lt; *giants)
+mtron&gt; *early.&lt;&lt;(*giants) + (*late.&lt;&lt;(*giants)).eq(*visits &lt;&lt; *giants)
 ==&gt;true
 </code></pre>
 <p><strong>An index keeps itself.</strong> Linearity also maintains every standing query: an arrival adds its own quotient, and
@@ -2597,7 +2605,7 @@ changes by the product rule, the delta processing of Koch's ring of databases <a
 mtron&gt; &lt;clipper/jupiter&gt; &lt;&lt; *giants
 ==&gt;clipper
 [== added to the standing answer, it answers for the grown archive ==]
-mtron&gt; *visits.plus(&lt;clipper/jupiter&gt;).lshift(*giants).eq(*visits.lshift(*giants).plus(&lt;clipper&gt;))
+mtron&gt; *visits.plus(&lt;clipper/jupiter&gt;).&lt;&lt;(*giants).eq(*visits.&lt;&lt;(*giants).plus(&lt;clipper&gt;))
 ==&gt;true
 </code></pre>
 </aside>
