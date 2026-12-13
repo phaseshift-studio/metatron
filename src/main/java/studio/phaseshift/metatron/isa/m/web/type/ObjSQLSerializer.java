@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.math.mathInstSet;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.parser.ObjJSONSerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.ByteBuffer;
@@ -479,11 +480,13 @@ public class ObjSQLSerializer extends AbstractObjSerializer<Object> {
         }
 
         // FK pointer — store only the raw PK value (last URI segment) so the column
-        // holds a plain integer/string the database can enforce as a real FK.
+        // holds a plain integer/string the database can enforce as a real FK. A key
+        // that is no int is bound as the str it is, an int column or not (sqlite's
+        // int column keeps it; another store's is widened to text before the write)
         if (value.isAutoFrom()) {
             final String pkStr = value.asInst().arg(0).uriValue().name();
-            if (sqlType == Types.INTEGER || sqlType == Types.BIGINT ||
-                    sqlType == Types.SMALLINT || sqlType == Types.TINYINT) {
+            if ((sqlType == Types.INTEGER || sqlType == Types.BIGINT ||
+                    sqlType == Types.SMALLINT || sqlType == Types.TINYINT) && CommonUtil.isInt(pkStr)) {
                 stmt.setLong(paramIndex, Long.parseLong(pkStr));
             } else {
                 stmt.setString(paramIndex, pkStr);

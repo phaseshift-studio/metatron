@@ -540,7 +540,12 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     /**
      * Build the reference path for an FK column value.
      * The targetPath is like "office/+/officeCode" or "db:office/+/officeCode".
-     * We extract the table part (before /+) and append the row ID.
+     * We extract the table part (before /+) and append the row ID. A bare table is
+     * one of this space's, its row named as a read names its rows, through the
+     * space's routes (2026-12-12): the pattern's head before the table kept a branch
+     * pattern in the reference (!*</{bodies,laplace}/laplace/1>), and a single root
+     * twice (/laplace/laplace/1). An address (a scheme or an absolute path) is
+     * where the reference was written to point, kept as written.
      */
     private fURI buildFKReferencePath(final String targetPath, final String rowId) {
         // If the rowId is already an absolute URI (e.g. "/usr/dr/session/1"),
@@ -549,18 +554,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
             return f(rowId);
         }
         final int sepIdx = targetPath.indexOf("/+");
-        if (sepIdx > 0) {
-            final String refTable = targetPath.substring(0, sepIdx);
-            if (refTable.indexOf(':') >= 0) {
-                return f(refTable).extend(rowId);
-            } else {
-                return this.space.pattern().retractPattern()
-                        .extend(refTable)
-                        .extend(rowId);
-            }
-        }
-        // Fallback: use full path
-        return f(targetPath).extend(rowId);
+        final String refTable = sepIdx > 0 ? targetPath.substring(0, sepIdx) : targetPath;
+        return refTable.startsWith("/") || refTable.indexOf(':') >= 0
+                ? f(refTable).extend(rowId)
+                : Space.Helper.routeToSpace(f(refTable).extend(rowId), this.space.routes());
     }
 
     /**
@@ -826,6 +823,35 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
     }
 
     /**
+     * THE TYPE A REFERENCE CELL'S COLUMN TAKES (2026-12-12): its key's, INTEGER for an int and text for any other, as
+     * a row's own key column is typed ({@link #createTableFromRecord}), so the cell holds what the referent's key does.
+     * An INTEGER column for every key threw NumberFormatException on {@code !*</laplace/t1>}
+     */
+    private static int referenceType(final Obj reference) {
+        return CommonUtil.isInt(reference.asInst().arg(0).uriValue().name()) ? Types.INTEGER : Types.VARCHAR;
+    }
+
+    /**
+     * WHERE A REFERENCE CELL'S ROW IS, AS {@link #MTRON_META_TABLE} KEEPS IT (its {@code ref_table}); the cell keeps
+     * the key, the reference's last segment. A reference to a row of this space's tables is a foreign key, its table
+     * named bare, as SQL names it; any other reference (another space's, or below a row of this one) keeps the address
+     * before its key ({@code g:V/1} keeps {@code g:V}). {@link #buildFKReferencePath} puts the two back together as
+     * written
+     */
+    private String referenceTable(final Obj reference) {
+        final fURI target = reference.asInst().arg(0).uriValue();
+        if (target.test(this.space.pattern())) {
+            // routed through the space (its pattern prefix stripped, e.g. /usr/dr/), so the DataPath collection is the
+            // referenced table, /usr/dr/cost/1 -> cost: the URI's first segment is NOT the table, the space base may be
+            // nested
+            final DataPath row = DataPath.withoutDB(Space.Helper.routeFromSpace(target, this.space.routes()));
+            if (row.hasEntry() && !row.hasField())
+                return row.collection();
+        }
+        return target.retract(1).toString();
+    }
+
+    /**
      * Whether {@code value} cannot be represented in {@code column}'s SQL type, so the column has to
      * be widened to TEXT before the write.
      * <p>
@@ -837,14 +863,15 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * for a silent TEXT column would be the worse outcome.
      * <p>
      * Two exclusions for the same reason: an {@code auto_from} FK pointer stores the referenced PK
-     * value, so the numeric column is right for it; and a {@code datetime::T} URI belongs in its
-     * TIMESTAMP/DATE/TIME column, which {@code writeParameter} formats for it.
+     * value, so the numeric column is right for an int key (a str key widens it, {@link #referenceType});
+     * and a {@code datetime::T} URI belongs in its TIMESTAMP/DATE/TIME column, which
+     * {@code writeParameter} formats for it.
      */
     private static boolean needsTextColumn(final ColumnMetadata column, final Obj value) {
         if (!column.isNumeric() && column.sqlType != Types.BOOLEAN && column.sqlType != Types.BIT)
             return false;
         if (value.isAutoFrom())
-            return false;
+            return Types.INTEGER != referenceType(value);
         if (value.isUri() && "datetime".equals(value.tid().name()))
             return false;
         return value.isUri() || value.isPoly();
@@ -1071,11 +1098,13 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
      * <p>
      * The column is always nullable (existing rows get NULL) and the SQL type
      * is inferred from the metatron value being written, using the same rules
-     * as {@link #createTableFromRecord}.
+     * as {@link #createTableFromRecord}: a reference cell's column is a foreign
+     * key there too, registered as one, where it was a text column that read its
+     * key back as a str.
      */
     private ColumnMetadata addColumnOnTheFly(final Connection conn, final TableMetadata metadata,
                                              final String columnName, final Obj value) throws SQLException {
-        final int jdbcType = sqlTypeForMono(value);
+        final int jdbcType = value.isAutoFrom() ? referenceType(value) : sqlTypeForMono(value);
         final String sqlType = sqlTypeName(jdbcType);
 
         final String ddl = String.format("ALTER TABLE %s ADD COLUMN %s %s",
@@ -1103,7 +1132,14 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
         final ColumnMetadata newCol = new ColumnMetadata(columnName, jdbcType, sqlType);
         metadata.columns.add(newCol);
-        trackLogicalType(conn, metadata, columnName, value, jdbcType);
+        if (value.isAutoFrom()) {
+            final String refTable = this.referenceTable(value);
+            persistColumnType(conn, metadata.tableName.toLowerCase(), columnName.toLowerCase(),
+                    (Types.INTEGER == jdbcType ? Tokens.INT_TID : Tokens.STR_TID).toString(), value.tid().toString(),
+                    refTable);
+            this.registerFK(metadata.tableName, columnName, refTable, "id");
+        } else
+            trackLogicalType(conn, metadata, columnName, value, jdbcType);
         return newCol;
     }
 
@@ -1360,10 +1396,16 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
                         try (final ResultSet rs = stmt.executeQuery()) {
                             if (rs.next()) {
                                 final fURI rowFuri = f(tableName).extend(rowId).extend(fieldName);
-                                Obj row = readTableRow(rs, metadata, fieldName);
-                                if (dp.extension() != null && row.isPoly() && !pattern.hasPattern())
-                                    row = row.<Poly<?, ?>>as().at(dp.extension());
-                                results.add(Space.IdObj.of(rowFuri, row));
+                                final Obj cell = readTableRow(rs, metadata, fieldName);
+                                // AN ADDRESS BELOW A CELL IS WHAT THE CELL HOLDS THERE (2026-12-12): a poly's value at
+                                // the extension, and nothing below a cell that holds no parts, a reference cell (!*)
+                                // among them, which the space's read then finds in the row and re-docks at its referent
+                                // (Space.Helper.held), as a memspace's rec reads. Answered here, the cell stood for the
+                                // address below it: next/ganymede read the whole referent
+                                if (null == dp.extension() || pattern.hasPattern())
+                                    results.add(Space.IdObj.of(rowFuri, cell));
+                                else if (cell.isPoly())
+                                    results.add(Space.IdObj.of(rowFuri, cell.<Poly<?, ?>>as().at(dp.extension())));
                             }
                         } catch (final SQLException e) {
                             if (e.getErrorCode() == 1054) return IteratorUtil.of();
@@ -1542,7 +1584,7 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
             final Obj val = entry.getValue();
             if (val.isAutoFrom()) {
-                ddl.append(q(colName)).append(" INTEGER");
+                ddl.append(q(colName)).append(" ").append(sqlTypeName(referenceType(val)));
             } else {
                 final int jdbcType = sqlTypeForMono(val);
                 ddl.append(q(colName)).append(" ").append(sqlTypeName(jdbcType));
@@ -1575,21 +1617,10 @@ public class ExistingTableSchema extends ObjSQLSerializer implements TableSchema
 
             final Obj val = entry.getValue();
             if (val.isAutoFrom()) {
-                final fURI refURI = val.asInst().arg(0).uriValue();
-                final String refTable;
-                if (refURI.test(space.pattern())) {
-                    // Route the ref through the space (strips the pattern prefix,
-                    // e.g. /usr/dr/) so the DataPath collection is the referenced
-                    // table — /usr/dr/cost/1 → cost.  The URI's first segment is
-                    // NOT the table: the space base may be nested.
-                    final fURI routed = Space.Helper.routeFromSpace(refURI, space.routes());
-                    refTable = DataPath.withoutDB(routed).collection();
-                } else {
-                    refTable = refURI.segments(List.of(refURI.segments().getFirst())).toString();
-                }
-                // FK column: INTEGER base, ref_table populated
+                // FK column: its key's base, ref_table populated
                 persistColumnType(conn, tbl, colName.toLowerCase(),
-                        Tokens.INT_TID.toString(), val.tid().toString(), refTable);
+                        (Types.INTEGER == referenceType(val) ? Tokens.INT_TID : Tokens.STR_TID).toString(),
+                        val.tid().toString(), this.referenceTable(val));
             } else {
                 persistColumnType(conn, tbl, colName.toLowerCase(),
                         baseVidForValue(val), val.tid().toString(), null);

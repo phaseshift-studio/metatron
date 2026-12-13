@@ -1223,6 +1223,66 @@ public abstract class AbstractTbleSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     /**
+     * THE ARTICLE'S LAPLACE CHAIN READS THROUGH ITS REFERENCES (2026-12-12): a {@code !*} cell holds the key of the row
+     * it refers to, a str or an int, so SQL joins the rows the cells refer to, and the cell reads back the reference as
+     * written; an address below it reads what the referent holds there, as a memspace's rec reads. A str key threw
+     * NumberFormatException (the cell's column was INTEGER), an int key read back with the space's pattern before it
+     * ({@code !*</{bodies,…}/laplace/1>}, {@code /laplace/laplace/1} under a single root), and next/ganymede read the
+     * whole referent. The rows are {@code pattern % the first row's key % the second's}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/{bodies,resonance,laplace,probes}/#   % t0 % t1",
+            "/{bodies,resonance,laplace,probes}/#   % 0  % 1",
+            "/laplace/#                             % t0 % t1",
+            "/laplace/#                             % 0  % 1",
+    })
+    public void testTheArticlesLaplaceChainReadsThroughItsReferences(final String pattern, final String first,
+                                                                     final String second) throws Exception {
+        final tbleSpace article = mountArticle(pattern);
+        try {
+            for (final String write : List.of(
+                    "/laplace/" + first + " -> [europa=>180,ganymede=>0,next=>!*</laplace/" + second + ">]",
+                    "/laplace/" + second + " -> [europa=>90,ganymede=>180,next=>!*</laplace/" + first + ">]"))
+                assertWrites(write);
+            checkCodeParseApply(LOG, "*</laplace/" + first + ">",
+                                "[europa=>180,ganymede=>0,next=>!*</laplace/" + second + ">]");
+            checkCodeParseApply(LOG, "*</laplace/" + first + "/next/europa>", "90");
+            checkCodeParseApply(LOG, "*</laplace/" + first + "/next/ganymede>", "180");
+            checkCodeParseApply(LOG, "*</laplace/+/next/ganymede>", "{180,0}");
+            checkCodeParseApply(LOG, "*::mem/space/tble/article"
+                    + ".sql('SELECT b.ganymede FROM laplace a JOIN laplace b ON a.next = b.id')>>ganymede", "{180,0}");
+        } finally {
+            unmountArticle(article);
+        }
+    }
+
+    /**
+     * A REFERENCE COLUMN A WRITE ADDS IS A FOREIGN KEY TOO (2026-12-12): a {@code !*} cell a table meets after its
+     * first row adds its column as a table's creation makes one, typed by its key and registered in
+     * {@code _mtron_meta}, so the cell reads back as written and below it at its referent, where the column was text
+     * that read the key back ('t0', or 0 for an int key). The rows are {@code the first row's key % the second's}; the
+     * first row is written without the cell.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "t0 % t1",
+            "0  % 1",
+    })
+    public void testAReferenceColumnAWriteAddsReadsAsWritten(final String first, final String second) throws Exception {
+        final tbleSpace article = mountArticle("/{bodies,resonance,laplace,probes}/#");
+        try {
+            assertWrites("/laplace/" + first + " -> [europa=>180,ganymede=>0]");
+            assertWrites("/laplace/" + second + " -> [europa=>90,ganymede=>180,next=>!*</laplace/" + first + ">]");
+            checkCodeParseApply(LOG, "*</laplace/" + second + ">",
+                                "[europa=>90,ganymede=>180,next=>!*</laplace/" + first + ">]");
+            checkCodeParseApply(LOG, "*</laplace/" + second + "/next/europa>", "180");
+        } finally {
+            unmountArticle(article);
+        }
+    }
+
+    /**
      * a write the article makes, evaluated as its console evaluates it: it answers no fail, uncaught or caught
      */
     private static void assertWrites(final String write) {

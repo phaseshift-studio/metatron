@@ -79,8 +79,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  *
  * <h3>Foreign keys and {@code auto_from}</h3>
  * <p>When a record field is an {@code auto_from} instruction, tbleSpace stores
- * only the raw FK value in an {@code INTEGER} column and records the pointer
- * metadata in {@code _mtron_meta}.  On read the pointer is reconstructed and
+ * only the raw FK value in a column of the key's type ({@code INTEGER} for an int
+ * key, text for any other) and records the pointer metadata in {@code _mtron_meta}.
+ * On read the pointer is reconstructed as written, through the space's routes, and
  * lazily resolved — see {@link ExistingTableSchema)}.
  *
  * <h3>Configuration</h3>

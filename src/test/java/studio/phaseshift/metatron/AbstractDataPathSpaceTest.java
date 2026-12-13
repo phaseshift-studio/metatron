@@ -20,6 +20,8 @@ package studio.phaseshift.metatron;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -28,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.Uri;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -263,6 +266,41 @@ public abstract class AbstractDataPathSpaceTest extends AbstractDataPathTest {
             assertEquals(objs(real(365.256), real(686.98), real(4332.589)),
                     Space.Helper.detach(this.space.read(collection.extend("+/period"))),
                     "a field across the rows reads back each real written");
+        } finally {
+            this.dropDeducedCollection(collection.name());
+        }
+    }
+
+    /**
+     * A REFERENCE CELL READS AS WRITTEN, AND A READ BELOW IT RE-DOCKS AT ITS REFERENT (2026-12-12), as a memspace's rec
+     * reads: the cell holds the {@code !*} written, whether the referent's key is an int or a str, the cell's address
+     * answers the referent, and an address below the cell answers what the referent holds there. tble assumed an int
+     * key (the write of {@code !*<…/t1>} threw NumberFormatException on "t1") and answered an address below the cell
+     * with the cell, so {@code next/ganymede} read the whole referent. The rows are {@code the first row's key % the
+     * second's}.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "0  % 1",
+            "t0 % t1",
+    })
+    public void testAReferenceCellReadsAsWrittenAndBelowItAtItsReferent(final String first, final String second) {
+        final fURI collection = this.deducedCollection("dp_ref");
+        try {
+            this.space.write(collection.extend(first), rec(uri("europa"), jnt(180), uri("ganymede"), jnt(0),
+                    uri("next"), auto_from_(collection.extend(second)).tryToInst()));
+            this.space.write(collection.extend(second), rec(uri("europa"), jnt(90), uri("ganymede"), jnt(180),
+                    uri("next"), auto_from_(collection.extend(first)).tryToInst()));
+            final Obj cell = Space.Helper.detach(this.space.read(collection.extend(first)))
+                    .asRec().recValue().get(uri("next"));
+            assertTrue(null != cell && cell.isAutoFrom(), "the cell holds a reference: " + cell);
+            assertEquals(collection.extend(second), cell.asInst().arg(0).uriValue(),
+                    "the cell holds the reference written");
+            final fURI next = collection.extend(first).extend("next");
+            assertEquals(jnt(90), Space.Helper.detach(this.space.read(next)).asRec().at(uri("europa")),
+                    "the cell's address answers its referent");
+            assertEquals(jnt(180), Space.Helper.detach(this.space.read(next.extend("ganymede"))),
+                    "an address below the cell answers what the referent holds there");
         } finally {
             this.dropDeducedCollection(collection.name());
         }
