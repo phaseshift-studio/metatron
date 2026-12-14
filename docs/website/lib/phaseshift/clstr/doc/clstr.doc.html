@@ -113,6 +113,15 @@
 <pre><code class="language-mtron">//a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.&gt;-.is(dom().eq(//b)).rng()]))
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
+<h2>Siblings at each generation</h2>
+<p>Grow two parents, each with children named <code>//x</code> and <code>//y</code>, using the peer boot that imports <code>clstr</code>. Then introduce siblings starting with the leaves.</p>
+<pre><code class="language-mtron">&lt;//{a,b}//{x,y}&gt;.spread(|harvest(*&lt;http://localhost:8777/peer/boot?mimeq=text/plain&gt;))
+&lt;//{a,b}&gt;.spread(|inst(parent=&gt;uri::T){ &lt;//{x,y}&gt;.move(*parent).spread(|prefix()) })
+&lt;//{a,b}&gt;.spread(|prefix())
+&lt;//{a,b}//{x,y}&gt;.spread(|connect())
+</code></pre>
+<p>The outer spread binds <code>parent</code> to <code>//a</code> and <code>//b</code> on their respective branches. On each branch, <code>move(*parent)</code> carries the route <code>&lt;//{x,y}&gt;</code> onto that parent, where the inner spread publishes the local sibling names. Do this before introducing the parents to each other because <code>prefix()</code> shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.</p>
+<p>A write from <code>//a//x</code> to its <code>//y</code> reaches <code>//a//y</code>. The same local name used from <code>//b//x</code> reaches <code>//b//y</code>.</p>
 <h2>Choosing local ports</h2>
 <p>To request a contiguous run, pass <code>root_port</code> to integer harvest. The distinct integer names are sorted, so the same names receive the same ports regardless of stream order.</p>
 <pre><code class="language-mtron">{35,32}.harvest(root_port=&gt;5000)

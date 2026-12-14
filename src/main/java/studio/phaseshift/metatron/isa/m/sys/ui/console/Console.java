@@ -18,37 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
-import static studio.phaseshift.metatron.BootLoader.BOOTING;
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
-import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS;
-import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_CONSOLE_TID;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.HEADER_FILE;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.io.Closeable;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Calendar;
-import java.util.Comparator;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.IntStream;
 import org.jline.builtins.ConfigurationPath;
 import org.jline.keymap.KeyMap;
 import org.jline.reader.*;
@@ -87,6 +56,38 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Calendar;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.IntStream;
+
+import static studio.phaseshift.metatron.BootLoader.BOOTING;
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.furi.q.QCollection.docWrap;
+import static studio.phaseshift.metatron.isa.m.mach.type.thread.VirtualThread.virtual;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.sys.sysInstSet.SYS;
+import static studio.phaseshift.metatron.isa.m.sys.ui.uiInstSet.UI_CONSOLE_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.Uri.uri_noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.HEADER_FILE;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 public class Console extends MRec implements Closeable, Runnable {
 
@@ -129,7 +130,7 @@ public class Console extends MRec implements Closeable, Runnable {
     private static final ConfigurationPath configurations = new ConfigurationPath(
             Paths.get("conf"), // application-wide settings
             Paths.get(System.getProperty("user.home"), ".metatron") // user-specific settings
-            );
+    );
     /**
      * The console of this process, or null when there is none: set by the
      * constructor and given back by {@link #close()}, together with the terminal.
@@ -482,35 +483,35 @@ public class Console extends MRec implements Closeable, Runnable {
                     };
             this.status = new StatusLine(this);
             docWrap(
-                            virtual(
-                                    instLambda((lhs, inst2) -> {
-                                        Console.this.status.run();
-                                        return jnt(0);
-                                    }),
-                                    SYS.extend("thread/console_statusline")),
-                            "console statusline")
+                    virtual(
+                            instLambda((lhs, inst2) -> {
+                                Console.this.status.run();
+                                return jnt(0);
+                            }),
+                            SYS.extend("thread/console_statusline")),
+                    "console statusline")
                     .apply();
             // The hotkey watcher reads the terminal whenever a foreground job
             // holds the console (see awaitForeground).  It is a platform thread
             // on purpose: it parks inside a blocking terminal read, which is
             // exactly the work the repl thread must not be doing.
             docWrap(
-                            CoreThread.core(
-                                    instLambda((lhs, inst2) -> {
-                                        Console.this.watchTerminal();
-                                        return noobj();
-                                    }),
-                                    SYS.extend("thread/console_hotkey")),
-                            "console hotkey watcher")
+                    CoreThread.core(
+                            instLambda((lhs, inst2) -> {
+                                Console.this.watchTerminal();
+                                return noobj();
+                            }),
+                            SYS.extend("thread/console_hotkey")),
+                    "console hotkey watcher")
                     .applyAsync();
             this.history = auto_(instC(
-                            f("history").dom(ALL).rng(REC_TID.maybeSome()),
-                            lst(T(ALL)),
-                            (lhs, inst) -> objs(
-                                    IteratorUtil.list(this.reader.getHistory().reverseIterator()).stream()
-                                            .sorted(Comparator.comparing(History.Entry::time))
-                                            .map(s -> rec(
-                                                    uri(TIME), str(s.time().toString()), uri(ENTRY), str(s.line()))))))
+                    f("history").dom(ALL).rng(REC_TID.maybeSome()),
+                    lst(T(ALL)),
+                    (lhs, inst) -> objs(
+                            IteratorUtil.list(this.reader.getHistory().reverseIterator()).stream()
+                                    .sorted(Comparator.comparing(History.Entry::time))
+                                    .map(s -> rec(
+                                            uri(TIME), str(s.time().toString()), uri(ENTRY), str(s.line()))))))
                     .tryToInst()
                     .as();
             // THE SHARED STREAM'S SUBSCRIBER (Marko, 2026-12-03): the executor publishes every submit, answer and
@@ -526,16 +527,16 @@ public class Console extends MRec implements Closeable, Runnable {
                                 mutableMap(
                                         uri(TARGET), uri(stream.extend("+")),
                                         uri(CODE),
-                                                instC(
-                                                        UI_CONSOLE_TID
-                                                                .extend("deliver")
-                                                                .dom(LST_TID)
-                                                                .rng(NOOBJ_TID),
-                                                        lst(),
-                                                        (lhs, inst) -> {
-                                                            this.deliver();
-                                                            return noobj();
-                                                        })),
+                                        instC(
+                                                UI_CONSOLE_TID
+                                                        .extend("deliver")
+                                                        .dom(LST_TID)
+                                                        .rng(NOOBJ_TID),
+                                                lst(),
+                                                (lhs, inst) -> {
+                                                    this.deliver();
+                                                    return noobj();
+                                                })),
                                 QCollection.SUBQ_SUB_TID,
                                 vid.extend("deliver")));
         } catch (final Exception e) {
@@ -599,8 +600,8 @@ public class Console extends MRec implements Closeable, Runnable {
         if (shared.isEmpty()) return;
         final Obj out = this.executor.at(uri(OUT));
         if (uri(CONSOLE).equals(out)) shared.forEach(entry -> this.showAbove(entryMarkup(entry)));
-        // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
-        // delivery never brings back a panel the person just closed
+            // the panel is only ever floated, refreshed and closed under the console's lock (see the glyph's toggle), so a
+            // delivery never brings back a panel the person just closed
         else if (uri(WIDGET).equals(out)) {
             if (null != this.collabPanel) this.floatCollabPanel();
             else StatusLine.message(str("\uD83E\uDD16 " + shared.size() + " new on the shared console"));
@@ -625,7 +626,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     + literal(entry.atDirect(uri(TEXT)).toCleanString());
         return who + "{{m}}=={{g}}>{{X}} "
                 + Highlighter.indentResult(
-                        Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
+                Highlighter.format(ObjmtronUISerializer.unlinked().write(entry.atDirect(uri(OBJ)))));
     }
 
     /**
@@ -810,7 +811,7 @@ public class Console extends MRec implements Closeable, Runnable {
         if (this.panes.splitMode() && this.panes.activePane() != null) {
             return this.panes.activePane().prompt();
         }
-        return Graphitty.string(PROMPT + this.prefix);
+        return Graphitty.string(PROMPT);  // + this.prefix
     }
 
     /**
@@ -2099,6 +2100,7 @@ public class Console extends MRec implements Closeable, Runnable {
                     continue;
                 }
                 if (line.startsWith(COLON) && !line.startsWith(COLON + COLON)) {
+                    this.write(this.prompt() + Highlighter.format(line) + "\n");
                     this.command(line);
                 } else {
                     this.status.startTimer();
@@ -2185,9 +2187,9 @@ public class Console extends MRec implements Closeable, Runnable {
             terminal.writer().println("      ...this does not bode well for your time in the meTaRon: " + e);
             terminal.writer()
                     .println(" __  __  ____  ____   __   ____  ____  _____  _  _ \n"
-                            + "(  \\/  )( ___)(_  _) /__\\ (_  _)(  _ \\(  _  )( \\( )\n"
-                            + " )    (  )__)   )(  /(__)\\  )(   )   / )(_)(  )  ( \n"
-                            + "(_/\\/\\_)(____) (__)(__)(__)(__) (_)\\_)(_____)(_)\\_)");
+                                     + "(  \\/  )( ___)(_  _) /__\\ (_  _)(  _ \\(  _  )( \\( )\n"
+                                     + " )    (  )__)   )(  /(__)\\  )(   )   / )(_)(  )  ( \n"
+                                     + "(_/\\/\\_)(____) (__)(__)(__)(__) (_)\\_)(_____)(_)\\_)");
             terminal.writer()
                     .printf(
                             "\t\t\tby PhaseShift Studio (%s)\n",
