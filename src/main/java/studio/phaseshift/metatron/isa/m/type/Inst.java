@@ -395,7 +395,7 @@ public interface Inst extends Call {
         Inst selected = null;
         try {
             selected = sel.apply(lhs, this, binder);
-            if (null == selected) LOG.debug("unable to resolve: %s", this);
+            if (null == selected) LOG.trace("unable to resolve: %s", this);
         } catch (final Exception e) {
             this.logger().error(e);
         }
@@ -458,10 +458,10 @@ public interface Inst extends Call {
         query.putAll(resolved2.tid().qMap());
         resolved2 = resolved2.tid(resolved2.tid().q(query));
         if (resolved2.isNoObj()) {
-            LOG.debug("%s could not be resolved in any space", domainInst);
+            LOG.trace("%s could not be resolved in any space", domainInst);
             return noobj();
         } else if (!resolved2.isObjInst()) {
-            LOG.debug("unable to resolve %s to a single inst in %s", domainInst, resolved2);
+            LOG.trace("unable to resolve %s to a single inst in %s", domainInst, resolved2);
             final Poly args = Helper.resolveArgs(domainInst, domainInst, lhs);
             return null == args ? domainInst : domainInst.args(args);
         } else {
