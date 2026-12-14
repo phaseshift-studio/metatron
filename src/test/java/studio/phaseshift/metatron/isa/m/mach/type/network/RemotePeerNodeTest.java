@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,6 +47,20 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public class RemotePeerNodeTest extends AbstractMetatronTest {
+
+    @Test
+    public void testNamespaceInLogDoesNotSignalReadiness(@TempDir Path directory) throws Exception {
+        final fURI authority = f("ws://localhost:5123/MACH_READY");
+        final Path log = Files.writeString(directory.resolve("peer.log"), "starting /MACH_READY 5123\nMACH_READY 5124\n");
+        final Process node = new ProcessBuilder("sleep", "2").start();
+        try {
+            assertTrue(node.isAlive());
+            final MTronException failure = assertThrows(MTronException.class, () -> RemotePeerNode.awaitReady(node, log, authority));
+            assertTrue(failure.getMessage().contains("exited before it was ready"), failure::getMessage);
+        } finally {
+            node.destroyForcibly();
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
