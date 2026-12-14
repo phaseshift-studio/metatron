@@ -48,9 +48,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
         // the chained addE is not found over remote JanusGraph: the count reads 0, expected 1, where TinkerGraph passes
         // (measured 2026-12-08)
         @SkipRegexTest.Skip(method = "testAddEdgeChain"),
-        // the rated edge is added (outE(rated).count() is 1), but over remote JanusGraph its score reads nothing:
-        // outE(rated)>>score counts 0, where TinkerGraph reads 5 (measured 2026-12-08)
-        @SkipRegexTest.Skip(method = "testAddEdge", params = {"outE\\(rated\\)>>score"}),
         // a graph keeps values on its vertices and edges: /g/ints and /g/rec are neither, so the typed lst and the rec
         // written there are not kept, and each update answers [] with nothing typed to fail
         @SkipRegexTest.Skip(method = "testAFailedUpdateAnswersItsFail")

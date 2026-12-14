@@ -537,7 +537,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Vertex inV = gs.sjvm().V().has("name", "bob").next();
         final Edge edge = gs.sjvm().V(outV).addE("testEdge").to(__.V(inV.id()))
                 .property("rank", 42)
-                .property("score", 0.75)
+                .property("rating", 0.75)
                 .property("tag", "trusted")
                 .property("active", true)
                 .next();
@@ -550,11 +550,11 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                                                      "*/g/V/" + aliceId + ".outE(testEdge).isa([rank=>99]).count()", "0");
             // ── real property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>0.75]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rating=>0.75]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>?>0.5]).count()", "1");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rating=>?>0.5]).count()", "1");
             AbstractMetatronTest.checkCodeParseApply(LOG,
-                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([score=>?>0.9]).count()", "0");
+                                                     "*/g/V/" + aliceId + ".outE(testEdge).isa([rating=>?>0.9]).count()", "0");
             // ── string property ──
             AbstractMetatronTest.checkCodeParseApply(LOG,
                                                      "*/g/V/" + aliceId + ".outE(testEdge).isa([tag=>'trusted']).count()", "1");

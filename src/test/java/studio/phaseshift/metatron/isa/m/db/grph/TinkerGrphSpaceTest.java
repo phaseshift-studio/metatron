@@ -168,7 +168,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     @ParameterizedTest
-    @CsvSource({"true", "false"})
+    @CsvSource(value = {"true", "false"}, delimiter = '%')
     void testGraphLabelDeclarations(final boolean configured) {
         final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"),
                 uri(QPROC), configured ? lst(QCollection.decQ()) : lst(),
