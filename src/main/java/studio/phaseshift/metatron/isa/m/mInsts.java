@@ -2290,7 +2290,7 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final List<Obj> args = inst.args().lstValue();
                             if (args.isEmpty() || !args.getFirst().isType()) return fail("verify requires a carrier type");
-                            return AlgebraTool.verify(lhs.asRec(), args.getFirst().asType(), args.subList(1, args.size()));
+                            return bool(AlgebraTool.verify(lhs.asRec(), args.getFirst().asType(), args.subList(1, args.size())));
                         })
                         .example("*int?decq.>>theory/mul_monoid.verify(int::T,2,3) [-- true --]")
                         .create(),

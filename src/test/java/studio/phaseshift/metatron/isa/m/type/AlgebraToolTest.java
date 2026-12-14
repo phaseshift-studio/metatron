@@ -77,6 +77,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
@@ -744,8 +745,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 new AlgebraTester().register(type, samples).verify();
             if ("modern".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertEquals(bool(true), AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())));
-                assertTrue(AlgebraTool.verify(instance, type, List.of(samples.va())).isFail());
+                assertTrue(AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())));
+                assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, type, List.of(samples.va())));
                 final AlgebraTool.Report inferred = AlgebraTool.analyzeType(type, claims);
                 assertEquals(List.of(), laws(inferred.uncheckable()));
                 assertTrue(inferred.ok(), () -> inferred.toRec().toString());
