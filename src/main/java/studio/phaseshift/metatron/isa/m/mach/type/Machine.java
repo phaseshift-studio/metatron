@@ -51,6 +51,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.network.NetworkUnion;
 import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.mach.type.processor.BasicSwarmProcessor;
 import studio.phaseshift.metatron.isa.m.sys.LogObj;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Executor;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyObjLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
@@ -784,11 +785,40 @@ public interface Machine extends Rec, AutoCloseable {
                 if (machine.network() instanceof BasicNetwork network) network.mount(machine);
                 // this machine's log sink, in its space's ~/sys: a machine with none answers noobj, and
                 // GraphittyObjLogger.doLog then logs every level
-                final fURI vid = machine.vid().resolve().extend(Helper.SYS_DIR.extend(LOGG));
+                final fURI sys = machine.vid().resolve().extend(Helper.SYS_DIR);
+                final fURI vid = sys.extend(LOGG);
                 GraphittyObjLogger.setLogger(Helper.LOG_SINK);
                 space.write(vid, LogObj.sink(Helper.logLevels(machine), vid));
             }
             return machine;
+        }
+
+        /**
+         * THE VM'S EXECUTOR, read at {@code ~/proc/executor} from the root machine: {@code noobj} when this VM has
+         * none. It is the VM's, so a caller standing in a pushed frame still reaches it — the frame only says where
+         * the work runs.
+         */
+        public static Obj executor() {
+            final Machine root = Machine.root();
+            return null == root || !root.hasVID()
+                    ? noobj()
+                    : Machine.read(root.vid().resolve().extend(PROC).extend(EXECUTOR));
+        }
+
+        /**
+         * FILE THE VM'S EXECUTOR below the machine's processor, {@code ~/proc/executor}, once, for the root machine.
+         * It goes below {@code ::proc} and not beside {@code ~/sys/log}: publication and subscription are the
+         * processor's traffic, and the machine space's {@code subq} answers every address below {@code ::}, so the
+         * stream needs no second address. Called once the components are adopted, because a write below a component
+         * needs it mounted.
+         */
+        public static void mountExecutor(final Machine machine) {
+            if (null != machine.parent() || !machine.hasVID())
+                return;
+            final fURI address = machine.vid().resolve().extend(PROC).extend(EXECUTOR);
+            final MachineSpace machineSpace = Helper.space(machine);
+            if (null != machineSpace)
+                machineSpace.write(address, new Executor(null, address));
         }
 
         /**

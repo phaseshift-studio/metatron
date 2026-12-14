@@ -181,6 +181,9 @@ public abstract class AbstractMachine extends MRec implements Machine {
             compiler.machine(this);
         if (this.atDirect(uri(PROC)) instanceof Processor processor)
             processor.machine(this);
+        // THE VM'S EXECUTOR, below the processor: mounted here, after the components are bound, because a write below
+        // a component needs it mounted and the executor belongs with the processor's traffic
+        Machine.Helper.mountExecutor(this);
         // DO NOT mount the machine's own ISA overlay into the memory index. A BasicInstSet claims `/m/#` -- the SAME
         // pattern the library space claims -- so mounting it creates a same-pattern collision and `mostSpecific`
         // breaks the tie arbitrarily: writes land in the empty overlay while the library is what should answer.

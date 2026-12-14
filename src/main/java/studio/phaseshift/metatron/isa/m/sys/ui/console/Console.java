@@ -399,10 +399,16 @@ public class Console extends MRec implements Closeable, Runnable {
     public Console(final Rec options, final fURI vid) {
         super(options.jvm(), UI_CONSOLE_TID, vid);
         if (this.at(USER).isNoObj() && null != vid) this.at(USER, uri(this.vid.retract(1)), MUTABLE);
-        this.executor = new Executor(
-                this.at(USER).uriValue(), // user
-                vid == null ? null : vid.extend("executor")); // vid
-        this.recValue().put(uri("executor"), this.executor);
+        // THE VM'S EXECUTOR, not this console's: bootstrap mints it at ~/sys/executor and the process's console
+        // adopts it — naming where its stream is announced and who its user is — then files it under its own
+        // address, which is where the MCP console tools already name a console. A second console in the same
+        // process (a fixture shape) is a session of its own and mints its own, as every console did before; a
+        // machine with none (a fixture that never bootstrapped) likewise.
+        final Obj machine = Machine.Helper.executor();
+        this.executor = machine instanceof Executor executor && null != vid && !executor.served()
+                ? executor.serves(vid, this.at(USER).uriValue())
+                : new Executor(this.at(USER).uriValue(), vid == null ? null : vid.extend(EXECUTOR));
+        this.recValue().put(uri(EXECUTOR), this.executor);
         BootLoader.ONE_SHOT = false;
         Console.LOCAL_INSTANCE = this;
         try {
@@ -506,12 +512,13 @@ public class Console extends MRec implements Closeable, Runnable {
             // this console stands in, and this one shows the entries it did not take itself where the executor's
             // out says. Anyone may subscribe another; a space without subq shares nothing
             // A NAMED SUBSCRIPTION (its sub::T's vid), so the console unsubscribes itself alone when it closes
-            if (null != vid && QCollection.subscribable(vid.extend("executor").extend("+")))
+            final fURI stream = null == vid || null == this.executor.vid() ? null : this.executor.vid();
+            if (null != stream && QCollection.subscribable(stream.extend("+")))
                 Machine.write(
-                        vid.extend("executor").extend("+").addQ(SUBQ),
+                        stream.extend("+").addQ(SUBQ),
                         rec(
                                 mutableMap(
-                                        uri(TARGET), uri(vid.extend("executor").extend("+")),
+                                        uri(TARGET), uri(stream.extend("+")),
                                         uri(CODE),
                                                 instC(
                                                         UI_CONSOLE_TID
@@ -668,13 +675,10 @@ public class Console extends MRec implements Closeable, Runnable {
     public void close() {
         try {
             // the shared stream's subscriber goes with the console: nothing is shown on a console that is gone
-            if (null != this.vid()
-                    && QCollection.subscribable(this.vid().extend("executor").extend("+")))
+            final fURI stream = null == this.vid() || null == this.executor.vid() ? null : this.executor.vid();
+            if (null != stream && QCollection.subscribable(stream.extend("+")))
                 Machine.write(
-                        this.vid()
-                                .extend("executor")
-                                .extend("+")
-                                .addQ(SUBQ, this.vid().extend("deliver")),
+                        stream.extend("+").addQ(SUBQ, this.vid().extend("deliver")),
                         noobj());
         } catch (final Exception e) {
             LOG.debug("unable to unsubscribe the shared stream: %s", e.getMessage());

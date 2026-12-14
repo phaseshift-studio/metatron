@@ -92,7 +92,7 @@ public final class Executor extends MRec {
      * Who a submit without a user is tagged as: the console's own user. The console reads it to tell its own entries
      * from the ones it shares.
      */
-    final Uri defaultUser;
+    Uri defaultUser;
 
     /**
      * The stream of submits, {@code [seq, user, code, date]}, and answers, {@code [seq, submit, user, machine, obj,
@@ -118,10 +118,16 @@ public final class Executor extends MRec {
     private long seq = 0;
 
     /**
-     * The console's address space, {@code <console>/#} (the executor stands at {@code <console>/executor}): an answer
-     * whose vid lies in it lands as a pointer to that vid, never a copy (see {@link #land}). Null without a vid.
+     * The console's address space, {@code <console>/#}: an answer whose vid lies in it lands as a pointer to that vid,
+     * never a copy (see {@link #land}). The executor itself lives below the machine's processor
+     * ({@code ~/proc/executor}); this space is the console it serves. Null without a console.
      */
-    private final fURI console;
+    private fURI console;
+
+    /**
+     * Whether a console has adopted this executor (see {@link #served()}).
+     */
+    private boolean served;
 
     /**
      * The redirect target: a line is applied on it rather than on a started machine when set.
@@ -130,7 +136,7 @@ public final class Executor extends MRec {
 
     public Executor(final fURI defaultUser, final fURI vid) {
         super(mutableMap(), REC_TID, vid);
-        // WHAT AN AGENT MAY DO through the shared console, by tool: submitting is off until the console turns it on,
+        // WHAT AN AGENT MAY DO through a shared console, by tool: submitting is off until the console turns it on,
         // and halting stays off (an agent that can halt can stop the person's own job)
         this.recValue().put(uri(ALLOW), rec(mutableMap(uri(SUBMIT), bool(false), uri(STATUS), bool(true),
                                                        uri(HALT), bool(false), uri(HISTORY), bool(true), uri(CHAT), bool(true))));
@@ -141,6 +147,36 @@ public final class Executor extends MRec {
 
     public Executor() {
         this(null, null);
+    }
+
+    /**
+     * ADOPT A CONSOLE. The console this executor serves names the address space an answer read from it lands at as a
+     * pointer, and the user a submit without one is tagged as. An executor is adopted once (see {@link #served()});
+     * one no console adopts keeps answering with no space of its own and a noobj user.
+     */
+    public Executor serves(final fURI consoleVID, final fURI user) {
+        if (null == consoleVID) return this;
+        this.served = true;
+        this.console = consoleVID.extend("#");
+        this.defaultUser = null == user ? uri_noobj() : uri(user);
+        return this;
+    }
+
+    /**
+     * Whether a console has adopted this executor. The VM's executor is the process's console's; a second console
+     * in the same process — a shape only fixtures have — is a session of its own and mints its own executor, as
+     * every console did before the VM had one.
+     */
+    public boolean served() {
+        return this.served;
+    }
+
+    /**
+     * The console's address space, {@code <console>/#}: an answer whose vid lies in it lands as a pointer to where
+     * it was read, never a copy. Null for an executor no console has adopted.
+     */
+    fURI consoleSpace() {
+        return this.console;
     }
 
     /**
@@ -286,7 +322,8 @@ public final class Executor extends MRec {
     private synchronized Obj land(final Obj submit, final Uri user, final Obj answer, final Computer machine) {
         // where in the console the answer was read, if it was: an @ read keeps its vid, a * read is found by identity
         final fURI read = answer.isFail() ? null
-                : null != this.console && null != answer.vid() && answer.vid().test(this.console) ? answer.vid()
+                : null != this.consoleSpace() && null != answer.vid() && answer.vid().test(this.consoleSpace())
+                ? answer.vid()
                 : this.readOf(answer);
         final Obj landed = answer.isFail() ? answer.asFail().caught()
                 : null != read ? auto_from_(read).tryToInst()
@@ -371,8 +408,10 @@ public final class Executor extends MRec {
                 : answer.jvm() instanceof List<?> list ? list : List.of();
         if (parts.isEmpty())
             return null;
+        // a read of the console holds this executor, so it points at the console; everything else this executor
+        // holds points at the executor's own address, below the processor
         if (parts.stream().anyMatch(part -> part == this))
-            return this.vid().retract(1);
+            return null == this.console ? null : this.console.retract(1);
         if (parts.stream().anyMatch(part -> part == this.recValue().get(uri(ALLOW))))
             return this.vid();
         final Set<Object> history = Collections.newSetFromMap(new IdentityHashMap<>());

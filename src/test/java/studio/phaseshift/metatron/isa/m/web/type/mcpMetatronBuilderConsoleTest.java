@@ -271,6 +271,15 @@ public class mcpMetatronBuilderConsoleTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void theVMsExecutorAnswersWhenTheNamedConsoleFilesNone() {
+        // a named console that files no executor — a headless VM, or a view that has closed — falls through to the
+        // machine's own at ~/sys/executor, so the tools read the VM's stream instead of refusing to share one
+        final Obj history = call(this.historyInst, uri(CONSOLE), uri("/sys/no_such_console"));
+        assertFalse(history.isFail(), "the VM's executor answers: " + history);
+        assertFalse(history.asRec().at(uri(HISTORY)).isNoObj(), "and answers its history door");
+    }
+
+    @Test
     public void aJobThisConsoleNeverRanIsNoJob() {
         final Obj never = uri("~::proc/comp/987654321");
         assertTrue(call(this.statusInst, uri(MACHINE), never).isFail(), "no status for a job this console never ran");

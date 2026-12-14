@@ -138,18 +138,23 @@ public final class mcpMetatronBuilder {
     private static final long SUBMIT_WAIT = 3000L;
 
     /**
-     * The shared console's executor — the console named by an explicit {@code console} arg, read at its vid, else the
-     * live console of this process — when it allows an agent {@code tool} (see {@code :collab}). Every console tool
-     * starts here, so a refusal reads the same from each.
+     * The VM's executor — the console named by an explicit {@code console} arg, read at its vid, else the live
+     * console of this process, else the machine's own at {@code ~/sys/executor} — when it allows an agent {@code tool}
+     * (see {@code :collab}). Every console tool starts here, so a refusal reads the same from each.
      *
-     * @throws MTronException when there is no console to share, or it does not allow the tool
+     * @throws MTronException when there is no executor to share, or it does not allow the tool
      */
     private static Executor executor(final Obj console, final String tool) {
         final fURI vid = console.isNoObj()
                 ? (null == Console.LOCAL_INSTANCE ? null : Console.LOCAL_INSTANCE.vid())
                 : console.uriValue();
-        if (null == vid || !(Machine.read(vid.extend("executor")) instanceof Executor exec))
-            throw MTronException.of("no console to share at %s", null == vid ? "this process" : vid);
+        // THE CONSOLE'S, ELSE THE VM'S: a console files the VM's executor under its own address, and a VM with no
+        // console still serves one, so a headless boot's tools reach the same funnel as a console's.
+        final Obj fromConsole = null == vid ? noobj() : Machine.read(vid.extend(EXECUTOR));
+        final Executor exec = fromConsole instanceof Executor named ? named
+                : Machine.Helper.executor() instanceof Executor machine ? machine : null;
+        if (null == exec)
+            throw MTronException.of("no executor to share at %s", null == vid ? "this process" : vid);
         if (!exec.allows(tool))
             throw MTronException.of(
                     "the console does not allow %s — turn it on with :collab %s",

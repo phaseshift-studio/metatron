@@ -103,6 +103,8 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
         try {
             final Executor executor = console.executor();
             awaitAnswers(executor, 1);
+            // read through the console's alias; a door names the executor's own address, below the processor
+            final fURI home = executor.vid();
             final fURI door = VID.extend("executor").extend("result");
             // a * read clones what it reads, so each place below is found by Java identity, not by a vid
             for (int read = 0; read < 3; read++)
@@ -114,10 +116,10 @@ public class ExecutorSerializationTest extends AbstractMetatronTest {
             final List<Rec> answers = executor.at(uri(RESULT)).asLst().lstValue().stream().map(Obj::asRec).toList();
             checkEquality(this.LOG, answers.get(0).at(uri(OBJ)), jnt(42), true);
             for (int read = 1; read <= 3; read++)
-                checkEquality(this.LOG, answers.get(read).atDirect(uri(OBJ)), auto_from_(door).tryToInst(), true);
-            checkEquality(this.LOG, answers.get(4).atDirect(uri(OBJ)), auto_from_(VID.extend("executor")).tryToInst(), true);
+                checkEquality(this.LOG, answers.get(read).atDirect(uri(OBJ)), auto_from_(home.extend("result")).tryToInst(), true);
+            checkEquality(this.LOG, answers.get(4).atDirect(uri(OBJ)), auto_from_(home).tryToInst(), true);
             checkEquality(this.LOG, answers.get(5).atDirect(uri(OBJ)), auto_from_(VID).tryToInst(), true);
-            checkEquality(this.LOG, answers.get(6).atDirect(uri(OBJ)), auto_from_(VID.extend("executor").extend("history")).tryToInst(), true);
+            checkEquality(this.LOG, answers.get(6).atDirect(uri(OBJ)), auto_from_(home.extend("history")).tryToInst(), true);
             // the whole ledger writes, finitely and flat: one entry per answer, none nested in another
             final Obj ledger = executor.at(uri(RESULT));
             final String written = ObjmtronSerializer.single().write(ledger);

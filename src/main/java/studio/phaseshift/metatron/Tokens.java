@@ -119,6 +119,7 @@ public final class Tokens {
     public static final String CLOSED = "closed";
     public static final String CONCEPT = "concept";
     public static final String CONSOLE = "console";
+    public static final String EXECUTOR = "executor";
     public static final String MESSAGE_STACK = "message_stack";
     public static final String PENDING_MESSAGES = "pending_messages";
     public static final String CLIP = "clip";
