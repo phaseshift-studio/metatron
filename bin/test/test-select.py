@@ -25,6 +25,7 @@ from pathlib import Path
 BIN = Path(__file__).resolve().parent.parent
 REPO = BIN.parent
 SCRIPT = BIN / 'test' / 'test-select'
+NO_USERS = 3  # its exit when no test class uses the change: bin/verify passes on it, and no failure exits it
 sys.path.insert(0, str(BIN))
 from lib.java_lexer import lex  # noqa: E402
 from lib.test_runs import MOST_CLASSES  # noqa: E402
@@ -244,13 +245,13 @@ class SyntheticHarborTest(unittest.TestCase):
     def test_only_a_dispatchers_body_dispatches(self):
         for name in ('Foghorn', 'Siren', 'Horn'):  # another method, a literal, a comment
             r = self.select(name)
-            self.assertEqual(r.returncode, 1, f'{name}: {r.stderr}')
+            self.assertEqual(r.returncode, NO_USERS, f'{name}: {r.stderr}')
             self.assertIn(f'  {name}: no users\n', r.stderr)
 
     def test_a_missing_dispatcher_is_said(self):  # a rename must not stop the hop quietly
         (self.repo / 'src/main/java/org/harbor/MIME.java').unlink()
         r = self.select('Bell')
-        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(r.returncode, NO_USERS, r.stderr)
         self.assertIn('no dispatcher MIME.serializer under src/main', r.stderr)
 
     def test_the_default_gates_the_branch_change_by_the_gate_its_users_and_its_area(self):
@@ -312,10 +313,20 @@ class SyntheticHarborTest(unittest.TestCase):
 
     def test_no_user_prints_nothing_and_fails(self):
         r = self.select('Lighthouse')
-        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.returncode, NO_USERS)
         self.assertEqual(r.stdout, '')  # never `-Dtest=` alone: that runs the whole suite
         self.assertIn('no test class uses these names', r.stderr)
         self.assertIn('  Lighthouse: no users', r.stderr)
+
+    def test_a_failure_exits_neither_0_nor_no_users(self):  # bin/verify reads any other exit as a broken selector
+        outside = self.root / 'outside'  # no repository here, and git may not look above it: git fails
+        outside.mkdir()
+        r = subprocess.run([sys.executable, str(SCRIPT)], cwd=outside, capture_output=True, text=True, timeout=120,
+                           env=dict(self.env, GIT_CEILING_DIRECTORIES=str(self.root)))
+        self.assertEqual((r.returncode, r.stdout), (1, ''), r.stderr)
+        self.assertIn('test-select: git rev-parse', r.stderr)
+        r = self.select('--harbor')  # no such option
+        self.assertEqual((r.returncode, r.stdout), (2, ''), r.stderr)
 
     def test_explain_names_the_chain_and_a_wide_list_is_flagged(self):
         r = self.select('--explain', 'Beacon')

@@ -64,10 +64,15 @@ if grep -qE '^bin/(metatron-remote|test/metatron-remote\.py)$' <<<"$changed"; th
     python3 bin/test/metatron-remote.py -q
 fi
 
-# bin/test/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test
-# class uses the change. An empty selector would run the whole suite, so say so instead.
-if selection="$(./bin/test/test-select)"; then
-    bin/metatron-docker --harness "$harness" --desc "$desc" build test "$selection"
-else
-    echo "bin/verify: no test class uses this change; name the affected suite explicitly (AGENTS.md)" >&2
-fi
+# bin/test/test-select prints the -Dtest= argument, and exits 3 with empty stdout when no test
+# class uses the change. An empty selector would run the whole suite, so say so instead. Any
+# other exit is a selector that broke (1 a crash, 2 a usage error, 127 a missing script): read
+# as "no test class", it passed the gate with no test run, so it fails the gate.
+status=0
+selection="$(./bin/test/test-select)" || status=$?
+case "$status" in
+    0) bin/metatron-docker --harness "$harness" --desc "$desc" build test "$selection" ;;
+    3) echo "bin/verify: no test class uses this change; name the affected suite explicitly (AGENTS.md)" >&2 ;;
+    *) echo "bin/verify: bin/test/test-select failed (exit $status), so no test was selected: fix it first" >&2
+       exit 1 ;;
+esac

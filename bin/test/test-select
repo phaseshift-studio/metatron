@@ -45,8 +45,9 @@ How:
      gives its concrete test subclasses; any other user (a helper such as PeerCluster, a resource, a .java file
      under src/test/resources, a boot file) is searched for in turn by its own name.
 
-Prints `-Dtest=A,B,...` on stdout and how each class was reached on stderr; exits 1, printing nothing on stdout,
-when no test class uses the change (an empty -Dtest= would run the whole suite). A list longer than MOST_CLASSES
+Prints `-Dtest=A,B,...` on stdout and how each class was reached on stderr; exits 3, printing nothing on stdout,
+when no test class uses the change (an empty -Dtest= would run the whole suite). 3 is neither a crash's exit (1) nor a
+usage error's (2), so bin/verify passes on that answer and fails on a broken selector. A list longer than MOST_CLASSES
 classes is flagged, and bin/hunk-revert-check refuses one: agents' test runs are targeted classes, never the full suite
 (Marko's rule), so name the gating classes with Marko.
 """
@@ -62,6 +63,7 @@ from lib.test_runs import MOST_CLASSES  # noqa: E402
 
 GATE = 'mInstSetTest'  # the class every change runs (Marko, 2026-12-08)
 AREA_LIMIT = 10  # the users a name may bring before its area replaces them
+NO_USERS = 3  # the exit when no test class uses the change: neither a crash's 1 nor a usage error's 2
 
 TEST_NAME = re.compile(r'Test\w*|\w*(Test|Tests|TestCase)')
 TEST_ANNOTATIONS = {'Test', 'ParameterizedTest', 'RepeatedTest', 'TestFactory', 'TestTemplate'}  # JUnit's
@@ -329,7 +331,7 @@ def main(argv: list[str]) -> int:
         print('\n'.join(f'  {why}' for _, why in sorted(selected.items())), file=sys.stderr)
     if not selected:
         print('test-select: no test class uses these names', file=sys.stderr)
-        return 1
+        return NO_USERS
     wide = (f': a wide radius (over {MOST_CLASSES}), which bin/hunk-revert-check refuses; agents run targeted '
             f'classes, never the full suite, so name the gating classes with Marko')
     print(plural(len(selected), 'test class') + (wide if len(selected) > MOST_CLASSES else ''), file=sys.stderr)

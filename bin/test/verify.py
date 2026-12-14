@@ -127,9 +127,23 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(self.gate.runs(), [])
 
     def test_without_a_selection_it_lints_and_says_so(self):
-        r = self.gate.verify(*SUBMISSION, exits={'bin/test/test-select': 1})
+        r = self.gate.verify(*SUBMISSION, exits={'bin/test/test-select': 3})  # 3: no test class uses the change
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('no test class uses this change', r.stderr)
+        self.assertNotIn('bin/metatron-docker', self.gate.ran())
+
+    def test_a_selector_that_breaks_fails_the_gate(self):
+        # read as "no test class uses this change", a crash (1), a usage error (2) or a missing selector (127) passed
+        # the gate after lint with no test run
+        for code in (1, 2, 127):
+            r = self.gate.verify(*SUBMISSION, exits={'bin/test/test-select': code})
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn(f'bin/test/test-select failed (exit {code})', r.stderr)
+            self.assertNotIn('no test class uses this change', r.stderr)
+        (self.gate.repo / 'bin' / 'test' / 'test-select').unlink()  # missing for real: bash's own 127
+        r = self.gate.verify(*SUBMISSION)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('bin/test/test-select failed (exit 127)', r.stderr)
         self.assertNotIn('bin/metatron-docker', self.gate.ran())
 
     def test_a_failed_stage_stops_the_gate(self):
