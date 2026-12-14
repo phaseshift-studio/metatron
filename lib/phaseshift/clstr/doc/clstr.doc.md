@@ -4,6 +4,23 @@ Instruction set `/phaseshift/clstr`
 
 Use `clstr` to grow a tree of metatron peers and give those peers names for one another. A route such as `//a//b` means “my `//a`, then its `//b`.” Each machine resolves the next name in its own `::net/prefix` table.
 
+## Spawn topology and communication topology
+
+The **spawn topology** records which JVM forked each child. It is a tree, and it governs peer lifetime. Each child watches its parent process, so a parent's exit propagates down its branch. During `harvest()`, the parent also dials the child's WebSocket listener. Those connections give `spread()` a route through the tree from the start.
+
+The **communication topology** records which peers have connections to which listeners. In the two-peer session, `prefix()` gives each child a local name for its sibling's listener. Then `connect()` dials that listener from the child. The coordinator keeps its original connections, and it still owns both children.
+
+```text
+Spawn topology                 Communication topology after connect()
+
+   coordinator                            coordinator
+     /     \                               /     \
+    v       v                             v       v
+   //a     //b                           //a <=> //b
+```
+
+On the left, an arrow means “forked.” On the right, it means “dialed,” and the sibling pair has a dial in each direction. In a deeper tree, a prefix row on one leaf can name a cousin's reachable listener. Once the leaf dials it, the two can exchange work directly while each remains under its original parent for cleanup.
+
 ## A two-peer session
 
 From a checkout mounted at `fs:`, import the module on a machine with WebSocket support.
