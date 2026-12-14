@@ -1,4 +1,14 @@
-[sibling_overlay => [
+[spawn_spread => [
+  run => [start(1).inst(){
+    <//{left,right}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    17.cut(//left,to(/probe/value));
+    29.cut(//right,to(/probe/value));
+    1.-<[left=>*<//left/probe/value>,right=>*<//right/probe/value>,
+         left_prefixes=>*<//left::net/prefix>,right_prefixes=>*<//right::net/prefix>]
+  }],
+  expect => [left=>17,right=>29,left_prefixes=>[=>],right_prefixes=>[=>]]
+],
+ prefix_spread => [
   run => [start(1).inst(){
     <//{0,1}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
 

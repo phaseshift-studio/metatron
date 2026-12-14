@@ -44,16 +44,16 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 class NetworkInstSetTest extends AbstractMetatronTest {
 
     @Test
-    void runsSiblingOverlayModuleTest() {
+    void runsClusterModuleTests() {
         InstSet.importInstSet(WEB_ISA_TID);
-        final Machine frame = Machine.current().push(f("~::sibling_overlay_test::"));
+        final Machine frame = Machine.current().push(f("~::clstr_module_test::"));
         try {
             Machine.evaluate("@<~::proc/tracer> >>= [timeout=>[future=>millis::120000.0]]");
             Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
             final var report = Machine.evaluate("mtest::[module=><modules:clstr.instset.mtron>].run()");
             assertTrue(report.isRec(), report::toString);
             assertEquals(0L, report.asRec().at(uri("failed")).intValue(), report::toString);
-            assertTrue(report.asRec().at(uri("passed")).intValue() > 0, report::toString);
+            assertEquals(2L, report.asRec().at(uri("passed")).intValue(), report::toString);
         } finally {
             frame.pop();
         }
