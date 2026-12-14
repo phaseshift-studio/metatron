@@ -750,6 +750,28 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     private static final String MODERN = "[marko=>knows=>josh,marko=>created=>lop,marko=>knows=>vadas,"
             + "josh=>created=>ripple,josh=>created=>lop,peter=>created=>ripple]";
 
+    /** Each odd integer is the edge from the preceding even integer to the next even integer. */
+    @ParameterizedTest
+    @CsvSource(value = {"2 % true", "0 % false"}, delimiter = '%')
+    void binaryGraphOverIntegers(final long adjacencyOffset, final boolean expected) {
+        final fURI graph = f("/m/algebratool/int_graph");
+        final Map<Obj, Obj> roles = mutableMap(
+                uri(ISA_EDGE), instC(graph.extend(ISA_EDGE).dom(INT_TID).rng(BOOL_TID), lst(),
+                                     x -> bool(x.intValue() % 2 != 0)),
+                uri(OUT_I), integerGraphStep(graph, OUT_I, n -> n % 2 == 0 ? n + 1 : n - 1),
+                uri(IN_I), integerGraphStep(graph, IN_I, n -> n % 2 == 0 ? n - 1 : n + 1),
+                uri(OUT_A), integerGraphStep(graph, OUT_A, n -> n + adjacencyOffset),
+                uri(IN_A), integerGraphStep(graph, IN_A, n -> n - adjacencyOffset));
+        final List<List<Obj>> samples = List.of(List.of(jnt(2), jnt(3), jnt(4), jnt(5)));
+        assertTrue(AlgebraTool.verify(rec(roles, GRAPH_THEORY_TID, null), List.of(INT_TYPE), samples));
+        assertEquals(expected, AlgebraTool.verify(rec(roles, BINARY_GRAPH_THEORY_TID, null), List.of(INT_TYPE), samples));
+    }
+
+    private static Inst integerGraphStep(final fURI graph, final String role, final java.util.function.LongUnaryOperator step) {
+        return instC(graph.extend(role).dom(INT_TID).rng(INT_TID.maybeSome()), lst(),
+                     input -> jnt(step.applyAsLong(input.intValue())));
+    }
+
     /** The incidence tables hold edge identifiers so parallel edges remain independently addressable. */
     @ParameterizedTest
     @CsvSource({
