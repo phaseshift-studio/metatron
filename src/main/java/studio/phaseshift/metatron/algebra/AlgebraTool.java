@@ -1106,6 +1106,8 @@ public final class AlgebraTool {
                 final String zero = operand(operands, "z", roles.zero());
                 return List.of(verifyEquation(operands, law, op.role(), apply(op.name(), A, zero), zero));
             }
+            case inverse:
+                return inverse(operands, op, roles, law);
             case involution:
                 return involution(operands, op, roles, law);
             case complement:
@@ -1212,26 +1214,41 @@ public final class AlgebraTool {
     }
 
     /**
-     * {@code involution} is THREE claims, decided by where the operation sits in the algebra:
-     * <ul>
-     *   <li>(a) THE INVERSE ITSELF — the operation is the instance's {@code inv}/{@code not} role, and states
-     *       {@code inv(inv(a)) = a}. This is what a Boolean algebra's {@code not} satisfies.</li>
-     *   <li>(b) A GROUP OPERATION — the operation binds to a GROUP-ish instance ({@code group}, {@code ring},
-     *       {@code field}, {@code near_ring}; the {@code add_group}/{@code mul_group} spellings) and has an
-     *       {@code inv} role beside it, so it states {@code a·inv(a) = id}.</li>
-     *   <li>(c) EVERYTHING ELSE — a lattice, Boolean, rig or monoid operation is NOT a group operation, so the
-     *       group form is not its law: {@code uncheckable} with that reason, never a failure. A Boolean algebra's
-     *       {@code and}/{@code or} land here, and the complement they do satisfy is {@code Law.complement}.</li>
-     * </ul>
-     * A role the type does not declare at all leaves the claim unchecked — the over-claim case.
+     * {@code involution} is an instruction's own law, {@code f(f(a)) = a} (Marko, 2026-12-14): the operation is the
+     * instance's {@code inv}/{@code not} role and states {@code inv(inv(a)) = a}, as a Boolean algebra's {@code not} and a
+     * group's inverse do. Any other operation is no involution of the algebra: {@code uncheckable} with that reason, never
+     * a failure. The group form, {@code a·inv(a) = id}, is {@link #inverse}. A type that declares no inverse at all leaves
+     * the claim unchecked — the over-claim case.
      */
     private static List<Result> involution(final Operands operands, final Op op, final Roles roles, final Law law) {
-        final Type type = operands.type();
         if (null == roles.inv())
             return List.of(Result.unchecked(law, INV, "the type declares no inverse operation"));
         final fURI bound = null != TheoryHelper.roleAddress(op.block(), INV) ? TheoryHelper.roleAddress(op.block(), INV) : TheoryHelper.roleAddress(op.block(), NOT);
         if (null != bound && null != bound.basePath() && bound.basePath().equals(op.address().basePath()))
             return List.of(verifyEquation(operands, law, op.role(), call(op.name(), call(op.name(), A)), A));
+        return List.of(Result.uncheckable(law, op.role(), "the law is about the inverse, which this operation is not"));
+    }
+
+    /**
+     * {@code inverse} is a group operation's law, {@code a·inv(a) = id}, decided by where the operation sits in the
+     * algebra:
+     * <ul>
+     *   <li>(a) A GROUP OPERATION — the operation binds to a GROUP-ish instance ({@code group}, {@code ring},
+     *       {@code field}, {@code near_ring}; the {@code add_group}/{@code mul_group} spellings) and has an
+     *       {@code inv} role beside it, so it states {@code a·inv(a) = id}.</li>
+     *   <li>(b) EVERYTHING ELSE — a lattice, Boolean, rig or monoid operation is NOT a group operation, so the
+     *       group form is not its law: {@code uncheckable} with that reason, never a failure. A Boolean algebra's
+     *       {@code and}/{@code or} land here, and the complement they do satisfy is {@code Law.complement}.</li>
+     * </ul>
+     * The inverse itself never gets here: it is unary, and the law's shape, {@code A × A → A}, sets it aside; that it
+     * undoes itself is {@link Law#involution}. A role the type does not declare at all leaves the claim unchecked — the
+     * over-claim case.
+     */
+    private static List<Result> inverse(final Operands operands, final Op op, final Roles roles, final Law law) {
+        final Type type = operands.type();
+        if (null == roles.inv())
+            return List.of(Result.unchecked(law, INV, "the type declares no inverse operation"));
+        final fURI bound = null != TheoryHelper.roleAddress(op.block(), INV) ? TheoryHelper.roleAddress(op.block(), INV) : TheoryHelper.roleAddress(op.block(), NOT);
         if (null == bound || !groupish(op.instance()))
             return List.of(Result.uncheckable(law, op.role(), "the operation is not a group operation"));
         if (!op.binary())

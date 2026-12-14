@@ -1132,7 +1132,7 @@ public class mathInstSet extends AbstractInstSet {
                                                 real(lhs.asLst().at(0).asReal().realValue() * inst.arg(0).asLst().at(1).asReal().realValue()
                                                         + lhs.asLst().at(1).asReal().realValue() * inst.arg(0).asLst().at(0).asReal().realValue()))))
                                 .example("cmplx::[1.0,2.0] * cmplx::[3.0,4.0]   [-- cmplx::[-5.0,10.0] --]")
-                                .law(Law.commutative, Law.right_distributive, Law.action, Law.pure)
+                                .law(Law.commutative, Law.absorbing, Law.right_distributive, Law.action, Law.pure)
                                 .create(),
                         InstBuilder.build().tid(MINUS_INST_TID, "complex subtraction: \\((a+bi)-(c+di)=(a-c)+(b-d)i\\)")
                                 .dom(CMPLX_TID, "a complex number \\(z = a + bi\\)")

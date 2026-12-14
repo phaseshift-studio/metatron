@@ -1616,10 +1616,12 @@ public class catInstSetTest extends AbstractInstSetTest {
                 true);
         checkEquality(
                 LOG, ObjmtronSerializer.parse("[monoidic,unit]"), TheoryHelper.stated(MONOID_THEORY_TID, LAW), true);
+        // a refinement states only what it adds: the ring its additive inverse, the rig the rest
+        checkEquality(LOG, ObjmtronSerializer.parse("[inverse]"), TheoryHelper.stated(RING_THEORY_TID, LAW), true);
         checkEquality(
                 LOG,
-                ObjmtronSerializer.parse("[monoidic,unit,commutative,involution,left_distributive,right_distributive]"),
-                TheoryHelper.stated(RING_THEORY_TID, LAW),
+                ObjmtronSerializer.parse("[monoidic,unit,commutative,absorbing,left_distributive,right_distributive]"),
+                TheoryHelper.stated(RIG_THEORY_TID, LAW),
                 true);
         checkEquality(LOG, noobj(), TheoryHelper.stated(RING_THEORY_TID, REWRITE), true);
         // the role names stay free: built at boot, before inv names a registered instruction, so the rule reads as

@@ -274,7 +274,7 @@ public final class mInsts {
                         .argLst(INT_TYPE, "the int to multiply the lhs by")
                         .body((lhs, inst) ->
                                       lhs.jvm(lhs.intValue() * inst.arg(0).intValue()))
-                        .law(Law.commutative, Law.right_distributive, Law.action, Law.pure)
+                        .law(Law.commutative, Law.absorbing, Law.right_distributive, Law.action, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(MINUS_INST_TID, "subtract the argument int from the lhs int")
@@ -445,7 +445,7 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.asReal()
                                 .mult(Inst.Helper.alignRHSType(lhs, inst.arg(0)).asReal()))
                         .converse(DIV_INST_TID.dom(REAL_TID).rng(REAL_TID).args(REAL_TID))
-                        .law(Law.commutative, Law.right_distributive, Law.action, Law.pure)
+                        .law(Law.commutative, Law.absorbing, Law.right_distributive, Law.action, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(ZERO_INST_TID, "a zero function: the real zero (0.0)")
@@ -657,7 +657,7 @@ public final class mInsts {
                         .argLst(T(BOOL_TID), "the bool to and with the lhs")
                         .body((lhs, inst) ->
                                       lhs.jvm(lhs.boolValue() && inst.arg(0).boolValue()))
-                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.absorbing, Law.pure)
                         .create(),
                 // THE BOOLEAN LATTICE (2026-12-03): false below true, so the meet is the and and the join the or, the
                 // ops
@@ -1849,7 +1849,7 @@ public final class mInsts {
                                 return lhs.asRel().mult(inst.arg(0).asRel());
                             }
                         })
-                        .law(Law.pure)
+                        .law(Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(
@@ -2577,7 +2577,7 @@ public final class mInsts {
                                               .map(Obj::asRec)
                                               .reduce(Rec::plus)
                                               .orElse(rec0())))
-                        .law(Law.monoidic, Law.pure)
+                        .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(

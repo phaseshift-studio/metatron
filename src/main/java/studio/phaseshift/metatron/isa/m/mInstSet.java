@@ -391,13 +391,13 @@ public class mInstSet extends AbstractInstSet {
                                                                                         "the theory of rings \\(\\langle R, +, \\cdot, 0, 1 \\rangle\\): \\(+\\) an abelian group, \\(\\cdot\\) a monoid, distributive on both sides: \\(a \\cdot (b + c) = a \\cdot b + a \\cdot c\\) and \\((a + b) \\cdot c = a \\cdot c + b \\cdot c\\)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(LAW).maybe(),
-                              laws(Law.involution), uri(THEORY).maybe(),
+                              laws(Law.inverse), uri(THEORY).maybe(),
                               rec(uri(ADD_GROUP_FORM), rec(uri(TYPE), uri(COMMUTATIVE_GROUP_THEORY_TID), uri(ROLE),
                                       rec(uri(OP), uri(ADD), uri(ID), uri(ZERO), uri(INV), lst(uri(ADD_GROUP_FORM), uri(INV))))))).create();
     public static final Type GROUP_THEORY_TYPE = TypeBuilder.build().tid(MONOID_THEORY_TID).vid(GROUP_THEORY_TID,
                                                                                          "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE, uri(LAW).maybe(),
-                              laws(Law.involution),
+                              laws(Law.inverse),
                               uri(RULE).maybe(), groupRules(),
                               // an element and its inverse cancel on either side, a·a⁻¹ = 1 and a⁻¹·a = 1, in the theory's own
                               // role names over a named operand: op(inv(a)) binds the instruction DEFINED that way (minus ≡
@@ -434,12 +434,13 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(
                     rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE, uri(INV),
                         INST_TYPE, uri(LAW).maybe(),
-                        laws(Law.commutative, Law.unit, Law.involution), uri(RULE).maybe(), fieldRules())).create();
+                        laws(Law.commutative, Law.unit, Law.inverse), uri(RULE).maybe(), fieldRules())).create();
     public static final Type RIG_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(RIG_THEORY_TID,
-                                                                                       "the theory of rigs (semirings) \\(\\langle S, +, \\cdot, 0, 1 \\rangle\\): an additive and a multiplicative monoid with \\(\\cdot\\) distributive over \\(+\\), and no additive inverses")
+                                                                                       "the theory of rigs (semirings) \\(\\langle S, +, \\cdot, 0, 1 \\rangle\\): a commutative additive monoid and a multiplicative monoid, with \\(\\cdot\\) distributive over \\(+\\) and \\(0\\) absorbing, \\(0 \\cdot a = a \\cdot 0 = 0\\); additive inverses are not required")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative, Law.left_distributive, Law.right_distributive),
+                              laws(Law.monoidic, Law.unit, Law.commutative, Law.absorbing, Law.left_distributive,
+                                   Law.right_distributive),
                               uri(RULE).maybe(), rigRules()))
             .create();
     public static final Type BOOLEAN_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(BOOLEAN_THEORY_TID,
@@ -502,8 +503,7 @@ public class mInstSet extends AbstractInstSet {
                                                                                               "the theory of walk tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a multigraph's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every walk, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
-                                   Law.right_distributive, Law.anti_distributive))).create();
+                              laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), tensorRules())).create();
     // THE ACTION THEORY (Marko, 2026-12-10) is two-sorted, the first theory that is: scalars with a sum of their own act
     // on a carrier by additive maps, as a semiring does on a semimodule (a monoid action keeps no sum of scalars, the
     // monoid action theory beside it). Its roles are the action, the carrier's
@@ -849,7 +849,7 @@ public class mInstSet extends AbstractInstSet {
                 ruleTerm(member, MULT_INST_TID, reciprocal))).rng_();
         return rec(uri(Law.commutative.name()), lst(ruleTerm(ruleTerm(a, mul, b), EQ_INST_TID, ruleTerm(b, mul, a))),
                    uri(Law.unit.name()), lst(from_(f("$zero")).neq_(one)),
-                   uri(Law.involution.name()), lst(nonzeroInverse));
+                   uri(Law.inverse.name()), lst(nonzeroInverse));
     }
 
     private static Rec rigRules() {
@@ -865,8 +865,21 @@ public class mInstSet extends AbstractInstSet {
                    uri(Law.monoidic.name()), lst(ruleTerm(ruleTerm(abSum, add, c), EQ_INST_TID, ruleTerm(a, add, bcSum)),
                                                  ruleTerm(ruleTerm(ab, mul, c), EQ_INST_TID, ruleTerm(a, mul, bc))),
                    uri(Law.commutative.name()), lst(ruleTerm(abSum, EQ_INST_TID, ruleTerm(b, add, a))),
+                   // zero annihilates: a ring derives it from its additive inverses, so a rig states it
+                   uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, mul, a), EQ_INST_TID, zero),
+                                                  ruleTerm(ruleTerm(a, mul, zero), EQ_INST_TID, zero)),
                    uri(Law.left_distributive.name()), lst(ruleTerm(ruleTerm(a, mul, bcSum), EQ_INST_TID, ruleTerm(ab, add, ac))),
                    uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(abSum, mul, c), EQ_INST_TID, ruleTerm(ac, add, bc))));
+    }
+
+    private static Rec tensorRules() {
+        final Call a = from_(f("$a")).tryToInst(), b = from_(f("$b")).tryToInst();
+        final Inst converse = instB(f("$converse"), lst());
+        final Code aConverse = from_(f("$a")).addInst(converse);
+        final Code involution = from_(f("$a")).addInst(converse).addInst(converse).eq_(a);
+        final Code reversed = from_(f("$b")).addInst(converse).addInst(instB(f("$mul"), lst(aConverse)));
+        final Code antiDistributive = from_(f("$a")).addInst(instB(f("$mul"), lst(b))).addInst(converse).eq_(reversed);
+        return rec(uri(Law.involution.name()), lst(involution), uri(Law.anti_distributive.name()), lst(antiDistributive));
     }
 
     private static Inst ruleOp(final Obj argument) {
@@ -898,7 +911,7 @@ public class mInstSet extends AbstractInstSet {
         final Inst inverse = instB(f("$inv"), lst());
         final Code rightInverse = from_(f("$a")).addInst(ruleOp(from_(f("$a")).addInst(inverse))).eq_(id);
         final Code leftInverse = from_(f("$a")).addInst(inverse).addInst(ruleOp(a)).eq_(id);
-        return rec(uri(Law.involution.name()), lst(rightInverse, leftInverse));
+        return rec(uri(Law.inverse.name()), lst(rightInverse, leftInverse));
     }
 
     private static Rec commutativeRules() {

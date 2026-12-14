@@ -194,7 +194,13 @@ public enum Law {
      */
     unit,
     /**
-     * self-inverse — {@code f(f(x)) = x} (period two)
+     * the inverse element — {@code a·a⁻¹ = a⁻¹·a = e}: a group's operation, applied to an element and its inverse, gives
+     * the identity. A theory states it of its operation; an instruction that undoes itself states {@link #involution}
+     */
+    inverse,
+    /**
+     * self-inverse — {@code f(f(x)) = x} (period two): reserved for stating that an instruction is an involution
+     * (Marko, 2026-12-14); a group's inverse law is {@link #inverse}
      */
     involution,
     /**
@@ -349,11 +355,12 @@ public enum Law {
                     + "first k of each part (top-k)";
             case poset -> "the carrier is partially ordered, and these insts are its comparisons";
             case unit -> "the identity element — e·x = x·e = x";
+            case inverse -> "the inverse element — a·a⁻¹ = a⁻¹·a = e";
             case involution -> "self-inverse — f(f(x)) = x (period two)";
             case complement ->
                     "the complemented-lattice law — a·inv(a) = inv(id): an element joined with its complement "
                             + "is the other bound of the lattice (for a Boolean algebra, a∧¬a = ¬⊤ = ⊥ and a∨¬a = ¬⊥ = ⊤). It is "
-                            + "written with the roles involution already reads, so it needs no new role: the binary operation, its "
+                            + "written with the roles inverse already reads, so it needs no new role: the binary operation, its "
                             + "declared inverse, and the operation's bound identity";
             case idempotent -> "f(f(x)) = f(x)";
             case nilpotent -> "some power is zero — fⁿ = 0";
@@ -397,11 +404,11 @@ public enum Law {
             case action -> List.of(BINARY_ENDO, FOLD, TWO_SORTED);
             case left_distributive, right_distributive -> List.of(BINARY_ENDO, TWO_SORTED);
             // a binary operation on the carrier (A × A → A): the laws that read an OPERAND equation
-            case absorption, anti_distributive, complement, cyclic, modular, nilpotent, zero_divisor -> List.of(BINARY_ENDO);
+            case absorption, anti_distributive, complement, cyclic, inverse, modular, nilpotent, zero_divisor ->
+                    List.of(BINARY_ENDO);
             // the carrier to itself, the arity stated only by `args`: the ELEMENT laws (an identity, an
             // annihilator, an atomic element) and the process laws whose claims today span arities -- an
-            // idempotent nullary zero/one AND an idempotent binary join, a self-inverse unary op AND the group
-            // form of the same law
+            // idempotent nullary zero/one AND an idempotent binary join; a self-inverse instruction
             case absorbing, idempotent, involution, prime, unit -> List.of(ENDO);
             // the comparisons of a partially ordered carrier (A × A → bool)
             case poset -> List.of(RELATION);

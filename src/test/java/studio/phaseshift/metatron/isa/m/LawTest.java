@@ -69,6 +69,7 @@ public class LawTest extends AbstractMetatronTest {
             "anti_distributive      % inst?rng=A&dom=A&args=[A]",
             "complement             % inst?rng=A&dom=A&args=[A]",
             "cyclic                 % inst?rng=A&dom=A&args=[A]",
+            "inverse                % inst?rng=A&dom=A&args=[A]",
             "left_distributive      % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A&args=[S]",
             "modular                % inst?rng=A&dom=A&args=[A]",
             "nilpotent              % inst?rng=A&dom=A&args=[A]",

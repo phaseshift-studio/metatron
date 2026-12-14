@@ -1504,6 +1504,7 @@ public class InstSetDocGenerator {
             Map.entry("causal", "the first n of the output depend only on the first n of each input — \\(f(x_1, \\dots, x_m)|_n = f(x_1|_n, \\dots, x_m|_n)|_n\\): a causal (non-anticipative) stream function, so a prefix kept after the fold may be kept in each part first"),
             Map.entry("poset", "the carrier is partially ordered, and these instructions are its comparisons \\((A \\times A \\to bool)\\)"),
             Map.entry("unit", "the identity element — \\(e \\cdot x = x \\cdot e = x\\)"),
+            Map.entry("inverse", "the inverse element — \\(a \\cdot a^{-1} = a^{-1} \\cdot a = e\\)"),
             Map.entry("involution", "self-inverse, period two — \\(f(f(x)) = x\\)"),
             Map.entry("complement", "the complemented-lattice law — \\(a \\cdot \\mathrm{inv}(a) = \\mathrm{inv}(\\mathrm{id})\\) (for a Boolean algebra, \\(a \\wedge \\neg a = \\bot\\))"),
             Map.entry("idempotent", "\\(f(f(x)) = f(x)\\)"),

@@ -226,6 +226,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]]) % true",
         "*bool?decq.>>theory/boolean.verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
+        "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carriers=>[nat::T],samples=>[[0,1,2]]) % true",
+        "rig_theory::[add=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,mul=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,zero=>false,one=>false].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
         "*real?decq.>>theory/field.verify(carriers=>[real::T[is(gte(1.0))]],samples=>[[2.0]]) % false",
         "*real?decq.>>theory/field.verify(carriers=>[real::T],samples=>[[0.0,0.5,4.0]]) % true",
         "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carriers=>[real::T],samples=>[[2.0]]) % false",
@@ -277,8 +279,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     @CsvSource(delimiter = '%', value = {
             "group_theory % monoidic % plus % true % 1",
             "group_theory % monoidic % minus % false % 1",
-            "group_theory % involution % plus % true % 2",
-            "group_theory % involution % minus % false % 2",
+            "group_theory % inverse % plus % true % 2",
+            "group_theory % inverse % minus % false % 2",
             "commutative_group_theory % commutative % plus % true % 1",
             "commutative_group_theory % commutative % minus % false % 1",
             "commutative_monoid_theory % commutative % plus % true % 1",
@@ -463,6 +465,28 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
+     * The walk converse is an involution that reverses a product, {@code (a·b)ᵀ = bᵀ·aᵀ}: rec's tensor satisfies both
+     * rules tensor_theory states, and neg, an involution standing in for the converse, reverses no product.
+     */
+    @Test
+    public void storedTensorRulesHoldOnWalks() {
+        final Rec instance = TheoryHelper.instance(REC_TYPE, TENSOR_FORM);
+        final Rec rules = TheoryHelper.stated(TENSOR_THEORY_TID, RULE).asRec();
+        assertEquals(2, rules.jvm().size());
+        Machine.write(f("$mul"), instance.at(uri(MUL)));
+        Machine.write(f("$converse"), instance.at(uri(CONVERSE)));
+        Machine.write(f("$a"), rec(uri("a"), uri("b")));
+        Machine.write(f("$b"), rec(uri("b"), uri("c")));
+        for (final Obj law : rules.jvm().values())
+            for (final Obj motif : law.lstValue())
+                assertEquals(bool(true), motif.apply(), motif::toString);
+        Machine.write(f("$converse"), instB(NEG_INST_TID.dom(REC_TID).rng(REC_TID), lst()));
+        Machine.write(f("$b"), rec(uri("b"), uri("a")));
+        final Obj reversal = rules.atDirect(uri(Law.anti_distributive.name())).lstValue().getFirst();
+        assertEquals(bool(false), reversal.apply(), reversal::toString);
+    }
+
+    /**
      * A TRUE CLAIM — int declares a ring (an add_group and a mul_monoid), so its declared monoidicity,
      * commutativity and (multiplicative) distributivity all hold.
      */
@@ -510,16 +534,16 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN OVER-CLAIM — str's algebra declares a concatenation monoid and no inverse, so an {@code involution} claim is
+     * AN OVER-CLAIM — str's algebra declares a concatenation monoid and no inverse, so an {@code inverse} claim is
      * not false, it is unsupported: the missing {@code inv} role is named in {@code unchecked}.
      */
     @Test
-    public void involutionOnStrIsUnchecked() {
-        final AlgebraTool.Report report = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.involution));
-        assertFalse(report.ok(), "str declares no inverse, so involution cannot be verified, got " + report.toRec());
+    public void inverseOnStrIsUnchecked() {
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(STR_TYPE, List.of(Law.inverse));
+        assertFalse(report.ok(), "str declares no inverse, so the inverse law cannot be verified, got " + report.toRec());
         assertTrue(
-                laws(report.unchecked()).contains(Law.involution.name()),
-                "the unchecked claim names involution, got " + report.toRec());
+                laws(report.unchecked()).contains(Law.inverse.name()),
+                "the unchecked claim names inverse, got " + report.toRec());
         assertTrue(report.failed().lstValue().isEmpty(), "an unchecked claim is not a failure, got " + report.toRec());
         final Obj entry = report.unchecked().lstValue().getFirst();
         assertTrue(
@@ -1036,9 +1060,9 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     /**
      * AN OPERATION THAT LEAVES THE TYPE FAILS ITS CLAIM (Marko, 2026-12-02) — a structural type is enforced at run time,
      * so int's neg on a value of {@code int[?>=0]} answers a fail ({@code -23} is no such value), the side of the
-     * equation that ran it is that fail, and an add_group declared with neg as its inverse fails, never uncheckable. Its
-     * {@code neg().neg()} holds all the same: law_involution cancels the pair before it runs, licensed by int's neg, the
-     * contract the type's values dispatch to.
+     * equation that ran it is that fail, and an add_group declared with neg as its inverse fails its inverse law, never
+     * uncheckable. The law is plus's: neg is the inverse it reads, set aside, and that neg undoes itself is its own
+     * involution.
      */
     @Test
     public void anOperationThatLeavesTheTypeFailsItsClaim() {
@@ -1054,7 +1078,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 .create();
         PendingWrites.drainUnder(namespace);
         AlgebraTool.registerSample(natural, jnt(23).tid(natural), jnt(12).tid(natural));
-        final AlgebraTool.Report report = AlgebraTool.analyzeType(naturalType, List.of(Law.involution));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(naturalType, List.of(Law.inverse));
         assertFalse(
                 report.ok(),
                 "neg leaves int[?>=0], so the declared group is no algebra of the type, got " + report.toRec());
@@ -1069,7 +1093,11 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                                 .contains("-23 is not a")),
                 "the failing side is the fail neg answered, naming the value that left the type, got "
                         + report.toRec());
-        assertTrue(report.uncheckable().lstValue().isEmpty(), "nothing is left uncheckable, got " + report.toRec());
+        // the inverse law is the group operation's: only neg, a unary inverse its shape refuses, is set aside
+        assertTrue(
+                report.uncheckable().lstValue().stream()
+                        .allMatch(entry -> entry.asRec().atDirect(uri(ROLE)).uriValue().name().equals(INV)),
+                "only the inverse itself is left uncheckable, got " + report.toRec());
     }
 
     /**
@@ -1403,7 +1431,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void uriRingVerdictsAreUnchangedBesideItsOtherAlgebras() {
         AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
         final AlgebraTool.Report report = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.monoidic, Law.unit,
-                Law.commutative, Law.left_distributive, Law.right_distributive, Law.involution));
+                Law.commutative, Law.left_distributive, Law.right_distributive, Law.inverse, Law.involution));
         assertTrue(report.ok(), "uri's ring holds, got " + report.toRec());
         final List<String> ring = equations(report.holds()).stream()
                 .filter(e -> !e.contains(".select(") && !e.contains(".shuffle(") && !e.contains(".rot(")
