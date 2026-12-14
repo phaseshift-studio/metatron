@@ -168,6 +168,48 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     @Test
+    void testAddEdgeByVertexAddress() {
+        final String create = "</g/V/1>.addE(created,</g/V/5>,[weight=>0.25])";
+        final Obj first = ObjmtronSerializer.eval(create);
+        final Obj second = ObjmtronSerializer.eval(create);
+        assertNotNull(first.vid(), first::toString);
+        assertNotNull(second.vid(), second::toString);
+        assertNotEquals(first.vid(), second.vid());
+        for (final Obj edge : List.of(first, second)) {
+            final Obj stored = Machine.read(edge.vid());
+            assertEquals(edge.vid(), stored.vid());
+            assertEquals(0.25d, stored.asRec().at(uri("weight")).realValue().doubleValue());
+            assertEquals(f("/g/V/1"), ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
+            assertEquals(f("/g/V/5"), ObjmtronSerializer.eval("*" + edge.vid() + ".inI()").vid());
+        }
+    }
+
+    @Test
+    void testAddEdgeUsesEndpointVids() {
+        final Obj marko = uri("marko").selfVID(f("/g/V/1"));
+        final Obj ripple = rel(jnt(10), jnt(20)).selfVID(f("/g/V/5"));
+        final Inst add = Machine.read(grphInstSet.ADDE_INST_TID).asInst();
+        final Obj result = add.args(lst(uri("created"), ripple)).apply(marko);
+        assertNotNull(result.vid(), result::toString);
+        assertEquals(f("/g/V/1"), ObjmtronSerializer.eval("*" + result.vid() + ".outI()").vid());
+        assertEquals(f("/g/V/5"), ObjmtronSerializer.eval("*" + result.vid() + ".inI()").vid());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "</g/E/7>.addE(created,</g/V/5>)",
+            "</g/V/1>.addE(created,</g/V/5/name>)",
+            "</g/V/1>.addE(created,{</g/V/5>,</g/V/99999>})",
+            "</g/V/1>.addE(created,</grt/V/5>)"
+    }, delimiter = '%')
+    void testAddEdgeRejectsInvalidEndpoints(final String program) {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final long before = graph.sjvm().E().count().next();
+        assertTrue(ObjmtronSerializer.eval(program).isFail());
+        assertEquals(before, graph.sjvm().E().count().next().longValue());
+    }
+
+    @Test
     void testGraphRolesOnAddressedRelations() {
         final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
         final Inst outI = graph.at(uri(OUT_I)).asInst(), inI = graph.at(uri(IN_I)).asInst();

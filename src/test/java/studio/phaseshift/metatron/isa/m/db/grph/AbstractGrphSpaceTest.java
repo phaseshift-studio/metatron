@@ -572,6 +572,17 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         }
     }
 
+    @Test
+    public void testAddEdgeFromDiscoveredAddresses() {
+        final fURI marko = ObjmtronSerializer.eval("*/g/V/+.?[name=>'marko']").vid();
+        final fURI ripple = ObjmtronSerializer.eval("*/g/V/+.?[name=>'ripple']").vid();
+        final Obj edge = ObjmtronSerializer.eval("<" + marko + ">.addE(created,<" + ripple + ">,[weight=>0.25])");
+        assertNotNull(edge.vid(), edge::toString);
+        assertEquals(marko, ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
+        assertEquals(ripple, ObjmtronSerializer.eval("*" + edge.vid() + ".inI()").vid());
+        assertEquals(0.25d, Machine.read(edge.vid()).asRec().at(uri("weight")).realValue().doubleValue());
+    }
+
     /**
      * Verify addE() creates edges via the GraphTraversalSource API.
      * Uses {@code @CsvSource} for individual test-cases, and the

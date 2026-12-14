@@ -24,6 +24,7 @@ import org.apache.tinkerpop.gremlin.jsr223.GremlinScriptEngine;
 import org.apache.tinkerpop.gremlin.process.traversal.Traversal;
 import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.GraphTraversal;
 import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.GraphTraversalSource;
+import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.__;
 import org.apache.tinkerpop.gremlin.process.traversal.util.TraversalInterruptedException;
 import org.apache.tinkerpop.gremlin.structure.Direction;
 import org.apache.tinkerpop.gremlin.structure.Edge;
@@ -171,6 +172,60 @@ public class grphInstSet extends AbstractInstSet {
                     .findFirst().orElse(null);
         }
         return base;
+    }
+
+    private record VertexEndpoint(grphSpace space, Object id) {
+        static VertexEndpoint of(final Obj obj) {
+            final fURI vid = resolveVid(obj);
+            final fURI address = vid == null && obj.isUri() ? obj.uriValue() : vid;
+            if (address != null && !address.hasPattern()
+                    && Machine.current().memory().getSpaceFor(address) instanceof grphSpace space) {
+                final DataPath path = DataPath.withoutDB(Space.Helper.routeFromSpace(address, space.routes()));
+                if (elementLevel(path) == Level.VERTEX) {
+                    final Object id = obj instanceof VertexRec v && v.space() == space
+                            && address.equals(v.elementVID()) ? v.vertex().id() : grphSpace.coerceId(path.entry());
+                    return new VertexEndpoint(space, id);
+                }
+            }
+            throw MTronException.of("addE requires a vertex address, got %s", obj);
+        }
+    }
+
+    private static Obj addEdge(final Obj lhs, final Inst inst) {
+        final VertexEndpoint tail = VertexEndpoint.of(lhs);
+        final GraphTraversalSource g = tail.space().sjvm();
+        final fURI edgeLabel = inst.arg(0).uriValue().big();
+        final String label = edgeLabel.small().toString();
+        final Map<String, Object> properties = new LinkedHashMap<>();
+        if (inst.arg(2).isRec())
+            inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(key.uriValue().toString(), ObjTP3Serializer.tp3Value(value)));
+        final List<GraphTraversal<?, Vertex>> heads = new ArrayList<>();
+        final Set<Object> localIds = new LinkedHashSet<>();
+        for (final Obj obj : inst.arg(1).stream().toList()) {
+            final Optional<fURI> pointer = Obj.Helper.getPointer(obj);
+            if (pointer.isPresent()) {
+                heads.add(__.addV(obj.apply(noobj()).tid().big().toString())
+                        .property(AUTO_ROUTE_STRING, SERIALIZER.write(auto_from_(pointer.get()))));
+            } else {
+                final VertexEndpoint head = VertexEndpoint.of(obj);
+                if (head.space() != tail.space())
+                    throw MTronException.of("addE requires both vertices in the same graph space");
+                localIds.add(head.id());
+                heads.add(__.V(head.id()));
+            }
+        }
+        if (heads.size() > 1 && !localIds.isEmpty() && g.V(localIds.toArray()).count().next() != localIds.size())
+            throw MTronException.of("addE target vertex missing from %s", localIds);
+        return objs(heads.stream().map(head -> {
+            final GraphTraversal<Vertex, Edge> insert = g.V(tail.id()).addE(label).to(head);
+            // ANY-id TinkerGraph can generate a small Long whose path already names an Integer.
+            // A string UUID gives the new edge an unambiguous, round-trippable vid.
+            if (g.getGraph() instanceof org.apache.tinkerpop.gremlin.tinkergraph.structure.TinkerGraph
+                    && g.getGraph().features().edge().supportsStringIds())
+                insert.property(org.apache.tinkerpop.gremlin.structure.T.id, UUID.randomUUID().toString());
+            properties.forEach(insert::property);
+            return new EdgeRec(insert.next(), tail.space()).selfTID(edgeLabel);
+        }));
     }
 
     private static Inst graphRole(final String role) {
@@ -933,34 +988,10 @@ public class grphInstSet extends AbstractInstSet {
                                 .converse(BOTHV_INST_TID.dom(REC_TID).rng(REC_TID.maybeSome()).args(URI_TID.maybeSome()))
                                 .law(Law.pure)
                                 .create(),
-                        instC(ADDE_INST_TID.dom(REC_TID).rng(REC_TID), lst(URI_TYPE, T(REC_TID.some()), T(REC_TID.maybe())), (lhs, inst) -> {
-                            if (!(lhs instanceof VertexRec vr)) return noobj();
-                            final Vertex outVertex = vr.vertex();
-                            final grphSpace graphSpace = vr.space();
-                            final GraphTraversalSource g = graphSpace.sjvm();
-                            final fURI edgeLabel = inst.arg(0).uriValue().big();
-                            final String label = edgeLabel.small().toString();
-                            return objs(inst.arg(1).stream().map(otherV -> {
-                                final Vertex inVertex;
-                                if (otherV instanceof VertexRec otherVRec) {
-                                    inVertex = otherVRec.vertex();
-                                } else {
-                                    final Optional<fURI> pointer = Obj.Helper.getPointer(otherV);
-                                    if (pointer.isPresent()) {
-                                        inVertex = g.addV(otherV.apply(noobj()).tid().big().toString())
-                                                .property(AUTO_ROUTE_STRING, SERIALIZER.write(auto_from_(pointer.get())))
-                                                .next();
-                                    } else {
-                                        throw MTronException.of("invalid edge vertex: %s", otherV);
-                                    }
-                                }
-                                final Edge edge = g.V(outVertex.id()).addE(label).to(inVertex).next();
-                                if (inst.arg(2).isRec()) {
-                                    inst.arg(2).asRec().jvm().forEach((key, value) -> edge.property(key.uriValue().toString(), value.jvm()));
-                                }
-                                return new EdgeRec(edge, graphSpace).tid(edgeLabel);
-                            }));
-                        })),
+                        docWrap(instC(ADDE_INST_TID.dom(ALL).rng(REC_TID.maybeSome()),
+                                        lst(URI_TYPE, T(ALL.some()), T(REC_TID.maybe())), grphInstSet::addEdge),
+                                "a vertex address or an object carrying its vid", "the new edges",
+                                Map.of(), "adds a labeled edge from the lhs vertex to each target vertex, with optional properties")),
                 uri(REWRITE), lst(
                         docWrap(CommonRewrites.countRewrite(
                                 grphSpace.class,

@@ -361,7 +361,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
       * that fits an int is one, and a larger one (JanusGraph's) stays a Long. A Long lookup misses an Integer id, and the
       * write path made one: an update of {@code /g/V/1} added a vertex and left vertex 1 as it was.
       */
-     private static Object coerceId(final Object entry) {
+     public static Object coerceId(final Object entry) {
          if (!(entry instanceof Number) && !CommonUtil.isInt(entry.toString()))
              return entry;
          final long id = entry instanceof Number number ? number.longValue() : Long.parseLong(entry.toString());
