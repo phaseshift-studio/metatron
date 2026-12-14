@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.parser.mtronP
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.ScoringResolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixPointRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
+import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.Map;
@@ -43,6 +44,13 @@ public class BasicProcessCompiler extends Compiler.Branch.Base implements Proces
 
     public BasicProcessCompiler(final Map<Obj, Obj> overrides, final fURI vid) {
         super(configured(defaultStages(), overrides), MACH_PROCESS_TID, vid);
+    }
+
+    @Override
+    public Code apply(final Obj source) {
+        final Compiler owner = this.compiler();
+        return Compiler.ACTIVE.isBound() && Compiler.ACTIVE.get() == owner ? ProcessCompiler.super.apply(source)
+                : ScopedValue.where(Compiler.ACTIVE, owner).call(() -> ProcessCompiler.super.apply(source));
     }
 
     private static Map<Obj, Obj> defaultStages() {

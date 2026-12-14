@@ -79,6 +79,27 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  */
 public class CompilerTest extends AbstractMetatronTest {
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "100 % 30  % single_owner",
+            "100 % 100 % local",
+            "100 % -1  % local",
+            "-1  % 30  % local"
+    }, delimiter = '%')
+    void testSumLatencySelection(final long local, final long remote, final String expected) {
+        final Code sum = Parser.Helper.toCode(Machine.parse("sum()"));
+        final Rec home = rec("mode", uri("local"), "code", sum, "lanes", lst(), "remote_lanes", jnt(0),
+                             "cost", local < 0 ? rec() : rec("latency_ns", jnt(local)));
+        final Rec peer = rec("mode", uri("single_owner"), "code", sum, "lanes", lst(), "remote_lanes", jnt(1),
+                             "cost", remote < 0 ? rec() : rec("latency_ns", jnt(remote)));
+        final Report report = new Report().workload(rec("sum", jnt(1))).objective(rec("min", uri("latency_ns")))
+                .candidates(rec("local", home, "east", peer));
+        final Rec decision = new BasicDecider().apply(report);
+        checkEquality(LOG, decision.atDirect("selection/mode"), uri(expected), true);
+        checkEquality(LOG, decision.atDirect("selection/code"), sum, true);
+        checkEquality(LOG, report.selection(), rec(), true);
+    }
+
     @Test
     void testReportPropagatesAcrossReusableStages() {
         final Report report = new Report();

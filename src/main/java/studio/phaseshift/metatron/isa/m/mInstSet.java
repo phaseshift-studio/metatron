@@ -2407,6 +2407,7 @@ public class mInstSet extends AbstractInstSet {
                                 "the superstep: a whole-frontier repeat (repeat?<=A{*}) whose code is pure and floatable deals its frontier over the dialed peers every pass -- \\(\\mathrm{repeat}^{\\{*\\}}(f) \\leadsto \\mathrm{repeat}^{\\{*\\}}(\\mathrm{branch}^{\\{*\\}}_{\\mathrm{part}}(p_1 \\Rightarrow f, \\ldots, p_n \\Rightarrow f))\\): the loop stays home and each pass is a branch that parts the frontier over the peers (lock-step BSP)"),
                         docWrap(InstSet.Helper.rewriter(
                                         M_ISA_REWRITE_TID.extend("law_shard").q(PRE, DB_REWRITES).q(ZINDEX, 500), code -> {
+                                            if (SumExecution.matches(code)) return SumExecution.apply(code);
                                             if (Shard.lone(Machine.current().network().peers(), code)) return code;
                                             // A LANE CARRIES A READ ONLY AS ITS ADDRESS
                                             // (Shard.pureReads, Marko, 2026-11-28): the

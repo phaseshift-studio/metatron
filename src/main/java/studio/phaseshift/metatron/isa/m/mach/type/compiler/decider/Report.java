@@ -56,7 +56,7 @@ public class Report extends MRec {
         public static final NoopReport INSTANCE = new NoopReport();
 
         private NoopReport() {
-            super(Map.of(), null);
+            super(Map.of(), REC_TID, null);
         }
 
         @Override
@@ -98,8 +98,7 @@ public class Report extends MRec {
     }
 
     public Report() {
-        this(Map.of(), null);
-        this.reads(lst()).workload(rec()).resources(rec()).objective(rec()).candidates(rec());
+        this(rec("reads", lst(), "workload", rec(), "resources", rec(), "objective", rec(), "candidates", rec()).jvm(), null);
     }
 
     public Report(final Map<Obj, Obj> fields, final fURI vid) {
@@ -209,6 +208,22 @@ public class Report extends MRec {
 
     public Report resources(final Rec value) {
         return this.field("resources", value);
+    }
+
+    /**
+     * Elapsed time estimates for one logical read. Local holds read_ns and sum_ns. Each entry in
+     * owners is keyed by its resolved authority and adds dispatch_ns and return_ns for a remote
+     * lane. combine_ns is the estimated cost of folding the partial sums at home.
+     */
+    public Rec sumEstimates(final Obj read) {
+        final Obj estimates = this.resources().jvm().get(read);
+        return estimates != null && estimates.isRec() ? estimates.asRec() : rec0();
+    }
+
+    public Report sumEstimates(final Obj read, final Rec estimates) {
+        final Rec resources = rec(new LinkedHashMap<>(this.resources().jvm()));
+        resources.jvm().put(read, estimates);
+        return this.resources(resources);
     }
 
     /** Criteria used to compare admissible candidates. */

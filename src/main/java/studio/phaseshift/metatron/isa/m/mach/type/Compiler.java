@@ -36,6 +36,13 @@ import static studio.phaseshift.metatron.Tokens.STRUCTURE;
 /** The machine's process and structure compilers. */
 public interface Compiler extends Component {
 
+    /** The compiler whose process pipeline is invoking a rewrite. */
+    ScopedValue<Compiler> ACTIVE = ScopedValue.newInstance();
+
+    static Compiler current() {
+        return ACTIVE.isBound() ? ACTIVE.get() : Machine.current().compiler();
+    }
+
     default ProcessCompiler process() {
         return this.atDirect(PROCESS).as();
     }
@@ -50,7 +57,7 @@ public interface Compiler extends Component {
 
     @Override
     default Code apply(final Obj source) {
-        return this.process().apply(source, Report.current());
+        return ScopedValue.where(ACTIVE, this).call(() -> this.process().apply(source, Report.current()));
     }
 
     /** Run the configured compiler schedule with a caller-owned report. */

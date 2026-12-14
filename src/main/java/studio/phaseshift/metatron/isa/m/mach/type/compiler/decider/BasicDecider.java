@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.decider;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import studio.phaseshift.metatron.furi.fURI;
@@ -36,7 +37,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** The default decider compares request counts for one full scan. */
+/** The default decider compares scan request counts and addressed sum latency estimates. */
 public class BasicDecider extends Compiler.Branch.Base implements Decider {
 
     public BasicDecider() {
@@ -50,6 +51,8 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
     private static Report select(final Rec source) {
         final Report result = new Report(source.jvm(), null);
         result.selection(rec());
+        if (result.objective().equals(rec(MIN, uri("latency_ns"))) && result.workload().equals(rec("sum", jnt(1))))
+            return selectSum(result);
         if (!result.objective().equals(rec(MIN, uri("requests"))) || !result.workload().equals(rec("scan", jnt(1))))
             return result;
         Obj choice = noobj();
@@ -78,5 +81,35 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
             result.selection(selection);
         }
         return result;
+    }
+
+    private static Report selectSum(final Report result) {
+        final Rec candidates = result.candidates();
+        final Obj local = candidates.atDirect("local");
+        if (!local.isRec()) return result;
+        Obj choice = uri("local");
+        Rec winner = local.asRec();
+        final Obj baseline = winner.at("cost/latency_ns");
+        final boolean measured = baseline.isInt() && baseline.intValue() >= 0;
+        long best = measured ? baseline.intValue() : 0;
+        long remote = 0;
+        if (measured) {
+            for (final var entry : candidates.jvm().entrySet()) {
+                final Rec candidate = entry.getValue().asRec();
+                final Obj time = candidate.at("cost/latency_ns");
+                final Obj lanes = candidate.atDirect("remote_lanes");
+                if (!time.isInt() || time.intValue() < 0 || !lanes.isInt() || lanes.intValue() < 0) continue;
+                if (time.intValue() < best || time.intValue() == best && lanes.intValue() < remote) {
+                    choice = entry.getKey();
+                    winner = candidate;
+                    best = time.intValue();
+                    remote = lanes.intValue();
+                }
+            }
+        }
+        final Rec selection = rec(new LinkedHashMap<>(winner.jvm()));
+        selection.jvm().put(uri("choice"), choice);
+        selection.jvm().put(uri(REASON), str(measured ? "lowest estimated latency, then fewest remote lanes" : "local read has no latency estimate"));
+        return result.selection(selection);
     }
 }

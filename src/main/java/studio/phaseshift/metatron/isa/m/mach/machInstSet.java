@@ -358,10 +358,11 @@ public class machInstSet extends AbstractInstSet {
 
     // A record pattern with a type as its key asks for one matching entry.
     // A decision holds every named candidate, operation estimate and mismatch to its declared shape.
-    private static Type decisionEntries(final Rec shape) {
-        return T(REC_TID, null, instLambda(lst(shape), (lhs, inst) ->
+    private static Type decisionEntries(final Rec... shapes) {
+        return T(REC_TID, null, instLambda(lst(shapes), (lhs, inst) ->
                 lhs.isRec() && lhs.asRec().elements().allMatch(entry ->
-                                                                       entry.first().isUri() && entry.second().isRec() && entry.second().test(inst.arg(0)))
+                        entry.firstDirect().isUri() && entry.secondDirect().isRec()
+                                && inst.args().elements().anyMatch(shape -> entry.secondDirect().test(shape)))
                         ? lhs : noobj()), null);
     }
 
@@ -396,8 +397,10 @@ public class machInstSet extends AbstractInstSet {
                         TypeBuilder.DocArg.of(uri("workload"), REC_TYPE, "the mix and frequencies of operations"),
                         TypeBuilder.DocArg.of(uri("resources"), REC_TYPE, "the resource measurements for this workload"),
                         TypeBuilder.DocArg.of(uri("objective"), REC_TYPE, "the criteria used to compare costs"),
-                        TypeBuilder.DocArg.of(uri("candidates"), decisionEntries(candidate),
-                                              "each candidate name maps to its layout, process code, merged analysis, sampled walks and mismatches by read, one-time setup and movement cost, and cost per operation"),
+                        TypeBuilder.DocArg.of(uri("candidates"), decisionEntries(candidate, rec(
+                                uri("mode"), URI_TYPE, uri(CODE), CODE_TYPE, uri("lanes"), T(LST_TID),
+                                uri("remote_lanes"), INT_TYPE, uri(COST), cost, uri("combiner").maybe(), CODE_TYPE)),
+                                              "scan layouts carry validation and per-operation costs. Execution candidates carry their code, lanes, remote lane count and estimated latency"),
                         TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE, uri(REFERENCES).maybe(), REC_TYPE, uri("partition").maybe(), T(MACH_PARTITION_REPORT_TID)),
                                               "the chosen candidate name and reason, supplied after selection"))
                 .constructor(arg -> new Report(arg.asRec().jvm(), arg.vid()))

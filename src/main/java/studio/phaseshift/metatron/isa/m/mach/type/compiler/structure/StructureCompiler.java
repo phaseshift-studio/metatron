@@ -238,15 +238,18 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
          */
         public static Lst executableOwners(final StructureCompiler structure, final Obj address,
                                            final Env env, final Set<fURI> required) {
-            final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, required).stream()
-                    .map(ResolvedPlace::authority).toList();
-            final Lst owners = ownerParts(structure, address,
-                                          owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
-                                                  ? fURI.Singleton.f("~")
-                                                  : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null),
-                                          MACH_STRUCT_OWNER_TID);
+            final Lst owners = ownerParts(structure, address, executableOwner(env, required), MACH_STRUCT_OWNER_TID);
             return owners.lstValue().stream().allMatch(part -> BranchInst.home(part.asRel().first().uriValue()))
                     ? lst(List.of(), MACH_STRUCT_OWNER_TID, null) : owners;
+        }
+
+        /** Resolve a placed term to home or to a reachable authority serving the lane's instructions. */
+        public static UnaryOperator<fURI> executableOwner(final Env env, final Set<fURI> required) {
+            final List<fURI> dialed = PlaceResolver.resolve(PlaceSet.peer(), env, required).stream()
+                    .map(ResolvedPlace::authority).toList();
+            return owner -> BranchInst.home(owner) || Network.Helper.reachesSelf(owner, env.authorities())
+                    ? fURI.Singleton.f("~")
+                    : dialed.stream().filter(origin -> Network.Helper.sameService(origin, owner)).findFirst().orElse(null);
         }
 
         private static Lst ownerParts(final StructureCompiler structure, final Obj address,
