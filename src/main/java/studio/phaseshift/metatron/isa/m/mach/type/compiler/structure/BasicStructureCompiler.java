@@ -42,6 +42,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
@@ -107,6 +108,7 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final boolean recording = report != Report.NoopReport.INSTANCE;
         if (null != analyzer || recording) {
             if (null != analyzer) analyzer.incr(StructureCompiler.Helper.LOWER_KEYS, 1);
+            final PartitionReport input = recording ? new PartitionReport(value.vid()).observed(value).category("writes") : null;
             final List<Obj> writes = recording ? new ArrayList<>() : List.of();
             final List<Inst> steps = write.insts();
             for (int i = 1; i < steps.size(); i++) {
@@ -118,17 +120,25 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
                     if (null != analyzer) analyzer.incr(StructureCompiler.Helper.PAYLOAD_BYTES, bytes);
                     if (recording) {
                         final Rec measurement = rec("inst_index", jnt(i), "payload_bytes", jnt(bytes));
-                        if (to.args().isLst() && to.args().count() == 1 && to.arg(0).isUri())
-                            measurement.jvm().put(uri(TARGET), auto_from_(to.arg(0).uriValue()).tryToInst());
+                        if (to.args().isLst() && to.args().count() == 1 && to.arg(0).isUri()) {
+                            final PartitionReport targetReport = new PartitionReport(to.arg(0).uriValue()).observed(start.arg(0));
+                            final Rec size = targetReport.size().clone().asRec();
+                            size.jvm().put(uri("payload_bytes"), jnt(bytes));
+                            targetReport.size(size);
+                            targetReport.jvm().put(uri(STAGE), uri(LOWER));
+                            input.add(to.arg(0), targetReport);
+                            measurement.jvm().put(uri(TARGET), targetReport.ref());
+                            measurement.jvm().put(uri("partition"), targetReport);
+                        }
                         writes.add(measurement);
                     }
                 }
             }
             if (recording) {
                 final Rec references = rec(TARGET, auto_from_(address).tryToInst(), LOCATION, auto_from_(logical).tryToInst());
-                if (value.hasVID()) references.jvm().put(uri(SOURCE), auto_from_(value.vid()).tryToInst());
+                if (value.hasVID()) references.jvm().put(uri(SOURCE), input.ref());
                 report.record(STRUCTURE, LOWER, uri(logical), write,
-                              rec("key_count", jnt(1), "part", part, REFERENCES, references, "writes", lst(writes)));
+                              rec("key_count", jnt(1), "part", part, "partition", input, REFERENCES, references, "writes", lst(writes)));
             }
         }
         return write;
@@ -177,6 +187,10 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final BasicAnalyzer analyzer = new BasicAnalyzer();
         analyzer.incr(REQUESTS, 0);
         final Map<Obj, Obj> slotByAddress = new LinkedHashMap<>();
+        final PartitionReport root = new PartitionReport(reference.vid()).observed(reference).category("decomposition");
+        final PartitionReport keys = root.view("by_key");
+        final PartitionReport locations = root.view("by_location");
+        final Map<Obj, PartitionReport> subtrees = new LinkedHashMap<>();
         final Rec byKey = rec();
         final Rec byLocation = rec();
         final Map<Obj, Obj> references = new LinkedHashMap<>();
@@ -187,23 +201,53 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         layout.recValue().forEach((key, address) -> {
             if (!key.isUri() || key.uriValue().segmentLength() != 1 || !address.isUri())
                 throw MTronException.of("expected a logical key and subtree address: %s => %s", key, address);
-            final Obj pointer = auto_from_(address.uriValue()).tryToInst();
-            references.put(key, pointer);
-            Report.Decomposition.add(byKey, key, noobj(), key, pointer);
-            Report.Decomposition.add(byLocation, address, pointer, key, pointer);
             final Obj slot = slotByAddress.computeIfAbsent(address, _ -> {
                 final Code read = from_(address);
                 fetch.put(key, read.tryToInst());
                 analyzer.incr(REQUESTS, 1);
                 final Obj value = Machine.evaluate(read);
+                final PartitionReport subtree = new PartitionReport(address.uriValue());
+                if (!value.isUncaughtFail()) subtree.observed(value);
+                subtrees.put(address, subtree);
+                locations.add(address, subtree.view("by_key").coverage("logical_keys", true));
                 if (value.isUncaughtFail())
                     errors.put(address, str(value.asFail().message()));
                 else
                     parts.put(key, value);
                 return key;
             });
+            final PartitionReport subtree = subtrees.get(address);
+            final PartitionReport group = locations.parts(address).jvm().getFirst().as();
+            final PartitionReport member = new PartitionReport(subtree.jvm(), null);
+            member.jvm().put(uri(KEY), key);
+            group.add(key, member);
+            keys.add(key, member);
+            final Obj pointer = subtree.ref();
+            references.put(key, pointer);
+            Report.Decomposition.add(byKey, key, noobj(), key, pointer);
+            Report.Decomposition.add(byLocation, address, pointer, key, pointer);
             projection.put(key, rshift_(slot).tryToInst());
         });
+        final boolean complete = reference.jvm().keySet().equals(layout.jvm().keySet());
+        if (complete) {
+            keys.coverage("logical_keys", true);
+            locations.coverage("logical_keys", true);
+        }
+        root.add(uri("by_location"), locations).add(uri("by_key"), keys);
+        if (!subtrees.isEmpty() && subtrees.keySet().stream().map(Obj::uriValue).allMatch(address ->
+                address.hasHost() && !address.hasScheme() && !address.hasBranches() && !address.hasTemplates() && !address.hasPattern())) {
+            final PartitionReport owners = root.view("by_owner");
+            final Map<Obj, PartitionReport> groups = new LinkedHashMap<>();
+            subtrees.keySet().forEach(address -> {
+                final Obj owner = uri(address.uriValue().origin());
+                final PartitionReport group = groups.computeIfAbsent(owner, _ ->
+                        new PartitionReport(null).category("by_location").coverage("logical_keys", true));
+                group.add(address, locations.parts(address).jvm().getFirst().as());
+            });
+            groups.forEach((owner, group) -> owners.add(owner, group.atOwner(owner)));
+            if (complete) owners.coverage("logical_keys", true);
+            root.add(uri("by_owner"), owners);
+        }
         final Rec project = rec(projection);
         final Code plan = start_(rec()).split_(rec(fetch)).split_(project);
         final Rec validation = errors.isEmpty()
@@ -213,7 +257,7 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final Analysis analysis = analyzer.analysis();
         final Rec perOperation = errors.isEmpty() && validation.atDirect("mismatches").recValue().isEmpty()
                 ? rec("scan", rec("requests", jnt(analysis.at(REQUESTS).intValue()))) : rec();
-        return rec(STRUCTURE, layout, REFERENCES, rec(references), "decompositions", rec("by_key", byKey, "by_location", byLocation),
+        return rec(STRUCTURE, layout, "partition", root, REFERENCES, rec(references), "decompositions", rec("by_key", byKey, "by_location", byLocation),
                    CODE, plan, ANALYSIS, analysis, "validation", validation,
                    COST, rec("setup", rec(), "per_operation", perOperation));
     }

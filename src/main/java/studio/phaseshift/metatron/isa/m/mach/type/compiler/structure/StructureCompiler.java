@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -115,7 +116,16 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
             final List<Obj> terms = parts.lstValue();
             data.jvm().put(uri("part_count"), jnt(terms.size()));
             if (PARTITIONER.equals(stage) && terms.stream().allMatch(Obj::isUri)) {
-                data.jvm().put(uri(REFERENCES), lst(terms.stream().map(term -> (Obj) auto_from_(term.uriValue()).tryToInst())));
+                final PartitionReport partition = new PartitionReport(source.isUri() ? source.uriValue() : source.vid())
+                        .category("read_terms").size(rec("part_count", jnt(terms.size())));
+                final List<Obj> references = new ArrayList<>(terms.size());
+                for (final Obj term : terms) {
+                    final PartitionReport child = new PartitionReport(term.uriValue());
+                    partition.add(term, child);
+                    references.add(child.ref());
+                }
+                data.jvm().put(uri("partition"), partition);
+                data.jvm().put(uri(REFERENCES), lst(references));
             } else if (terms.stream().allMatch(term -> term.isRel() && term.asRel().firstDirect().isUri()
                     && term.asRel().secondDirect().isUri())) {
                 final Set<Obj> owners = new LinkedHashSet<>();
@@ -131,7 +141,7 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
                 data.jvm().put(uri("owner_count"), jnt(owners.size()));
             }
         }
-        report.record(STRUCTURE, stage, Helper.READ.orElse(source), result, data);
+        report.record(STRUCTURE, stage, Helper.logicalRead(source), result, data);
         return result;
     }
 
@@ -192,6 +202,11 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
     final class Helper {
 
         private static final ScopedValue<Obj> READ = ScopedValue.newInstance();
+
+        /** The outer read being arranged, or the direct stage input. */
+        public static Obj logicalRead(final Obj source) {
+            return READ.orElse(source);
+        }
 
         static final fURI PARTITION_KEYS = fURI.Singleton.f("structure/partition/keys");
         static final fURI PARTITION_PARTS = fURI.Singleton.f("structure/partition/parts");

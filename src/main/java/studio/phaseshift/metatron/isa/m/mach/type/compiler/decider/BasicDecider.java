@@ -53,7 +53,7 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
         if (!result.objective().equals(rec(MIN, uri("requests"))) || !result.workload().equals(rec("scan", jnt(1))))
             return result;
         Obj choice = noobj();
-        Obj references = noobj();
+        Rec winner = rec();
         long minimum = Long.MAX_VALUE;
         for (final var entry : result.candidates().jvm().entrySet()) {
             final Rec candidate = entry.getValue().asRec();
@@ -65,12 +65,15 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
                 continue;
             if (choice.isNoObj() || requests.intValue() < minimum) {
                 choice = entry.getKey();
-                references = candidate.atDirect(REFERENCES);
+                winner = candidate;
                 minimum = requests.intValue();
             }
         }
         if (!choice.isNoObj()) {
             final Rec selection = rec("choice", choice, REASON, str("fewest subtree reads per scan among layouts preserving the required walks"));
+            final Obj references = winner.atDirect(REFERENCES);
+            final Obj partition = winner.atDirect("partition");
+            if (!partition.isNoObj()) selection.jvm().put(uri("partition"), partition);
             if (!references.isNoObj()) selection.jvm().put(uri(REFERENCES), references);
             result.selection(selection);
         }

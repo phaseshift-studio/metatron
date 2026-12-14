@@ -21,15 +21,19 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -92,8 +96,17 @@ public final class RouteAssigner extends Component.Base implements Assigner {
     public Rec placement(final fURI address) {
         final Rec result = invoke(this, PLACEMENT, uri(address)).asRec();
         final Report report = Report.current();
-        if (report != Report.NoopReport.INSTANCE)
-            report.record(STRUCTURE, PLACEMENT, uri(address), result, rec(LOCATION, auto_from_(address).tryToInst()));
+        if (report != Report.NoopReport.INSTANCE) {
+            final PartitionReport partition = new PartitionReport(address).category(PLACEMENT);
+            final Obj parts = result.atDirect(PARTS);
+            if (parts.isLst()) {
+                partition.size(rec("part_count", jnt(parts.lstValue().size())));
+                for (final Obj part : parts.lstValue()) {
+                    if (part.isUri()) partition.add(part, new PartitionReport(part.uriValue()));
+                }
+            }
+            report.record(STRUCTURE, PLACEMENT, uri(address), result, rec(LOCATION, partition.ref(), "partition", partition));
+        }
         return result;
     }
 
@@ -134,6 +147,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
         final Report report = Report.current();
         final boolean recording = report != Report.NoopReport.INSTANCE;
         final Rec byOwner = recording ? rec() : rec0();
+        final Map<Obj, PartitionReport> owners = recording ? new LinkedHashMap<>() : Map.of();
         final List<Obj> parts = new ArrayList<>();
         for (final Obj term : source.asRec().atDirect(PARTS).lstValue()) {
             placed(machine, term.uriValue()).forEachOrdered(part -> {
@@ -141,13 +155,23 @@ public final class RouteAssigner extends Component.Base implements Assigner {
                 if (recording) {
                     final Obj owner = part.asRel().firstDirect();
                     final Obj address = part.asRel().secondDirect();
-                    Report.Decomposition.add(byOwner, owner, auto_from_(owner.uriValue()).tryToInst(),
-                                             term, auto_from_(address.uriValue()).tryToInst());
+                    final PartitionReport group = owners.computeIfAbsent(owner, _ -> new PartitionReport(null).category("read_terms"));
+                    final PartitionReport child = new PartitionReport(address.uriValue());
+                    group.add(term, child);
+                    Report.Decomposition.add(byOwner, owner, auto_from_(owner.uriValue()).tryToInst(), term, child.ref());
                 }
             });
         }
         final Rec placement = rec(PARTS, lst(parts, MACH_STRUCT_PLACEMENT_TID, null));
-        if (recording) report.record(STRUCTURE, PLACER, source, placement, rec("decompositions", rec("by_owner", byOwner)));
+        if (recording) {
+            final Obj read = StructureCompiler.Helper.logicalRead(source);
+            final PartitionReport partition = new PartitionReport(read.isUri() ? read.uriValue() : read.vid()).category("by_owner");
+            final Set<Obj> assigned = new HashSet<>();
+            final boolean disjoint = owners.values().stream().flatMap(group -> group.parts().jvm().keySet().stream()).allMatch(assigned::add);
+            partition.coverage("read_terms", disjoint);
+            owners.forEach((owner, group) -> partition.add(owner, group.atOwner(owner)));
+            report.record(STRUCTURE, PLACER, source, placement, rec("partition", partition, "decompositions", rec("by_owner", byOwner)));
+        }
         return placement;
     }
 

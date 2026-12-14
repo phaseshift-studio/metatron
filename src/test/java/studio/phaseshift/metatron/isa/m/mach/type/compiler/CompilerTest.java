@@ -48,6 +48,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.ArrayList;
 import java.util.List;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
@@ -155,6 +156,25 @@ public class CompilerTest extends AbstractMetatronTest {
         Report.Decomposition.add(groups, right, rightRef, uri("c"), rightRef);
         final Rec shared = Report.Decomposition.sharedMembers(groups.jvm().get(left).asRec(), groups.jvm().get(right).asRec());
         checkEquality(LOG, shared, rec("b", rec("left", lst(leftRef), "right", lst(rightRef, rightRef))), true);
+    }
+
+    @Test
+    void testPartitionCutsPreserveTheWholeDataset() {
+        final PartitionReport root = new PartitionReport(f("/data")).category("by_location").coverage("logical_keys", true);
+        final PartitionReport left = new PartitionReport(f("//0/data")).category("by_key").coverage("logical_keys", true);
+        final PartitionReport right = new PartitionReport(f("//1/data"));
+        final PartitionReport a = new PartitionReport(f("//0/data/a"));
+        final PartitionReport b = new PartitionReport(f("//0/data/b"));
+        root.add(uri("left"), left).add(uri("right"), right);
+        left.add(uri("a"), a).add(uri("b"), b);
+        checkEquality(LOG, root.cut(1), lst(root), true);
+        checkEquality(LOG, root.cut(2), lst(left, right), true);
+        checkEquality(LOG, root.cut(3), lst(a, b, right), true);
+        checkEquality(LOG, Machine.evaluate(root, Parser.Helper.toCode(Machine.parse("partition_cut(2)"))), lst(left, right), true);
+        checkEquality(LOG, root.cut(4), lst(), true);
+        left.coverage("logical_keys", false);
+        checkEquality(LOG, root.cut(3), lst(), true);
+        checkEquality(LOG, root.cut(2).jvm().getFirst().asRec().atDirect("ref"), auto_from_(f("//0/data")).tryToInst(), true);
     }
 
     @Test
@@ -278,6 +298,9 @@ public class CompilerTest extends AbstractMetatronTest {
             final Rec lower = report.observations().jvm().getLast().asRec();
             final Rec measured = lower.atDirect("data/writes").lstValue().getFirst().asRec();
             checkEquality(LOG, measured.atDirect("payload_bytes"), jnt(ObjmtronSerializer.single().outputBytes(substitute.insts().getFirst().arg(0)).remaining()), true);
+            final PartitionReport written = measured.atDirect("partition");
+            checkEquality(LOG, written.ref(), measured.atDirect("target"), true);
+            checkEquality(LOG, written.size().atDirect("payload_bytes"), measured.atDirect("payload_bytes"), true);
             assertTrue(measured.atDirect("target").asInst().isAutoFrom());
             checkEquality(LOG, measured.atDirect("target").asInst().arg(0), uri("/g/elsewhere"), true);
             assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining()

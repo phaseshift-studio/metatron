@@ -103,7 +103,11 @@ public class Report extends MRec {
     }
 
     public Report(final Map<Obj, Obj> fields, final fURI vid) {
-        super(new LinkedHashMap<>(fields), MACH_DECISION_TID, vid);
+        this(fields, MACH_DECISION_TID, vid);
+    }
+
+    Report(final Map<Obj, Obj> fields, final fURI tid, final fURI vid) {
+        super(new LinkedHashMap<>(fields), tid, vid);
         if (fields.containsKey(uri("observations"))) this.observations(fields.get(uri("observations")).asLst());
     }
 
@@ -179,8 +183,8 @@ public class Report extends MRec {
          */
         public static Rec sharedMembers(final Rec left, final Rec right) {
             final Rec shared = rec();
-            final Rec leftMembers = left.jvm().get(uri("members")).asRec();
-            final Rec rightMembers = right.jvm().get(uri("members")).asRec();
+            final Rec leftMembers = left.jvm().getOrDefault(uri("members"), left.jvm().getOrDefault(uri(PARTS), rec0())).asRec();
+            final Rec rightMembers = right.jvm().getOrDefault(uri("members"), right.jvm().getOrDefault(uri(PARTS), rec0())).asRec();
             leftMembers.jvm().forEach((key, refs) -> {
                 final Obj other = rightMembers.jvm().get(key);
                 if (null != other) shared.jvm().put(key, rec("left", refs, "right", other));

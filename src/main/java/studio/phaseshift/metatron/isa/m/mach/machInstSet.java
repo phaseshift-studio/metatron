@@ -43,6 +43,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTy
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
@@ -229,6 +230,7 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
     public static final fURI MACH_PROCESS_TID = MACH_MACHINE_COMPONENT_TID.extend(PROCESS);
     public static final fURI MACH_DECIDER_TID = MACH_MACHINE_COMPONENT_TID.extend(DECIDER);
+    public static final fURI MACH_PARTITION_REPORT_TID = MACH_COMPILER_TID.extend("partition_report");
     public static final fURI MACH_DECISION_TID = MACH_COMPILER_TID.extend("decision");
     // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
@@ -374,6 +376,7 @@ public class machInstSet extends AbstractInstSet {
                 uri(REFERENCES).maybe(), REC_TYPE,
                 uri("observations").maybe(), T(LST_TID),
                 uri("decompositions").maybe(), REC_TYPE,
+                uri("partition").maybe(), T(MACH_PARTITION_REPORT_TID),
                 uri(CODE), CODE_TYPE,
                 uri(ANALYSIS), MACH_ANALYSIS_TYPE,
                 uri("validation"), rec(
@@ -395,7 +398,7 @@ public class machInstSet extends AbstractInstSet {
                         TypeBuilder.DocArg.of(uri("objective"), REC_TYPE, "the criteria used to compare costs"),
                         TypeBuilder.DocArg.of(uri("candidates"), decisionEntries(candidate),
                                               "each candidate name maps to its layout, process code, merged analysis, sampled walks and mismatches by read, one-time setup and movement cost, and cost per operation"),
-                        TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE, uri(REFERENCES).maybe(), REC_TYPE),
+                        TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE, uri(REFERENCES).maybe(), REC_TYPE, uri("partition").maybe(), T(MACH_PARTITION_REPORT_TID)),
                                               "the chosen candidate name and reason, supplied after selection"))
                 .constructor(arg -> new Report(arg.asRec().jvm(), arg.vid()))
                 .create();
@@ -405,6 +408,20 @@ public class machInstSet extends AbstractInstSet {
     public void setup() {
         // Publish these types at their full addresses through the instruction set's pending writes.
         // The structure vocabulary can acquire its public short names independently.
+        TypeBuilder.build().tid(REC_TID)
+                .vid(MACH_PARTITION_REPORT_TID, "a referent, its measured size and its decomposition into child partition reports")
+                .predicate(instLambda(lst(), (lhs, inst) -> {
+                    if (!lhs.isRec()) return noobj();
+                    final Obj ref = lhs.asRec().atDirect("ref");
+                    return ref.isNoObj() || ref.isAutoFrom() ? lhs : noobj();
+                }))
+                .constructor(arg -> new PartitionReport(arg.asRec().jvm(), arg.vid()))
+                .inst(MACH_INST_TID.extend("partition_cut").dom(MACH_PARTITION_REPORT_TID).rng(LST_TID),
+                      lst(INT_TYPE, T(URI_TID.maybe())), (lhs, inst) -> {
+                          final long width = inst.arg(0).intValue();
+                          return width < 1 || width > Integer.MAX_VALUE ? lst() : PartitionReport.from(lhs).cut((int) width, inst.arg(1));
+                      }, "return a complete cut of the requested width, optionally within a named decomposition")
+                .create();
         TypeBuilder.build().tid(LST_TID)
                 .vid(MACH_STRUCT_PARTITION_TID, "ordered logical read addresses")
                 .predicate(instLambda(lst(), (lhs, inst) ->
