@@ -779,7 +779,7 @@
                         </goals>
                         <configuration>
                             <skip>${skipJsTest}</skip>
-                            <executable>${project.basedir}/bin/js-test</executable>
+                            <executable>${project.basedir}/bin/test/js-test</executable>
                         </configuration>
                     </execution>
                     <execution>

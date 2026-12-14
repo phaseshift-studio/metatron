@@ -135,11 +135,6 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI BACK_INST_TID = MACH_INST_TID.extend("back");
     public static final fURI CUT_INST_TID = MACH_INST_TID.extend("cut");
     public static final fURI SPAWN_INST_TID = MACH_INST_TID.extend("spawn");
-    private static final fURI CLIQUE_INST_TID = MACH_INST_TID.extend("clique");
-    private static final fURI CLUSTER_INST_TID = MACH_INST_TID.extend("cluster");
-    private static final fURI TOPOLOGY_INST_TID = MACH_INST_TID.extend(TOPOLOGY);
-    private static final fURI TOPOLOGY_PEERS_INST_TID = MACH_INST_TID.extend("topology_peers");
-
     /**
      * The round-trip reply — {@code reply(<payload>, <tag>)}: evaluate a shipped payload and address its
      * answer by the trip the answer belongs to. It is the ROOT inst of a shipped frame, never a tail inst, because
@@ -154,7 +149,6 @@ public class machInstSet extends AbstractInstSet {
      * to".
      */
     public static final fURI REPLY_INST_TID = MACH_INST_TID.extend("reply");
-
     /**
      * THE MARK AN ABSENT ANSWER TRAVELS UNDER. {@code noobj} cannot be given a vid: it is the coefficient-zero
      * singleton, so {@code Obj.isNoObj()} is true for it and the serializer's root writer flattens every such obj to
@@ -170,60 +164,28 @@ public class machInstSet extends AbstractInstSet {
      * as nothing.
      */
     public static final fURI NOOBJ_SENTINEL = f("/wire/noobj");
-
-    /**
-     * Whether an inbound obj is the absent-answer mark (see {@link #NOOBJ_SENTINEL}).
-     */
-    public static boolean isNoobjSentinel(final Obj obj) {
-        return obj.isUri() && obj.uriValue().equals(NOOBJ_SENTINEL);
-    }
-
-    /**
-     * The one spelling of "up", so {@code move()} and {@code move(<~::..>)} cannot come to mean different things.
-     */
-    private static final fURI UP = f("~::..");
-
-    /**
-     * the current machine, as a frame instruction addresses it: a cut to {@code ~} stays where it is
-     */
-    private static final fURI HERE = f("~");
-
     public static final fURI MACH_THREAD_TID = MACH_ISA_TID.extend("thread");
     public static final fURI MACH_VIRTUAL_THREAD_TID = MACH_THREAD_TID.extend("virtual");
     public static final fURI MACH_CORE_THREAD_TID = MACH_THREAD_TID.extend("core");
     public static final fURI FACTORY_TID = MACH_ISA_TID.extend("factory");
     public static final fURI THREAD_EXECUTOR_TID = MACH_ISA_TID.extend("thread_executor");
-    /// /// PEERS AND THE NETWORK /// ///
     /**
      * THE URI REFINEMENTS the peer and listener types are built from. They refine {@code uri::T}, so their tids extend
      * URI_TID (a type NAME), never MACH_ISA_TID: the machine ISA owns them because only its component types use them,
      * not because they are machine TYPES.
      */
     public static final fURI AUTHORITY_TID = URI_TID.extend("authority");
-
     public static final fURI ORIGIN_TID = URI_TID.extend("origin");
     public static final fURI PATH_ENCODING_TID = URI_TID.extend("path_encoding");
-    public static Type AUTHORITY_TYPE;
-    public static Type ORIGIN_TYPE;
-    public static Type PATH_ENCODING_TYPE;
     public static final fURI PEER_TID = MACH_ISA_TID.extend("peer");
-
-    public static Type PEER_TYPE;
     public static final fURI LISTENER_TID = MACH_ISA_TID.extend(LISTENER);
-    public static Type LISTENER_TYPE;
     public static final fURI NETWORK_SUPERVISOR_TID = MACH_ISA_TID.extend("network_supervisor");
-    public static Type NETWORK_SUPERVISOR_TYPE;
     public static final fURI ID_CLIENT_TID = MACH_ISA_TID.extend("id_client");
-    public static Type ID_CLIENT_TYPE;
-
+    /// /// PEERS AND THE NETWORK /// ///
     public static final Type FACTORY_TYPE =
             TypeBuilder.build().tid(REC_TID).vid(FACTORY_TID).create();
-
-    /// //////////////////////////////////////////////////////////////////////
-    public static Type THREAD_EXECUTOR_TYPE;
     public static final Type MACH_MONAD_TYPE =
             TypeBuilder.build().tid(LST_TID).vid(MACH_MONAD_TID).create();
-    public static Type MACH_VIRTUAL_THREAD_TYPE;
     // Common thread predicate shared by core and virtual, and refined by computer::T: DATA ONLY (Marko, 2026-12-09).
     // What a thread does is asked of it by instruction (stop, pause, resume, yield) and read off it by instruction
     // (state, runtime, await), never written into it
@@ -249,37 +211,21 @@ public class machInstSet extends AbstractInstSet {
                             uri(RHS).maybe(), "the right-hand side: the last result the thread produced, projected as thread>>rhs"))
             .desc("the thread base type")
             .create();
-    public static Type MACH_CORE_THREAD_TYPE;
-    public static Type MACH_MACHINE_TYPE;
-
     public static final fURI MACH_MACHINE_COMPONENT_TID = MACH_ISA_TID.extend(COMPONENT);
     // the processor family — the architecture contract (apply(code)->computer) and the concrete swarm strategy
     public static final fURI MACH_PROCESSOR_TID = MACH_MACHINE_COMPONENT_TID.extend(PROCESSOR);
     public static final fURI MACH_SWARM_PROCESSOR_TID = MACH_PROCESSOR_TID.extend("swarm_processor");
-    public static Type MACH_PROCESSOR_TYPE;
-    public static Type MACH_SWARM_PROCESSOR_TYPE;
     // the computer family — the computing instance the architecture mints (a watchdog thread + workers + a cache)
     public static final fURI MACH_COMPUTER_TID = MACH_PROCESSOR_TID.extend(COMPUTER);
     public static final fURI MACH_SWARM_COMPUTER_TID = MACH_COMPUTER_TID.extend("swarm_computer");
-    public static Type MACH_COMPUTER_TYPE;
-    public static Type MACH_SWARM_COMPUTER_TYPE;
     // the tracer — the processor's diagnostics: stack traces, computational tracing, control of its stack
     public static final fURI MACH_TRACER_TID = MACH_PROCESSOR_TID.extend(TRACER);
-    public static Type MACH_TRACER_TYPE;
     // the analyzer — any component's statistics: the analysis it has measured, and the settings it publishes it by
     public static final fURI MACH_ANALYZER_TID = MACH_MACHINE_COMPONENT_TID.extend(ANALYZER);
-    public static Type MACH_ANALYZER_TYPE;
-    public static Type MACH_ANALYSIS_TYPE;
-    public static Type MACH_COUNTER_TYPE;
-    public static Type MACH_GAUGE_TYPE;
-    public static Type MACH_TIMER_TYPE;
     // the compiler family — structural apply(source)->code contract, then the four stage families it composes
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
-    public static Type MACH_COMPILER_TYPE;
     public static final fURI MACH_PROCESS_TID = MACH_MACHINE_COMPONENT_TID.extend(PROCESS);
-    public static Type MACH_PROCESS_TYPE;
     public static final fURI MACH_DECISION_TID = MACH_COMPILER_TID.extend("decision");
-
     // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
     public static final fURI MACH_STRUCT_TID = MACH_ISA_TID.extend("struct");
@@ -297,6 +243,71 @@ public class machInstSet extends AbstractInstSet {
     public static final fURI MACH_ADDRESS_REFERENCER_TID = MACH_REFERENCER_TID.extend("address_referencer");
     public static final fURI MACH_VALIDATOR_TID = MACH_STRUCTURE_TID.extend(VALIDATOR);
     public static final fURI MACH_ADDRESS_VALIDATOR_TID = MACH_VALIDATOR_TID.extend("address_validator");
+    // the parser family — structural parse(source)->obj contract, the first stage and the one that
+    // runs before there is any code: it is what source text has instead of a type
+    public static final fURI MACH_PARSER_TID = MACH_MACHINE_COMPONENT_TID.extend(PARSER);
+    public static final fURI MACH_MTRON_PARSER_TID = MACH_PARSER_TID.extend("mtron_parser");
+    // the rewriter family — structural rewrite(code)->code contract, concrete fixpoint strategy
+    public static final fURI MACH_REWRITER_TID = MACH_MACHINE_COMPONENT_TID.extend(REWRITER);
+    public static final fURI MACH_FIXPOINT_REWRITER_TID = MACH_REWRITER_TID.extend("fixpoint_rewriter");
+    public static final fURI MACH_IDENTITY_REWRITER_TID = MACH_REWRITER_TID.extend("identity_rewriter");
+    // a rewrite rule as a first-class value, the morphism path → path: a path::T out-edge, or law_shard's plan
+    public static final fURI MACH_PLAN_TID = MACH_ISA_TID.extend("plan");
+    // the resolver family — structural resolve(code)->code contract, concrete scoring + firstfind strategies
+    public static final fURI MACH_RESOLVER_TID = MACH_MACHINE_COMPONENT_TID.extend(RESOLVER);
+    public static final fURI MACH_IDENTITY_RESOLVER_TID = MACH_RESOLVER_TID.extend("identity_resolver");
+    public static final fURI MACH_SCORING_RESOLVER_TID = MACH_RESOLVER_TID.extend("scoring_resolver");
+    public static final fURI MACH_FIRSTFIND_RESOLVER_TID = MACH_RESOLVER_TID.extend("firstfind_resolver");
+    // the selector + binder families — the resolver's two collaborators: pick the candidates, then
+    // make one of them concrete. Both are strategies the resolver composes, not stages of their own.
+    public static final fURI MACH_SELECTOR_TID = MACH_MACHINE_COMPONENT_TID.extend(SELECTOR);
+    public static final fURI MACH_SPECIFICITY_SELECTOR_TID = MACH_SELECTOR_TID.extend("specificity_selector");
+    public static final fURI MACH_FIRSTFIND_SELECTOR_TID = MACH_SELECTOR_TID.extend("firstfind_selector");
+    public static final fURI MACH_BINDER_TID = MACH_MACHINE_COMPONENT_TID.extend(BINDER);
+    public static final fURI MACH_GENERIC_BINDER_TID = MACH_BINDER_TID.extend("generic_binder");
+    // the typer family — structural typer
+    public static final fURI MACH_TYPER_TID = MACH_MACHINE_COMPONENT_TID.extend(TYPER);
+    // memory — the machine's address space: relative bindings plus the index of absolute spaces
+    public static final fURI MACH_MEMORY_TID = MACH_MACHINE_COMPONENT_TID.extend(MEMORY);
+    // network — the machines a machine knows (the roster's addresses) and the peers it has dialed (their clients)
+    public static final fURI MACH_NETWORK_TID = MACH_MACHINE_COMPONENT_TID.extend(NETWORK);
+    public static final fURI MACH_DISCOVERY_TID = MACH_NETWORK_TID.extend(DISCOVERY);
+    private static final fURI CLIQUE_INST_TID = MACH_INST_TID.extend("clique");
+    private static final fURI CLUSTER_INST_TID = MACH_INST_TID.extend("cluster");
+    private static final fURI TOPOLOGY_INST_TID = MACH_INST_TID.extend(TOPOLOGY);
+    private static final fURI TOPOLOGY_PEERS_INST_TID = MACH_INST_TID.extend("topology_peers");
+    /**
+     * The one spelling of "up", so {@code move()} and {@code move(<~::..>)} cannot come to mean different things.
+     */
+    private static final fURI UP = f("~::..");
+    /**
+     * the current machine, as a frame instruction addresses it: a cut to {@code ~} stays where it is
+     */
+    private static final fURI HERE = f("~");
+    public static Type AUTHORITY_TYPE;
+    public static Type ORIGIN_TYPE;
+    public static Type PATH_ENCODING_TYPE;
+    public static Type PEER_TYPE;
+    public static Type LISTENER_TYPE;
+    public static Type NETWORK_SUPERVISOR_TYPE;
+    public static Type ID_CLIENT_TYPE;
+    /// //////////////////////////////////////////////////////////////////////
+    public static Type THREAD_EXECUTOR_TYPE;
+    public static Type MACH_VIRTUAL_THREAD_TYPE;
+    public static Type MACH_CORE_THREAD_TYPE;
+    public static Type MACH_MACHINE_TYPE;
+    public static Type MACH_PROCESSOR_TYPE;
+    public static Type MACH_SWARM_PROCESSOR_TYPE;
+    public static Type MACH_COMPUTER_TYPE;
+    public static Type MACH_SWARM_COMPUTER_TYPE;
+    public static Type MACH_TRACER_TYPE;
+    public static Type MACH_ANALYZER_TYPE;
+    public static Type MACH_ANALYSIS_TYPE;
+    public static Type MACH_COUNTER_TYPE;
+    public static Type MACH_GAUGE_TYPE;
+    public static Type MACH_TIMER_TYPE;
+    public static Type MACH_COMPILER_TYPE;
+    public static Type MACH_PROCESS_TYPE;
     public static Type MACH_STRUCTURE_TYPE;
     public static Type MACH_PARTITIONER_TYPE;
     public static Type MACH_ADDRESS_PARTITIONER_TYPE;
@@ -306,58 +317,36 @@ public class machInstSet extends AbstractInstSet {
     public static Type MACH_ADDRESS_REFERENCER_TYPE;
     public static Type MACH_VALIDATOR_TYPE;
     public static Type MACH_ADDRESS_VALIDATOR_TYPE;
-    // the parser family — structural parse(source)->obj contract, the first stage and the one that
-    // runs before there is any code: it is what source text has instead of a type
-    public static final fURI MACH_PARSER_TID = MACH_MACHINE_COMPONENT_TID.extend(PARSER);
-    public static final fURI MACH_MTRON_PARSER_TID = MACH_PARSER_TID.extend("mtron_parser");
     public static Type MACH_PARSER_TYPE;
     public static Type MACH_MTRON_PARSER_TYPE;
-    // the rewriter family — structural rewrite(code)->code contract, concrete fixpoint strategy
-    public static final fURI MACH_REWRITER_TID = MACH_MACHINE_COMPONENT_TID.extend(REWRITER);
-    public static final fURI MACH_FIXPOINT_REWRITER_TID = MACH_REWRITER_TID.extend("fixpoint_rewriter");
-    public static final fURI MACH_IDENTITY_REWRITER_TID = MACH_REWRITER_TID.extend("identity_rewriter");
     public static Type MACH_REWRITER_TYPE;
     public static Type MACH_FIXPOINT_REWRITER_TYPE;
     public static Type MACH_IDENTITY_REWRITER_TYPE;
-    // a rewrite rule as a first-class value, the morphism path → path: a path::T out-edge, or law_shard's plan
-    public static final fURI MACH_PLAN_TID = MACH_ISA_TID.extend("plan");
     public static Type MACH_PLAN_TYPE;
-    // the resolver family — structural resolve(code)->code contract, concrete scoring + firstfind strategies
-    public static final fURI MACH_RESOLVER_TID = MACH_MACHINE_COMPONENT_TID.extend(RESOLVER);
-    public static final fURI MACH_IDENTITY_RESOLVER_TID = MACH_RESOLVER_TID.extend("identity_resolver");
-    public static final fURI MACH_SCORING_RESOLVER_TID = MACH_RESOLVER_TID.extend("scoring_resolver");
-    public static final fURI MACH_FIRSTFIND_RESOLVER_TID = MACH_RESOLVER_TID.extend("firstfind_resolver");
     public static Type MACH_RESOLVER_TYPE;
     public static Type MACH_IDENTITY_RESOLVER_TYPE;
     public static Type MACH_SCORING_RESOLVER_TYPE;
     public static Type MACH_FIRSTFIND_RESOLVER_TYPE;
-    // the selector + binder families — the resolver's two collaborators: pick the candidates, then
-    // make one of them concrete. Both are strategies the resolver composes, not stages of their own.
-    public static final fURI MACH_SELECTOR_TID = MACH_MACHINE_COMPONENT_TID.extend(SELECTOR);
-    public static final fURI MACH_SPECIFICITY_SELECTOR_TID = MACH_SELECTOR_TID.extend("specificity_selector");
-    public static final fURI MACH_FIRSTFIND_SELECTOR_TID = MACH_SELECTOR_TID.extend("firstfind_selector");
-    public static final fURI MACH_BINDER_TID = MACH_MACHINE_COMPONENT_TID.extend(BINDER);
-    public static final fURI MACH_GENERIC_BINDER_TID = MACH_BINDER_TID.extend("generic_binder");
     public static Type MACH_SELECTOR_TYPE;
     public static Type MACH_SPECIFICITY_SELECTOR_TYPE;
     public static Type MACH_FIRSTFIND_SELECTOR_TYPE;
     public static Type MACH_BINDER_TYPE;
     public static Type MACH_GENERIC_BINDER_TYPE;
-    // the typer family — structural typer
-    public static final fURI MACH_TYPER_TID = MACH_MACHINE_COMPONENT_TID.extend(TYPER);
     public static Type MACH_TYPER_TYPE;
-    // memory — the machine's address space: relative bindings plus the index of absolute spaces
-    public static final fURI MACH_MEMORY_TID = MACH_MACHINE_COMPONENT_TID.extend(MEMORY);
     public static Type MACH_MEMORY_TYPE;
-    // network — the machines a machine knows (the roster's addresses) and the peers it has dialed (their clients)
-    public static final fURI MACH_NETWORK_TID = MACH_MACHINE_COMPONENT_TID.extend(NETWORK);
     public static Type MACH_NETWORK_TYPE;
     public static Type MACH_MACHINE_COMPONENT_TYPE;
-    public static final fURI MACH_DISCOVERY_TID = MACH_NETWORK_TID.extend(DISCOVERY);
     public static Type MACH_DISCOVERY_TYPE;
 
     public machInstSet() {
         super(mutableMap(uri(PATTERN), uri(MACH_ISA_TID.extend(ALL))), INSTSET_TID, MACH_ISA_TID);
+    }
+
+    /**
+     * Whether an inbound obj is the absent-answer mark (see {@link #NOOBJ_SENTINEL}).
+     */
+    public static boolean isNoobjSentinel(final Obj obj) {
+        return obj.isUri() && obj.uriValue().equals(NOOBJ_SENTINEL);
     }
 
     // A record pattern with a type as its key asks for one matching entry.
@@ -1478,19 +1467,12 @@ public class machInstSet extends AbstractInstSet {
                                                                 // so the predicate checks the keys and admits
                                                                 // either value shape; the constructor keys the
                                                                 // config's flat table into its level's row.
-                                                                uri(ROUTE)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                rec(URI_TYPE, T(ALL)),
+                                                                uri(ROUTE).maybe().asUri(), rec(URI_TYPE, T(ALL)),
                                                                 // live until the socket is released
                                                                 uri(STATUS).maybe().asUri(), BOOL_TYPE),
-                                                        Map.of(
-                                                                uri(ORIGIN),
-                                                                "the socket's service uri as spelled, scheme://host:port — the map key is its path encoding (`ws/localhost/8555`): one socket per authority on a physical machine",
-                                                                uri(ROUTE),
-                                                                "every sharing machine's routing table on the socket, <level> => <path> => target; a connection is answered by the most specific route across every machine sharing the socket",
-                                                                uri(STATUS),
-                                                                "whether the socket is still served — live until it is released"))
+                                                        Map.of(uri(ORIGIN), "the socket's service uri as spelled, scheme://host:port — the map key is its path encoding (`ws/localhost/8555`): one socket per authority on a physical machine",
+                                                               uri(ROUTE), "every sharing machine's routing table on the socket, <level> => <path> => target; a connection is answered by the most specific route across every machine sharing the socket",
+                                                               uri(STATUS), "whether the socket is still served — live until it is released"))
                                                 .example(
                                                         "listener::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]] [-- a machine's routes on its socket --]")
                                                 .create(),
@@ -1507,26 +1489,19 @@ public class machInstSet extends AbstractInstSet {
                                                 // supervised network and the ticking thread are the engine, not
                                                 // rec state.
                                                 .isaPredicate(
-                                                        rec(
-                                                                uri(STATUS),
-                                                                union_(uri("supervising"), uri("closed"))
-                                                                        .tryToInst()),
-                                                        Map.of(
-                                                                uri(STATUS),
-                                                                "supervising / closed — the liveness marker, updated on close"))
+                                                        rec(uri(STATUS), union_(uri("supervising"), uri("closed")).tryToInst()),
+                                                        Map.of(uri(STATUS), "supervising / closed — the liveness marker, updated on close"))
                                                 // construction is connection, destruction is disconnect:
                                                 // minting starts the
                                                 // supervisor (and files it in ~::net/supervisor); writing noobj
                                                 // there
                                                 // closes it.
                                                 .constructor(arg -> {
-                                                    final Network network = Machine.current()
-                                                            .network();
+                                                    final Network network = Machine.current().network();
                                                     NetworkSupervisor.watch(network);
                                                     return network.read(f(SUPERVISOR));
                                                 })
-                                                .example(
-                                                        "network_supervisor::[=>] [-- start supervising the current machine's network --]")
+                                                .example("network_supervisor::[=>] [-- start supervising the current machine's network --]")
                                                 .create(),
                                         MACH_DISCOVERY_TYPE = TypeBuilder.build()
                                                 .tid(REC_TID)
@@ -1547,11 +1522,7 @@ public class machInstSet extends AbstractInstSet {
                                                 // never from
                                                 // here, so a purely nominal discovery::T would admit nothing at
                                                 // all.
-                                                .isaPredicate(
-                                                        rec(uri(STATUS), BOOL_TYPE),
-                                                        Map.of(
-                                                                uri(STATUS),
-                                                                "the one field every discovery protocol must answer: true while it is live and finding machines. Derived on read, never stored — a responder whose interface went away does not announce itself"))
+                                                .isaPredicate(rec(uri(STATUS), BOOL_TYPE), Map.of(uri(STATUS), "the one field every discovery protocol must answer: true while it is live and finding machines. Derived on read, never stored — a responder whose interface went away does not announce itself"))
                                                 .create(),
                                         MACH_NETWORK_TYPE = TypeBuilder.build()
                                                 .tid(MACH_MACHINE_COMPONENT_TID)
@@ -1622,132 +1593,71 @@ public class machInstSet extends AbstractInstSet {
                                                 // is dialing one of them with the client its transport names,
                                                 // which brings
                                                 // its own instructions (its `inst`).
-                                                .isaPredicate(
-                                                        rec(
-                                                                // the component is its own address space: the
-                                                                // branch it answers
-                                                                // for, <location>net/# once its machine mounts
-                                                                // it (~::net/# until)
-                                                                uri(PATTERN)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                URI_TYPE,
-                                                                uri(HOST)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                URI_TYPE,
-                                                                // discover => discovery::T{*}; machine =>
-                                                                // <host> => [<protocol> =>
-                                                                // [<transport> => uri{+}]], e.g. lab => [mtron
-                                                                // => [ws =>
-                                                                // <ws://lab:8555/mtron>, mcp =>
-                                                                // <ws://lab:8555/mcp>]]
-                                                                uri(ROSTER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                rec(
-                                                                        uri(DISCOVER)
-                                                                                .maybe()
-                                                                                .asUri(),
-                                                                        T(
-                                                                                MACH_DISCOVERY_TID
-                                                                                        .maybeSome()),
-                                                                        uri(MACHINE)
-                                                                                .maybe()
-                                                                                .asUri(),
-                                                                        rec(
-                                                                                URI_TYPE,
-                                                                                rec(
-                                                                                        URI_TYPE,
-                                                                                        rec(
-                                                                                                URI_TYPE,
-                                                                                                T(
-                                                                                                        URI_TID
-                                                                                                                .some()))))),
-                                                                uri(PEER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                rec(PATH_ENCODING_TYPE, T(PEER_TID)),
-                                                                // PRESENCE, the third question: the sockets
-                                                                // THIS machine serves
-                                                                // through, at ~ like peer -- its own and the
-                                                                // inherited ones it keeps
-                                                                // routes on, so a pop takes exactly this
-                                                                // machine's routes
-                                                                uri(LISTENER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                rec(
-                                                                        PATH_ENCODING_TYPE,
-                                                                        T(LISTENER_TID)),
-                                                                uri(SUPERVISOR)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                T(NETWORK_SUPERVISOR_TID),
-                                                                // THE FOURTH QUESTION, beside
-                                                                // known/reached/served: what you CALL a
-                                                                // peer. <label> => <full origin> -- a name is
-                                                                // denotation, so this is
-                                                                // the one field of the four whose key is a
-                                                                // LABEL rather than an
-                                                                // address, and it is read at the root for
-                                                                // exactly that reason.
-                                                                uri(PREFIX)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                rec(URI_TYPE, URI_TYPE)
-                                                                        .maybe(),
-                                                                // the AUTO STATUS INST BasicNetwork installs at
-                                                                // construction --
-                                                                // a method-shaped field, not a map: the
-                                                                // component rec is
-                                                                // re-typechecked on every peer write, so this
-                                                                // slot must say what
-                                                                // the component actually stores.
-                                                                uri(STATUS)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                INST_TYPE,
-                                                                uri(TOPOLOGY)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                INST_TYPE,
-                                                                // the WIRE'S METERS, kept in the rec rather
-                                                                // than the cache: the taps count into
-                                                                // them per frame, and the machine's space
-                                                                // answers ~::net/analyzer
-                                                                uri(ANALYZER)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                T(MACH_ANALYZER_TID)),
-                                                        Map.of(
-                                                                uri(PATTERN)
-                                                                        .maybe()
-                                                                        .asUri(),
-                                                                "the branch this network answers as a space: <location>net/#, every field at its own address and every member at its key's path",
-                                                                uri(ANALYZER)
-                                                                        .maybe(),
-                                                                "the network's statistics (analyzer::T): wire/sent and wire/recv count the frames each way on its sockets, and peer gauges the peers it holds, sampled when read",
-                                                                uri(ROSTER)
-                                                                        .maybe(),
-                                                                "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
-                                                                uri(PEER)
-                                                                        .maybe(),
-                                                                "machine's own connections, one per surface: <dial as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
-                                                                uri(LISTENER)
-                                                                        .maybe(),
-                                                                "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
-                                                                uri(STATUS)
-                                                                        .maybe(),
-                                                                "the health method — an auto inst closing over this network, one peer::T report per declared peer",
-                                                                uri(TOPOLOGY)
-                                                                        .maybe(),
-                                                                "the directed topology visible from this frame, read at ~::net/topology as one row for this frame and each live named peer observed on the same stack"))
-                                                .constructor(arg -> new BasicNetwork(
-                                                        arg.asRec().jvm()))
-                                                .example(
-                                                        "network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]] [-- a network that knows a machine before dialing it --]",
-                                                        "network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws://localhost:39111>]]] [-- a machine whose reach is the one node it holds --]")
+                                                .isaPredicate(rec(
+                                                                      // the component is its own address space: the
+                                                                      // branch it answers
+                                                                      // for, <location>net/# once its machine mounts
+                                                                      // it (~::net/# until)
+                                                                      uri(PATTERN).maybe().asUri(), URI_TYPE,
+                                                                      uri(HOST).maybe().asUri(), URI_TYPE,
+                                                                      // discover => discovery::T{*}; machine =>
+                                                                      // <host> => [<protocol> =>
+                                                                      // [<transport> => uri{+}]], e.g. lab => [mtron
+                                                                      // => [ws =>
+                                                                      // <ws://lab:8555/mtron>, mcp =>
+                                                                      // <ws://lab:8555/mcp>]]
+                                                                      uri(ROSTER).maybe().asUri(),
+                                                                      rec(uri(DISCOVER).maybe().asUri(), T(MACH_DISCOVERY_TID.maybeSome()),
+                                                                          uri(MACHINE).maybe().asUri(),
+                                                                          rec(URI_TYPE, rec(URI_TYPE, rec(URI_TYPE, T(URI_TID.some()))))),
+                                                                      uri(PEER).maybe().asUri(),
+                                                                      rec(PATH_ENCODING_TYPE, T(PEER_TID)),
+                                                                      // PRESENCE, the third question: the sockets
+                                                                      // THIS machine serves
+                                                                      // through, at ~ like peer -- its own and the
+                                                                      // inherited ones it keeps
+                                                                      // routes on, so a pop takes exactly this
+                                                                      // machine's routes
+                                                                      uri(LISTENER).maybe().asUri(),
+                                                                      rec(PATH_ENCODING_TYPE, T(LISTENER_TID)),
+                                                                      uri(SUPERVISOR).maybe().asUri(),
+                                                                      T(NETWORK_SUPERVISOR_TID),
+                                                                      // THE FOURTH QUESTION, beside
+                                                                      // known/reached/served: what you CALL a
+                                                                      // peer. <label> => <full origin> -- a name is
+                                                                      // denotation, so this is
+                                                                      // the one field of the four whose key is a
+                                                                      // LABEL rather than an
+                                                                      // address, and it is read at the root for
+                                                                      // exactly that reason.
+                                                                      uri(PREFIX).maybe().asUri(),
+                                                                      rec(URI_TYPE, URI_TYPE).maybe(),
+                                                                      // the AUTO STATUS INST BasicNetwork installs at
+                                                                      // construction --
+                                                                      // a method-shaped field, not a map: the
+                                                                      // component rec is
+                                                                      // re-typechecked on every peer write, so this
+                                                                      // slot must say what
+                                                                      // the component actually stores.
+                                                                      uri(STATUS).maybe().asUri(), INST_TYPE,
+                                                                      uri(TOPOLOGY).maybe().asUri(),
+                                                                      INST_TYPE,
+                                                                      // the WIRE'S METERS, kept in the rec rather
+                                                                      // than the cache: the taps count into
+                                                                      // them per frame, and the machine's space
+                                                                      // answers ~::net/analyzer
+                                                                      uri(ANALYZER).maybe().asUri(), T(MACH_ANALYZER_TID)),
+                                                              Map.of(
+                                                                      uri(PATTERN).maybe().asUri(), "the branch this network answers as a space: <location>net/#, every field at its own address and every member at its key's path",
+                                                                      uri(ANALYZER).maybe(), "the network's statistics (analyzer::T): wire/sent and wire/recv count the frames each way on its sockets, and peer gauges the peers it holds, sampled when read",
+                                                                      uri(ROSTER).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
+                                                                      uri(PEER).maybe(), "machine's own connections, one per surface: <dial as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
+                                                                      uri(LISTENER).maybe(), "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
+                                                                      uri(STATUS).maybe(), "the health method — an auto inst closing over this network, one peer::T report per declared peer",
+                                                                      uri(TOPOLOGY).maybe(), "the directed topology visible from this frame, read at ~::net/topology as one row for this frame and each live named peer observed on the same stack"))
+                                                .constructor(arg -> new BasicNetwork(arg.asRec().jvm()))
+                                                .example("network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.168.1.42:8555/mtron>]]]]] [-- a network that knows a machine before dialing it --]",
+                                                         "network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws://localhost:39111>]]] [-- a machine whose reach is the one node it holds --]")
                                                 .create(),
                                         MACH_MACHINE_TYPE = TypeBuilder.build()
                                                 .tid(REC_TID)

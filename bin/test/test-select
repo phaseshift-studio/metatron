@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""bin/test-select — the test classes that use what a change touched, as a -Dtest= list.
+"""bin/test/test-select — the test classes that use what a change touched, as a -Dtest= list.
 
-THE GATE FOR A CHANGE (Marko, 2026-12-08): "the must for every commit would be: mInstSetTest; after that, it depends on
+THE GATE FOR A CHANGE (Marko, 2026-12-08): "the must for every commit: mInstSetTest; after that, it depends on
 the area of the code base the commit is touching". Run with no inputs, it gates the branch: mInstSetTest, then each
 changed name's users, found by search (a shared test boot, the bare-uri parser and a space's read semantics each broke
 test classes nobody ran). A name with more than AREA_LIMIT users is wide, and its area replaces them: the test classes of
@@ -10,12 +10,12 @@ brings its own test subclasses, and a file whose code did not change (comments, 
 nothing. Given inputs, it answers what uses them: every user, no gate and no area.
 
 Usage:
-  bin/test-select                          # the gate for what the branch changed against main: commits, working
+  bin/test/test-select                          # the gate for what the branch changed against main: commits, working
                                            # tree, new files
-  bin/test-select PeerNode                 # a class
-  bin/test-select mParser.m_furi           # a member: its bare name is searched (m_furi)
-  bin/test-select src/main/java/.../fsSpace.java boot/peer.mtron     # files
-  bin/hunk-revert-check $(bin/test-select)                           # stdout is only the -Dtest= argument
+  bin/test/test-select PeerNode                 # a class
+  bin/test/test-select mParser.m_furi           # a member: its bare name is searched (m_furi)
+  bin/test/test-select src/main/java/.../fsSpace.java boot/peer.mtron     # files
+  bin/test/hunk-revert-check $(bin/test/test-select)                           # stdout is only the -Dtest= argument
 
 Options:
   --base <ref>   the base of the default diff (default: main)
