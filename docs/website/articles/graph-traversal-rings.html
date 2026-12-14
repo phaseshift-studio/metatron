@@ -621,7 +621,6 @@ matrix multiplication,</p>
 <p>is the number of walks of length \(t\) from \(i\) to \(j\): a traversal is a product, and a step of a traversal is a
 multiplication by \(\mathbf{A}\). Two algebras stand behind that sentence. One keeps the walks themselves, the other keeps
 only how many there are. metatron has both, as types.</p>
-<!-- figure source: images/graph-traversal-rings/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-01.svg" alt="figure 1" /></p>
 <p>Figure 1 draws one traversal both ways. On the left, a traverser walks the modern graph,
 <code>g:V/1.out(knows).out(created)</code>: from marko along a <code>knows</code> edge to josh, and on along josh's <code>created</code> edges to ripple
@@ -1293,7 +1292,6 @@ the whole would count each walk once per place. It reads the whole graph by its 
 aligned against this machine's prefix table, so the read means the same at every place, the place's own part included.
 Each place answers its rows of the square, and the rows join at home into one rec, the square the product answers
 when the graph is kept whole, so no sum is written:</p>
-<!-- figure source: images/graph-traversal-rings/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-02.svg" alt="figure 2" /></p>
 <pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
 ==&gt;[josh=&gt;{lop,ripple},
@@ -1395,7 +1393,6 @@ mtron&gt; */data/a
 <p>With \(\mathbf{A}\) copied, the plain product is the placement again: each place multiplies its rows by its own copy, and
 the rows of \(\mathbf{A}^{(t)}\) are where the rows of \(\mathbf{A}\) are, at every \(t\). The planner reads the route, and a
 read of a copy at every place names no place, so each lane reads <code>/data/a</code> where it runs:</p>
-<!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-03.svg" alt="figure 3" /></p>
 <pre><code class="language-mtron">mtron&gt; */data/g * */data/a.explain()&gt;&gt;format
 ==&gt;&quot;&quot;&quot;
@@ -1413,10 +1410,9 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/3
 mtron&gt; *//1/data/g2
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 mtron&gt; */data/g2
-==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 mtron&gt; *modern * *modern
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 </code></pre>
@@ -1428,9 +1424,7 @@ transpose is the converse of the copy of \(\mathbf{A}\) each place holds, taken 
 runs, so the step stays local:</p>
 <pre><code class="language-mtron">mtron&gt; */data/g2.mult(*/data/a.conv()).to(/data/g3);
 mtron&gt; *//1/data/g3
-==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 mtron&gt; */data/g3
-==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 mtron&gt; *modern.mult(*modern).mult(*modern.conv())
 ==&gt;[marko=&gt;josh=&gt;{lop=&gt;{marko,josh,peter},ripple=&gt;josh}]
 </code></pre>
@@ -1441,7 +1435,6 @@ walks whose middle vertex it owns. The whole graph is one rec, <code>*g.sum()</c
 this placement, again with no branch written: the planner copies the rec to every place that holds a part of the right
 factor, each place joins it with the rows it owns, and home adds the places' walks,
 \(\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}\):</p>
-<!-- figure source: images/graph-traversal-rings/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-04.svg" alt="figure 4" /></p>
 <pre><code class="language-mtron">mtron&gt; *g.sum() * *g
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
@@ -1482,7 +1475,6 @@ them at every step.</p>
 <p>The third split sends each edge \(i \Rightarrow l\) to the place that owns \(l\), which composes it with its own rows. The
 edges are a stream, each a walk of length one written as a rec, <code>[i=&gt;l]</code>, a frontier of the traversal vector of
 <a href="#references">[8]</a>, kept at home:</p>
-<!-- figure source: images/graph-traversal-rings/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-05.svg" alt="figure 5" /></p>
 <pre><code class="language-mtron">mtron&gt; {[marko=&gt;lop],[marko=&gt;vadas],[marko=&gt;josh],[josh=&gt;ripple],[josh=&gt;lop],[peter=&gt;lop]}.to?rec{*}&lt;=rec{*}(m)
 ==&gt;[marko=&gt;lop]
@@ -1530,7 +1522,6 @@ ends at, so a walk with several ends becomes one walk per end:</p>
 \((\Delta_{p}\mathbf{A})^{\top}\) is the converse of \(p\)'s own rows, and \(\Delta_{p}\mathbf{W}^{\top}\) is the reversed
 walks that end at \(p\)'s vertices. Each place joins the two and sends the longer walks to the places that own their new
 ends, place to place, and home starts each step and reads the end.</p>
-<!-- figure source: images/graph-traversal-rings/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-06.svg" alt="figure 6" /></p>
 <p>A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
 sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end and
@@ -1569,15 +1560,16 @@ mtron&gt; */data/c.conv() * */i/w1.explain()&gt;&gt;format
 mtron&gt; */data/c.conv() * */i/w1.to(&lt;/i/w2/&gt;);
 mtron&gt; *//0/i/w2
 ==&gt;[ripple=&gt;[josh=&gt;marko],
-    vadas=&gt;[marko=&gt;ripple],
-    josh=&gt;[marko=&gt;ripple],
-    lop=&gt;[josh=&gt;marko,marko=&gt;ripple]]
+    lop=&gt;[josh=&gt;marko],
+    marko=&gt;[ripple=&gt;josh]]
 mtron&gt; *//1/i/w2
-==&gt;[marko=&gt;[ripple=&gt;josh]]
+==&gt;[vadas=&gt;[marko=&gt;ripple],
+    josh=&gt;[marko=&gt;ripple],
+    lop=&gt;[marko=&gt;ripple]]
 mtron&gt; */i/w2.conv()
 ==&gt;[marko=&gt;josh=&gt;{ripple,lop},
-    ripple=&gt;marko=&gt;{vadas,josh,lop},
-    josh=&gt;ripple=&gt;marko]
+    josh=&gt;ripple=&gt;marko,
+    ripple=&gt;marko=&gt;{vadas,josh,lop}]
 mtron&gt; *looped * *looped
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple},
     josh=&gt;ripple=&gt;marko,
@@ -1597,7 +1589,6 @@ step; <code>marko</code> is the end, which the route hashes to the place that ow
 whose row extended the walk, which only its own place, //0, writes below; and <code>?hop=0</code> is the placed mark, which the
 place serves from its own store, keeping what hashes to it. The value is the walk itself, reversed: what is left of it
 past its sender.</p>
-<!-- figure source: images/graph-traversal-rings/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/graph-traversal-rings/fig-07.svg" alt="figure 7" /></p>
 <h3 id="sec-the-path-algebra-under-a-row-partition">The path algebra under a row partition</h3>
 <p>Each operation of <a href="#references">[8]</a> either stays where the rows are or says what must move:</p>

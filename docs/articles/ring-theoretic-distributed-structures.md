@@ -31,8 +31,78 @@ recover what the observer distinguished. Consider five aspects of that agreement
 - **Evaluation** $E$. How does the machine answer a read? To sum a column, it can add the entries in
   one run or gather them across several rows.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-00.tex -->
-![A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk.](images/ring-theoretic-distributed-structures/fig-00.svg)
+```tikzd fig=fig-00 alt="A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk."
+\begin{equation*}
+\begin{tikzpicture}[font=\small, >=stealth,
+  entry/.style={minimum width=6.8mm,minimum height=5.4mm,inner sep=0pt},
+  group/.style={rounded corners=1.4pt,semithick},
+  heads/.style={->,draw=headblue,line width=.95pt},
+  scan/.style={->,draw=scanorange,line width=.95pt,dash pattern=on 3pt off 1.4pt},
+  index/.style={->,draw=indexgreen,line width=1.05pt,densely dotted},
+  label/.style={font=\small\sffamily}, note/.style={font=\footnotesize\sffamily}]
+\definecolor{headblue}{HTML}{399AD1}
+\definecolor{scanorange}{HTML}{DA873D}
+\definecolor{indexgreen}{HTML}{58A67A}
+% Open corners enclose the matrix. The small ring tracks the same entry throughout.
+\node[label,anchor=east] at (4.8,1.15) {Matrix $M$};
+\foreach \r in {0,1,2}{
+  \foreach \c in {0,1,2}{
+    \pgfmathtruncatemacro{\v}{3*\r+\c+1}
+    \node[entry] at (5.5+.68*\c,1.72-.57*\r) {$\v$};
+  }
+}
+\draw[semithick] (5.32,2.01) -- (5.12,2.01) -- (5.12,.29) -- (5.32,.29);
+\draw[semithick] (7.04,2.01) -- (7.24,2.01) -- (7.24,.29) -- (7.04,.29);
+\draw (6.86,1.15) circle[radius=2.25mm];
+\node[note,anchor=west] at (7.45,1.15) {$M_{2,3}=6$};
+
+% Each scope has one entry point and three groups. Rows and columns use the same routes.
+\foreach \offset/\iscol/\strength/\heading in {0/0/1/Rows,6.25/1/.75/Columns}{
+  \begin{scope}[shift={(\offset,-1.05)},opacity=\strength]
+    \node[label] at (3.46,.72) {\heading};
+    \coordinate (root) at (.48,.26);
+    \node[note,anchor=east,xshift=-2pt] at (root) {entry};
+    \foreach \g in {0,1,2}{
+      \pgfmathsetmacro{\y}{-1.04*\g}
+      \draw[group] (2.02,\y-.27) rectangle (4.06,\y+.27);
+      \foreach \k in {0,1,2}{
+        \pgfmathtruncatemacro{\v}{1+(1-\iscol)*(3*\g+\k)+\iscol*(3*\k+\g)}
+        \node[entry] (g\g-k\k) at (2.36+.68*\k,\y) {$\v$};
+        \ifnum\v=6 \draw (g\g-k\k) circle[radius=2.25mm];\fi
+      }
+      \draw[index] (root) to[out=-83,in=180] (g\g-k0.west);
+    }
+    \draw[heads] (root) to[out=30,in=120] (g0-k0.north);
+    \draw[scan] (root) to[out=52,in=85] ([xshift=4pt]g0-k0.north);
+    \foreach \a/\b in {0/1,1/2}{
+      \draw[heads] (g\a-k0.south) -- (g\b-k0.north);
+      \draw[scan,rounded corners=2pt] (g\a-k2.east) -- ++(.24,0) -- ++(0,-.52)
+        -| ([xshift=4pt]g\b-k0.north);
+    }
+    \fill (root) circle[radius=1.6pt];
+  \end{scope}
+}
+\foreach \x/\routestyle/\routetext in {.1/heads/head to head,4.2/scan/tail to head,8.1/index/direct to head}{
+  \draw[\routestyle] (\x,-4.04) -- ++(.72,0) node[note,anchor=west,xshift=2pt] {\routetext};
+}
+
+% Disk addresses are zero-based. The heavier dividers mark the stored aggregates.
+\foreach \y/\iscol/\kind in {-5.2/0/row-major,-5.84/1/column-major}{
+  \node[note,anchor=east] at (2.28,\y) {\kind};
+  \foreach \slot in {0,...,8}{
+    \pgfmathtruncatemacro{\v}{1+(1-\iscol)*\slot+\iscol*(3*mod(\slot,3)+int(\slot/3))}
+    \node[entry] at (2.84+.78*\slot,\y) {$\v$};
+    \ifnum\v=6 \draw (2.84+.78*\slot,\y) circle[radius=2.25mm];\fi
+    \ifnum\iscol=0 \node[note] at (2.84+.78*\slot,\y+.57) {\slot};\fi
+  }
+  \foreach \g in {0,1,2}{
+    \draw[group] (2.45+2.34*\g,\y-.27) rectangle (4.79+2.34*\g,\y+.27);
+  }
+}
+\node[note,anchor=east] at (2.28,-4.63) {disk slot};
+\end{tikzpicture}
+\end{equation*}
+```
 
 **Reference and route meet at the referent. Layout and placement meet at the aggregate of like referents.**
 
@@ -68,8 +138,55 @@ in the commutative ring $\mathcal C$ of [[1]](./stream-ring-theory.md). These su
 $\mathcal U=\mathcal C\langle\Sigma\rangle$. Addition branches, multiplication extends paths in order, and
 both distributive laws hold. Thus `a/{b,c}/d` names the walks `a/b/d` and `a/c/d`.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
-![One factored record expands into two walks stored apart. The paths a/b/d and a/c/d still reach 1 and 2, respectively.](images/ring-theoretic-distributed-structures/fig-01.svg)
+```tikzd fig=fig-01 alt="One factored record expands into two walks stored apart. The paths a/b/d and a/c/d still reach 1 and 2, respectively."
+\begin{equation*}
+% the copies of the shared address a are drawn double: expanding the term repeats it, once per summand
+\begin{tikzpicture}[
+  seg/.style={draw, circle, thick, minimum size=7mm, inner sep=0pt, font=\small},
+  copy/.style={seg, double, double distance=1pt},
+  hop/.style={thick, ->, >=stealth},
+  place/.style={draw, dashed, rounded corners=4pt},
+  note/.style={font=\scriptsize}
+]
+% colocated: a.(b d + c d), the record [a=>[b=>[d=>1],c=>[d=>2]]], one object at one place
+\draw[place] (-0.6,-1.5) rectangle (3.95,1.5);
+\node[note, anchor=north west] at (-0.55,1.45) {one place};
+\node[seg] (a) at (0,0) {$a$};
+\node[seg] (b) at (1.35,0.75) {$b$};
+\node[seg] (c) at (1.35,-0.75) {$c$};
+\node[seg] (d1) at (2.7,0.75) {$d$};
+\node[seg] (d2) at (2.7,-0.75) {$d$};
+\draw[hop] (a) -- (b);
+\draw[hop] (a) -- (c);
+\draw[hop] (b) -- (d1);
+\draw[hop] (c) -- (d2);
+\node[note, anchor=west] at (d1.east) {$\Rightarrow 1$};
+\node[note, anchor=west] at (d2.east) {$\Rightarrow 2$};
+\node at (1.6,-2.35) {$a \cdot (b\,d + c\,d)$};
+% expanding and factoring
+\draw[hop] (4.35,0.3) -- node[note, above] {expand} (6.1,0.3);
+\draw[hop] (6.1,-0.3) -- node[note, below] {factor} (4.35,-0.3);
+% dislocated: a b d + a c d, two objects that two places may hold
+\draw[place] (6.5,0.2) rectangle (11.05,1.8);
+\node[note, anchor=north west] at (6.55,1.75) {Japan};
+\node[copy] (a1) at (7.1,0.9) {$a$};
+\node[seg] (b1) at (8.45,0.9) {$b$};
+\node[seg] (d3) at (9.8,0.9) {$d$};
+\draw[hop] (a1) -- (b1);
+\draw[hop] (b1) -- (d3);
+\node[note, anchor=west] at (d3.east) {$\Rightarrow 1$};
+\draw[place] (6.5,-1.8) rectangle (11.05,-0.2);
+\node[note, anchor=north west] at (6.55,-0.25) {Ohio};
+\node[copy] (a2) at (7.1,-1.1) {$a$};
+\node[seg] (c2) at (8.45,-1.1) {$c$};
+\node[seg] (d4) at (9.8,-1.1) {$d$};
+\draw[hop] (a2) -- (c2);
+\draw[hop] (c2) -- (d4);
+\node[note, anchor=west] at (d4.east) {$\Rightarrow 2$};
+\node at (8.78,-2.35) {$a\,b\,d + a\,c\,d$};
+\end{tikzpicture}
+\end{equation*}
+```
 
 Figure 1 repeats the prefix `a` at each place. The expanded paths `a/b/d` and `a/c/d` still reach $1$ and $2$.
 
@@ -153,8 +270,38 @@ Linearity lets each reference be read and the results summed via a commutative m
 
 ## An Example Data Structure
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
-![Four weather stations under /data/weather, each with a name, temperature, wind speed, rain flag and stream of readings.](images/ring-theoretic-distributed-structures/fig-03.svg)
+```tikzd fig=fig-03 alt="Four weather stations under /data/weather, each with a name, temperature, wind speed, rain flag and stream of readings."
+\begin{equation*}
+    \begin{tikzpicture}[
+        x=1cm, y=1cm, >=stealth,
+        root/.style={draw, thick, rounded corners=3pt, inner xsep=8pt, inner ysep=4pt, font=\ttfamily},
+        station/.style={inner sep=3pt, font=\small\ttfamily},
+        field/.style={above, midway, font=\scriptsize\sffamily, inner sep=1pt},
+        leaf/.style={right, font=\small\ttfamily, inner xsep=2pt}
+    ]
+        \node[root] (weather) at (0,0) {/data/weather};
+
+% A station key leads to five fields. Each readings value is one stream.
+        \newcommand{\stationrecord}[8]{%
+            \begin{scope}[shift={(#1,-1.35)}]
+            \node[station] (station-#2) at (0,0) {#3};
+            \draw[->] (weather.south) -- (station-#2.north);
+            \fill (0,-0.28) circle (1.5pt);
+            \draw (0,-0.28) -- (-1.4,-0.28) -- (-1.4,-3.27);
+            \foreach \level/\field/\datum in {
+                0.71/name/{#4},1.35/temp/{#5},1.99/wind\_kph/{#6},2.63/raining/{#7}} {
+                \draw[->] (-1.4,-\level) -- node[field] {\field} (-0.35,-\level) node[leaf] {\datum};
+            }
+            \draw[->] (-1.4,-3.27) -- node[field] {readings} (-0.35,-3.27) node[leaf] {\{#8\}};
+            \end{scope}}
+
+        \stationrecord{-5.25}{mesa}{mesa\_ridge}{'Mesa Ridge'}{18}{12.5}{false}{16,17,18}
+        \stationrecord{-1.75}{santa}{santa\_fe}{'Santa Fe'}{18}{8.0}{false}{15,16,18}
+        \stationrecord{1.75}{taos}{taos}{'Taos'}{23}{4.5}{true}{21,22,23}
+        \stationrecord{5.25}{nvidia}{nvidia\_blackwell}{'NvidiaBlackwell'}{32}{96.0}{false}{30,31,32}
+    \end{tikzpicture}
+\end{equation*}
+```
 
 The remainder of this article will demonstrate the ideas presented using the diagrammed data structure.
 The structure is distributed across two peers (nodes) by a master, coordinating node.
@@ -240,8 +387,42 @@ Read each partition and the coordinator's assembled view.
 
 **Space Routes**
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
-![The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table.](images/ring-theoretic-distributed-structures/fig-06.svg)
+```tikzd fig=fig-06 alt="The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table."
+\begin{equation*}
+\begin{tikzpicture}[
+  machine/.style={draw, rounded corners=3pt, inner sep=7pt, font=\small, align=center},
+  endpoint/.style={font=\small, align=center},
+  >=stealth
+]
+\node[machine] (coordinator) at (0,0) {
+  \textbf{coordinator}\\[3pt]
+  \texttt{/data/weather => hash(<//\{0,1\}/data/weather>)}
+};
+\node[machine] (peer0) at (-2.5,-3.3) {
+  \textbf{peer 0}\\[2pt]
+  \texttt{ws://localhost:1111/mtron}\\
+  prefix table \texttt{[=>]}\\
+  weather partition
+};
+\node[machine] (peer1) at (2.5,-3.3) {
+  \textbf{peer 1}\\[2pt]
+  \texttt{ws://localhost:1112/mtron}\\
+  prefix table \texttt{[=>]}\\
+  weather partition
+};
+\draw[->] ([xshift=-2.5cm]coordinator.south) --
+  node[endpoint,left] {prefix \texttt{//0}} (peer0.north);
+\draw[->] ([xshift=2.5cm]coordinator.south) --
+  node[endpoint,right] {prefix \texttt{//1}} (peer1.north);
+\draw[->, densely dotted, line width=0.9pt] (coordinator.south)
+  .. controls (-0.15,-1.08) and (-0.96,-1.06) .. (-0.76,-1.62)
+  .. controls (-0.53,-2.13) and (0.12,-1.69) .. (-0.27,-1.38)
+  .. controls (-0.60,-1.15) and (-0.71,-1.83) .. (-0.10,-1.92)
+  .. controls (0.55,-2.05) and (1.12,-1.72) .. ([xshift=-1cm]peer1.north);
+\node[endpoint, anchor=south] at (0.78,-1.65) {write \texttt{taos}};
+\end{tikzpicture}
+\end{equation*}
+```
 
 The space's route table rewrites the address. Follow the dotted arrow for the stored location of `taos`.
 The coordinator's `hash()` route uses the station key to choose `//1/data/weather/taos`.
@@ -383,8 +564,29 @@ In Figure 2, Santa Fe's `temp` and `wind_kph` edges give $sE+sF$. Factor out $s$
 Do the same with the remaining three fields and all five fit into one stored record in Figure 3.
 Distribute $s$ over the fields to recover the graph with the same addressed leaves.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
-![The same twenty weather fields stored as four station records. Santa Fe's record pairs temp with 18 and readings with 15, 16 and 18.](images/ring-theoretic-distributed-structures/fig-04.svg)
+```tikzd fig=fig-04 alt="The same twenty weather fields stored as four station records. Santa Fe's record pairs temp with 18 and readings with 15, 16 and 18."
+\begin{equation*}
+    \begin{tikzpicture}[
+        row/.style={draw, rounded corners=2pt, inner sep=5pt, font=\small\ttfamily},
+        x=1cm, y=1cm
+    ]
+% A box is one stored record. Its heading is the address of that record.
+        \newcommand{\weatherrow}[8]{%
+            \node[row] at (#1,#2) {\begin{tabular}{@{}l@{\,}c@{\,}l@{}}
+            \multicolumn{3}{@{}l@{}}{\strut /data/weather/#3}\\[2pt]\hline
+            \strut name & $\Rightarrow$ & #4\\
+            temp & $\Rightarrow$ & #5\\
+            wind\_kph & $\Rightarrow$ & #6\\
+            raining & $\Rightarrow$ & #7\\
+            readings & $\Rightarrow$ & \{#8\}
+            \end{tabular}};}
+        \weatherrow{0}{0}{mesa\_ridge}{'Mesa Ridge'}{18}{12.5}{false}{16,17,18}
+        \weatherrow{5.6}{0}{santa\_fe}{'Santa Fe'}{18}{8.0}{false}{15,16,18}
+        \weatherrow{0}{-3.1}{taos}{'Taos'}{23}{4.5}{true}{21,22,23}
+        \weatherrow{5.6}{-3.1}{nvidia\_blackwell}{'NvidiaBlackwell'}{32}{96.0}{false}{30,31,32}
+    \end{tikzpicture}
+\end{equation*}
+```
 
 **Claim 5 (layout invariance).** Equivalent layouts give the same answer to every read, subtree, and wildcard
 read.
@@ -555,8 +757,36 @@ Both named reads pair `'Taos'` with `23`. An implementation that copied every fi
 pass the equality check. The direct peer reads show that names are absent from peer 1 and
 temperatures from peer 0. Entry C tests these reads over WS, MCP and MQTT.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
-![Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation.](images/ring-theoretic-distributed-structures/fig-05.svg)
+```tikzd fig=fig-05 alt="Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation."
+\begin{equation*}
+\begin{tikzpicture}[
+  share/.style={draw, rounded corners=2pt, inner sep=6pt, font=\small\ttfamily},
+  result/.style={draw, thick, rounded corners=3pt, inner sep=6pt, font=\small\ttfamily},
+  >=stealth
+]
+\node[share] (names) at (-3.2,0) {\begin{tabular}{@{}l@{\enspace}l@{}}
+  \multicolumn{2}{@{}l}{//0/data/new}\rule[-3pt]{0pt}{12pt}\\\hline
+  station & name \\[1pt]
+  mesa\_ridge & 'Mesa Ridge'\\
+  santa\_fe & 'Santa Fe'\\
+  \textbf{taos} & 'Taos'\\
+  nvidia\_blackwell & 'NvidiaBlackwell'
+\end{tabular}};
+\node[share] (temps) at (3.2,0) {\begin{tabular}{@{}l@{\enspace}r@{}}
+  \multicolumn{2}{@{}l}{//1/data/new}\rule[-3pt]{0pt}{12pt}\\\hline
+  station & temp \\[1pt]
+  santa\_fe & 18\\
+  \textbf{taos} & 23\\
+  mesa\_ridge & 18\\
+  nvidia\_blackwell & 32
+\end{tabular}};
+\node[result] (answer) at (0,-3) {taos $\Rightarrow$ [B $\Rightarrow$ name $\Rightarrow$ 'Taos', A $\Rightarrow$ temp $\Rightarrow$ 23]};
+\draw[->] (names.south) -- node[left,font=\small\ttfamily] {name:B} (answer.north -| names.south);
+\draw[->] (temps.south) -- node[right,font=\small\ttfamily] {temp:A} (answer.north -| temps.south);
+\node[font=\normalsize] at (0,-3.75) {$t\cdot B + t\cdot A = t\cdot (B + A)$};
+\end{tikzpicture}
+\end{equation*}
+```
 
 Figure 4 gives the two peers different orders for their station keys. Follow `taos` in each share.
 After the fields are labeled, the contributions have the form $tB$ and $tA$, where $t$ is the Taos
@@ -692,8 +922,34 @@ $$
 R\cdot w(N)=\widehat w(R\cdot N).
 $$
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-07.tex -->
-![A join on read uses one name lookup for all three Santa Fe readings. The stored walks each carry the name and need three updates when it changes.](images/ring-theoretic-distributed-structures/fig-07.svg)
+```tikzd fig=fig-07 alt="A join on read uses one name lookup for all three Santa Fe readings. The stored walks each carry the name and need three updates when it changes."
+\begin{equation*}
+\begin{tikzpicture}[
+  >=stealth,
+  field/.style={font=\small\ttfamily, inner sep=3pt},
+  label/.style={font=\small},
+  rename/.style={->, draw=renameorange, line width=1.1pt}
+]
+\definecolor{renameorange}{HTML}{D88D45}
+\node[label] at (1.8,1.5) {\textbf{join on read}};
+\node[label] at (7.2,1.5) {\textbf{stored walks}};
+\node[field] (station) at (1.55,0) {santa\_fe};
+\node[field] (name) at (3.65,0) {'Santa Fe'};
+\draw[rename] (station) -- (name);
+\foreach \reading/\height in {15/.75,16/0,18/-.75} {
+  \node[field] (reading-\reading) at (0,\height) {\reading};
+  \draw[->] (reading-\reading.east) -- (station.west);
+  \node[field] (stored-\reading) at (5.05,\height) {\reading};
+  \node[field] (key-\reading) at (6.55,\height) {santa\_fe};
+  \node[field] (name-\reading) at (8.65,\height) {'Santa Fe'};
+  \draw[->] (stored-\reading) -- (key-\reading);
+  \draw[rename] (key-\reading) -- (name-\reading);
+}
+\node[label] at (1.8,-1.4) {one name edge to update};
+\node[label] at (7.2,-1.4) {three name edges to update};
+\end{tikzpicture}
+\end{equation*}
+```
 
 The update marks one name edge on the left and three on the right. The stored walks above still return
 the old name. A query for the name *at the time of observation* would ask for that old name, while the

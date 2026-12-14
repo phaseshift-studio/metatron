@@ -641,7 +641,6 @@ consequences of the interplay of these two coefficients with respect to data com
 process compression, co-located vs. distributed data structures, implications for compiler rewrite engines, and their
 role in mechanical induction.</p>
 <h3 id="sec-two-coefficients">Two Coefficients</h3>
-<!-- figure source: images/span-and-point-coefficient-algebra/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/span-and-point-coefficient-algebra/fig-01.svg" alt="figure 1" /></p>
 <p>The objects, coefficients and functions are those of [1]: \(x, y, z \in X\) are
 objects, \(c, d, e \in \mathcal{C}\) are coefficients of a ring with unity, and
@@ -1650,7 +1649,6 @@ law beside the function's, and the theories line up:</p>
 <p><strong>The product, on functions.</strong> Apply \(a \cdot a^{\smile}\) to \(x\): \(a\) sends \(x\) to \(a (x)\), and \(a^{\smile}\) sends that
 back to everything \(a\) sent there, so the answer is \(x\)'s fiber — \(x\) alone where \(a\) is one-to-one, and \(x\) with its
 siblings where \(a\) collapses two objects into one.</p>
-<!-- figure source: images/span-and-point-coefficient-algebra/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/span-and-point-coefficient-algebra/fig-02.svg" alt="figure 2" /></p>
 <p>Panel (a) is the one-to-one case: read backward, the table gives one object per image again, so the converse is a
 function and is the inverse. Panel (b) is the collapse, where \(1\) answers \(\{a, b\}\) — one object to two, which no
@@ -1785,11 +1783,10 @@ mtron&gt; {1,2}.isa?int{*}&lt;=int{*}(int{2}::T)
 ==&gt;1
 ==&gt;2
 mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{2}::T)
-==&gt;1
-==&gt;2
 mtron&gt; {1,2,3}.isa?int{*}&lt;=int{*}(int{2,5}::T)
 ==&gt;1
 ==&gt;2
+==&gt;3
 mtron&gt; {1,2,3,4}.isa?int{*}&lt;=int{*}(int{2,5}::T)
 ==&gt;1
 ==&gt;2

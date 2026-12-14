@@ -327,7 +327,18 @@ Every symbol-based expression has a corresponding diagrammatic
 representation. Diagram vertices represent functions and directed edges
 represent streams. For example, $a + b$ has the form
 
-![figure 1](images/stream-ring-theory/fig-01.svg)
+```tikzd fig=fig-01 alt="figure 1"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} &  & \!, \\
+& b \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 $a \cdot b \cdot c$ has the form
 $$
@@ -338,7 +349,18 @@ $$
 and, to provide a complex example,
 $a \cdot b \cdot (c + (d \cdot e)) \cdot f$ is diagrammed as
 
-![figure 2](images/stream-ring-theory/fig-02.svg)
+```tikzd fig=fig-02 alt="figure 2"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & c \arrow[bend left]{drr} & \\
+a \arrow{r} & b \arrow{ur} \arrow{dr} & & & f. \\
+& & d \arrow{r} & e \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 An expression is an equation (program) without arguments (input). To
 evaluate an expression, objects must be inserted into a stream.[^6] For
@@ -351,7 +373,16 @@ $$
 places the objects $x$, $y$, and $z$ on the incoming
 stream of $a$ and is diagrammed as
 
-![figure 3](images/stream-ring-theory/fig-03.svg)
+```tikzd fig=fig-03 alt="figure 3"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r}{x,y,z} &[1.1em] a \arrow{r} & b \arrow{r} & c. \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The objects of a stream move from the tail of an arrow
 to the head of the arrow and are processed by the functions they
@@ -362,9 +393,49 @@ how $x$ propagates through the branching expression $(1+1)$ so as to
 diagrammatically prove that
 $\langle x \rangle (1 + 1) = \langle x,x \rangle$.
 
-![figure 4](images/stream-ring-theory/fig-04.svg)
+```tikzd fig=fig-04 alt="figure 4"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & 1 \arrow{dr} & &\\
+\arrow{r}{x} & \arrow{ur} \arrow{dr} & & \arrow{r} & \! \\
+& & 1 \arrow{ur} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\!
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & 1 \arrow{dr} & &\\
+\arrow{r} & \arrow{ur}[rotate=40,outer xsep=-0.5em]{x} \arrow{dr}[rotate=-40,outer ysep=-0.7em,outer xsep=-0.5em]{x} & & \arrow{r} & \! \\
+& & 1 \arrow{ur} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
-![figure 5](images/stream-ring-theory/fig-05.svg)
+```tikzd fig=fig-05 alt="figure 5"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & 1 \arrow{dr}[rotate=-40,outer xsep=-0.5em]{x} & &\\
+\arrow{r} & \arrow{ur} \arrow{dr} & & \arrow{r} & \! \\
+& & 1 \arrow{ur}[rotate=40,outer ysep=-0.7em,outer xsep=-0.4em]{x} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\!
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & 1 \arrow{dr} & &\\
+\arrow{r} & \arrow{ur} \arrow{dr} & & \arrow{r}{x,x} & \! \\
+& & 1 \arrow{ur} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 ::: **Theorem 3**. The structure $\langle\mathcal{F}, +, \cdot \rangle$ is a
 ring with unity.
@@ -376,7 +447,27 @@ $\langle\mathcal{F}, +, \cdot \rangle$ is a ring with unity.
 The abelian group $\langle\mathcal{F}, + \rangle$ must be commutative
 such that $a + b = b + a$. Diagrammatically,
 
-![figure 6](images/stream-ring-theory/fig-06.svg)
+```tikzd fig=fig-06 alt="figure 6"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} &  & \! \\
+& b \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& b \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} &  & \! . \\
+& a \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 Addition creates two parallel streams. The incoming
 objects to $a$ and $b$ are identical because when an object meets a
@@ -386,7 +477,40 @@ $a + b = b + a$. The abelian group must also be associative such that
 $(a + b) + c = a + (b + c) = a + b + c$. These equalities are diagrammed
 as
 
-![figure 7](images/stream-ring-theory/fig-07.svg)
+```tikzd fig=fig-07 alt="figure 7"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& & a \arrow{dr} & & \\
+& \! \arrow{ur} \arrow{dr} & & \! \arrow{ddr} & \\
+& & b \arrow{ur} & & \\
+\! \arrow{uur} \arrow{dr} & & & & \! \\
+& c \arrow[bend right]{urrr} & & &\\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& a \arrow[bend left]{drrr} & & &\\
+\! \arrow{ddr} \arrow{ur} & & & & \! \\
+& & b \arrow{dr} & & \\
+& \! \arrow{dr} \arrow{ur} & & \! \arrow{uur} & \\
+& & c \arrow{ur} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=small, column sep=small]
+& a \arrow{dr}  & \\
+\! \arrow{r} \arrow{dr} \arrow{ur} & b \arrow{r} & \! . \\
+& c \arrow{ur}  & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 In the three diagrams above, the branch functions $a$,
 $b$, and $c$ each receive the same incoming objects as the objects
@@ -400,7 +524,28 @@ $0 + a = a$. If $a (x) = y$, then the equality
 $\langle x \rangle (a + 0) = \langle x \rangle a$ is proved
 diagrammatically as
 
-![figure 8](images/stream-ring-theory/fig-08.svg)
+```tikzd fig=fig-08 alt="figure 8"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & \\
+\! \arrow{ur}[rotate=40,outer xsep=-0.5em]{x} \arrow{dr}[rotate=-40,outer ysep=-0.7em,outer xsep=-0.5em]{x} &  & \! \\
+& 0 \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr}[rotate=-30,outer xsep=-0.6em]{y} & \\
+\! \arrow{ur} \arrow{dr} &  & \! \\
+& 0 \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+= a(x).
+\end{equation*}
+```
 
 Given that $0 (x) = \emptyset$ or, in stream notation,
 $\langle x \rangle 0 = \langle\rangle$, if the only function of a branch
@@ -415,7 +560,29 @@ by using two rudimentary object coefficients: $1$ and $-1$. The equality
 $\langle x \rangle (a - a) = \langle x \rangle 0$ is demonstrated
 diagrammatically where if $a (x) = y$ and $-a (x) = -y$, then
 
-![figure 9](images/stream-ring-theory/fig-09.svg)
+```tikzd fig=fig-09 alt="figure 9"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & \\
+\! \arrow{ur}[rotate=40,outer xsep=-0.5em]{x} \arrow{dr}[rotate=-40,outer ysep=-0.7em,outer xsep=-0.5em]{x} &  & \! \\
+& -a \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr}[rotate=-30,outer xsep=-0.5em]{y} & \\
+\! \arrow{ur} \arrow{dr} &  & \! \\
+& -a \arrow{ur}[rotate=40,outer ysep=-0.9em,outer xsep=-0.4em]{-y} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+%%%
+= 0(x).
+\end{equation*}
+```
 
 When two "equivalent\" objects in a stream are
 orthogonal to each other (e.g. opposing signs), they annihilate each
@@ -444,7 +611,30 @@ notation, $\langle x \rangle 1 = \langle x \rangle$. The multiplicative
 identity element's definition makes it clear that
 $a \cdot 1 = 1 \cdot a = a$. If $a (x) = y$, then diagrammatically
 
-![figure 10](images/stream-ring-theory/fig-10.svg)
+```tikzd fig=fig-10 alt="figure 10"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r}{x} & a \arrow{r} & 1 \arrow{r} & \!
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+%%%
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r} & a \arrow{r}{y} & 1 \arrow{r} & \!
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+%%%
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r} & a \arrow{r} & 1 \arrow{r}{y} & \! .
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 While $a \cdot 0 = 0 \cdot a = 0$ can be deduced from
 the ring axioms, note that in general, any serial (multiplicative) chain
@@ -453,12 +643,55 @@ instance, $a0b=0$ because if $x$ is processed by $a$ it will never reach
 $b$ and therefore, $b$ will never receive nor emit an object.
 Algebraically, $(a0)b = 0b = 0$ and $a (0b) = a0 = 0$. Diagrammatically,
 
-![figure 11](images/stream-ring-theory/fig-11.svg)
+```tikzd fig=fig-11 alt="figure 11"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r}{x} & a \arrow{r} & 0 \arrow{r} &[-0.35em] b
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+%%%
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r} & a \arrow{r}{y} & 0 \arrow{r} &[-0.35em] b
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+%%%
+\begin{tikzcd}[row sep=tiny, column sep=small]
+\arrow{r} & a \arrow{r} & 0 \arrow{r} &[-0.35em] b .
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 Multiplication must be right distributive over addition such that
 $(a + b) \cdot c = (a \cdot c) + (b \cdot c)$. Diagrammatically,
 
-![figure 12](images/stream-ring-theory/fig-12.svg)
+```tikzd fig=fig-12 alt="figure 12"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr}  & \\
+\! \arrow{dr} \arrow{ur} & & c \\
+& b \arrow{ur}  & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{r} & c \arrow{dr}  & \\
+\! \arrow{dr} \arrow{ur} & & & \! . \\
+& b \arrow{r} & c \arrow{ur}  & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The outgoing objects from $a$ and $b$ will be incoming
 objects to $c$ regardless of whether the objects are merged first before
@@ -467,7 +700,27 @@ and then merged. Finally, multiplication must be left distributive over
 addition such that $a \cdot (b + c) = (a \cdot b) + (a \cdot c)$.
 Diagrammatically,
 
-![figure 13](images/stream-ring-theory/fig-13.svg)
+```tikzd fig=fig-13 alt="figure 13"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& b \arrow{dr}  & \\
+a \arrow{dr} \arrow{ur} & & \! \\
+& c \arrow{ur}  & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{r} & b \arrow{dr}  & \\
+\! \arrow{dr} \arrow{ur} & & & \! . \\
+& a \arrow{r} & c \arrow{ur}  & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The incoming objects to $b$ and $c$ will be outgoing
 from $a$ regardless of whether the objects are first processed by $a$
@@ -505,7 +758,29 @@ In the lexicon of the developed function ring, the
 concatenation of two 2-way branches can be expanded into an equivalent
 single 4-way branch. Diagrammatically,
 
-![figure 14](images/stream-ring-theory/fig-14.svg)
+```tikzd fig=fig-14 alt="figure 14"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & & b \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} & & \! \arrow{ur} \arrow{dr} & & \! \\
+& b \arrow{ur} & & c \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{r} & b \arrow{ddr} \\
+& a \arrow{r} & c \arrow{dr} \\
+\! \arrow{ur} \arrow{uur} \arrow{dr} \arrow{ddr} & & & \!. \\
+& b \arrow{r} & b \arrow{ur} \\
+& b \arrow{r} & c \arrow{uur} \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 ## The Stream Ring
 
@@ -1209,7 +1484,19 @@ $$
 $$
 Diagrammatically,
 
-![figure 15](images/stream-ring-theory/fig-15.svg)
+```tikzd fig=fig-15 alt="figure 15"
+\begin{equation*}
+\bar{a} = 
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& 1 \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} &  & \! \\
+& -a \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 If $a (x) = x$, then
 $\langle x \rangle\bar{a} = \langle x, -x \rangle= \langle\rangle$. If
@@ -1754,7 +2041,18 @@ d[a (b+c) \alpha]e
 $$
 with a diagram of
 
-![figure 16](images/stream-ring-theory/fig-16.svg)
+```tikzd fig=fig-16 alt="figure 16"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+&& b \arrow{dr} & & \\
+d \arrow{r} & \![ a \arrow{ur} \arrow{dr} & & \alpha ] \arrow{r} & e .\\
+&& c \arrow{ur} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The lambda map function will return one and only one
 object for every outgoing object from $d$. A convenient shorthand for
@@ -1834,7 +2132,19 @@ d[((a (b+c)\alpha) + 1)\beta\theta]e
 $$
 has the diagram
 
-![figure 17](images/stream-ring-theory/fig-17.svg)
+```tikzd fig=fig-17 alt="figure 17"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & & b \arrow{dr} & & & & \\
+& & a \arrow{ur} \arrow{dr} & & \alpha \arrow{ddr} & & & \\
+& & & c \arrow{ur} & & & & \\
+d \arrow{r} & \! [ \arrow{uur} \arrow{rr} & & 1 \arrow{rr} & &  \beta  \arrow{r} & \theta ] \arrow{r} & e. \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 Assume $d: Y \rightarrow X$. Every outgoing object
 from $d$ will be an incoming object to the nested lambda expression. The
@@ -1865,7 +2175,18 @@ $f[a (b+c)]$ is a nested flatmap function, it can be written anonymously
 as $[a (b+c)]$.[^27] The function can be used in the larger example
 composition $d[a (b+c)]e$ which has the diagram
 
-![figure 18](images/stream-ring-theory/fig-18.svg)
+```tikzd fig=fig-18 alt="figure 18"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+&& b \arrow{dr} & & \\
+d \arrow{r} & \![ a \arrow{ur} \arrow{dr} & & \! ] \arrow{r} & e .\\
+&& c \arrow{ur} & & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 ### The Non-Existent Lambda Reducers
 
@@ -1937,7 +2258,27 @@ more expensive (i.e. higher cost) $d$ filter should be executed last as
 $\alpha (a) = 1$, $\alpha (d) = 10$, and thus,
 $a \leq d \in (\mathcal{F}_f, \leq)$. Diagrammatically,
 
-![figure 19](images/stream-ring-theory/fig-19.svg)
+```tikzd fig=fig-19 alt="figure 19"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+&  c \arrow{r} & b \arrow{dr} & \\
+d \arrow{ur} \arrow{dr} & & & a \\
+&  c \arrow{r} & a \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+&  c \arrow{r} & b \arrow{dr} & \\
+a \arrow{ur} \arrow{dr} & & & d. \\
+&  c \arrow{r} & a \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 It is important to note that
 $d (cb+ca)a \in \mathcal{F}_{fm}$ because the additive expression
@@ -1975,17 +2316,77 @@ a (cb + ca)d = ac (b + a)d
 $$
 and
 
-![figure 20](images/stream-ring-theory/fig-20.svg)
+```tikzd fig=fig-20 alt="figure 20"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+&  c \arrow{r} & b \arrow{dr} & \\
+a \arrow{ur} \arrow{dr} & & & d \\
+&  c \arrow{r} & a \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & b \arrow{dr} & \\
+a \arrow{r} & c \arrow{ur} \arrow{dr} & & d. \\
+& & a \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 Filter commutativity states that $acad = aacd$ and
 filter idempotence states that $aacd = acd$. Therefore,
 $ac (b+a)d = ac (b+1)d$ and
 
-![figure 21](images/stream-ring-theory/fig-21.svg)
+```tikzd fig=fig-21 alt="figure 21"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & b \arrow{dr} & \\
+a \arrow{r} & c \arrow{ur} \arrow{dr} & & d \\
+& & a \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & b \arrow{dr} & \\
+a \arrow{r} & c \arrow{ur} \arrow{dr} & & d. \\
+& & 1 \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 Since $(b + 1) \leq c$, $ac (b+1)d = a (b+1)cd$. Diagrammatically,
 
-![figure 22](images/stream-ring-theory/fig-22.svg)
+```tikzd fig=fig-22 alt="figure 22"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & b \arrow{dr} & \\
+a \arrow{r} & c \arrow{ur} \arrow{dr} & & d \\
+& & 1 \arrow{ur} & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& b \arrow{dr} & & \\
+a \arrow{ur} \arrow{dr} & & c \arrow{r} & d. \\
+& 1 \arrow{ur} & & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 In summary, semantically
 $$
@@ -2013,7 +2414,25 @@ a (b+1)cd \simeq a[b+1]_fcd = acd,
 $$
 Diagrammatically,
 
-![figure 23](images/stream-ring-theory/fig-23.svg)
+```tikzd fig=fig-23 alt="figure 23"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& b \arrow{dr} & & \\
+a \arrow{ur} \arrow{dr} & & c \arrow{r} & d \\
+& 1 \arrow{ur} & & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\simeq
+\begin{tikzcd}[row sep=tiny, column sep=small]
+a \to c \to d.
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 ## Set Operations
 
@@ -2061,7 +2480,18 @@ where
 ${\bf x} (a + b - ab) = \langle x_1, x_2, x_3 \rangle$.
 Diagrammatically, set union is
 
-![figure 24](images/stream-ring-theory/fig-24.svg)
+```tikzd fig=fig-24 alt="figure 24"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & & \\
+ \arrow{ur} \arrow{dr} \arrow{r} & b \arrow{r} & \!. \\
+& -ab \arrow{ur} & & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The expression $a + b - ab$ is the union of both sets minus those
 objects that are in both sets. If an object is in both sets, then it is
@@ -2117,7 +2547,18 @@ $$
 where ${\bf x} (a-ab) = \langle x_1 \rangle$.
 Diagrammatically, set difference is
 
-![figure 25](images/stream-ring-theory/fig-25.svg)
+```tikzd fig=fig-25 alt="figure 25"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} &  \\
+ \arrow{ur} \arrow{dr} & & \! . \\
+& -ab \arrow{ur} &  \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 In verbose stream notation,
 $$
@@ -2153,7 +2594,22 @@ where
 ${\bf x} ((a - ab) + (b - ba)) = \langle x_1, x_3 \rangle$.
 Diagrammatically,
 
-![figure 26](images/stream-ring-theory/fig-26.svg)
+```tikzd fig=fig-26 alt="figure 26"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+&& a \arrow{dr} & & \\
+& \arrow{ur} \arrow{dr} & & \! \arrow{ddr} & \\
+&& -ab \arrow{ur} & & \\ 
+\arrow{uur} \arrow{ddr} & & & &  \! . \\
+&& b \arrow{dr} & & \\
+& \arrow{ur} \arrow{dr} & & \! \arrow{uur} & \\
+&& -ba \arrow{ur} & & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The above expression can be simplified.
 $$
@@ -2169,7 +2625,18 @@ a + b - 2ab &&  [a + a = 2a].
 $$
 Diagrammatically, symmetric difference is
 
-![figure 27](images/stream-ring-theory/fig-27.svg)
+```tikzd fig=fig-27 alt="figure 27"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & & \\
+ \arrow{ur} \arrow{dr} \arrow{r} & b \arrow{r} & \!. \\
+& -2ab \arrow{ur} & & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 In verbose stream notation,
 
@@ -2371,7 +2838,18 @@ object will either be filtered by $a$ or $\bar{a}$ and thus, the
 outgoing stream will contain either the objects outgoing from $b$ or
 $c$, but not both. Diagrammatically,
 
-![figure 28](images/stream-ring-theory/fig-28.svg)
+```tikzd fig=fig-28 alt="figure 28"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{r} & b \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} & & & \! .\\
+& \bar{a} \arrow{r} & c \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The associative property of addition states that
 $(a + b) + c = a + (b + c)$. This means that the order in which the
@@ -2412,7 +2890,20 @@ $$
 $$
 Diagrammatically,
 
-![figure 29](images/stream-ring-theory/fig-29.svg)
+```tikzd fig=fig-29 alt="figure 29"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a_{x_1} \arrow{r} & b_1 \arrow {ddr} & \\
+& a_{x_2} \arrow{r} & b_2 \arrow{dr} & \\
+\! \arrow{r} \arrow{uur} \arrow{ur} \arrow{dr} \arrow{ddr} & \ldots \arrow{r} & \ldots \arrow{r} & \! .\\
+& a_{x_n} \arrow{r} & b_n \arrow{ur} & \\
+& (\bar{a_{x_1}}\bar{a_{x_2}} \ldots \bar{a_{x_n}}) \arrow{r} & b \arrow{uur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 ## Looping
 
@@ -2469,7 +2960,38 @@ $$
 $$
 Diagrammatically,
 
-![figure 30](images/stream-ring-theory/fig-30.svg)
+```tikzd fig=fig-30 alt="figure 30"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& \bar{a} \arrow{dr} & & \bar{a} \arrow{dr} && \\
+\! \arrow{ur} \arrow{dr} & & \! \arrow{ur} \arrow{dr} & & \! \\
+&  ab \arrow{ur} & & ab \arrow{ur} && \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& \bar{a} \arrow{r} & \bar{a} \arrow{ddr} \\
+& \bar{a} \arrow{r} & ab \arrow{dr} \\
+\! \arrow{ur} \arrow{uur} \arrow{dr} \arrow{ddr} & & & \!. \\
+& ab \arrow{r} & \bar{a} \arrow{ur} \\
+& ab \arrow{r} & ab \arrow{uur} \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& \bar{a} \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} \arrow{r} & ab\bar{a} \arrow{r} & \!. \\
+& abab \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The binomial expansion of a loop expression
 parallelizes all the *mutually exclusive* paths that an object can take
@@ -2562,7 +3084,38 @@ b\bar{a} + bab\bar{a} + babab &&  [b\bar{a}ab = b0b = 0]. \\
 $$
 Diagrammatically,
 
-![figure 31](images/stream-ring-theory/fig-31.svg)
+```tikzd fig=fig-31 alt="figure 31"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& b\bar{a} \arrow{dr} & & \bar{a} \arrow{dr} && \\
+\! \arrow{ur} \arrow{dr} & & \! \arrow{ur} \arrow{dr} & & \! \\
+&  bab \arrow{ur} & & ab \arrow{ur} && \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& b\bar{a} \arrow{r} & \bar{a} \arrow{ddr} \\
+& b\bar{a} \arrow{r} & ab \arrow{dr} \\
+\! \arrow{ur} \arrow{uur} \arrow{dr} \arrow{ddr} & & & \!. \\
+& bab \arrow{r} & \bar{a} \arrow{ur} \\
+& bab \arrow{r} & ab \arrow{uur} \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+=
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& b\bar{a} \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} \arrow{r} & bab\bar{a} \arrow{r} & \!. \\
+& babab \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 For $n=3$, there exists $3$ mutually exclusive paths
 through the loop.
@@ -2610,7 +3163,17 @@ $$
 
 The recursive "while-do\" expression is diagrammed as
 
-![figure 32](images/stream-ring-theory/fig-32.svg)
+```tikzd fig=fig-32 alt="figure 32"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& \bar{a} \arrow[bend left]{drr} &  & \\
+f[\arrow{ur} \arrow{r} & ab \arrow{r} & f \arrow{r} & \! ]. \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 If $x$ is incoming to the first $f$, it is placed on
 the incoming stream of the branch $(\bar{a} + abf)$. If
@@ -2627,7 +3190,18 @@ f[\bar{a} + abf[\bar{a} + abf]]
 $$
 with the following diagram:
 
-![figure 33](images/stream-ring-theory/fig-33.svg)
+```tikzd fig=fig-33 alt="figure 33"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& \bar{a} \arrow[bend left]{drrrrr} &  & & & & \\
+f[\arrow{ur} \arrow{r} & ab \arrow{r} & f[ \arrow{dr} \arrow{r} & ab \arrow{r} & f \arrow{r} &  ] \arrow{r} & ] . \\
+& & & \bar{a} \arrow[bend right]{urr} & &&
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 The above equation has the general solution
 $$
@@ -2939,7 +3513,19 @@ $$
 $$
 with the following diagram
 
-![figure 34](images/stream-ring-theory/fig-34.svg)
+```tikzd fig=fig-34 alt="figure 34"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & b \arrow{dr} & & &  \\
+& a \arrow{ur} \arrow{dr} & & \alpha \arrow{ddr} & & \\
+& & c \arrow{ur} & & &  \\
+\! [ \arrow{uur} \arrow{rr} & & 1 \arrow{rr} & &  \beta  \arrow{r} & \theta ] . \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 This section presents a lambda filter that removes the need for the
 branch expression by propagating the lambda filter's input object
@@ -2994,7 +3580,18 @@ $$
 $$
 and is diagrammed as
 
-![figure 35](images/stream-ring-theory/fig-35.svg)
+```tikzd fig=fig-35 alt="figure 35"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & b' \arrow{dr} & & &  \\
+\! [ \alpha \arrow{r} & a' \arrow{ur} \arrow{dr} & & \alpha \arrow{r} & \beta \arrow{r} & \theta ]. \\
+& &  c' \arrow{ur} & & &  \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 If $\langle x \rangle[a (b+c)]_f$ is the expression and
 $x$ yields at least one outgoing object from $a (b+c)$, then $x$
@@ -3207,7 +3804,36 @@ $$
 The expression $U^\infty$ diffuses a quantum wave indefinitely and is
 diagrammed as
 
-![figure 36](images/stream-ring-theory/fig-36.svg)
+```tikzd fig=fig-36 alt="figure 36"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=tiny]
+& \, \begin{bmatrix}
+\frac{1}{\sqrt{2}} & 0 \\
+\frac{i}{\sqrt{2}} & 0
+\end{bmatrix}\alpha \arrow[bend left]{dr} & &  \, \begin{bmatrix}
+\frac{1}{\sqrt{2}} & 0 \\
+\frac{i}{\sqrt{2}} & 0
+\end{bmatrix}\alpha \arrow[bend left]{dr} & &  \, \begin{bmatrix}
+\frac{1}{\sqrt{2}} & 0 \\
+\frac{i}{\sqrt{2}} & 0
+\end{bmatrix}\alpha \arrow[bend left]{dr}   \\
+\! \arrow[bend left]{ur} \arrow[bend right]{dr} & & \! \arrow[bend left]{ur} \arrow[bend right]{dr} & & \! \arrow[bend left]{ur} \arrow[bend right]{dr} & & \ldots \\
+& \, \begin{bmatrix}
+0 & \frac{i}{\sqrt{2}} \\
+0 & \frac{1}{\sqrt{2}}
+\end{bmatrix}\beta \arrow[bend right]{ur} & &  \, \begin{bmatrix}
+0 & \frac{i}{\sqrt{2}} \\
+0 & \frac{1}{\sqrt{2}}
+\end{bmatrix}\beta \arrow[bend right]{ur} & &  \, \begin{bmatrix}
+0 & \frac{i}{\sqrt{2}} \\
+0 & \frac{1}{\sqrt{2}}
+\end{bmatrix}\beta \arrow[bend right]{ur} \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 Let $[1,0]50$ be a classical, left-spinning particle located at
 point-$50$ on the one-dimensional line. This particle can be put into
@@ -3277,7 +3903,27 @@ Y_LY_R + Y_RY_L =
 $$
 Thus, $U^2$'s binomial expanded diagram is
 
-![figure 37](images/stream-ring-theory/fig-37.svg)
+```tikzd fig=fig-37 alt="figure 37"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& & \begin{bmatrix}
+\frac{1}{2} & 0 \\
+\frac{i}{2} & 0
+\end{bmatrix} \alpha \arrow{r} & \alpha \arrow[bend left]{dr} & & \\
+\arrow[bend left]{urr} \arrow[bend right]{drr} \arrow{rr}& & \begin{bmatrix}
+-\frac{1}{2} & \frac{i}{2} \\
+\frac{i}{2} & -\frac{1}{2}
+\end{bmatrix} 1 \arrow{rr} & & \!. \\
+& & \begin{bmatrix}
+0 & \frac{i}{2} \\
+0 & \frac{1}{2}
+\end{bmatrix} \beta \arrow{r} & \beta \arrow[bend right]{ur} & & \\ 
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture
+\end{equation*}
+```
 
 When the classical particle $[1,0]50$ is placed into this stream, it
 splits into the 3 quantum particles
@@ -3436,7 +4082,19 @@ cc^*1 + dd^*1 &=& 1 & [aa^{-1} = 1] \\ (cc^* + dd^*)1 &=& 1 & [\text{stream add}
 $$
 Thus, diagrammatically,
 
-![figure 38](images/stream-ring-theory/fig-38.svg)
+```tikzd fig=fig-38 alt="figure 38"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& ca \arrow{dr} & & c^* a^{-1} \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} & & \! \arrow{ur} \arrow{dr} & & \! \\
+& da^{-1} \arrow{ur} & & d^* a \arrow{ur} & \\
+%
+  \pgfmatrixendrow\egroup;%
+  \tikzcd@finalize%
+  \endtikzpicture=
+1.
+\end{equation*}
+```
 
 ◻
 :::

@@ -31,7 +31,6 @@ recover what the observer distinguished. Consider five aspects of that agreement
 - **Evaluation** $E$. How does the machine answer a read? To sum a column, it can add the entries in
   one run or gather them across several rows.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-00.tex -->
 ![A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk.](images/ring-theoretic-distributed-structures/fig-00.svg)
 
 **Reference and route meet at the referent. Layout and placement meet at the aggregate of like referents.**
@@ -68,7 +67,6 @@ in the commutative ring $\mathcal C$ of [[1]](./stream-ring-theory.md). These su
 $\mathcal U=\mathcal C\langle\Sigma\rangle$. Addition branches, multiplication extends paths in order, and
 both distributive laws hold. Thus `a/{b,c}/d` names the walks `a/b/d` and `a/c/d`.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 ![One factored record expands into two walks stored apart. The paths a/b/d and a/c/d still reach 1 and 2, respectively.](images/ring-theoretic-distributed-structures/fig-01.svg)
 
 Figure 1 repeats the prefix `a` at each place. The expanded paths `a/b/d` and `a/c/d` still reach $1$ and $2$.
@@ -158,7 +156,6 @@ Linearity lets each reference be read and the results summed via a commutative m
 
 ## An Example Data Structure
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 ![Four weather stations under /data/weather, each with a name, temperature, wind speed, rain flag and stream of readings.](images/ring-theoretic-distributed-structures/fig-03.svg)
 
 The remainder of this article will demonstrate the ideas presented using the diagrammed data structure.
@@ -299,7 +296,6 @@ mtron> */data/weather
 
 **Space Routes**
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
 ![The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table.](images/ring-theoretic-distributed-structures/fig-06.svg)
 
 The space's route table rewrites the address. Follow the dotted arrow for the stored location of `taos`.
@@ -310,16 +306,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[7592,//1/data/weather]
-==>[3641,//1/data/weather]
-==>[9324,//0/data/weather]
-==>[8871,//0/data/weather]
-==>[7862,//1/data/weather]
-==>[2710,//1/data/weather]
-==>[6391,//1/data/weather]
-==>[979,//1/data/weather]
-==>[9429,//0/data/weather]
-==>[5386,//0/data/weather]
+==>[6336,//1/data/weather]
+==>[771,//1/data/weather]
+==>[3092,//0/data/weather]
+==>[3155,//1/data/weather]
+==>[2183,//1/data/weather]
+==>[5713,//1/data/weather]
+==>[6512,//0/data/weather]
+==>[5984,//1/data/weather]
+==>[7078,//0/data/weather]
+==>[5285,//1/data/weather]
 ```
 </aside>
 
@@ -469,7 +465,6 @@ In Figure 2, Santa Fe's `temp` and `wind_kph` edges give $sE+sF$. Factor out $s$
 Do the same with the remaining three fields and all five fit into one stored record in Figure 3.
 Distribute $s$ over the fields to recover the graph with the same addressed leaves.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 ![The same twenty weather fields stored as four station records. Santa Fe's record pairs temp with 18 and readings with 15, 16 and 18.](images/ring-theoretic-distributed-structures/fig-04.svg)
 
 **Claim 5 (layout invariance).** Equivalent layouts give the same answer to every read, subtree, and wildcard
@@ -669,7 +664,6 @@ Both named reads pair `'Taos'` with `23`. An implementation that copied every fi
 pass the equality check. The direct peer reads show that names are absent from peer 1 and
 temperatures from peer 0. Entry C tests these reads over WS, MCP and MQTT.
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 ![Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation.](images/ring-theoretic-distributed-structures/fig-05.svg)
 
 Figure 4 gives the two peers different orders for their station keys. Follow `taos` in each share.
@@ -839,7 +833,6 @@ $$
 R\cdot w(N)=\widehat w(R\cdot N).
 $$
 
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-07.tex -->
 ![A join on read uses one name lookup for all three Santa Fe readings. The stored walks each carry the name and need three updates when it changes.](images/ring-theoretic-distributed-structures/fig-07.svg)
 
 The update marks one name edge on the left and three on the right. The stored walks above still return

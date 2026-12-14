@@ -619,7 +619,6 @@ or use an index to reach a head directly.</li>
 <li><strong>Evaluation</strong> \(E\). How does the machine answer a read? To sum a column, it can add the entries in
 one run or gather them across several rows.</li>
 </ul>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-00.tex -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-00.svg" alt="A three-by-three matrix, its row and column groups with three routes to their heads, and their two linear placements on disk." /></p>
 <p><strong>Reference and route meet at the referent. Layout and placement meet at the aggregate of like referents.</strong></p>
 <p>The words of a book depend on which letters come next. Shuffle the stored letters and keep a page index.
@@ -646,7 +645,6 @@ at a time. Which operations survive the change of form?</p>
 in the commutative ring \(\mathcal C\) of <a href="./stream-ring-theory.html">[1]</a>. These sums form the reference ring
 \(\mathcal U=\mathcal C\langle\Sigma\rangle\). Addition branches, multiplication extends paths in order, and
 both distributive laws hold. Thus <code>a/{b,c}/d</code> names the walks <code>a/b/d</code> and <code>a/c/d</code>.</p>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-01.svg" alt="One factored record expands into two walks stored apart. The paths a/b/d and a/c/d still reach 1 and 2, respectively." /></p>
 <p>Figure 1 repeats the prefix <code>a</code> at each place. The expanded paths <code>a/b/d</code> and <code>a/c/d</code> still reach \(1\) and \(2\).</p>
 <p><strong>Claim 1 (points multiply along a path).</strong> \((c\,u)(d\,v) = (cd)\,uv\), so a coefficient on any segment of a path is a
@@ -714,7 +712,6 @@ Each operation acts on individual terms, so each distributes over a sum. Strippi
 then \(q\). Prefixing by \(p\) and stripping it recovers every original term. \(\square\)</p>
 <p>Linearity lets each reference be read and the results summed via a commutative monoid.</p>
 <h3 id="sec-an-example-data-structure">An Example Data Structure</h3>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-03.svg" alt="Four weather stations under /data/weather, each with a name, temperature, wind speed, rain flag and stream of readings." /></p>
 <p>The remainder of this article will demonstrate the ideas presented using the diagrammed data structure.
 The structure is distributed across two peers (nodes) by a master, coordinating node.</p>
@@ -835,7 +832,6 @@ mtron&gt; */data/weather
 </code></pre>
 <aside class="deep-dive">
 <p><strong>Space Routes</strong></p>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-06.tex -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-06.svg" alt="The coordinator's prefix table resolves two WebSocket connections, shown as solid arrows. The dotted arrow traces the weather hash route selecting peer 1 for a write of Taos. Each peer serves its local partition and has an empty prefix table." /></p>
 <p>The space's route table rewrites the address. Follow the dotted arrow for the stored location of <code>taos</code>.
 The coordinator's <code>hash()</code> route uses the station key to choose <code>//1/data/weather/taos</code>.
@@ -843,16 +839,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[7592,//1/data/weather]
-==&gt;[3641,//1/data/weather]
-==&gt;[9324,//0/data/weather]
-==&gt;[8871,//0/data/weather]
-==&gt;[7862,//1/data/weather]
-==&gt;[2710,//1/data/weather]
-==&gt;[6391,//1/data/weather]
-==&gt;[979,//1/data/weather]
-==&gt;[9429,//0/data/weather]
-==&gt;[5386,//0/data/weather]
+==&gt;[6336,//1/data/weather]
+==&gt;[771,//1/data/weather]
+==&gt;[3092,//0/data/weather]
+==&gt;[3155,//1/data/weather]
+==&gt;[2183,//1/data/weather]
+==&gt;[5713,//1/data/weather]
+==&gt;[6512,//0/data/weather]
+==&gt;[5984,//1/data/weather]
+==&gt;[7078,//0/data/weather]
+==&gt;[5285,//1/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -976,7 +972,6 @@ mtron&gt; */data/station_table/+/temp.sum()
 <p>In Figure 2, Santa Fe's <code>temp</code> and <code>wind_kph</code> edges give \(sE+sF\). Factor out \(s\) to get \(s(E+F)\).
 Do the same with the remaining three fields and all five fit into one stored record in Figure 3.
 Distribute \(s\) over the fields to recover the graph with the same addressed leaves.</p>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-04.svg" alt="The same twenty weather fields stored as four station records. Santa Fe's record pairs temp with 18 and readings with 15, 16 and 18." /></p>
 <p><strong>Claim 5 (layout invariance).</strong> Equivalent layouts give the same answer to every read, subtree, and wildcard
 read.</p>
@@ -1138,7 +1133,6 @@ mtron&gt; *&lt;/data/new/taos/{name:B,temp:A}&gt;
 <p>Both named reads pair <code>'Taos'</code> with <code>23</code>. An implementation that copied every field to both peers could
 pass the equality check. The direct peer reads show that names are absent from peer 1 and
 temperatures from peer 0. Entry C tests these reads over WS, MCP and MQTT.</p>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-05.svg" alt="Names on peer 0 and temperatures on peer 1. The Taos entry from each peer contributes a named arm to the same relation." /></p>
 <p>Figure 4 gives the two peers different orders for their station keys. Follow <code>taos</code> in each share.
 After the fields are labeled, the contributions have the form \(tB\) and \(tA\), where \(t\) is the Taos
@@ -1281,7 +1275,6 @@ the current-name query requires</p>
 <p>\[
 R\cdot w(N)=\widehat w(R\cdot N).
 \]</p>
-<!-- figure source: images/ring-theoretic-distributed-structures/fig-07.tex -->
 <p><img src="images/ring-theoretic-distributed-structures/fig-07.svg" alt="A join on read uses one name lookup for all three Santa Fe readings. The stored walks each carry the name and need three updates when it changes." /></p>
 <p>The update marks one name edge on the left and three on the right. The stored walks above still return
 the old name. A query for the name <em>at the time of observation</em> would ask for that old name, while the

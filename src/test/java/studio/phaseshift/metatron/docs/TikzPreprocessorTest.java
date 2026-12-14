@@ -81,6 +81,39 @@ public class TikzPreprocessorTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void testFenceAttributesPreserveFigureNameAndAlt(@TempDir final Path tmp) throws IOException {
+        final Path output = tmp.resolve("guide.md");
+        final String source = """
+                ```tikcd fig=fig-07 alt="a caption with spaces"
+                \\begin{tikzcd}
+                A \\arrow{r} B
+                \\end{tikzcd}
+                ```
+                """;
+        final TikzPreprocessor.Result result = TikzPreprocessor.processMarkdown(source, output, FAKE);
+        assertEquals("![a caption with spaces](images/guide/fig-07.svg)\n", result.text());
+        assertEquals(List.of(tmp.resolve("images/guide/fig-07.tex")), result.sources());
+        assertEquals(List.of(tmp.resolve("images/guide/fig-07.svg")), result.figures());
+        assertTrue(Files.readString(result.sources().getFirst()).contains("\\begin{tikzcd}"));
+        assertTrue(Files.exists(result.figures().getFirst()));
+    }
+
+    @Test
+    public void testFenceWidthEmitsHtmlImage(@TempDir final Path tmp) throws IOException {
+        final Path output = tmp.resolve("guide.md");
+        final String source = """
+                ```tikzd fig=fig-00 alt="A caption with [brackets]" width="100%"
+                \\begin{tikzcd}
+                A \\arrow{r} B
+                \\end{tikzcd}
+                ```
+                """;
+        final TikzPreprocessor.Result result = TikzPreprocessor.processMarkdown(source, output, FAKE);
+        assertEquals("<img src=\"images/guide/fig-00.svg\" alt=\"A caption with [brackets]\" width=\"100%\">\n",
+                result.text());
+    }
+
+    @Test
     public void testMultipleBlocksAreNumberedInOrder(@TempDir final Path tmp) throws IOException {
         final Path output = tmp.resolve("guide.md");
         final String source = """

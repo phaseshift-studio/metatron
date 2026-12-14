@@ -76,8 +76,58 @@ role in mechanical induction.
 
 ## Two Coefficients
 
-<!-- figure source: images/span-and-point-coefficient-algebra/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 1](images/span-and-point-coefficient-algebra/fig-01.svg)
+```tikzd fig=fig-01 alt="figure 1"
+\begin{equation*}
+% coefficient positions: the span (S, the site --mred) is the run of the description, the point (P, a dark
+% green) the copies at one address. a type or instruction writes {span}x{point}; a value writes
+% {point}value{span}. ink is white because the article page is dark (render-tikz.py --ink white).
+\definecolor{spanC}{RGB}{122,37,24}%
+\definecolor{pointC}{RGB}{38,107,51}%
+\begin{tikzpicture}[
+  token/.style={font=\large, inner sep=2pt},
+  lab/.style={font=\bfseries\small},
+  capt/.style={font=\footnotesize, text=white},
+  arrow/.style={thick, ->, >=stealth, shorten <=1pt, shorten >=1pt}
+]
+% ---- type: {span}int{point}::T
+\node[token, text=spanC] (c1) at (0.00,0.90) {$\{2\}$};
+\node[token, anchor=west] (b1) at ([xshift=-2.5pt]c1.east) {\texttt{int}};
+\node[token, text=pointC, anchor=west] (c2) at ([xshift=-2.5pt]b1.east) {$\{3\}$};
+\node[token, anchor=west] (d1) at ([xshift=-2.5pt]c2.east) {\texttt{::T}};
+% ---- value: {point}1{span}
+\node[token, text=pointC] (c3) at (4.40,0.90) {$\{2\}$};
+\node[token, anchor=west] (b2) at (c3.east) {1};
+\node[token, text=spanC, anchor=west] (c4) at (b2.east) {$\{3\}$};
+% ---- inst (a type): {span}plus{point}(int::T)
+\node[token, text=spanC] (c5) at (7.30,0.90) {$\{2\}$};
+\node[token, anchor=west] (b3) at ([xshift=-2.5pt]c5.east) {\texttt{plus}};
+\node[token, text=pointC, anchor=west] (c6) at ([xshift=-2.5pt]b3.east) {$\{3\}$};
+\node[token, anchor=west] (d3) at ([xshift=-2.5pt]c6.east) {\texttt{(int::T)}};
+% ---- what each expression is
+\node[capt] at ([yshift=-0.42cm]b1.south) {type};
+\node[capt] at ([yshift=-0.42cm]b2.south) {value};
+\node[capt] at ([yshift=-0.42cm]b3.south) {inst (a type)};
+% ---- the labels above each coefficient, and the arrows down to it
+\node[lab, text=spanC]  (s1) at ([yshift=0.55cm]c1.north) {S};
+\node[lab, text=pointC] (p1) at ([yshift=0.55cm]c2.north) {P};
+\node[lab, text=pointC] (p2) at ([yshift=0.55cm]c3.north) {P};
+\node[lab, text=spanC]  (s2) at ([yshift=0.55cm]c4.north) {S};
+\node[lab, text=spanC]  (s3) at ([yshift=0.55cm]c5.north) {S};
+\node[lab, text=pointC] (p3) at ([yshift=0.55cm]c6.north) {P};
+\draw[arrow, spanC]  (s1) -- (c1);
+\draw[arrow, pointC] (p1) -- (c2);
+\draw[arrow, pointC] (p2) -- (c3);
+\draw[arrow, spanC]  (s2) -- (c4);
+\draw[arrow, spanC]  (s3) -- (c5);
+\draw[arrow, pointC] (p3) -- (c6);
+% ---- the legend
+\node[lab, text=spanC]  at (-0.45,-1.15) {S};
+\node[capt, anchor=west] at (-0.10,-1.15) {the span: a run of the description};
+\node[lab, text=pointC] at (-0.45,-1.55) {P};
+\node[capt, anchor=west] at (-0.10,-1.55) {the point: copies at one address};
+\end{tikzpicture}
+\end{equation*}
+```
 
 The objects, coefficients and functions are those of [1]: $x, y, z \in X$ are
 objects, $c, d, e \in \mathcal{C}$ are coefficients of a ring with unity, and
@@ -1055,8 +1105,54 @@ law beside the function's, and the theories line up:
 back to everything $a$ sent there, so the answer is $x$'s fiber — $x$ alone where $a$ is one-to-one, and $x$ with its
 siblings where $a$ collapses two objects into one.
 
-<!-- figure source: images/span-and-point-coefficient-algebra/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 2](images/span-and-point-coefficient-algebra/fig-02.svg)
+```tikzd fig=fig-02 alt="figure 2"
+\begin{equation*}
+% two function tables: the solid arrows are f, the bowed ones its converse, in the site's --mred
+% (#7a2518). ink is white because the article page is dark (render-tikz.py --ink white).
+\definecolor{mred}{RGB}{122,37,24}%
+\begin{tikzpicture}[
+  fwd/.style={thick, ->, >=stealth},
+  bwd/.style={thick, ->, >=stealth, color=mred, line width=1.1pt},
+  head/.style={font=\small},
+  note/.style={font=\footnotesize, align=center, text width=5.6cm}
+]
+% ---- (a) a bijection: the converse is the inverse
+\node[head] at (0,2.0) {$x$};
+\node[head] at (2.4,2.0) {$f(x)$};
+\draw[thick] (-0.45,1.72) -- (2.85,1.72);
+\node (a) at (0,1.15) {$a$};
+\node (b) at (0,0.35) {$b$};
+\node (c) at (0,-0.45) {$c$};
+\node (d1) at (2.4,1.15) {$1$};
+\node (d2) at (2.4,0.35) {$2$};
+\node (d3) at (2.4,-0.45) {$3$};
+\draw[fwd] (a) -- (d1);
+\draw[fwd] (b) -- (d2);
+\draw[fwd] (c) -- (d3);
+\draw[bwd] (d1) to[bend left=28] (a);
+\draw[bwd] (d2) to[bend left=28] (b);
+\draw[bwd] (d3) to[bend left=28] (c);
+\node[font=\scriptsize] at (1.2,1.34) {$f$};
+\node[note] at (1.2,-1.5) {(a) a bijection: the same pairs read backward, so $f^{\smile}=f^{-1}$};
+% ---- (b) two inputs, one output: the converse is a relation, not a function
+\node[head] at (6.0,2.0) {$x$};
+\node[head] at (8.4,2.0) {$f(x)$};
+\draw[thick] (5.55,1.72) -- (8.85,1.72);
+\node (a2) at (6.0,1.15) {$a$};
+\node (b2) at (6.0,0.35) {$b$};
+\node (c2) at (6.0,-0.45) {$c$};
+\node (e1) at (8.4,0.75) {$1$};
+\node (e3) at (8.4,-0.45) {$3$};
+\draw[fwd] (a2) -- (e1);
+\draw[fwd] (b2) -- (e1);
+\draw[fwd] (c2) -- (e3);
+\draw[bwd] (e1) to[bend right=20] (a2);
+\draw[bwd] (e1) to[bend left=20] (b2);
+\draw[bwd] (e3) to[bend left=25] (c2);
+\node[note] at (7.2,-1.5) {(b) two inputs, one output:\\ $1^{-1}=\{a,b\}$ is a relation, not a function};
+\end{tikzpicture}
+\end{equation*}
+```
 
 Panel (a) is the one-to-one case: read backward, the table gives one object per image again, so the converse is a
 function and is the inverse. Panel (b) is the collapse, where $1$ answers $\{a, b\}$ — one object to two, which no

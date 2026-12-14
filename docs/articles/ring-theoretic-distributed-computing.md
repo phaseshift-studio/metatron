@@ -36,8 +36,36 @@ the two partials once more. Nothing on the right side requires the two folds to 
 distributed program: two lanes, each computing its own partial, and a final fold that brings the computation home. The
 fold's declared laws, *monoidic* and *commutative*, are the license; no other feature is needed.
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 1](images/ring-theoretic-distributed-computing/fig-01.svg)
+```tikzd fig=fig-01 alt="figure 1"
+\begin{equation*}
+% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
+\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+\begin{tikzpicture}[
+  inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
+  fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
+  hop/.style={thick, ->, >=stealth},
+  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
+               minimum height=1.9mm, inner sep=0pt},
+  note/.style={font=\scriptsize}
+]
+\node[inst] (f1) at (0,0)   {$f_1$};
+\node[inst] (f2) at (1.3,0) {$f_2$};
+\node[inst] (f3) at (2.6,0) {$f_3$};
+\draw[hop] (f1) -- (f2);
+\draw[hop] (f2) -- (f3);
+\node[fold] (r) at (7.0,0) {$r$};
+\foreach \ang in {-60,-40,-20,0,20,40,60}
+  \draw[lane] (f3.east) to[bend left=\ang] (r.west);
+\path (f3.east) to[bend left=60] node[link, pos=0.38, sloped] {} node[link, pos=0.62, sloped] {} (r.west);
+\path (f3.east) to[bend left=20] node[link, pos=0.5, sloped] {} (r.west);
+\path (f3.east) to[bend left=-20] node[link, pos=0.35, sloped] {} node[link, pos=0.65, sloped] {} (r.west);
+\path (f3.east) to[bend left=-60] node[link, pos=0.5, sloped] {} (r.west);
+\node[note] at (4.8,-1.45) {expand};
+\node[note] at (7.0,-1.45) {contract};
+\end{tikzpicture}
+\end{equation*}
+```
 
 This article develops the relationship between the distributivity laws of `+` and physical, real-world
 distributed computing.
@@ -68,8 +96,21 @@ applied to a merged stream is the merge of its applications to the parts. Each p
 This is why a *floatable* run, any chain of such functions, can be replicated into every branch with no coordination
 (Theorem 6: the coefficient floats through non-reduce chains).
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-03.tex -->
-![figure 3](images/ring-theoretic-distributed-computing/fig-03.svg)
+```tikzd fig=fig-03 alt="figure 3"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & & \\
+\! \arrow{ur} \arrow{dr} & & \! \arrow{r} & f \\
+& b \arrow{ur} & &
+\end{tikzcd}
+\quad = \quad
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{r} & f \arrow{dr} & \\
+\! \arrow{ur} \arrow{dr} & & & \! \\
+& b \arrow{r} & f \arrow{ur} &
+\end{tikzcd}
+\end{equation*}
+```
 
 A reduce function is not right distributive: $(a+b)\,r$ produces one reduced object, while $a\,r + b\,r$ produces two.
 Theorem 19 recovers the equality for a reduce function over a commutative monoid $\langle X, \oplus \rangle$, at the
@@ -78,8 +119,21 @@ of one more fold: the two reduced objects are themselves reduced. Theorems 16 an
 distribution: reduce functions are temporal, and coefficients stop floating at them, so a reduce function is the one
 synchronization point of a program, its *cut*.
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-04.tex -->
-![figure 4](images/ring-theoretic-distributed-computing/fig-04.svg)
+```tikzd fig=fig-04 alt="figure 4"
+\begin{equation*}
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{dr} & & \\
+\! \arrow{ur} \arrow{dr} & & \! \arrow{r} & r \\
+& b \arrow{ur} & &
+\end{tikzcd}
+\quad = \quad
+\begin{tikzcd}[row sep=tiny, column sep=small]
+& a \arrow{r} & r \arrow{dr} & & \\
+\! \arrow{ur} \arrow{dr} & & & \! \arrow{r} & r \\
+& b \arrow{r} & r \arrow{ur} & &
+\end{tikzcd}
+\end{equation*}
+```
 
 Theorem 19 drawn as streams: on the left one fold meets the merged stream; on the right each branch folds its own
 stream, and the two partials are folded once more.
@@ -298,8 +352,49 @@ coefficients, which the next section treats. The instructions that stay home bet
 long as each hands on at most one object for the one it takes: an effect like `print` stays home, and the run after it
 still ships.
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 2](images/ring-theoretic-distributed-computing/fig-02.svg)
+```tikzd fig=fig-02 alt="figure 2"
+\begin{equation*}
+% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
+\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+\begin{tikzpicture}[
+  inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
+  fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
+  hop/.style={thick, ->, >=stealth},
+  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
+               minimum height=1.9mm, inner sep=0pt},
+  note/.style={font=\scriptsize}
+]
+\node[inst] (f1) at (0,0)   {$f_1$};
+\node[inst] (f2) at (1.3,0) {$f_2$};
+\node[inst] (f3) at (2.6,0) {$f_3$};
+\draw[hop] (f1) -- (f2);
+\draw[hop] (f2) -- (f3);
+\node[fold] (r1) at (7.0,0) {$r_1$};
+\foreach \ang in {-60,-40,-20,0,20,40,60}
+  \draw[lane] (f3.east) to[bend left=\ang] (r1.west);
+\path (f3.east) to[bend left=60] node[link, pos=0.38, sloped] {} node[link, pos=0.62, sloped] {} (r1.west);
+\path (f3.east) to[bend left=20] node[link, pos=0.5, sloped] {} (r1.west);
+\path (f3.east) to[bend left=-20] node[link, pos=0.35, sloped] {} node[link, pos=0.65, sloped] {} (r1.west);
+\path (f3.east) to[bend left=-60] node[link, pos=0.5, sloped] {} (r1.west);
+\node[inst] (f4) at (8.3,0) {$f_4$};
+\draw[hop] (r1) -- (f4);
+\node[fold] (r2) at (12.6,0) {$r_2$};
+\foreach \ang in {-60,-40,-20,0,20,40,60}
+  \draw[lane] (f4.east) to[bend left=\ang] (r2.west);
+\path (f4.east) to[bend left=60] node[link, pos=0.5, sloped] {} (r2.west);
+\path (f4.east) to[bend left=0] node[link, pos=0.35, sloped] {} node[link, pos=0.65, sloped] {} (r2.west);
+\path (f4.east) to[bend left=-40] node[link, pos=0.42, sloped] {} (r2.west);
+\path (f4.east) to[bend left=40] node[link, pos=0.6, sloped] {} (r2.west);
+\node[inst] (f5) at (13.9,0) {$f_5$};
+\draw[hop] (r2) -- (f5);
+\node[note] at (4.8,-1.45)  {expand};
+\node[note] at (7.0,-1.45)  {contract};
+\node[note] at (10.4,-1.45) {expand};
+\node[note] at (12.6,-1.45) {contract};
+\end{tikzpicture}
+\end{equation*}
+```
 
 ```mtron_pre
 {1,2,3,4,5}.plus(1).sum().{0,3}plus(1).sum()
@@ -337,8 +432,39 @@ $x^{*} = x \vee f(x) \vee f^{2}(x) \vee \cdots$, and in mtron the loop is `repea
 the
 $n$-fold product $x\,f^{n}$.
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 5](images/ring-theoretic-distributed-computing/fig-06.svg)
+```tikzd fig=fig-06 alt="figure 5"
+\begin{equation*}
+% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
+\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+\begin{tikzpicture}[
+  inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
+  fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
+  hop/.style={thick, ->, >=stealth},
+  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
+               minimum height=1.9mm, inner sep=0pt},
+  note/.style={font=\scriptsize}
+]
+\node[inst] (x) at (0,0)   {$x$};
+\node[inst] (f) at (1.3,0) {$f$};
+\draw[hop] (x) -- (f);
+\node[fold] (m) at (5.7,0) {$+$};
+\foreach \ang in {-60,-40,-20,0,20,40,60}
+  \draw[lane] (f.east) to[bend left=\ang] (m.west);
+\path (f.east) to[bend left=60] node[link, pos=0.38, sloped] {} node[link, pos=0.62, sloped] {} (m.west);
+\path (f.east) to[bend left=20] node[link, pos=0.5, sloped] {} (m.west);
+\path (f.east) to[bend left=-20] node[link, pos=0.35, sloped] {} node[link, pos=0.65, sloped] {} (m.west);
+\path (f.east) to[bend left=-60] node[link, pos=0.5, sloped] {} (m.west);
+\node[inst] (xs) at (7.2,0) {$x^{*}$};
+\draw[hop] (m) -- (xs);
+% the back edge: the frontier one pass leaves is the next pass's
+\draw[hop] (m.south) -- (5.7,-2.05) -- (1.3,-2.05) -- (f.south);
+\node[note] at (3.5,-1.45) {expand};
+\node[note, anchor=west] at (5.85,-0.95) {contract};
+\node[note] at (3.5,-2.3) {repeat};
+\end{tikzpicture}
+\end{equation*}
+```
 
 `repeat` has two readings, and its domain coefficient chooses between them. With the default domain of one object,
 `repeat` takes one monad at a time and loops it on its own, the way a traverser walks: each monad runs $f^{n}$ in
@@ -417,8 +543,53 @@ its code, states how many levels each pass may take, and the lanes `law_bsp` wri
 handed its share as `start(part).f?hop=1` plans it as it plans any cutless run, over its own peers, so every pass deals
 the frontier down the tree and merges it back up (figure 6). The root's merge is still the one barrier per pass.
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 6](images/ring-theoretic-distributed-computing/fig-07.svg)
+```tikzd fig=fig-07 alt="figure 6"
+\begin{equation*}
+% the lanes take the site's --mred (#7a2518); the link boxes are white-outlined, filled with the ink's complement
+\definecolor{lanecolor}{RGB}{122,37,24}\colorlet{paper}{-.}%
+\begin{tikzpicture}[
+  inst/.style={draw, rounded corners=2pt, thick, minimum width=7mm, minimum height=8mm, font=\small},
+  fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
+  place/.style={circle, fill=lanecolor, minimum size=2mm, inner sep=0pt},
+  hop/.style={thick, ->, >=stealth},
+  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  link/.style={draw, fill=paper, thick, rounded corners=0.5pt, minimum width=2.8mm,
+               minimum height=1.9mm, inner sep=0pt},
+  note/.style={font=\scriptsize}
+]
+\node[inst] (x) at (0,0)   {$x$};
+\node[inst] (f) at (1.3,0) {$f$};
+\draw[hop] (x) -- (f);
+% the root deals the frontier over its peers
+\node[place] (p1) at (3.2,1.3)  {};
+\node[place] (p2) at (3.2,-1.3) {};
+\draw[lane] (f.east) to[bend left=18]  node[link, pos=0.55, sloped] {} (p1);
+\draw[lane] (f.east) to[bend right=18] node[link, pos=0.55, sloped] {} (p2);
+% each peer deals its part over its own peers and merges their answers
+\node[fold] (m1) at (6.2,1.3)  {$+$};
+\node[fold] (m2) at (6.2,-1.3) {$+$};
+\foreach \ang in {-32,0,32} {
+  \draw[lane] (p1) to[bend left=\ang] (m1.west);
+  \draw[lane] (p2) to[bend left=\ang] (m2.west);
+}
+\path (p1) to[bend left=32]  node[link, pos=0.4, sloped] {} node[link, pos=0.65, sloped] {} (m1.west);
+\path (p1) to[bend left=-32] node[link, pos=0.55, sloped] {} (m1.west);
+\path (p2) to[bend left=0]   node[link, pos=0.45, sloped] {} (m2.west);
+\path (p2) to[bend left=-32] node[link, pos=0.35, sloped] {} node[link, pos=0.65, sloped] {} (m2.west);
+% the root merges the peers' answers: the superstep boundary
+\node[fold] (m) at (7.8,0) {$+$};
+\draw[lane] (m1) to[bend left=12]  (m);
+\draw[lane] (m2) to[bend right=12] (m);
+\node[inst] (xs) at (9.1,0) {$x^{*}$};
+\draw[hop] (m) -- (xs);
+% the back edge: the frontier one pass leaves is the next pass's
+\draw[hop] (m.south) -- (7.8,-2.6) -- (1.3,-2.6) -- (f.south);
+\node[note] at (4.7,0) {expand};
+\node[note, anchor=west] at (8.0,-0.85) {contract};
+\node[note] at (4.55,-2.85) {repeat};
+\end{tikzpicture}
+\end{equation*}
+```
 
 Write $\pi_j$ for the deal's $j$-th share, the function that hands a place its part of what it receives. A deal
 partitions what it receives, every member to exactly one child, so its shares sum to the identity,
@@ -493,8 +664,45 @@ that ran, a `branch` and a `sum`, and the time spent at the `branch` waiting on 
 A point is an index set too. The point $a\{p\}$ is $p$ copies of one term, and points add across a branch,
 $a\{p\} = a\{p_1\} + a\{p_2\}$ with $p = p_1 + p_2$, so the places take even shares of the copies.
 
-<!-- figure source: images/ring-theoretic-distributed-computing/fig-05.tex -->
-![figure 7](images/ring-theoretic-distributed-computing/fig-05.svg)
+```tikzd fig=fig-05 alt="figure 7"
+\begin{equation*}
+% the lanes take the site's --mred (#7a2518)
+\definecolor{lanecolor}{RGB}{122,37,24}%
+\begin{tikzpicture}[
+  obj/.style={draw, circle, thick, minimum size=7mm, font=\small},
+  run/.style={draw, rounded corners=2pt, thick, minimum width=15mm, minimum height=7mm, font=\small},
+  fold/.style={draw, circle, thick, minimum size=7mm, font=\small},
+  lane/.style={thick, ->, >=stealth, color=lanecolor},
+  hop/.style={thick, ->, >=stealth},
+  note/.style={font=\small}
+]
+% ---- a span range: the unrolls split by work ----
+\node[obj]  (x)  at (0,0)    {$x$};
+\node[run]  (s1) at (2.6,1.1)  {$a^{[0,1]}$};
+\node[run]  (s2) at (2.6,0)    {$a^{[2,2]}$};
+\node[run]  (s3) at (2.6,-1.1) {$a^{[3,3]}$};
+\node[fold] (r1) at (4.6,1.1)  {$r$};
+\node[fold] (r2) at (4.6,0)    {$r$};
+\node[fold] (r3) at (4.6,-1.1) {$r$};
+\node[fold] (c)  at (6.4,0)    {$r$};
+\draw[lane] (x) -- (s1); \draw[lane] (x) -- (s2); \draw[lane] (x) -- (s3);
+\draw[hop] (s1) -- (r1); \draw[hop] (s2) -- (r2); \draw[hop] (s3) -- (r3);
+\draw[hop] (r1) -- (c);  \draw[hop] (r2) -- (c);  \draw[hop] (r3) -- (c);
+\node[note] at (3.2,-2.2) {$x\,a^{[0,3]}r = (x\,a^{[0,1]}r + x\,a^{[2,2]}r + x\,a^{[3,3]}r)\,r$};
+% ---- a point: the copies split evenly ----
+\node[obj]  (y)  at (9.4,0)   {$x$};
+\node[run]  (p1) at (12.0,0.6)  {$a\{3\}$};
+\node[run]  (p2) at (12.0,-0.6) {$a\{2\}$};
+\node[fold] (q1) at (14.0,0.6)  {$r$};
+\node[fold] (q2) at (14.0,-0.6) {$r$};
+\node[fold] (d)  at (15.8,0)    {$r$};
+\draw[lane] (y) -- (p1); \draw[lane] (y) -- (p2);
+\draw[hop] (p1) -- (q1); \draw[hop] (p2) -- (q2);
+\draw[hop] (q1) -- (d);  \draw[hop] (q2) -- (d);
+\node[note] at (12.6,-2.2) {$x\,a\{5\}r = (x\,a\{3\}r + x\,a\{2\}r)\,r$};
+\end{tikzpicture}
+\end{equation*}
+```
 
 The right half of the figure runs live with $x$ the seed `0`, $a$ the step `plus(1)`, and $r$ the fold `sum`:
 

@@ -34,8 +34,78 @@ is the number of walks of length $t$ from $i$ to $j$: a traversal is a product, 
 multiplication by $\mathbf{A}$. Two algebras stand behind that sentence. One keeps the walks themselves, the other keeps
 only how many there are. metatron has both, as types.
 
-<!-- figure source: images/graph-traversal-rings/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 1](images/graph-traversal-rings/fig-01.svg)
+```tikzd fig=fig-01 alt="figure 1"
+\begin{equation*}
+% the traversal takes the site's --mred (#7a2518): its walk on the left, the entries it uses on the right
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        vertex/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=2.5pt},
+        edge/.style={thin, ->, >=stealth, opacity=0.5},
+        lane/.style={very thick, ->, >=stealth, color=lanecolor},
+        elabel/.style={font=\scriptsize\ttfamily},
+        cell/.style={draw, thick, minimum size=5mm, inner sep=0pt, font=\small},
+        hot/.style={cell, fill=lanecolor},
+        axis/.style={font=\scriptsize\ttfamily},
+        note/.style={font=\small}
+    ]
+% ---- the network: a traverser walks the edges ----
+        \node[note] at (2.1, 2.75) {a traverser walks the edges};
+        \node[vertex] (marko)  at (0, 0)      {marko};
+        \node[vertex] (vadas)  at (2.1, 1.3)  {vadas};
+        \node[vertex] (josh)   at (2.0, -1.4) {josh};
+        \node[vertex] (peter)  at (4.0, 1.4) {peter};
+        \node[vertex] (lop)    at (4.0, 0.0)  {lop};
+        \node[vertex] (ripple) at (4.3, -1.4) {ripple};
+        \draw[edge] (marko) -- node[elabel, above left=-2pt] {knows} (vadas);
+        \draw[edge] (marko) -- node[elabel, above=-1pt, pos=0.62] {created} (lop);
+        \draw[edge] (peter) -- node[elabel, right=1pt] {created} (lop);
+        \draw[lane] (marko) -- node[elabel, below left=-2pt] {knows} (josh);
+        \draw[lane] (josh) -- node[elabel, above=-1pt, pos=0.4, sloped] {created} (lop);
+        \draw[lane] (josh) -- node[elabel, below=-1pt, pos=0.4, sloped] {created} (ripple);
+% ---- phi: the walks onto the counts ----
+        \draw[thick, ->, >=stealth] (4.95, 0.3) -- node[above] {$\varphi$} node[elabel, below] {forget josh} (5.8, 0.3);
+% ---- the matrix: the label slices multiply ----
+        \node[note] at (9.6, 2.75) {the label slices multiply};
+% A^knows: the row of marko, the columns of vadas and josh
+        \node at (7.25, 2.05) {$\mathcal{A}^{\texttt{knows}}$};
+        \node[cell] at (7.0, 0.4) {$1$};
+        \node[hot]  at (7.5, 0.4) {$1$};
+        \node[axis, anchor=east] at (6.7, 0.4) {marko};
+        \node[axis, anchor=south west, rotate=60] at (6.95, 0.7) {vadas};
+        \node[axis, anchor=south west, rotate=60] at (7.45, 0.7) {josh};
+        \node[font=\large] at (8.1, 0.4) {$\cdot$};
+% A^created: the rows of vadas and josh, the columns of lop and ripple
+        \node at (9.65, 2.05) {$\mathcal{A}^{\texttt{created}}$};
+        \node[cell] at (9.4, 0.65)  {$0$};
+        \node[cell] at (9.9, 0.65)  {$0$};
+        \node[hot]  at (9.4, 0.15)  {$1$};
+        \node[hot]  at (9.9, 0.15)  {$1$};
+        \node[axis, anchor=east] at (9.1, 0.65) {vadas};
+        \node[axis, anchor=east] at (9.1, 0.15) {josh};
+        \node[axis, anchor=south west, rotate=60] at (9.35, 0.95) {lop};
+        \node[axis, anchor=south west, rotate=60] at (9.85, 0.95) {ripple};
+        \node at (10.55, 0.4) {$=$};
+% Z: the row of marko, the columns of lop and ripple, each a count of walks
+        \node at (12.4, 2.05) {$\mathbf{Z}$};
+        \node[hot] at (12.15, 0.4) {$1$};
+        \node[hot] at (12.65, 0.4) {$1$};
+        \node[axis, anchor=east] at (11.85, 0.4) {marko};
+        \node[axis, anchor=south west, rotate=60] at (12.1, 0.7) {lop};
+        \node[axis, anchor=south west, rotate=60] at (12.6, 0.7) {ripple};
+% the join vertex: josh's column meets josh's row, and the product sums it away
+        \draw[thick, dashed, color=lanecolor] (7.5, 0.1) .. controls (7.65, -0.6) and (8.45, -0.6) .. (8.65, 0.05);
+        \node[elabel] at (8.1, -0.7) {join: josh};
+        \node[note] at (9.6, -1.35) {$\mathbf{Z}_{i,j} = \sum_{l} \mathcal{A}^{\texttt{knows}}_{i,l}\,\mathcal{A}^{\texttt{created}}_{l,j}$};
+% ---- the two realizations in mtron ----
+        \node[font=\small\ttfamily] at (2.1, -2.45) {g:V/1.out(knows).out(created)};
+        \node[elabel] at (2.1, -2.9) {*knows * *created over recs keeps the walks:};
+        \node[elabel] at (2.1, -3.3) {[marko=>\{josh=>ripple,josh=>lop\}]};
+        \node[font=\small\ttfamily] at (9.6, -2.45) {*knows * *created};
+        \node[elabel] at (9.6, -2.9) {over rels, the counts:};
+        \node[elabel] at (9.6, -3.3) {\{marko=>ripple,marko=>lop\}};
+    \end{tikzpicture}
+\end{equation*}
+```
 
 Figure 1 draws one traversal both ways. On the left, a traverser walks the modern graph,
 `g:V/1.out(knows).out(created)`: from marko along a `knows` edge to josh, and on along josh's `created` edges to ripple
@@ -586,8 +656,35 @@ aligned against this machine's prefix table, so the read means the same at every
 Each place answers its rows of the square, and the rows join at home into one rec, the square the product answers
 when the graph is kept whole, so no sum is written:
 
-<!-- figure source: images/graph-traversal-rings/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 2](images/graph-traversal-rings/fig-02.svg)
+```tikzd fig=fig-02 alt="figure 2"
+% rows stay where they are: each place multiplies its rows by the whole graph, reading the other place's rows by
+% address (pure_from); home sends the code and sums the rows of the square. What moves takes the site's --mred
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=4$} (home);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \node[held] at (4, 4.5) {$\mathbf{A}^{(2)} = \sum_{p}(\Delta_{p}\mathbf{A})\,\mathbf{A}$};
+        \draw[code] (home) to[bend left=12] node[label, right, pos=0.45] {code, $t=1$} (p0);
+        \draw[code] (home) to[bend right=12] node[label, left, pos=0.45] {code, $t=1$} (p1);
+        \draw[data] (p0) to[bend left=24] node[label, left, pos=0.5] {$t=3$: $(\Delta_{0}\mathbf{A})\mathbf{A}$} (home);
+        \draw[data] (p1) to[bend right=24] node[label, right, pos=0.5] {$t=3$: $(\Delta_{1}\mathbf{A})\mathbf{A}$} (home);
+        \draw[data] (p1) to[bend left=10] node[label, below] {$t=2$: $\Delta_{1}\mathbf{A}$, by address} (p0);
+        \draw[data] (p0) to[bend left=10] node[label, above] {$t=2$: $\Delta_{0}\mathbf{A}$, by address} (p1);
+    \end{tikzpicture}
+\end{equation*}
+```
 
 ```mtron_pre
 g -> |!*/data/g
@@ -649,8 +746,35 @@ With $\mathbf{A}$ copied, the plain product is the placement again: each place m
 the rows of $\mathbf{A}^{(t)}$ are where the rows of $\mathbf{A}$ are, at every $t$. The planner reads the route, and a
 read of a copy at every place names no place, so each lane reads `/data/a` where it runs:
 
-<!-- figure source: images/graph-traversal-rings/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 3](images/graph-traversal-rings/fig-03.svg)
+```tikzd fig=fig-03 alt="figure 3"
+% rows stay, the copy: home moves the whole graph to every place once, and each step after is local, each place
+% keeping its rows of every power. What moves takes the site's --mred
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=1$} (home);
+        \draw[code] (home) to[bend left=22] node[label, right, pos=0.6] {code, $t=1, 2, \ldots$} (p0);
+        \draw[code] (home) to[bend right=22] node[label, left, pos=0.6] {code, $t=1, 2, \ldots$} (p1);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \node[held] at (0, -1.75) {$\mathbf{A}$, then $\Delta_{0}\mathbf{A}^{(t+1)} = (\Delta_{0}\mathbf{A}^{(t)})\,\mathbf{A}$};
+        \node[held] at (8, -1.6) {$\mathbf{A}$, then $\Delta_{1}\mathbf{A}^{(t+1)} = (\Delta_{1}\mathbf{A}^{(t)})\,\mathbf{A}$};
+        \draw[data] (home) -- node[label, above left] {$t=1$: $\mathbf{A}$, once} (p0);
+        \draw[data] (home) -- node[label, above right] {$t=1$: $\mathbf{A}$, once} (p1);
+        \node[note] at (4, -0.1) {no step crosses the wire};
+    \end{tikzpicture}
+\end{equation*}
+```
 
 ```mtron_pre
 */data/g * */data/a.explain()>>format
@@ -684,8 +808,35 @@ this placement, again with no branch written: the planner copies the rec to ever
 factor, each place joins it with the rows it owns, and home adds the places' walks,
 $\mathbf{A}(\Delta_{0}\mathbf{A} + \Delta_{1}\mathbf{A}) = \mathbf{A}\Delta_{0}\mathbf{A} + \mathbf{A}\Delta_{1}\mathbf{A}$:
 
-<!-- figure source: images/graph-traversal-rings/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 4](images/graph-traversal-rings/fig-04.svg)
+```tikzd fig=fig-04 alt="figure 4"
+% walks through a place: the rows come home as the whole graph, the graph is copied to every place, each place joins
+% it with the rows it owns, and the walks through its vertices come home to be summed (or stay, under ;)
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=2, 5$} (home);
+        \draw[code] (home) to[bend left=22] node[label, right, pos=0.6] {code, $t=3$} (p0);
+        \draw[code] (home) to[bend right=22] node[label, left, pos=0.6] {code, $t=3$} (p1);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \node[held] at (4, 4.5) {$\mathbf{A}\,\mathbf{A} = \sum_{p}\mathbf{A}\,(\Delta_{p}\mathbf{A})$};
+        \draw[data] (p0) to[bend left=22] node[label, left, pos=0.5] {$t=1$: $\Delta_{0}\mathbf{A}$\\$t=4$: $\mathbf{A}\Delta_{0}\mathbf{A}$} (home);
+        \draw[data] (p1) to[bend right=22] node[label, right, pos=0.5] {$t=1$: $\Delta_{1}\mathbf{A}$\\$t=4$: $\mathbf{A}\Delta_{1}\mathbf{A}$} (home);
+        \draw[data] (home) to[bend left=8] node[label, right, pos=0.45] {$t=3$: $\mathbf{A}$} (p0);
+        \draw[data] (home) to[bend right=8] node[label, left, pos=0.45] {$t=3$: $\mathbf{A}$} (p1);
+    \end{tikzpicture}
+\end{equation*}
+```
 
 ```mtron_pre
 *g.sum() * *g
@@ -718,8 +869,35 @@ The third split sends each edge $i \Rightarrow l$ to the place that owns $l$, wh
 edges are a stream, each a walk of length one written as a rec, `[i=>l]`, a frontier of the traversal vector of
 [[8]](#references), kept at home:
 
-<!-- figure source: images/graph-traversal-rings/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 5](images/graph-traversal-rings/fig-05.svg)
+```tikzd fig=fig-05 alt="figure 5"
+% home as the shuffle: home sends each edge to the place that owns its tail, the edges into a place's vertices, and
+% each place answers the walks through them: every edge crosses the wire twice
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=1, 4$} (home);
+        \draw[code] (home) to[bend left=22] node[label, right, pos=0.6] {code, $t=2$} (p0);
+        \draw[code] (home) to[bend right=22] node[label, left, pos=0.6] {code, $t=2$} (p1);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \node[held] at (4, 4.5) {the edges $\{[i \Rightarrow l]\}$};
+        \draw[data] (home) to[bend left=8] node[label, right, pos=0.45] {$t=2$: $\mathbf{A}\Delta_{0}$} (p0);
+        \draw[data] (home) to[bend right=8] node[label, left, pos=0.45] {$t=2$: $\mathbf{A}\Delta_{1}$} (p1);
+        \draw[data] (p0) to[bend left=22] node[label, left, pos=0.5] {$t=3$: $(\mathbf{A}\Delta_{0})(\Delta_{0}\mathbf{A})$} (home);
+        \draw[data] (p1) to[bend right=22] node[label, right, pos=0.5] {$t=3$: $(\mathbf{A}\Delta_{1})(\Delta_{1}\mathbf{A})$} (home);
+    \end{tikzpicture}
+\end{equation*}
+```
 
 ```mtron_pre
 [MAXOUTPUT 5]{[marko=>lop],[marko=>vadas],[marko=>josh],[josh=>ripple],[josh=>lop],[peter=>lop]}.to?rec{*}<=rec{*}(m)
@@ -757,8 +935,34 @@ $(\Delta_{p}\mathbf{A})^{\top}$ is the converse of $p$'s own rows, and $\Delta_{
 walks that end at $p$'s vertices. Each place joins the two and sends the longer walks to the places that own their new
 ends, place to place, and home starts each step and reads the end.
 
-<!-- figure source: images/graph-traversal-rings/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 6](images/graph-traversal-rings/fig-06.svg)
+```tikzd fig=fig-06 alt="figure 6"
+% the shuffle between places: each place sends the walks it extends, reversed and keyed by their last vertex, into its
+% own part of that vertex's owner's inbox, and home only starts a step and reads the end
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        place/.style={draw, rounded corners=2pt, thick, font=\small\ttfamily, inner sep=1.5pt},
+        held/.style={font=\scriptsize\ttfamily, align=center},
+        data/.style={very thick, ->, >=stealth, color=lanecolor},
+        code/.style={thin, ->, >=stealth, dashed},
+        label/.style={font=\scriptsize, align=center, fill=white, fill opacity=0, text opacity=1},
+        note/.style={font=\small}
+    ]
+        \node[place] (home) at (4, 2.6) {local};
+        \node[place] (p0) at (0, 0) {//0};
+        \node[place] (p1) at (8, 0) {//1};
+        \draw[code] (home) to[out=60, in=120, looseness=7] node[label, above] {code, $t=3$} (home);
+        \node[held] at (0, -0.95) {$\Delta_{0}\mathbf{A}$\\josh$\Rightarrow$\{lop,ripple\}\\peter$\Rightarrow$lop};
+        \node[held] at (8, -0.8) {$\Delta_{1}\mathbf{A}$\\marko$\Rightarrow$\{lop,josh,vadas\}};
+        \draw[code] (home) to[bend left=12] node[label, right, pos=0.45] {code, $t=1$} (p0);
+        \draw[code] (home) to[bend right=12] node[label, left, pos=0.45] {code, $t=1$} (p1);
+        \draw[data, dashed] (p0) to[bend left=10] node[label, above] {$t=2$: walks ending at //1's vertices} (p1);
+        \draw[data, dashed] (p1) to[bend left=10] node[label, below] {$t=2$: walks ending at //0's vertices} (p0);
+        \draw[data] (p0) to[bend left=24] node[label, left, pos=0.5] {$t=3$: the end} (home);
+        \draw[data] (p1) to[bend right=24] node[label, right, pos=0.5] {$t=3$: the end} (home);
+    \end{tikzpicture}
+\end{equation*}
+```
 
 A step is one stage of two steps, as in message passing: a place drains its inbox, the walks the places sent it, and
 sends what it computes into the inboxes of the places that own the new ends. Each walk is written below its new end and
@@ -803,8 +1007,68 @@ whose row extended the walk, which only its own place, //0, writes below; and `?
 place serves from its own store, keeping what hashes to it. The value is the walk itself, reversed: what is left of it
 past its sender.
 
-<!-- figure source: images/graph-traversal-rings/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
-![figure 7](images/graph-traversal-rings/fig-07.svg)
+```tikzd fig=fig-07 alt="figure 7"
+% a uri's parts on a place: the walk //0 sends into marko's inbox at step 2, its address read part by part, and what of
+% the place each part latches on to: the place's name in the prefix table, the space whose pattern covers the path, the
+% inbox of the step, the route's hash of the end, which names the place that owns the end's row, the route's hash of the
+% sender, which names the one place that writes the sender's key below the end, and the placed mark, which the place
+% serves from its own store
+\begin{equation*}
+    \definecolor{lanecolor}{RGB}{122,37,24}%
+    \begin{tikzpicture}[
+        box/.style={draw, rounded corners=3pt, thick},
+        part/.style={draw, rounded corners=2pt, font=\scriptsize\ttfamily, align=left, inner sep=3pt, anchor=north west},
+        slot/.style={draw, font=\scriptsize\ttfamily, align=left, inner sep=2.5pt, anchor=north west},
+        stepname/.style={font=\scriptsize\ttfamily, anchor=south west},
+        cell/.style={draw, font=\small\ttfamily, inner sep=3pt, minimum height=6mm, minimum width=1.55cm, anchor=west},
+        role/.style={font=\scriptsize, align=center, anchor=north},
+        head/.style={font=\scriptsize, align=left, anchor=north west},
+        latch/.style={thick, ->, >=stealth, color=lanecolor}
+    ]
+        % the place //1 and what it exposes
+        \draw[box] (0, 2.9) rectangle (16.4, 7.3);
+        \node[font=\small\ttfamily, anchor=north west] at (0.15, 7.25) {//1};
+        \node[font=\scriptsize, anchor=north east] at (16.25, 7.22) {a place, and what it exposes};
+        \node[part, text width=3.35cm] (names) at (0.25, 6.6) {names\\//0 $\Rightarrow$ ws://localhost:1111\\//1 $\Rightarrow$ ws://localhost:1112};
+        \draw[rounded corners=2pt] (3.85, 3.2) rectangle (8.6, 6.6);
+        \node[head] at (3.9, 6.57) {\texttt{/i/\#}, the inbox:\\a step's walks, by end, sender};
+        \draw (4.0, 3.35) rectangle (5.45, 5.75);
+        \node[stepname] (w1) at (4.05, 3.38) {w1};
+        \node[slot, text width=1.2cm] at (4.07, 5.67) {marko $\Rightarrow$\\ripple};
+        \draw (5.6, 3.35) rectangle (8.45, 5.75);
+        \node[stepname] (w2) at (5.65, 3.38) {w2};
+        \node[slot, text width=2.55cm] (sender) at (5.67, 5.67) {marko\\ripple $\Rightarrow$ josh};
+        \node[part, text width=3.6cm] (data) at (8.85, 6.6) {/data/\#, its rows\\c/marko $\Rightarrow$ \{lop,josh,vadas\}};
+        \node[part, text width=3.6cm] (routes) at (8.85, 5.45) {routes\\/data/+ $\Rightarrow$ hash(<//\{0,1\}>)\\/i/+ $\quad\;\;\Rightarrow$ hash(<//\{0,1\}>)\\hash(marko) = //1,\\\ \ the end's place\\hash(ripple) = //0,\\\ \ its only writer};
+        \node[part, text width=3.2cm] (share) at (12.95, 6.6) {?hop=0, its share\\read from its own store,\\keeping what hashes here};
+        % the walk's address, read part by part
+        \draw[box] (1.2, 0) rectangle (15.4, 1.95);
+        \node[font=\scriptsize, anchor=south west] at (1.3, 0.08) {the walk //0 writes into marko's inbox at step w2: its address, part by part, and its value};
+        \node[cell] (c1) at (2.0, 1.35) {//1};
+        \node[cell] (c2) at (c1.east) {/i};
+        \node[cell] (c3) at (c2.east) {/w2};
+        \node[cell] (c4) at (c3.east) {/marko};
+        \node[cell] (c5) at (c4.east) {/ripple};
+        \node[cell] (c6) at (c5.east) {?hop=0};
+        \node[font=\small, anchor=west] (to) at ([xshift=4pt]c6.east) {$\Rightarrow$};
+        \node[cell, minimum width=0pt] (v) at ([xshift=4pt]to.east) {josh};
+        \node[role] at (c1.south) {place};
+        \node[role] at (c2.south) {space};
+        \node[role] at (c3.south) {step};
+        \node[role] at (c4.south) {end};
+        \node[role] at (c5.south) {sender};
+        \node[role] at (c6.south) {placed};
+        \node[role] at (v.south) {the walk, reversed};
+        % each part latches on to the place
+        \draw[latch] (c1.north) to[out=90, in=-90] (names.south);
+        \draw[latch] (c2.north) to[out=90, in=-90] (4.33, 3.2);
+        \draw[latch] (c3.north) to[out=90, in=-90] (w2.south);
+        \draw[latch] (c4.north) to[out=75, in=-90] ([xshift=-1.4cm]routes.south);
+        \draw[latch] (c5.north) to[out=80, in=-90] ([xshift=-0.4cm]routes.south);
+        \draw[latch] (c6.north) to[out=70, in=-90] (share.south);
+    \end{tikzpicture}
+\end{equation*}
+```
 
 ## The path algebra under a row partition
 

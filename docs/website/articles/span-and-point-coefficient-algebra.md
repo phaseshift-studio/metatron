@@ -78,7 +78,6 @@ role in mechanical induction.
 
 ## Two Coefficients
 
-<!-- figure source: images/span-and-point-coefficient-algebra/fig-01.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 1](images/span-and-point-coefficient-algebra/fig-01.svg)
 
 The objects, coefficients and functions are those of [1]: $x, y, z \in X$ are
@@ -1209,7 +1208,6 @@ law beside the function's, and the theories line up:
 back to everything $a$ sent there, so the answer is $x$'s fiber — $x$ alone where $a$ is one-to-one, and $x$ with its
 siblings where $a$ collapses two objects into one.
 
-<!-- figure source: images/span-and-point-coefficient-algebra/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
 ![figure 2](images/span-and-point-coefficient-algebra/fig-02.svg)
 
 Panel (a) is the one-to-one case: read backward, the table gives one object per image again, so the converse is a
@@ -1363,11 +1361,10 @@ mtron> {1,2}.isa?int{*}<=int{*}(int{2}::T)
 ==>1
 ==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{2}::T)
-==>1
-==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{2,5}::T)
 ==>1
 ==>2
+==>3
 mtron> {1,2,3,4}.isa?int{*}<=int{*}(int{2,5}::T)
 ==>1
 ==>2

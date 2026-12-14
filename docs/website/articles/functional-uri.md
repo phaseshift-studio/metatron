@@ -135,8 +135,7 @@ reference, `!*`, to the moon the flyby visited. The walk continues there, into I
 which holds a reference into another machine, an archive, where the walk ends at a string. Each part of the address
 locks into its own site, the way a folded protein's residues lock into theirs.
 
-<!-- figure source: images/functional-uri/fig-00.tex (the PDF surface typesets it; the svg is its render) -->
-<img src="images/functional-uri/fig-00.svg" alt="One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby's record and its target field, then, through two !* references, at Io's record and an archive machine's str." width="100%">
+<img src="images/functional-uri/fig-00.svg" alt="One address docking into a cluster: its host at the place //jupiter, its machine part at ::juno::, its data at a flyby&#39;s record and its target field, then, through two !* references, at Io&#39;s record and an archive machine&#39;s str." width="100%">
 
 The same walk runs in one process, with the two machines pushed beside each other. On a cluster it begins with the hop
 to `//jupiter`.
@@ -185,8 +184,7 @@ segment at a time. Figure 2 cuts a URL from the running example that way and set
 fURI keeps the scheme and the query. Its authority grows a hierarchy, its path becomes a polynomial, and the fragment
 has no counterpart.
 
-<!-- figure source: images/functional-uri/fig-02.tex (the PDF surface typesets it; the svg is its render) -->
-<img src="images/functional-uri/fig-02.svg" alt="Two anatomies, part for part. Above, the URL https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&sort=newest#latest cut into RFC 3986's scheme, authority (userinfo, host, port), path, query and fragment. Below, the fURI ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0 cut into its scheme, location (two stops, each a host with a machine part), data, poly, point and query. Arrows show the scheme and query kept, the authority growing a hierarchy, and the path becoming a polynomial; the fragment has none." width="100%">
+<img src="images/functional-uri/fig-02.svg" alt="Two anatomies, part for part. Above, the URL https://juno@jpl.example.org:8443/missions/juno/flybys?moon=io&amp;sort=newest#latest cut into RFC 3986&#39;s scheme, authority (userinfo, host, port), path, query and fragment. Below, the fURI ws://jupiter.local:8555::juno::jiram:://io::lander::/quakes/{north,south}[real]{2}?hop=0 cut into its scheme, location (two stops, each a host with a machine part), data, poly, point and query. Arrows show the scheme and query kept, the authority growing a hierarchy, and the path becoming a polynomial; the fragment has none." width="100%">
 
 **The authority grows a hierarchy.** A fURI's authority is its **location**, a word of stops. A stop is a host with an
 optional port, followed by an optional **machine part**: the labels of the machines the host runs, each label a child of
@@ -224,7 +222,6 @@ int 5 at `a`), and `#` is a wildcard, so a fURI has no fragment: after a query, 
 
 Figure 3 sets the two grammars side by side as syntax diagrams.
 
-<!-- figure source: images/functional-uri/fig-03.tex (the PDF surface typesets it; the svg is its render) -->
 ![Syntax diagrams. RFC 3986: a URI is a scheme, a colon, an optional // and authority, any number of / segments, an optional ? query and an optional # fragment, and an authority is an optional userinfo @, a host and an optional : port. fURI: an optional span, an optional scheme and colon, a location, data, an optional poly, an optional point and an optional ? query. A location is an optional machine part and any number of stops, each // host, an optional : port and an optional machine part. A machine part is :: followed by labels each closed by ::. Data is an optional / and segments separated by /. A segment is a name with an optional tag, +, #, ., .., or a brace of data separated by commas.](images/functional-uri/fig-03.svg)
 
 **RFC 3986's URIs are fURIs.** A URI with neither userinfo nor fragment is a fURI with at most one stop, no machine
@@ -336,7 +333,6 @@ shares a suffix instead: one node is reached from several parents. A record stor
 (`!*`) to share a node. A uri writes the shared node directly, because its terms are series-parallel graphs. Figure 4
 draws the last sum as written and as computed, and again with points.
 
-<!-- figure source: images/functional-uri/fig-04.tex (the PDF surface typesets it; the svg is its render) -->
 ![A sum as written and as computed. As written, the four paths /jupiter/orbiter/status, /jupiter/lander/status, /mars/orbiter/status and /mars/lander/status are four disjoint lines, 16 nodes. As computed, they are one series-parallel graph of four nodes, jupiter and mars in parallel, then orbiter and lander in parallel, then status: the paths pinch twice. Below, the same sum with points, as computed. With two readings from each craft at Jupiter and three at Mars, the same mix under each planet, it still pinches twice, the points on the planets. With one reading from Mars' lander, a different mix, the four paths run apart and pinch only at status.](images/functional-uri/fig-04.svg)
 
 **A tree pinches where its branches agree.** Where every path ends in the same segment, that segment factors out on
@@ -1404,7 +1400,6 @@ mtron> [<//juno>,moons,io,<//jupiter>].as(uri::T)
 ```
 Figure 5 draws the first word falling into its two lanes.
 
-<!-- figure source: images/functional-uri/fig-06.tex (the PDF surface typesets it; the svg is its render) -->
 ![The pair as two lanes. Above, the word of letters [//jupiter, moons, io, //juno]. Its stops fall into the location lane and its segments into the data lane, so //juno crosses left past moons and io: a stop and a segment pass each other, while stops keep their order, as segments do. Below, the uri the lanes spell, //jupiter//juno/moons/io, location then data.](images/functional-uri/fig-06.svg)
 
 ::: **Definition 7** (Location and data). Let $L$ be the stops, each a hop with its machine part, and $\Sigma$ the
@@ -1600,7 +1595,6 @@ after it runs along its own dimension, and the other two ride along. Figure 6 wa
 on Io and one on Europa, an arm on each lander, and two readings on each arm. The walk takes four edges, one dimension
 at a time.
 
-<!-- figure source: images/functional-uri/fig-05.tex (the PDF surface typesets it; the svg is its render) -->
 ![The crossroads cube: a lander on Io and on Europa, an arm on each lander, two readings on each arm, eight uris at the corners of a cube whose edges are the network, machine and data dimensions. The walk moves along one dimension at a time while the other two ride along: across the network from Io to Europa, down the machine to the arm, along the data from quakes to heat, and back across the network to Io. The corners off the walk are faint.](images/functional-uri/fig-05.svg)
 
 ```mtron
@@ -1717,7 +1711,6 @@ mtron> <//{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callis
 ```
 Figure 7 draws the trie, each planet's part boxed.
 
-<!-- figure source: images/functional-uri/fig-07.tex (the PDF surface typesets it; the svg is its render) -->
 ![The solar topology as its trie. From the cluster's root the stops //earth, //mars and //jupiter reach the planets, and from each planet a stop reaches each of its moons, read at /radius: seven routes. Each planet's part of the trie, what it receives, is boxed. Below, the topology //{earth//moon,mars//{phobos,deimos},jupiter//{io,europa,ganymede,callisto}}/radius.](images/functional-uri/fig-07.svg)
 
 ::: **Definition 9** (Topology). A *topology* is a polynomial $t \in \mathcal C\langle L\rangle$ in the stops. For a
@@ -2236,7 +2229,6 @@ are an *inverted index* [[23]](#sec-references). By Proposition 2 a column of `v
 a store sorted on the converse finds each column in one place. Bigtable keys web pages by host names written
 backwards, `com.cnn.www`, for the same reason: a domain becomes a prefix [[24]](#sec-references).
 
-<!-- figure source: images/functional-uri/fig-08.tex (the PDF surface typesets it; the svg is its render) -->
 ![The visits as a grid of fURIs. Each row is a craft's paths as the archive writes them, the rows split into the shards early and late, and each column crosses every row at one planet. A dot is a path, sixteen in all. Voyager 2's row, a left quotient, and Saturn's column, a right quotient, cross at voyager2/saturn. Below, Saturn's column as metatron prints it.](images/functional-uri/fig-08.svg)
 
 ```mtron
@@ -2280,7 +2272,6 @@ mtron> *visits.<<(<jupiter>).meet(*visits.<<(<saturn>)).meet(*visits.<<(<uranus>
               .meet(*visits.<<(<neptune>))
 ==>voyager2
 ```
-<!-- figure source: images/functional-uri/fig-09.tex (the PDF surface typesets it; the svg is its render) -->
 ![A query mapped into the grid. The columns of Figure 8 are the inverted index, a posting list per planet. The query, the giant planets written as a uri, selects four columns, and the posting lists add along each row. Each row ends in its term of the quotient as metatron prints it, and Voyager 2 alone holds the query's full mass, four. Pluto's column is not in the query.](images/functional-uri/fig-09.svg)
 
 **Not is interference.** A query term with the point $-1$ cancels what it shares (Proposition 13). Saturn less Jupiter
