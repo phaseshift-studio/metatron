@@ -45,6 +45,15 @@ jobs:
           VER=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout -DskipTests)
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
+      # The smoke test runs BEFORE anything is pushed: it starts the real
+      # dist/docker/compose.yaml deployment on the freshly built image and fails
+      # unless HTTP /, /portal and a websocket handshake on /mtron all answer.
+      - name: Build the image for the smoke test (host architecture)
+        run: docker build -f dist/docker/Dockerfile -t metatron:smoke .
+
+      - name: Smoke-test the image through compose.yaml
+        run: dist/docker/smoke-test.sh metatron:smoke
+
       - name: Set up QEMU (multi-arch)
         uses: docker/setup-qemu-action@v3
 

@@ -38,6 +38,23 @@ There is no staging copy of the jar: `dist/docker/Dockerfile` COPYs
 build context — so the context stays small even though the repo is huge, and a plain `docker build` works right after
 `mvn package`.
 
+## Smoke test
+
+`dist/docker/smoke-test.sh` verifies a built image through the shipped `compose.yaml` before it is pushed. It
+starts an isolated project/container/volume on two free host ports, waits for HTTP `/` and `/portal` plus a
+websocket handshake on `/mtron`, checks the boot-complete log marker, and always tears down what it created:
+
+```bash
+bin/metatron-docker image
+dist/docker/smoke-test.sh metatron:dev     # or the tag you built
+```
+
+The Docker workflow runs this same script on the freshly built host-architecture image before the multi-arch
+publish, so a boot that completes without its ws/http servers fails CI instead of shipping. It needs the Docker socket
+(the compose boot's `dckrspace` uses it), docker compose and python3; the HTTP/websocket probes run in a host-network
+container of the same image, so the script also works from inside a container. It sets the container hostname to
+`localhost` because `network_mode: host` keeps the host's `/etc/hosts`.
+
 ## Run
 
 ```bash
