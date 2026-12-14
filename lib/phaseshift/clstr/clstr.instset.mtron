@@ -44,6 +44,17 @@
           }
       }
     },
+    clstr:inst/prefix?rec<=uri(){
+      (child=>uri::T){
+        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.>-.is(dom().neq(*child)).
+          -<[dom()=>rng()].sum?rec<=rec{*}())
+      }
+    },
+    clstr:inst/prefix?rec<=uri(row=>rec::T){
+      (child=>uri::T){
+        *row.cut(*child,join(*::net/prefix).to(::net/prefix))
+      }
+    },
     [== have all the prefixes in rec dial each other ==]
     clstr:inst/clique?rec<=rec(){ (members=>rec::T){
       *members.side(dom().(peer=>uri::T){
