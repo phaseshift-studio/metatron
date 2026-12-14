@@ -37,13 +37,16 @@
     // a frame whose color-scheme differs from its document's (the reference declares dark,
     // the site nothing) with an opaque canvas, which would hide the site's background anyway.
     // It also opens with its own top padding and heading margin: drop them, so the space
-    // under the header is the site's own, as on every other page.
+    // under the header is the site's own, as on every other page. The site's stylesheet asks
+    // the root for a vertical scrollbar; inside a frame sized to its document that becomes a
+    // second scrollbar in the middle of the page, so clear the reference root's overflow too.
     function blend(frame, doc) {
         if (doc.getElementById("module-doc-blend")) return;
         var style = doc.createElement("style");
         style.id = "module-doc-blend";
         style.textContent = ":root { color-scheme: " + window.getComputedStyle(frame).colorScheme + " !important; }"
             + " html, body { background: transparent !important; }"
+            + " html { overflow: hidden !important; }"
             + " main { padding-top: 0 !important; }"
             + " body > :first-child, main > :first-child { margin-top: 0 !important; }";
         (doc.head || doc.documentElement).appendChild(style);
