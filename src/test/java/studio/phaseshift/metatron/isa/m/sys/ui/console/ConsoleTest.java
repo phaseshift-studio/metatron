@@ -318,6 +318,26 @@ public class ConsoleTest extends AbstractMetatronTest {
     }
 
     @Test
+    void aRemoteConsoleMovesEveryLineToThePeerAndBack() {
+        final Console console = new Console(rec(), VID);
+        new CommandPalette(console).attach(rec());
+        try {
+            checkEquality(this.LOG, uri(console.remote), uri("//local"), true);
+            checkEquality(this.LOG, str(console.prefix), str(""), true);
+            console.command(":remote //0");
+            checkEquality(this.LOG, uri(console.remote), uri("//0"), true);
+            checkEquality(this.LOG, str(console.prefix), str("move(//0).."), true);
+            console.command(":remote");
+            checkEquality(this.LOG, str(console.prefix), str("move(//0).."), true);
+            console.command(":remote //local");
+            checkEquality(this.LOG, uri(console.remote), uri("//local"), true);
+            checkEquality(this.LOG, str(console.prefix), str(""), true);
+        } finally {
+            closeConsole(console);
+        }
+    }
+
+    @Test
     void aClosedPanelSaysOnTheBarThatAgentsShared() {
         final List<String> shown = Collections.synchronizedList(new ArrayList<>());
         final Console console = recording(VID, shown);

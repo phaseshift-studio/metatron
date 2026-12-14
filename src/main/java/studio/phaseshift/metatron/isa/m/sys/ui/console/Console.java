@@ -105,6 +105,12 @@ public class Console extends MRec implements Closeable, Runnable {
     public String postfix = "";
 
     /**
+     * WHERE THIS CONSOLE'S LINES RUN: a peer name ({@code //0}) whose frame prefix every line carries, or
+     * {@code //local} (the default) for this machine. Set by the :remote palette command.
+     */
+    public fURI remote = f("//local");
+
+    /**
      * The serializer every result goes through.  It is the console's own (see
      * {@code ObjConsoleSerializer}) because that is where a uri becomes a {@code {{link}}} — a
      * plain serializer writes the uri and nothing downstream can tell it apart from text.

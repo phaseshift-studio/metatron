@@ -153,7 +153,8 @@ public final class CommandPalette extends MRec {
                                             cc(":logger [level] [pane]"),
                                             "show or set log level and target pane"))
                                     .addRow(List.of(
-                                            cc(":redirect/input [inst]"),
+                                            cc(":remote [name]"),
+                   cc(":redirect/input [inst]"),
                                             "redirect console input via inst (noobj for default)"))
                                     .addRow(List.of(cc(":prefix [text]"), "prefix input with text"))
                                     .addRow(List.of(cc(":postfix [text]"), "postfix input with text"))
@@ -279,6 +280,27 @@ public final class CommandPalette extends MRec {
                                 .logger()
                                 .info("console input currently redirected to %s", this.console.executor().input);
                     }
+                    return noobj();
+                }),
+                MUTABLE);
+
+        // ===== remote =====
+        this.at(
+                "remote",
+                instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(NOOBJ_TID), lst(), (lhs, inst) -> {
+                    if (!lhs.isStr() || lhs.strValue().isBlank()) {
+                        this.console.printResult(uri(this.console.remote)); // bare: where the lines run
+                        return noobj();
+                    }
+                    final String name = lhs.strValue().trim();
+                    final fURI remote = f(name);
+                    this.console.remote = remote;
+                    // //local IS LOCAL: no frame, no move, nothing prefixed. Any other name prefixes every line
+                    // with move(<name>).., which is what the next expression continues in — the wire is unchanged.
+                    // ONE WAY TO SET A PREFIX: :prefix does it, so a change to it is a change here too
+                    this.at(PREFIX)
+                            .apply(str("local".equals(remote.host()) ? "" : "move(" + name + ").."));
+                    this.console.printResult(uri(remote));
                     return noobj();
                 }),
                 MUTABLE);
