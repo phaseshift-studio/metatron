@@ -98,6 +98,28 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     @Test
+    public void declaredMonoidRemovesItsCustomOperationAtTheUnit() {
+        checkCodeParseApply(LOG, """
+                /m/instset::[pattern=>/counter/#,type=>[
+                  int::T[][][combine?/counter/tally<=(other=>/counter/tally::T){plus(*other)}]@/counter/tally
+                ]]@/counter .import(_,counter)""", "noobj");
+
+        checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::2)", "counter:tally::7");
+        checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::0).explain()>>desc>>insts", "2");
+
+        checkCodeParseApply(LOG, """
+                /counter/tally?decq -> decs::[obj=>/counter/tally::T,theory=>[
+                  add_monoid=>monoid_theory::[op=>!*</counter/inst/combine>,id=>counter:tally::0]
+                ]];""", "noobj");
+
+        checkCodeParseApply(LOG, "*</counter/tally?decq>.>>theory/add_monoid.verify(" +
+                "carriers=>[counter:tally::T],samples=>[[counter:tally::2,counter:tally::5]])", "true");
+        checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::0).explain()>>desc>>insts", "1");
+        checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::2).explain()>>desc>>insts", "2");
+        checkCodeParseApply(LOG, "counter:tally::5.counter:combine(counter:tally::0)", "counter:tally::5");
+    }
+
+    @Test
     public void importedTypeSuppliesInstruction() {
         final String wire;
         final Machine sender = Machine.current().push();
