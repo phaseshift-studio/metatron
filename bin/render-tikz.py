@@ -89,26 +89,34 @@ def standalone(tex: str, ink: str) -> str:
     return PREAMBLE.replace('%INK%', ink) + body.strip('\n') + '\n\\end{document}\n'
 
 
-def host_repo() -> Path:
-    """The repo path as the DOCKER DAEMON sees it (for -v), not as we see it here."""
-    override = os.environ.get('METATRON_HOST_REPO')
-    if override:
-        return Path(override)
-    repo = Path.cwd().resolve()
+def host_path(path: Path) -> Path:
+    """The path as the DOCKER DAEMON sees it (for -v), not as we see it here.
+
+    Resolve the path itself through its longest mount, not just the repo root:
+    the build container mounts the host's target directory over /work/target,
+    so a temp build dir under /work/target maps to the host's .docker-target,
+    not the host checkout's target directory.
+    """
+    path = path.resolve()
     try:
         mountinfo = Path('/proc/self/mountinfo').read_text()
     except OSError:
-        return repo
+        mountinfo = ''
     best = None
     for line in mountinfo.splitlines():
         fields = line.split()
-        if len(fields) > 4 and (repo == Path(fields[4]) or repo.is_relative_to(Path(fields[4]))):
+        if len(fields) > 4 and (path == Path(fields[4]) or path.is_relative_to(Path(fields[4]))):
             if best is None or len(fields[4]) > len(best[0]):
                 best = (fields[4], fields[3])
-    if best is None:
-        return repo
-    mount, root = best
-    return Path(root) / repo.relative_to(mount)
+    if best is not None:
+        mount, root = best
+        mapped = Path(root) / path.relative_to(mount)
+        if root.startswith('/'):
+            return mapped
+    override = os.environ.get('METATRON_HOST_REPO')
+    if override and path.is_relative_to(REPO_ROOT):
+        return Path(override) / path.relative_to(REPO_ROOT)
+    return path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -139,9 +147,9 @@ def shell(script: str, build: Path) -> subprocess.CompletedProcess:
     if not Path(docker).exists():
         sys.exit('render-tikz: no pdflatex/pdftocairo on PATH and no docker CLI — '
                  'install texlive + poppler, or set TIKZ_TEX_IMAGE to a TeX image')
-    host = host_repo()
+    host = host_path(build)
     return subprocess.run(
-        [docker, 'run', '--rm', '-v', f'{host}:{host}', '-w', str(host / build.relative_to(REPO_ROOT)),
+        [docker, 'run', '--rm', '-v', f'{host}:{host}', '-w', str(host),
          '-u', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/tmp', image, 'sh', '-c', script],
         capture_output=True, text=True)
 
