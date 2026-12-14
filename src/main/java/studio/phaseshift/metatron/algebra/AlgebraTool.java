@@ -279,11 +279,31 @@ public final class AlgebraTool {
         return verifyInstance(theoryInstance, carriers, samples, new HashSet<>());
     }
 
+    private static Rec instanceRules(final Rec instance) {
+        final Rec rules = TheoryHelper.rules(instance.tid());
+        if (!instance.type().pathIncludes(mInstSet.POSET_THEORY_TYPE)) return rules;
+        if (!instance.has(ORDER) && !instance.has(LEQ) && !instance.has(GEQ))
+            throw MTronException.of("poset requires order, leq, or geq");
+        final Obj law = uri(Law.poset.name());
+        final List<Obj> motifs = new ArrayList<>();
+        for (final Obj motif : rules.atDirect(law).lstValue()) {
+            final Set<String> slots = new HashSet<>();
+            verifySlots(motif, slots);
+            final boolean leq = slots.contains(LEQ), geq = slots.contains(GEQ);
+            if (leq || geq) {
+                if ((!leq || instance.has(LEQ)) && (!geq || instance.has(GEQ))) motifs.add(motif);
+            } else if (instance.has(ORDER)) motifs.add(motif);
+        }
+        final Map<Obj, Obj> selected = new LinkedHashMap<>(rules.jvm());
+        selected.put(law, lst(motifs));
+        return MRec.rec(selected);
+    }
+
     private static boolean verifyInstance(final Rec instance, final List<Type> carriers, final List<List<Obj>> samples,
                                           final Set<fURI> active) {
         if (!active.add(instance.tid())) throw MTronException.of("cyclic theory binding at %s", instance.tid());
         try {
-            final Rec rules = TheoryHelper.rules(instance.tid());
+            final Rec rules = instanceRules(instance);
             final List<Obj> components = TheoryHelper.declarations(instance.tid(), THEORY);
             if (rules.isEmpty() && components.isEmpty()) throw MTronException.of("no stored rules for %s", instance.tid());
             if (!rules.isEmpty() && !verify(instance, carriers, samples, rules, null, false)) return false;
@@ -291,13 +311,25 @@ public final class AlgebraTool {
                 for (final var entry : declarations.recValue().entrySet()) {
                     final Rec specification = entry.getValue().asRec();
                     final Map<Obj, Obj> bindings = new LinkedHashMap<>();
+                    boolean applicable = true;
                     for (final var role : specification.at(uri(ROLE)).recValue().entrySet()) {
-                        final Obj value = instance.at(role.getValue());
-                        if (value.isNoObj() && entry.getKey().c().min() == 0) break;
+                        final Obj source = role.getValue();
+                        final Obj value;
+                        if (source.isLst()) {
+                            final List<Obj> path = source.lstValue();
+                            if (path.size() != 2 || !path.getFirst().isUri() || !path.getLast().isUri())
+                                throw MTronException.of("expected [theory form, role] in %s", source);
+                            value = TheoryHelper.instance(carriers.getFirst(), path.getFirst().uriValue()).at(path.getLast());
+                        } else value = instance.at(source);
+                        if (value.isNoObj() && role.getKey().c().min() == 0) continue;
+                        if (value.isNoObj() && entry.getKey().c().min() == 0) {
+                            applicable = false;
+                            break;
+                        }
                         if (value.isNoObj()) throw MTronException.of("missing role %s for %s", role.getValue(), entry.getKey());
-                        bindings.put(role.getKey(), value);
+                        bindings.put(role.getKey().c(cInt.ONE()), value);
                     }
-                    if (bindings.size() == specification.at(uri(ROLE)).recValue().size()
+                    if (applicable
                             && !verifyInstance(MRec.rec(bindings, specification.at(uri(TYPE)).uriValue(), null), carriers, samples, active))
                         return false;
                 }
@@ -361,6 +393,14 @@ public final class AlgebraTool {
                 final Obj value = theoryInstance.at(key);
                 if (value.isNoObj() || value.isFail()) throw MTronException.of("unresolved verify role %s", key);
                 slot("$" + key.uriValue(), value);
+            }
+            if (theoryInstance.type().pathIncludes(mInstSet.MONOID_ACTION_THEORY_TYPE)) {
+                final Rec monoid = scalarMonoid(theoryInstance, carriers.get(1));
+                if (monoid.isEmpty()) throw MTronException.of("the scalar carrier declares no monoid for %s", theoryInstance.atDirect(uri(MONOID)));
+                slot("$scalar_op", monoid.at(uri(OP)));
+                slot("$scalar_id", monoid.at(uri(ID)));
+                carrierSlots.add("scalar_op");
+                carrierSlots.add("scalar_id");
             }
             if (theoryInstance.has(OUT_I) && GRAPH_LAWS.stream().anyMatch(law -> rules.has(law.name())))
                 pools.put("b", graphTargets(theoryInstance, carrier, samples, rules.has(Law.binary_incidence.name())));
@@ -967,8 +1007,14 @@ public final class AlgebraTool {
         if (monoid.isNoObj())
             return null;
         final List<fURI> args = op.inst().tid().args();
-        return !monoid.isUri() || Obj.Helper.getPointer(monoid).isPresent() || 1 != args.size() ? rec0()
-                : TheoryHelper.instance(T(args.getFirst().basePath()), monoid.uriValue());
+        return args.size() == 1 ? scalarMonoid(op.block(), T(args.getFirst().basePath())) : rec0();
+    }
+
+    private static Rec scalarMonoid(final Rec action, final Type scalarCarrier) {
+        final Obj monoid = action.atDirect(uri(MONOID));
+        if (!monoid.isUri() || Obj.Helper.getPointer(monoid).isPresent()) return rec0();
+        final Rec instance = TheoryHelper.instance(scalarCarrier, monoid.uriValue());
+        return instance.type().pathIncludes(mInstSet.MONOID_THEORY_TYPE) ? instance : rec0();
     }
 
     /* ------------------------------------------------------------------ the law tests */
@@ -1460,8 +1506,21 @@ public final class AlgebraTool {
      */
     private static List<Result> poset(final Type type) {
         final Inst order = TheoryHelper.inst(type, mInstSet.POSET_FORM, ORDER);
-        if (order.isNoObj())
-            return List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order"));
+        if (order.isNoObj()) {
+            final List<Result> induced = new ArrayList<>();
+            for (final var form : algebra(type).jvm().entrySet()) {
+                if (!form.getValue().isRec()) continue;
+                final Rec instance = form.getValue().asRec();
+                final Obj motifs = instanceRules(instance).atDirect(uri(Law.poset.name()));
+                if (!motifs.isLst()) continue;
+                final Pair<Obj, Obj> samples = probe(type);
+                final String role = form.getKey().uriValue().name();
+                if (samples == null) induced.add(Result.uncheckable(Law.poset, role, "no probe"));
+                else for (final Obj motif : motifs.lstValue())
+                    induced.add(verifyRule(instance, type, List.of(samples.get0(), samples.get1()), Law.poset, role, motif));
+            }
+            return induced.isEmpty() ? List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order")) : induced;
+        }
         final Pair<Obj, Obj> operands = probe(type);
         if (null == operands)
             return List.of(Result.uncheckable(Law.poset, ORDER, "no probe"));
@@ -1486,7 +1545,7 @@ public final class AlgebraTool {
         final String gte = mInstSet.GTE_INST_TID.name();
         final Rec instance = TheoryHelper.instance(type, mInstSet.POSET_FORM);
         final List<Result> results = new ArrayList<>();
-        final Rec rules = TheoryHelper.rules(instance.tid());
+        final Rec rules = instanceRules(instance);
         for (final Obj motif : rules.atDirect(uri(Law.poset.name())).lstValue())
             results.add(verifyRule(instance, type, List.of(probe, partner), Law.poset, ORDER, motif));
         results.addAll(List.of(

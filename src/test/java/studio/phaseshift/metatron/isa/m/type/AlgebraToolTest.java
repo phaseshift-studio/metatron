@@ -210,6 +210,21 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+        "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2,3]]) % true",
+        "poset_theory::[geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
+        "poset_theory::[leq=>!*</m/inst/lt?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
+        "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
+        "poset_theory::[,].verify(carriers=>[int::T],samples=>[[1,2]]) % <ERROR>",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T[is(lte(1))]],samples=>[[0,1]]) % false",
+        "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/neg?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
+        "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/zero?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[2]]) % false",
+        "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>].verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
+        "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
+        "*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]]) % true",
+        "*bool?decq.>>theory/boolean.verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
+        "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
+        "*real?decq.>>theory/field.verify(carriers=>[real::T],samples=>[[0.0,0.5,4.0]]) % true",
+        "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carriers=>[real::T],samples=>[[2.0]]) % false",
         "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
         "magma_theory::[op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
         "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel::T],samples=>[[(a=>b),(c=>d)]]) % false",
@@ -260,6 +275,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             "group_theory % monoidic % minus % false % 1",
             "group_theory % involution % plus % true % 2",
             "group_theory % involution % minus % false % 2",
+            "commutative_group_theory % commutative % plus % true % 1",
+            "commutative_group_theory % commutative % minus % false % 1",
             "commutative_monoid_theory % commutative % plus % true % 1",
             "commutative_monoid_theory % commutative % minus % false % 1"
     })
@@ -285,7 +302,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     public void storedRingAndRigRules(final String form, final boolean declaredProduct) {
         final boolean ring = form.equals("ring");
         final Rec instance = TheoryHelper.instance(ring ? INT_TYPE : BOOL_TYPE, f(form));
-        final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
+        final Rec rules = TheoryHelper.rules(instance.tid());
         for (final String role : List.of(ADD, MUL, ZERO, ONE))
             Machine.write(f("$" + role), instance.at(uri(role)));
         Machine.write(f("$a"), ring ? jnt(2) : bool(false));
@@ -320,8 +337,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         Machine.write(f("$id"), lattice.at(uri(declaredIdentity ? BOTTOM : TOP)));
         Machine.write(f("$top"), lattice.at(uri(declaredIdentity ? TOP : BOTTOM)));
         Machine.write(f("$bottom"), lattice.at(uri(declaredIdentity ? BOTTOM : TOP)));
-        for (final Law law : twoOperations ? List.of(Law.monoidic, Law.commutative, Law.idempotent, Law.absorption)
-                : List.of(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)) {
+        for (final Law law : twoOperations ? List.of(Law.absorption)
+                : List.of(Law.monoidic, Law.commutative, Law.idempotent)) {
             final List<Obj> motifs = rules.atDirect(uri(law.name())).lstValue();
             assertEquals((twoOperations ? 2 : 1) * (law == Law.unit ? 2 : 1), motifs.size());
             for (final Obj motif : motifs) {
@@ -353,10 +370,26 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             assertTrue(AlgebraTool.verify(rec(oneBound, LATTICE_THEORY_TID, null), carriers, samples));
             oneBound.put(uri(bound), bounded.at(uri(TOP.equals(bound) ? BOTTOM : TOP)));
             assertFalse(AlgebraTool.verify(rec(oneBound, LATTICE_THEORY_TID, null), carriers, samples));
+            final Map<Obj, Obj> wrongBound = new LinkedHashMap<>(bounded.jvm());
+            wrongBound.put(uri(bound), oneBound.get(uri(bound)));
+            assertFalse(AlgebraTool.verify(rec(wrongBound, BOUNDED_LATTICE_THEORY_TID, null), carriers, samples),
+                    "the bounded lattice must check its " + bound + " identity");
         }
         // Both operations are semilattice operations; two copies of join violate absorption.
         operations.put(uri(MEET), bounded.at(uri(JOIN)));
         assertFalse(AlgebraTool.verify(rec(operations, LATTICE_THEORY_TID, null), carriers, samples));
+    }
+
+    @Test
+    void subsetsInduceAPartialOrder() {
+        // Bit masks for the four subsets of a two-element set. 1 and 2 are incomparable.
+        final fURI path = f("/m/algebratool/subsets");
+        final Inst meet = instC(path.extend(MEET).dom(INT_TID).rng(INT_TID), lst(INT_TYPE),
+                (x, inst) -> jnt(x.intValue() & inst.arg(0).intValue()));
+        final Inst join = instC(path.extend(JOIN).dom(INT_TID).rng(INT_TID), lst(INT_TYPE),
+                (x, inst) -> jnt(x.intValue() | inst.arg(0).intValue()));
+        final Rec lattice = rec(mutableMap(uri(MEET), meet, uri(JOIN), join), LATTICE_THEORY_TID, null);
+        assertTrue(AlgebraTool.verify(lattice, List.of(INT_TYPE), List.of(List.of(jnt(0), jnt(1), jnt(2), jnt(3)))));
     }
 
     @Test
@@ -365,6 +398,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
         for (final String role : List.of(AND, OR, NOT, ZERO, ONE))
             Machine.write(f("$" + role), instance.at(uri(role)));
+        final Rec magmas = TheoryHelper.stated(instance.tid(), THEORY).asRec();
+        for (final String role : List.of(AND, OR)) {
+            final Rec binding = magmas.at(uri(role + "_magma"));
+            assertEquals(uri(THEORY_TID.extend("magma_theory")), binding.at(uri(TYPE)));
+            assertEquals(uri(role), binding.at(uri(ROLE)).asRec().at(uri(OP)));
+        }
         assertEquals(9, rules.jvm().size());
         for (int bits = 0; bits < 8; bits++) {
             Machine.write(f("$a"), bool((bits & 4) != 0));
@@ -481,9 +520,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertTrue(
                 laws(report.holds()).stream().allMatch(Law.poset.name()::equals),
                 "every verdict is the poset's, got " + report.toRec());
-        final AlgebraTool.Report undeclared = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
+        AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/a/c")));
+        final AlgebraTool.Report lattice = AlgebraTool.analyzeType(URI_TYPE, List.of(Law.poset));
+        assertTrue(lattice.ok(), () -> lattice.toRec().toString());
+        assertTrue(laws(lattice.holds()).contains(Law.poset.name()), () -> lattice.toRec().toString());
+        final AlgebraTool.Report undeclared = AlgebraTool.analyzeType(BYTES_TYPE, List.of(Law.poset));
         assertFalse(
-                undeclared.ok(), "uri declares no order, so a poset claim is an over-claim, got " + undeclared.toRec());
+                undeclared.ok(), "bytes declares no order, so a poset claim is an over-claim, got " + undeclared.toRec());
         assertTrue(
                 laws(undeclared.unchecked()).contains(Law.poset.name()),
                 "the unchecked claim names poset, got " + undeclared.toRec());
@@ -1468,7 +1511,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
      * declaration is written back with that monoid and restored.
      */
     @ParameterizedTest
-    @CsvSource(value = {"mul_group", "!*</m/inst/plus?rng=/m/int&dom=/m/int>"}, delimiter = '%', quoteCharacter = '~')
+    @CsvSource(value = {"ring", "mul_group", "!*</m/inst/plus?rng=/m/int&dom=/m/int>"}, delimiter = '%', quoteCharacter = '~')
     public void aMonoidTheScalarsDoNotModelLeavesTheActionUnchecked(final String named) {
         final fURI address = URI_TID.addQ(DECQ);
         final Obj original = Machine.read(address);

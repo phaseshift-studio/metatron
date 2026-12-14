@@ -167,6 +167,8 @@ public final class Tokens {
     public static final String BOTTOM = "bottom";
     public static final String TOP = "top";
     public static final String ORDER = "order";
+    public static final String LEQ = "leq";
+    public static final String GEQ = "geq";
     public static final String PROJ = "proj";
     public static final String STRUCTURAL = "structural";
     public static final String COMPOSE = "compose";
