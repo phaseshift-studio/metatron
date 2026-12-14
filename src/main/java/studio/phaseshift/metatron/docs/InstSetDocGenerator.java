@@ -1874,7 +1874,7 @@ public class InstSetDocGenerator {
                     window.addEventListener('scroll', update, {passive: true});
                     window.addEventListener('resize', update);
                     update();
-                
+
                     // THE INSTRUCTION FILTER — a card is matched by its own visible text, and hiding it
                     // (rather than removing it) keeps every anchor and tab handler working while leaving
                     // no gap: `hidden` is display:none. The count is in CONTRACTS, not names, because one
