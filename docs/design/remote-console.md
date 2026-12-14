@@ -124,6 +124,12 @@ invisible; interrupt and `<alt>+b` hold a local `Computer` that is not the job; 
 re-serialized from its parsed form, so source-only detail (comments, formatting) is lost. Those are the
 reasons for V2 rather than patchable omissions.
 
+**As built.** The console takes no `location` option: the palette command `:remote <name>` sets the frame
+prefix `move(<name>)..` through `:prefix`; `//local` (the default) prefixes nothing, and a bare `:remote`
+reports where the lines run. `metatron -w <uri>` does the same thing after boot — dial the websocket, name
+it `//0` in the prefix table, run `:remote //0` — so the first prompt already reads `move(//0)..`. The wire
+is untouched: the line is one frame of the mtron protocol, as any other line.
+
 ---
 
 ## 5. V2 — the session route

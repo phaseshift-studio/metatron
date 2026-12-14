@@ -60,6 +60,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MInst;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.space.http.httpClient;
 import studio.phaseshift.metatron.isa.m.web.space.stdio.handler.mcp_stdioHandler;
+import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -350,6 +351,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
             if (bootFile != null) ARGS.jvm().put(uri(BOOT), uri(bootFile));
             if (evalExpr != null || filePath != null || quiet || mcp) ARGS.jvm().putIfAbsent(uri("log"), uri("error"));
             if (mcp) ARGS.jvm().put(uri(MCP), uri(STDIO));
+            if (null != webSocket) ARGS.jvm().put(uri(WS), uri(webSocket));
         }
 
         String bootSource = null;
@@ -363,38 +365,6 @@ public class BootLoader implements Rec, Feature.SelfClone {
         // a profile can declare `mcp => stdio` itself (so `-b boot/mcp.boot.mtron` behaves like the flag):
         // the header args are parsed by now, and fd 1 has to be claimed before the profile prints anything
         if (!mcp && ARGS.has(uri(MCP))) studio.phaseshift.metatron.isa.m.web.space.stdio.StdioProtocol.install();
-
-        if (null != webSocket) {
-            final WebSocketRecClient client = new WebSocketRecClient(
-                    new WebSocketRec(mutableMap(uri(HOST), uri(webSocket)), WS_CLIENT_TID, null));
-            final CommonUtil.Spinner spinner = CommonUtil.spinner("waiting for response...", false);
-            final Thread shutdownHook = new Thread(
-                    () -> {
-                        spinner.stop();
-                        client.close();
-                    },
-                    "ws-shutdown");
-            Runtime.getRuntime().addShutdownHook(shutdownHook);
-            try {
-                final Obj result = MFail.reported(client.sendRecv(ObjmtronSerializer.parse(evalExpr)));
-                if (!result.isNoObj()) {
-                    System.out.print(Graphitty.string("{{-X-}}{{<100}}"));
-                    System.out.print(
-                            CommonUtil.removeQuotes(ObjmtronSerializer.single().write(result)) + "\n");
-                    if (result.isFail() || result.isCaughtFail())
-                        MTronException.emitStackTrace(result.asFail().jvm());
-                }
-            } finally {
-                spinner.stop();
-                client.close();
-                try {
-                    Runtime.getRuntime().removeShutdownHook(shutdownHook);
-                } catch (final IllegalStateException ignored) {
-                    /* shutting down */
-                }
-            }
-            EXIT_HANDLER.accept(0);
-        }
 
         // --- Boot the system ------------------------------------------------
         if (evalExpr != null || filePath != null) ONE_SHOT = true;
@@ -444,6 +414,25 @@ public class BootLoader implements Rec, Feature.SelfClone {
         } else if (RESET) LOG.warn("reset ignored while serving mcp stdio — restart the harness to reboot the vm");
     }
 
+    /**
+     * -w: THE FIRST THING AFTER BOOT — dial {@code target}, name it //0, and point the console's lines at it
+     * ({@code :remote //0}). An ordinary ws client and prefix: nothing about the wire changes.
+     */
+    static fURI attachWebSocket(final fURI target) {
+        new WebSocketRecClient(new WebSocketRec(
+                mutableMap(uri(HOST), uri(target)),
+                WS_CLIENT_TID,
+                CommonUtil.mintShortUUID(f("/sys/web/ws"), true)));
+        Machine.current().network().registerPrefix(f("//0"), target);
+        final Console console = Console.LOCAL_INSTANCE;
+        if (null != console) {
+            final Obj command = console.at("menu/remote");
+            if (!command.isNoObj())
+                command.apply(str("//0"));
+        }
+        return target;
+    }
+
     private static void printHelp() {
         final String help = """
                 Usage: metatron [OPTIONS]
@@ -452,7 +441,7 @@ public class BootLoader implements Rec, Feature.SelfClone {
 
                 Options:
                   -b, --boot <file>       Boot configuration file (env: $METATRON_BOOT)
-                  -w, --ws <uri>          WebSocket of running metatron (default: ws://localhost:8555/mtron)
+                  -w, --ws <uri>          Boot, then point the console's lines at a running metatron (prefix //0)
                   -e, --eval <expr>       Evaluate an mtron expression
                   -c, --chat <prompt>     Chat with an agent loaded via boot or websocket
                   -f, --file <file>       Evaluate an mtron source file
@@ -818,6 +807,16 @@ public class BootLoader implements Rec, Feature.SelfClone {
             // <vid>/sys/log
             // from LOG_LEVELS (published above), and GraphittyObjLogger reads it ~-relative per frame.
             /////////////////////////////////////////////////////////////////
+            // -w: THE FIRST THING AFTER BOOT — dial the running metatron, name it //0, and point the console's
+            // lines at it. An ordinary ws_client and prefix, before BOOTING lets the console read its first
+            // prompt, so the prompt already carries move(//0)..; nothing about the wire changes
+            if (args.has(uri(WS))) {
+                try {
+                    attachWebSocket(args.at(uri(WS)).uriValue());
+                } catch (final Exception e) {
+                    LOG.error("unable to remote the console to -w: %s", e.getMessage());
+                }
+            }
             LOG.info("%s {{g}}successfully{{/g}} booted", Graphitty.sillyPrint("metatron", true, true));
             BOOTING = false;
             System.gc();
