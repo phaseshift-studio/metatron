@@ -53,21 +53,128 @@
 <main>
 <h1>clstr</h1>
 <p>Instruction set <code>/phaseshift/clstr</code></p>
-<p>harvest local peers, share their network prefixes, and connect their shared machine stacks.</p>
-<h2>Instructions</h2>
-<pre><code class="language-mtron">harvest?rec&lt;=int{*}(#{?}::T)
-harvest?rec&lt;=uri(#{?}::T)
-spread?#{*}&lt;=uri(#::T)
+<p>Use <code>clstr</code> to grow a tree of metatron peers and give those peers names for one another. A route such as <code>//a//b</code> means “my <code>//a</code>, then its <code>//b</code>.” Each machine resolves the next name in its own <code>::net/prefix</code> table.</p>
+<h2>A two-peer session</h2>
+<p>From a checkout mounted at <code>fs:</code>, import the module on a machine with WebSocket support.</p>
+<pre><code class="language-mtron">import(&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,clstr)
 </code></pre>
-<p>To grow two generations, have each spawning machine fetch the boot as plain text. The spawning machine reads the header for JVM options, then the new peer evaluates the body.</p>
-<pre><code class="language-mtron">&lt;//{0,1}//{0,1}&gt;.clstr:spread(|clstr:harvest(*&lt;http://localhost:8777/peer/boot?mimeq=text/plain&gt;))
+<p>These three spreads use the same route. Each changes a different part of the cluster.</p>
+<pre><code class="language-mtron">&lt;//{a,b}&gt;.spread(|harvest(&quot;memspace::[pattern=&gt;/probe/#]@~::mem/space/probe;&quot;))
+&lt;//{a,b}&gt;.spread(|prefix())
+&lt;//{a,b}&gt;.spread(|connect())
 </code></pre>
-<p>The boot can set a heap cap for each peer it starts.</p>
-<pre><code class="language-mtron">[== | [jvm=&gt;[options=&gt;"-Xmx5g"]] | ==]
+<table>
+<thead>
+<tr>
+<th>After</th>
+<th>What you can observe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>harvest()</code></td>
+<td>The coordinator's <code>*~::net/prefix</code> contains the listener addresses for <code>//a</code> and <code>//b</code>. Each child has its own memory at <code>/probe/#</code>.</td>
+</tr>
+<tr>
+<td><code>prefix()</code></td>
+<td>On the coordinator, <code>*&lt;//a::net/prefix&gt;</code> contains a binding for <code>//b</code>. The sibling connections are still to be opened.</td>
+</tr>
+<tr>
+<td><code>connect()</code></td>
+<td>The children can send each other work over WebSockets. The topology has the directed edges <code>//a =&gt; //b</code> and <code>//b =&gt; //a</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Send a value from <code>//a</code> to <code>//b</code>, then read it directly from the coordinator. The read answers <code>65</code>.</p>
+<pre><code class="language-mtron">65.cut(//a,to(&lt;//b/probe/forward&gt;))
+*&lt;//b/probe/forward&gt;
 </code></pre>
-<pre><code class="language-mtron">clique?rec&lt;=rec()
+<p>The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at <code>/mtron</code> and MCP at <code>/mcp</code>. The later connect spread uses those existing listeners.</p>
+<h2>Routes and local names</h2>
+<p><code>spread()</code> groups routes by their first hop. On the parent it applies the blocked action to that child name. For a longer route it waits for the action, moves to the child, and repeats with the remaining route. This order lets <code>harvest()</code> create a child before the next step needs to reach it.</p>
+<p>To grow two generations, give the children a boot that imports <code>clstr</code> and provides WebSocket support. Each spawning machine fetches the boot as text. Set the URL to a server reachable from that machine.</p>
+<pre><code class="language-mtron">&lt;//{0,1}//{0,1}&gt;.spread(|harvest(*&lt;http://localhost:8777/peer/boot?mimeq=text/plain&gt;))
 </code></pre>
-<pre><code class="language-mtron">clstr:inst/cluster?rec&lt;={0}(prefixes=&gt;uri{*}::T,shared_machine_name=&gt;uri::T)
+<p>The optional boot header can set a heap cap for each JVM.</p>
+<pre><code class="language-mtron">[== | [jvm=&gt;[options=&gt;&quot;-Xmx5g&quot;]] | ==]
+</code></pre>
+<p>The spawn route determines <strong>where an action runs</strong>. A prefix row determines <strong>what a name means there</strong>. For example, this gives <code>//a</code> the name <code>//next</code> for the endpoint the coordinator calls <code>//b</code>.</p>
+<pre><code class="language-mtron">//a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.&gt;-.is(dom().eq(//b)).rng()]))
+</code></pre>
+<p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
+<h2>Choosing local ports</h2>
+<p>To request a contiguous run, pass <code>root_port</code> to integer harvest. The distinct integer names are sorted, so the same names receive the same ports regardless of stream order.</p>
+<pre><code class="language-mtron">{35,32}.harvest(root_port=&gt;5000)
+</code></pre>
+<p>Here <code>//32</code> listens on port 5000 and <code>//35</code> on 5001. Harvest checks the whole run before starting the first JVM. If either port is already occupied, the call fails and leaves that listener alone. If a port is taken between preflight and bind, a failed fork reaps any children already started by this call. In the named-argument form, <code>root_port=&gt;?int::T.else(1111)</code> supplies the default and <code>boot</code> can carry boot data. The original positional boot form uses port <code>1111 + i</code> for integer name <code>i</code>. URI harvest lets the OS select a port for each child.</p>
+<h2>Peer lifetime</h2>
+<p>The machine that forks a local JVM owns its lifetime. Popping the owning frame or closing the machine reaps its children. Each child also watches the PID that forked it and exits if that parent process dies, even after a crash. In a tree of harvested JVMs this propagates down the spawn tree. Publishing aliases and opening sibling connections leave process ownership with the spawning parent.</p>
+<h2>Instruction reference</h2>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Input and result</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>harvest(boot)</code></td>
+<td>Child URI → prefix record</td>
+<td>Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional.</td>
+</tr>
+<tr>
+<td><code>harvest(boot)</code></td>
+<td>Integer stream → prefix record</td>
+<td>Names each child by its integer and uses port <code>1111 + i</code>.</td>
+</tr>
+<tr>
+<td><code>harvest(root_port=&gt;p,boot=&gt;data)</code></td>
+<td>Integer stream → prefix record</td>
+<td>Assigns one consecutive local port per distinct name, starting at <code>p</code>. The boot is optional.</td>
+</tr>
+<tr>
+<td><code>spread(|action)</code></td>
+<td>Route URI → stream of action results from terminal hops</td>
+<td>Runs the action once per first-hop group at each level.</td>
+</tr>
+<tr>
+<td><code>prefix()</code></td>
+<td>Child URI → updated prefix record</td>
+<td>Offers the parent’s known bindings except the child’s own name.</td>
+</tr>
+<tr>
+<td><code>prefix(row)</code></td>
+<td>Child URI and prefix record → updated prefix record</td>
+<td>Joins the supplied bindings into the child's table. Repeating a binding leaves one entry.</td>
+</tr>
+<tr>
+<td><code>connect()</code></td>
+<td>Child URI → stream of listener URIs</td>
+<td>On the child, opens WebSocket connections to its published endpoints. An empty table yields no endpoints.</td>
+</tr>
+<tr>
+<td><code>clique()</code></td>
+<td>Member record → member record</td>
+<td>Publishes the full table on every member and dials its entries.</td>
+</tr>
+<tr>
+<td><code>cluster(prefixes,shared_machine_name)</code></td>
+<td>Prefixes and machine stack → prefix record</td>
+<td>Sets up the named machine stack across the selected peers.</td>
+</tr>
+<tr>
+<td><code>reach()</code></td>
+<td>Current machine → sum of peer prefix tables</td>
+<td>Visits known peers and reads the names visible from them.</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>clstr:cluster</code> type is a record with a required <code>prefix</code> table and optional <code>name</code> and <code>machine</code> fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. <a href="../test/clstr.test.mtron">Module tests</a></p>
+<h2>Maintaining this guide</h2>
+<p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.</p>
+<pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/clstr-reference/&gt;].run()
 </code></pre>
 </main>
 </body>

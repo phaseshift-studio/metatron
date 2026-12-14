@@ -1,0 +1,55 @@
+[spawn_spread => [
+  run => [start(1).inst(){
+    <//{left,right}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    [== The coordinator writes the same address on each child. Distinct values show the children have separate memories. ==]
+    17.cut(//left,to(/probe/value));
+    29.cut(//right,to(/probe/value));
+    [== Harvest gives the coordinator a name for each child. The children's own prefix tables start empty. ==]
+    1.-<[left=>*<//left/probe/value>,right=>*<//right/probe/value>,
+         left_prefixes=>*<//left::net/prefix>,right_prefixes=>*<//right::net/prefix>]
+  }],
+  expect => [left=>17,right=>29,left_prefixes=>[=>],right_prefixes=>[=>]]
+],
+ prefix_spread => [
+  run => [start(1).inst(){
+    <//{0,1}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+
+    [==
+      Give //0 a local name, //next, for the listener that the parent calls //1.
+      Publish the sibling names twice to check that repeating the spread preserves the bindings.
+    ==]
+    //0.spread(|prefix(-<[//next=>*~::net/prefix.>-.is(dom().eq(//1)).rng()]));
+    <//{0,1}>.spread(|prefix());
+    <//{0,1}>.spread(|prefix());
+
+    [== Compare each binding with the endpoint harvest assigned, and capture the topology before either sibling dials. ==]
+    1.-<[before_connect=>1./m/mach/inst/topology({//0,//1},<::>),
+       self_on_zero=>*<//0::net/prefix>.>-.is(dom().eq(//0)).count(),
+       self_on_one=>*<//1::net/prefix>.>-.is(dom().eq(//1)).count(),
+       next_on_zero=>*<//0::net/prefix>.>-.is(dom().eq(//next)).rng().eq(*~::net/prefix.>-.is(dom().eq(//1)).rng()),
+       zero_knows_one=>*<//0::net/prefix>.>-.is(dom().eq(//1)).rng().eq(*~::net/prefix.>-.is(dom().eq(//1)).rng()),
+       one_knows_zero=>*<//1::net/prefix>.>-.is(dom().eq(//0)).rng().eq(*~::net/prefix.>-.is(dom().eq(//0)).rng())]
+  }],
+  expect => [before_connect=>[//0=>[,],//1=>[,]],self_on_zero=>0,self_on_one=>0,next_on_zero=>true,zero_knows_one=>true,one_knows_zero=>true]
+],
+ connect_spread => [
+  run => [start(1).inst(){
+    <//{a,b}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    //a.connect().count().cut(//a,to(/probe/empty));
+    [== Give //a two names for //b. Both should reach the same peer after repeated connect spreads. ==]
+    //a.spread(|prefix(-<[//next=>*~::net/prefix.>-.is(dom().eq(//b)).rng()]));
+    <//{a,b}>.spread(|prefix());
+    [== A marked client makes reuse observable. Replacing the socket would discard its name. ==]
+    1.-<[host=>*~::net/prefix.>-.is(dom().eq(//b)).rng(),name=>'seeded'].
+      cut(//a,as(ws_client::T).barrier().>>host).count();
+    <//{a,b}>.spread(|connect());
+    <//{a,b}>.spread(|connect());
+    [== Write from each sibling and read both destinations directly from the coordinator. ==]
+    65.cut(//a,to(<//next/probe/forward>));
+    73.cut(//b,to(<//a/probe/reverse>));
+    1.-<[empty=>*<//a/probe/empty>,client_name=>0.cut(//a,*::net/peer.>>.>>client.>>name),
+         edges=>1./m/mach/inst/topology({//a,//b},<::>),
+         forward=>*<//b/probe/forward>,reverse=>*<//a/probe/reverse>]
+  }],
+  expect => [empty=>0,client_name=>'seeded',edges=>[//a=>//b,//b=>//a],forward=>65,reverse=>73]
+]]

@@ -12,7 +12,7 @@
              {?}machine => uri::T]]@clstr:cluster
   ],
   inst=>[
-    [== create a pool of local node, isolate core metatron vms ==]
+    [== Each integer names a local JVM and selects its port (1111 + the integer). Collect the connected listeners by prefix. ==]
     clstr:inst/harvest?rec<=int{*}(#{?}::T){
       -<[prefix=><//${_}>,
          listener=>spawn?uri<=int(<//localhost:${_ + 1111}/${_}>,<//${_}>,*0).
@@ -21,6 +21,13 @@
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }.sum?rec<=rec{*}()
     },
+    [== Sort the distinct names; the position in that list is the offset from root_port. Spawn checks the whole plan first. ==]
+    clstr:inst/harvest?rec<=int{*}(root_port=>?int::T.else(1111),boot=>?#::T.else('')){
+      dedup?int{*}<=int{*}().order().as(rec::T).>-.
+        -<[<//${rng()}> => <//localhost:${dom().plus(*root_port)}/${rng()}>].sum?rec<=rec{*}().
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*boot]).side(>-.rng().-<[host=>_].as(ws_client::T))
+    },
+    [== A URI supplies the child name. Spawn chooses a free port, and the parent dials the returned listener. ==]
     clstr:inst/harvest?rec<=uri(#{?}::T){
       -<[prefix=>_,listener=>spawn(<//localhost/${host()}>,_,*0).
           -<[host=>_].as(ws_client::T).barrier()>>host].
@@ -28,13 +35,19 @@
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }
     },
+    [== Carry the blocked action alongside the routes so the same job can resume on a child. ==]
     clstr:inst/spread?#{*}<=uri(#::T){
       -<[routes=>_,action=>*0]./phaseshift/clstr/inst/spread?#{*}<=rec()
     },
     clstr:inst/spread?#{*}<=rec(){
       inst?#{*}<=rec(job=>rec::T){
+        [== Group routes by their first hop. Each edge carries the remaining routes relative to that child. ==]
         *job/routes.-<.group([as(lst::T).>>0=>localize().sum()]).>-.
           inst?#{*}<=rel(edge=>rel::T){
+            [==
+              Run the action on the parent with the child name as its input. An empty tail ends this branch.
+              For a longer route, count the action's results before moving the job. Harvest can create the child on this step.
+            ==]
             *edge.rng()-<|[
               is(eq(<>))=>!*job/action.apply(*edge.dom()),
               _=>!*job/action.apply(*edge.dom()).count().
@@ -44,15 +57,41 @@
           }
       }
     },
-    [== have all the prefixes in rec dial each other ==]
+    [== Offer the child every binding in the parent's table except the child's own name. ==]
+    clstr:inst/prefix?rec<=uri(){
+      (child=>uri::T){
+        *child./phaseshift/clstr/inst/prefix(*~::net/prefix.>-.is(dom().neq(*child)).
+          -<[dom()=>rng()].sum?rec<=rec{*}())
+      }
+    },
+    [== The cut runs the join on the child. Repeating the same binding leaves one entry in its prefix table. ==]
+    clstr:inst/prefix?rec<=uri(row=>rec::T){
+      (child=>uri::T){
+        *row.cut(*child,join(*::net/prefix).to(::net/prefix))
+      }
+    },
+    [==
+      On the child, represent the requested endpoints as [endpoint=>1]. Subtract their intersection with the
+      indexed peer hosts to find the sockets to open. Return the requested endpoints, including reused peers.
+    ==]
+    clstr:inst/connect?uri{*}<=uri(){
+      inst?uri{*}<=uri(child=>uri::T){
+        0.cut(*child,*::net/prefix.>-.rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
+          side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
+            -<[host=>_].as(ws_client::T)).dom())
+      }
+    },
+    [== Publish the full member table on each peer and have each peer dial its entries. ==]
     clstr:inst/clique?rec<=rec(){ (members=>rec::T){
       *members.side(dom().(peer=>uri::T){
         *members.move(*peer).to(~::net/prefix).>-.rng().-<[host=>_].as(ws_client::T)
       })
     } },
+    [== Set up the named machine stack across the selected peers. ==]
     clstr:inst/cluster?rec<={0}(prefixes=>uri{*}::T,shared_machine_name=>uri::T){
       1./m/mach/inst/cluster?rec<=int(*prefixes,*shared_machine_name)
     },
+    [== Visit each known peer and sum the prefix tables visible from those peers. ==]
     clstr:inst/reach?#{*}<=#{?}() {
       *~::net/prefix.<<.map(move(_).*::net/prefix).sum()
     }
