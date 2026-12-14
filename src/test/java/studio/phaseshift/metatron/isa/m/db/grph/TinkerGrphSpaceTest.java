@@ -222,9 +222,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     @ParameterizedTest
     @CsvSource(
             value = {
-                    "*/g/V/1.outI().count()                                                % 3",
-                    "*/g/V/1.outI().inI().>>name                                           % {\"lop\",\"vadas\",\"josh\"}",
-                    "*/g/V/1.outA().>>name                                                 % {\"lop\",\"vadas\",\"josh\"}",
+                    "*/g/V/1.outE().count()                                                % 3",
+                    "*/g/V/1.outE().inV().>>name                                           % {\"lop\",\"vadas\",\"josh\"}",
+                    "*/g/V/1.out().>>name                                                 % {\"lop\",\"vadas\",\"josh\"}",
                     // vertex → OUT edges
                     "*/g/V/1/OUT/+.count()                                                % 3",
                     "*/g/V/+.?[name=>'marko'].outE(knows).count()                                            % 2",
@@ -642,7 +642,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final var pointer = graph.sjvm().V(2).next().property(grphInstSet.AUTO_ROUTE_STRING, "*/g/V/1");
         try {
-            final Code plan = ObjmtronSerializer.parse("*/g/E/7.inV().outI()").asCode().rewrite();
+            final Inst out = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(OUT_I)).asInst();
+            final Code plan = MCode.of(List.of(step("*/g/E/7"), step("inV()"), out)).rewrite();
             assertEquals("g.E(7).inV()", script(plan));
             assertEquals(3, plan.apply().stream().count());
         } finally {
@@ -650,30 +651,24 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         }
     }
 
-    @Test
-    void testGraphRoleRequiresElementAddressAndBinding() {
-        final Code field = ObjmtronSerializer.parse("*/g/V/1/name.outI()").asCode().rewrite();
-        assertTrue(field.insts().stream().noneMatch(i -> grphInstSet.GREMLIN_INST_TID.equals(i.tid().basePath())));
-        final Inst local = instC(f("outI"), lst(), input -> jnt(42));
-        final Code plan = MCode.of(List.of(step("*/g/V/1"), local)).rewrite();
-        assertEquals(jnt(42), plan.apply());
-    }
-
     @ParameterizedTest
     @CsvSource(value = {
-            "*/g/V/1.outI().inI() % g.V(1).outE().inV()",
-            "*/g/V/1.outI().inI().>>name % g.V(1).outE().inV().values('name')",
-            "*/g/E/7.outI() % g.E(7).outV()",
-            "*/g/E/7.inI() % g.E(7).inV()",
-            "*/g/E/7.outA().inA() % g.E(7).inV().outE().outV().inE()",
-            "*/g/V/1.outA().inA() % g.V(1).out().in()",
-            "*/g/E/7.isa_edge() % g.E(7).constant(true)",
-            "*/g/V/1.outI().inI().isa_edge() % g.V(1).outE().inV().constant(false)"
+            "outI % /g/V/1 % g.V(1).outE()",
+            "inI % /g/V/1 % g.V(1).inE()",
+            "outI % /g/E/7 % g.E(7).outV()",
+            "inI % /g/E/7 % g.E(7).inV()",
+            "outA % /g/E/7 % g.E(7).inV().outE()",
+            "inA % /g/E/7 % g.E(7).outV().inE()",
+            "isa_edge % /g/E/7 % g.E(7).constant(true)"
     }, delimiter = '%')
-    void testGraphRolePlan(final String program, final String expected) {
-        final Code plan = ObjmtronSerializer.parse(program).asCode().rewrite();
-        assertEquals(1, plan.insts().size());
+    void testDeclaredGraphRole(final String role, final String address, final String expected) {
+        assertTrue(Machine.read(grphInstSet.GRPH_INST_TID.extend(role)).isNoObj());
+        final Inst bound = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(role)).asInst();
+        final Code plan = MCode.of(List.of(step("*" + address), bound)).rewrite();
+        assertEquals(1, plan.insts().size(), plan::toString);
         assertEquals(expected, script(plan));
+        final Inst local = instC(f(role), lst(), input -> jnt(42));
+        assertEquals(jnt(42), MCode.of(List.of(step("*" + address), local)).rewrite().apply());
     }
 
     /**

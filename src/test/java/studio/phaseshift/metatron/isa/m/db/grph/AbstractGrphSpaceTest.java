@@ -587,6 +587,15 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         }
     }
 
+    @Test
+    void testModernEndpointProjection() {
+        final String arrows = "@/g/E/+.split((outV()>>name => inV()>>name))";
+        AbstractMetatronTest.checkCodeParseApply(LOG, arrows,
+                "{'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}");
+        final Obj adjacency = ObjmtronSerializer.eval(arrows + ".as(rec::T).sum()");
+        assertEquals(ObjmtronSerializer.eval("['marko'=>'josh'=>{'lop','ripple'}]"), adjacency.asRec().mult(adjacency.asRec()));
+    }
+
     private static fURI vertexVid(final String name) {
         return ObjmtronSerializer.eval("*/g/V/+.?[name=>'" + name + "']").vid();
     }
@@ -636,8 +645,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             assertEquals(edge.vid(), stored.vid());
             assertEquals(rel(jnt(1), jnt(2)), stored.asRec().at(uri("source")));
             assertEquals(0.25d, stored.asRec().at(uri("weight")).realValue().doubleValue());
-            assertEquals(marko, ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
-            assertEquals(ripple, ObjmtronSerializer.eval("*" + edge.vid() + ".inI()").vid());
+            assertEquals(marko, ObjmtronSerializer.eval("*" + edge.vid() + ".outV()").vid());
+            assertEquals(ripple, ObjmtronSerializer.eval("*" + edge.vid() + ".inV()").vid());
         }
     }
 
@@ -648,8 +657,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Inst add = Machine.read(grphInstSet.ADDE_INST_TID).asInst();
         final Obj result = add.args(lst(uri("created"), ripple)).apply(marko);
         assertNotNull(result.vid(), result::toString);
-        assertEquals(marko.vid(), ObjmtronSerializer.eval("*" + result.vid() + ".outI()").vid());
-        assertEquals(ripple.vid(), ObjmtronSerializer.eval("*" + result.vid() + ".inI()").vid());
+        assertEquals(marko.vid(), ObjmtronSerializer.eval("*" + result.vid() + ".outV()").vid());
+        assertEquals(ripple.vid(), ObjmtronSerializer.eval("*" + result.vid() + ".inV()").vid());
     }
 
     @Test
@@ -658,7 +667,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final Inst add = Machine.read(grphInstSet.ADDE_INST_TID).asInst();
         final Obj edge = add.args(lst(uri("created"), uri(vertexVid("ripple")))).apply(markoAtJosh);
         assertNotNull(edge.vid(), edge::toString);
-        assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
+        assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*" + edge.vid() + ".outV()").vid());
     }
 
     @Test
@@ -703,7 +712,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
                 assertEquals(josh.vid(), inI.apply(edge).vid());
                 assertEquals(2, theory.at(uri(OUT_A)).apply(edge).stream().count());
             }
-            final Code walk = ObjmtronSerializer.parse("*" + marko.vid() + ".outI().inI()").asCode().rewrite();
+            final Code walk = ObjmtronSerializer.parse("*" + marko.vid() + ".outE().inV()").asCode().rewrite();
             assertEquals(1, walk.insts().size());
             final List<fURI> targets = outI.apply(marko).stream().map(edge -> inI.apply(edge).vid()).toList();
             assertEquals(2, Collections.frequency(targets, josh.vid()));
@@ -935,7 +944,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".out()>>name", "{'vadas','josh','lop'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outE(knows).inV()>>name", "{'vadas','josh'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".out().count()", "3");
-        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outI().inI()>>name", "{'vadas','josh','lop'}");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outE().inV()>>name", "{'vadas','josh','lop'}");
         // a WILDCARD read hands the fused walk MANY elements: Obj.stream() walks one and many the same way
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows)>>name", "{'vadas','josh'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows).out(created)>>name", "{'ripple','lop'}");
