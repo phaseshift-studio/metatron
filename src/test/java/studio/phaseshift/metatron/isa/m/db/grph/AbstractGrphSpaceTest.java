@@ -597,7 +597,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     private static fURI vertexVid(final String name) {
-        return ObjmtronSerializer.eval("*/g/V/+.?[name=>'" + name + "']").vid();
+        final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        return space.elementRec(space.sjvm().V().has("name", name).next()).vid();
     }
 
     private static fURI edgeVid(final grphSpace graph, final String tail, final String label, final String head) {
@@ -687,9 +688,38 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     @Test
+    void testTraversalReturnsDetachedRecords() {
+        final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final fURI edgeId = edgeVid(space, "marko", "knows", "josh");
+        final Rec graph = Machine.read(f("/g?decq")).asRec().at(uri("theory/graph")).asRec();
+        final Inst outI = graph.at(uri(OUT_I)).asInst();
+        final Obj marko = outI.apply(rec().selfVID(edgeId));
+        assertEquals(rec().getClass(), marko.getClass());
+        assertEquals(vertexVid("marko"), marko.vid());
+        assertEquals(Machine.read(marko.vid()).tid(), marko.tid());
+        assertEquals(str("marko"), marko.asRec().at(uri("name")));
+        assertEquals(vertexVid("marko").name(), marko.asRec().at(uri("_id")).intValue().toString());
+        assertEquals(marko.asRec().at(uri("_id")), ObjmtronSerializer.eval("*<" + marko.vid().extend("_id") + ">"));
+        final Obj detached = marko.clone().selfVID(null);
+        final Obj outgoing = outI.apply(detached);
+        assertEquals(3, outgoing.stream().count(), outgoing::toString);
+        assertTrue(outI.apply(detached.clone().selfTID(MODERN_SCHEMA_TID.extend("software"))).isFail());
+        marko.asRec().jvm().put(uri("name"), str("local"));
+        assertEquals(str("marko"), Machine.read(marko.vid()).asRec().at(uri("name")));
+        final Obj knows = outI.apply(marko).stream().filter(e -> edgeId.equals(e.vid())).findFirst().orElseThrow();
+        assertEquals(rec().getClass(), knows.getClass());
+        assertEquals(Machine.read(edgeId).tid(), knows.tid());
+        final Obj id = knows.asRec().at(uri("_id"));
+        assertEquals(id, ObjmtronSerializer.eval("*<" + edgeId.extend("_id") + ">"));
+        assertEquals(edgeId.name(), id.isInt() ? id.intValue().toString() : id.strValue());
+        assertEquals(vertexVid("josh"), graph.at(uri(IN_I)).apply(knows.clone().selfVID(null)).vid());
+        assertEquals(vertexVid("josh"), graph.at(uri(IN_I)).apply(knows).vid());
+    }
+
+    @Test
     public void testIncidenceByVidPreservesParallelEdges() {
         final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
-        final Rec theory = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
+        final Rec theory = Machine.read(f("/g?decq")).asRec().at(uri("theory/graph")).asRec();
         assertEquals(BINARY_GRAPH_THEORY_TID, theory.tid());
         final Inst outI = theory.at(uri(OUT_I)).asInst(), inI = theory.at(uri(IN_I)).asInst();
         final Inst isaEdge = theory.at(uri(ISA_EDGE)).asInst();

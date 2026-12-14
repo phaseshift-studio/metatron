@@ -32,6 +32,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /*
@@ -39,7 +41,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
 
+    public static final Uri ELEMENT_ID = uri("_id");
+
     protected final T element;
+
+    static Obj elementId(final Object id) {
+        return id instanceof Byte || id instanceof Short || id instanceof Integer || id instanceof Long
+                ? jnt(((Number) id).longValue())
+                : str(id.toString());
+    }
 
     public ElementMap(final T element) {
         this.element = element;
@@ -47,11 +57,14 @@ public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
 
     @Override
     public @NonNull Set<Entry<Obj, Obj>> entrySet() {
-        return IteratorUtil.stream(element.<Object>properties()).map(p -> new SimpleEntry<Obj, Obj>(uri(p.key()), p.key().startsWith("mtron:") ? ObjmtronSerializer.single().read(p.value().toString()) : ObjTP3Serializer.tp3FromValue(p.value()))).collect(Collectors.toSet());
+        final Set<Entry<Obj, Obj>> entries = IteratorUtil.stream(element.<Object>properties()).filter(p -> !"_id".equals(p.key())).map(p -> new SimpleEntry<Obj, Obj>(uri(p.key()), p.key().startsWith("mtron:") ? ObjmtronSerializer.single().read(p.value().toString()) : ObjTP3Serializer.tp3FromValue(p.value()))).collect(Collectors.toSet());
+        entries.add(new SimpleImmutableEntry<>(ELEMENT_ID, elementId(this.element.id())));
+        return entries;
     }
 
     @Override
     public Obj put(final Obj key, final Obj value) {
+        if (ELEMENT_ID.equals(key)) throw new IllegalArgumentException("the native graph ID is read-only");
         if (Objects.equals("mtron", key.uriValue().scheme()) && value.isPoly()) {
             final String serial = ObjmtronSerializer.single().write(value);
             this.element.property(key.uriValue().toString(), serial);
@@ -64,6 +77,7 @@ public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
 
     @Override
     public Obj get(final Object key) {
+        if (ELEMENT_ID.equals(key)) return elementId(this.element.id());
         final fURI keyf = ((Uri) key).uriValue();
         if (Objects.equals("mtron", keyf.scheme())) {
             final Obj serial = ObjmtronSerializer.single().read(this.element.property(keyf.toString()).orElse((Object) "noobj").toString());
