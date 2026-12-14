@@ -228,7 +228,9 @@ public interface Resolver extends Component {
                     }
                     if (!resolvedInst.hasDom()) {
                         resolvedCode.add(inst.clone().selfVID(f(i)).as());
-                        token = inst.hasRng() ? inst.rng() : token;
+                        // A deferred call can change type (e.g. dom() maps a network record to URI keys).
+                        // Its range defaults to # when the call supplies no hint.
+                        token = inst.rng();
                     } else {
                         // A BRANCH'S OWN MEMBERS COMPILE WITH IT (Marko, 2026-11-25): a positional member of a branch
                         // that
