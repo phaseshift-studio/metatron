@@ -2286,14 +2286,19 @@ public final class mInsts {
                         .tid(VERIFY_INST_TID, "verify a selected theory instance over a carrier and its samples")
                         .dom(THEORY_TID, "the theory instance supplying the rule roles")
                         .rng(BOOL_TID, "true when every stored rule holds for the samples")
-                        .argLst(ANY_TYPE, "the carrier type", T(ALL.some()), "one or more sample values")
+                        .args(rec(uri("carriers"), LST_TYPE, uri("samples"), LST_TYPE))
                         .body((lhs, inst) -> {
-                            final List<Obj> args = inst.args().lstValue();
-                            if (args.isEmpty() || !args.getFirst().isType())
-                                return fail("verify requires a carrier type");
-                            return bool(AlgebraTool.verify(lhs.asRec(), args.getFirst().asType(), args.subList(1, args.size())));
+                            final Rec args = inst.args().asRec();
+                            final List<Obj> carriers = args.atDirect(uri("carriers")).lstValue();
+                            final List<Obj> samples = args.atDirect(uri("samples")).lstValue();
+                            if (!carriers.stream().allMatch(Obj::isType) || !samples.stream().allMatch(Obj::isLst))
+                                return fail("verify requires carrier types and lists of samples");
+                            return bool(AlgebraTool.verify(lhs.asRec(), carriers.stream().map(Obj::asType).toList(),
+                                                          samples.stream().map(pool -> pool.lstValue().stream()
+                                                                  .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
+                                                                  .toList()).toList()));
                         })
-                        .example("*int?decq.>>theory/mul_monoid.verify(int::T,2,3) [-- true --]")
+                        .example("*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) [-- true --]")
                         .create(),
                 InstBuilder.build()
                         .tid(

@@ -97,6 +97,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI THEORY_TID = M_ISA_TID.extend("theory");
     public static final fURI RING_THEORY_TID = THEORY_TID.extend("ring_theory");
     public static final fURI GROUP_THEORY_TID = THEORY_TID.extend("group_theory");
+    public static final fURI MAGMA_THEORY_TID = THEORY_TID.extend("magma_theory");
     public static final fURI MONOID_THEORY_TID = THEORY_TID.extend("monoid_theory");
     public static final fURI COMMUTATIVE_MONOID_THEORY_TID = THEORY_TID.extend("commutative_monoid_theory");
     public static final fURI FIELD_THEORY_TID = THEORY_TID.extend("field_theory");
@@ -380,7 +381,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type THEORY_TYPE = TypeBuilder.build().tid(REC_TID).vid(THEORY_TID,
                                                                                 "the nominal super-type of the algebraic theories: a theory names its operations by role, e.g. \\(\\mathrm{ring} \\mapsto \\{\\mathrm{add}, \\mathrm{mul}, \\mathrm{zero}, \\mathrm{one}\\}\\)")
             .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME))),
-                              uri(RULE).maybe(), rec(URI_TYPE, LST_TYPE))).create();
+                              uri("sort").maybe(), LST_TYPE, uri(RULE).maybe(), rec(URI_TYPE, LST_TYPE))).create();
     // A THEORY'S LAW BATTERY AND ITS REWRITE RULES ARE THE THEORY'S OWN DATA: an instance rec carries the theory's
     // roles (e.g. add/mul/zero/one) and never its `law` or `rewrite` slots, so those keys are OPTIONAL in the shape an
     // instance is held to. The battery is read from the type (TheoryHelper.stated), never matched against the value.
@@ -404,10 +405,14 @@ public class mInstSet extends AbstractInstSet {
                             List.of(instB(f(OP), lst(instB(f(INV), lst(T(ALL, f("a"), null, null))))),
                                     instB(f(OP), lst(T(ALL, f("a"), null, null))))), MCode.code(List.<Inst>of())))))
             .create();
-    public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(MONOID_THEORY_TID,
+    public static final Type MAGMA_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID)
+            .vid(MAGMA_THEORY_TID, "a binary operation with exactly one result in its carrier")
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(LAW).maybe(), laws(Law.magmadic),
+                              uri(RULE).maybe(), rec(uri(Law.magmadic.name()), magmaMotifs()))).create();
+    public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(MAGMA_THEORY_TID).vid(MONOID_THEORY_TID,
                                                                                           "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
-            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
-                              uri(RULE).maybe(), rec(monoidRules()),
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.magmadic, Law.monoidic, Law.unit),
+                              uri(RULE).maybe(), rec(monoidRules(true)),
                               // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                               // instance binds op and id (Law.Helper.bind)
                               uri(REWRITE).maybe(),
@@ -763,7 +768,13 @@ public class mInstSet extends AbstractInstSet {
         return instB(f("$op"), lst(argument));
     }
 
-    private static Map<Obj, Obj> monoidRules() {
+    private static Lst magmaMotifs() {
+        final Call a = from_(f("$a")).tryToInst(), b = from_(f("$b")).tryToInst();
+        // Gather the result for one membership test. The carrier supplies its own cardinality.
+        return lst(ruleTerm(ruleTerm(a, f("$op"), b), TEST_INST_TID.dom(ALL.maybeSome()).rng(BOOL_TID), from_(f("$A"))));
+    }
+
+    private static Map<Obj, Obj> monoidRules(final boolean magma) {
         final Call a = from_(f("$a")).tryToInst();
         final Call b = from_(f("$b")).tryToInst();
         final Call c = from_(f("$c")).tryToInst();
@@ -773,11 +784,13 @@ public class mInstSet extends AbstractInstSet {
         final Code bc = from_(f("$b")).addInst(ruleOp(c));
         final Code associative = from_(f("$a")).addInst(ruleOp(b)).addInst(ruleOp(c))
                 .eq_(from_(f("$a")).addInst(ruleOp(bc)));
-        return mutableMap(uri(Law.unit.name()), lst(rightUnit, leftUnit), uri(Law.monoidic.name()), lst(associative));
+        final Map<Obj, Obj> rules = mutableMap(uri(Law.unit.name()), lst(rightUnit, leftUnit), uri(Law.monoidic.name()), lst(associative));
+        if (magma) rules.put(uri(Law.magmadic.name()), magmaMotifs());
+        return rules;
     }
 
     private static Rec groupRules() {
-        final Map<Obj, Obj> rules = monoidRules();
+        final Map<Obj, Obj> rules = monoidRules(false);
         final Call a = from_(f("$a")).tryToInst();
         final Call id = from_(f("$id")).tryToInst();
         final Inst inverse = instB(f("$inv"), lst());
@@ -788,7 +801,7 @@ public class mInstSet extends AbstractInstSet {
     }
 
     private static Rec commutativeMonoidRules() {
-        final Map<Obj, Obj> rules = monoidRules();
+        final Map<Obj, Obj> rules = monoidRules(false);
         final Code ba = from_(f("$b")).addInst(ruleOp(from_(f("$a")).tryToInst()));
         rules.put(uri(Law.commutative.name()), lst(from_(f("$a")).addInst(ruleOp(from_(f("$b")).tryToInst())).eq_(ba)));
         return rec(rules);
@@ -1038,7 +1051,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  "law::not_a_law        [-- no law: the union names no such label          --]",
                                                                  "*/m/law/+             [-- every stored process law                       --]"),
                                                          REPORT_TYPE, EXPLAIN_REPORT_TYPE, PROFILE_REPORT_TYPE,
-                                                         THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MONOID_THEORY_TYPE,
+                                                         THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MAGMA_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                                                          PROPERTY_GRAPH_THEORY_TYPE, GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,

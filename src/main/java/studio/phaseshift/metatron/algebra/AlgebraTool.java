@@ -275,23 +275,51 @@ public final class AlgebraTool {
     }
 
     /** Evaluate the selected instance's stored rules over all assignments from the supplied sample pool. */
-    public static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples) {
+    public static boolean verify(final Rec theoryInstance, final List<Type> carriers, final List<List<Obj>> samples) {
         final Obj rules = TheoryHelper.stated(theoryInstance.tid(), RULE);
         if (!rules.isRec() || rules.asRec().isEmpty())
             throw MTronException.of("no stored rules for %s", theoryInstance.tid());
-        return verify(theoryInstance, carrier, samples, rules.asRec(), null, false);
+        return verify(theoryInstance, carriers, samples, rules.asRec(), null, false);
     }
 
     private static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples, final Rec rules,
                                   final EquationWitness witness, final boolean assigned) {
-        if (samples.isEmpty()) throw MTronException.of("verify requires at least one sample");
-        for (final Obj sample : samples)
-            if (sample.isFail() || sample.isNoObj() || !sample.test(carrier))
-                throw MTronException.of("verify sample %s is outside %s", sample, carrier);
+        return verify(theoryInstance, List.of(carrier), List.of(samples), rules, witness, assigned);
+    }
+
+    private static boolean verify(final Rec theoryInstance, final List<Type> carriers, final List<List<Obj>> samplePools,
+                                  final Rec rules, final EquationWitness witness, final boolean assigned) {
+        if (carriers.isEmpty() || carriers.size() != samplePools.size())
+            throw MTronException.of("verify requires one sample pool per carrier");
+        final Obj sorts = TheoryHelper.stated(theoryInstance.tid(), "sort");
+        final List<Obj> declarations = sorts.isNoObj() ? List.of(lst(uri("A"), uri("a"), uri("b"), uri("c"))) : sorts.lstValue();
+        if (carriers.size() != declarations.size())
+            throw MTronException.of("verify requires %s carriers for %s", declarations.size(), theoryInstance.tid());
         final Machine frame = Machine.current().push();
         try {
             final Map<String, List<Obj>> pools = new LinkedHashMap<>();
-            for (final String name : List.of("a", "b", "c")) pools.put(name, samples);
+            final Set<String> carrierSlots = new LinkedHashSet<>();
+            for (int i = 0; i < carriers.size(); i++) {
+                final Type type = carriers.get(i);
+                final List<Obj> pool = samplePools.get(i);
+                if (pool.isEmpty()) throw MTronException.of("empty verify sample pool for %s", type);
+                for (final Obj sample : pool)
+                    if (sample.isFail() || !sample.test(type))
+                        throw MTronException.of("verify sample %s is outside %s", sample, type);
+                final List<Obj> names = declarations.get(i).lstValue();
+                if (names.size() < 2) throw MTronException.of("verify sort requires carrier and sample slot names");
+                for (final Obj name : names) {
+                    final String key = name.uriValue().toString();
+                    if (pools.containsKey(key) || carrierSlots.contains(key) || theoryInstance.has(key))
+                        throw MTronException.of("duplicate verify slot %s", key);
+                    if (name == names.getFirst()) {
+                        carrierSlots.add(key);
+                        slot("$" + key, type);
+                    } else pools.put(key, pool);
+                }
+            }
+            final Type carrier = carriers.getFirst();
+            final List<Obj> samples = samplePools.getFirst();
             // Try the two distinct report operands first, then cover the entire Cartesian product.
             if (assigned) {
                 pools.put("a", List.of(samples.get(0)));
@@ -302,7 +330,6 @@ public final class AlgebraTool {
                 Collections.rotate(partners, -1);
                 pools.put("b", partners);
             }
-            slot("$A", carrier);
             for (final Obj key : theoryInstance.jvm().keySet()) {
                 final Obj value = theoryInstance.at(key);
                 if (value.isNoObj() || value.isFail()) throw MTronException.of("unresolved verify role %s", key);
@@ -327,7 +354,7 @@ public final class AlgebraTool {
                         if (pools.containsKey(name)) {
                             if (pools.get(name).isEmpty()) throw MTronException.of("no verify sample for $%s", name);
                             variables.add(name);
-                        } else if (!"A".equals(name) && !theoryInstance.jvm().containsKey(uri(name)))
+                        } else if (!carrierSlots.contains(name) && !theoryInstance.jvm().containsKey(uri(name)))
                             throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
                     }
                     if (!verifyAssignments(motif, variables, pools, 0, witness)) return false;
@@ -936,9 +963,10 @@ public final class AlgebraTool {
         if (ACTION.equals(op.role()) && TWO_SORTED.contains(law))
             return action(operands, op, roles, law);
         switch (law) {
-            case monoidic, commutative, idempotent:
+            case magmadic, monoidic, commutative, idempotent:
                 if (!op.binary()) return List.of(notBinary(law, op));
                 final fURI theory = switch (law) {
+                    case magmadic -> mInstSet.MAGMA_THEORY_TID;
                     case monoidic -> mInstSet.MONOID_THEORY_TID;
                     case commutative -> mInstSet.COMMUTATIVE_MONOID_THEORY_TID;
                     default -> mInstSet.SEMILATTICE_THEORY_TID;
@@ -1441,7 +1469,6 @@ public final class AlgebraTool {
             case poset ->
                     "an order is the type's, judged over its declared order by analyzeType, not over one instruction";
             case action -> "an action needs a monoid acting on the carrier, which no role declares";
-            case magmadic -> "closure only — the law demands no equation";
             case causal -> "a prefix property over every truncation length, not a finite operand test";
             case kleene -> "an unbounded iterate, not a finite operand test";
             case nilpotent -> "an unbounded iterate to a zero power, not a finite operand test";
@@ -1813,7 +1840,7 @@ public final class AlgebraTool {
         if (null == candidate || candidate.isNoObj() || candidate.isInst() || candidate.isCode() || candidate.isType())
             return false;
         try {
-            return type.test(candidate.type());
+            return candidate.test(type);
         } catch (final Throwable e) {
             return false;
         }

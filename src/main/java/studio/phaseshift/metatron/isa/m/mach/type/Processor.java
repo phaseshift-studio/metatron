@@ -119,10 +119,7 @@ public interface Processor extends Component {
                                 .stream()
                                 .map(FutureObj::<Obj>resolveFuture)
                                 .map(arg -> {
-                                    // verify's first argument names the carrier. Applying rec::T to the
-                                    // theory instance here would turn the carrier into the instance itself.
-                                    if (blocking || (arg.isType() && VERIFY_INST_TID.equals(inst.tid().basePath())
-                                            && arg == inst.arg(0))) return arg;
+                                    if (blocking) return arg;
                                     else {
                                         final Obj r = Objs.trySingleton(arg.apply(lhs));
                                         // an argument that computes to itself is itself: either answer below is this very obj,

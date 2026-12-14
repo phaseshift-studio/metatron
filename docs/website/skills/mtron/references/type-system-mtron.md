@@ -267,7 +267,7 @@ mtron> being::T@chicken
 mtron> [name=>'punky',age=>3].as(chicken::T)                        [-- stamped: an unnamed rec of the base --]
 ==>chicken::[name=>'punky',age=>3]
 mtron> farmer::[name=>'marko',age=>29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
-==>fail::[inst apply failure: farmer::[name=>'marko',age=>29] is not a being::T@chicken [nominal] (at /m/inst/as)]
+==>fail::[inst apply failure: farmer::[name=>'marko',age=>29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
 ```
 This is the distinction the article draws between experiential knowledge, which a predicate observes, and
 authoritative knowledge, which a name declares. Give a type a predicate when its values can be told apart by what they
@@ -497,8 +497,8 @@ itself).
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
 `near_ring_theory`, `poset_theory`, the graph theories `property_graph_theory` (a refinement of `rig_theory`),
-`multi_graph_theory` (a refinement of the property graph's) and `binary_graph_theory` (a refinement of the
-multigraph's), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths), `action_theory`
+`graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one tail and head per edge),
+and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and `monoid_action_theory` (a monoid acting, with no sum of scalars: the integers rotating uri's data).
 Their roles and laws are tabled in the [category graph](cat-instset-mtron.md) (*the algebraic theories*). A theory with
@@ -506,6 +506,22 @@ several operations is keyed by its own name (`ring`), a theory with one by the f
 for `plus`, `mul_group` for `mult`), a graph theory by `graph`, the tensor theory by `tensor`, the action theory by
 `action`, the monoid action theory by `monoid_action`, and a second structure over one sum by its operation's family and
 its theory's name (`shuffle_rig`, `shuffle_commutative_monoid`). A declaration keyed by anything else is refused.
+
+Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtron code objects,
+`*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
+The selected monoid instance supplies the instruction bound to `$op` and the value bound to `$id`.
+
+Verify a selected instance by passing the named lists `carriers` and `samples`. Each carrier has one nonempty sample pool at the same index.
+For example, `*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]])` returns `true`.
+Each stored motif runs over all assignments of its sample slots, including repeated values.
+A single-sort theory defaults to `[[A,a,b,c]]`. A theory can declare `sort=>[[A,a,b,c],[S,s,t]]`
+to bind `$A` and `$S` to the two carrier types and draw each named sample from its corresponding pool.
+For example, `carriers=>[int::T,real::T],samples=>[[1,2],[2.3]]` supplies two integers and one real.
+The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
+For `int::T` that requires one integer. For `rel{*}::T` the empty bag and a bag containing multiple arrows both satisfy closure.
+
+A counterexample returns `false`. A sample outside the carrier, a missing witness, or a theory without
+stored rules returns `fail::`. Binary graph samples are classified by the instance's `isa_edge` instruction.
 
 A declaration is not documentation, and mtron acts on it:
 
@@ -668,9 +684,9 @@ The full rule table is in the [category graph](cat-instset-mtron.md) (*the decla
 an instruction can declare beside itself (`involution`, `idempotent`, `absorbing`, `monoidic`, `poset`, ...), the
 derivations that `derivation_contraction` reads, and the rewrites that distribute a fold across peers.
 
-## the typer: audit and verify
+## auditing a type and verifying its theories
 
-The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
+The typer's `audit(T)` reports where `T`'s algebra comes from:
 
 ```mtron
 mtron> ~::compiler/process/typer/audit(/farm/grams::T)
@@ -697,18 +713,14 @@ mtron> ~::compiler/process/typer/audit(/farm/age::T)>>structural     [-- true: a
 | `structural` | whether a predicate stands between `T` and that declaration, so that `T`'s operations can leave it while the rewrites still use its laws |
 | `order`      | whether `T` has an order slot, the projection the comparator reads                                                    |
 
-`verify(T,[laws])` tests the laws you name against `T`'s operations on sample elements, and reports what held, what
-failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
+Select an instance from the declaration to verify its rules. For integers, multiplying by one preserves each sample.
+A commutative monoid declaration for string concatenation fails on the pair `'a'`, `'b'`.
 
 ```mtron
-mtron> ~::compiler/process/typer/verify(str::T,[commutative])>>failed
-==>[[law=>commutative,
-     role=>op,
-     lhs=>'*a.plus(*b)',
-     rhs=>'*b.plus(*a)',
-     got=>['abcxyz','xyzabc']]]
-mtron> ~::compiler/process/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
-==>[,]
+mtron> *int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]])
+==>true
+mtron> commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carriers=>[str::T],samples=>[['a','b']])
+==>false
 ```
 ## poly types: three readings of the bracket
 

@@ -439,9 +439,15 @@ Reading `*monoid_theory` shows its `rule` record. The `unit` entry holds two mtr
 `*$a.$op(*$id).eq(*$a)` and `*$id.$op(*$a).eq(*$a)`. Each returns a boolean for the sample bound to `$a`.
 The selected monoid instance supplies the instruction bound to `$op` and the value bound to `$id`.
 
-Verify a selected instance by passing the carrier type followed by one or more sample values.
-For example, `*int?decq.>>theory/mul_monoid.verify(int::T,2,3)` returns `true`.
-Each stored motif runs over the assignments of its sample slots from that pool, including repeated values.
+Verify a selected instance by passing the named lists `carriers` and `samples`. Each carrier has one nonempty sample pool at the same index.
+For example, `*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]])` returns `true`.
+Each stored motif runs over all assignments of its sample slots, including repeated values.
+A single-sort theory defaults to `[[A,a,b,c]]`. A theory can declare `sort=>[[A,a,b,c],[S,s,t]]`
+to bind `$A` and `$S` to the two carrier types and draw each named sample from its corresponding pool.
+For example, `carriers=>[int::T,real::T],samples=>[[1,2],[2.3]]` supplies two integers and one real.
+The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
+For `int::T` that requires one integer. For `rel{*}::T` the empty bag and a bag containing multiple arrows both satisfy closure.
+
 A counterexample returns `false`. A sample outside the carrier, a missing witness, or a theory without
 stored rules returns `fail::`. Binary graph samples are classified by the instance's `isa_edge` instruction.
 
@@ -572,9 +578,9 @@ The full rule table is in the [category graph](cat-instset-mtron.md) (*the decla
 an instruction can declare beside itself (`involution`, `idempotent`, `absorbing`, `monoidic`, `poset`, ...), the
 derivations that `derivation_contraction` reads, and the rewrites that distribute a fold across peers.
 
-## the typer: audit and verify
+## auditing a type and verifying its theories
 
-The typer stage answers two questions about a type's algebra. `audit(T)` reports where `T`'s algebra comes from:
+The typer's `audit(T)` reports where `T`'s algebra comes from:
 
 ```mtron_pre
 ~::compiler/process/typer/audit(/farm/grams::T)
@@ -589,12 +595,12 @@ The typer stage answers two questions about a type's algebra. `audit(T)` reports
 | `structural` | whether a predicate stands between `T` and that declaration, so that `T`'s operations can leave it while the rewrites still use its laws |
 | `order`      | whether `T` has an order slot, the projection the comparator reads                                                    |
 
-`verify(T,[laws])` tests the laws you name against `T`'s operations on sample elements, and reports what held, what
-failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:
+Select an instance from the declaration to verify its rules. For integers, multiplying by one preserves each sample.
+A commutative monoid declaration for string concatenation fails on the pair `'a'`, `'b'`.
 
 ```mtron_pre
-~::compiler/process/typer/verify(str::T,[commutative])>>failed
-~::compiler/process/typer/verify(int::T,[commutative])>>failed     [-- [,]: the empty lst, nothing failed --]
+*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]])
+commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carriers=>[str::T],samples=>[['a','b']])
 ```
 
 ## poly types: three readings of the bracket

@@ -46,6 +46,7 @@ import java.nio.ByteBuffer;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mTypes.*;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -288,7 +289,7 @@ public class mInstSetTest extends AbstractInstSetTest {
                 // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
                 // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
                 .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")), rec(jnt(1), uri("a"), jnt(2), uri("c")))
-                .register(REL_TYPE, rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
+                .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
                           "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
                                   + "and PLUS takes one rel on the left, its point weighting a computed argument",
                           "\\?decq (monoidic|right_distributive)", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",

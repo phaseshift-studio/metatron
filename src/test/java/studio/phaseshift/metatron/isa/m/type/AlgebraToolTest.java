@@ -60,6 +60,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -78,6 +79,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
@@ -133,9 +135,39 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final Obj a = jnt(2).tid(id), b = jnt(3).tid(id);
         AlgebraTool.registerSample(id, a, b);
         final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(type, instB(PLUS_INST_TID, lst()), List.of(Law.monoidic));
-        assertFalse(AlgebraTool.verify(instance, type, List.of(a, b)));
+        assertFalse(AlgebraTool.verify(instance, List.of(type), List.of(List.of(a, b))));
         assertEquals(List.of("monoidic"), laws(report.failed()), () -> report.toRec().toString());
         assertEquals(List.of(bool(false), bool(true)), report.failed().lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue());
+    }
+
+    @Test
+    void relationAdditionHoldsTheMagmaLawOverBags() {
+        final Type carrier = T(REL_TID.maybeSome());
+        final Obj arrow = rel(uri("a"), jnt(1)), converse = rel(jnt(1), uri("a"));
+        final Rec instance = ObjmtronSerializer.parse("magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>]").asRec();
+        assertTrue(AlgebraTool.verify(instance, List.of(carrier), List.of(List.of(arrow, converse))), carrier::toString);
+        AlgebraTool.registerSample(carrier.vid(), arrow, converse);
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(carrier, instB(PLUS_INST_TID, lst()), List.of(Law.magmadic));
+        assertEquals(List.of("magmadic"), laws(report.holds()), () -> report.toRec().toString());
+    }
+
+    @Test
+    void verifyUsesTheSamplePoolOfEachSort() {
+        final fURI theory = f("/m/algebratool/two_sorts");
+        TypeBuilder.build().tid(THEORY_TID).vid(theory)
+                .isaPredicate(rec(uri("sort").maybe().asUri(), lst(lst(uri("A"), uri("a")), lst(uri("S"), uri("s"))),
+                                  uri(RULE).maybe(), rec(uri(Law.magmadic.name()), lst(
+                            ObjmtronSerializer.parse("*$a.test(*$A)"), ObjmtronSerializer.parse("*$s.test(*$S)"),
+                            ObjmtronSerializer.parse("*$s.neq('bad')"))))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final Rec instance = rec().tid(theory).asRec();
+        Machine.write(f("sorted_instance"), instance);
+        assertEquals(bool(true), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1,2],['ok']])"));
+        assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1],['ok','bad']])"));
+        final List<Type> carriers = List.of(INT_TYPE, STR_TYPE);
+        assertTrue(AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(str("ok")))));
+        assertFalse(AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(str("ok"), str("bad")))));
+        assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(jnt(2)))));
     }
 
     @Test
@@ -160,15 +192,23 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-        "*rec?decq.>>theory/mul_monoid.verify(rec::T,[a=>b],[b=>d]) % true",
-        "*int?decq.>>theory/mul_monoid.verify(int::T,2,3) % true",
-        "*int?decq.>>theory/add_monoid.verify(int::T,2,3) % true",
-        "*int?decq.>>theory/add_monoid.verify(int::T,*$a,3) % true",
-        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(str::T,'a','b') % false",
-        "*int?decq.>>theory/add_monoid.verify(int::T,2,'bad') % <ERROR>",
-        "*int?decq.>>theory/add_monoid.verify(int::T) % <ERROR>",
-        "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(int::T,0,2) % false"
+        "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
+        "magma_theory::[op=>!*</m/inst/mult?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
+        "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel::T],samples=>[[(a=>b),(c=>d)]]) % false",
+        "magma_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
+        "magma_theory::[op=>!*</m/inst/minus?rng=/m/int&dom=/m/int>].verify(carriers=>[nat::T],samples=>[[1,2]]) % false",
+        "*rec?decq.>>theory/mul_monoid.verify(carriers=>[rec::T],samples=>[[[a=>b],[b=>d]]]) % true",
+        "*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
+        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
+        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[*$a,3]]) % true",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carriers=>[str::T],samples=>[['a','b']]) % false",
+        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,'bad']]) % <ERROR>",
+        "*int?decq.>>theory/add_monoid.verify(int::T,1,2,3) % <ERROR>",
+        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[]) % <ERROR>",
+        "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[]]) % <ERROR>",
+        "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T],samples=>[[0,2]]) % false"
     })
+    @TestData({"import(/m/math)"})
     void verifySelectedTheory(final String expression, final String expected) {
         Machine.write(f("$a"), jnt(73));
         final Obj result = ObjmtronSerializer.eval(expression);
@@ -790,13 +830,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 new AlgebraTester().register(type, samples).verify();
             if ("misclassified_neighbor".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertFalse(AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())),
+                assertFalse(AlgebraTool.verify(instance, List.of(type), List.of(List.of(samples.va(), samples.vb(), samples.ea(), samples.eb()))),
                             "the stored rules must reject a vertex adjacent to an object classified as an edge");
             }
             if ("modern".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
-                assertTrue(AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())));
-                assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, type, List.of(samples.va())));
+                assertTrue(AlgebraTool.verify(instance, List.of(type), List.of(List.of(samples.va(), samples.vb(), samples.ea(), samples.eb()))));
+                assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, List.of(type), List.of(List.of(samples.va()))));
                 final AlgebraTool.Report inferred = AlgebraTool.analyzeType(type, claims);
                 assertEquals(List.of(), laws(inferred.uncheckable()));
                 assertTrue(inferred.ok(), () -> inferred.toRec().toString());
