@@ -40,8 +40,8 @@ public class MachineExecutorTest extends AbstractMetatronTest {
     @Test
     public void shouldFileTheVMsExecutorUnderItsProcessor() {
         final Obj filed = Machine.Helper.executor();
-        assertInstanceOf(Executor.class, filed, "the VM files an executor at ~/proc/executor");
-        assertEquals(f("/proc/executor"), ((Executor) filed).vid(), "below the processor, not beside the log");
+        assertInstanceOf(Executor.class, filed, "the VM files an executor at ~::proc/executor");
+        assertEquals(f("::proc/executor"), ((Executor) filed).vid(), "the processor part, not the temp space");
         assertSame(filed, Machine.read(((Executor) filed).vid()), "and answers it at that address");
     }
 

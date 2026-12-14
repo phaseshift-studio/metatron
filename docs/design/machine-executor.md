@@ -1,7 +1,7 @@
 # Machine executor — one submit path and a promise table per VM
 
-*Status: design proposal, revision 1, 2026-12-13. V0 is implemented on branch `console-refactor-v0`
-(unlanded); V1 onward is not implemented. §1 is what the code did before the change, read and then probed
+*Status: design proposal, revision 1, 2026-12-13. V0 is implemented and landed; V1 onward is not
+implemented. §1 is what the code did before the change, read and then probed
 against a live VM (§1.7); §2 onward is the proposal. §4 is the decision that shapes the code; §8 lists the
 rest.*
 
@@ -69,7 +69,7 @@ The proposal below does not merge them. It gives the stream one owner and lets t
 what they are.
 
 ### 1.6 The live executor, as a client sees it (captured before V0; the executor now lives at
-`~/proc/executor`, and `<console>/executor` is its alias)
+`~::proc/executor`, and `<console>/executor` is its alias)
 
 ```
 *</usr/marko/console>                    → console::[header=>…, user=>/usr/marko,
@@ -122,9 +122,9 @@ The shape a caller sees:
 ```mtron
 [== a line whose answer is ready ==]              [== one that is not ==]
 1.plus(2)                                          slow_job()
-==>3                                              ==></proc/executor/future/0xa3f91c2b
+==>3                                              ==>~::proc/executor/future/0xa3f91c2b
 [== and later, with no wait ==]
-*</proc/executor/future/0xa3f91c2b>
+*<~::proc/executor/future/0xa3f91c2b>
 ==>3
 ```
 
@@ -141,8 +141,9 @@ rec is §8.3, and it is the one spelling decision in the design.
 for every machine, root and pushed alike (`Machine.java:745-755`, `Machine.java:564-571`). The executor is
 one per VM, so only the root mints it, and it goes below the processor rather than beside the log.
 
-- It is mounted at the end of the root machine's construction, at `<machine>/proc/executor`: below the
-  processor, not beside the log. The write needs the components bound, so it follows `bootstrap`.
+- It is mounted at the end of the root machine's construction, at `<machine>::proc/executor`: below the
+  processor **part** (`::proc`, where the tracer's stack already lives), not at `<machine>/proc`, which is the
+  machine's temporary data space, and not beside the log. The write needs the components bound, so it follows `bootstrap`.
 - `Console.executor()` answers the machine's executor (the console becomes a caller, not the parent).
 - `<console>/executor` stays readable as an alias, because the MCP console tools name a console by it and
   the console files the executor there. An alias, not a second object.
@@ -151,7 +152,7 @@ one per VM, so only the root mints it, and it goes below the processor rather th
   executors are the alternative (§8.7); nothing here needs them.
 - **Below `::proc`, because publication is the processor's traffic — and `subq` comes with it.** The machine
   space declares `subq` at `::` (`MachineSpace.java:169`), and a space's q-procs answer every address under
-  its pattern, so `~/proc/executor` is subscribable without a second address: the console subscribes where
+  its pattern, so `~::proc/executor` is subscribable without a second address: the console subscribes where
   the executor lives, and a `*`-read of a door lands at the executor's own address. `<console>/executor`
   remains the alias the MCP tools and the console's own reads use.
 - **The VM's executor serves the process's console — the first one to open.** A later console in the same
@@ -273,7 +274,7 @@ the work landed" rule becomes "the session adopts the `frame` of the submit it w
 
 | phase | scope | acceptance |
 |---|---|---|
-| **V0** — home | mount the executor at `<machine>/proc/executor` after the components, alias the console's address, no behavior change | every existing console/MCP test passes; the door `*<~/proc/executor/history>` answers and is stamped there, `<console>/executor` reads the same object, and a headless boot has an executor |
+| **V0** — home | mount the executor at `<machine>::proc/executor` after the components, alias the console's address, no behavior change | every existing console/MCP test passes; the door `*<~::proc/executor/history>` answers and is stamped there, `<console>/executor` reads the same object, and a headless boot has an executor |
 | **V1** — budget | `submit(…, budget)`, the fast/slow answer, the promise table (§3.2), `resolve`/`halt`/`status` by handle | a fast line answers the value; a slow one answers a handle; the slot answers the handle then the value; the answer is whole, not clipped |
 | **V2** — wire | the `FutureObj`-with-a-vid branch (§3.3) | a handle crosses a ws frame as a handle (no block); a `FutureObj.async` value still crosses as a value; `wsplus` sees the handle and can read it later |
 | **V3** — one path | `/mtron` and `eval_mtron` submit; `mtron_wsHandler` uses the executor | a frame appears on the stream with its user and machine; an agent's `console_history` shows a frame's program; nothing evaluates beside the funnel |
@@ -321,25 +322,25 @@ mtron> 1.plus(2)
 
 # a long one: the budget expires, the future is pinned, the call answers a handle
 mtron> slow_job()
-==></proc/executor/future/0xa3f91c2b>
+==>~::proc/executor/future/0xa3f91c2b
 
 # the same handle over the wire, from a view that never blocks on a read
--> *</proc/executor/future/0xa3f91c2b>
-<- /proc/executor/future/0xa3f91c2b      # still pending: the slot holds the future
+-> *<~::proc/executor/future/0xa3f91c2b>
+<- ~::proc/executor/future/0xa3f91c2b      # still pending: the slot holds the future
 
 # it lands; the slot answers the value and the stream gets the entry
--> *</proc/executor/future/0xa3f91c2b>
+-> *<~::proc/executor/future/0xa3f91c2b>
 <- 42
 
 # a frame that would have bypassed the funnel now does not
 -> 1.plus(2)                                            # the /mtron route
 <- 3
--> from(</proc/executor/history>)
+-> from(<~::proc/executor/history>)
 <- [[seq=>0, user=></usr/marko, code=>1.plus(2), …],
     [seq=>1, submit=>0, user=></usr/marko, obj=>3, …]]
 
 # halt by handle, from a client that never held the job
--> halt(</proc/executor/future/0xa3f91c2b>)
+-> halt(<~::proc/executor/future/0xa3f91c2b>)
 <- [machine=>/sys/thread/7c1d9f3a, state=>stop]
 ```
 

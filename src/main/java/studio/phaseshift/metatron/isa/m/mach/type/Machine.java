@@ -794,7 +794,7 @@ public interface Machine extends Rec, AutoCloseable {
         }
 
         /**
-         * THE VM'S EXECUTOR, read at {@code ~/proc/executor} from the root machine: {@code noobj} when this VM has
+         * THE VM'S EXECUTOR, read at {@code ~::proc/executor} from the root machine: {@code noobj} when this VM has
          * none. It is the VM's, so a caller standing in a pushed frame still reaches it — the frame only says where
          * the work runs.
          */
@@ -802,11 +802,11 @@ public interface Machine extends Rec, AutoCloseable {
             final Machine root = Machine.root();
             return null == root || !root.hasVID()
                     ? noobj()
-                    : Machine.read(root.vid().resolve().extend(PROC).extend(EXECUTOR));
+                    : Machine.read(f().machine(List.of("", PROC)).extend(EXECUTOR));
         }
 
         /**
-         * FILE THE VM'S EXECUTOR below the machine's processor, {@code ~/proc/executor}, once, for the root machine.
+         * FILE THE VM'S EXECUTOR below the machine's processor, {@code ~::proc/executor}, once, for the root machine.
          * It goes below {@code ::proc} and not beside {@code ~/sys/log}: publication and subscription are the
          * processor's traffic, and the machine space's {@code subq} answers every address below {@code ::}, so the
          * stream needs no second address. Called once the components are adopted, because a write below a component
@@ -815,7 +815,7 @@ public interface Machine extends Rec, AutoCloseable {
         public static void mountExecutor(final Machine machine) {
             if (null != machine.parent() || !machine.hasVID())
                 return;
-            final fURI address = machine.vid().resolve().extend(PROC).extend(EXECUTOR);
+            final fURI address = f().machine(List.of("", PROC)).extend(EXECUTOR);
             final MachineSpace machineSpace = Helper.space(machine);
             if (null != machineSpace)
                 machineSpace.write(address, new Executor(null, address));
