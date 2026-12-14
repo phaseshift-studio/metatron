@@ -175,6 +175,8 @@ public class NetworkFunnelTest extends AbstractMetatronTest {
         assertSame(server, Network.Helper.listenerFor(origin), "the branch holds the listener itself");
         assertTrue(Network.Helper.authorities().contains(origin), "and the origin is now an authority");
         assertEquals(rec(uri("/m"), uri("m")), server.routes(network), "this level's routes are its row on the listener");
+        assertEquals(rec(uri("/m"), uri("m")), server.atDirect(uri(ROUTE)),
+                "the listener's route table is the flat union of every level's routes");
         network.drop(origin.pathEncoding());
     }
 

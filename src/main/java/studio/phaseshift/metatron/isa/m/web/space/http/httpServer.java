@@ -206,7 +206,7 @@ public final class httpServer extends Listener {
         // the certificate is loaded before anything binds, so a keystore that cannot serve never holds the port
         final SSLContext tls = HTTPS.equals(origin.scheme()) ? tls(config) : null;
         // the socket's origin, never the config: the keystore and its pass are read at the bind and kept by no rec,
-        // and the route table is the LISTENER's, keyed by level — listen() puts this level's row on it
+        // and the route table is the LISTENER's: listen() folds this level's routes into its flat route and machine tables
         final Map<Obj, Obj> jvm = new LinkedHashMap<>();
         jvm.put(uri(ORIGIN), uri(origin));
         final httpServer server = new httpServer(jvm, level, tls);

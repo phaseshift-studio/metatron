@@ -998,17 +998,13 @@ const { from_, move_ } = StartLess;
             return String(key).split("/")[0] || "";
         }
 
-        /* A SOCKET'S ROUTES: a listener's table is <level> => <path => target>, one row per
-           serving level (a socket several machines share keeps each one's row), so the count
-           adds every level's rows. a flat table — the whole route set under one key — is
-           counted by its own keys. a socket with no table yet serves nothing. */
+        /* A SOCKET'S ROUTES: the listener's route table is flat, <path> => target, the union
+           of every sharing machine's routes (the per-level tables live under `machine` when
+           a reader needs attribution). a socket with no table yet serves nothing. */
         function routeCountOf(value) {
             const route = value && typeof value === "object" ? value.route : null;
             if (!route || typeof route !== "object" || Array.isArray(route)) return 0;
-            const levels = Object.values(route)
-                .filter((level) => level && typeof level === "object" && !Array.isArray(level));
-            if (!levels.length) return Object.keys(route).length;
-            return levels.reduce((sum, level) => sum + Object.keys(level).length, 0);
+            return Object.keys(route).length;
         }
 
         /* THE CARD A SOCKET OPENS is the one its server type has: the protocol the key starts
@@ -2520,15 +2516,10 @@ const { from_, move_ } = StartLess;
            a url the browser can follow (globe → open in a tab); a ws or mqtt route is a
            socket address the browser cannot navigate, so its trailing mark copies it. */
         const spec = SERVER_TRANSPORTS[transport] || SERVER_TRANSPORTS.http;
-        /* THE LISTENER'S TABLE IS <level> => <path => target>: one socket holds every sharing
-           machine's table, so the card shows each level's rows under this one card */
+        /* THE LISTENER'S ROUTE TABLE IS FLAT: <path> => target, the union of every sharing
+           machine's routes; the per-level tables live under the listener's `machine` aspect */
         const route = rec.at("route");
-        const entries = [];
-        if (route && route.isRec && route.isRec()) {
-            for (const [, level] of route.js) {
-                if (level && level.isRec && level.isRec()) entries.push(...level.js);
-            }
-        }
+        const entries = route && route.isRec && route.isRec() ? [...route.js] : [];
         if (!entries.length) box.appendChild(node("div", "mpanel-empty", "no routes"));
 
         /* click a route's target -> resolve it: read the object at that address

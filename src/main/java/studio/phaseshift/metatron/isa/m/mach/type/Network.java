@@ -1114,13 +1114,15 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         /**
          * LISTEN — serve through a socket from {@code level}, with this level's own routes: a socket this machine opened
          * (its level is the {@link Listener#owner()}), or one it inherited ({@link Helper#listenerFor}). The routes are
-         * this level's row on the listener, keyed by the level's own address; a key another level already serves on the
-         * socket is refused, and the row leaves with the level ({@link Network#close()}). Listening again replaces this
-         * level's routes on the socket.
+         * this level's row in the listener's machine aspect, keyed by the level's own address, and the listener's
+         * {@code route} field is their flat union; a key another level already serves on the socket is refused, and
+         * the row leaves with the level ({@link Network#close()}). Listening again replaces this level's routes on the
+         * socket.
          */
         public static Obj listen(final Network network, final Listener server, final Rec routes) {
-            // THE LISTENER IS THE MEMBER: it holds every sharing level's table, so this level's row goes on it and the
-            // branch ~::net/listener/<key> holds the listener itself — one object, no wrapper.
+            // THE LISTENER IS THE MEMBER: it holds every sharing level's table in its machine aspect and their flat
+            // union in route; this level's row goes on it and the branch ~::net/listener/<key> holds the listener
+            // itself — one object, no wrapper.
             final Rec before = server.routes(network);
             server.serve(network, routes);
             try {
@@ -1134,9 +1136,10 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
 
         /**
          * MOUNT a listener — the listener arm of {@link studio.phaseshift.metatron.isa.Addressable#index}. The route
-         * table is the listener's, keyed by level (an inherited socket is shared; each level keeps its own row), and
-         * the claim check and the share are one step per socket, or two levels mounting the same key at once would both
-         * pass the check — the level's own lock serializes its map, as the peer mint does.
+         * table is the listener's flat table and its machine aspect keeps each level's own row (an inherited socket
+         * is shared; each level keeps its own row), and the claim check and the share are one step per socket, or two
+         * levels mounting the same key at once would both pass the check — the level's own lock serializes its map,
+         * as the peer mint does.
          */
         static Obj mountListener(final Network network, final Listener server) {
             final fURI origin = server.origin();
@@ -1159,7 +1162,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
         }
 
         /**
-         * THE LEVEL'S OWN ADDRESS — the key of its row in a listener's route table: {@code ::net} at the root,
+         * THE LEVEL'S OWN ADDRESS — the key of its row in a listener's machine table: {@code ::net} at the root,
          * {@code ::a::b::net} in a child frame, the branch the level's store answers under without the wildcard.
          */
         public static fURI levelKey(final Network level) {

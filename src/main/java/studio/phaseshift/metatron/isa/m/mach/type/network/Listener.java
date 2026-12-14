@@ -48,10 +48,11 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * <p>
  * A port binds once per physical machine, so the network level that opens a socket OWNS it, and that level's close
  * (its machine's pop) releases the port. Every machine below the owner inherits the socket and serves through it by
- * keeping its OWN routing table on the listener, keyed by the level's own address ({@code ::net},
+ * keeping its OWN routing table in the listener's machine aspect, keyed by the level's own address ({@code ::net},
  * {@code ::a::b::net}) — so a pop takes that machine's row with its level and touches nothing else. THE LISTENER IS
- * THE MEMBER: it sits at {@code ~::net/listener/<key>}, a branch of the level's tree, and holds the one table every
- * sharing level reads live.
+ * THE MEMBER: it sits at {@code ~::net/listener/<key>}, a branch of the level's tree. Its {@code route} field is the
+ * ONE flat table of every sharing machine's routes ({@code <path> => target}); its {@code machine} field keeps the
+ * per-level tables ({@code <level> => <path> => target}) for the code that needs to attribute a route to a machine.
  * <p>
  * The network never learns a protocol. A concrete server (ws, http) binds the socket, and per connection asks
  * {@link #route(fURI)}: the walk over every sharer's rows, answered by the MOST SPECIFIC route
@@ -204,15 +205,16 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
 
     /**
      * SERVE — a level's routes on this socket (see {@link Network.Helper#listen(Network, Listener, Rec)}). The row is
-     * keyed by the level's own address, so one socket holds every sharing machine's table and each route names the
-     * level that declared it. An empty table removes the row: absent rather than empty while the level serves nothing.
+     * kept under the listener's machine aspect, keyed by the level's own address; the route table is the flat union of
+     * every sharing machine's rows, with each route attributed to the level whose row declares it. An empty table
+     * removes the row: absent rather than empty while the level serves nothing.
      */
     public Listener serve(final Network level, final Rec routes) {
         final Obj key = uri(Network.Helper.levelKey(level));
         synchronized (this) {
             final Map<Obj, Obj> rows = new LinkedHashMap<>();
-            if (this.atDirect(uri(ROUTE)).isRec())
-                this.atDirect(uri(ROUTE)).asRec().elements().forEach(row -> rows.put(row.first(), row.second()));
+            if (this.atDirect(uri(MACHINE)).isRec())
+                this.atDirect(uri(MACHINE)).asRec().elements().forEach(row -> rows.put(row.first(), row.second()));
             if (routes.isEmpty()) rows.remove(key);
             else rows.put(key, routes);
             // THE TABLE IS REPLACED WHOLE, never edited in place: a live socket's threads read it on every request
@@ -220,19 +222,30 @@ public abstract class Listener extends MRec implements Addressable, Closeable {
             rows.entrySet().stream()
                     .sorted(Map.Entry.comparingByKey(Comparator.comparing((Obj obj) -> obj.toString())))
                     .forEach(row -> ordered.put(row.getKey(), row.getValue()));
-            if (ordered.isEmpty()) this.jvm().remove(uri(ROUTE));
-            else this.jvm().put(uri(ROUTE), rec(ordered));
+            final Map<Obj, Obj> flat = new LinkedHashMap<>();
+            ordered.values().forEach(table -> {
+                if (table.isRec()) table.asRec().elements().forEach(route -> flat.put(route.first(), route.second()));
+            });
+            final Map<Obj, Obj> orderedFlat = new LinkedHashMap<>();
+            flat.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey(Comparator.comparing((Obj obj) -> obj.toString())))
+                    .forEach(row -> orderedFlat.put(row.getKey(), row.getValue()));
+            if (ordered.isEmpty()) this.jvm().remove(uri(MACHINE));
+            else this.jvm().put(uri(MACHINE), rec(ordered));
+            if (orderedFlat.isEmpty()) this.jvm().remove(uri(ROUTE));
+            else this.jvm().put(uri(ROUTE), rec(orderedFlat));
         }
         return this;
     }
 
     /**
-     * a level's routing table on this socket — empty when the level keeps none. A row is matched by the level's
-     * ADDRESS, compared as a value: a level key is a machine location ({@code ::net}), and {@code at} walks a path, so
-     * the flat comparison is the one that answers.
+     * a level's routing table on this socket, read from the listener's machine aspect — empty when the level keeps
+     * none. A row is matched by the level's ADDRESS, compared as a value: a level key is a machine location
+     * ({@code ::net}), and {@code at} walks a path, so the flat comparison is the one that answers. The listener's
+     * {@code route} field is the flat union of these rows.
      */
     public Rec routes(final Network level) {
-        final Obj rows = this.atDirect(uri(ROUTE));
+        final Obj rows = this.atDirect(uri(MACHINE));
         if (!rows.isRec()) return rec();
         final Obj key = uri(Network.Helper.levelKey(level));
         for (final Rel row : rows.asRec().elements().toList()) {

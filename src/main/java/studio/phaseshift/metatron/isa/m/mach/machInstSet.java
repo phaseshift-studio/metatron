@@ -1447,34 +1447,35 @@ public class machInstSet extends AbstractInstSet {
                                                 .vid(LISTENER_TID, """
                                                         a socket a machine answers on, with every sharing machine's routes on it. The machine that
                                                         opens a socket owns it, and its pop releases the port. Every machine below it inherits the
-                                                        socket and serves through it by keeping its own routing table row here, which its own pop
-                                                        takes away. A connection is answered by the most specific route across every machine
-                                                        sharing the socket, and the peer it makes joins that machine's network.
+                                                        socket and serves through it by keeping its own routing table in the machine aspect, which
+                                                        its own pop takes away. A connection is answered by the most specific route across every
+                                                        machine sharing the socket, and the peer it makes joins that machine's network.
                                                         """)
                                                 .isaPredicate(
                                                         rec(
                                                                 // THE KEY: the socket's service uri,
                                                                 // scheme://host:port
                                                                 uri(ORIGIN), ORIGIN_TYPE,
-                                                                // A RUNNING LISTENER KEEPS ONE ROW PER SERVING
-                                                                // LEVEL: <level> => <path> => target, the row
-                                                                // keyed by the level's own address (::net,
-                                                                // ::a::b::net); absent rather than empty while
-                                                                // the machine serves nothing through it. A
-                                                                // server's CONFIG — the rec its constructor reads
-                                                                // — carries THIS level's routes flat:
-                                                                // <path> => target. Both are maps keyed by URIs,
-                                                                // so the predicate checks the keys and admits
-                                                                // either value shape; the constructor keys the
-                                                                // config's flat table into its level's row.
+                                                                // THE ONE FLAT ROUTE TABLE: every sharing
+                                                                // machine's routes, <path> => target, absent
+                                                                // rather than empty while the socket serves
+                                                                // nothing. A server's CONFIG — the rec its
+                                                                // constructor reads — is this table too.
                                                                 uri(ROUTE).maybe().asUri(), rec(URI_TYPE, T(ALL)),
+                                                                // THE MACHINE ASPECT: each serving level's own
+                                                                // flat table, <level> => <path> => target, the
+                                                                // row keyed by the level's own address (::net,
+                                                                // ::a::b::net); absent while no level serves.
+                                                                uri(MACHINE).maybe().asUri(),
+                                                                rec(URI_TYPE, rec(URI_TYPE, T(ALL))),
                                                                 // live until the socket is released
                                                                 uri(STATUS).maybe().asUri(), BOOL_TYPE),
                                                         Map.of(uri(ORIGIN), "the socket's service uri as spelled, scheme://host:port — the map key is its path encoding (`ws/localhost/8555`): one socket per authority on a physical machine",
-                                                               uri(ROUTE), "every sharing machine's routing table on the socket, <level> => <path> => target; a connection is answered by the most specific route across every machine sharing the socket",
+                                                               uri(ROUTE), "the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket",
+                                                               uri(MACHINE), "each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route",
                                                                uri(STATUS), "whether the socket is still served — live until it is released"))
                                                 .example(
-                                                        "listener::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]] [-- a machine's routes on its socket --]")
+                                                        "listener::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron],machine=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]] [-- a machine's routes on its socket --]")
                                                 .create(),
                                         NETWORK_SUPERVISOR_TYPE = TypeBuilder.build()
                                                 .tid(REC_TID)

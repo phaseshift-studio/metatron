@@ -344,7 +344,7 @@ test('mqtt_server panel — read over x-mtron, its $SYS state a tree of values',
         const state = "[broker=>[version=>'mqtt 5.0 / metatron',uptime=>!mqtt_uptime]," +
             "store=>[messages=>!mqtt_pending,queue=>[[n=>1],[n=>2]]]]";
         const text = "mqtt_server::[origin=><mqtt://0.0.0.0:1885>,SYS=>" + state +
-            ",route=>[::net=>[$SYS/broker=>" + state + ",/usr/dr=>/usr/dr]]]";
+            ",route=>[$SYS/broker=>" + state + ",/usr/dr=>/usr/dr]]";
         let uptime = '203';
         const calls = [];
         const factory = resolve('/m/iot/mqtt/mqtt_server');
@@ -402,7 +402,7 @@ test('server panel — a lambda the card cannot address stays its spelling', asy
         /* no SYS field here: the route target names no address below the card, so a leaf
            inside it cannot be read and must stay the machine's own lambda text */
         const text = "mqtt_server::[origin=><mqtt://0.0.0.0:1885>," +
-            "route=>[::net=>[$SYS/broker=>[uptime=>!mqtt_uptime]]]]";
+            "route=>[$SYS/broker=>[uptime=>!mqtt_uptime]]]";
         const calls = [];
         const factory = resolve('/m/iot/mqtt/mqtt_server');
         const panel = await factory({tid: '/m/iot/mqtt/mqtt_server', vid: '/network/web/mqtt'}, {
@@ -430,7 +430,7 @@ test('http_server panel — read over x-mtron, an http route is still a link', a
         const factory = resolve('/m/web/http/http_server');
         const panel = await factory({tid: '/m/web/http/http_server', vid: '/network/web/http'}, {
             mtron: () => Promise.resolve("http_server::[origin=><http://0.0.0.0:8777>," +
-                "route=>[::net=>[/mcp=>mcp_mtron,/=>fs:boot/space/home]]]"),
+                "route=>[/mcp=>mcp_mtron,/=>fs:boot/space/home]]"),
             evalJson: () => Promise.resolve('kiln-gauge.local'),
             open: () => { /* not followed in this test */ }
         });
@@ -457,7 +457,7 @@ test('server panels — http, ws and mqtt inherit one abstract server panel', as
             const title = tid.split('/').pop();
             const factory = resolve(tid);
             const panel = await factory({tid: tid, vid: '/network/web/x'}, {
-                mtron: () => Promise.resolve(title + '::[origin=><' + origin + '>,route=>[::net=>[/a=>/usr/dr]]]'),
+                mtron: () => Promise.resolve(title + '::[origin=><' + origin + '>,route=>[/a=>/usr/dr]]'),
                 evalJson: () => Promise.resolve(""),
                 open: () => { /* not followed in this test */ }
             });
@@ -756,7 +756,7 @@ test('memory panel — a space row opens the space obj card the click asks for',
                 reads.push(expr);
                 if (expr === '*<::mem/space/grph/g>.tid()') return Promise.resolve('{/m/db/grph/space/grphspace,/m/rec}');
                 if (expr === '*<::mem/space/usr/marko>.tid()') return Promise.resolve('{/m/space/memspace,/m/rec}');
-                if (expr.includes('.==[')) return Promise.resolve('[q=>[/m/qproc/incrq],route=>[::net=>[,]]]');
+                if (expr.includes('.==[')) return Promise.resolve('[q=>[/m/qproc/incrq],route=>[,]]');
                 return Promise.resolve('noobj');
             },
             open: (env) => opened.push(env),
@@ -945,8 +945,8 @@ test('network panel — the listeners are the sockets the machine serves, each a
     const life = new AbortController();
     try {
         const text = '[http/localhost/8777=>http_server::[origin=><http://0.0.0.0:8777>,'
-            + 'route=>[::net=>[/mcp=>mcp_mtron,/=>fs:boot/space/home,/docs=>fs:docs/website/]]],'
-            + 'ws/localhost/8555=>ws_server::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws]]]]';
+            + 'route=>[/mcp=>mcp_mtron,/=>fs:boot/space/home,/docs=>fs:docs/website/]],'
+            + 'ws/localhost/8555=>ws_server::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws]]]';
         const calls = [];
         const opened = [];
         const factory = resolve('/m/mach/component/network');

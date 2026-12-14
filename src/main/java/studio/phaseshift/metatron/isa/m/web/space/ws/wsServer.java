@@ -333,7 +333,7 @@ public final class wsServer extends Listener {
         }
         final Map<Obj, Obj> jvm = new LinkedHashMap<>();
         jvm.put(uri(ORIGIN), uri(origin));
-        // the route table is the LISTENER's, keyed by level: listen() puts this level's row on it
+        // the route table is the LISTENER's: listen() folds this level's routes into its flat route and machine tables
         final wsServer server = new wsServer(jvm, level);
         server.declare(config);
         try {

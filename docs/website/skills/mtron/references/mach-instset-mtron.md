@@ -666,17 +666,18 @@ credentials never leave the machine, and an address carrying userinfo is refused
 | `listener::T` field | value                                                                  |
 |---------------------|------------------------------------------------------------------------|
 | `origin`            | the socket's service uri                                               |
-| `route`             | every sharing machine's table, `<level> => <path> => target`; absent when empty |
+| `route`             | the one flat table of every sharing machine's routes, `<path> => target`; absent when empty |
+| `machine`           | each serving level's own table, `<level> => <path> => target`; absent while no level serves |
 | `status`            | whether the socket is still served                                     |
 
 ```mtron
-listener::[origin=><ws://0.0.0.0:8555>,route=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]]
+listener::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron],machine=>[::net=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]]]
 ```
 
 The listener IS the member: one object sits at `~::net/listener/<key>` in every level that serves through the
 socket. The level that opens it owns it, and its descendants share it by keeping their own row (keyed by the
-level's address, `::net` at the root) in its `route` table. A route a nearer level serves is refused to a later
-level, and dropping a non-owner's key withdraws only that level's row.
+level's address, `::net` at the root) in its `machine` table; `route` is the flat union of those rows. A route a
+nearer level serves is refused to a later level, and dropping a non-owner's key withdraws only that level's row.
 
 ### the client is the connection
 

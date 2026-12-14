@@ -103,6 +103,10 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         this.script("*<~::net/listener/ws/localhost/28555/origin> % <ws://0.0.0.0:28555>");
         checkEquality(LOG,
                 Space.Helper.detach(Machine.read(f("~::net/listener/ws/localhost/28555/route"))),
+                rec(uri("/mtron"), uri("mtron_ws")),
+                true);
+        checkEquality(LOG,
+                Space.Helper.detach(Machine.read(f("~::net/listener/ws/localhost/28555/machine"))),
                 rec(uri("::net"), rec(uri("/mtron"), uri("mtron_ws"))),
                 true);
         // the owner's unlisten releases the port, and the entry goes
@@ -270,6 +274,33 @@ public class NetworkListenerTest extends AbstractMetatronTest {
             assertThrows(MTronException.class, () -> Network.Helper.listen(child.network(), server, rec(uri("/mcp"), uri("hijack:"))));
             checkEquality(LOG, child.network().listener(SOCKET.pathEncoding()), noobj(), true);
             assertSame(root, server.route(f("/mcp")).orElseThrow().machine(), "the route stays its first claimant's");
+        } finally {
+            child.pop();
+        }
+    }
+
+    /**
+     * the listener's route table is ONE flat table — the union of every sharing machine's routes — while the machine
+     * aspect keeps each serving level's own table for route attribution
+     */
+    @Test
+    public void testTheListenerKeepsTheFlatRouteTableAndTheMachineTables() {
+        final Machine root = Machine.current();
+        final Recorder server = new Recorder(SOCKET, root.network());
+        Network.Helper.listen(root.network(), server, rec(uri("/root"), uri("root:")));
+        final Machine child = root.push(f("~::listener_child::"));
+        try {
+            Network.Helper.listen(child.network(), server, rec(uri("/child"), uri("child:")));
+            final Obj entry = root.network().listener(SOCKET.pathEncoding());
+            final Obj flat = entry.asRec().atDirect(uri(ROUTE));
+            checkEquality(LOG, flat.asRec().at(uri("/root")), uri("root:"), true);
+            checkEquality(LOG, flat.asRec().at(uri("/child")), uri("child:"), true);
+            final Obj machines = Space.Helper.detach(
+                    Machine.read(f("~::net/listener/ws/localhost/28555/machine")));
+            checkEquality(LOG, machines,
+                    rec(uri("::net"), rec(uri("/root"), uri("root:")),
+                            uri(Network.Helper.levelKey(child.network())), rec(uri("/child"), uri("child:"))),
+                    true);
         } finally {
             child.pop();
         }

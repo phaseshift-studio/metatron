@@ -287,7 +287,7 @@ public final class mqttServer extends Listener {
             final Map<Obj, Obj> jvm = new LinkedHashMap<>();
             jvm.put(uri(ORIGIN), uri(origin));
             if (config.has(uri(OUT))) jvm.put(uri(OUT), config.at(uri(OUT)));
-            // the route table is the LISTENER's, keyed by level: listen() puts this level's row on it
+            // the route table is the LISTENER's: listen() folds this level's routes into its flat route and machine tables
             server = new mqttServer(jvm, level);
             server.declare(config);
         } catch (final IOException e) {

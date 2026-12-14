@@ -764,7 +764,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer,
               rec::T[?[
                origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-               {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+               {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+               {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
                {?}status=&gt;bool::T]]@/m/mach/listener,
               rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
               rec::T[?[status=&gt;bool::T]]@/m/web/discovery,
@@ -780,7 +781,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                 {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
                {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
                 origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-                {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+                {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+                {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
                 {?}status=&gt;bool::T]]@/m/mach/listener],
                {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
                {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
@@ -840,7 +842,8 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                  {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
                 {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
                  origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-                 {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+                 {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+                 {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
                  {?}status=&gt;bool::T]]@/m/mach/listener],
                 {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
                 {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
@@ -2959,7 +2962,8 @@ the local read.
         <small class="text-muted code">/m/mach/listener</small>
     </div>
     <div class="card-body p-2"><pre class="mb-0"><code class="language-mtron">rec::T[?[origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-         {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+         {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+         {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
          {?}status=&gt;bool::T]]@/m/mach/listener</code></pre></div>
     <div class="card-body py-2">
     <button type="button" class="law-chip theory-chip algebra-open" onclick="document.getElementById('algebra-__m__mach__listener').showModal();" title="show the whole algebra">algebra</button>
@@ -2982,7 +2986,8 @@ the local read.
         <div class="tab-pane fade show active" id="algebra-__m__mach__listener-theories" role="tabpanel" aria-labelledby="algebra-__m__mach__listener-theories-tab"><div class="algebra-theories"><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__ring_theory"><span class="theory-chip theory-ring">ring</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__ring_theory">ring_theory</a><span class="algebra-theory-desc">the theory of rings \(\langle R, +, \cdot, 0, 1 \rangle\): \(+\) an abelian group, \(\cdot\) a monoid, distributive on both sides: \(a \cdot (b + c) = a \cdot b + a \cdot c\) and \((a + b) \cdot c = a \cdot c + b \cdot c\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__group_theory"><span class="theory-chip theory-add_group">add_group</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__group_theory">group_theory</a><span class="algebra-theory-desc">the theory of groups \(\langle G, \cdot, 1, {}^{-1} \rangle\): \(g \cdot g^{-1} = g^{-1} \cdot g = 1\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">inv</th><td><a class="text-decoration-none" href="m.html#__m__inst__neg"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">neg()</code></pre></a></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-add_monoid">add_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__commutative_monoid_theory"><span class="theory-chip theory-add_commutative_monoid">add_commutative_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__commutative_monoid_theory">commutative_monoid_theory</a><span class="algebra-theory-desc">the theory of commutative monoids \(\langle M, \cdot, 1 \rangle\): a monoid whose operation commutes, \(m \cdot n = n \cdot m\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__monoid_theory"><span class="theory-chip theory-mul_monoid">mul_monoid</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__monoid_theory">monoid_theory</a><span class="algebra-theory-desc">the theory of monoids \(\langle M, \cdot, 1 \rangle\): \(m \cdot 1 = 1 \cdot m = m\) and \((m \cdot n) \cdot p = m \cdot (n \cdot p)\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">op</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">id</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__lattice_theory"><span class="theory-chip theory-lattice">lattice</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__lattice_theory">lattice_theory</a><span class="algebra-theory-desc">the theory of lattices \(\langle L, \sqcap, \sqcup \rangle\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \(\bot\) (the join&#39;s identity) and above by \(\top\) (the meet&#39;s) when the carrier has them</span></div><table class="algebra-roles"><tr><th class="algebra-role">meet</th><td><a class="text-decoration-none" href="m.html#__m__inst__meet"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">meet()</code></pre></a></td></tr><tr><th class="algebra-role">join</th><td><a class="text-decoration-none" href="m.html#__m__inst__join"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">join()</code></pre></a></td></tr><tr><th class="algebra-role">bottom</th><td><span class="algebra-value">[=&gt;]</span></td></tr></table></div><div class="algebra-theory"><div class="algebra-theory-head"><a class="text-decoration-none" href="m.html#__m__theory__tensor_theory"><span class="theory-chip theory-tensor">tensor</span></a><a class="algebra-theory-type code" href="m.html#__m__theory__tensor_theory">tensor_theory</a><span class="algebra-theory-desc">the theory of walk tensors \(\langle T, +, \cdot, 0, 1, {}^{\top} \rangle\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \([a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]\), where a multigraph&#39;s keeps only their ends; \(+\) the union, \(1\) the diagonal, and \({}^{\top}\) the converse, which reverses every walk, \(T^{\top\top} = T\) and \((S \cdot T)^{\top} = T^{\top} \cdot S^{\top}\)</span></div><table class="algebra-roles"><tr><th class="algebra-role">add</th><td><a class="text-decoration-none" href="m.html#__m__inst__plus"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">plus()</code></pre></a></td></tr><tr><th class="algebra-role">mul</th><td><a class="text-decoration-none" href="m.html#__m__inst__mult"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">mult()</code></pre></a></td></tr><tr><th class="algebra-role">zero</th><td><span class="algebra-value">[=&gt;]</span></td></tr><tr><th class="algebra-role">one</th><td><span class="algebra-value">[id()=&gt;id()]</span></td></tr><tr><th class="algebra-role">converse</th><td><a class="text-decoration-none" href="m.html#__m__inst__conv"><pre class="d-inline mb-0 align-baseline mtron-inline"><code class="language-mtron">conv()</code></pre></a></td></tr></table></div></div></div>
         <div class="tab-pane fade" id="algebra-__m__mach__listener-mtron" role="tabpanel" aria-labelledby="algebra-__m__mach__listener-mtron-tab"><pre class="algebra-mtron"><code class="language-mtron">object[listener]::[obj=&gt;rec::T[?[
   origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-  {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+  {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+  {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
   {?}status=&gt;bool::T]]@/m/mach/listener,
                    theory=&gt;[
                     ring=&gt;ring_theory::[
@@ -3022,19 +3027,20 @@ the local read.
     <div class="card-body border-top py-2">
     <p class="mb-0 text-light"> a socket a machine answers on, with every sharing machine&#39;s routes on it. The machine that
 opens a socket owns it, and its pop releases the port. Every machine below it inherits the
-socket and serves through it by keeping its own routing table row here, which its own pop
-takes away. A connection is answered by the most specific route across every machine
+socket and serves through it by keeping its own routing table in the machine aspect, which
+its own pop takes away. A connection is answered by the most specific route across every machine
 sharing the socket, and the peer it makes joins that machine&#39;s network.
 </p>
 </div><div class="card-body py-2">
     <small class="text-muted fw-bold">args:</small>
     <pre class="mb-0 text-bright" style="font-family:monospace;font-size:0.8em;">  <a href="#status" class="text-light">status</a> <span class="text-light">=&gt;</span> <a href="#'whether the socket is still served — live until it is released'" class="text-info">&#39;whether the socket is still served — live until it is released&#39;</a>
   <a href="#origin" class="text-light">origin</a> <span class="text-light">=&gt;</span> <a href="#"the socket's service uri as spelled, scheme:____host:port — the map key is its path encoding (`ws__localhost__8555`): one socket per authority on a physical machine"" class="text-info">8555`): one socket per authority on a physical machine&quot;</a>
-  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#"every sharing machine's routing table on the socket, <level> => <path> => target; a connection is answered by the most specific route across every machine sharing the socket"" class="text-info">&quot;every sharing machine&#39;s routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered by the most specific route across every machine sharing the socket&quot;</a>
+  <a href="#route" class="text-light">route</a> <span class="text-light">=&gt;</span> <a href="#the one flat routing table on the socket, <path> => target; the union of every sharing machine's routes, answered by the most specific key across every machine sharing the socket"" class="text-info">&quot;the one flat routing table on the socket, &lt;path&gt; =&gt; target; the union of every sharing machine&#39;s routes, answered by the most specific key across every machine sharing the socket&quot;</a>
+  <a href="#machine" class="text-light">machine</a> <span class="text-light">=&gt;</span> <a href="#each serving level's own routing table on the socket, <level> => <path> => target; a connection is answered as the machine whose row holds the matched route"" class="text-info">&quot;each serving level&#39;s own routing table on the socket, &lt;level&gt; =&gt; &lt;path&gt; =&gt; target; a connection is answered as the machine whose row holds the matched route&quot;</a>
 </pre>
 </div><div class="card-body border-top py-2">
     <small class="text-muted fw-bold">examples:</small>
-    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">listener::[origin=&gt;&lt;ws://0.0.0.0:8555&gt;,route=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron]]] [-- a machine&#39;s routes on its socket --]</code></pre>
+    <pre><code class="language-mtron" style="padding:0 0.75rem 0 !important">listener::[origin=&gt;&lt;ws://0.0.0.0:8555&gt;,route=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron],machine=&gt;[::net=&gt;[/mtron=&gt;mtron_ws,/mcp=&gt;mcp_mtron]]] [-- a machine&#39;s routes on its socket --]</code></pre>
 </div>
 </div><div class="card mb-3" id="__m__mach__machine">
     <div class="card-header d-flex justify-content-between align-items-center py-2">
@@ -3088,7 +3094,8 @@ sharing the socket, and the peer it makes joins that machine&#39;s network.
            {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
           {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
            origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-           {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+           {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+           {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
            {?}status=&gt;bool::T]]@/m/mach/listener],
           {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
           {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
@@ -3170,7 +3177,8 @@ sharing the socket, and the peer it makes joins that machine&#39;s network.
     {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
    {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
     origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-    {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+    {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+    {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
     {?}status=&gt;bool::T]]@/m/mach/listener],
    {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
    {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
@@ -3448,7 +3456,8 @@ machine is popped off the parent stack. the absolute root of the metatron graph
                 {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
                {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
                 origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-                {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+                {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+                {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
                 {?}status=&gt;bool::T]]@/m/mach/listener],
                {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
                {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
@@ -3494,7 +3503,8 @@ machine is popped off the parent stack. the absolute root of the metatron graph
    {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
   {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
    origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-   {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+   {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+   {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
    {?}status=&gt;bool::T]]@/m/mach/listener],
   {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
   {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
