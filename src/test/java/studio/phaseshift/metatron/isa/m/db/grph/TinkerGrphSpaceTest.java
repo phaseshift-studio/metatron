@@ -171,6 +171,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     void testGraphRolesOnAddressedRelations() {
         final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
         final Inst outI = graph.at(uri(OUT_I)).asInst(), inI = graph.at(uri(IN_I)).asInst();
+        assertTrue(outI.apply(rel(jnt(10), jnt(20)).selfVID(f("/g/E/9001"))).isFail());
         final Obj knows = rel(jnt(10), jnt(20)).selfVID(f("/g/E/8"));
         final Obj created = rel(jnt(30), jnt(40)).selfVID(f("/g/E/10"));
         assertEquals(BOOL_TRUE, graph.at(uri(ISA_EDGE)).apply(knows));

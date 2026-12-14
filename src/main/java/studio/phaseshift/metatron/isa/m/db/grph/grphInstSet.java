@@ -185,7 +185,9 @@ public class grphInstSet extends AbstractInstSet {
                     if (level == null)
                         throw MTronException.of("no graph element at %s", vid);
                     final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(vid);
-                    return runGremlin(space, elementSeed(path) + "." + roleTemplate(role, level), true);
+                    // A supplied handle must still name an element, even when its neighborhood is empty.
+                    return runGremlin(space, elementSeed(path) + ".fold().coalesce(unfold(),fail('no graph element at supplied vid'))."
+                            + roleTemplate(role, level), true);
                 }).create();
     }
 
@@ -394,9 +396,8 @@ public class grphInstSet extends AbstractInstSet {
      * {@code gremlin_theory::T} until 2026-12-09, when the graph's algebra became {@link #ELEMENT_TYPE}'s.
      * <p>
      * It is published at {@link #GREMLIN_STEPS_VID}, so {@code *</m/db/grph/gremlin_steps>} shows mtron the vocabulary
-     * the compiler uses. The rewrite reads THIS table and nothing else, so a new server-side instruction is a new row
-     * here. The rewrite runs before resolution, so a call still carries its written instruction NAME (this set declares
-     * these names, and no other set does).
+     * the compiler uses. A binary graph role has a row for each starting kind, V and E. Its standalone body and
+     * the rewriter read the same row. The rewriter checks the role binding before using that translation.
      */
     public static final Rec GREMLIN_STEPS = rec(
             uri(OUT_I), rec(uri("V"), str("outE()"), uri("E"), str("outV()")),
@@ -496,8 +497,12 @@ public class grphInstSet extends AbstractInstSet {
     private static boolean graphBinding(final Inst inst) {
         final fURI tid = inst.tid().basePath();
         final fURI binding = GRPH_INST_TID.extend(tid.name());
-        if (binding.equals(tid)) return true;
-        return tid.equals(f(tid.name())) && binding.equals(inst.resolve(REC_TYPE).tid().basePath());
+        if (!binding.equals(tid) && !tid.equals(f(tid.name()))) return false;
+        final Inst selected = inst.resolve(REC_TYPE);
+        if (!binding.equals(selected.tid().basePath()) || !selected.hasf()) return false;
+        // A locally supplied body can carry the canonical role tid after name expansion.
+        final Obj declared = Machine.read(binding);
+        return declared.stream().anyMatch(o -> o.isObjInst() && o.asInst().f() == selected.f());
     }
 
     /**
