@@ -1,0 +1,22 @@
+[sibling_overlay => [
+  run => [start(1).inst(){
+    <//{0,1}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+
+    <//{0,1}>.spread?hop=0(|inst?#{*}<=uri(){ -<|[
+      is(eq(//0))=>-<[//1=>*~::net/prefix.>-.is(dom().eq(//1)).rng()].cut(//0,to(::net/prefix)),
+      is(eq(//1))=>-<[//0=>*~::net/prefix.>-.is(dom().eq(//0)).rng()].cut(//1,to(::net/prefix))
+    ] >> });
+
+    1.-<[zero_knows_one=>*<//0::net/prefix>.>-.is(dom().eq(//1)).rng().eq(*~::net/prefix.>-.is(dom().eq(//1)).rng()),
+       one_knows_zero=>*<//1::net/prefix>.>-.is(dom().eq(//0)).rng().eq(*~::net/prefix.>-.is(dom().eq(//0)).rng())].
+      (prefixes=>rec::T){
+        <//{0,1}>.spread?hop=0(|inst?#{*}<=uri(child=>uri::T){
+          0.cut(*child,*::net/prefix.>-.rng().-<[host=>_].as(ws_client::T).barrier().>>host)
+        });
+        65.cut(//0,to(<//1/probe/forward>));
+        73.cut(//1,to(<//0/probe/reverse>));
+        1.-<[prefixes=>*prefixes,forward=>*<//1/probe/forward>,reverse=>*<//0/probe/reverse>]
+      }
+  }],
+  expect => [prefixes=>[zero_knows_one=>true,one_knows_zero=>true],forward=>65,reverse=>73]
+]]
