@@ -149,7 +149,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
         }
         final String origin = "http://localhost:" + port;
         final String client = "http_client::[host=><http://#>];\n";
-        final String boot = "[== | [jvm=>[options=>\"-Xmx5g\"]] | ==]\n" + Files.readString(Path.of("boot/peer.boot.mtron")).replace("http://localhost:8777", origin)
+        final String boot = "[== | [jvm=>[options=>\"-Xms16m -Xmx128m\"]] | ==]\n" + Files.readString(Path.of("boot/peer.boot.mtron")).replace("http://localhost:8777", origin)
                 + "\nmemspace::[pattern=>/probe/#]@~::mem/space/probe; 73.to(/probe/booted);\n";
         Files.writeString(directory.resolve("peer.boot.mtron"), boot);
         final Machine frame = Machine.current().push(f("~::spread_test::"));
