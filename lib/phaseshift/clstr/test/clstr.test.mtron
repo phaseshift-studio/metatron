@@ -52,4 +52,29 @@
          forward=>*<//b/probe/forward>,reverse=>*<//a/probe/reverse>]
   }],
   expect => [empty=>0,client_name=>'seeded',edges=>[//a=>//b,//b=>//a],forward=>65,reverse=>73]
+],
+ nested_sibling_spread => [
+  run => [start(1).inst(){
+    [== Each local JVM imports clstr from the checkout so either parent can run the inner spread. ==]
+    <//{a,b}//{x,y}>.spread(|harvest("import(/m/web,web); fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules; import(<modules:clstr.instset.mtron>,clstr); memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+
+    [== Introduce the leaves inside each family before the parents learn each other's names. ==]
+    <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()) });
+    <//{a,b}>.spread(|prefix());
+    <//{a,b}//{x,y}>.spread(|connect());
+
+    [== All three pairs write to their sibling. Read from the coordinator to identify the actual recipients. ==]
+    17.cut(//a,to(<//b/probe/value>));
+    29.cut(//b,to(<//a/probe/value>));
+    41.cut(//a,cut(//x,to(<//y/probe/value>)));
+    43.cut(//a,cut(//y,to(<//x/probe/value>)));
+    61.cut(//b,cut(//x,to(<//y/probe/value>)));
+    67.cut(//b,cut(//y,to(<//x/probe/value>)));
+    1.-<[a=>*<//a/probe/value>,b=>*<//b/probe/value>,
+         ax=>*<//a//x/probe/value>,ay=>*<//a//y/probe/value>,
+         bx=>*<//b//x/probe/value>,by=>*<//b//y/probe/value>,
+         ax_names=>*<//a//x::net/prefix>.dom(),ay_names=>*<//a//y::net/prefix>.dom(),
+         bx_names=>*<//b//x::net/prefix>.dom(),by_names=>*<//b//y::net/prefix>.dom()]
+  }],
+  expect => [a=>29,b=>17,ax=>43,ay=>41,bx=>67,by=>61,ax_names=>//y,ay_names=>//x,bx_names=>//y,by_names=>//x]
 ]]

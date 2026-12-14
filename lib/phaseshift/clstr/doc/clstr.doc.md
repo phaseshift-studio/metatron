@@ -76,6 +76,21 @@ The spawn route determines **where an action runs**. A prefix row determines **w
 
 Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.
 
+## Siblings at each generation
+
+Grow two parents, each with children named `//x` and `//y`, using the peer boot that imports `clstr`. Then introduce siblings starting with the leaves.
+
+```mtron
+<//{a,b}//{x,y}>.spread(|harvest(*<http://localhost:8777/peer/boot?mimeq=text/plain>))
+<//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|prefix()) })
+<//{a,b}>.spread(|prefix())
+<//{a,b}//{x,y}>.spread(|connect())
+```
+
+The outer spread binds `parent` to `//a` and `//b` on their respective branches. On each branch, `move(*parent)` carries the route `<//{x,y}>` onto that parent, where the inner spread publishes the local sibling names. Do this before introducing the parents to each other because `prefix()` shares the bindings a parent knows at the time it runs. The final spread opens the sibling connections at both levels.
+
+A write from `//a//x` to its `//y` reaches `//a//y`. The same local name used from `//b//x` reaches `//b//y`.
+
 ## Choosing local ports
 
 To request a contiguous run, pass `root_port` to integer harvest. The distinct integer names are sorted, so the same names receive the same ports regardless of stream order.
