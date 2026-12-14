@@ -230,25 +230,13 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return apacheConfig;
      }
 
-     /**
-      * Loads sample datasets if supported by the graph implementation.
-      * currently supports TinkerGraph datasets: modern, grateful, air_routes.
-      *
-      * @param graph  graph instance
-      * @param config metatron configuration record
-      */
-     /**
-      * Last-created grphSpace — used by {@link #from(Element)}.
-      */
-     private static grphSpace lastCreated;
-
-     /**
-      * Return the last created grphSpace. Used by the serializer.
-      */
+     /** Find the mounted space that owns a native TinkerPop element. */
      public static grphSpace from(final Element element) {
-         if (lastCreated == null)
-             throw MTronException.of("No grphSpace created yet");
-         return lastCreated;
+         for (final Obj mounted : Machine.current().memory().spaces().jvm().values()) {
+             if (mounted instanceof grphSpace space && space.sjvm().getGraph() == element.graph())
+                 return space;
+         }
+         throw MTronException.of("no mounted graph space owns element %s", element.id());
      }
 
      protected fURI elementVID(final Element element) {
@@ -318,7 +306,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              this.vertexIdClass = Long.class;
              this.edgeIdClass = Long.class;
          }
-         lastCreated = this;
          //this.graphClass = MTronException.wrap(() -> (Class<GraphFactory>) Class.forName(Str.Helper.cleanString(this.at("config/gremlin/graph"))));
          //LOG.info("connected to %s", this.graphClass);
          // graph.configuration().setProperty(GRAPH_CONFIGURATION_KEY, vid.toString());

@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.db.grph;
 
+import org.apache.tinkerpop.gremlin.process.traversal.dsl.graph.__;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.AlgebraTester;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -37,6 +39,7 @@ import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SpaceSweeper;
 import studio.phaseshift.metatron.isa.SweepTest;
+import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.mTypes;
@@ -144,6 +147,61 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     //  TinkerGraph-specific tests — require known vertex/edge IDs (1–6)
     // ========================================================================
 
+    @Test
+    public void testIncidenceUsesOwningGraph() {
+        final grphSpace modern = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final grphSpace other = grphSpace.of(rec(uri(PATTERN), uri("t:#"), uri(ROUTE), rec(uri("t:"), uri(""))),
+                f("/sys/space/grph/other"));
+        try {
+            final var vertex = other.sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 1).next();
+            final Obj first = ObjTP3Serializer.single().read(modern.sjvm().V(1).next());
+            final Obj second = ObjTP3Serializer.single().read(vertex);
+            assertEquals(f("/g/V/1"), first.vid());
+            assertEquals(f("t:V/1"), second.vid());
+            final Inst outI = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(OUT_I)).asInst();
+            assertEquals(3, outI.apply(first).stream().count());
+            assertTrue(outI.apply(second).isNoObj());
+        } finally {
+            Machine.current().memory().removeSpace(other.vid());
+        }
+    }
+
+    @Test
+    public void testIncidenceByVidPreservesParallelEdges() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Rec theory = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
+        assertEquals(BINARY_GRAPH_THEORY_TID, theory.tid());
+        final Inst outI = theory.at(uri(OUT_I)).asInst(), inI = theory.at(uri(IN_I)).asInst();
+        final Inst isaEdge = theory.at(uri(ISA_EDGE)).asInst();
+        final Rec marko = rec().selfVID(f("/g/V/1")), josh = rec().selfVID(f("/g/V/4"));
+        final Obj original = graph.elementRec(graph.sjvm().V(1).outE("knows").where(
+                __.inV().hasId(4)).next());
+        assertEquals(3, outI.apply(marko).stream().count());
+        final var parallel = graph.sjvm().V(1).addE("knows").to(__.V(4))
+                .property(org.apache.tinkerpop.gremlin.structure.T.id, 101).property("weight", 1.0d).next();
+        try {
+            final fURI second = graph.elementRec(parallel).vid();
+            assertNotEquals(original.vid(), second);
+            final List<fURI> emitted = outI.apply(marko).stream().map(Obj::vid).toList();
+            assertEquals(4, emitted.size());
+            assertTrue(emitted.containsAll(List.of(original.vid(), second)));
+            assertEquals(BOOL_FALSE, isaEdge.apply(marko));
+            for (final fURI vid : List.of(original.vid(), second)) {
+                final Rec edge = rec().selfVID(vid);
+                assertEquals(BOOL_TRUE, isaEdge.apply(edge));
+                assertEquals(marko.vid(), outI.apply(edge).vid());
+                assertEquals(josh.vid(), inI.apply(edge).vid());
+                assertEquals(2, theory.at(uri(OUT_A)).apply(edge).stream().count());
+            }
+            assertTrue(AlgebraTool.verify(theory, List.of(REC_TYPE),
+                    List.of(List.of(Machine.read(marko.vid()), Machine.read(original.vid()), Machine.read(second)))));
+            assertTrue(inI.apply(josh).stream().map(Obj::vid).toList().containsAll(List.of(original.vid(), second)));
+            assertEquals(2, theory.at(uri(OUT_A)).apply(marko).stream().filter(v -> josh.vid().equals(v.vid())).mapToLong(v -> v.c().min()).sum());
+        } finally {
+            graph.sjvm().E(parallel.id()).drop().iterate();
+        }
+    }
+
     /**
      * A SCHEME SPACE'S ROOT WALKS ITS COLLECTIONS. A graph space mounted at a scheme ({@code t:#}, route
      * {@code t: => <>}) has an EMPTY path at its root: the route strips the scheme, so {@code t:} names no
@@ -175,6 +233,9 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     @ParameterizedTest
     @CsvSource(
             value = {
+                    "*/g/V/1.outI().count()                                                % 3",
+                    "*/g/V/1.outI().inI().>>name                                           % {\"lop\",\"vadas\",\"josh\"}",
+                    "*/g/V/1.outA().>>name                                                 % {\"lop\",\"vadas\",\"josh\"}",
                     // vertex → OUT edges
                     "*/g/V/1/OUT/+.count()                                                % 3",
                     "*/g/V/+.?[name=>'marko'].outE(knows).count()                                            % 2",

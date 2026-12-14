@@ -76,6 +76,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.rshift_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -171,6 +172,32 @@ public class grphInstSet extends AbstractInstSet {
                     .findFirst().orElse(null);
         }
         return base;
+    }
+
+    private static ElementRec<?> graphElement(final Obj record) {
+        final fURI vid = resolveVid(record);
+        if (vid != null && !vid.hasPattern() && Machine.read(vid) instanceof ElementRec<?> element
+                && vid.equals(element.elementVID())) return element;
+        throw MTronException.of("no graph element at %s", vid);
+    }
+
+    private static Stream<Obj> incidence(final ElementRec<?> element, final Direction direction) {
+        if (element instanceof VertexRec vertex) return vertex.edges(direction);
+        final Edge edge = ((EdgeRec) element).edge();
+        final Object id = (direction == Direction.OUT ? edge.outVertex() : edge.inVertex()).id();
+        return IteratorUtil.stream(element.space().sjvm().V(id)).map(element.space()::elementRec);
+    }
+
+    private static Inst graphWalk(final String role, final Direction direction, final boolean adjacent) {
+        return InstBuilder.build().tid(GRPH_INST_TID.extend(role), adjacent ? "walk adjacent elements in the requested direction" : "walk between vertices and incident edges")
+                .dom(REC_TID, "an addressed graph element")
+                .rng(REC_TID.maybeSome(), adjacent ? "adjacent graph elements" : "incident graph elements")
+                .argLst().body((lhs, inst) -> {
+                    final ElementRec<?> element = graphElement(lhs);
+                    if (!adjacent) return objs(incidence(element, direction));
+                    final Direction first = element instanceof VertexRec ? direction : direction.opposite();
+                    return objs(incidence(element, first).flatMap(next -> incidence((ElementRec<?>) next, first.opposite())));
+                }).create();
     }
 
     /**
@@ -790,12 +817,24 @@ public class grphInstSet extends AbstractInstSet {
 
     @Override
     public void setup() {
+        PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
+        final Inst outI = graphWalk(OUT_I, Direction.OUT, false);
+        final Inst inI = graphWalk(IN_I, Direction.IN, false);
+        final Inst outA = graphWalk(OUT_A, Direction.OUT, true);
+        final Inst inA = graphWalk(IN_A, Direction.IN, true);
+        final Inst isaEdge = InstBuilder.build().tid(GRPH_INST_TID.extend(ISA_EDGE), "test whether the addressed element is a TinkerPop edge")
+                .dom(REC_TID, "an addressed graph element").rng(BOOL_TID, "whether its vid identifies an edge")
+                .argLst().body((lhs, inst) -> bool(graphElement(lhs) instanceof EdgeRec))
+                .create();
+        final Map<Obj, Obj> graphRoles = new LinkedHashMap<>();
+        for (final Inst role : List.of(outI, inI, outA, inA, isaEdge))
+            graphRoles.put(uri(role.tid().basePath().name()), auto_from_(role.tid()).tryToInst());
+        TypeBuilder.declare(GRPH_SPACE_TYPE, Algebra.empty().with(GRAPH_FORM, rec(graphRoles, BINARY_GRAPH_THEORY_TID, null)));
         // element::T takes its parent's algebra, rel's (mTypes.relAlgebra), and models the property graph beside it
         // (Marko, 2026-12-09): plus the union, mult the composition that keeps a walk's ends, rel's zero and one, conv
         // the converse, and >> the projection that reads an element's key, a property or its adjacency by label, whose
         // converse is << (x<<k = conv(x)>>k). proj holds the projection itself, as poset's order does: rshift is
         // registered for any obj, so a pointer to a rel contract would dereference to noobj and drop out of the rec
-        PendingWrites.write(GREMLIN_STEPS_VID, GREMLIN_STEPS);
         TypeBuilder.declare(ELEMENT_TYPE, Algebra.of(mTypes.relAlgebra()).with(GRAPH_FORM, rec(mutableMap(
                         uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                         uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
@@ -822,7 +861,7 @@ public class grphInstSet extends AbstractInstSet {
                         ELEMENT_TYPE,
                         docWrap(GRPH_SPACE_TYPE, "a space for graph traversal")
                 ),
-                uri(INST), lst(
+                uri(INST), lst(outI, inI, outA, inA, isaEdge,
                         docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
                                 "a graph space or element", "the gremlin result", Map.of(),
