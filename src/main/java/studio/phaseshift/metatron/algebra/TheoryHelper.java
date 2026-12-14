@@ -27,10 +27,12 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
-import java.util.Collection;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -98,12 +100,41 @@ public class TheoryHelper extends MRec {
      * keys no instance carries, and they are read off the registered type. noobj when the theory states none.
      */
     public static Obj stated(final fURI theory, final String key) {
-        final Obj shape = T(theory).isPredicateObj();
+        return stated(T(theory), key);
+    }
+
+    private static Obj stated(final Type type, final String key) {
+        final Obj shape = type.isPredicateObj();
         return null == shape || !shape.isRec() ? noobj() : shape.asRec().jvm().entrySet().stream()
                 .filter(entry -> entry.getKey().isUri() && key.equals(entry.getKey().uriValue().toString()))
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse(noobj());
+    }
+
+    /** Concrete declarations in refinement order. The slots on theory::T describe their shape. */
+    public static List<Obj> declarations(final fURI theory, final String key) {
+        final List<Obj> values = new ArrayList<>();
+        final Set<fURI> seen = new HashSet<>();
+        Type type = T(theory);
+        while (type.hasVID() && !type.isBaseType() && !mInstSet.THEORY_TID.equals(type.vid().basePath())
+                && seen.add(type.vid().basePath())) {
+            final Obj value = stated(type, key);
+            if (!value.isNoObj()) values.add(value);
+            type = type.parentType();
+        }
+        return values.reversed();
+    }
+
+    /** A refinement can add motifs under an inherited law as well as introduce a law. */
+    public static Rec rules(final fURI theory) {
+        final Map<Obj, List<Obj>> motifs = new LinkedHashMap<>();
+        for (final Obj rules : declarations(theory, RULE))
+            rules.asRec().jvm().forEach((law, list) ->
+                    motifs.computeIfAbsent(law, ignored -> new ArrayList<>()).addAll(list.lstValue()));
+        final Map<Obj, Obj> result = new LinkedHashMap<>();
+        motifs.forEach((law, list) -> result.put(law, lst(list)));
+        return rec(result);
     }
 
     /**

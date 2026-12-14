@@ -160,14 +160,29 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                             ObjmtronSerializer.parse("*$a.test(*$A)"), ObjmtronSerializer.parse("*$s.test(*$S)"),
                             ObjmtronSerializer.parse("*$s.neq('bad')"))))).create();
         PendingWrites.drainUnder(f("/m/algebratool"));
-        final Rec instance = rec().tid(theory).asRec();
+        final fURI refinement = f("/m/algebratool/refined_two_sorts");
+        TypeBuilder.build().tid(theory).vid(refinement)
+                .isaPredicate(rec(uri(RULE).maybe().asUri(), rec(uri(Law.magmadic.name()),
+                        lst(ObjmtronSerializer.<Obj>parse("*$s.neq('child')"))))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final Rec instance = rec().tid(refinement).asRec();
         Machine.write(f("sorted_instance"), instance);
+        assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1],['child']])"));
         assertEquals(bool(true), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1,2],['ok']])"));
         assertEquals(bool(false), ObjmtronSerializer.eval("*sorted_instance.verify(carriers=>[int::T,str::T],samples=>[[1],['ok','bad']])"));
         final List<Type> carriers = List.of(INT_TYPE, STR_TYPE);
         assertTrue(AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(str("ok")))));
         assertFalse(AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(str("ok"), str("bad")))));
         assertThrows(MTronException.class, () -> AlgebraTool.verify(instance, carriers, List.of(List.of(jnt(1)), List.of(jnt(2)))));
+    }
+
+    @Test
+    void monoidInheritsClosureFromMagma() {
+        final Rec monoid = TheoryHelper.instance(INT_TYPE, ADD_MONOID_FORM);
+        assertFalse(TheoryHelper.stated(MONOID_THEORY_TID, RULE).asRec().has(Law.magmadic.name()));
+        final Type belowThree = TypeBuilder.build().tid(INT_TID).predicate(is_(lt_(jnt(3))).tryToInst()).create();
+        assertTrue(AlgebraTool.verify(monoid, List.of(belowThree), List.of(List.of(jnt(0), jnt(1)))));
+        assertFalse(AlgebraTool.verify(monoid, List.of(belowThree), List.of(List.of(jnt(0), jnt(2)))));
     }
 
     @Test
@@ -201,6 +216,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
         "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) % true",
         "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[*$a,3]]) % true",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>1].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
         "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(carriers=>[str::T],samples=>[['a','b']]) % false",
         "*int?decq.>>theory/add_monoid.verify(carriers=>[int::T],samples=>[[2,'bad']]) % <ERROR>",
         "*int?decq.>>theory/add_monoid.verify(int::T,1,2,3) % <ERROR>",
@@ -245,7 +262,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     })
     public void storedGroupAndCommutativeMonoidRules(final String theory, final String law, final String operation,
                                                      final boolean expected, final int count) {
-        final Rec rules = TheoryHelper.stated(THEORY_TID.extend(theory), RULE).asRec();
+        final Rec rules = TheoryHelper.rules(THEORY_TID.extend(theory));
         final Rec group = TheoryHelper.instance(INT_TYPE, f("add_group"));
         Machine.write(f("$a"), jnt(2));
         Machine.write(f("$b"), jnt(3));

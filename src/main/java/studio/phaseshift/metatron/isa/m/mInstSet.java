@@ -391,10 +391,10 @@ public class mInstSet extends AbstractInstSet {
                               uri(LAW).maybe(),
                               laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
                                    Law.right_distributive), uri(RULE).maybe(), ringAndRigRules())).create();
-    public static final Type GROUP_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(GROUP_THEORY_TID,
+    public static final Type GROUP_THEORY_TYPE = TypeBuilder.build().tid(MONOID_THEORY_TID).vid(GROUP_THEORY_TID,
                                                                                          "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(INV), INST_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.involution),
+                              laws(Law.involution),
                               uri(RULE).maybe(), groupRules(),
                               // an element and its inverse cancel on either side, a·a⁻¹ = 1 and a⁻¹·a = 1, in the theory's own
                               // role names over a named operand: op(inv(a)) binds the instruction DEFINED that way (minus ≡
@@ -411,17 +411,17 @@ public class mInstSet extends AbstractInstSet {
                               uri(RULE).maybe(), rec(uri(Law.magmadic.name()), magmaMotifs()))).create();
     public static final Type MONOID_THEORY_TYPE = TypeBuilder.build().tid(MAGMA_THEORY_TID).vid(MONOID_THEORY_TID,
                                                                                           "the theory of monoids \\(\\langle M, \\cdot, 1 \\rangle\\): \\(m \\cdot 1 = 1 \\cdot m = m\\) and \\((m \\cdot n) \\cdot p = m \\cdot (n \\cdot p)\\)")
-            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.magmadic, Law.monoidic, Law.unit),
-                              uri(RULE).maybe(), rec(monoidRules(true)),
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit),
+                              uri(RULE).maybe(), rec(monoidRules()),
                               // the monoid's identity drops out, op(id) ⇝ ε, in the theory's own role names: every monoid
                               // instance binds op and id (Law.Helper.bind)
                               uri(REWRITE).maybe(),
                               lst(rec(MCode.code(List.of(instB(f(OP), lst(uri(ID))))), MCode.code(List.<Inst>of()))))).create();
-    public static final Type COMMUTATIVE_MONOID_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID)
+    public static final Type COMMUTATIVE_MONOID_THEORY_TYPE = TypeBuilder.build().tid(MONOID_THEORY_TID)
             .vid(COMMUTATIVE_MONOID_THEORY_TID,
                  "the theory of commutative monoids \\(\\langle M, \\cdot, 1 \\rangle\\): a monoid whose operation commutes, \\(m \\cdot n = n \\cdot m\\)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative), uri(RULE).maybe(), commutativeMonoidRules())).create();
+                              laws(Law.commutative), uri(RULE).maybe(), commutativeMonoidRules())).create();
     public static final Type FIELD_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(FIELD_THEORY_TID,
                                                                                          "the theory of fields \\(\\langle F, +, \\cdot, 0, 1, {}^{-1} \\rangle\\): a commutative ring where every non-\\(0\\) element has a multiplicative inverse, \\(x \\cdot x^{-1} = 1\\)")
             .isaPredicate(
@@ -481,10 +481,10 @@ public class mInstSet extends AbstractInstSet {
                                                              Law.incidence);
     public static final Type BINARY_GRAPH_THEORY_TYPE = graphTheory(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID,
                                                                     "isa_edge returns true for an edge and false for a vertex. Each edge has one tail and one head. Adjacency composes the two incidences in vertex or edge order.",
-                                                                    Law.incidence, Law.binary_incidence);
+                                                                    Law.binary_incidence);
     public static final Type BOOLEAN_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
                                                                      "A binary graph with at most one edge for each ordered pair of vertices.",
-                                                                     Law.incidence, Law.binary_incidence, Law.boolean_adjacency);
+                                                                     Law.boolean_adjacency);
 
     // THE TENSOR THEORY (Marko, 2026-12-09) is the graph algebra that keeps its walks: a product keeps the vertex it
     // joined at, [a=>b]·[b=>c] = [a=>b=>c], where a multigraph's product keeps only a walk's ends and counts the walks
@@ -629,16 +629,16 @@ public class mInstSet extends AbstractInstSet {
                                                   MCode.code(List.of(instB(SKIP_INST_TID, lst(T(ALL, f("i"), null, null))),
                                                                      instB(TAKE_INST_TID, lst(T(ALL, f("n"), null, null))))));
 
-    private static Type graphTheory(final fURI parent, final fURI address, final String description, final Law... battery) {
+    private static Type graphTheory(final fURI parent, final fURI address, final String description, final Law law) {
         final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), INST_TYPE, uri(IN_I), INST_TYPE, uri(OUT_A), INST_TYPE,
-                                               uri(IN_A), INST_TYPE, uri(LAW).maybe(), laws(battery));
+                                               uri(IN_A), INST_TYPE, uri(LAW).maybe(), laws(law));
         if (!THEORY_TID.equals(parent))
             roles.put(uri(ISA_EDGE), INST_TYPE);
         final Map<Obj, Obj> rules = new LinkedHashMap<>();
-        rules.put(uri(Law.incidence.name()), lst(
+        if (law == Law.incidence) rules.put(uri(law.name()), lst(
                 graphConverse("$a", OUT_I, "$b", OUT_I), graphConverse("$a", IN_I, "$b", IN_I),
                 graphConverse("$a", OUT_A, "$b", IN_A), graphConverse("$a", IN_A, "$b", OUT_A)));
-        if (Arrays.asList(battery).contains(Law.binary_incidence)) {
+        if (law == Law.binary_incidence) {
             final List<Obj> binary = new ArrayList<>();
             binary.add(graphWalk("$va", ISA_EDGE).eq_(bool(false)));
             binary.add(graphWalk("$ea", ISA_EDGE));
@@ -664,7 +664,7 @@ public class mInstSet extends AbstractInstSet {
             }
             rules.put(uri(Law.binary_incidence.name()), lst(binary));
         }
-        if (Arrays.asList(battery).contains(Law.boolean_adjacency))
+        if (law == Law.boolean_adjacency)
             rules.put(uri(Law.boolean_adjacency.name()), lst(graphCount("$va", "$vb", OUT_A).lte_(jnt(1))));
         roles.put(uri(RULE).maybe(), rec(rules));
         return TypeBuilder.build().tid(parent).vid(address, description).isaPredicate(rec(roles)).create();
@@ -703,7 +703,8 @@ public class mInstSet extends AbstractInstSet {
     }
 
     private static Rec semilatticeRules() {
-        final Map<Obj, Obj> rules = new LinkedHashMap<>(commutativeMonoidRules().jvm());
+        final Map<Obj, Obj> rules = monoidRules();
+        rules.putAll(commutativeMonoidRules().jvm());
         final Call a = from_(f("$a"));
         rules.put(uri(Law.idempotent.name()), lst(ruleTerm(ruleTerm(a, f("$op"), a), EQ_INST_TID, a)));
         return rec(rules);
@@ -774,7 +775,7 @@ public class mInstSet extends AbstractInstSet {
         return lst(ruleTerm(ruleTerm(a, f("$op"), b), TEST_INST_TID.dom(ALL.maybeSome()).rng(BOOL_TID), from_(f("$A"))));
     }
 
-    private static Map<Obj, Obj> monoidRules(final boolean magma) {
+    private static Map<Obj, Obj> monoidRules() {
         final Call a = from_(f("$a")).tryToInst();
         final Call b = from_(f("$b")).tryToInst();
         final Call c = from_(f("$c")).tryToInst();
@@ -784,27 +785,21 @@ public class mInstSet extends AbstractInstSet {
         final Code bc = from_(f("$b")).addInst(ruleOp(c));
         final Code associative = from_(f("$a")).addInst(ruleOp(b)).addInst(ruleOp(c))
                 .eq_(from_(f("$a")).addInst(ruleOp(bc)));
-        final Map<Obj, Obj> rules = mutableMap(uri(Law.unit.name()), lst(rightUnit, leftUnit), uri(Law.monoidic.name()), lst(associative));
-        if (magma) rules.put(uri(Law.magmadic.name()), magmaMotifs());
-        return rules;
+        return mutableMap(uri(Law.unit.name()), lst(rightUnit, leftUnit), uri(Law.monoidic.name()), lst(associative));
     }
 
     private static Rec groupRules() {
-        final Map<Obj, Obj> rules = monoidRules(false);
         final Call a = from_(f("$a")).tryToInst();
         final Call id = from_(f("$id")).tryToInst();
         final Inst inverse = instB(f("$inv"), lst());
         final Code rightInverse = from_(f("$a")).addInst(ruleOp(from_(f("$a")).addInst(inverse))).eq_(id);
         final Code leftInverse = from_(f("$a")).addInst(inverse).addInst(ruleOp(a)).eq_(id);
-        rules.put(uri(Law.involution.name()), lst(rightInverse, leftInverse));
-        return rec(rules);
+        return rec(uri(Law.involution.name()), lst(rightInverse, leftInverse));
     }
 
     private static Rec commutativeMonoidRules() {
-        final Map<Obj, Obj> rules = monoidRules(false);
         final Code ba = from_(f("$b")).addInst(ruleOp(from_(f("$a")).tryToInst()));
-        rules.put(uri(Law.commutative.name()), lst(from_(f("$a")).addInst(ruleOp(from_(f("$b")).tryToInst())).eq_(ba)));
-        return rec(rules);
+        return rec(uri(Law.commutative.name()), lst(from_(f("$a")).addInst(ruleOp(from_(f("$b")).tryToInst())).eq_(ba)));
     }
 
     /**

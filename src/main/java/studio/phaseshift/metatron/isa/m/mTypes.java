@@ -31,7 +31,9 @@ import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -527,16 +529,13 @@ public final class mTypes {
     public static List<Law> axiomsOf(final fURI theory) {
         if (null == theory)
             return List.of();
-        final Obj battery = TheoryHelper.stated(null == theory.basePath() ? theory : theory.basePath(), LAW);
-        // A TYPE-VALUED SLOT MEANS "ANY LAW": a battery may state law => uri(Law.LAW_TID) (law::T) instead of a list,
-        // so the reader expands it to the vocabulary rather than answering "no battery declared".
-        if (battery.isUri() && Law.LAW_TID.equals(battery.uriValue()))
-            return List.of(Law.values());
-        return battery.isLst() ? battery.lstValue().stream()
-                .filter(Obj::isUri)
-                .map(obj -> law(obj.uriValue().name()))
-                .filter(Objects::nonNull)
-                .toList() : List.of();
+        final Set<Law> laws = new LinkedHashSet<>();
+        for (final Obj battery : TheoryHelper.declarations(theory, LAW)) {
+            if (battery.isUri() && Law.LAW_TID.equals(battery.uriValue())) return List.of(Law.values());
+            if (battery.isLst()) battery.lstValue().stream().filter(Obj::isUri)
+                    .map(obj -> law(obj.uriValue().name())).filter(Objects::nonNull).forEach(laws::add);
+        }
+        return List.copyOf(laws);
     }
 
     /**

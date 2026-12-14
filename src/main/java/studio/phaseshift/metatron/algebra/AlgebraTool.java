@@ -276,10 +276,10 @@ public final class AlgebraTool {
 
     /** Evaluate the selected instance's stored rules over all assignments from the supplied sample pool. */
     public static boolean verify(final Rec theoryInstance, final List<Type> carriers, final List<List<Obj>> samples) {
-        final Obj rules = TheoryHelper.stated(theoryInstance.tid(), RULE);
-        if (!rules.isRec() || rules.asRec().isEmpty())
+        final Rec rules = TheoryHelper.rules(theoryInstance.tid());
+        if (rules.isEmpty())
             throw MTronException.of("no stored rules for %s", theoryInstance.tid());
-        return verify(theoryInstance, carriers, samples, rules.asRec(), null, false);
+        return verify(theoryInstance, carriers, samples, rules, null, false);
     }
 
     private static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples, final Rec rules,
@@ -291,7 +291,8 @@ public final class AlgebraTool {
                                   final Rec rules, final EquationWitness witness, final boolean assigned) {
         if (carriers.isEmpty() || carriers.size() != samplePools.size())
             throw MTronException.of("verify requires one sample pool per carrier");
-        final Obj sorts = TheoryHelper.stated(theoryInstance.tid(), "sort");
+        final List<Obj> sortDeclarations = TheoryHelper.declarations(theoryInstance.tid(), "sort");
+        final Obj sorts = sortDeclarations.isEmpty() ? noobj() : sortDeclarations.getLast();
         final List<Obj> declarations = sorts.isNoObj() ? List.of(lst(uri("A"), uri("a"), uri("b"), uri("c"))) : sorts.lstValue();
         if (carriers.size() != declarations.size())
             throw MTronException.of("verify requires %s carriers for %s", declarations.size(), theoryInstance.tid());
@@ -1024,9 +1025,9 @@ public final class AlgebraTool {
         final Pair<Obj, Obj> pair = operands.samples();
         final Obj key = uri(law.name());
         final Obj stated = OP.equals(op.role()) && roles.has(OP)
-                ? TheoryHelper.stated(op.block().tid(), RULE) : noobj();
+                ? TheoryHelper.rules(op.block().tid()) : noobj();
         final boolean declared = stated.isRec() && stated.asRec().has(key);
-        final Rec rules = declared ? stated.asRec() : TheoryHelper.stated(theory, RULE).asRec();
+        final Rec rules = declared ? stated.asRec() : TheoryHelper.rules(theory);
         final Rec bindings = declared ? op.block() : roles;
         final EquationWitness witness = new EquationWitness(law, op.role(), side -> {
             String expression = side.toString();
@@ -1442,7 +1443,7 @@ public final class AlgebraTool {
         final String gte = mInstSet.GTE_INST_TID.name();
         final Rec instance = TheoryHelper.instance(type, mInstSet.POSET_FORM);
         final List<Result> results = new ArrayList<>();
-        final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
+        final Rec rules = TheoryHelper.rules(instance.tid());
         for (final Obj motif : rules.atDirect(uri(Law.poset.name())).lstValue())
             results.add(verifyRule(instance, type, List.of(probe, partner), Law.poset, ORDER, motif));
         results.addAll(List.of(
@@ -1657,9 +1658,9 @@ public final class AlgebraTool {
         if (samples.isEmpty() || samples.stream().anyMatch(x -> !isValue(type, x) || !x.c().isOne()))
             return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph carrier sample")).toList();
         final List<Result> results = new ArrayList<>();
-        final Obj stated = TheoryHelper.stated(instance.tid(), RULE);
+        final Rec stated = TheoryHelper.rules(instance.tid());
         for (final Law law : claims) {
-            final Obj motifs = stated.isRec() ? stated.asRec().atDirect(uri(law.name())) : noobj();
+            final Obj motifs = stated.atDirect(uri(law.name()));
             if (!motifs.isLst() || motifs.isNoObj()) {
                 results.add(Result.unchecked(law, "graph", "the graph declares no " + law + " rule"));
                 continue;

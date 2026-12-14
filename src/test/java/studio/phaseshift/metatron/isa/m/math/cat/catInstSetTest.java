@@ -1615,7 +1615,7 @@ public class catInstSetTest extends AbstractInstSetTest {
                 TheoryHelper.stated(MONOID_THEORY_TID, REWRITE),
                 true);
         checkEquality(
-                LOG, ObjmtronSerializer.parse("[magmadic,monoidic,unit]"), TheoryHelper.stated(MONOID_THEORY_TID, LAW), true);
+                LOG, ObjmtronSerializer.parse("[monoidic,unit]"), TheoryHelper.stated(MONOID_THEORY_TID, LAW), true);
         checkEquality(
                 LOG,
                 ObjmtronSerializer.parse("[monoidic,unit,commutative,involution,left_distributive,right_distributive]"),
