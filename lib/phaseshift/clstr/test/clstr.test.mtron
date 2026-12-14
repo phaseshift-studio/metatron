@@ -1,8 +1,10 @@
 [spawn_spread => [
   run => [start(1).inst(){
     <//{left,right}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
+    [== The coordinator writes the same address on each child. Distinct values show the children have separate memories. ==]
     17.cut(//left,to(/probe/value));
     29.cut(//right,to(/probe/value));
+    [== Harvest gives the coordinator a name for each child. The children's own prefix tables start empty. ==]
     1.-<[left=>*<//left/probe/value>,right=>*<//right/probe/value>,
          left_prefixes=>*<//left::net/prefix>,right_prefixes=>*<//right::net/prefix>]
   }],
@@ -12,18 +14,25 @@
   run => [start(1).inst(){
     <//{0,1}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
 
+    [==
+      Give //0 a local name, //next, for the listener that the parent calls //1.
+      Publish the sibling names twice to check that repeating the spread preserves the bindings.
+    ==]
     //0.spread(|prefix(-<[//next=>*~::net/prefix.>-.is(dom().eq(//1)).rng()]));
     <//{0,1}>.spread(|prefix());
     <//{0,1}>.spread(|prefix());
 
+    [== Compare each binding with the endpoint harvest assigned, and capture the topology before either sibling dials. ==]
     1.-<[before_connect=>1./m/mach/inst/topology({//0,//1},<::>),
        next_on_zero=>*<//0::net/prefix>.>-.is(dom().eq(//next)).rng().eq(*~::net/prefix.>-.is(dom().eq(//1)).rng()),
        zero_knows_one=>*<//0::net/prefix>.>-.is(dom().eq(//1)).rng().eq(*~::net/prefix.>-.is(dom().eq(//1)).rng()),
        one_knows_zero=>*<//1::net/prefix>.>-.is(dom().eq(//0)).rng().eq(*~::net/prefix.>-.is(dom().eq(//0)).rng())].
       (prefixes=>rec::T){
+        [== Each child now dials the endpoints in its own prefix table. ==]
         <//{0,1}>.spread?hop=0(|inst?#{*}<=uri(child=>uri::T){
           0.cut(*child,*::net/prefix.>-.rng().-<[host=>_].as(ws_client::T).barrier().>>host)
         });
+        [== Send one write through each sibling, then read both destinations directly from the coordinator. ==]
         65.cut(//0,to(<//1/probe/forward>));
         73.cut(//1,to(<//0/probe/reverse>));
         1.-<[prefixes=>*prefixes,forward=>*<//1/probe/forward>,reverse=>*<//0/probe/reverse>]
