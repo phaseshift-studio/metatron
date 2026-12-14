@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import static studio.phaseshift.metatron.Tokens.BINDER;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
@@ -226,7 +227,10 @@ public interface Resolver extends Component {
                         fullResolution = false;
                         continue;
                     }
-                    if (!resolvedInst.hasDom()) {
+                    // An overloaded map can acquire the provisional domain # from the preceding
+                    // step while still lacking a function. Retry the original call on the runtime value.
+                    if (!resolvedInst.hasDom() || (!resolvedInst.hasf() && !inst.hasDom()
+                            && resolvedInst.dom().typeId().basePath().equals(ALL) && !resolvedInst.isBatching())) {
                         resolvedCode.add(inst.clone().selfVID(f(i)).as());
                         // A deferred call can change type (e.g. dom() maps a network record to URI keys).
                         // Its range defaults to # when the call supplies no hint.
