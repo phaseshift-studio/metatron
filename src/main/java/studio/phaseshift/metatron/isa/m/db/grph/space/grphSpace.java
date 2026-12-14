@@ -73,7 +73,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  /*
   * @author Marko A. Rodriguez (http://markorodriguez.com)
   */
- public class grphSpace extends AbstractDataPathSpace<GraphTraversalSource> implements SchemaSpace {
+ public class grphSpace extends AbstractDataPathSpace<GraphTraversalSource> implements SchemaSpace, QCollection.SchemaDeclarations {
 
      public static final ObjSerializer<String> SERIALIZER = ObjmtronSerializer.single();
      protected static ObjFactory FACTORY = null;
@@ -330,7 +330,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
                  this.addQ(q);
          }
          if (qprocs.<QProc>elements().noneMatch(q -> QCollection.DECQ_PATTERN.equals(q.pattern())))
-             this.addQ(QCollection.decQ(noobj(), this::labelDeclaration));
+             this.addQ(QCollection.decQ());
          LOG.debug("initialized {{g}}auto-increment{{X}} support");
 
          // final Rec tp3Config = rec();
@@ -465,7 +465,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
      }
 
 
-     private Obj labelDeclaration(final fURI address) {
+     @Override
+     public Obj labelDeclaration(final fURI address) {
          final fURI label = this.relative(Space.Helper.routeFromSpace(address, this.routes()));
          if (label.segmentLength() != 1 || label.hasPattern() || label.isBranch()) return noobj();
          final Type type = SchemaSpace.Helper.type(this, label.name());

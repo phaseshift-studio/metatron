@@ -167,18 +167,28 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         }
     }
 
-    @Test
-    void testGraphLabelDeclarations() {
-        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"), uri(ROUTE),
-                rec(uri("g:"), uri(""), uri("g:S"), uri(MODERN_SCHEMA_TID))), f("/sys/space/grph/declarations"));
+    @ParameterizedTest
+    @CsvSource({"true", "false"})
+    void testGraphLabelDeclarations(final boolean configured) {
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"),
+                uri(QPROC), configured ? lst(QCollection.decQ()) : lst(),
+                uri(ROUTE), rec(uri("g:"), uri(""), uri("g:S"), uri(MODERN_SCHEMA_TID))), f("/sys/space/grph/declarations"));
+        final fURI person = MODERN_SCHEMA_TID.extend("person");
+        final fURI canonical = person.addQ(QCollection.DECQ);
+        final fURI local = f("g:person?decq");
         try {
             final Obj records = ObjmtronSerializer.eval("*rec?decq");
-            assertTrue(records.isRec());
-            for (final String label : List.of("person", "knows")) {
-                final Obj declaration = ObjmtronSerializer.eval("*g:" + label + "?decq");
-                assertEquals(records, declaration, declaration::toString);
-            }
+            final Rec declared = records.asRec().at(uri("obj"), Machine.read(person));
+            assertEquals(declared, Machine.write(canonical, declared));
+            assertEquals(declared, ObjmtronSerializer.eval("*g:person?decq"));
+            final Rec override = declared.at(uri("theory"), rec());
+            assertEquals(override, Machine.write(local, override));
+            assertEquals(override, ObjmtronSerializer.eval("*g:person?decq"));
+            assertEquals(records, ObjmtronSerializer.eval("*g:knows?decq"));
+            Machine.write(local, noobj());
+            assertEquals(declared, Machine.read(local));
         } finally {
+            Machine.write(canonical, noobj());
             Machine.current().memory().removeSpace(graph.vid());
         }
     }
