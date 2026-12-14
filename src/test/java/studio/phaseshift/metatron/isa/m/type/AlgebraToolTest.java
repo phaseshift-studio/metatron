@@ -118,8 +118,10 @@ public class AlgebraToolTest extends AbstractMetatronTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+        "*rec?decq.>>theory/mul_monoid.verify(rec::T,[a=>b],[b=>d]) % true",
         "*int?decq.>>theory/mul_monoid.verify(int::T,2,3) % true",
         "*int?decq.>>theory/add_monoid.verify(int::T,2,3) % true",
+        "*int?decq.>>theory/add_monoid.verify(int::T,*$a,3) % true",
         "*int?decq.>>theory/add_monoid.verify(int::T,2,'bad') % <ERROR>",
         "*int?decq.>>theory/add_monoid.verify(int::T) % <ERROR>",
         "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(int::T,0,2) % false"
