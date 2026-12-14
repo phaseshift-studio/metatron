@@ -744,6 +744,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".out()>>name", "{'vadas','josh','lop'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outE(knows).inV()>>name", "{'vadas','josh'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".out().count()", "3");
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*" + address + ".outI().inI()>>name", "{'vadas','josh','lop'}");
         // a WILDCARD read hands the fused walk MANY elements: Obj.stream() walks one and many the same way
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows)>>name", "{'vadas','josh'}");
         AbstractMetatronTest.checkCodeParseApply(LOG, "*/g/V/+.out(knows).out(created)>>name", "{'ripple','lop'}");

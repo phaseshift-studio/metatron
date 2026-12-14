@@ -176,13 +176,13 @@ public class grphInstSet extends AbstractInstSet {
     private static Inst graphRole(final String role) {
         final boolean predicate = ISA_EDGE.equals(role);
         return InstBuilder.build().tid(GRPH_INST_TID.extend(role), predicate ? "test whether a graph element is an edge" : "walk graph elements by incidence or adjacency")
-                .dom(REC_TID, "an addressed graph element")
+                .dom(ALL, "an object whose vid addresses a graph element")
                 .rng(predicate ? BOOL_TID : REC_TID.maybeSome(), predicate ? "whether the element is an edge" : "the connected graph elements")
                 .argLst().body((lhs, inst) -> {
-                    final fURI vid = lhs.vid();
+                    final fURI vid = resolveVid(lhs);
                     final DataPath path = vid == null || vid.hasPattern() ? null : elementPath(vid);
                     final Level level = elementLevel(path);
-                    if (level == null || !path.hasEntry() || path.hasExtension())
+                    if (level == null)
                         throw MTronException.of("no graph element at %s", vid);
                     final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(vid);
                     return runGremlin(space, elementSeed(path) + "." + roleTemplate(role, level), true);
@@ -454,7 +454,7 @@ public class grphInstSet extends AbstractInstSet {
             Map.entry("count", new StepLevel(Set.of(Level.VERTEX, Level.EDGE, Level.VALUE), Level.VALUE)));
 
     private static Level elementLevel(final DataPath path) {
-        if (path == null || !path.hasCollection()) return null;
+        if (path == null || !path.hasCollection() || !path.hasEntry() || path.hasField() || path.hasExtension()) return null;
         if ("V".equalsIgnoreCase(path.collection())) return Level.VERTEX;
         return "E".equalsIgnoreCase(path.collection()) ? Level.EDGE : null;
     }
@@ -495,7 +495,9 @@ public class grphInstSet extends AbstractInstSet {
 
     private static boolean graphBinding(final Inst inst) {
         final fURI tid = inst.tid().basePath();
-        return tid.equals(GRPH_INST_TID.extend(tid.name())) || tid.equals(f(tid.name()));
+        final fURI binding = GRPH_INST_TID.extend(tid.name());
+        if (binding.equals(tid)) return true;
+        return tid.equals(f(tid.name())) && binding.equals(inst.resolve(REC_TYPE).tid().basePath());
     }
 
     /**
@@ -517,6 +519,7 @@ public class grphInstSet extends AbstractInstSet {
         final List<Inst> insts = code.insts().stream()
                 .flatMap(inst -> inst.tid().s().isExact() && null != inst.tid().s().min() && 1L < inst.tid().s().min()
                         && !GREMLIN_STEPS.<Obj>at(inst.tid().name()).isNoObj()
+                        && (!GREMLIN_STEPS.<Obj>at(inst.tid().name()).isRec() || graphBinding(inst))
                         ? Collections.nCopies(inst.tid().s().min().intValue(), inst.tid(inst.tid().s(null))).stream()
                         : Stream.of(inst))
                 .toList();
@@ -537,13 +540,16 @@ public class grphInstSet extends AbstractInstSet {
                 final boolean role = row.isRec();
                 if (row.isNoObj() || isExternalLabel(inst)) break;
                 if (role && (level == null || level == Level.VALUE || !graphBinding(inst) || !inst.args().isEmpty())) break;
+                // A legacy step returning a vertex follows !route when it is materialized.
+                if (role && end > start && level == Level.VERTEX && !elementResult) break;
                 if (end == start && !role && !ADJACENCY_STEPS.contains(name)) break;
                 final String template = role ? roleTemplate(name, level) : row.strValue();
                 final String last = lastStep(template);
-                final StepLevel step = GREMLIN_LEVELS.get(last);
+                final StepLevel nativeStep = GREMLIN_LEVELS.get(last);
+                final StepLevel step = role ? new StepLevel(Set.of(level), nativeStep.out()) : nativeStep;
                 if (seed == null && BARRIER_STEPS.contains(last)) break;
                 // A role's row selects its input kind; a compound edge adjacency ends in an edge-returning step.
-                if ((!role && level != null && !step.in().contains(level)) || !isPushable(inst, step)) break;
+                if ((level != null && !step.in().contains(level)) || !isPushable(inst, step)) break;
                 steps.add(gremlinSuffix(inst, template));
                 level = step.out();
                 range = level != Level.VALUE ? REC_TID.maybeSome()
@@ -582,8 +588,7 @@ public class grphInstSet extends AbstractInstSet {
         if (!arg.isUri()) return null;
         final fURI address = arg.uriValue();
         final DataPath path = elementPath(address);
-        if (null == path || !path.hasCollection() || !path.hasEntry() || path.hasExtension()) return null;
-        return "V".equalsIgnoreCase(path.collection()) || "E".equalsIgnoreCase(path.collection()) ? address : null;
+        return elementLevel(path) == null ? null : address;
     }
 
     /**
@@ -603,7 +608,7 @@ public class grphInstSet extends AbstractInstSet {
         if (null == seed)
             return instC(GREMLIN_INST_TID.dom(REC_TID).rng(range).c(coefficiented),
                     lst(str(suffix)),
-                    (lhs, inst) -> suffixWalk(lhs, inst.arg(0).strValue(), elementResult));
+                    (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue(), elementResult));
         final DataPath address = elementPath(seed);
         return instC(GREMLIN_INST_TID.dom(NOOBJ_TID).rng(range).c(coefficiented),
                 lst(uri(seed), str(elementSeed(address) + "." + suffix)),
@@ -688,7 +693,7 @@ public class grphInstSet extends AbstractInstSet {
      * and {@link Obj#stream()} walks both shapes the same way, one traversal per element. Elements come back as
      * this space's recs (and a {@code !route} vertex resolves to what it points at).
      */
-    private static Obj gremlin(final Obj lhs, final String expression0) {
+    private static Obj gremlin(final Obj lhs, final String expression0, final boolean elementResult) {
         final String expression = expression0.trim();
         if (expression.startsWith("g.") || expression.startsWith("g[")) {
             if (!(lhs instanceof grphSpace space))
@@ -696,7 +701,7 @@ public class grphInstSet extends AbstractInstSet {
             return runGremlin(space, expression, false);
         }
         final List<Obj> walks = new ArrayList<>();
-        lhs.stream().forEach(element -> walks.add(suffixWalk(element, expression, false)));
+        lhs.stream().forEach(element -> walks.add(suffixWalk(element, expression, elementResult)));
         for (final Obj walk : walks)
             if (walk.isFail())
                 return walk;     // a member that is not a graph element is the failure, not an objs of it
@@ -819,7 +824,7 @@ public class grphInstSet extends AbstractInstSet {
                 ),
                 uri(INST), lst(outI, inI, outA, inA, isaEdge,
                         docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
-                                        (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue())),
+                                        (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue(), false)),
                                 "a graph space or element", "the gremlin result", Map.of(),
                                 "executes a gremlin expression: a full script (\"g.V().count()\") on a graph space, or a traversal suffix (\"out('knows').values('name')\") walked from the lhs element — the form a fused run compiles to"),
                         docWrap(instC(LABEL_INST_TID.dom(REC_TID).rng(URI_TID), lst(), (lhs, inst) -> lhs.asRec().at(LABEL).orElse(uri(lhs.tid()))),

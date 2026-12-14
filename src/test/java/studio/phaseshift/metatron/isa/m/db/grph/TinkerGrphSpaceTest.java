@@ -66,6 +66,7 @@ import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.start_;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -164,6 +165,20 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         } finally {
             Machine.current().memory().removeSpace(other.vid());
         }
+    }
+
+    @Test
+    void testGraphRolesOnAddressedRelations() {
+        final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
+        final Inst outI = graph.at(uri(OUT_I)).asInst(), inI = graph.at(uri(IN_I)).asInst();
+        final Obj knows = rel(jnt(10), jnt(20)).selfVID(f("/g/E/8"));
+        final Obj created = rel(jnt(30), jnt(40)).selfVID(f("/g/E/10"));
+        assertEquals(BOOL_TRUE, graph.at(uri(ISA_EDGE)).apply(knows));
+        final Rel markoJosh = rel(uri(outI.apply(knows).vid()), uri(inI.apply(knows).vid()));
+        final Rel joshRipple = rel(uri(outI.apply(created).vid()), uri(inI.apply(created).vid()));
+        assertEquals(rel(uri("/g/V/1"), uri("/g/V/4")), markoJosh);
+        assertEquals(rel(uri("/g/V/4"), uri("/g/V/5")), joshRipple);
+        assertEquals(rel(uri("/g/V/1"), uri("/g/V/5")), markoJosh.mult(joshRipple));
     }
 
     @Test
@@ -655,6 +670,28 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                         "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
                         "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();
+    }
+
+    @Test
+    void testGraphRoleAfterRoutedEndpoint() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final var pointer = graph.sjvm().V(2).next().property(grphInstSet.AUTO_ROUTE_STRING, "*/g/V/1");
+        try {
+            final Code plan = ObjmtronSerializer.parse("*/g/E/7.inV().outI()").asCode().rewrite();
+            assertEquals("g.E(7).inV()", script(plan));
+            assertEquals(3, plan.apply().stream().count());
+        } finally {
+            pointer.remove();
+        }
+    }
+
+    @Test
+    void testGraphRoleRequiresElementAddressAndBinding() {
+        final Code field = ObjmtronSerializer.parse("*/g/V/1/name.outI()").asCode().rewrite();
+        assertTrue(field.insts().stream().noneMatch(i -> grphInstSet.GREMLIN_INST_TID.equals(i.tid().basePath())));
+        final Inst local = instC(f("outI"), lst(), input -> jnt(42));
+        final Code plan = MCode.of(List.of(step("*/g/V/1"), local)).rewrite();
+        assertEquals(jnt(42), plan.apply());
     }
 
     @ParameterizedTest
