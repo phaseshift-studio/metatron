@@ -1644,10 +1644,6 @@ public class catInstSetTest extends AbstractInstSetTest {
     @Test
     void testTheGraphTheories() {
         final Obj id = instB(ID_INST_TID, lst());
-        final Rec property = rec(mutableMap(uri(ADD), id, uri(MUL), id, uri(ZERO), jnt(0),
-                                            uri(ONE), jnt(1), uri(CONVERSE), id, uri(PROJ), id),
-                                 PROPERTY_GRAPH_THEORY_TID, null);
-        checkEquality(LOG, property, T(RIG_THEORY_TID).apply(property), true);
         final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), id, uri(IN_I), id, uri(OUT_A), id, uri(IN_A), id);
         final Map<Obj, Obj> classified = mutableMap(roles);
         classified.put(uri(ISA_EDGE), id);

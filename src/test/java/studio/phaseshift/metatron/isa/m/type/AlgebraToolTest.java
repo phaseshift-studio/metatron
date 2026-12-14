@@ -25,7 +25,8 @@ import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
-import static studio.phaseshift.metatron.isa.m.mInstSet.PROPERTY_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BOOLEAN_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -663,8 +664,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 id_().tryToInst(),
                 auto_from_(MULT_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                 bool(false),
-                bool(true),
-                PROPERTY_GRAPH_THEORY_TID);
+                bool(true));
         AlgebraTool.registerSample(vertex, bool(true).tid(vertex), bool(false).tid(vertex));
         final AlgebraTool.Report one = AlgebraTool.analyzeType(vertexType, claims);
         assertTrue(one.ok(), "a one-vertex binary graph holds both, got " + one.toRec());
@@ -680,8 +680,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 id_().tryToInst(),
                 null,
                 rec(),
-                rec(id_().tryToInst(), id_().tryToInst()),
-                PROPERTY_GRAPH_THEORY_TID);
+                rec(id_().tryToInst(), id_().tryToInst()));
         walks(flipless);
         final AlgebraTool.Report kept = AlgebraTool.analyzeType(fliplessType, claims);
         assertEquals(
@@ -700,8 +699,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 auto_from_(CONV_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                 auto_from_(MEET_INST_TID.dom(REC_TID).rng(REC_TID)).tryToInst(),
                 rec(),
-                rec(id_().tryToInst(), id_().tryToInst()),
-                PROPERTY_GRAPH_THEORY_TID);
+                rec(id_().tryToInst(), id_().tryToInst()));
         walks(binary);
         final AlgebraTool.Report walks = AlgebraTool.analyzeType(binaryType, claims);
         assertEquals(
@@ -734,9 +732,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     /**
-     * A refinement of {@code carrier} declaring a graph under the graph form: {@code plus} its union, {@code product} its
-     * composition, and the given converse, meet (when given), zero and one. Its projection is {@code id}: every graph
-     * theory projects (property_graph_theory, 2026-12-09), and no law of a converse reads it.
+     * A carrier with a declared product, converse and optional meet for the converse-law checks.
      */
     private static Type graph(
             final fURI vid,
@@ -745,20 +741,18 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             final Call converse,
             final Call meet,
             final Obj zero,
-            final Obj one,
-            final fURI theory) {
+            final Obj one) {
         final Map<Obj, Obj> roles = mutableMap(
                 uri(ADD), auto_from_(PLUS_INST_TID.dom(carrier).rng(carrier)).tryToInst(),
                 uri(MUL), auto_from_(product.dom(carrier).rng(carrier)).tryToInst(),
                 uri(ZERO), zero,
                 uri(ONE), one,
-                uri(CONVERSE), converse,
-                uri(PROJ), id_().tryToInst());
+                uri(CONVERSE), converse);
         if (null != meet) roles.put(uri(MEET), meet);
         final Type type = TypeBuilder.build()
                 .tid(carrier)
                 .vid(vid)
-                .law(rec(uri(GRAPH_FORM), rec(roles, theory, null)))
+                .law(rec(uri(TENSOR_FORM), rec(roles, TENSOR_THEORY_TID, null)))
                 .create();
         PendingWrites.drainUnder(f("/m/algebratool"));
         return type;

@@ -424,7 +424,7 @@ itself).
 
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
-`near_ring_theory`, `poset_theory`, the graph theories `property_graph_theory` (a refinement of `rig_theory`),
+`near_ring_theory`, `poset_theory`, the graph theories
 `graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one tail and head per edge),
 and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on

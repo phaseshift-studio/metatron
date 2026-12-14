@@ -549,10 +549,7 @@ public final class mTypes {
     }
 
     /**
-     * REL'S ALGEBRA, the theory instances {@code rel::T} declares, kept in one place because a refinement of rel
-     * extends it rather than restating it (Marko, 2026-12-09): grph's {@code element::T}, whose tid is rel, declares
-     * these and a property graph beside them ({@link Algebra#with}), so the two cannot drift. A method, as
-     * {@link #declareAlgebras()} is, because the recs name instruction tids {@code mInstSet} initializes.
+     * The theory instances shared by rel::T and graph element::T.
      */
     public static Rec relAlgebra() {
         return rec(mutableMap(

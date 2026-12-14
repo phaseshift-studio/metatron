@@ -565,12 +565,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     /**
-     * A GRAPH ELEMENT IS AN ARROW (Marko, 2026-12-09): {@code element::T}'s tid is rel, the parent, and its vid the
-     * refinement, so it declares rel's algebra ({@code mTypes.relAlgebra}) and the property graph beside it, under
-     * graph: plus, mult, rel's zero and one, conv, and >> as its projection. rel itself models no graph.
+     * Graph elements carry the relation algebra. The graph space declares incidence and adjacency.
      */
     @Test
-    public void testAnElementIsARelWithAPropertyGraph() {
+    public void testAnElementDeclaresTheRelationAlgebra() {
         final Type element = grphInstSet.ELEMENT_TYPE;
         assertEquals(REL_TID.basePath(), element.tid().basePath(), "an element's tid is rel, the parent");
         assertEquals(grphInstSet.ELEMENT_TID.basePath(), element.vid().basePath(), "its vid is the refinement");
@@ -581,21 +579,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             assertTrue(algebra.models(form), "an element declares rel's " + form);
             assertEquals(rel.theory(form).tid(), algebra.theory(form).tid(), "as rel's own " + form);
         }
-        assertEquals(PROPERTY_GRAPH_THEORY_TID, algebra.theory(GRAPH_FORM).tid(), "and a property graph beside them");
-        assertEquals(MULT_INST_TID, TheoryHelper.inst(element, GRAPH_FORM, MUL).tid().basePath(), "mul is rel's mult");
-        assertEquals(
-                CONV_INST_TID,
-                TheoryHelper.inst(element, GRAPH_FORM, CONVERSE).tid().basePath(),
-                "the converse is rel's conv");
-        assertEquals(RSHIFT_INST_TID, TheoryHelper.inst(element, GRAPH_FORM, PROJ).tid().basePath(), "proj is >>");
-        assertFalse(rel.models(GRAPH_FORM), "rel itself declares no graph");
+        assertFalse(algebra.models(GRAPH_FORM));
+        assertEquals(BINARY_GRAPH_THEORY_TID, TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).tid());
     }
 
     /**
      * THE ELEMENT HOLDS THE ALGEBRA IT DECLARES (Marko, 2026-12-09): registered with two of its own elements, arrows
      * whose ends meet, so their product is a walk (marko=>josh then josh=>marko). Its sum is rel's, so the claims and
-     * templates rel's sum breaks wait on rel's gap (mInstSetTest); the property graph's converse is judged,
-     * anti_distributive by the tool and its involution by the converse templates.
+     * templates rel's sum breaks wait on rel's gap (mInstSetTest); the other claims are checked against the element's relation algebra.
      */
     @Test
     public void testTheElementHoldsItsDeclaredAlgebra() {
@@ -617,9 +608,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
 
     /**
      * A LABEL HOLDS ITS ELEMENT'S ALGEBRA, AND ITS CONVERSE RUNS BACK IN THE LABEL'S (Marko, 2026-12-09): knows, a type
-     * below element's address that declares nothing, reads element's declaration, and conv takes
-     * {@code knows::(marko=>josh)} to {@code {-1}knows::(josh=>marko)}, so the converse templates judge the involution
-     * on the label as on the ends, and the tool its anti-distribution. It waits where element waits, on rel's sum.
+     * below element's address that declares nothing, reads element's declaration, so the same laws are checked on its labeled arrows. It waits where element waits, on rel's sum.
      */
     @Test
     public void testALabelHoldsItsElementsAlgebra() {

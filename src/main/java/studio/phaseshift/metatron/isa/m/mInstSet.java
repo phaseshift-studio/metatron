@@ -107,7 +107,6 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI SEMILATTICE_THEORY_TID = THEORY_TID.extend("semilattice_theory");
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
-    public static final fURI PROPERTY_GRAPH_THEORY_TID = THEORY_TID.extend("property_graph_theory");
     public static final fURI GRAPH_THEORY_TID = THEORY_TID.extend("graph_theory");
     public static final fURI BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("binary_graph_theory");
     public static final fURI BOOLEAN_GRAPH_THEORY_TID = THEORY_TID.extend("boolean_graph_theory");
@@ -468,14 +467,6 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(ORDER), INST_TYPE, uri(LAW).maybe(), laws(Law.poset),
                               uri(RULE).maybe(), posetRules())).create();
 
-    // grphSpace still declares the relation algebra of its elements.
-    public static final Type PROPERTY_GRAPH_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID)
-            .vid(PROPERTY_GRAPH_THEORY_TID,
-                 "the theory of property graphs \\(\\langle G, +, \\cdot, 0, 1, {}^{\\top}, \\pi \\rangle\\): an involutive rig of labeled edges that carry properties, composed as relations that keep a walk's ends, \\(+\\) the union, \\(\\cdot\\) the composition, \\(0\\) the empty graph, \\(1\\) the diagonal, \\({}^{\\top}\\) the converse, \\(G^{\\top\\top} = G\\) and \\((G \\cdot H)^{\\top} = H^{\\top} \\cdot G^{\\top}\\), and \\(\\pi\\) the projection that reads an element's key, a property or its adjacency by label")
-            .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
-                              uri(CONVERSE), INST_TYPE, uri(PROJ), INST_TYPE, uri(LAW).maybe(),
-                              laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
-                                   Law.right_distributive, Law.anti_distributive))).create();
     public static final Type GRAPH_THEORY_TYPE = graphTheory(THEORY_TID, GRAPH_THEORY_TID,
                                                              "Incidence and adjacency on objects. Each incidence is its own converse, and incoming adjacency is the converse of outgoing adjacency.",
                                                              Law.incidence);
@@ -486,12 +477,7 @@ public class mInstSet extends AbstractInstSet {
                                                                      "A binary graph with at most one edge for each ordered pair of vertices.",
                                                                      Law.boolean_adjacency);
 
-    // THE TENSOR THEORY (Marko, 2026-12-09) is the graph algebra that keeps its walks: a product keeps the vertex it
-    // joined at, [a=>b]·[b=>c] = [a=>b=>c], where a multigraph's product keeps only a walk's ends and counts the walks
-    // between them: {a=>b,a=>c}·{b=>a,b=>c,c=>a} answers {2}(a=>a) and a=>c. It holds what the multigraph theory first
-    // held, the roles and the laws of an involutive rig, as rec's walks did under graph until it took them, and it
-    // refines rig_theory beside the property graph, which reaches it by a functor that keeps the paths its
-    // relations forget
+    // A tensor product retains each intermediate vertex of a composed walk.
     public static final Type TENSOR_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(TENSOR_THEORY_TID,
                                                                                               "the theory of walk tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a multigraph's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every walk, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
@@ -1049,7 +1035,7 @@ public class mInstSet extends AbstractInstSet {
                                                          THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MAGMA_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
-                                                         PROPERTY_GRAPH_THEORY_TYPE, GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
+                                                         GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
                                                          TENSOR_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                     "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                                                                                                                     "theory_form::ring         [-- a theory with several op roles: its own name          --]",

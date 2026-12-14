@@ -75,7 +75,6 @@ import static studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace.SERIALIZE
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.rshift_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
@@ -122,7 +121,7 @@ public class grphInstSet extends AbstractInstSet {
             .tid(REL_TID)
             .vid(
                     ELEMENT_TID,
-                    "a graph element as the arrow it is: a vertex the point \\(v \\Rightarrow v\\), an edge \\(\\mathrm{out} \\Rightarrow \\mathrm{in}\\) typed by its label; a rel, with rel's algebra and a property graph beside it")
+                    "a graph element as the arrow it is: a vertex the point \\(v \\Rightarrow v\\), an edge \\(\\mathrm{out} \\Rightarrow \\mathrm{in}\\) typed by its label; a rel with rel's algebra")
             .create();
     public static final String AUTO_ROUTE_STRING = "!route";
     public static final Uri BOTH = uri(Direction.BOTH.name());
@@ -852,19 +851,7 @@ public class grphInstSet extends AbstractInstSet {
                 instC(LAMBDA_TID.dom(ALL).rng(uri(ISA_EDGE).equals(role) ? BOOL_TID : REC_TID.maybeSome()),
                         lst(), GREMLIN_INST_TID + "(" + steps + ")")));
         TypeBuilder.declare(GRPH_SPACE_TYPE, Algebra.empty().with(GRAPH_FORM, rec(graphRoles, BINARY_GRAPH_THEORY_TID, null)));
-        // element::T takes its parent's algebra, rel's (mTypes.relAlgebra), and models the property graph beside it
-        // (Marko, 2026-12-09): plus the union, mult the composition that keeps a walk's ends, rel's zero and one, conv
-        // the converse, and >> the projection that reads an element's key, a property or its adjacency by label, whose
-        // converse is << (x<<k = conv(x)>>k). proj holds the projection itself, as poset's order does: rshift is
-        // registered for any obj, so a pointer to a rel contract would dereference to noobj and drop out of the rec
-        TypeBuilder.declare(ELEMENT_TYPE, Algebra.of(mTypes.relAlgebra()).with(GRAPH_FORM, rec(mutableMap(
-                        uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                        uri(MUL), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                        uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                        uri(Tokens.ONE), Rel.rel0().one(),
-                        uri(CONVERSE), auto_from_(CONV_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
-                        uri(PROJ), rshift_().tryToInst()),
-                PROPERTY_GRAPH_THEORY_TID, null)));
+        TypeBuilder.declare(ELEMENT_TYPE, Algebra.of(mTypes.relAlgebra()));
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
         // element carries. After two flat writes, */g/kv_scratch/+.count() walks 2 and its label count answered 0
         final BiPredicate<grphSpace, List<Inst>> elementGuard = (space, matches) -> !matches.getFirst().arg(0).isUri()
