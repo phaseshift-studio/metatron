@@ -67,7 +67,7 @@ To request a contiguous run, pass `root_port` to integer harvest. The distinct i
 {35,32}.harvest(root_port=>5000)
 ```
 
-Here `//32` listens on port 5000 and `//35` on 5001. Harvest checks the whole run before starting the first JVM. If either port is already occupied, the call fails and leaves that listener alone. If a port is taken between preflight and bind, a failed fork reaps any children already started by this call. Pass `boot` alongside `root_port` to supply boot data. Omitting `root_port` retains the integer overload's original port mapping. URI harvest lets the OS select a port for each child.
+Here `//32` listens on port 5000 and `//35` on 5001. Harvest checks the whole run before starting the first JVM. If either port is already occupied, the call fails and leaves that listener alone. If a port is taken between preflight and bind, a failed fork reaps any children already started by this call. In the named-argument form, `root_port=>?int::T.else(1111)` supplies the default and `boot` can carry boot data. The original positional boot form uses port `1111 + i` for integer name `i`. URI harvest lets the OS select a port for each child.
 
 ## Peer lifetime
 

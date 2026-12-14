@@ -86,12 +86,35 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                     break;
                 }
             }
-            checkCodeParseApply(LOG, "{35,32}.harvest(root_port=>" + root + ",boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\")",
+            checkCodeParseApply(LOG, "{32,35}.harvest(root_port=>65535)", "<ERROR>");
+            final var roster = Network.Helper.listed(frame.network());
+            // The first child's boot claims the next port after preflight. The batch must reap both attempts.
+            final String claimNext = "ws_server::[origin=><ws://0.0.0.0:" + (root + 1) + ">,route=>[/hold=>mtron_ws]];";
+            final var failedFork = Machine.evaluate("{32,35}.harvest(root_port=>" + root + ",boot=>\"" + claimNext + "\")");
+            assertTrue(failedFork.isFail() && failedFork.toString().contains("node ws://localhost:" + (root + 1) + " "), failedFork::toString);
+            assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
+            assertFalse(RemotePeerNode.alive(f("ws://localhost:" + (root + 1))));
+            assertEquals(roster, Network.Helper.listed(frame.network()));
+            checkCodeParseApply(LOG, "*~::net/prefix", "[=>]");
+
+            // Popping the owner must release a batch even when nobody dialed its returned listener.
+            final Machine child = Machine.current().push(f("~::undialed::"));
+            try {
+                checkCodeParseApply(LOG, "[//worker=><//localhost:" + root + "/MACH_READY>]./m/mach/inst/spawn([=>])",
+                        "[//worker=><ws://localhost:" + root + "/mtron>]");
+                assertTrue(RemotePeerNode.alive(f("ws://localhost:" + root)));
+            } finally {
+                child.pop();
+            }
+            assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
+            checkCodeParseApply(LOG, "{35,32,35}.harvest(root_port=>" + root + ",boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\")",
                     "[//32=><ws://localhost:" + root + "/mtron>,//35=><ws://localhost:" + (root + 1) + "/mtron>]");
             checkCodeParseApply(LOG, "{32,35}.harvest(root_port=>" + root + ")", "<ERROR>");
             checkCodeParseApply(LOG, "1.cut(//32,plus(1))", "2");
             checkCodeParseApply(LOG, "3.cut(//35,to(/probe/value))", "3");
             checkCodeParseApply(LOG, "*<//35/probe/value>", "3");
+            checkCodeParseApply(LOG, "{51,53}.harvest()", "[//51=><ws://localhost:1162/mtron>,//53=><ws://localhost:1164/mtron>]");
+
         } finally {
             frame.pop();
         }
@@ -109,7 +132,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), Machine.parse("noobj"), true);
                 checkCodeParseApply(LOG, "*clstr:.move(//1).import(_,clstr)", "noobj");
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), uri("/phaseshift/clstr"), true);
-                checkEquality(LOG, peers.script(1, "*clstr:harvest.count()"), Machine.parse("4"), true);
+                checkEquality(LOG, peers.script(1, "*clstr:harvest.count()"), Machine.parse("3"), true);
             }
         } finally {
             frame.pop();

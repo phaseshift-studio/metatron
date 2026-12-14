@@ -281,7 +281,7 @@ public final class RemotePeerNode implements PeerNode {
                 Files.writeString(optionsFile, options.strValue());
             }
             final Process process = fork(authority, log, boot == null ? null : "-", bootArgs, ProcessHandle.current().pid(), optionsFile);
-            FORKED.put(authority.origin(), new Forked(process, log));
+            FORKED.put(authority.origin(), new Forked(process, log, Machine.current().network()));
             if (boot != null) {
                 try (final var input = process.getOutputStream()) {
                     input.write(header.body().getBytes(StandardCharsets.UTF_8));
@@ -327,11 +327,16 @@ public final class RemotePeerNode implements PeerNode {
         final Obj network = machine.atDirect(uri(NET));
         final Machine parent = machine.parent();
         if (null != parent && network == parent.atDirect(uri(NET))) return;
+        FORKED.forEach((key, child) -> {
+            if (child.owner() == network) cleanup(key);
+        });
         network.<Network>as().peers().jvm().values().stream()
                 .filter(Obj::isRec)
                 .map(connection -> connection.asRec().<Obj>atDirect(uri(ORIGIN)))
                 .filter(Obj::isUri)
-                .forEach(authority -> cleanup(authority.uriValue().origin()));
+                .map(authority -> authority.uriValue().origin())
+                .filter(key -> !FORKED.containsKey(key))
+                .forEach(RemotePeerNode::cleanup);
     }
 
     /**
@@ -409,7 +414,7 @@ public final class RemotePeerNode implements PeerNode {
         while (System.currentTimeMillis() < deadline) {
             if (!process.isAlive())
                 throw MTronException.of("node %s exited before it was ready:\n%s", authority.origin(), trace(log));
-            if (trace(log).contains(READY)) return;
+            if (trace(log).lines().anyMatch((READY + " " + authority.port())::equals)) return;
             try {
                 Thread.sleep(100L);
             } catch (final InterruptedException e) {
@@ -575,5 +580,5 @@ public final class RemotePeerNode implements PeerNode {
         System.out.flush();
     }
 
-    private record Forked(Process process, Path log) {}
+    private record Forked(Process process, Path log, Network owner) {}
 }
