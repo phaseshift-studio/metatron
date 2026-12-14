@@ -10,16 +10,67 @@ The **spawn topology** records which JVM forked each child. It is a tree, and it
 
 The **communication topology** records which peers have connections to which listeners. In the two-peer session, `prefix()` gives each child a local name for its sibling's listener. Then `connect()` dials that listener from the child. The coordinator keeps its original connections, and it still owns both children.
 
-```text
-Spawn topology                 Communication topology after connect()
+### One coordinator and two children
 
-   coordinator                            coordinator
-     /     \                               /     \
-    v       v                             v       v
-   //a     //b                           //a <=> //b
+```tikzd
+\begin{tikzpicture}[>=stealth, font=\small,
+  fork/.style={->,thick}, dial/.style={->,thick,cyan!50!white},
+  machine/.style={inner sep=3pt,font=\small\ttfamily}]
+  \foreach \x/\panel/\heading in {0/L/Spawn,4.8/R/Communication}{
+    \begin{scope}[xshift=\x cm]
+      \node at (0,2.2) {\textbf{\heading}};
+      \node[machine] (\panel-root) at (0,1.5) {coordinator};
+      \node[machine] (\panel-a) at (-1,0) {//a};
+      \node[machine] (\panel-b) at (1,0) {//b};
+    \end{scope}
+  }
+  \foreach \child in {a,b}{
+    \draw[fork] (L-root) -- (L-\child);
+    \draw[dial] (R-root) -- (R-\child);
+  }
+  \draw[dial,<->] (R-a) -- (R-b);
+\end{tikzpicture}
 ```
 
-On the left, an arrow means “forked.” On the right, it means “dialed,” and the sibling pair has a dial in each direction. In a deeper tree, a prefix row on one leaf can name a cousin's reachable listener. Once the leaf dials it, the two can exchange work directly while each remains under its original parent for cleanup.
+A spawn arrow points from the parent JVM to the child it forked. A communication arrow points from the machine that dialed to the listener it reached. After the three spreads below, the coordinator has dialed each child, and the children have dialed each other.
+
+### Two children, four grandchildren, and a full clique
+
+```tikzd
+\begin{tikzpicture}[>=stealth, font=\small,
+  machine/.style={inner sep=2pt,font=\footnotesize\ttfamily},
+  member/.style={circle,inner sep=1.9pt,fill=cyan!50!white},
+  link/.style={draw=cyan!50!white,thin}]
+  \node at (0,2.45) {\textbf{Spawn}};
+  \node[machine] (root) at (0,1.65) {coordinator};
+  \foreach \p/\x in {a/-1.4,b/1.4}{
+    \node[machine] (\p) at (\x,0.3) {//\p};
+    \draw[->,thick] (root) -- (\p);
+    \foreach \c/\offset in {x/-0.7,y/0.7}{
+      \node[machine] (\p\c) at (\x+\offset,-1.25) {//\p//\c};
+      \draw[->,thick] (\p) -- (\p\c);
+    }
+  }
+  \begin{scope}[xshift=6cm]
+    \node at (0,2.45) {\textbf{Communication}};
+    \foreach \i/\name/\anchor in {
+      1/coordinator/south,2/{//a}/west,3/{//a//x}/west,
+      4/{//a//y}/north west,5/{//b//x}/north east,
+      6/{//b//y}/east,7/{//b}/east}{
+      \coordinate (v\i) at ({90-(\i-1)*360/7}:1.48);
+      \node[member] at (v\i) {};
+      \node[machine,anchor=\anchor] at ({90-(\i-1)*360/7}:1.58) {\name};
+    }
+    \foreach \j in {2,...,7}{
+      \foreach \i in {1,...,\the\numexpr\j-1\relax}{
+        \draw[link] (v\i) -- (v\j);
+      }
+    }
+  \end{scope}
+\end{tikzpicture}
+```
+
+The spawn tree has six parent–child edges. To build the clique on the right, give **every machine, including the coordinator**, a reachable listener and bindings for the other six machines, then have each dial those listeners. Each line represents dials in both directions: 21 pairs, or 42 directed connections. For example, `//a//x` can send work directly to its cousin `//b//y` while its own parent `//a` continues to govern its lifetime.
 
 ## A two-peer session
 
