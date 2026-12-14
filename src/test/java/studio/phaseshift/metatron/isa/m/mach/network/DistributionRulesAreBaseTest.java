@@ -345,10 +345,10 @@ public class DistributionRulesAreBaseTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "5.{2}move(<~::..>).plus(1)                    % start(5).{2}move(<~::..>).cut(<~>,plus(1))",
+            "5.{2}move(<~::..>).plus(1)                    % start(5).{2}move(<~::..>).cut(<~>,plus?int<=int(1))",
             "5.move{3}(<~::a::>).plus(1)                     % start(5).move{3}(<~::a::>).cut(<~>,plus?int<=int(1))",
             "5.move{3}(<loop://sibling:8555>).plus(1)   % start{3}(5).cut?<=int{3}(<loop://sibling:8555>,plus?int<=int(1))",
-            "5.{2}move(<loop://sibling:8555>).plus(1)   % start(5).cut?<=int(<loop://sibling:8555>,plus(1))",
+            "5.{2}move(<loop://sibling:8555>).plus(1)   % start(5).cut?<=int(<loop://sibling:8555>,plus?int<=int(1))",
     }, delimiter = '%')
     void testASpanWalksAndAPointMultiplies(final String mtron, final String extracted) {
         final Inst rule = rule("nomadic_extract");

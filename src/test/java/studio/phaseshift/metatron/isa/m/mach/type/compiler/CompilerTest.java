@@ -101,6 +101,22 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testReusedReportRecordsEachSumChoiceWithoutNestingTheReport() {
+        final BasicDecider abstains = new BasicDecider(mutableMap(uri("apply"), instLambda((lhs, inst) -> rec())), null);
+        final BasicCompiler compiler = new BasicCompiler(mutableMap(uri("decider"), abstains), null);
+        final Report report = new Report();
+        for (final String read : List.of("/g/a", "/g/b", "/g/c")) {
+            compiler.apply(Machine.parse("from(<" + read + ">).sum()"), report);
+            checkEquality(LOG, report.reads().jvm().getFirst(), uri(read), true);
+            checkEquality(LOG, report.selection().atDirect("choice"), uri("local"), true);
+            final Rec answer = report.process().atDirect("decision").asRec().jvm().get(uri(read)).asRec();
+            checkEquality(LOG, answer.atDirect("observations"), noobj(), true);
+            checkEquality(LOG, answer.atDirect("lanes").lstValue().getFirst().asRec().atDirect("ref"),
+                          auto_from_(f(read)).tryToInst(), true);
+        }
+    }
+
+    @Test
     void testReportPropagatesAcrossReusableStages() {
         final Report report = new Report();
         final StructureCompiler structure = Machine.current().compiler().structure();
@@ -199,10 +215,24 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testOwnerCutNeedsDistinctPlaces() {
+        final PartitionReport root = new PartitionReport(f("/g")).category("by_owner").coverage("placed_terms", true);
+        final Obj east = uri("//east");
+        for (final String name : List.of("a", "b")) {
+            final PartitionReport part = new PartitionReport(null);
+            part.add(uri(name), new PartitionReport(f("//east/g/" + name)));
+            root.add(east, part.atOwner(east));
+        }
+        checkEquality(LOG, root.cut(2, uri("by_owner")), lst(), true);
+    }
+
+    @Test
     void testDeciderReport() {
         final Rec facts = rec("owners", jnt(2));
         final Rec validation = rec("walks", lst(uri("a")), "mismatches", rec());
-        final Rec candidate = rec("validation", validation, "cost", rec("per_operation", rec("scan", rec("requests", jnt(1)))));
+        final Rec candidate = rec("structure", rec(), "code", Parser.Helper.toCode(Machine.parse("start(1).plus(1)")),
+                                  "analysis", new BasicAnalyzer().analysis(), "validation", validation,
+                                  "cost", rec("setup", rec(), "per_operation", rec("scan", rec("requests", jnt(1)))));
         final Obj pointer = auto_from_(f("/g/shared")).tryToInst();
         candidate.jvm().put(uri("references"), rec("a", pointer, "b", pointer));
         final Report report = new Report().reads(lst(uri("a"))).process(rec("cut", uri("sum")))
@@ -315,7 +345,7 @@ public class CompilerTest extends AbstractMetatronTest {
             Machine.write(f("~::compiler/structure/referencer"), replacement);
             assertSame(installed, structure.analyzer());
             final Report report = new Report();
-            report.within(() -> structure.lower(payload.clone().selfVID(target), noobj()));
+            report.within(() -> frame.compiler().structure().lower(payload.clone().selfVID(target), noobj()));
             final Rec lower = report.observations().jvm().getLast().asRec();
             final Rec measured = lower.atDirect("data/writes").lstValue().getFirst().asRec();
             checkEquality(LOG, measured.atDirect("payload_bytes"), jnt(ObjmtronSerializer.single().outputBytes(substitute.insts().getFirst().arg(0)).remaining()), true);

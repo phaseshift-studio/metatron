@@ -30,7 +30,16 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.io.File;
 
@@ -79,6 +88,79 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         Machine.current().memory().removeSpace(f("::mem/space/data"));
         if (null != cluster)
             cluster.close();
+    }
+
+    @TestData({"//0/data/new/a -> 7", "//1/data/new/a -> 11"})
+    @ParameterizedTest
+    @CsvSource({"/data/new/a", "//0/data/new/a"})
+    void testLaneReferencesReadTheirOwnersFromHome(final String laneRead) {
+        final Report report = new Report();
+        Machine.current().compiler().apply(str("from(<//{0,1}" + laneRead + ">).count()"), report);
+        final Rec visit = report.observations().jvm().stream().map(Obj::asRec)
+                .filter(event -> uri("lanes").equals(event.atDirect("stage"))).findFirst().orElseThrow();
+        final var refs = visit.atDirect("data/references").lstValue();
+        checkEquality(LOG, jnt(refs.size()), jnt(2), true);
+        for (final Obj entry : refs) {
+            final Rec lane = entry.asRec();
+            final Obj owner = lane.atDirect("place").asInst().arg(0);
+            final Obj address = lane.atDirect("from").asInst().arg(0);
+            checkEquality(LOG, uri(address.uriValue().origin()), owner, true);
+            checkEquality(LOG, uri(address.uriValue().localize()), uri(laneRead), true);
+            if (!laneRead.startsWith("//"))
+                checkEquality(LOG, lane.at("from"), jnt(owner.equals(uri(cluster.node(1).authority().origin())) ? 7 : 11), true);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "copies   % 100 % single_owner",
+            "copies   % 1   % local",
+            "parts    % 100 % multiple_owners",
+            "mismatch % 100 % local"
+    })
+    void testAddressedSumDecision(final String layout, final int home, final String mode) {
+        final Machine machine = Machine.current();
+        final boolean copies = "copies".equals(layout);
+        final boolean mismatch = "mismatch".equals(layout);
+        final String path = "/data/new";
+        final String places = "<//{0,1}/data/new>";
+        if (copies || mismatch)
+            Machine.evaluate("@::mem/space/data/route >>= +[/data/new=>" + (copies ? places : "hash(" + places + ")") + "]");
+        for (int n = 1; n <= 4; n++) {
+            if (mismatch) Machine.write(f(path + "/" + n), jnt(n));
+            else {
+                cluster.node(n <= 2 ? 1 : 2).to(jnt(n), f(path + "/" + n));
+                if (copies) cluster.node(n <= 2 ? 2 : 1).to(jnt(n), f(path + "/" + n));
+            }
+        }
+        final Compiler compiler = mismatch ? compilerClaimingCopies(machine.compiler().structure().assigner()) : machine.compiler();
+        final Obj address = uri((copies || mismatch ? "" : "//{0,1}") + path + "/+");
+        final Rec lane = rec("dispatch_ns", jnt(1), "read_ns", jnt(1), "sum_ns", jnt(1), "return_ns", jnt(1));
+        final Rec owners = rec(uri(cluster.node(1).authority().origin()), lane, uri(cluster.node(2).authority().origin()), lane);
+        final Report report = new Report().sumEstimates(address, rec("local", rec("read_ns", jnt(home), "sum_ns", jnt(1)),
+                "owners", owners, "combine_ns", jnt(1)));
+        final Code compiled = compiler.apply(str("from?int{*}<=(<" + address.uriValue() + ">).sum()"), report);
+        checkEquality(LOG, report.selection().atDirect("mode"), uri(mode), true);
+        final var lanes = report.selection().atDirect("lanes").lstValue();
+        checkEquality(LOG, jnt(lanes.size()), jnt("multiple_owners".equals(mode) ? 2 : 1), true);
+        for (final Obj task : lanes) {
+            final Obj place = task.asRec().atDirect("place");
+            final Obj target = task.asRec().atDirect("ref").asInst().arg(0);
+            if (uri("~").equals(place)) checkEquality(LOG, target, address, true);
+            else checkEquality(LOG, uri(target.uriValue().origin()), place, true);
+        }
+        checkEquality(LOG, machine.processor().apply(compiled).apply(noobj()), jnt(10), true);
+    }
+
+    private static Compiler compilerClaimingCopies(final Assigner delegate) {
+        class Copies extends Component.Base implements Assigner {
+            Copies() { super(mutableMap(delegate.jvm()), delegate.tid(), null); }
+            public Rec apply(final Obj read) { return delegate.apply(read); }
+            public Rec placement(final fURI address) { return delegate.placement(address); }
+            public Obj route(final fURI address) { return uri("//{0,1}/data/new"); }
+        }
+        return new BasicCompiler(mutableMap(uri("structure"),
+                new BasicStructureCompiler(mutableMap(uri("assigner"), new Copies()), null)), null);
     }
 
     /** Each station lives on one peer. The routed read collects the requested stations from both peers. */

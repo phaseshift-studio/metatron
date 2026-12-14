@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.algebra.rewrite.InstPattern;
 import studio.phaseshift.metatron.algebra.rewrite.PlaceResolver;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -430,9 +431,15 @@ public final class Shard {
             final List<Obj> references = new ArrayList<>();
             for (final Obj part : lanes.atDirect(PARTS).lstValue()) {
                 final Rec lane = part.asRec();
-                final Rec refs = rec(PLACE, auto_from_(lane.atDirect(PLACE).uriValue()).tryToInst());
+                final fURI owner = lane.atDirect(PLACE).uriValue();
+                final Rec refs = rec(PLACE, auto_from_(owner).tryToInst());
                 final Obj read = lane.atDirect(FROM);
-                if (read.isUri()) refs.jvm().put(uri(FROM), auto_from_(read.uriValue()).tryToInst());
+                if (read.isUri()) {
+                    final fURI target = BranchInst.home(owner) ? read.uriValue()
+                            : fURI.Helper.sum(read.uriValue().branches().map(term -> term.hasHost() ? owner.mult(term)
+                                    : term.hasScheme() ? Space.Helper.atPlace(owner, term) : term.origin(owner)));
+                    refs.jvm().put(uri(FROM), auto_from_(target).tryToInst());
+                }
                 references.add(refs);
             }
             final Rec data = rec("lane_count", jnt(references.size()), REFERENCES, lst(references));

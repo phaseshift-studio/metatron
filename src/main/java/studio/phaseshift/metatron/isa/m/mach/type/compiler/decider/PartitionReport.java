@@ -149,6 +149,7 @@ public final class PartitionReport extends Report {
             final List<PartitionReport> owners = this.children();
             return this.canSplit() && owners.size() == width && owners.stream().allMatch(owner ->
                     owner.ref().isAutoFrom() && owner.atDirect(PLACE).isUri())
+                    && owners.stream().map(owner -> owner.atDirect(PLACE)).distinct().count() == width
                     ? lst(owners.stream().map(owner -> (Obj) owner)) : lst0();
         }
         if (uri("decomposition").equals(this.category())) {

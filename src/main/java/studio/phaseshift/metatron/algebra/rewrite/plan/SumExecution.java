@@ -47,6 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 /** Execution alternatives for a literal addressed read followed by sum(). */
 public final class SumExecution {
@@ -82,16 +83,22 @@ public final class SumExecution {
         if (parent != Report.NoopReport.INSTANCE)
             request.process(parent.process()).structure(parent.structure()).observations(parent.observations());
         final Rec decision = Compiler.current().decider().apply(request);
-        final Obj selection = decision.atDirect("selection");
-        if (!selection.isRec()) return program;
-        final Obj chosen = request.candidates().jvm().get(selection.asRec().atDirect("choice"));
-        if (chosen == null || !chosen.isRec()) return program;
+        final Obj answer = decision.atDirect("selection");
+        final Obj choice = answer.isRec() ? answer.asRec().atDirect("choice") : noobj();
+        final boolean accepted = request.candidates().jvm().containsKey(choice);
+        final Rec chosen = accepted ? request.candidates().jvm().get(choice).asRec() : local;
         if (parent != Report.NoopReport.INSTANCE) {
+            final Rec selection = rec(new LinkedHashMap<>(chosen.jvm()));
+            selection.jvm().put(uri("choice"), accepted ? choice : uri("local"));
+            final Obj reason = accepted ? answer.asRec().atDirect(REASON) : noobj();
+            selection.jvm().put(uri(REASON), reason.isStr() ? reason : str(accepted
+                    ? "selected by the configured decider" : "no admissible choice returned by the decider"));
             parent.reads(request.reads()).workload(request.workload()).objective(request.objective())
-                    .candidates(request.candidates()).selection(selection.asRec());
-            parent.record(PROCESS, "decision", read, decision);
+                    .candidates(request.candidates()).selection(selection);
+            // A visit records its answer. Recording the entire input report here nests the previous visits.
+            parent.record(PROCESS, "decision", read, selection);
         }
-        return chosen.asRec().atDirect(CODE).asCode();
+        return chosen.atDirect(CODE).asCode();
     }
 
     private static void alternatives(final Machine machine, final Report request, final Rec estimates,
@@ -100,17 +107,26 @@ public final class SumExecution {
         final StructureCompiler structure = Compiler.current().structure();
         final Rec arrangement = structure.apply(read);
         final fURI address = read.uriValue();
-        final boolean replicas = !address.hasBranches() && structure.assigner().route(address).isUri();
+        final List<Obj> placed = arrangement.atDirect(PARTS).lstValue();
+        final Obj route = structure.assigner().route(address);
+        final Obj stored = Space.Helper.placement(address);
+        final boolean replicas = stored.isUri();
+        if (replicas || route.isUri()) {
+            // Only the storage route can attest that *every* target holds this entire logical read.
+            if (address.hasBranches() || !replicas || !stored.equals(route) || placed.size() != 1
+                    || !BranchInst.home(placed.getFirst().asRel().firstDirect().uriValue())
+                    || !read.equals(placed.getFirst().asRel().secondDirect())) return;
+        }
         final List<fURI> addresses = replicas ? Space.Helper.places(address, true).stream()
                 .map(target -> Machine.Helper.align(machine, target)).toList()
-                : arrangement.atDirect(PARTS).lstValue().stream().map(part -> part.asRel().secondDirect().uriValue()).toList();
+                : placed.stream().map(part -> part.asRel().secondDirect().uriValue()).toList();
         final UnaryOperator<fURI> resolve = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Shape.TREE.inst());
         final Map<Obj, PartitionReport> owners = new LinkedHashMap<>();
         root.category(replicas ? "replicas" : "by_owner");
         for (int index = 0; index < addresses.size(); index++) {
             final fURI target = addresses.get(index);
             final fURI origin = replicas ? (target.hasHost() ? target.origin() : f("~"))
-                    : arrangement.atDirect(PARTS).lstValue().get(index).asRel().firstDirect().uriValue();
+                    : placed.get(index).asRel().firstDirect().uriValue();
             final fURI place = resolve.apply(origin);
             if (place == null) {
                 if (!replicas) return;
