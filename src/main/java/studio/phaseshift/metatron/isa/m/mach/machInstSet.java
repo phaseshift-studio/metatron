@@ -1467,15 +1467,21 @@ public class machInstSet extends AbstractInstSet {
                                                                 // THE KEY: the socket's service uri,
                                                                 // scheme://host:port
                                                                 uri(ORIGIN), ORIGIN_TYPE,
-                                                                // EVERY sharing machine's routes on the socket,
-                                                                // in the map idiom: <level> => <path> => target.
-                                                                // The row is the level's own address (::net,
+                                                                // A RUNNING LISTENER KEEPS ONE ROW PER SERVING
+                                                                // LEVEL: <level> => <path> => target, the row
+                                                                // keyed by the level's own address (::net,
                                                                 // ::a::b::net); absent rather than empty while
-                                                                // the machine serves nothing through it.
+                                                                // the machine serves nothing through it. A
+                                                                // server's CONFIG — the rec its constructor reads
+                                                                // — carries THIS level's routes flat:
+                                                                // <path> => target. Both are maps keyed by URIs,
+                                                                // so the predicate checks the keys and admits
+                                                                // either value shape; the constructor keys the
+                                                                // config's flat table into its level's row.
                                                                 uri(ROUTE)
                                                                         .maybe()
                                                                         .asUri(),
-                                                                rec(URI_TYPE, rec(URI_TYPE, T(ALL))),
+                                                                rec(URI_TYPE, T(ALL)),
                                                                 // live until the socket is released
                                                                 uri(STATUS).maybe().asUri(), BOOL_TYPE),
                                                         Map.of(

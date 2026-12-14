@@ -23,12 +23,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.io.IOException;
+import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -74,6 +77,38 @@ public class BootHelperTest extends AbstractMetatronTest {
         assertEquals(List.of(), errors, helper + " should parse");
         assertEquals(1, results.size(), helper + " should evaluate to exactly one instruction: " + results);
         assertTrue(results.getFirst().isObjInst(), helper + " should be an instruction: " + results.getFirst());
+    }
+
+    /**
+     * A SERVER HELPER CONSTRUCTS ITS LISTENER. A boot applies the helper with a flat route table — this level's
+     * paths — and the helper converts that config with {@code .as(http_server::T)} or {@code .as(ws_server::T)}.
+     * The running listener's stored table is keyed by serving level, so a predicate demanding only that shape
+     * rejected the config and every boot (docker included) completed without binding its ws or http socket.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "boot/space/web/http.mtron%http://127.0.0.1:PORT",
+            "boot/space/web/ws.mtron%ws://127.0.0.1:PORT",
+    })
+    void testAServerHelperConstructsItsListener(final String helper, final String originTemplate) throws Exception {
+        final int port;
+        try (final ServerSocket free = new ServerSocket(0)) {
+            port = free.getLocalPort();
+        }
+        final fURI origin = f(originTemplate.replace("PORT", String.valueOf(port)));
+        final List<Obj> evaluated =
+                Machine.Helper.evaluate(Path.of(helper).toFile(), error -> {}).toList();
+        assertFalse(evaluated.isEmpty(), helper + " evaluates to its instruction");
+        final Obj server = evaluated.getFirst().asInst().apply(uri(origin));
+        assertFalse(server.isFail(), helper + " constructs a listener from its flat route table: " + server);
+        assertInstanceOf(Listener.class, server, helper + " constructs a listener: " + server);
+        try {
+            assertTrue(Network.Helper.status(server), helper + " binds its socket");
+            assertSame(server, Network.Helper.listenerFor(origin),
+                    helper + " is the machine's listener at its origin");
+        } finally {
+            Machine.current().network().unlisten(origin);
+        }
     }
 
     /**
