@@ -30,14 +30,14 @@
 </code></pre>
 <p>These three spreads use the same route. Each changes a different part of the cluster.</p>
 <pre><code class="language-mtron">mtron&gt; &lt;//{a,b}&gt;.spread(|harvest(&quot;[== | [jvm=&gt;[options=&gt;'-Xms16m -Xmx128m']] | ==] memspace::[pattern=&gt;/probe/#]@~::mem/space/probe;&quot;))
-==&gt;[//a=&gt;ws://localhost:40103/mtron]
-==&gt;[//b=&gt;ws://localhost:43653/mtron]
+==&gt;[//a=&gt;ws://localhost:43649/mtron]
+==&gt;[//b=&gt;ws://localhost:36787/mtron]
 mtron&gt; &lt;//{a,b}&gt;.spread(|prefix())
-==&gt;[//b=&gt;ws://localhost:43653/mtron]
-==&gt;[//a=&gt;ws://localhost:40103/mtron]
+==&gt;[//b=&gt;ws://localhost:36787/mtron]
+==&gt;[//a=&gt;ws://localhost:43649/mtron]
 mtron&gt; &lt;//{a,b}&gt;.spread(|connect())
-==&gt;ws://localhost:43653/mtron
-==&gt;ws://localhost:40103/mtron
+==&gt;ws://localhost:36787/mtron
+==&gt;ws://localhost:43649/mtron
 </code></pre>
 <table>
 <thead>
@@ -49,8 +49,8 @@ mtron&gt; &lt;//{a,b}&gt;.spread(|connect())
 <tr><td><code>connect()</code></td><td>The children can send each other work over WebSockets. The topology has the directed edges <code>//a =&gt; //b</code> and <code>//b =&gt; //a</code>.</td></tr>
 </tbody>
 </table>
-<p>Send a value from <code>//a</code> to <code>//b</code>, then read it directly from the coordinator. Both addresses refer to the same child.</p>
-<pre><code class="language-mtron">mtron&gt; 65.cut(//a,to(&lt;//b/probe/forward&gt;))
+<p>From the coordinator, <code>//b/probe/forward -&gt; 65</code> writes directly to <code>//b</code>. To exercise the sibling connection, move to <code>//a</code> and write through its name for <code>//b</code>. Read the value back from the coordinator.</p>
+<pre><code class="language-mtron">mtron&gt; move(//a)..&lt;//b/probe/forward&gt; -&gt; 65
 ==&gt;65
 mtron&gt; *&lt;//b/probe/forward&gt;
 ==&gt;65
@@ -58,8 +58,8 @@ mtron&gt; *&lt;//b/probe/forward&gt;
 <p>The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at <code>/mtron</code> and MCP at <code>/mcp</code>. The later connect spread uses those existing listeners.</p>
 <p>The spawn route determines <strong>where an action runs</strong>. A prefix row determines <strong>what a name means there</strong>. For example, this gives <code>//a</code> the name <code>//next</code> for the endpoint the coordinator calls <code>//b</code>.</p>
 <pre><code class="language-mtron">mtron&gt; //a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.&gt;-.is(dom().eq(//b)).rng()]))
-==&gt;[//next=&gt;ws://localhost:43653/mtron,
-    //b=&gt;ws://localhost:43653/mtron]
+==&gt;[//next=&gt;ws://localhost:36787/mtron,
+    //b=&gt;ws://localhost:36787/mtron]
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
 <h2>Routes and local names</h2>

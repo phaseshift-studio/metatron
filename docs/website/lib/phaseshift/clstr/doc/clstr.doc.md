@@ -43,10 +43,10 @@ These three spreads use the same route. Each changes a different part of the clu
 | `prefix()` | On the coordinator, `*<//a::net/prefix>` contains a binding for `//b`. The sibling connections are still to be opened. |
 | `connect()` | The children can send each other work over WebSockets. The topology has the directed edges `//a => //b` and `//b => //a`. |
 
-Send a value from `//a` to `//b`, then read it directly from the coordinator. Both addresses refer to the same child.
+From the coordinator, `//b/probe/forward -> 65` writes directly to `//b`. To exercise the sibling connection, move to `//a` and write through its name for `//b`. Read the value back from the coordinator.
 
 ```mtron_pre
-65.cut(//a,to(<//b/probe/forward>))
+move(//a)..<//b/probe/forward> -> 65
 *<//b/probe/forward>
 ```
 
