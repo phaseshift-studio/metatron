@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
@@ -363,6 +364,9 @@ public final class Shard {
         final List<Inst> combiner = null != lifted ? pointed(lifted.home(), insts.get(cut))
                 : null == combined ? List.of()
                 : typed.get(cut) == combined ? List.of(insts.get(cut)) : pointed(combined.insts(), insts.get(cut));
+        final Report report = Report.current();
+        if (!combiner.isEmpty() && report != Report.NoopReport.INSTANCE)
+            report.record(PROCESS, COMBINER, typed.get(cut), code(combiner));
         // THE SEED: a literal at the head is dealt by the plan; anything else is the bag the layout takes when it runs.
         // ONE OBJ HAS NOTHING TO DEAL -- a literal of one member, or what a fold answers (a gather whose rng is one, or a declared reducer whose rng is at most one: sup, inf),
         // carried to the run by the instructions that stay home before it: its one multiplicity is a span range in the run.

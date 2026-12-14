@@ -22,6 +22,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -46,7 +47,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public interface Rewriter extends Component {
+public interface Rewriter extends Component, Compiler.Stage<Code> {
 
     /**
      * Rewrite {@code code} to a fixpoint over the applicable rewrite rules.

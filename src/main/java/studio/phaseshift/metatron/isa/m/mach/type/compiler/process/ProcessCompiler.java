@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -46,7 +47,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
  * The stages are the rec entries themselves, never Java-side fallbacks: a write under
  * {@code ~::compiler/process/<stage>} replaces one in place and mtron reads it back.
  */
-public interface ProcessCompiler extends Compiler.Branch {
+public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
 
     fURI CODE_COUNT = f(PROCESS).extend(CODE).extend(COUNT);
     fURI INST_COUNT = f(PROCESS).extend(INST).extend(COUNT);
@@ -66,15 +67,16 @@ public interface ProcessCompiler extends Compiler.Branch {
      */
     @Override
     default Code apply(final Obj source) {
+        final Report report = Report.current();
         final Analyzer analyzer = this.activeAnalyzer();
-        final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source)));
+        final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source, report)));
         final Rewriter rewriter = this.rewriter();
         final Code rewritten;
         if (null == analyzer && !Rewriter.Helper.ANALYZER.isBound()) {
-            rewritten = rewriter.apply(parsed);
+            rewritten = rewriter.apply(parsed, report);
         } else {
             final List<Inst> input = null == analyzer ? List.of() : List.copyOf(parsed.insts());
-            rewritten = ScopedValue.where(Rewriter.Helper.ANALYZER, analyzer).call(() -> stage(analyzer, "rewrite", () -> rewriter.apply(parsed)));
+            rewritten = ScopedValue.where(Rewriter.Helper.ANALYZER, analyzer).call(() -> stage(analyzer, "rewrite", () -> rewriter.apply(parsed, report)));
             if (null != analyzer) {
                 analyzer.incr(CODE_COUNT, 1);
                 analyzer.incr(INST_COUNT, input.size());
@@ -83,8 +85,8 @@ public interface ProcessCompiler extends Compiler.Branch {
                     analyzer.incr(f(PROCESS).extend(REWRITER).extend(rewriter.tid().name()).extend(COUNT), 1);
             }
         }
-        final Code resolved = stage(analyzer, "resolve", () -> this.resolver().apply(rewritten));
-        return stage(analyzer, "type", () -> this.typer().apply(resolved));
+        final Code resolved = stage(analyzer, "resolve", () -> this.resolver().apply(rewritten, report));
+        return stage(analyzer, "type", () -> this.typer().apply(resolved, report));
     }
 
     private static <T extends Obj> T stage(final Analyzer analyzer, final String name, final Supplier<T> operation) {

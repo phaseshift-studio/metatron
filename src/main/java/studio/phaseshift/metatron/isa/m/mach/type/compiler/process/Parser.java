@@ -23,6 +23,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableList;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
@@ -56,7 +57,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.MCode;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public interface Parser extends Component {
+public interface Parser extends Component, Compiler.Stage<Obj> {
 
     /**
      * Parse {@code source} — a {@code str} of source text — and return the program it denotes. Any

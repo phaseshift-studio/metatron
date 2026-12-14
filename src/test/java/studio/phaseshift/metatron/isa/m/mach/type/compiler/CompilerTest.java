@@ -78,6 +78,42 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 public class CompilerTest extends AbstractMetatronTest {
 
     @Test
+    void testReportPropagatesAcrossReusableStages() {
+        final Report report = new Report();
+        final StructureCompiler structure = Machine.current().compiler().structure();
+        final Obj read = uri("/g/{a,b}");
+        final Rewriter rewriter = new FixPointRewriter() {
+            @Override
+            public Code apply(final Obj source) {
+                Report.current().process(rec("run", source));
+                structure.apply(read);
+                return source.asCode();
+            }
+        };
+        final BasicCompiler compiler = new BasicCompiler(mutableMap(uri("process"),
+                new BasicProcessCompiler(mutableMap(uri("rewriter"), rewriter), null)), null);
+        final Obj source = ObjmtronSerializer.parse("plus(1)");
+        compiler.apply(source, report);
+        checkEquality(LOG, report.structure().atDirect("partitioner").asRec().jvm().get(read).asRec().atDirect("parts"),
+                      structure.partitioner().apply(read).atDirect("parts"), true);
+        checkEquality(LOG, report.process().atDirect("run"), Parser.Helper.toCode(source), true);
+        final Report noop = Report.NoopReport.INSTANCE;
+        assertSame(noop, Report.current());
+        compiler.apply(source);
+        checkEquality(LOG, noop.process(), rec(), true);
+        checkEquality(LOG, noop.structure(), rec(), true);
+        checkEquality(LOG, noop.reads(lst(read)).reads(), lst(), true);
+        report.within(() -> {
+            assertThrows(IllegalStateException.class, () -> new Report().within(() -> {
+                throw new IllegalStateException("leave nested scope");
+            }));
+            assertSame(report, Report.current());
+            return null;
+        });
+        assertSame(noop, Report.current());
+    }
+
+    @Test
     void testDeciderReport() {
         final Rec facts = rec("owners", jnt(2));
         final Rec validation = rec("walks", lst(uri("a")), "mismatches", rec());

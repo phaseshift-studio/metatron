@@ -19,12 +19,13 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 /** Rewrite placed parts and their references as one arrangement. */
-public interface Referencer extends Component, Rec {
+public interface Referencer extends Component, Compiler.Stage<Rec> {
 
     @Override
     Rec apply(Obj source);

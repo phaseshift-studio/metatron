@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Code;
@@ -66,7 +67,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * The stages are the rec entries themselves, never Java-side fallbacks: a write under
  * {@code ~::compiler/structure/<stage>} replaces one in place and mtron reads it back.
  */
-public interface StructureCompiler extends Compiler.Branch {
+public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> {
 
     // ======================== schedule ========================
 
@@ -76,9 +77,13 @@ public interface StructureCompiler extends Compiler.Branch {
      */
     @Override
     default Rec apply(final Obj source) {
-        final Rec partition = this.partitioner().apply(source);
-        final Rec arrangement = this.referencer().apply(this.assigner().apply(partition));
-        if (!this.validator().apply(arrangement).boolValue())
+        final Report report = Report.current();
+        final Rec partition = this.partitioner().apply(source, report);
+        report.record(STRUCTURE, PARTITIONER, source, partition);
+        final Rec placement = this.assigner().apply(partition, report);
+        report.record(STRUCTURE, ASSIGNER, source, placement);
+        final Rec arrangement = this.referencer().apply(placement, report);
+        if (!this.validator().apply(arrangement, report).boolValue())
             throw MTronException.of("invalid read arrangement: %s", arrangement);
         final Analyzer analyzer = this.activeAnalyzer();
         if (null != analyzer) {

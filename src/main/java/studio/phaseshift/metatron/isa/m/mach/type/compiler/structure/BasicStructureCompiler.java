@@ -117,9 +117,13 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
 
     @Override
     public Rec decide(final Rec reference, final Lst reads, final Rec layouts) {
+        final Report report = Report.current();
+        if (report == Report.NoopReport.INSTANCE)
+            return new Report().within(() -> this.decide(reference, reads, layouts));
         if (reads.lstValue().isEmpty() || !reads.lstValue().stream().allMatch(read ->
                                                                                       read.isUri() && read.uriValue().isRelative() && !read.uriValue().hasScheme() && !read.uriValue().hasMachine()))
             throw MTronException.of("expected relative logical reads: %s", reads);
+        report.reads(reads).workload(rec("scan", jnt(1))).objective(rec(MIN, uri(REQUESTS)));
         final Validator validator = this.validator();
         final Map<Obj, Obj> candidates = new LinkedHashMap<>();
         final Analyzer analyzer = this.activeAnalyzer();
@@ -135,8 +139,7 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
                 analyzer.incr(fURI.Singleton.f("structure/validation/mismatches"), candidate.at("validation/mismatches").recValue().size());
             }
         }
-        final Report report = new Report().reads(reads).workload(rec("scan", jnt(1))).objective(rec(MIN, uri(REQUESTS)))
-                .candidates(rec(candidates));
+        report.candidates(rec(candidates));
         return this.compiler().decider().apply(report);
     }
 

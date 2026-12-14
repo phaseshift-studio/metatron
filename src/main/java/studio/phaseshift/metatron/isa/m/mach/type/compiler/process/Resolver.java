@@ -35,6 +35,7 @@ import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -55,7 +56,7 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
-public interface Resolver extends Component {
+public interface Resolver extends Component, Compiler.Stage<Code> {
 
     /**
      * Resolve {@code code} against {@code noobj} (the compile-time lhs — the element type threads

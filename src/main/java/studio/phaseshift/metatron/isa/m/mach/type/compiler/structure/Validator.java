@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Bool;
@@ -25,7 +26,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 /** Check the structural contract of a read arrangement. */
-public interface Validator extends Component, Rec {
+public interface Validator extends Component, Compiler.Stage<Bool> {
 
     @Override
     Bool apply(Obj source);

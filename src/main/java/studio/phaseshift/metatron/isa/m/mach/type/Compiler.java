@@ -21,7 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 import java.util.Map;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
 
-import static studio.phaseshift.metatron.Tokens.DECIDER;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCo
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 
+import static studio.phaseshift.metatron.Tokens.DECIDER;
 import static studio.phaseshift.metatron.Tokens.PROCESS;
 import static studio.phaseshift.metatron.Tokens.STRUCTURE;
 
@@ -49,7 +50,21 @@ public interface Compiler extends Component {
 
     @Override
     default Code apply(final Obj source) {
-        return this.process().apply(source);
+        return this.process().apply(source, Report.current());
+    }
+
+    /** Run the configured compiler schedule with a caller-owned report. */
+    default Code apply(final Obj source, final Report report) {
+        return report.within(() -> this.apply(source));
+    }
+
+    /** A reusable stage. Binding a report also makes it available to its mtron slots and nested calls. */
+    interface Stage<T extends Obj> {
+        T apply(Obj source);
+
+        default T apply(final Obj source, final Report report) {
+            return report == Report.current() ? this.apply(source) : report.within(() -> this.apply(source));
+        }
     }
 
     /** A branch records into its owning compiler's analyzer. */
