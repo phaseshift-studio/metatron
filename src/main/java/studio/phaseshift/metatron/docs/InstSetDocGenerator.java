@@ -1474,6 +1474,7 @@ public class InstSetDocGenerator {
     }
 
     private static final Map<String, String> LAW_DOC = Map.ofEntries(
+            Map.entry("absorption", "the lattice operations absorb one another: \\(a \\wedge (a \\vee b)=a=a \\vee (a \\wedge b)\\)"),
             Map.entry("absorbing", "an annihilator: \\(a \\cdot x = a\\) for every \\(x\\) — the operation's absorbing element"),
             Map.entry("kleene", "the reflexive-transitive iterate — \\(a^{n}\\) over the operation, a Kleene closure"),
             Map.entry("partial", "pass-through or drop \\(A \\to A^{?}\\) — the optional, zeroable lift of a value (\\(\\{0,1\\}\\))"),

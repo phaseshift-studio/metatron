@@ -250,7 +250,7 @@ public final class mTypes {
                                 uri(JOIN), auto_from_(JOIN_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(BOTTOM), bool(false),
                                 uri(TOP), bool(true)),
-                        LATTICE_THEORY_TID, null),
+                        BOUNDED_LATTICE_THEORY_TID, null),
                 uri(ADD_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(BOOL_TID).rng(BOOL_TID)).tryToInst(),
                                 uri(ID), bool(false)),

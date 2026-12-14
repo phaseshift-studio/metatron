@@ -39,6 +39,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BOUNDED_LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MINUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM;
@@ -319,7 +320,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         Machine.write(f("$id"), lattice.at(uri(declaredIdentity ? BOTTOM : TOP)));
         Machine.write(f("$top"), lattice.at(uri(declaredIdentity ? TOP : BOTTOM)));
         Machine.write(f("$bottom"), lattice.at(uri(declaredIdentity ? BOTTOM : TOP)));
-        for (final Law law : List.of(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)) {
+        for (final Law law : twoOperations ? List.of(Law.monoidic, Law.commutative, Law.idempotent, Law.absorption)
+                : List.of(Law.monoidic, Law.unit, Law.commutative, Law.idempotent)) {
             final List<Obj> motifs = rules.atDirect(uri(law.name())).lstValue();
             assertEquals((twoOperations ? 2 : 1) * (law == Law.unit ? 2 : 1), motifs.size());
             for (final Obj motif : motifs) {
@@ -335,12 +337,35 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     @Test
+    void latticeBoundsAndAbsorption() {
+        final Rec bounded = TheoryHelper.instance(BOOL_TYPE, LATTICE_FORM);
+        assertEquals(BOUNDED_LATTICE_THEORY_TID, bounded.tid());
+        assertEquals(LATTICE_THEORY_TID, T(BOUNDED_LATTICE_THEORY_TID).tid());
+        final List<Type> carriers = List.of(BOOL_TYPE);
+        final List<List<Obj>> samples = List.of(List.of(bool(false), bool(true)));
+        final Map<Obj, Obj> operations = mutableMap(uri(MEET), bounded.at(uri(MEET)), uri(JOIN), bounded.at(uri(JOIN)));
+        assertTrue(AlgebraTool.verify(bounded, carriers, samples));
+        assertTrue(AlgebraTool.verify(rec(operations, LATTICE_THEORY_TID, null), carriers, samples));
+        for (final String bound : List.of(TOP, BOTTOM)) {
+            final Map<Obj, Obj> oneBound = new LinkedHashMap<>(operations);
+            oneBound.put(uri(bound), bounded.at(uri(bound)));
+            assertThrows(MTronException.class, () -> rec(oneBound, BOUNDED_LATTICE_THEORY_TID, null));
+            assertTrue(AlgebraTool.verify(rec(oneBound, LATTICE_THEORY_TID, null), carriers, samples));
+            oneBound.put(uri(bound), bounded.at(uri(TOP.equals(bound) ? BOTTOM : TOP)));
+            assertFalse(AlgebraTool.verify(rec(oneBound, LATTICE_THEORY_TID, null), carriers, samples));
+        }
+        // Both operations are semilattice operations; two copies of join violate absorption.
+        operations.put(uri(MEET), bounded.at(uri(JOIN)));
+        assertFalse(AlgebraTool.verify(rec(operations, LATTICE_THEORY_TID, null), carriers, samples));
+    }
+
+    @Test
     public void storedBooleanRulesHoldOnEveryInput() {
         final Rec instance = TheoryHelper.instance(BOOL_TYPE, f("boolean"));
         final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
         for (final String role : List.of(AND, OR, NOT, ZERO, ONE))
             Machine.write(f("$" + role), instance.at(uri(role)));
-        assertEquals(8, rules.jvm().size());
+        assertEquals(9, rules.jvm().size());
         for (int bits = 0; bits < 8; bits++) {
             Machine.write(f("$a"), bool((bits & 4) != 0));
             Machine.write(f("$b"), bool((bits & 2) != 0));

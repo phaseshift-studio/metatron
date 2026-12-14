@@ -104,6 +104,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI RIG_THEORY_TID = THEORY_TID.extend("rig_theory");
     public static final fURI BOOLEAN_THEORY_TID = THEORY_TID.extend("boolean_theory");
     public static final fURI LATTICE_THEORY_TID = THEORY_TID.extend("lattice_theory");
+    public static final fURI BOUNDED_LATTICE_THEORY_TID = THEORY_TID.extend("bounded_lattice_theory");
     public static final fURI SEMILATTICE_THEORY_TID = THEORY_TID.extend("semilattice_theory");
     public static final fURI NEAR_RING_THEORY_TID = THEORY_TID.extend("near_ring_theory");
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
@@ -381,7 +382,7 @@ public class mInstSet extends AbstractInstSet {
     public static final Type THEORY_TYPE = TypeBuilder.build().tid(REC_TID).vid(THEORY_TID,
                                                                                 "the nominal super-type of the algebraic theories: a theory names its operations by role, e.g. \\(\\mathrm{ring} \\mapsto \\{\\mathrm{add}, \\mathrm{mul}, \\mathrm{zero}, \\mathrm{one}\\}\\)")
             .isaPredicate(rec(uri(LAW).maybe().asUri(), T(LST_TID.poly(LAW_TID.s(cInt.C_SOME))),
-                              uri("sort").maybe(), LST_TYPE, uri(RULE).maybe(), rec(URI_TYPE, LST_TYPE))).create();
+                              uri(THEORY).maybe(), rec(URI_TYPE, REC_TYPE), uri("sort").maybe(), LST_TYPE, uri(RULE).maybe(), rec(URI_TYPE, LST_TYPE))).create();
     // A THEORY'S LAW BATTERY AND ITS REWRITE RULES ARE THE THEORY'S OWN DATA: an instance rec carries the theory's
     // roles (e.g. add/mul/zero/one) and never its `law` or `rewrite` slots, so those keys are OPTIONAL in the shape an
     // instance is held to. The battery is read from the type (TheoryHelper.stated), never matched against the value.
@@ -442,14 +443,18 @@ public class mInstSet extends AbstractInstSet {
                     rec(uri(OR), INST_TYPE, uri(AND), INST_TYPE, uri(NOT), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE),
                         ALL_TYPE, uri(LAW).maybe(),
                         laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
-                             Law.complement, Law.left_distributive, Law.right_distributive), uri(RULE).maybe(), booleanRules())).create();
+                             Law.complement, Law.absorption, Law.left_distributive, Law.right_distributive), uri(RULE).maybe(), booleanRules())).create();
     public static final Type LATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(LATTICE_THEORY_TID,
-                                                                                           "the theory of lattices \\(\\langle L, \\sqcap, \\sqcup \\rangle\\): every pair of elements has a meet and a join, each commutative, associative and idempotent, bounded below by \\(\\bot\\) (the join's identity) and above by \\(\\top\\) (the meet's) when the carrier has them")
-            .isaPredicate(
-                    rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(),
-                        ALL_TYPE, uri(LAW).maybe(), laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent),
-                        uri(RULE).maybe(), latticeRules(MEET, JOIN, TOP, BOTTOM)))
-            .create();
+            "a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities")
+            .isaPredicate(rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(), ALL_TYPE,
+                    uri(LAW).maybe(), laws(Law.monoidic, Law.commutative, Law.idempotent, Law.absorption),
+                    uri(RULE).maybe(), latticeRules(MEET, JOIN),
+                    uri(THEORY).maybe(), rec(uri("meet_semilattice").maybe().asUri(), semilatticeBinding(MEET, TOP),
+                                             uri("join_semilattice").maybe(), semilatticeBinding(JOIN, BOTTOM)))).create();
+    public static final Type BOUNDED_LATTICE_THEORY_TYPE = TypeBuilder.build().tid(LATTICE_THEORY_TID).vid(BOUNDED_LATTICE_THEORY_TID,
+            "a lattice with a greatest element (the meet identity) and a least element (the join identity)")
+            .isaPredicate(rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(TOP), ALL_TYPE, uri(BOTTOM), ALL_TYPE,
+                              uri(LAW).maybe(), laws(Law.unit))).create();
     public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(SEMILATTICE_THEORY_TID,
                                                                                                "the theory of semilattices \\(\\langle S, \\sqcup, 0 \\rangle\\): an idempotent commutative monoid (a single meet or join side of a lattice)")
             .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), ALL_TYPE, uri(LAW).maybe(),
@@ -724,27 +729,34 @@ public class mInstSet extends AbstractInstSet {
         return rec(rules);
     }
 
-    private static Rec latticeRules(final String meet, final String join, final String top, final String bottom) {
+    private static Rec semilatticeBinding(final String operation, final String identity) {
+        return rec(uri(TYPE), uri(SEMILATTICE_THEORY_TID), uri(ROLE), rec(uri(OP), uri(operation), uri(ID), uri(identity)));
+    }
+
+    private static Rec latticeRules(final String meet, final String join) {
         final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
         final List<Obj> associative = new ArrayList<>(), commutative = new ArrayList<>(),
-                idempotent = new ArrayList<>(), units = new ArrayList<>();
+                idempotent = new ArrayList<>(), absorption = new ArrayList<>();
         for (final String role : List.of(meet, join)) {
             final fURI op = f("$" + role);
-            final Call identity = from_(f("$" + (role.equals(meet) ? top : bottom)));
+            final fURI other = f("$" + (role.equals(meet) ? join : meet));
             final Code ab = ruleTerm(a, op, b);
             associative.add(ruleTerm(ruleTerm(ab, op, c), EQ_INST_TID, ruleTerm(a, op, ruleTerm(b, op, c))));
             commutative.add(ruleTerm(ab, EQ_INST_TID, ruleTerm(b, op, a)));
             idempotent.add(ruleTerm(ruleTerm(a, op, a), EQ_INST_TID, a));
-            units.add(ruleTerm(ruleTerm(identity, op, a), EQ_INST_TID, a));
-            units.add(ruleTerm(ruleTerm(a, op, identity), EQ_INST_TID, a));
+            absorption.add(ruleTerm(ruleTerm(a, op, ruleTerm(a, other, b)), EQ_INST_TID, a));
         }
         return rec(uri(Law.monoidic.name()), lst(associative), uri(Law.commutative.name()), lst(commutative),
-                   uri(Law.idempotent.name()), lst(idempotent), uri(Law.unit.name()), lst(units));
+                   uri(Law.idempotent.name()), lst(idempotent), uri(Law.absorption.name()), lst(absorption));
     }
 
     private static Rec booleanRules() {
-        final Map<Obj, Obj> rules = new LinkedHashMap<>(latticeRules(AND, OR, ONE, ZERO).jvm());
+        final Map<Obj, Obj> rules = new LinkedHashMap<>(latticeRules(AND, OR).jvm());
         final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
+        final Call one = from_(f("$one")), zero = from_(f("$zero"));
+        rules.put(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, f("$and"), one), EQ_INST_TID, a),
+                ruleTerm(ruleTerm(one, f("$and"), a), EQ_INST_TID, a), ruleTerm(ruleTerm(a, f("$or"), zero), EQ_INST_TID, a),
+                ruleTerm(ruleTerm(zero, f("$or"), a), EQ_INST_TID, a)));
         final Inst not = instB(f("$not"), lst());
         final Code complement = from_(f("$a")).addInst(not);
         rules.put(uri(Law.involution.name()), lst(from_(f("$a")).addInst(not).addInst(not).eq_(a)));
@@ -1062,7 +1074,7 @@ public class mInstSet extends AbstractInstSet {
                                                          REPORT_TYPE, EXPLAIN_REPORT_TYPE, PROFILE_REPORT_TYPE,
                                                          THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MAGMA_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
-                                                         LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
+                                                         LATTICE_THEORY_TYPE, BOUNDED_LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
                                                          GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, LABELED_BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
                                                          TENSOR_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                     "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",

@@ -276,10 +276,36 @@ public final class AlgebraTool {
 
     /** Evaluate the selected instance's stored rules over all assignments from the supplied sample pool. */
     public static boolean verify(final Rec theoryInstance, final List<Type> carriers, final List<List<Obj>> samples) {
-        final Rec rules = TheoryHelper.rules(theoryInstance.tid());
-        if (rules.isEmpty())
-            throw MTronException.of("no stored rules for %s", theoryInstance.tid());
-        return verify(theoryInstance, carriers, samples, rules, null, false);
+        return verifyInstance(theoryInstance, carriers, samples, new HashSet<>());
+    }
+
+    private static boolean verifyInstance(final Rec instance, final List<Type> carriers, final List<List<Obj>> samples,
+                                          final Set<fURI> active) {
+        if (!active.add(instance.tid())) throw MTronException.of("cyclic theory binding at %s", instance.tid());
+        try {
+            final Rec rules = TheoryHelper.rules(instance.tid());
+            final List<Obj> components = TheoryHelper.declarations(instance.tid(), THEORY);
+            if (rules.isEmpty() && components.isEmpty()) throw MTronException.of("no stored rules for %s", instance.tid());
+            if (!rules.isEmpty() && !verify(instance, carriers, samples, rules, null, false)) return false;
+            for (final Obj declarations : components) {
+                for (final var entry : declarations.recValue().entrySet()) {
+                    final Rec specification = entry.getValue().asRec();
+                    final Map<Obj, Obj> bindings = new LinkedHashMap<>();
+                    for (final var role : specification.at(uri(ROLE)).recValue().entrySet()) {
+                        final Obj value = instance.at(role.getValue());
+                        if (value.isNoObj() && entry.getKey().c().min() == 0) break;
+                        if (value.isNoObj()) throw MTronException.of("missing role %s for %s", role.getValue(), entry.getKey());
+                        bindings.put(role.getKey(), value);
+                    }
+                    if (bindings.size() == specification.at(uri(ROLE)).recValue().size()
+                            && !verifyInstance(MRec.rec(bindings, specification.at(uri(TYPE)).uriValue(), null), carriers, samples, active))
+                        return false;
+                }
+            }
+            return true;
+        } finally {
+            active.remove(instance.tid());
+        }
     }
 
     private static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples, final Rec rules,
@@ -995,6 +1021,19 @@ public final class AlgebraTool {
                 final Obj one = ACTION.equals(op.role()) && null != monoidOf(op) ? value(type, op.block(), ONE) : null;
                 return List.of(verifyEquation(operands, law, op.role(), apply(op.name(), A, operand(operands, "d", identity)),
                                         null != one && one.isInst() ? call(one.tid().basePath().name(), A) : A));
+            }
+            case absorption: {
+                final int direction = switch (op.role()) {
+                    case MEET, AND -> 0;
+                    case JOIN, OR -> 1;
+                    default -> -1;
+                };
+                if (direction < 0) return List.of(Result.uncheckable(law, op.role(), "absorption relates meet and join"));
+                final Obj motifs = TheoryHelper.rules(op.block().tid()).atDirect(uri(law.name()));
+                if (!motifs.isLst() || motifs.lstValue().size() <= direction)
+                    return List.of(Result.unchecked(law, op.role(), "the theory declares no absorption motif"));
+                return List.of(verifyRule(op.block(), type, List.of(operands.samples().get0(), operands.samples().get1()),
+                        law, op.role(), motifs.lstValue().get(direction)));
             }
             case absorbing: {
                 if (!op.binary())

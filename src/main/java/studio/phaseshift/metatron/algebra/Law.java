@@ -82,6 +82,8 @@ public enum Law {
      * an annihilator: {@code a·x = a} for every {@code x} (absorbing element of the operation)
      */
     absorbing,
+    /** A meet absorbs a join with the same operand, and dually for join. */
+    absorption,
     /**
      * the reflexive-transitive iterate — {@code aⁿ} over the operation (a Kleene closure)
      */
@@ -302,6 +304,7 @@ public enum Law {
      */
     public String documentation() {
         return switch (this) {
+            case absorption -> "meet(a, join(a, b)) and join(a, meet(a, b)) both equal a";
             case absorbing -> "an annihilator: a·x = a for every x (absorbing element of the operation)";
             case kleene -> "the reflexive-transitive iterate — aⁿ over the operation (a Kleene closure)";
             case partial -> "pass-through-or-drop ({0,1}); the optional/zeroable lift of a value";
@@ -394,7 +397,7 @@ public enum Law {
             case action -> List.of(BINARY_ENDO, FOLD, TWO_SORTED);
             case left_distributive, right_distributive -> List.of(BINARY_ENDO, TWO_SORTED);
             // a binary operation on the carrier (A × A → A): the laws that read an OPERAND equation
-            case anti_distributive, complement, cyclic, modular, nilpotent, zero_divisor -> List.of(BINARY_ENDO);
+            case absorption, anti_distributive, complement, cyclic, modular, nilpotent, zero_divisor -> List.of(BINARY_ENDO);
             // the carrier to itself, the arity stated only by `args`: the ELEMENT laws (an identity, an
             // annihilator, an atomic element) and the process laws whose claims today span arities -- an
             // idempotent nullary zero/one AND an idempotent binary join, a self-inverse unary op AND the group
