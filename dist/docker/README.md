@@ -45,8 +45,9 @@ starts an isolated project/container/volume on two free host ports, waits for HT
 websocket handshake on `/mtron`, checks the boot-complete log marker, and always tears down what it created:
 
 ```bash
-bin/metatron-docker image
-dist/docker/smoke-test.sh metatron:dev     # or the tag you built
+bin/metatron-docker image        # builds metatron:dev
+dist/docker/smoke-test.sh        # defaults to $METATRON_IMAGE or metatron:dev
+dist/docker/smoke-test.sh other:tag
 ```
 
 The Docker workflow runs this same script on the freshly built host-architecture image before the multi-arch

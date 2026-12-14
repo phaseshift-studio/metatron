@@ -4,7 +4,8 @@
 # Usage:
 #   dist/docker/smoke-test.sh [IMAGE]
 #
-# IMAGE defaults to $METATRON_IMAGE or metatron:smoke.  The test starts the compose
+# IMAGE defaults to $METATRON_IMAGE or metatron:dev (what bin/metatron-docker image
+# builds); CI passes its own tag explicitly.  The test starts the compose
 # deployment in its own project/container/volume on free host ports, waits for the
 # HTTP surface (/, /portal) and a websocket handshake on /mtron, checks the boot
 # marker in the log, and always tears down what it created.  It intentionally runs
@@ -14,7 +15,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 COMPOSE="$REPO/dist/docker/compose.yaml"
-IMAGE="${1:-${METATRON_IMAGE:-metatron:smoke}}"
+IMAGE="${1:-${METATRON_IMAGE:-metatron:dev}}"
 PROJECT="${METATRON_SMOKE_PROJECT:-metatron-smoke-$$}"
 CONTAINER="$PROJECT"
 VOLUME="${PROJECT}-state"
@@ -25,6 +26,8 @@ DOCKER_SOCK=/var/run/docker.sock
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     echo "smoke: image not found: $IMAGE" >&2
+    echo "smoke: build it with: bin/metatron-docker image  (tags metatron:dev)" >&2
+    echo "smoke: or pass an existing tag / set METATRON_IMAGE: dist/docker/smoke-test.sh <image>" >&2
     exit 2
 fi
 if [ ! -S "$DOCKER_SOCK" ]; then
