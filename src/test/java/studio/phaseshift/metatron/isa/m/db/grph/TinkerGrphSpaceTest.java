@@ -52,6 +52,7 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static org.junit.jupiter.api.Assertions.*;
@@ -158,7 +159,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
             assertEquals(f("t:V/1"), second.vid());
             final Inst outI = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).at(uri(OUT_I)).asInst();
             assertEquals(3, outI.apply(first).stream().count());
-            assertTrue(outI.apply(second).isNoObj());
+            assertEquals(noobj(), outI.apply(second));
         } finally {
             Machine.current().memory().removeSpace(other.vid());
         }
@@ -635,6 +636,18 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                         "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
                         "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();
+    }
+
+    @Test
+    void testRepeatedGremlinBodyKeepsBothHops() {
+        final Inst twice = instC(LAMBDA_TID.dom(REC_TID).rng(REC_TID.maybeSome()), lst(),
+                "{2}" + grphInstSet.GREMLIN_INST_TID + "([V=>'out()',E=>'inV().outE()'])");
+        final Obj direct = twice.apply(Machine.read(f("/g/V/1")));
+        final Code plan = MCode.of(List.of(step("*/g/V/1"), twice)).rewrite();
+        assertEquals(2, plan.insts().size(), plan::toString);
+        assertEquals(direct, plan.apply());
+        assertEquals(Set.of("lop", "ripple"), direct.stream()
+                .map(vertex -> vertex.asRec().at(uri("name")).strValue()).collect(Collectors.toSet()));
     }
 
     @Test

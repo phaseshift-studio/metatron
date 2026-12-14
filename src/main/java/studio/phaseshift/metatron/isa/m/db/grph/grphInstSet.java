@@ -550,7 +550,9 @@ public class grphInstSet extends AbstractInstSet {
         Inst call = inst;
         if (LAMBDA_TID.equals(inst.tid().basePath()) && inst.args().isEmpty()) {
             final Obj body = inst.getMtronFunctionObj();
-            if (body.isObjInst()) call = body.asInst();
+            // The fused run carries the outer instruction's span and point. Leave a body with its own
+            // span, point or specialized contract to the evaluator.
+            if (body.isObjInst() && GREMLIN_INST_TID.equals(body.tid().removeQ(ARGS))) call = body.asInst();
         }
         if (!GREMLIN_INST_TID.equals(call.tid().basePath())) return GREMLIN_STEPS.at(inst.tid().name());
         // Only the known graph traversals have a StepLevel on both sorts. An arbitrary script is opaque.
