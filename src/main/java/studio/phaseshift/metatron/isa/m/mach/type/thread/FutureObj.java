@@ -72,6 +72,16 @@ public class FutureObj<T extends Obj> extends MObj implements Future<T> {
         this.isCanceled = false;
     }
 
+    /**
+     * PIN — give this future the address its promise is kept at, so the wire writes it as a handle (see
+     * {@code ObjSerializer}) and a reader can find it later. Set on the field, never through {@link #selfVID}:
+     * a future's {@code self} RESOLVES it, and pinning must not block.
+     */
+    public FutureObj<T> pin(final fURI address) {
+        this.vid = address;
+        return this;
+    }
+
     // ---- Async: a call on its own virtual thread ----
 
     /**

@@ -81,8 +81,11 @@ public interface ObjSerializer<T> extends Rec, Serializer<Obj, T> {
                 case Code objs -> this.writeCode(objs);
                 case Objs objs -> this.writeObjs(objs);
                 case Type objs -> this.writeType(objs);
-                case FutureObj<?> objs ->
-                        this.write(objs.get(Machine.current().processor().tracer().futureTimeoutMillis()));
+                // A PINNED FUTURE IS A HANDLE: a future with an address is a promise the reader can visit later,
+                // so the wire carries where it lives; one with no address resolves as it always has.
+                case FutureObj<?> objs -> this.write(null == objs.vid()
+                        ? objs.get(Machine.current().processor().tracer().futureTimeoutMillis())
+                        : uri(objs.vid()));
                 default -> throw MTronException.of("unknown obj class: %s", obj.getClass());
             };
         } catch (final Exception e) {

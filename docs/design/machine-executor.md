@@ -1,7 +1,8 @@
 # Machine executor — one submit path and a promise table per VM
 
-*Status: design proposal, revision 1, 2026-12-13. V0 is implemented and landed; V1 onward is not
-implemented. §1 is what the code did before the change, read and then probed
+*Status: design proposal, revision 1, 2026-12-13. V0 is implemented and landed; V1's core (the budget, the
+promise table, resolve/halt, the wire rule) is implemented on branch `executor-v1-budget`, unlanded; the
+mtron surface and V2's session route are not. §1 is what the code did before the change, read and then probed
 against a live VM (§1.7); §2 onward is the proposal. §4 is the decision that shapes the code; §8 lists the
 rest.*
 
@@ -168,14 +169,12 @@ rest of the machine's components live.
 
 ### 3.2 The promise table
 
-A `FIFORec` on the executor, capped like the processor's computers and with the same live predicate, so a
-running promise is never evicted while an answer is owed (`FIFORec.java:41-53`, `ThreadExecutor.HISTORY`).
-It is a Java field, answered by `at()`:
-
-```
-<executor>/future          → a view of the table
-<executor>/future/<id>     → the future while pending, the answer once landed
-```
+A slot **in space** at `<executor>/future/<id>`, capped like the ledgers, so a reader visits it like any
+other address and no rec holds a `FutureObj` — a rec resolves one the moment it is put in one
+(`Rec.at` → `isNoObj`). While the job runs the slot is `[state => run, at => <address>]`; once it lands the
+same address answers the WHOLE answer (the ledger keeps a clipped preview). The live future and its job stay
+in Java, where `resolve` and `halt` find them; `<executor>/future` answers a view keyed by id. The oldest
+SETTLED promise is let go past the cap; a running one never is.
 
 Two rules it must obey:
 
@@ -275,7 +274,7 @@ the work landed" rule becomes "the session adopts the `frame` of the submit it w
 | phase | scope | acceptance |
 |---|---|---|
 | **V0** — home | mount the executor at `<machine>::proc/executor` after the components, alias the console's address, no behavior change | every existing console/MCP test passes; the door `*<~::proc/executor/history>` answers and is stamped there, `<console>/executor` reads the same object, and a headless boot has an executor |
-| **V1** — budget | `submit(…, budget)`, the fast/slow answer, the promise table (§3.2), `resolve`/`halt`/`status` by handle | a fast line answers the value; a slow one answers a handle; the slot answers the handle then the value; the answer is whole, not clipped |
+| **V1** — budget | `submit(…, budget)`, the fast/slow answer, the promise table (§3.2), `resolve`/`halt`/`status` by handle — **implemented, `executor-v1-budget`** | a fast line answers the value; a slow one answers a handle; the slot says `run` then answers the whole value; halt settles the slot with the fail; a pinned future writes as its address |
 | **V2** — wire | the `FutureObj`-with-a-vid branch (§3.3) | a handle crosses a ws frame as a handle (no block); a `FutureObj.async` value still crosses as a value; `wsplus` sees the handle and can read it later |
 | **V3** — one path | `/mtron` and `eval_mtron` submit; `mtron_wsHandler` uses the executor | a frame appears on the stream with its user and machine; an agent's `console_history` shows a frame's program; nothing evaluates beside the funnel |
 | **V4** — the view | [remote-console.md](remote-console.md) V2's `/console` route consumes the stream | two views on one VM; detach/attach; a slow job halted by handle |

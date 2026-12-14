@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.sys.ui.console;
 
 import org.slf4j.event.Level;
+import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.m.mach.type.Computer;
@@ -35,6 +36,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -49,6 +52,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.clipString;
+import static studio.phaseshift.metatron.util.CommonUtil.mintShortUUID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
@@ -111,6 +115,17 @@ public final class Executor extends MRec {
      * let go in the same act its answer lands: always running or answered.
      */
     private final Map<fURI, Computer> running = new HashMap<>();
+
+    /**
+     * THE PROMISES, by address, in the order they were made: a job that outlives its kickoff budget is pinned here
+     * instead of being waited on. The SLOT holds a {@code [state=>run, at=><address>]} rec while the job runs and
+     * the WHOLE answer once it lands (the ledger keeps a clipped preview), so a read never blocks on a future.
+     * The live future and its job stay in Java, where {@link #resolve(fURI, long)} and {@link #halt(fURI)} find
+     * them: a rec resolves a FutureObj the moment it is put in one, which is why the future never sits in space.
+     */
+    private final Map<fURI, Obj> slots = new LinkedHashMap<>();
+    private final Map<fURI, FutureObj<?>> futures = new HashMap<>();
+    private final Map<fURI, Computer> jobs = new HashMap<>();
 
     /**
      * The next entry's place in the stream every ledger shares.
@@ -193,6 +208,13 @@ public final class Executor extends MRec {
             return (O) this.door(RESULT, this.history.lstValue().stream().filter(entry -> entry.asRec().has(uri(SUBMIT))));
         if (key.equals(uri(CHAT)))
             return (O) this.door(CHAT, this.chat.lstValue().stream());
+        if (key.equals(uri(FUTURE))) {
+            final Map<Obj, Obj> view = new LinkedHashMap<>();
+            synchronized (this) {
+                this.slots.forEach((address, value) -> view.put(uri(address.name()), value));
+            }
+            return (O) rec(mutableMap(view));
+        }
         return super.at(key);
     }
 
@@ -275,6 +297,7 @@ public final class Executor extends MRec {
                     halted = fail(e);
                 }
                 this.land(submit, who, halted, mach);
+                this.settle(mach.future(), halted);
                 return noobj();
             }));
             return mach;
@@ -285,6 +308,128 @@ public final class Executor extends MRec {
                 started.stop();
             return this.land(submit, who, e instanceof StackOverflowError ? fail("stack overflow evaluating console input at %s", MTronException.originOf(e)) : fail(e), started);
         }
+    }
+
+    /**
+     * SUBMIT WITH A BUDGET: run {@code line} through the funnel and wait at most {@code budgetMs} for the answer.
+     * A job that halts inside the budget answers the MANIFEST; one that does not is PINNED — its future is filed
+     * at {@code <executor>/future/<id>} and answered as the handle, and the caller reads or waits there later
+     * ({@link #resolve(fURI, long)}). A pinned future is written as its address on the wire.
+     */
+    public Obj submit(final Obj line, final Uri user, final long budgetMs) {
+        final Obj answer = this.submit(line, user);
+        if (!(answer instanceof Computer job))
+            return answer;
+        try {
+            return job.future().get(Math.max(0L, budgetMs), TimeUnit.MILLISECONDS);
+        } catch (final TimeoutException e) {
+            return this.promise(job);
+        } catch (final Exception e) {
+            return fail(e);
+        }
+    }
+
+    /**
+     * PIN a job that outlived its budget: file its future under {@code <executor>/future/<id>} and answer it.
+     */
+    private Obj promise(final Computer job) {
+        if (null == this.vid())
+            return job.future(); // no address to keep it at: the caller waits on the future itself
+        final fURI address = mintShortUUID(this.vid().extend(FUTURE), true);
+        final FutureObj<?> future = job.future().pin(address);
+        final Obj slot = rec(mutableMap(uri(Tokens.STATE), uri(RUN), uri("at"), uri(address)));
+        synchronized (this) {
+            this.slots.put(address, slot);
+            this.futures.put(address, future);
+            this.jobs.put(address, job);
+            this.trimPromises();
+        }
+        // IN SPACE, not only in the rec: a reader visits <executor>/future/<id>, and a stored entry below a part
+        // answers there (::proc/tracer/… writes the same way); a rec synthesized by at() is not descended into
+        Machine.write(address, slot);
+        return future;
+    }
+
+    /**
+     * Keep the promise table the size of the ledgers, letting go of the OLDEST SETTLED promise first: a running
+     * one is never evicted, or its answer would have no slot to land in.
+     */
+    private void trimPromises() {
+        for (final Iterator<fURI> addresses = this.slots.keySet().iterator();
+             this.slots.size() > ThreadExecutor.HISTORY && addresses.hasNext(); ) {
+            final fURI address = addresses.next();
+            if (!this.futures.containsKey(address)) {
+                addresses.remove();
+                this.jobs.remove(address);
+            }
+        }
+    }
+
+    /**
+     * SETTLE a pinned promise: the slot answers the WHOLE answer once the job lands, and the job is let go.
+     */
+    private void settle(final FutureObj<?> future, final Obj answer) {
+        final fURI address = future.vid();
+        if (null == address || null == this.vid())
+            return;
+        synchronized (this) {
+            if (null == this.futures.remove(address))
+                return; // not pinned: the ledger has the answer
+            this.jobs.remove(address);
+            this.slots.put(address, answer);
+        }
+        Machine.write(address, answer);
+    }
+
+    /**
+     * THE ANSWER AT A PROMISE'S ADDRESS: the value once it landed, the future itself while it runs (or when the
+     * wait expires), and a fail when the job halted with one. An unknown address answers noobj.
+     */
+    public Obj resolve(final fURI address, final long millis) {
+        final FutureObj<?> future;
+        synchronized (this) {
+            future = this.futures.get(address);
+        }
+        if (null != future) {
+            if (millis <= 0L && !future.isDone())
+                return future; // a poll: answer where it stands, never wait
+            try {
+                return future.get(Math.max(0L, millis), TimeUnit.MILLISECONDS);
+            } catch (final TimeoutException e) {
+                return future;
+            } catch (final Exception e) {
+                return fail(e);
+            }
+        }
+        synchronized (this) {
+            return this.slots.getOrDefault(address, noobj());
+        }
+    }
+
+    /**
+     * HALT the job behind a promise, by its handle: {@code true} when one was found and asked to stop.
+     */
+    public boolean halt(final fURI address) {
+        final Computer job;
+        synchronized (this) {
+            job = this.jobs.get(address);
+        }
+        if (null == job)
+            return false;
+        job.stop();
+        return true;
+    }
+
+    /**
+     * THE STATE OF THE JOB behind a promise, or the answer the slot now holds.
+     */
+    public Obj status(final fURI address) {
+        synchronized (this) {
+            final Computer job = this.jobs.get(address);
+            if (null != job)
+                return job.state();
+        }
+        return this.resolve(address, 0L);
     }
 
     /**
