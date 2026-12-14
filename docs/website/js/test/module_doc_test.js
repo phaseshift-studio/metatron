@@ -76,6 +76,7 @@ test('module-doc — a reference loaded before the script runs is blended, sized
     const blend = doc.styles[0].textContent;
     assert.match(blend, /:root \{ color-scheme: normal !important; \}/);
     assert.match(blend, /html, body \{ background: transparent !important; \}/);
+    assert.match(blend, /body::before, body::after \{ display: none !important; \}/);
     assert.match(blend, /html \{ overflow: hidden !important; \}/);
     assert.match(blend, /main \{ padding-top: 0 !important; \}/);
     assert.match(blend, /main > :first-child \{ margin-top: 0 !important; \}/);

@@ -33,9 +33,11 @@
     "use strict";
 
     // Blend the reference into the page. It paints its own page background, black under a
-    // red glow: clear it, and give its root the frame's color-scheme, since a browser backs
-    // a frame whose color-scheme differs from its document's (the reference declares dark,
-    // the site nothing) with an opaque canvas, which would hide the site's background anyway.
+    // red glow with a dot grid: clear it, and give its root the frame's color-scheme, since a
+    // browser backs a frame whose color-scheme differs from its document's (the reference
+    // declares dark, the site nothing) with an opaque canvas, which would hide the site's
+    // background anyway. The atmospheric backdrop lives in body::before/after — hide those
+    // too, or the frame paints a rectangular copy of the site backdrop around the inner page.
     // It also opens with its own top padding and heading margin: drop them, so the space
     // under the header is the site's own, as on every other page. The site's stylesheet asks
     // the root for a vertical scrollbar; inside a frame sized to its document that becomes a
@@ -46,6 +48,7 @@
         style.id = "module-doc-blend";
         style.textContent = ":root { color-scheme: " + window.getComputedStyle(frame).colorScheme + " !important; }"
             + " html, body { background: transparent !important; }"
+            + " body::before, body::after { display: none !important; }"
             + " html { overflow: hidden !important; }"
             + " main { padding-top: 0 !important; }"
             + " body > :first-child, main > :first-child { margin-top: 0 !important; }";
