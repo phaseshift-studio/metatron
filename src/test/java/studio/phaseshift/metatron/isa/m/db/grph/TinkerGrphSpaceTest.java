@@ -53,6 +53,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -548,7 +549,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     public void testTheElementHoldsItsDeclaredAlgebra() {
         new AlgebraTester()
                 .register(
-                        grphInstSet.ELEMENT_TYPE,
+                        T(grphInstSet.ELEMENT_TID.maybeSome()),
                         rel(uri("marko"), uri("josh")).tid(grphInstSet.ELEMENT_TID),
                         rel(uri("josh"), uri("marko")).tid(grphInstSet.ELEMENT_TID),
                         "its sum is rel's, declared ahead of what plus can do: a zero computed at run time is an empty "
@@ -571,12 +572,10 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     @Test
     public void testALabelHoldsItsElementsAlgebra() {
         final fURI knows = grphInstSet.ELEMENT_TID.extend("knows");
+        TypeBuilder.build().tid(grphInstSet.ELEMENT_TID).vid(knows, "a label: the arrows its edges draw, out to in").create();
         new AlgebraTester()
                 .register(
-                        TypeBuilder.build()
-                                .tid(grphInstSet.ELEMENT_TID)
-                                .vid(knows, "a label: the arrows its edges draw, out to in")
-                                .create(),
+                        T(knows.maybeSome()),
                         rel(uri("marko"), uri("josh")).tid(knows),
                         rel(uri("josh"), uri("marko")).tid(knows),
                         "its sum is element's, which is rel's (testTheElementHoldsItsDeclaredAlgebra)",
