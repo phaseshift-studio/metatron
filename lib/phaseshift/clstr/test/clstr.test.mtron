@@ -55,10 +55,10 @@
 ],
  nested_sibling_spread => [
   run => [start(1).inst(){
-    [== Import the module under test on each parent before it runs the inner harvest. ==]
+    [== mtest mounts the module at its declared address. Import that declaration on each parent before the inner harvest. ==]
     <//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;"));
-    *clstr:.move(//a).import(_,clstr);
-    *clstr:.move(//b).import(_,clstr);
+    *</phaseshift/clstr>.move(//a).import(_,clstr);
+    *</phaseshift/clstr>.move(//b).import(_,clstr);
     <//{a,b}>.spread(|inst(parent=>uri::T){ <//{x,y}>.move(*parent).spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] import(/m/web,web); memspace::[pattern=>/probe/#]@~::mem/space/probe;")) });
 
     [== Introduce the leaves inside each family before the parents learn each other's names. ==]
