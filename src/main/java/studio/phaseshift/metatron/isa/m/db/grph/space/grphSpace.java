@@ -368,6 +368,14 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return id == (int) id ? (Object) Integer.valueOf((int) id) : (Object) Long.valueOf(id);
      }
 
+     /** Render an element address entry for Gremlin using the same native ID as a space read. */
+     public static String gremlinId(final String entry) {
+         final Object id = coerceId(entry);
+         if (id instanceof Long) return id + "L";
+         if (id instanceof Number) return id.toString();
+         return "'" + entry.replace("\\", "\\\\").replace("'", "\\'") + "'";
+     }
+
      private Iterator<IdObj> readVertexTraversal(final DataPath dp) {
          final Iterator<Vertex> vertices = dp.entryIsWildcard()
                  ? this.sjvm.V() : this.sjvm.V(coerceId(dp.entry()));

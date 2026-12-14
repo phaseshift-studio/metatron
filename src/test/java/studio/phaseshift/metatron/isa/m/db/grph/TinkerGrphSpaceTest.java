@@ -193,6 +193,15 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                 assertEquals(josh.vid(), inI.apply(edge).vid());
                 assertEquals(2, theory.at(uri(OUT_A)).apply(edge).stream().count());
             }
+            final Code walk = ObjmtronSerializer.parse("*/g/V/1.outI().inI()").asCode().rewrite();
+            assertEquals(1, walk.insts().size());
+            assertEquals("g.V(1).outE().inV()", script(walk));
+            final List<fURI> targets = outI.apply(marko).stream().map(edge -> inI.apply(edge).vid()).toList();
+            assertEquals(2, Collections.frequency(targets, josh.vid()));
+            final Obj pushed = walk.apply();
+            for (final Obj target : pushed.stream().toList())
+                assertEquals(Collections.frequency(targets, target.vid()), target.c().min().longValue());
+            assertEquals(targets.size(), pushed.stream().mapToLong(o -> o.c().min()).sum());
             assertTrue(AlgebraTool.verify(theory, List.of(REC_TYPE),
                     List.of(List.of(Machine.read(marko.vid()), Machine.read(original.vid()), Machine.read(second)))));
             assertTrue(inI.apply(josh).stream().map(Obj::vid).toList().containsAll(List.of(original.vid(), second)));
@@ -646,6 +655,22 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                         "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
                         "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "*/g/V/1.outI().inI().>>name % g.V(1).outE().inV().values('name')",
+            "*/g/E/7.outI() % g.E(7).outV()",
+            "*/g/E/7.inI() % g.E(7).inV()",
+            "*/g/E/7.outA().inA() % g.E(7).inV().outE().outV().inE()",
+            "*/g/V/1.outA().inA() % g.V(1).out().in()",
+            "*/g/E/7.isa_edge() % g.E(7).constant(true)",
+            "*/g/V/1.outI().inI().isa_edge() % g.V(1).outE().inV().constant(false)"
+    }, delimiter = '%')
+    void testGraphRolePlan(final String program, final String expected) {
+        final Code plan = ObjmtronSerializer.parse(program).asCode().rewrite();
+        assertEquals(1, plan.insts().size());
+        assertEquals(expected, script(plan));
     }
 
     /**
