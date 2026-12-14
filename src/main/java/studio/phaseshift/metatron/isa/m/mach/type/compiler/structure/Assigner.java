@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.algebra.rewrite.plan.PlaceSet;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -54,6 +55,12 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  * Assign the logical parts to places, in the order the read names them.
  */
 public interface Assigner extends Component, Compiler.Stage<Rec> {
+
+    @Override
+    default Rec apply(final Obj source, final Report report) {
+        if (report == Report.NoopReport.INSTANCE) return Compiler.Stage.super.apply(source, report);
+        return report.within(() -> StructureCompiler.observe(ASSIGNER, source, report, () -> this.apply(source)));
+    }
 
     @Override
     Rec apply(Obj source);

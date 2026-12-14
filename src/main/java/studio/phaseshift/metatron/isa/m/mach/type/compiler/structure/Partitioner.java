@@ -21,6 +21,9 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 import studio.phaseshift.metatron.furi.fURI;
+import static studio.phaseshift.metatron.Tokens.PARTITIONER;
+
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Memory;
@@ -30,6 +33,12 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 
 /** Decompose a source into logical parts in read order. */
 public interface Partitioner extends Component, Compiler.Stage<Rec> {
+
+    @Override
+    default Rec apply(final Obj source, final Report report) {
+        if (report == Report.NoopReport.INSTANCE) return Compiler.Stage.super.apply(source, report);
+        return report.within(() -> StructureCompiler.observe(PARTITIONER, source, report, () -> this.apply(source)));
+    }
 
     @Override
     Rec apply(Obj source);

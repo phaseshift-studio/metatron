@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.decider;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -28,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst0;
@@ -63,7 +65,7 @@ public class Report extends MRec {
         }
 
         @Override
-        public void record(final String branch, final String stage, final Obj subject, final Obj value) {
+        public void record(final String branch, final String stage, final Obj subject, final Obj value, final Rec data) {
             // An unobserved stage has no facts to retain.
         }
 
@@ -75,6 +77,13 @@ public class Report extends MRec {
 
     /** Record a derived fact under its stage and subject, retaining other stages' contributions. */
     public void record(final String branch, final String stage, final Obj subject, final Obj value) {
+        this.record(branch, stage, subject, value, rec0());
+    }
+
+    /** Keep the latest result by subject and each visit in completion order, including repeated subjects. */
+    public void record(final String branch, final String stage, final Obj subject, final Obj value, final Rec data) {
+        final Rec observation = rec("branch", uri(branch), STAGE, uri(stage), SOURCE, subject, RESULT, value, DATA, data);
+        this.jvm().computeIfAbsent(uri("observations"), _ -> lst(new ArrayList<>())).asLst().jvm().add(observation);
         final Rec stages = this.jvm().getOrDefault(uri(branch), rec0()).asRec().clone().asRec();
         final Rec subjects = stages.jvm().getOrDefault(uri(stage), rec0()).asRec().clone().asRec();
         subjects.jvm().put(subject, value);
@@ -95,6 +104,23 @@ public class Report extends MRec {
 
     public Report(final Map<Obj, Obj> fields, final fURI vid) {
         super(new LinkedHashMap<>(fields), MACH_DECISION_TID, vid);
+        if (fields.containsKey(uri("observations"))) this.observations(fields.get(uri("observations")).asLst());
+    }
+
+    @Override
+    public Report clone() {
+        final Report copy = (Report) super.clone();
+        if (this.jvm().containsKey(uri("observations"))) copy.observations(this.observations());
+        return copy;
+    }
+
+    /** Stage results and their measurements, in the order they became available. */
+    public Lst observations() {
+        return this.jvm().getOrDefault(uri("observations"), lst0()).asLst();
+    }
+
+    public Report observations(final Lst value) {
+        return this.field("observations", lst(new ArrayList<>(value.jvm())));
     }
 
     /** Logical walks whose answers the candidates must preserve. */
@@ -122,6 +148,45 @@ public class Report extends MRec {
 
     public Report structure(final Rec value) {
         return this.field("structure", value);
+    }
+
+    /** The named ways a supplied layout groups the logical keys of this comparison. */
+    public Rec decompositions(final Obj candidate) {
+        final Obj layout = this.candidates().jvm().get(candidate);
+        return null == layout ? rec0() : layout.asRec().jvm().getOrDefault(uri("decompositions"), rec0()).asRec();
+    }
+
+    /** Group membership for one reference set. All stored references are unevaluated auto from instructions. */
+    public static final class Decomposition {
+        private Decomposition() {}
+
+        /** Record an occurrence of a logical member. One member can occur in several groups or at several locations. */
+        public static void add(final Rec groups, final Obj group, final Obj groupReference,
+                               final Obj member, final Obj reference) {
+            final Rec part = groups.jvm().computeIfAbsent(group, _ -> {
+                final Rec value = rec("members", rec());
+                if (!groupReference.isNoObj()) value.jvm().put(uri(REFERENCE), groupReference);
+                return value;
+            }).asRec();
+            final Rec members = part.jvm().get(uri("members")).asRec();
+            members.jvm().computeIfAbsent(member, _ -> lst(new ArrayList<>())).asLst().jvm().add(reference);
+        }
+
+        /**
+         * Intersect the logical member identities recorded for two groups of the same reference set.
+         * Each common member carries both lists of references, including repeated occurrences.
+         * A member that denotes a pattern remains the pattern; its concrete matches require separate evidence.
+         */
+        public static Rec sharedMembers(final Rec left, final Rec right) {
+            final Rec shared = rec();
+            final Rec leftMembers = left.jvm().get(uri("members")).asRec();
+            final Rec rightMembers = right.jvm().get(uri("members")).asRec();
+            leftMembers.jvm().forEach((key, refs) -> {
+                final Obj other = rightMembers.jvm().get(key);
+                if (null != other) shared.jvm().put(key, rec("left", refs, "right", other));
+            });
+            return shared;
+        }
     }
 
     /** Operations and their frequencies. */

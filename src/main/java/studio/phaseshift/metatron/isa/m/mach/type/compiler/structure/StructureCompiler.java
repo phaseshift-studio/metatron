@@ -21,6 +21,8 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.function.Supplier;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
@@ -44,6 +46,8 @@ import studio.phaseshift.metatron.util.MTronException;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -78,10 +82,13 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
     @Override
     default Rec apply(final Obj source) {
         final Report report = Report.current();
+        return report == Report.NoopReport.INSTANCE ? this.arrange(source, report)
+                : ScopedValue.where(Helper.READ, source).call(() -> this.arrange(source, report));
+    }
+
+    private Rec arrange(final Obj source, final Report report) {
         final Rec partition = this.partitioner().apply(source, report);
-        report.record(STRUCTURE, PARTITIONER, source, partition);
         final Rec placement = this.assigner().apply(partition, report);
-        report.record(STRUCTURE, ASSIGNER, source, placement);
         final Rec arrangement = this.referencer().apply(placement, report);
         if (!this.validator().apply(arrangement, report).boolValue())
             throw MTronException.of("invalid read arrangement: %s", arrangement);
@@ -97,6 +104,35 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
             analyzer.set(fURI.Singleton.f("structure/placement/owners"), owners);
         }
         return arrangement;
+    }
+
+    /** The read's terms and placed parts retain their order, including multiple terms at one owner. */
+    static <T extends Obj> T observe(final String stage, final Obj source, final Report report, final Supplier<T> operation) {
+        final T result = operation.get();
+        final Rec data = rec(IN, source);
+        final Obj parts = result.isRec() ? result.asRec().atDirect(PARTS) : noobj();
+        if (parts.isLst()) {
+            final List<Obj> terms = parts.lstValue();
+            data.jvm().put(uri("part_count"), jnt(terms.size()));
+            if (PARTITIONER.equals(stage) && terms.stream().allMatch(Obj::isUri)) {
+                data.jvm().put(uri(REFERENCES), lst(terms.stream().map(term -> (Obj) auto_from_(term.uriValue()).tryToInst())));
+            } else if (terms.stream().allMatch(term -> term.isRel() && term.asRel().firstDirect().isUri()
+                    && term.asRel().secondDirect().isUri())) {
+                final Set<Obj> owners = new LinkedHashSet<>();
+                final List<Obj> references = new ArrayList<>(terms.size());
+                for (final Obj term : terms) {
+                    final Rel placed = term.asRel();
+                    final Obj owner = placed.firstDirect();
+                    owners.add(owner);
+                    references.add(rec(OWNER, auto_from_(owner.uriValue()).tryToInst(),
+                                       LOCATION, auto_from_(placed.secondDirect().uriValue()).tryToInst()));
+                }
+                data.jvm().put(uri(REFERENCES), lst(references));
+                data.jvm().put(uri("owner_count"), jnt(owners.size()));
+            }
+        }
+        report.record(STRUCTURE, stage, Helper.READ.orElse(source), result, data);
+        return result;
     }
 
     // ======================== stage components ========================
@@ -154,6 +190,8 @@ public interface StructureCompiler extends Compiler.Branch, Compiler.Stage<Rec> 
      * they live beside the contract rather than on each implementation.
      */
     final class Helper {
+
+        private static final ScopedValue<Obj> READ = ScopedValue.newInstance();
 
         static final fURI PARTITION_KEYS = fURI.Singleton.f("structure/partition/keys");
         static final fURI PARTITION_PARTS = fURI.Singleton.f("structure/partition/parts");

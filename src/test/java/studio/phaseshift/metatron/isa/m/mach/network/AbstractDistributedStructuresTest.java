@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
@@ -379,7 +380,14 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkEquality(LOG, decision.at("selection/choice"), uri("shared"), true);
         checkEquality(LOG, decision.at("selection/reason"),
                 str("fewest subtree reads per scan among layouts preserving the required walks"), true);
-        final Rec candidates = decision.at("candidates");
+        final Rec candidates = decision.atDirect("candidates");
+        final Rec locations = candidates.atDirect("shared/decompositions/by_location");
+        final Rec sharedSubtree = locations.jvm().get(uri("//0/data/new/first")).asRec();
+        final Rec copiedKey = candidates.atDirect("copied/decompositions/by_key/b");
+        final Rec common = Report.Decomposition.sharedMembers(sharedSubtree, copiedKey);
+        checkEquality(LOG, common.atDirect("b/left").lstValue().getFirst().asInst().arg(0), uri("//0/data/new/first"), true);
+        checkEquality(LOG, common.atDirect("b/right").lstValue().getFirst().asInst().arg(0), uri("//1/data/new/copy"), true);
+        checkEquality(LOG, common.atDirect("a"), noobj(), true);
         checkEquality(LOG, candidates.at("failed/cost/per_operation"), rec(), true);
         checkEquality(LOG, candidates.at("failed/validation/errors").recValue().get(uri(failed.vid())),
                 str(failed.message()), true);

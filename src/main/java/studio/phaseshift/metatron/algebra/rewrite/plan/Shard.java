@@ -44,6 +44,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.algebra.Law.Helper.declares;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
@@ -425,6 +426,19 @@ public final class Shard {
                                                 axes.place(), fanout, copy, members, run, literal ? head.arg(0) : noobj());
         if (lanes.isEmpty())
             return null;
+        if (report != Report.NoopReport.INSTANCE) {
+            final List<Obj> references = new ArrayList<>();
+            for (final Obj part : lanes.atDirect(PARTS).lstValue()) {
+                final Rec lane = part.asRec();
+                final Rec refs = rec(PLACE, auto_from_(lane.atDirect(PLACE).uriValue()).tryToInst());
+                final Obj read = lane.atDirect(FROM);
+                if (read.isUri()) refs.jvm().put(uri(FROM), auto_from_(read.uriValue()).tryToInst());
+                references.add(refs);
+            }
+            final Rec data = rec("lane_count", jnt(references.size()), REFERENCES, lst(references));
+            if (literal || runAxis) data.jvm().put(uri("members"), jnt(members));
+            report.record(PROCESS, "lanes", head, lanes, data);
+        }
         final Obj hash = lanes.atDirect(ROUTE);
         final boolean deals = !hash.isNoObj();
         // Keep the stated arity, decrement the height, and represent a leaf by the bare point.

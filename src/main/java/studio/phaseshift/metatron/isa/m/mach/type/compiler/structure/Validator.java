@@ -18,6 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import static studio.phaseshift.metatron.Tokens.VALIDATOR;
+
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.type.Lst;
@@ -27,6 +30,12 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 
 /** Check the structural contract of a read arrangement. */
 public interface Validator extends Component, Compiler.Stage<Bool> {
+
+    @Override
+    default Bool apply(final Obj source, final Report report) {
+        if (report == Report.NoopReport.INSTANCE) return Compiler.Stage.super.apply(source, report);
+        return report.within(() -> StructureCompiler.observe(VALIDATOR, source, report, () -> this.apply(source)));
+    }
 
     @Override
     Bool apply(Obj source);

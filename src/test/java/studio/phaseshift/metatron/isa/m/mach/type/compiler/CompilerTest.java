@@ -50,6 +50,7 @@ import java.util.List;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import java.util.Set;
@@ -114,10 +115,55 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testRepeatedStageObservationsRetainLazyPartReferences() {
+        final Report report = new Report();
+        final StructureCompiler structure = Machine.current().compiler().structure();
+        final Obj read = uri("/g/{a,b}");
+        structure.apply(read, report);
+        structure.partitioner().apply(read, report);
+        final List<Rec> partitions = report.observations().jvm().stream().map(Obj::asRec)
+                .filter(event -> uri("partitioner").equals(event.atDirect("stage"))).toList();
+        assertEquals(2, partitions.size());
+        for (final Rec event : partitions) {
+            checkEquality(LOG, event.atDirect("source"), read, true);
+            checkEquality(LOG, event.atDirect("data/part_count"), jnt(2), true);
+            final List<Obj> terms = event.atDirect("result/parts").lstValue();
+            final List<Obj> refs = event.atDirect("data/references").lstValue();
+            for (int i = 0; i < terms.size(); i++) {
+                assertTrue(refs.get(i).asInst().isAutoFrom());
+                checkEquality(LOG, refs.get(i).asInst().arg(0), terms.get(i), true);
+            }
+        }
+        final Report copy = new Report(report.jvm(), null);
+        final int visits = copy.observations().jvm().size();
+        structure.partitioner().apply(read, report);
+        assertEquals(visits, copy.observations().jvm().size());
+        assertEquals(visits + 1, report.observations().jvm().size());
+    }
+
+    @Test
+    void testOverlappingDecompositionsKeepBothReferencesForEachSharedMember() {
+        final Rec groups = rec();
+        final Obj left = uri("/left");
+        final Obj right = uri("/right");
+        final Obj leftRef = auto_from_(left.uriValue()).tryToInst();
+        final Obj rightRef = auto_from_(right.uriValue()).tryToInst();
+        Report.Decomposition.add(groups, left, leftRef, uri("a"), leftRef);
+        Report.Decomposition.add(groups, left, leftRef, uri("b"), leftRef);
+        Report.Decomposition.add(groups, right, rightRef, uri("b"), rightRef);
+        Report.Decomposition.add(groups, right, rightRef, uri("b"), rightRef);
+        Report.Decomposition.add(groups, right, rightRef, uri("c"), rightRef);
+        final Rec shared = Report.Decomposition.sharedMembers(groups.jvm().get(left).asRec(), groups.jvm().get(right).asRec());
+        checkEquality(LOG, shared, rec("b", rec("left", lst(leftRef), "right", lst(rightRef, rightRef))), true);
+    }
+
+    @Test
     void testDeciderReport() {
         final Rec facts = rec("owners", jnt(2));
         final Rec validation = rec("walks", lst(uri("a")), "mismatches", rec());
         final Rec candidate = rec("validation", validation, "cost", rec("per_operation", rec("scan", rec("requests", jnt(1)))));
+        final Obj pointer = auto_from_(f("/g/shared")).tryToInst();
+        candidate.jvm().put(uri("references"), rec("a", pointer, "b", pointer));
         final Report report = new Report().reads(lst(uri("a"))).process(rec("cut", uri("sum")))
                 .structure(facts).resources(rec("wire_bytes", jnt(8))).workload(rec("scan", jnt(1)))
                 .objective(rec("min", uri("requests"))).candidates(rec("local", candidate, "tied", candidate));
@@ -127,6 +173,9 @@ public class CompilerTest extends AbstractMetatronTest {
         checkEquality(LOG, report.resources().atDirect("wire_bytes"), jnt(8), true);
         final Rec decision = new BasicDecider().apply(report);
         checkEquality(LOG, decision.at("selection/choice"), uri("local"), true);
+        final Rec selected = decision.atDirect("selection/references");
+        checkEquality(LOG, selected.atDirect("a"), pointer, true);
+        checkEquality(LOG, selected.atDirect("b"), pointer, true);
         checkEquality(LOG, report.selection(), rec(), true);
         report.selection(decision.atDirect("selection")).objective(rec("min", uri("wire_bytes")));
         checkEquality(LOG, new BasicDecider().apply(report).atDirect("selection"), noobj(), true);
@@ -224,7 +273,13 @@ public class CompilerTest extends AbstractMetatronTest {
             final var replacement = new AddressReferencer(rec("rewrite", studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda((lhs, inst) -> substitute)), null);
             Machine.write(f("~::compiler/structure/referencer"), replacement);
             assertSame(installed, structure.analyzer());
-            structure.lower(payload.clone().selfVID(target), noobj());
+            final Report report = new Report();
+            report.within(() -> structure.lower(payload.clone().selfVID(target), noobj()));
+            final Rec lower = report.observations().jvm().getLast().asRec();
+            final Rec measured = lower.atDirect("data/writes").lstValue().getFirst().asRec();
+            checkEquality(LOG, measured.atDirect("payload_bytes"), jnt(ObjmtronSerializer.single().outputBytes(substitute.insts().getFirst().arg(0)).remaining()), true);
+            assertTrue(measured.atDirect("target").asInst().isAutoFrom());
+            checkEquality(LOG, measured.atDirect("target").asInst().arg(0), uri("/g/elsewhere"), true);
             assertEquals((long) ObjmtronSerializer.single().outputBytes(payload).remaining()
                                  + ObjmtronSerializer.single().outputBytes(substitute.insts().getFirst().arg(0)).remaining(),
                          Machine.read(address.extend("analysis/structure/lower/payload_bytes")).intValue());

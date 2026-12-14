@@ -371,6 +371,9 @@ public class machInstSet extends AbstractInstSet {
                 uri("latency_ns").maybe(), INT_TYPE);
         final Rec candidate = rec(
                 uri(STRUCTURE), REC_TYPE,
+                uri(REFERENCES).maybe(), REC_TYPE,
+                uri("observations").maybe(), T(LST_TID),
+                uri("decompositions").maybe(), REC_TYPE,
                 uri(CODE), CODE_TYPE,
                 uri(ANALYSIS), MACH_ANALYSIS_TYPE,
                 uri("validation"), rec(
@@ -386,12 +389,13 @@ public class machInstSet extends AbstractInstSet {
                                               "the required logical reads, including walks that recover keys and relationships"),
                         TypeBuilder.DocArg.of(uri(PROCESS).maybe(), REC_TYPE, "facts about the run and its cuts"),
                         TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), REC_TYPE, "facts about the required parts and their owners"),
+                        TypeBuilder.DocArg.of(uri("observations").maybe(), T(LST_TID), "the results and measurements from successive stage calls"),
                         TypeBuilder.DocArg.of(uri("workload"), REC_TYPE, "the mix and frequencies of operations"),
                         TypeBuilder.DocArg.of(uri("resources"), REC_TYPE, "the resource measurements for this workload"),
                         TypeBuilder.DocArg.of(uri("objective"), REC_TYPE, "the criteria used to compare costs"),
                         TypeBuilder.DocArg.of(uri("candidates"), decisionEntries(candidate),
                                               "each candidate name maps to its layout, process code, merged analysis, sampled walks and mismatches by read, one-time setup and movement cost, and cost per operation"),
-                        TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE),
+                        TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE, uri(REFERENCES).maybe(), REC_TYPE),
                                               "the chosen candidate name and reason, supplied after selection"))
                 .constructor(arg -> new Report(arg.asRec().jvm(), arg.vid()))
                 .create();

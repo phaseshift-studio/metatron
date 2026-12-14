@@ -21,18 +21,21 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.util.MTronException;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ROUTE_ASSIGNER_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCT_PLACEMENT_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
@@ -78,12 +81,20 @@ public final class RouteAssigner extends Component.Base implements Assigner {
 
     @Override
     public Obj route(final fURI address) {
-        return Space.Helper.placement(address);
+        final Obj result = Space.Helper.placement(address);
+        final Report report = Report.current();
+        if (report != Report.NoopReport.INSTANCE)
+            report.record(STRUCTURE, ROUTE, uri(address), result, rec(LOCATION, auto_from_(address).tryToInst()));
+        return result;
     }
 
     @Override
     public Rec placement(final fURI address) {
-        return invoke(this, PLACEMENT, uri(address)).asRec();
+        final Rec result = invoke(this, PLACEMENT, uri(address)).asRec();
+        final Report report = Report.current();
+        if (report != Report.NoopReport.INSTANCE)
+            report.record(STRUCTURE, PLACEMENT, uri(address), result, rec(LOCATION, auto_from_(address).tryToInst()));
+        return result;
     }
 
     private static Rec describe(final fURI address) {
@@ -120,10 +131,24 @@ public final class RouteAssigner extends Component.Base implements Assigner {
 
     private static Rec assign(final Obj source) {
         final Machine machine = Machine.current();
-        return rec(PARTS, lst(source.asRec().atDirect(PARTS).lstValue().stream()
-                                      .map(Obj::uriValue)
-                                      .flatMap(term -> placed(machine, term))
-                                      .toList(), MACH_STRUCT_PLACEMENT_TID, null));
+        final Report report = Report.current();
+        final boolean recording = report != Report.NoopReport.INSTANCE;
+        final Rec byOwner = recording ? rec() : rec0();
+        final List<Obj> parts = new ArrayList<>();
+        for (final Obj term : source.asRec().atDirect(PARTS).lstValue()) {
+            placed(machine, term.uriValue()).forEachOrdered(part -> {
+                parts.add(part);
+                if (recording) {
+                    final Obj owner = part.asRel().firstDirect();
+                    final Obj address = part.asRel().secondDirect();
+                    Report.Decomposition.add(byOwner, owner, auto_from_(owner.uriValue()).tryToInst(),
+                                             term, auto_from_(address.uriValue()).tryToInst());
+                }
+            });
+        }
+        final Rec placement = rec(PARTS, lst(parts, MACH_STRUCT_PLACEMENT_TID, null));
+        if (recording) report.record(STRUCTURE, PLACER, source, placement, rec("decompositions", rec("by_owner", byOwner)));
+        return placement;
     }
 
     private static Stream<Obj> placed(final Machine machine, final fURI term) {

@@ -21,6 +21,7 @@ package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.referencer
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Referencer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -29,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_REFERENCER_TID;
@@ -71,12 +73,21 @@ public final class AddressReferencer extends Component.Base implements Reference
 
     @Override
     public fURI read(final fURI address) {
-        return invoke(this, FROM, uri(address)).uriValue();
+        return this.reference(FROM, address);
     }
 
     @Override
     public fURI write(final fURI address) {
-        return invoke(this, TO, uri(address)).uriValue();
+        return this.reference(TO, address);
+    }
+
+    private fURI reference(final String slot, final fURI address) {
+        final fURI result = invoke(this, slot, uri(address)).uriValue();
+        final Report report = Report.current();
+        if (report != Report.NoopReport.INSTANCE)
+            report.record(STRUCTURE, slot, uri(address), uri(result), rec(SOURCE, auto_from_(address).tryToInst(),
+                                                                           LOCATION, auto_from_(result).tryToInst()));
+        return result;
     }
 
     private static fURI ownerRead(final fURI address) {

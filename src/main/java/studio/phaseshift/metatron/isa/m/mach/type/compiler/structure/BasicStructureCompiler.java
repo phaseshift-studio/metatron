@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.structure;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,14 +103,32 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
             throw MTronException.of("rewrite must yield write code: %s", rewritten);
         final Code write = code(rewritten.asCall());
         final Analyzer analyzer = this.activeAnalyzer();
-        if (null != analyzer) {
-            analyzer.incr(StructureCompiler.Helper.LOWER_KEYS, 1);
+        final Report report = Report.current();
+        final boolean recording = report != Report.NoopReport.INSTANCE;
+        if (null != analyzer || recording) {
+            if (null != analyzer) analyzer.incr(StructureCompiler.Helper.LOWER_KEYS, 1);
+            final List<Obj> writes = recording ? new ArrayList<>() : List.of();
             final List<Inst> steps = write.insts();
             for (int i = 1; i < steps.size(); i++) {
                 final Inst start = steps.get(i - 1);
-                if (START_INST_TID.equals(start.tid().basePath()) && TO_INST_TID.equals(steps.get(i).tid().basePath())
-                        && start.args().count() == 1 && !start.arg(0).isObjCall())
-                    analyzer.incr(StructureCompiler.Helper.PAYLOAD_BYTES, ObjmtronSerializer.single().outputBytes(start.arg(0)).remaining());
+                final Inst to = steps.get(i);
+                if (START_INST_TID.equals(start.tid().basePath()) && TO_INST_TID.equals(to.tid().basePath())
+                        && start.args().count() == 1 && !start.arg(0).isObjCall()) {
+                    final int bytes = ObjmtronSerializer.single().outputBytes(start.arg(0)).remaining();
+                    if (null != analyzer) analyzer.incr(StructureCompiler.Helper.PAYLOAD_BYTES, bytes);
+                    if (recording) {
+                        final Rec measurement = rec("inst_index", jnt(i), "payload_bytes", jnt(bytes));
+                        if (to.args().isLst() && to.args().count() == 1 && to.arg(0).isUri())
+                            measurement.jvm().put(uri(TARGET), auto_from_(to.arg(0).uriValue()).tryToInst());
+                        writes.add(measurement);
+                    }
+                }
+            }
+            if (recording) {
+                final Rec references = rec(TARGET, auto_from_(address).tryToInst(), LOCATION, auto_from_(logical).tryToInst());
+                if (value.hasVID()) references.jvm().put(uri(SOURCE), auto_from_(value.vid()).tryToInst());
+                report.record(STRUCTURE, LOWER, uri(logical), write,
+                              rec("key_count", jnt(1), "part", part, REFERENCES, references, "writes", lst(writes)));
             }
         }
         return write;
@@ -130,7 +149,10 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         for (final var layout : layouts.recValue().entrySet()) {
             if (!layout.getKey().isUri() || !layout.getValue().isRec())
                 throw MTronException.of("expected a named layout: %s", layout);
-            final Rec candidate = scan(validator, reference, reads, layout.getValue().asRec());
+            final Report scanReport = new Report(report.jvm(), null).observations(lst());
+            final Rec candidate = scanReport.within(() -> scan(validator, reference, reads, layout.getValue().asRec()));
+            if (!scanReport.observations().jvm().isEmpty())
+                candidate.jvm().put(uri("observations"), scanReport.observations());
             candidates.put(layout.getKey(), candidate);
             if (null != analyzer) {
                 final long fetched = candidate.at("analysis/requests").intValue();
@@ -155,6 +177,9 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final BasicAnalyzer analyzer = new BasicAnalyzer();
         analyzer.incr(REQUESTS, 0);
         final Map<Obj, Obj> slotByAddress = new LinkedHashMap<>();
+        final Rec byKey = rec();
+        final Rec byLocation = rec();
+        final Map<Obj, Obj> references = new LinkedHashMap<>();
         final Map<Obj, Obj> fetch = new LinkedHashMap<>();
         final Map<Obj, Obj> parts = new LinkedHashMap<>();
         final Map<Obj, Obj> errors = new LinkedHashMap<>();
@@ -162,6 +187,10 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         layout.recValue().forEach((key, address) -> {
             if (!key.isUri() || key.uriValue().segmentLength() != 1 || !address.isUri())
                 throw MTronException.of("expected a logical key and subtree address: %s => %s", key, address);
+            final Obj pointer = auto_from_(address.uriValue()).tryToInst();
+            references.put(key, pointer);
+            Report.Decomposition.add(byKey, key, noobj(), key, pointer);
+            Report.Decomposition.add(byLocation, address, pointer, key, pointer);
             final Obj slot = slotByAddress.computeIfAbsent(address, _ -> {
                 final Code read = from_(address);
                 fetch.put(key, read.tryToInst());
@@ -180,10 +209,12 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final Rec validation = errors.isEmpty()
                 ? validator.sample(reads, reference, Machine.evaluate(rec(parts), split_(project)).asRec())
                 : rec("walks", lst(), "mismatches", rec(), "errors", rec(errors));
+        analyzer.incr(fURI.Singleton.f("key_count"), layout.jvm().size());
         final Analysis analysis = analyzer.analysis();
         final Rec perOperation = errors.isEmpty() && validation.atDirect("mismatches").recValue().isEmpty()
                 ? rec("scan", rec("requests", jnt(analysis.at(REQUESTS).intValue()))) : rec();
-        return rec(STRUCTURE, layout, CODE, plan, ANALYSIS, analysis, "validation", validation,
+        return rec(STRUCTURE, layout, REFERENCES, rec(references), "decompositions", rec("by_key", byKey, "by_location", byLocation),
+                   CODE, plan, ANALYSIS, analysis, "validation", validation,
                    COST, rec("setup", rec(), "per_operation", perOperation));
     }
 }

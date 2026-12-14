@@ -28,6 +28,11 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -87,6 +92,22 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         }
         final Code resolved = stage(analyzer, "resolve", () -> this.resolver().apply(rewritten, report));
         return stage(analyzer, "type", () -> this.typer().apply(resolved, report));
+    }
+
+    static <T extends Obj> T observe(final String stage, final Obj source, final Report report, final Supplier<T> operation) {
+        final Obj input = snapshot(source);
+        final T result = operation.get();
+        final Obj output = snapshot(result);
+        final Rec data = rec();
+        if (input.isObjCall()) data.jvm().put(uri("input_insts"), jnt(input.asCall().insts().size()));
+        if (output.isObjCall()) data.jvm().put(uri("output_insts"), jnt(output.asCall().insts().size()));
+        report.record(PROCESS, stage, input, output, data);
+        return result;
+    }
+
+    // A rewrite may replace the instruction list on its input in place.
+    private static Obj snapshot(final Obj value) {
+        return value.isCode() ? value.clone().self(List.copyOf(value.asCode().insts()), value.tid(), value.vid()) : value;
     }
 
     private static <T extends Obj> T stage(final Analyzer analyzer, final String name, final Supplier<T> operation) {

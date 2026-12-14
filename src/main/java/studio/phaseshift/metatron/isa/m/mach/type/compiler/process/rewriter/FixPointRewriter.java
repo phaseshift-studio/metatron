@@ -38,7 +38,14 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
+
+import static studio.phaseshift.metatron.Tokens.PASS;
+import static studio.phaseshift.metatron.Tokens.RULES;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -85,6 +92,8 @@ public class FixPointRewriter extends AbstractRewriter {
         final AtomicReference<Code> rewritten = new AtomicReference<>(c);
         int hash = c.hashCode();
         int done = this.at(MAX).orElse(jnt(2)).intValue().intValue();
+        final Report report = Report.current();
+        final boolean recording = report != Report.NoopReport.INSTANCE;
         while (done != 0) {
             // THE RULES ARE THIS REWRITER'S OWN (rewrites()): by default they come from INSTRUCTION MEMORY, not from
             // the data index — the machine's own instset is the union of every ISA this frame uses (own level, its
@@ -98,21 +107,25 @@ public class FixPointRewriter extends AbstractRewriter {
             final Analyzer profile = Analyzer.PROFILE.get();
             final Analyzer analyzer = Rewriter.Helper.ANALYZER.isBound() ? Rewriter.Helper.ANALYZER.get() : null;
             if (null != analyzer) analyzer.incr(f("process/rewrite/passes"), 1);
+            final List<Obj> observations = recording ? new ArrayList<>(rules.size()) : List.of();
             rules.forEach(r -> {
                 // this.logger().warn("rewrite: %s", r);
                 // this.logger().warn("code: %s", rewritten.get());
-                final long t0 = Analyzer.Helper.start(null != profile ? profile : analyzer);
+                final long t0 = recording ? System.nanoTime() : Analyzer.Helper.start(null != profile ? profile : analyzer);
                 final Code before = rewritten.get();
                 // capture the inst count BEFORE apply: rewriters mutate the code in place
                 // (selfJVM), so reading before.size() after the fact reports the post size.
                 final int in = before.codeValue().size();
-                final List<Inst> input = null == analyzer ? List.of() : List.copyOf(before.insts());
+                final List<Inst> input = null == analyzer && !recording ? List.of() : List.copyOf(before.insts());
                 final Obj out = r.apply(before);
-                final long elapsed = null == profile && null == analyzer ? 0 : System.nanoTime() - t0;
+                final long elapsed = null == profile && null == analyzer && !recording ? 0 : System.nanoTime() - t0;
                 if (out.isCode()) rewritten.set(out.asCode());
                 else if (out.isObjInst())
                     // a mtron rule can collapse a chain to one instruction
                     rewritten.set(MCode.of(out.asInst().insts(), before.tid(), before.vid()));
+                if (recording)
+                    observations.add(rec("rule", uri(r.tid()), IN, jnt(in), OUT, jnt(rewritten.get().insts().size()),
+                                         "changed", bool(!input.equals(rewritten.get().insts())), "time_ns", jnt(elapsed)));
                 if (null != profile || null != analyzer) {
                     final fURI rule = f(REWRITE).extend(r.tid().name());
                     final int size = rewritten.get().insts().size();
@@ -128,6 +141,8 @@ public class FixPointRewriter extends AbstractRewriter {
             // — a branch's member, a map's function — is rewritten by the very same rules before the top-level
             // pass sees it, and the fixpoint iterates over a branch that carries a branch. Recursion is
             // strictly descending (an argument is a proper sub-code), so it terminates.
+            if (recording)
+                report.record(PROCESS, PASS, uri(this.tid()), lst(observations), rec(RULES, jnt(observations.size())));
             rewritten.set(descend(rewritten.get()));
             if (hash == (hash = rewritten.get().hashCode())) done--;
         }

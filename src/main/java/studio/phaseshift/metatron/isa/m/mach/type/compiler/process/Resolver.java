@@ -35,6 +35,9 @@ import java.util.stream.IntStream;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import static studio.phaseshift.metatron.Tokens.RESOLVER;
+
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -57,6 +60,12 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
 public interface Resolver extends Component, Compiler.Stage<Code> {
+
+    @Override
+    default Code apply(final Obj source, final Report report) {
+        if (report == Report.NoopReport.INSTANCE) return Compiler.Stage.super.apply(source, report);
+        return report.within(() -> ProcessCompiler.observe(RESOLVER, source, report, () -> this.apply(source)));
+    }
 
     /**
      * Resolve {@code code} against {@code noobj} (the compile-time lhs — the element type threads
