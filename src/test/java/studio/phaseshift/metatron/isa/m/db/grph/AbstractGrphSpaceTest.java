@@ -33,41 +33,56 @@ import org.junit.jupiter.params.provider.MethodSource;
 import studio.phaseshift.metatron.AbstractDataPathSpaceTest;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.rewrite.db.CommonRewritesTestContract;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractSpaceTest;
+import studio.phaseshift.metatron.isa.SchemaSpace;
 import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
-import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
+import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.space.memSpace;
+import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.Tuple;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static studio.phaseshift.metatron.Tokens.PATTERN;
-import static studio.phaseshift.metatron.Tokens.ROUTE;
-import static studio.phaseshift.metatron.Tokens.SCHEMA;
+import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.db.grph.grphInstSet.GRPH_ISA_TID;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader.MODERN;
 import static studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema.MODERN_SCHEMA_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.*;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
+import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -572,15 +587,180 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         }
     }
 
+    private static fURI vertexVid(final String name) {
+        return ObjmtronSerializer.eval("*/g/V/+.?[name=>'" + name + "']").vid();
+    }
+
+    private static fURI edgeVid(final grphSpace graph, final String tail, final String label, final String head) {
+        return graph.elementRec(graph.sjvm().V().has("name", tail).outE(label)
+                .where(__.inV().has("name", head)).next()).vid();
+    }
+
     @Test
-    public void testAddEdgeFromDiscoveredAddresses() {
-        final fURI marko = ObjmtronSerializer.eval("*/g/V/+.?[name=>'marko']").vid();
-        final fURI ripple = ObjmtronSerializer.eval("*/g/V/+.?[name=>'ripple']").vid();
-        final Obj edge = ObjmtronSerializer.eval("<" + marko + ">.addE(created,<" + ripple + ">,[weight=>0.25])");
+    void testMountedGraphLabelDeclarations() {
+        checkGraphLabelDeclarations(f("/g"));
+    }
+
+    protected static void checkGraphLabelDeclarations(final fURI root) {
+        final fURI person = MODERN_SCHEMA_TID.extend("person");
+        final fURI canonical = person.addQ(QCollection.DECQ);
+        final fURI local = root.extend("person").addQ(QCollection.DECQ);
+        try {
+            final Obj records = ObjmtronSerializer.eval("*rec?decq");
+            final Rec declared = records.asRec().at(uri("obj"), Machine.read(person));
+            assertEquals(declared, Machine.write(canonical, declared));
+            assertEquals(declared, ObjmtronSerializer.eval("*" + local));
+            final Rec override = declared.at(uri("theory"), rec());
+            assertEquals(override, Machine.write(local, override));
+            assertEquals(override, ObjmtronSerializer.eval("*" + local));
+            assertEquals(records, ObjmtronSerializer.eval("*" + root.extend("knows").addQ(QCollection.DECQ)));
+            Machine.write(local, noobj());
+            assertEquals(declared, Machine.read(local));
+        } finally {
+            Machine.write(local, noobj());
+            Machine.write(canonical, noobj());
+        }
+    }
+
+    @Test
+    void testAddEdgeFromDiscoveredAddresses() {
+        final fURI marko = vertexVid("marko"), ripple = vertexVid("ripple");
+        final String create = "<" + marko + ">.addE(created,<" + ripple + ">,[weight=>0.25,source=>(1=>2)])";
+        final Obj first = ObjmtronSerializer.eval(create);
+        final Obj second = ObjmtronSerializer.eval(create);
+        assertNotNull(first.vid(), first::toString);
+        assertNotNull(second.vid(), second::toString);
+        assertNotEquals(first.vid(), second.vid());
+        for (final Obj edge : List.of(first, second)) {
+            final Obj stored = Machine.read(edge.vid());
+            assertEquals(edge.vid(), stored.vid());
+            assertEquals(rel(jnt(1), jnt(2)), stored.asRec().at(uri("source")));
+            assertEquals(0.25d, stored.asRec().at(uri("weight")).realValue().doubleValue());
+            assertEquals(marko, ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
+            assertEquals(ripple, ObjmtronSerializer.eval("*" + edge.vid() + ".inI()").vid());
+        }
+    }
+
+    @Test
+    void testAddEdgeUsesEndpointVids() {
+        final Obj marko = uri("marko").selfVID(vertexVid("marko"));
+        final Obj ripple = rel(jnt(10), jnt(20)).selfVID(vertexVid("ripple"));
+        final Inst add = Machine.read(grphInstSet.ADDE_INST_TID).asInst();
+        final Obj result = add.args(lst(uri("created"), ripple)).apply(marko);
+        assertNotNull(result.vid(), result::toString);
+        assertEquals(marko.vid(), ObjmtronSerializer.eval("*" + result.vid() + ".outI()").vid());
+        assertEquals(ripple.vid(), ObjmtronSerializer.eval("*" + result.vid() + ".inI()").vid());
+    }
+
+    @Test
+    void testAddEdgeUsesReassignedVertexVid() {
+        final Obj markoAtJosh = Machine.read(vertexVid("marko")).clone().selfVID(vertexVid("josh"));
+        final Inst add = Machine.read(grphInstSet.ADDE_INST_TID).asInst();
+        final Obj edge = add.args(lst(uri("created"), uri(vertexVid("ripple")))).apply(markoAtJosh);
         assertNotNull(edge.vid(), edge::toString);
-        assertEquals(marko, ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
-        assertEquals(ripple, ObjmtronSerializer.eval("*" + edge.vid() + ".inI()").vid());
-        assertEquals(0.25d, Machine.read(edge.vid()).asRec().at(uri("weight")).realValue().doubleValue());
+        assertEquals(vertexVid("josh"), ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
+    }
+
+    @Test
+    void testGraphRolesOnAddressedRelations() {
+        final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
+        final Inst outI = graph.at(uri(OUT_I)).asInst(), inI = graph.at(uri(IN_I)).asInst();
+        final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Obj knows = rel(jnt(10), jnt(20)).selfVID(edgeVid(space, "marko", "knows", "josh"));
+        final Obj created = rel(jnt(30), jnt(40)).selfVID(edgeVid(space, "josh", "created", "ripple"));
+        assertEquals(BOOL_TRUE, graph.at(uri(ISA_EDGE)).apply(knows));
+        final Rel markoJosh = rel(uri(outI.apply(knows).vid()), uri(inI.apply(knows).vid()));
+        final Rel joshRipple = rel(uri(outI.apply(created).vid()), uri(inI.apply(created).vid()));
+        final Obj marko = uri(vertexVid("marko")), josh = uri(vertexVid("josh")), ripple = uri(vertexVid("ripple"));
+        assertEquals(rel(marko, josh), markoJosh);
+        assertEquals(rel(josh, ripple), joshRipple);
+        assertEquals(rel(marko, ripple), markoJosh.mult(joshRipple));
+    }
+
+    @Test
+    public void testIncidenceByVidPreservesParallelEdges() {
+        final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Rec theory = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
+        assertEquals(BINARY_GRAPH_THEORY_TID, theory.tid());
+        final Inst outI = theory.at(uri(OUT_I)).asInst(), inI = theory.at(uri(IN_I)).asInst();
+        final Inst isaEdge = theory.at(uri(ISA_EDGE)).asInst();
+        final Rec marko = rec().selfVID(vertexVid("marko")), josh = rec().selfVID(vertexVid("josh"));
+        final fURI original = edgeVid(graph, "marko", "knows", "josh");
+        assertEquals(3, outI.apply(marko).stream().count());
+        final Obj parallel = ObjmtronSerializer.eval("<" + marko.vid() + ">.addE(knows,<" + josh.vid() + ">,[weight=>1.0])");
+        assertNotNull(parallel.vid(), parallel::toString);
+        try {
+            final fURI second = parallel.vid();
+            assertNotEquals(original, second);
+            final List<fURI> emitted = outI.apply(marko).stream().map(Obj::vid).toList();
+            assertEquals(4, emitted.size());
+            assertTrue(emitted.containsAll(List.of(original, second)));
+            assertEquals(BOOL_FALSE, isaEdge.apply(marko));
+            for (final fURI vid : List.of(original, second)) {
+                final Rec edge = rec().selfVID(vid);
+                assertEquals(BOOL_TRUE, isaEdge.apply(edge));
+                assertEquals(marko.vid(), outI.apply(edge).vid());
+                assertEquals(josh.vid(), inI.apply(edge).vid());
+                assertEquals(2, theory.at(uri(OUT_A)).apply(edge).stream().count());
+            }
+            final Code walk = ObjmtronSerializer.parse("*" + marko.vid() + ".outI().inI()").asCode().rewrite();
+            assertEquals(1, walk.insts().size());
+            final List<fURI> targets = outI.apply(marko).stream().map(edge -> inI.apply(edge).vid()).toList();
+            assertEquals(2, Collections.frequency(targets, josh.vid()));
+            final Obj pushed = walk.apply();
+            for (final Obj target : pushed.stream().toList())
+                assertEquals(Collections.frequency(targets, target.vid()), target.c().min().longValue());
+            assertEquals(targets.size(), pushed.stream().mapToLong(o -> o.c().min()).sum());
+            assertTrue(AlgebraTool.verify(theory, List.of(REC_TYPE),
+                    List.of(List.of(Machine.read(marko.vid()), Machine.read(original), Machine.read(second)))));
+            assertTrue(inI.apply(josh).stream().map(Obj::vid).toList().containsAll(List.of(original, second)));
+            assertEquals(2, theory.at(uri(OUT_A)).apply(marko).stream().filter(v -> josh.vid().equals(v.vid())).mapToLong(v -> v.c().min()).sum());
+        } finally {
+            Machine.write(parallel.vid(), noobj());
+        }
+        assertTrue(outI.apply(rel(jnt(10), jnt(20)).selfVID(parallel.vid())).isFail());
+    }
+
+    /**
+     * V AND E ARE EVERY VERTEX AND EVERY EDGE (Marko, 2026-12-06): their ?typeq answers the types of the labels their
+     * elements carry, declared (the modern schema's) or inferred (a label the schema does not name), as *g:V answers
+     * them, each in the form a label's ?typeq declares ({2}T{*}); a vertex label is no edge's. The graph's branch ?typeq,
+     * read at its root, lists the labels its ?typeq holds, each keyed by its label.
+     */
+    @Test
+    public void testVAndETypeqAnswerTheirLabelsTypes() {
+        final grphSpace gs = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
+        final Object id = gs.sjvm()
+                .addV("ferret")
+                .property("name", "fizz")
+                .next().id();
+        try {
+            final Set<Obj> vertices = Machine.read(f("/g/V?typeq")).stream().collect(Collectors.toSet());
+            final Set<Obj> edges = Machine.read(f("/g/E?typeq")).stream().collect(Collectors.toSet());
+            for (final String label : List.of("person", "software", "ferret")) {
+                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
+                assertTrue(
+                        vertices.contains(declared) && !edges.contains(declared),
+                        label + " is a vertex label: " + vertices);
+            }
+            for (final String label : List.of("knows", "created")) {
+                final Obj declared = SchemaSpace.Helper.records(SchemaSpace.Helper.type(gs, label));
+                assertTrue(
+                        edges.contains(declared) && !vertices.contains(declared),
+                        label + " is an edge label: " + edges);
+            }
+            final Map<fURI, Obj> labels = new LinkedHashMap<>();
+            Machine.read(f("/g/?typeq")).stream()
+                    .forEach(arrow -> labels.put(
+                            arrow.asRel().first().uriValue(), arrow.asRel().second()));
+            assertEquals(
+                    Machine.read(f("/g/ferret?typeq")),
+                    labels.get(f("ferret")),
+                    "the root's branch keys each label: " + labels.keySet());
+        } finally {
+            assertFalse(gs.sjvm().V(id).drop().hasNext());
+            Machine.write(f("/g/ferret?typeq"), noobj());
+        }
     }
 
     /**
