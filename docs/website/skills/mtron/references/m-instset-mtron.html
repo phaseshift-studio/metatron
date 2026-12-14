@@ -661,7 +661,11 @@ leaves the test's pass or fail result intact. The test report can also use a sou
 <code>*clstr:.move(//1).import(_,clstr)</code> reads the coordinator's <code>clstr</code> instruction set, sends it to <code>//1</code>, and registers
 the <code>clstr</code> alias in the receiving machine's instruction set. The peer can then resolve <code>clstr:inst/harvest</code>.</p>
 <p>Use <code>mdoc.run()</code> to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
-page rendered from it. The optional <code>desc</code> and <code>author</code> fields in the source header appear in both files.</p>
+page rendered from it. The optional <code>desc</code> and <code>author</code> fields in the source header appear in both files. When
+<code>doc/&lt;module&gt;.doc.md</code> already exists, it is the authored Markdown source and only the HTML page is regenerated; the
+page links the shared site CSS and Highlight.js mtron grammar from <code>https://metatron.phaseshift.studio</code>, and a
+<code>tikzd</code> code fence becomes an inline SVG figure. <code>MDoc</code> writes only the authored <code>.md</code> and generated <code>.html</code> into
+the module's <code>doc/</code> directory.</p>
 <pre><code class="language-mtron">mtron&gt; mdoc::[module=&gt;&lt;mtrxdoc:mtrx.instset.mtron&gt;,output=&gt;&lt;mtrxdoc:doc/&gt;].run()
 ==&gt;[markdown=&gt;&lt;mtrxdoc:doc/mtrx.doc.md&gt;,
     html=&gt;&lt;mtrxdoc:doc/mtrx.doc.html&gt;]
@@ -920,7 +924,7 @@ mtron&gt; (x=&gt;?int::T){ *args }@bump; 10.bump('five')             [-- [=&gt;]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==&gt;[1]
 mtron&gt; inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==&gt;fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 </code></pre>
 <p>An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, <code>inst?law=[involution](…){…}</code>.</p>
@@ -1367,6 +1371,7 @@ mtron&gt; a.^mult(x)               [-- x/a --]
 mtron&gt; 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==&gt;9
 mtron&gt; a.^^mult(x)              [-- a/x       (an involution) --]
+==&gt;a/x
 mtron&gt; 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==&gt;11
 ==&gt;21
@@ -1384,10 +1389,6 @@ mtron&gt; [1,2]@a &gt;&gt;= [_,+4]                      [-- [1,6]@a  (second ele
 mtron&gt; [a=&gt;1,b=&gt;2] &gt;&gt;= [b=&gt;none]               [-- [a=&gt;1]  (remove field b) --]
 ==&gt;[a=&gt;1]
 mtron&gt; @&lt;people/+&gt;.&gt;&gt;= [name=&gt;&quot;Micky Mouse&quot;]   [-- wildcard update --]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Santa Fe']]
-==&gt;[name=&gt;'Micky Mouse',
-    town=&gt;[name=&gt;'Taos']]
 </code></pre>
 <p><code>@</code> means &quot;anchor the write-back to the VID&quot; (persist).  <code>*</code> means &quot;anonymous copy&quot; (no write-back):</p>
 <pre><code class="language-mtron">mtron&gt; @a/b/c&gt;&gt;= +10      [-- modifies *a/b/c and writes back   --]

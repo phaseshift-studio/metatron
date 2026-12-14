@@ -17,9 +17,13 @@ For modules with a source prefix, `ModuleSource` expands matching URI tokens aga
 address while parsing the body. The mounted declarations carry absolute addresses, so the importing machine can
 choose its own alias.
 
-`MDoc` builds a single Markdown document and renders it through `HTMLMarkdownSerializer`. It writes both documents
-through `Machine.write` in the caller's frame, which owns the connections to peers. The documents travel as UTF-8 bytes
-so that mtron expressions in code blocks retain their literal spelling.
+When an authored `<module>.doc.md` is already present in the documentation directory, `MDoc` uses it as the source
+and leaves it untouched; otherwise it builds the declaration Markdown document. It renders the HTML through
+`HTMLMarkdownSerializer`. The generated page links the shared site CSS and Highlight.js mtron grammar from
+`https://metatron.phaseshift.studio`, and a `tikzd` code fence in the Markdown is rendered to SVG and embedded directly
+in the page, so `MDoc` writes only the authored `.md` and generated `.html` into the module's `doc/` directory. Documents travel
+through `Machine.write` in the caller's frame, which owns the connections to peers, as UTF-8 bytes so that mtron
+expressions in code blocks retain their literal spelling.
 
 For a module stored as objects in space, `MTest` reads the suite and runs each case in a temporary machine frame.
 `MDoc` converts generated Markdown with `as(html::T)`. `MPckg.test()` and `MPckg.doc()` delegate to these runners.

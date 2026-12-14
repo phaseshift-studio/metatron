@@ -109,7 +109,11 @@ When the coordinator already has the instruction set, it can send the object its
 the `clstr` alias in the receiving machine's instruction set. The peer can then resolve `clstr:inst/harvest`.
 
 Use `mdoc.run()` to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
-page rendered from it. The optional `desc` and `author` fields in the source header appear in both files.
+page rendered from it. The optional `desc` and `author` fields in the source header appear in both files. When
+`doc/<module>.doc.md` already exists, it is the authored Markdown source and only the HTML page is regenerated; the
+page links the shared site CSS and Highlight.js mtron grammar from `https://metatron.phaseshift.studio`, and a
+`tikzd` code fence becomes an inline SVG figure. `MDoc` writes only the authored `.md` and generated `.html` into
+the module's `doc/` directory.
 
 ```mtron
 mtron> mdoc::[module=><mtrxdoc:mtrx.instset.mtron>,output=><mtrxdoc:doc/>].run()
@@ -397,7 +401,7 @@ mtron> (x=>?int::T){ *args }@bump; 10.bump('five')             [-- [=>]     (?in
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1)              [-- [1] --]
 ==>[1]
 mtron> inst({0,2}int::T){ *args }@pair; 5.pair(1,2,3)  [-- an arity error: at most two --]
-==>fail::[pair takes at most 2 args, given 3]@::proc/fail/10
+==>fail::[pair takes at most 2 args, given 3]@::proc/fail/3
 ```
 An instruction made of instructions is pure when they all are, so its purity is deduced, never declared. The laws its
 code cannot state are written on its tid, `inst?law=[involution](…){…}`.
@@ -930,6 +934,7 @@ mtron> a.^mult(x)               [-- x/a --]
 mtron> 1.^plus(2).mult(3)       [-- 9         (^ binds plus(2) alone) --]
 ==>9
 mtron> a.^^mult(x)              [-- a/x       (an involution) --]
+==>a/x
 mtron> 1.^plus({10,20})         [-- {11,21}   (the stream is emitted) --]
 ==>11
 ==>21
@@ -951,10 +956,6 @@ mtron> [1,2]@a >>= [_,+4]                      [-- [1,6]@a  (second element +4) 
 mtron> [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
 ==>[a=>1]
 mtron> @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Santa Fe']]
-==>[name=>'Micky Mouse',
-    town=>[name=>'Taos']]
 ```
 `@` means "anchor the write-back to the VID" (persist).  `*` means "anonymous copy" (no write-back):
 

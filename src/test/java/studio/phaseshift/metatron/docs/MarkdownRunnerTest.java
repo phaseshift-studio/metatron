@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.docs;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
@@ -47,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author Marko A. Rodriguez (http://markorodriguez.com)
  */
+@Isolated("Sets the process-wide TikZ renderer override")
 public class MarkdownRunnerTest extends AbstractMetatronTest {
 
     // single-codepoint look-alikes that ligature fonts draw for the ASCII runs
@@ -458,6 +460,98 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
         assertTrue(MarkdownRunner.renderArticleHtml(articles) >= 1, "the frontmatter article must render");
         assertTrue(Files.exists(articles.resolve("theory.html")), "the frontmatter article gets an html");
         assertFalse(Files.exists(articles.resolve("paper.html")), "a .md without frontmatter is not a theory article");
+    }
+
+    @Test
+    public void testArticleTikzFenceIsRenderedAndLinked(@TempDir final Path tmp) throws IOException {
+        final Path articles = tmp.resolve("articles");
+        Files.createDirectories(articles);
+        Files.writeString(articles.resolve("geometry.md"), """
+                ---
+                name: TikZ Article
+                description: a fence becomes a figure
+                ---
+
+                ```tikzd
+                \\begin{tikzcd}
+                A \\arrow{r} B
+                \\end{tikzcd}
+                ```
+                """);
+        final Path renderer = DocsRunnerProcess.fakeRenderer(tmp);
+        final String previous = System.setProperty("mtron.tikz.renderer", renderer.toString());
+        try {
+            assertTrue(MarkdownRunner.renderArticleHtml(articles) >= 1, "the article must render");
+        } finally {
+            restoreTikzRenderer(previous);
+        }
+        final String html = Files.readString(articles.resolve("geometry.html"));
+        assertTrue(html.contains("<img src=\"images/geometry/fig-01.svg\" alt=\"figure 1\""),
+                "the fence becomes an image link to the rendered SVG: " + html);
+        final Path tex = articles.resolve("images/geometry/fig-01.tex");
+        assertTrue(Files.readString(tex).contains("\\begin{tikzcd}"), "the source is isolated to a sidecar");
+        assertTrue(Files.exists(articles.resolve("images/geometry/fig-01.svg")),
+                "the SVG is rendered beside its sidecar");
+    }
+
+    @Test
+    public void testSkillTikzFenceIsRenderedAndLinked(@TempDir final Path tmp) throws IOException {
+        final Path skills = tmp.resolve("skills");
+        final Path references = skills.resolve("mtron").resolve("references");
+        Files.createDirectories(references);
+        Files.writeString(references.resolve("ops.md"), """
+                ---
+                name: ops
+                description: a skill fence becomes a figure
+                ---
+
+                ```tikzd
+                \\begin{tikzcd}
+                A \\arrow{r} B
+                \\end{tikzcd}
+                ```
+                """);
+        final Path renderer = DocsRunnerProcess.fakeRenderer(tmp);
+        final String previous = System.setProperty("mtron.tikz.renderer", renderer.toString());
+        try {
+            assertTrue(MarkdownRunner.renderSiteHtml(skills) >= 1, "the skill page must render");
+        } finally {
+            restoreTikzRenderer(previous);
+        }
+        final String html = Files.readString(references.resolve("ops.html"));
+        assertTrue(html.contains("<img src=\"images/ops/fig-01.svg\" alt=\"figure 1\""),
+                "the skill fence becomes an image link to its SVG: " + html);
+        final Path tex = references.resolve("images/ops/fig-01.tex");
+        assertTrue(Files.readString(tex).contains("\\begin{tikzcd}"), "the source is isolated to a sidecar");
+        assertTrue(Files.exists(references.resolve("images/ops/fig-01.svg")));
+    }
+
+    @Test
+    public void testMarkdownPassCompilesTikzFence(@TempDir final Path tmp) throws IOException, InterruptedException {
+        final Path input = tmp.resolve("guide.md");
+        Files.writeString(input, """
+                # guide
+
+                ```tikzd
+                \\begin{tikzcd}
+                A \\arrow{r} B
+                \\end{tikzcd}
+                ```
+                """);
+        final Path out = tmp.resolve("out");
+        final Path renderer = DocsRunnerProcess.fakeRenderer(tmp);
+        final DocsRunnerProcess.Result result =
+                DocsRunnerProcess.run(MarkdownRunner.class, renderer, input.toString(), "-o", out.toString());
+        assertEquals(0, result.exitCode(), result::output);
+        final String processed = Files.readString(out.resolve("guide.md"));
+        assertTrue(processed.contains("![figure 1](images/guide/fig-01.svg)"), processed);
+        assertTrue(Files.readString(out.resolve("images/guide/fig-01.tex")).contains("\\begin{tikzcd}"));
+        assertTrue(Files.exists(out.resolve("images/guide/fig-01.svg")));
+    }
+
+    private static void restoreTikzRenderer(final String previous) {
+        if (previous == null) System.clearProperty("mtron.tikz.renderer");
+        else System.setProperty("mtron.tikz.renderer", previous);
     }
 
     private static boolean containsAny(final String s, final String chars) {

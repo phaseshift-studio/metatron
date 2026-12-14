@@ -202,6 +202,17 @@ public class AsciiDocRunner {
             String content = Files.readString(file);
             content = new LegendDocPreprocessor().process(content);   // inject legend + anchors
             content = new MtronPreprocessor(MtronPreprocessor.ADOC_HEADER, true).process(content);    // evaluate [mtron] blocks
+            if (htmlPath != null) {
+                final String fileName = file.getFileName().toString();
+                final String stem = fileName.endsWith(".adoc")
+                        ? fileName.substring(0, fileName.length() - ".adoc".length()) : fileName;
+                final Path page = singleFile || CHROME_PAGES.contains(stem)
+                        ? htmlPath.resolve(stem + ".html")
+                        : "tractatus".equals(stem)
+                        ? htmlPath.resolve("tractatus").resolve("index.html")
+                        : htmlPath.resolve("tractatus").resolve(stem + ".html");
+                content = TikzPreprocessor.processAdoc(content, page, htmlPath).text();
+            }
             Files.writeString(outFile, content.stripTrailing());
             LOG.info("  processed " + file.getFileName() + " (" + DocsUtil.elapsedMs(t0) + "ms)");
             ThreadExecutor.instance().shutdownNow();

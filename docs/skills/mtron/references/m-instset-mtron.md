@@ -84,7 +84,11 @@ When the coordinator already has the instruction set, it can send the object its
 the `clstr` alias in the receiving machine's instruction set. The peer can then resolve `clstr:inst/harvest`.
 
 Use `mdoc.run()` to document a module's declarations. It returns the addresses of the Markdown reference and the HTML
-page rendered from it. The optional `desc` and `author` fields in the source header appear in both files.
+page rendered from it. The optional `desc` and `author` fields in the source header appear in both files. When
+`doc/<module>.doc.md` already exists, it is the authored Markdown source and only the HTML page is regenerated; the
+page links the shared site CSS and Highlight.js mtron grammar from `https://metatron.phaseshift.studio`, and a
+`tikzd` code fence becomes an inline SVG figure. `MDoc` writes only the authored `.md` and generated `.html` into
+the module's `doc/` directory.
 
 ```mtron_pre
 mdoc::[module=><mtrxdoc:mtrx.instset.mtron>,output=><mtrxdoc:doc/>].run()

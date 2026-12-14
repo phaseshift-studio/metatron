@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -480,7 +479,7 @@ class InstSetTest extends AbstractMetatronTest {
                         "<ERROR>");
                 assertEquals("Previous Markdown", Files.readString(markdown));
                 assertEquals("Previous HTML", Files.readString(html));
-                assertNotEquals(oldTime, Files.getLastModifiedTime(markdown), "Markdown was written and restored");
+                assertEquals(oldTime, Files.getLastModifiedTime(markdown), "authored Markdown is left untouched");
             } finally {
                 Files.setPosixFilePermissions(html, writable);
             }
@@ -514,8 +513,10 @@ class InstSetTest extends AbstractMetatronTest {
             }
             final String html = Files.readString(docs.resolve("mtrx.doc.html"));
             assertTrue(html.startsWith("<!doctype html>"), () -> html);
-            assertTrue(html.contains("<style>"), () -> html);
-            assertTrue(html.contains("scrollbar-color: var(--primary) transparent"), () -> html);
+            assertTrue(html.contains("metatron.phaseshift.studio/css/metatron.css"), () -> html);
+            assertTrue(html.contains("metatron.phaseshift.studio/highlight/highlight.min.js"), () -> html);
+            assertTrue(html.contains("metatron.phaseshift.studio/highlight/languages/mtron.min.js"), () -> html);
+            assertTrue(html.contains("hljs.highlightAll()"), () -> html);
             assertTrue(html.contains("<h1>mtrx</h1>"), () -> html);
             assertTrue(html.contains(HTMLMarkdownSerializer.toHTML(markdown)), () -> html);
         }

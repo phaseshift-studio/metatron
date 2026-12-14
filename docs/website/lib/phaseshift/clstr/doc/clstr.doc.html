@@ -4,53 +4,12 @@
   <meta charset="utf-8">
   <title>clstr</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    :root {
-      color-scheme: dark;
-      --primary: #970207;
-      --mred: #7a2518;
-      scrollbar-width: thin;
-      scrollbar-color: var(--primary) transparent;
-    }
-    body {
-      margin: 0;
-      color: #e8e8e8;
-      background: #000 radial-gradient(ellipse 56rem 22rem at top, #97020750, transparent) no-repeat;
-      font: 1rem/1.6 "IBM Plex Sans", system-ui, sans-serif;
-    }
-    main { max-width: 52rem; margin: auto; padding: 2rem 1rem; }
-    h1, h2, h3, h4, h5, h6 {
-      color: #f5f5f5;
-      font-family: Oswald, "IBM Plex Sans", system-ui, sans-serif;
-      font-weight: 500;
-      letter-spacing: .02em;
-    }
-    h2 { border-bottom: 1px solid var(--mred); }
-    a, code { color: #b1abc2; }
-    pre {
-      overflow-x: auto;
-      padding: .75rem 1rem;
-      background: #0a0707;
-      border-left: 2px solid var(--mred);
-      scrollbar-width: thin;
-      scrollbar-color: transparent transparent;
-    }
-    pre:is(:hover, :focus-visible) { scrollbar-color: var(--mred) transparent; }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb {
-      background-color: var(--primary);
-      border: 2px solid transparent;
-      border-radius: 4px;
-      background-clip: content-box;
-    }
-    pre::-webkit-scrollbar-thumb { background-color: transparent; }
-    ::-webkit-scrollbar-thumb:hover,
-    pre:is(:hover, :focus-visible)::-webkit-scrollbar-thumb { background-color: var(--mred); }
-  </style>
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://metatron.phaseshift.studio/css/metatron.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
 </head>
 <body>
-<main>
+<main class="container markdown-body py-4">
 <h1>clstr</h1>
 <p>Instruction set <code>/phaseshift/clstr</code></p>
 <p>Use <code>clstr</code> to grow a tree of metatron peers and give those peers names for one another. A route such as <code>//a//b</code> means “my <code>//a</code>, then its <code>//b</code>.” Each machine resolves the next name in its own <code>::net/prefix</code> table.</p>
@@ -76,24 +35,12 @@
 </code></pre>
 <table>
 <thead>
-<tr>
-<th>After</th>
-<th>What you can observe</th>
-</tr>
+<tr><th>After</th><th>What you can observe</th></tr>
 </thead>
 <tbody>
-<tr>
-<td><code>harvest()</code></td>
-<td>The coordinator's <code>*~::net/prefix</code> contains the listener addresses for <code>//a</code> and <code>//b</code>. Each child has its own memory at <code>/probe/#</code>.</td>
-</tr>
-<tr>
-<td><code>prefix()</code></td>
-<td>On the coordinator, <code>*&lt;//a::net/prefix&gt;</code> contains a binding for <code>//b</code>. The sibling connections are still to be opened.</td>
-</tr>
-<tr>
-<td><code>connect()</code></td>
-<td>The children can send each other work over WebSockets. The topology has the directed edges <code>//a =&gt; //b</code> and <code>//b =&gt; //a</code>.</td>
-</tr>
+<tr><td><code>harvest()</code></td><td>The coordinator's <code>*~::net/prefix</code> contains the listener addresses for <code>//a</code> and <code>//b</code>. Each child has its own memory at <code>/probe/#</code>.</td></tr>
+<tr><td><code>prefix()</code></td><td>On the coordinator, <code>*&lt;//a::net/prefix&gt;</code> contains a binding for <code>//b</code>. The sibling connections are still to be opened.</td></tr>
+<tr><td><code>connect()</code></td><td>The children can send each other work over WebSockets. The topology has the directed edges <code>//a =&gt; //b</code> and <code>//b =&gt; //a</code>.</td></tr>
 </tbody>
 </table>
 <p>Send a value from <code>//a</code> to <code>//b</code>, then read it directly from the coordinator. The read answers <code>65</code>.</p>
@@ -132,63 +79,19 @@
 <h2>Instruction reference</h2>
 <table>
 <thead>
-<tr>
-<th>Call</th>
-<th>Input and result</th>
-<th>Effect</th>
-</tr>
+<tr><th>Call</th><th>Input and result</th><th>Effect</th></tr>
 </thead>
 <tbody>
-<tr>
-<td><code>harvest(boot)</code></td>
-<td>Child URI → prefix record</td>
-<td>Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional.</td>
-</tr>
-<tr>
-<td><code>harvest(boot)</code></td>
-<td>Integer stream → prefix record</td>
-<td>Names each child by its integer and uses port <code>1111 + i</code>.</td>
-</tr>
-<tr>
-<td><code>harvest(root_port=&gt;p,boot=&gt;data)</code></td>
-<td>Integer stream → prefix record</td>
-<td>Assigns one consecutive local port per distinct name, starting at <code>p</code>. The boot is optional.</td>
-</tr>
-<tr>
-<td><code>spread(|action)</code></td>
-<td>Route URI → stream of action results from terminal hops</td>
-<td>Runs the action once per first-hop group at each level.</td>
-</tr>
-<tr>
-<td><code>prefix()</code></td>
-<td>Child URI → updated prefix record</td>
-<td>Offers the parent’s known bindings except the child’s own name.</td>
-</tr>
-<tr>
-<td><code>prefix(row)</code></td>
-<td>Child URI and prefix record → updated prefix record</td>
-<td>Joins the supplied bindings into the child's table. Repeating a binding leaves one entry.</td>
-</tr>
-<tr>
-<td><code>connect()</code></td>
-<td>Child URI → stream of listener URIs</td>
-<td>On the child, opens WebSocket connections to its published endpoints. An empty table yields no endpoints.</td>
-</tr>
-<tr>
-<td><code>clique()</code></td>
-<td>Member record → member record</td>
-<td>Publishes the full table on every member and dials its entries.</td>
-</tr>
-<tr>
-<td><code>cluster(prefixes,shared_machine_name)</code></td>
-<td>Prefixes and machine stack → prefix record</td>
-<td>Sets up the named machine stack across the selected peers.</td>
-</tr>
-<tr>
-<td><code>reach()</code></td>
-<td>Current machine → sum of peer prefix tables</td>
-<td>Visits known peers and reads the names visible from them.</td>
-</tr>
+<tr><td><code>harvest(boot)</code></td><td>Child URI → prefix record</td><td>Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional.</td></tr>
+<tr><td><code>harvest(boot)</code></td><td>Integer stream → prefix record</td><td>Names each child by its integer and uses port <code>1111 + i</code>.</td></tr>
+<tr><td><code>harvest(root_port=&gt;p,boot=&gt;data)</code></td><td>Integer stream → prefix record</td><td>Assigns one consecutive local port per distinct name, starting at <code>p</code>. The boot is optional.</td></tr>
+<tr><td><code>spread(\|action)</code></td><td>Route URI → stream of action results from terminal hops</td><td>Runs the action once per first-hop group at each level.</td></tr>
+<tr><td><code>prefix()</code></td><td>Child URI → updated prefix record</td><td>Offers the parent’s known bindings except the child’s own name.</td></tr>
+<tr><td><code>prefix(row)</code></td><td>Child URI and prefix record → updated prefix record</td><td>Joins the supplied bindings into the child's table. Repeating a binding leaves one entry.</td></tr>
+<tr><td><code>connect()</code></td><td>Child URI → stream of listener URIs</td><td>On the child, opens WebSocket connections to its published endpoints. An empty table yields no endpoints.</td></tr>
+<tr><td><code>clique()</code></td><td>Member record → member record</td><td>Publishes the full table on every member and dials its entries.</td></tr>
+<tr><td><code>cluster(prefixes,shared_machine_name)</code></td><td>Prefixes and machine stack → prefix record</td><td>Sets up the named machine stack across the selected peers.</td></tr>
+<tr><td><code>reach()</code></td><td>Current machine → sum of peer prefix tables</td><td>Visits known peers and reads the names visible from them.</td></tr>
 </tbody>
 </table>
 <p>The <code>clstr:cluster</code> type is a record with a required <code>prefix</code> table and optional <code>name</code> and <code>machine</code> fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. <a href="../test/clstr.test.mtron">Module tests</a></p>
@@ -197,5 +100,11 @@
 <pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/clstr-reference/&gt;].run()
 </code></pre>
 </main>
+<script src="https://metatron.phaseshift.studio/highlight/highlight.min.js"></script>
+<script src="https://metatron.phaseshift.studio/highlight/languages/mtron.min.js"></script>
+<script>
+  hljs.configure({ ignoreUnescapedHTML: true, languages: ['mtron'] });
+  hljs.highlightAll();
+</script>
 </body>
 </html>

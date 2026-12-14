@@ -31,10 +31,15 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.HTML_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MARKDOWN_TID;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import studio.phaseshift.metatron.docs.DocsUtil;
+import studio.phaseshift.metatron.docs.TikzPreprocessor;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -47,6 +52,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
 import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
+import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
 /** Generates a standalone Markdown and HTML reference for an instruction set module. */
@@ -56,6 +62,7 @@ public final class MDoc {
     private static final String MODULE = "module";
     private static final String OUTPUT = "output";
     private static final String MODULE_SUFFIX = ".instset.mtron";
+    private static final String SITE = "https://metatron.phaseshift.studio";
 
     private MDoc() {}
 
@@ -134,78 +141,74 @@ public final class MDoc {
         if (directory.hasPattern() || directory.hasBranches())
             throw MTronException.of("expected one documentation directory: %s", directory);
 
-        final Obj rendered = toHtml(str(markdown, MARKDOWN_TID, null));
-        if (rendered.isFail()) return rendered;
-        final String body = rendered.strValue();
-        // Supply the standalone page chrome around the body returned by Markdown's HTML conversion.
-        final String open = "<html><body>";
-        final String close = "</body></html>";
-        final String content = body.startsWith(open) && body.endsWith(close)
-                ? body.substring(open.length(), body.length() - close.length())
-                : body;
-        final String html = """
+        final fURI outputDirectory = directory.removeQ("append");
+        final fURI markdownFile = outputDirectory.extend(name + ".doc.md");
+        final fURI htmlFile = outputDirectory.extend(name + ".doc.html");
+        final Obj authored = snapshot(markdownFile);
+        final boolean preserveMarkdown = !authored.isNoObj();
+        final String source = preserveMarkdown
+                ? new String(authored.asBytes().jvm().array(), StandardCharsets.UTF_8)
+                : markdown;
+
+        final Path workDir;
+        try {
+            workDir = TikzPreprocessor.MARKDOWN_BLOCK.matcher(source).find()
+                    ? Files.createTempDirectory("mdoc-tikz-") : null;
+        } catch (final IOException e) {
+            throw MTronException.of(e);
+        }
+        try {
+            final TikzPreprocessor.Inline inline = workDir == null
+                    ? null : TikzPreprocessor.processMarkdownInline(source, workDir);
+            final String htmlSource = inline == null ? source : inline.text();
+            final Map<String, String> figures = inline == null ? Map.of() : inline.figures();
+            final Obj rendered = toHtml(str(htmlSource, MARKDOWN_TID, null));
+            if (rendered.isFail()) return rendered;
+            final String body = rendered.strValue();
+            // Supply the standalone page chrome around the body returned by Markdown's HTML conversion.
+            final String open = "<html><body>";
+            final String close = "</body></html>";
+            final String stripped = body.startsWith(open) && body.endsWith(close)
+                    ? body.substring(open.length(), body.length() - close.length())
+                    : body;
+            final String content = figures.entrySet().stream()
+                    .reduce(stripped, (text, figure) -> text.replace(figure.getKey(), figure.getValue()),
+                            (left, right) -> right);
+            final String html = page(name, content);
+            if (preserveMarkdown) publishHtml(htmlFile, html);
+            else publish(markdownFile, source, htmlFile, html);
+        } catch (final IOException e) {
+            throw MTronException.of(e);
+        } finally {
+            if (workDir != null) CommonUtil.deleteDirectory(workDir);
+        }
+        return rec(uri("markdown"), uri(markdownFile), uri("html"), uri(htmlFile));
+    }
+
+    private static String page(final String name, final String content) {
+        return """
                 <!doctype html>
                 <html lang="en">
                 <head>
                   <meta charset="utf-8">
                   <title>%s</title>
                   <meta name="viewport" content="width=device-width, initial-scale=1">
-                  <style>
-                    :root {
-                      color-scheme: dark;
-                      --primary: #970207;
-                      --mred: #7a2518;
-                      scrollbar-width: thin;
-                      scrollbar-color: var(--primary) transparent;
-                    }
-                    body {
-                      margin: 0;
-                      color: #e8e8e8;
-                      background: #000 radial-gradient(ellipse 56rem 22rem at top, #97020750, transparent) no-repeat;
-                      font: 1rem/1.6 "IBM Plex Sans", system-ui, sans-serif;
-                    }
-                    main { max-width: 52rem; margin: auto; padding: 2rem 1rem; }
-                    h1, h2, h3, h4, h5, h6 {
-                      color: #f5f5f5;
-                      font-family: Oswald, "IBM Plex Sans", system-ui, sans-serif;
-                      font-weight: 500;
-                      letter-spacing: .02em;
-                    }
-                    h2 { border-bottom: 1px solid var(--mred); }
-                    a, code { color: #b1abc2; }
-                    pre {
-                      overflow-x: auto;
-                      padding: .75rem 1rem;
-                      background: #0a0707;
-                      border-left: 2px solid var(--mred);
-                      scrollbar-width: thin;
-                      scrollbar-color: transparent transparent;
-                    }
-                    pre:is(:hover, :focus-visible) { scrollbar-color: var(--mred) transparent; }
-                    ::-webkit-scrollbar { width: 8px; height: 8px; }
-                    ::-webkit-scrollbar-track { background: transparent; }
-                    ::-webkit-scrollbar-thumb {
-                      background-color: var(--primary);
-                      border: 2px solid transparent;
-                      border-radius: 4px;
-                      background-clip: content-box;
-                    }
-                    pre::-webkit-scrollbar-thumb { background-color: transparent; }
-                    ::-webkit-scrollbar-thumb:hover,
-                    pre:is(:hover, :focus-visible)::-webkit-scrollbar-thumb { background-color: var(--mred); }
-                  </style>
+                  <link rel="stylesheet" href="%s/css/bootstrap.min.css">
+                  <link rel="stylesheet" href="%s/css/metatron.css">
+                  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css">
                 </head>
                 <body>
-                <main>
+                <main class="container markdown-body py-4">
                 %s</main>
+                <script src="%s/highlight/highlight.min.js"></script>
+                <script src="%s/highlight/languages/mtron.min.js"></script>
+                <script>
+                  hljs.configure({ ignoreUnescapedHTML: true, languages: ['mtron'] });
+                  hljs.highlightAll();
+                </script>
                 </body>
                 </html>
-                """.formatted(DocsUtil.esc(name), content);
-        final fURI outputDirectory = directory.removeQ("append");
-        final fURI markdownFile = outputDirectory.extend(name + ".doc.md");
-        final fURI htmlFile = outputDirectory.extend(name + ".doc.html");
-        publish(markdownFile, markdown, htmlFile, html);
-        return rec(uri("markdown"), uri(markdownFile), uri("html"), uri(htmlFile));
+                """.formatted(DocsUtil.esc(name), SITE, SITE, content, SITE, SITE);
     }
 
     /** Serialize publications within this VM so recovery cannot race another MDoc run. */
@@ -221,6 +224,17 @@ public final class MDoc {
         } catch (final RuntimeException failure) {
             if (htmlAttempted) restore(htmlFile, oldHtml, failure);
             restore(markdownFile, oldMarkdown, failure);
+            throw failure;
+        }
+    }
+
+    /** Publish only the generated HTML, leaving an authored Markdown source untouched. */
+    private static synchronized void publishHtml(final fURI htmlFile, final String html) {
+        final Obj oldHtml = snapshot(htmlFile);
+        try {
+            write(htmlFile, html);
+        } catch (final RuntimeException failure) {
+            restore(htmlFile, oldHtml, failure);
             throw failure;
         }
     }

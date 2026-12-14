@@ -189,10 +189,12 @@ public class MarkdownRunner {
             final String content = Files.readString(file);
             final MtronPreprocessor.Result compiled =
                     new MtronPreprocessor(MtronPreprocessor.MARKDOWN_HEADER, false).compile(content);
-            final String processed = compiled.text();
+            final Path target = out.resolve(rel);
+            final String processed = pages
+                    ? TikzPreprocessor.processMarkdown(compiled.text(), target).text()
+                    : compiled.text();
 
             if (pages) {
-                final Path target = out.resolve(rel);
                 // Written when the *copy* is out of date, not when evaluation changed the
                 // text: a doc whose blocks all render as written (or that has no mtron_pre
                 // block at all) still has to pick up its own frontmatter and prose edits,
@@ -386,7 +388,9 @@ public class MarkdownRunner {
 
         final String markdown = fm.body();
         final MarkdownLegend.Spec legend = MarkdownLegend.spec(markdown);
-        final String body = HTMLMarkdownSerializer.toHTML(legend == null ? markdown : legend.markdown());
+        final String source = legend == null ? markdown : legend.markdown();
+        final String body = HTMLMarkdownSerializer.toHTML(
+                TikzPreprocessor.processMarkdown(source, mdFile).text());
         final String bodyLinks = MD_HREF.matcher(body).replaceAll(mr ->
                 "href=\"" + mr.group(1) + ".html" + (mr.group(2) == null ? "" : mr.group(2)) + "\"");
         final String bodyShifted = shiftHeadingsDown(bodyLinks);
@@ -499,7 +503,9 @@ public class MarkdownRunner {
 
         final String markdown = fm.body();
         final MarkdownLegend.Spec legend = MarkdownLegend.spec(markdown);
-        final String body = HTMLMarkdownSerializer.toHTML(legend == null ? markdown : legend.markdown());
+        final String source = legend == null ? markdown : legend.markdown();
+        final String body = HTMLMarkdownSerializer.toHTML(
+                TikzPreprocessor.processMarkdown(source, mdFile).text());
         final String bodyLinks = MD_HREF.matcher(body).replaceAll(mr ->
                 "href=\"" + mr.group(1) + ".html" + (mr.group(2) == null ? "" : mr.group(2)) + "\"");
         final String bodyShifted = shiftHeadingsDown(bodyLinks);

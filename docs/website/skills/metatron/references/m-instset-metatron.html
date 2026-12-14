@@ -577,9 +577,13 @@ instruction set's address.</p>
 <p>For modules with a source prefix, <code>ModuleSource</code> expands matching URI tokens against the header's instruction set
 address while parsing the body. The mounted declarations carry absolute addresses, so the importing machine can
 choose its own alias.</p>
-<p><code>MDoc</code> builds a single Markdown document and renders it through <code>HTMLMarkdownSerializer</code>. It writes both documents
-through <code>Machine.write</code> in the caller's frame, which owns the connections to peers. The documents travel as UTF-8 bytes
-so that mtron expressions in code blocks retain their literal spelling.</p>
+<p>When an authored <code>&lt;module&gt;.doc.md</code> is already present in the documentation directory, <code>MDoc</code> uses it as the source
+and leaves it untouched; otherwise it builds the declaration Markdown document. It renders the HTML through
+<code>HTMLMarkdownSerializer</code>. The generated page links the shared site CSS and Highlight.js mtron grammar from
+<code>https://metatron.phaseshift.studio</code>, and a <code>tikzd</code> code fence in the Markdown is rendered to SVG and embedded directly
+in the page, so <code>MDoc</code> writes only the authored <code>.md</code> and generated <code>.html</code> into the module's <code>doc/</code> directory. Documents travel
+through <code>Machine.write</code> in the caller's frame, which owns the connections to peers, as UTF-8 bytes so that mtron
+expressions in code blocks retain their literal spelling.</p>
 <p>For a module stored as objects in space, <code>MTest</code> reads the suite and runs each case in a temporary machine frame.
 <code>MDoc</code> converts generated Markdown with <code>as(html::T)</code>. <code>MPckg.test()</code> and <code>MPckg.doc()</code> delegate to these runners.
 The full build validates the assembled <code>module::T</code> before publishing the typed documents with one <code>Machine.write</code>.</p>

@@ -2389,6 +2389,18 @@ h6:hover .heading-anchor {
     max-width: 80%;
 }
 
+/* TikZ figures: a fence's SVG, linked into the page or embedded in a module doc */
+.tikz-figure {
+    margin: 1.25rem 0;
+    text-align: center;
+}
+
+.tikz-figure img,
+.tikz-figure svg {
+    max-width: 100%;
+    height: auto;
+}
+
 /* skill page title chrome — a red rule under the title */
 .skill-doc {
     border-bottom: 1px solid var(--primary);
