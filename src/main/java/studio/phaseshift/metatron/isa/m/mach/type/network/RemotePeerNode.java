@@ -35,12 +35,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
@@ -158,16 +161,76 @@ public final class RemotePeerNode implements PeerNode {
         return spawn(requested, boot.isNoObj() ? null : "-", boot, bootArgs);
     }
 
+    // Independent scalar spawns may run together. A batch preflights its entire plan before publishing any member.
+    private static final ReentrantReadWriteLock SPAWN_LOCK = new ReentrantReadWriteLock();
+
     private static fURI spawn(final fURI requested, final String boot, final Obj data, final Rec bootArgs) {
-        final fURI authority = resolve(requested);
+        SPAWN_LOCK.readLock().lock();
+        try {
+            return spawn(resolve(requested), boot, data, bootArgs, false);
+        } finally {
+            SPAWN_LOCK.readLock().unlock();
+        }
+    }
+
+    /** Fork a plan of named local peers. An occupied port is a conflict, including between preflight and fork. */
+    public static Rec spawnLocal(final Rec plan, final Obj boot) {
+        if (boot.isFail()) throw boot.asFail().asException();
+        final Map<Obj, fURI> authorities = new LinkedHashMap<>();
+        final Set<Integer> ports = new HashSet<>();
+        for (final var entry : plan.jvm().entrySet()) {
+            final fURI name = entry.getKey().uriValue();
+            final fURI authority = entry.getValue().uriValue();
+            if (!name.hasHost() || Network.Helper.label(name).isEmpty()
+                    || !authority.isLoopbackHost() || !authority.hasPort()
+                    || authority.port() < 1 || authority.port() > 65535 || !ports.add(authority.port()))
+                throw MTronException.of("invalid local spawn binding: %s => %s", name, authority);
+            authorities.put(entry.getKey(), resolve(authority));
+        }
+
+        final Map<Obj, Obj> endpoints = new LinkedHashMap<>();
+        SPAWN_LOCK.writeLock().lock();
+        try {
+            for (final fURI authority : authorities.values()) {
+                if (DECLARED.contains(authority.origin()) || FORKED.containsKey(authority.origin()))
+                    throw MTronException.of("spawn port %d is already declared", authority.port());
+                try (final ServerSocket socket = new ServerSocket(authority.port())) {
+                    // Probe the same wildcard bind that the child will request.
+                } catch (final IOException e) {
+                    throw MTronException.of(e, "spawn port %d is unavailable", authority.port());
+                }
+            }
+            for (final var entry : authorities.entrySet()) {
+                final fURI endpoint = spawn(entry.getValue(), boot.isNoObj() ? null : "-", boot, Rec.rec_noobj(), true);
+                endpoints.put(entry.getKey(), uri(endpoint));
+            }
+            final Network network = Machine.current().network();
+            synchronized (network) {
+                final Map<Obj, Obj> bindings = new LinkedHashMap<>(Network.Helper.markedTable(network.prefixes()).jvm());
+                bindings.putAll(endpoints);
+                final Obj written = network.write(f(PREFIX), rec(bindings));
+                if (written.isFail()) throw written.asFail().asException();
+                if (written.isNoObj() && !endpoints.isEmpty())
+                    throw MTronException.of("network refused local spawn bindings: %s", endpoints.keySet());
+            }
+            return rec(endpoints);
+        } catch (final RuntimeException e) {
+            endpoints.values().forEach(endpoint -> cleanup(endpoint.uriValue().origin()));
+            throw e;
+        } finally {
+            SPAWN_LOCK.writeLock().unlock();
+        }
+    }
+
+    private static fURI spawn(final fURI authority, final String boot, final Obj data, final Rec bootArgs, final boolean requireNew) {
         final fURI key = authority.origin();
-        if (FORKED.containsKey(key) || DECLARED.contains(key)) return address(authority);
+        if (!requireNew && (FORKED.containsKey(key) || DECLARED.contains(key))) return address(authority);
         final boolean here = authority.isLoopbackHost();
         try {
             final Path log = Files.createTempFile("metatron-node-" + authority.port() + "-", ".log");
             long pid = -1;
             if (here) {
-                if (Network.Helper.listeningAt(authority, 1000)) {
+                if (!requireNew && Network.Helper.listeningAt(authority, 1000)) {
                     LOG.warn("{{g}}listening{{/g}} node {{b}}%s{{/b}} already alive (no boot provided)", key);
                 } else {
                     pid = startPeer(authority, log, boot, data, bootArgs);

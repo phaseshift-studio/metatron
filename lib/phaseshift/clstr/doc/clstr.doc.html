@@ -102,6 +102,11 @@
 <pre><code class="language-mtron">//a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.&gt;-.is(dom().eq(//b)).rng()]))
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
+<h2>Choosing local ports</h2>
+<p>To request a contiguous run, pass <code>root_port</code> to integer harvest. The distinct integer names are sorted, so the same names receive the same ports regardless of stream order.</p>
+<pre><code class="language-mtron">{35,32}.harvest(root_port=&gt;5000)
+</code></pre>
+<p>Here <code>//32</code> listens on port 5000 and <code>//35</code> on 5001. Harvest checks the whole run before starting the first JVM. If either port is already occupied, the call fails and leaves that listener alone. If a port is taken between preflight and bind, a failed fork reaps any children already started by this call. Pass <code>boot</code> alongside <code>root_port</code> to supply boot data. Omitting <code>root_port</code> retains the integer overload's original port mapping. URI harvest lets the OS select a port for each child.</p>
 <h2>Peer lifetime</h2>
 <p>The machine that forks a local JVM owns its lifetime. Popping the owning frame or closing the machine reaps its children. Each child also watches the PID that forked it and exits if that parent process dies, even after a crash. In a tree of harvested JVMs this propagates down the spawn tree. Publishing aliases and opening sibling connections leave process ownership with the spawning parent.</p>
 <h2>Instruction reference</h2>
@@ -123,6 +128,11 @@
 <td><code>harvest(boot)</code></td>
 <td>Integer stream → prefix record</td>
 <td>Names each child by its integer and uses port <code>1111 + i</code>.</td>
+</tr>
+<tr>
+<td><code>harvest(root_port=&gt;p,boot=&gt;data)</code></td>
+<td>Integer stream → prefix record</td>
+<td>Assigns one consecutive local port per distinct name, starting at <code>p</code>. The boot is optional.</td>
 </tr>
 <tr>
 <td><code>spread(|action)</code></td>

@@ -59,6 +59,16 @@ The spawn route determines **where an action runs**. A prefix row determines **w
 
 Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.
 
+## Choosing local ports
+
+To request a contiguous run, pass `root_port` to integer harvest. The distinct integer names are sorted, so the same names receive the same ports regardless of stream order.
+
+```mtron
+{35,32}.harvest(root_port=>5000)
+```
+
+Here `//32` listens on port 5000 and `//35` on 5001. Harvest checks the whole run before starting the first JVM. If either port is already occupied, the call fails and leaves that listener alone. If a port is taken between preflight and bind, a failed fork reaps any children already started by this call. Pass `boot` alongside `root_port` to supply boot data. Omitting `root_port` retains the integer overload's original port mapping. URI harvest lets the OS select a port for each child.
+
 ## Peer lifetime
 
 The machine that forks a local JVM owns its lifetime. Popping the owning frame or closing the machine reaps its children. Each child also watches the PID that forked it and exits if that parent process dies, even after a crash. In a tree of harvested JVMs this propagates down the spawn tree. Publishing aliases and opening sibling connections leave process ownership with the spawning parent.
@@ -69,6 +79,7 @@ The machine that forks a local JVM owns its lifetime. Popping the owning frame o
 | --- | --- | --- |
 | `harvest(boot)` | Child URI → prefix record | Starts a local JVM on a free port and dials its listener from the parent. The boot argument is optional. |
 | `harvest(boot)` | Integer stream → prefix record | Names each child by its integer and uses port `1111 + i`. |
+| `harvest(root_port=>p,boot=>data)` | Integer stream → prefix record | Assigns one consecutive local port per distinct name, starting at `p`. The boot is optional. |
 | `spread(\|action)` | Route URI → stream of action results from terminal hops | Runs the action once per first-hop group at each level. |
 | `prefix()` | Child URI → updated prefix record | Offers the parent’s known bindings except the child’s own name. |
 | `prefix(row)` | Child URI and prefix record → updated prefix record | Joins the supplied bindings into the child's table. Repeating a binding leaves one entry. |

@@ -2742,6 +2742,14 @@ public class machInstSet extends AbstractInstSet {
                                                         })
                                                         .create(),
                                                 InstBuilder.build()
+                                                        .tid(SPAWN_INST_TID)
+                                                        .dom(REC_TID, "local prefix => explicitly ported spawn authority")
+                                                        .rng(REC_TID, "the local prefixes and their new listener endpoints")
+                                                        .argLst(REC_TYPE, "local spawn options: optional boot data for each forked peer")
+                                                        .desc("Check all requested local ports before forking. If a fork fails, reap the children started by this request.")
+                                                        .body((lhs, inst) -> RemotePeerNode.spawnLocal(lhs.asRec(), inst.arg(0).asRec().atDirect(uri(BOOT))))
+                                                        .create(),
+                                                InstBuilder.build()
                                                         .tid(CLIQUE_INST_TID)
                                                         .dom(REC_TID, "network prefixes mapped to WebSocket mtron listener addresses")
                                                         .rng(REC_TID, "the published prefix bindings")

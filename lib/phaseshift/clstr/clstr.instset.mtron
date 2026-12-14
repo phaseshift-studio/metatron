@@ -21,6 +21,15 @@
           *member.>>prefix.(key=>uri::T){ -<[*key=>*member.>>listener] }
         }.sum?rec<=rec{*}()
     },
+    [== Sort the distinct names; the position in that list is the offset from root_port. Spawn checks the whole plan first. ==]
+    clstr:inst/harvest?rec<=int{*}(root_port=>int::T){
+      /phaseshift/clstr/inst/harvest?rec<=int{*}(root_port=>*root_port,boot=>'')
+    },
+    clstr:inst/harvest?rec<=int{*}(root_port=>int::T,boot=>#::T){
+      dedup?int{*}<=int{*}().order().as(rec::T).>-.
+        -<[<//${rng()}> => <//localhost:${dom().plus(*root_port)}/${rng()}>].sum?rec<=rec{*}().
+        /m/mach/inst/spawn?rec<=rec(-<[boot=>*boot]).side(>-.rng().-<[host=>_].as(ws_client::T))
+    },
     [== A URI supplies the child name. Spawn chooses a free port, and the parent dials the returned listener. ==]
     clstr:inst/harvest?rec<=uri(#{?}::T){
       -<[prefix=>_,listener=>spawn(<//localhost/${host()}>,_,*0).
@@ -72,7 +81,7 @@
       inst?uri{*}<=uri(child=>uri::T){
         0.cut(*child,*::net/prefix.>-.rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
           side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
-            -<[host=>_].as(ws_client::T).barrier()).dom())
+            -<[host=>_].as(ws_client::T)).dom())
       }
     },
     [== Publish the full member table on each peer and have each peer dial its entries. ==]

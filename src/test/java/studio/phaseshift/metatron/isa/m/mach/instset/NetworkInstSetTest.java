@@ -19,6 +19,7 @@
 package studio.phaseshift.metatron.isa.m.mach.instset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -26,6 +27,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 import java.io.IOException;
+import java.net.BindException;
+import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -37,6 +40,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+import studio.phaseshift.metatron.isa.m.mach.type.network.RemotePeerNode;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
@@ -60,6 +64,40 @@ class NetworkInstSetTest extends AbstractMetatronTest {
     }
 
     @Test
+    void harvestsConsecutivePortsForSparseNames() throws IOException {
+        InstSet.importInstSet(WEB_ISA_TID);
+        final Machine frame = Machine.current().push(f("~::port_run_test::"));
+        try {
+            Machine.evaluate("fsspace::[pattern=>modules:#,q=>[mimeq::[=>]],route=>[modules:=><lib/phaseshift/clstr>]]@~::mem/space/modules");
+            checkCodeParseApply(LOG, "import(<modules:clstr.instset.mtron>,clstr).count()", "1");
+            int root;
+            while (true) {
+                try (final ServerSocket second = new ServerSocket(0)) {
+                    root = second.getLocalPort() - 1;
+                    try (final ServerSocket first = new ServerSocket(root)) {
+                        assertEquals(root, first.getLocalPort());
+                    } catch (final BindException busy) {
+                        continue;
+                    }
+                    final var answer = Machine.evaluate("{35,32}.harvest(root_port=>" + root + ")");
+                    assertTrue(answer.isFail() && answer.toString().contains("port " + (root + 1) + " is unavailable"), answer::toString);
+                    assertFalse(RemotePeerNode.alive(f("ws://localhost:" + root)));
+                    checkCodeParseApply(LOG, "*~::net/prefix", "[=>]");
+                    break;
+                }
+            }
+            checkCodeParseApply(LOG, "{35,32}.harvest(root_port=>" + root + ",boot=>\"memspace::[pattern=>/probe/#]@~::mem/space/probe;\")",
+                    "[//32=><ws://localhost:" + root + "/mtron>,//35=><ws://localhost:" + (root + 1) + "/mtron>]");
+            checkCodeParseApply(LOG, "{32,35}.harvest(root_port=>" + root + ")", "<ERROR>");
+            checkCodeParseApply(LOG, "1.cut(//32,plus(1))", "2");
+            checkCodeParseApply(LOG, "3.cut(//35,to(/probe/value))", "3");
+            checkCodeParseApply(LOG, "*<//35/probe/value>", "3");
+        } finally {
+            frame.pop();
+        }
+    }
+
+    @Test
     void importsAnInstructionSetObjectOnAPeer() {
         InstSet.importInstSet(WEB_ISA_TID);
         final Machine frame = Machine.current().push(f("~::wire_import_test::"));
@@ -71,7 +109,7 @@ class NetworkInstSetTest extends AbstractMetatronTest {
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), Machine.parse("noobj"), true);
                 checkCodeParseApply(LOG, "*clstr:.move(//1).import(_,clstr)", "noobj");
                 checkEquality(LOG, peers.script(1, "*<~::instset/prefix/clstr>"), uri("/phaseshift/clstr"), true);
-                checkEquality(LOG, peers.script(1, "*clstr:harvest.count()"), Machine.parse("2"), true);
+                checkEquality(LOG, peers.script(1, "*clstr:harvest.count()"), Machine.parse("4"), true);
             }
         } finally {
             frame.pop();
