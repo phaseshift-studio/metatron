@@ -283,7 +283,8 @@ public class mInstSetTest extends AbstractInstSetTest {
                                   + "so no ring or group claim can be judged; and *a answers the code, but a step after it answers noobj "
                                   + "(*a.id{1}() and *a.*a are noobj), so no template compares two codes",
                           "\\?decq", "\\*a")
-                .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)))
+                // Disjoint words exercise distribution without combining a word with another copy of itself.
+                .register(LST_TYPE, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)), lst(jnt(7), jnt(8), jnt(9)))
                 // one of the sample's ends is its own key (1=>a meets a=>1), so its products with itself hold walks, and
                 // the partner meets it, so the walk join is tested on walks, not on [=>] = [=>]
                 .register(REC_TYPE, rec(uri("a"), jnt(1), uri("b"), jnt(2), uri("c"), jnt(3), jnt(1), uri("a")), rec(jnt(1), uri("a"), jnt(2), uri("c")))

@@ -38,6 +38,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MINUS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_THEORY_TID;
@@ -116,12 +117,54 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         Machine.current().pop();
     }
 
+    @Test
+    void theOperationReportReadsTheInstancesOwnBooleanRule() {
+        final fURI namespace = f("/m/algebratool");
+        final fURI theory = namespace.extend("sampled_monoid");
+        final Obj predicate = ObjmtronSerializer.parse("*$a.lt(*$a)");
+        TypeBuilder.build().tid(MONOID_THEORY_TID).vid(theory)
+                .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID), T(ALL), uri(RULE).maybe(),
+                                  rec(uri(Law.monoidic.name()), lst(predicate)))).create();
+        final Rec instance = rec(mutableMap(uri(OP), auto_from_(PLUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
+                                            uri(ID), jnt(0)), theory, null);
+        final fURI id = namespace.extend("sampled_int");
+        final Type type = TypeBuilder.build().tid(INT_TID).vid(id).law(rec(uri(ADD_MONOID_FORM), instance)).create();
+        PendingWrites.drainUnder(namespace);
+        final Obj a = jnt(2).tid(id), b = jnt(3).tid(id);
+        AlgebraTool.registerSample(id, a, b);
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(type, instB(PLUS_INST_TID, lst()), List.of(Law.monoidic));
+        assertFalse(AlgebraTool.verify(instance, type, List.of(a, b)));
+        assertEquals(List.of("monoidic"), laws(report.failed()), () -> report.toRec().toString());
+        assertEquals(List.of(bool(false), bool(true)), report.failed().lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue());
+    }
+
+    @Test
+    void aRightIdentityAloneFailsTheStoredUnitLaw() {
+        final fURI id = f("/m/algebratool/right_identity");
+        final Rec minus = rec(mutableMap(uri(OP), auto_from_(MINUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
+                                         uri(ID), jnt(0)), MONOID_THEORY_TID, null);
+        final Type carrier = TypeBuilder.build().tid(INT_TID).vid(id)
+                .law(rec(uri("add_monoid"), minus)).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        AlgebraTool.registerSample(id, jnt(2).tid(id), jnt(3).tid(id));
+        Machine.write(f("a"), str("caller"));
+        Machine.write(f("$a"), str("framed caller"));
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(carrier, instB(MINUS_INST_TID, lst()), List.of(Law.unit));
+        assertEquals(str("caller"), Machine.read(f("a")));
+        assertEquals(str("framed caller"), Machine.read(f("$a")));
+        assertEquals(List.of("unit"), laws(report.failed()), () -> report.toRec().toString());
+        final List<Obj> got = report.failed().lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue();
+        assertEquals(-2L, got.getFirst().intValue().longValue());
+        assertEquals(2L, got.getLast().intValue().longValue());
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
         "*rec?decq.>>theory/mul_monoid.verify(rec::T,[a=>b],[b=>d]) % true",
         "*int?decq.>>theory/mul_monoid.verify(int::T,2,3) % true",
         "*int?decq.>>theory/add_monoid.verify(int::T,2,3) % true",
         "*int?decq.>>theory/add_monoid.verify(int::T,*$a,3) % true",
+        "commutative_monoid_theory::[op=>!*</m/inst/plus?rng=/m/str&dom=/m/str>,id=>''].verify(str::T,'a','b') % false",
         "*int?decq.>>theory/add_monoid.verify(int::T,2,'bad') % <ERROR>",
         "*int?decq.>>theory/add_monoid.verify(int::T) % <ERROR>",
         "monoid_theory::[op=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,id=>0].verify(int::T,0,2) % false"
@@ -745,6 +788,11 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 assertEquals(Set.copyOf(claims.stream().map(Enum::name).toList()), Set.copyOf(laws(report.holds())));
             if ("modern".equals(variant))
                 new AlgebraTester().register(type, samples).verify();
+            if ("misclassified_neighbor".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
+                final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
+                assertFalse(AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())),
+                            "the stored rules must reject a vertex adjacent to an object classified as an edge");
+            }
             if ("modern".equals(variant) && theory.equals(BINARY_GRAPH_THEORY_TID)) {
                 final Rec instance = TheoryHelper.instance(type, GRAPH_FORM);
                 assertTrue(AlgebraTool.verify(instance, type, List.of(samples.va(), samples.vb(), samples.ea(), samples.eb())));

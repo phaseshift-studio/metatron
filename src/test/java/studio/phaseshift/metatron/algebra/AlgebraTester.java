@@ -213,7 +213,7 @@ public final class AlgebraTester {
      * A type under test with the two of its elements its equations are written over, and the checks that wait on a
      * named gap.
      */
-    private record Registration(Type type, Obj sample, Obj partner, String gap, List<Pattern> waiting, AlgebraTool.GraphSamples graph) {
+    private record Registration(Type type, Obj sample, Obj partner, Obj third, String gap, List<Pattern> waiting, AlgebraTool.GraphSamples graph) {
     }
 
     private final List<Registration> registrations = new ArrayList<>();
@@ -224,7 +224,13 @@ public final class AlgebraTester {
      * falsify {@code a·b = b·a}). Both are values of the type: a refinement's carry its address in their tid.
      */
     public AlgebraTester register(final Type type, final Obj sample, final Obj partner) {
-        return this.register(type, sample, partner, null);
+        return this.register(type, sample, partner, (String) null);
+    }
+
+    /** Register one explicit assignment for a, b and c in the theory's stored operation rules. */
+    public AlgebraTester register(final Type type, final Obj a, final Obj b, final Obj c) {
+        this.registrations.add(new Registration(type, a, b, c, null, List.of(), null));
+        return this;
     }
 
     /**
@@ -235,13 +241,13 @@ public final class AlgebraTester {
      * never a silent skip.
      */
     public AlgebraTester register(final Type type, final Obj sample, final Obj partner, final String gap, final String... waiting) {
-        this.registrations.add(new Registration(type, sample, partner, gap, Arrays.stream(waiting).map(Pattern::compile).toList(), null));
+        this.registrations.add(new Registration(type, sample, partner, null, gap, Arrays.stream(waiting).map(Pattern::compile).toList(), null));
         return this;
     }
 
     /** Register the two sorts of a binary graph without requiring vertex and edge types in its declaration. */
     public AlgebraTester register(final Type type, final AlgebraTool.GraphSamples samples) {
-        this.registrations.add(new Registration(type, samples.va(), samples.vb(), null, List.of(), samples));
+        this.registrations.add(new Registration(type, samples.va(), samples.vb(), null, null, List.of(), samples));
         return this;
     }
 
@@ -292,7 +298,7 @@ public final class AlgebraTester {
                 if (!waiting.isEmpty())
                     LOG.warn("%s: the claims %s wait on %s", type.namedType(), waiting, registration.gap());
                 if (!judged.isEmpty()) {
-                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, judged, registration.graph());
+                    final AlgebraTool.Report report = AlgebraTool.analyzeType(type, judged, registration.graph(), registration.third());
                     final List<String> unprobed = report.uncheckable().lstValue().stream()
                             .map(Obj::asRec).filter(row -> uri("graph").equals(row.atDirect(uri(ROLE))))
                             .<Obj>map(row -> row.atDirect(uri(REASON)))

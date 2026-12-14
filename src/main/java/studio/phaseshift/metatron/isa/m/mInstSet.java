@@ -69,6 +69,7 @@ import static studio.phaseshift.metatron.isa.m.math.mathInstSet.MILLIS_TYPE;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
 import static studio.phaseshift.metatron.isa.m.type.Fail.FAIL_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.*;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -631,16 +632,25 @@ public class mInstSet extends AbstractInstSet {
         final Map<Obj, Obj> rules = new LinkedHashMap<>();
         rules.put(uri(Law.incidence.name()), lst(
                 graphConverse("$a", OUT_I, "$b", OUT_I), graphConverse("$a", IN_I, "$b", IN_I),
-                graphConverse("$a", OUT_A, "$b", IN_A)));
+                graphConverse("$a", OUT_A, "$b", IN_A), graphConverse("$a", IN_A, "$b", OUT_A)));
         if (Arrays.asList(battery).contains(Law.binary_incidence)) {
             final List<Obj> binary = new ArrayList<>();
-            binary.add(graphWalk("$va", ISA_EDGE).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false)));
+            binary.add(graphWalk("$va", ISA_EDGE).eq_(bool(false)));
             binary.add(graphWalk("$ea", ISA_EDGE));
             binary.add(graphConverse("$va", OUT_I, "$ea", OUT_I));
             binary.add(graphConverse("$vb", IN_I, "$ea", IN_I));
             binary.add(graphConverse("$ea", OUT_A, "$eb", IN_A));
             binary.add(graphWalk("$ea", OUT_I).count_().eq_(jnt(1)));
             binary.add(graphWalk("$ea", IN_I).count_().eq_(jnt(1)));
+            // Incidence changes sort. Adjacency preserves it, including for neighbors outside the sample.
+            for (final String start : List.of("$va", "$ea")) {
+                for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
+                    final boolean edge = "$va".equals(start) == (OUT_I.equals(role) || IN_I.equals(role));
+                    final Inst predicate = instB(f("$" + ISA_EDGE), lst());
+                    final Call matches = edge ? predicate : MCode.code(List.of(predicate, instB(EQ_INST_TID, lst(bool(false)))));
+                    binary.add(graphWalk(start, role).is_(matches).count_().eq_(graphWalk(start, role).count_()));
+                }
+            }
             for (final String role : List.of(OUT_A, IN_A)) {
                 final String first = role.equals(OUT_A) ? OUT_I : IN_I;
                 final String second = role.equals(OUT_A) ? IN_I : OUT_I;
@@ -683,8 +693,8 @@ public class mInstSet extends AbstractInstSet {
     private static Rec posetRules() {
         final Call a = from_(f("$a")).tryToInst();
         return rec(uri(Law.poset.name()), lst(from_(f("$a")).lte_(a), from_(f("$a")).gte_(a),
-                                              from_(f("$a")).lt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false)),
-                                              from_(f("$a")).gt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false))));
+                                              from_(f("$a")).lt_(a).eq_(bool(false)),
+                                              from_(f("$a")).gt_(a).eq_(bool(false))));
     }
 
     private static Rec semilatticeRules() {
@@ -1088,7 +1098,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                                                  not all spaces have the same set of attached qprocs.
                                                                  qprocs must be attached to a space before use. a space's qprocs are accessible at
-                                                                 
+
                                                                       *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                                                  """),
                                                          /// ///////////////////////////////////

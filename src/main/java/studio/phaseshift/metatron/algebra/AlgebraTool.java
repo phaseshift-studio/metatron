@@ -39,6 +39,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -46,6 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MBytes.bytes;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -273,37 +276,46 @@ public final class AlgebraTool {
 
     /** Evaluate the selected instance's stored rules over all assignments from the supplied sample pool. */
     public static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples) {
+        final Obj rules = TheoryHelper.stated(theoryInstance.tid(), RULE);
+        if (!rules.isRec() || rules.asRec().isEmpty())
+            throw MTronException.of("no stored rules for %s", theoryInstance.tid());
+        return verify(theoryInstance, carrier, samples, rules.asRec(), null, false);
+    }
+
+    private static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples, final Rec rules,
+                                  final EquationWitness witness, final boolean assigned) {
         if (samples.isEmpty()) throw MTronException.of("verify requires at least one sample");
         for (final Obj sample : samples)
             if (sample.isFail() || sample.isNoObj() || !sample.test(carrier))
                 throw MTronException.of("verify sample %s is outside %s", sample, carrier);
-        final Obj rules = TheoryHelper.stated(theoryInstance.tid(), RULE);
-        if (!rules.isRec() || rules.asRec().isEmpty())
-            throw MTronException.of("no stored rules for %s", theoryInstance.tid());
         final Machine frame = Machine.current().push();
         try {
             final Map<String, List<Obj>> pools = new LinkedHashMap<>();
             for (final String name : List.of("a", "b", "c")) pools.put(name, samples);
+            // Try the two distinct report operands first, then cover the entire Cartesian product.
+            if (assigned) {
+                pools.put("a", List.of(samples.get(0)));
+                pools.put("b", List.of(samples.get(1)));
+                pools.put("c", List.of(samples.get(2)));
+            } else if (samples.size() > 1 && witness != null) {
+                final List<Obj> partners = new ArrayList<>(samples);
+                Collections.rotate(partners, -1);
+                pools.put("b", partners);
+            }
             slot("$A", carrier);
             for (final Obj key : theoryInstance.jvm().keySet()) {
                 final Obj value = theoryInstance.at(key);
                 if (value.isNoObj() || value.isFail()) throw MTronException.of("unresolved verify role %s", key);
                 slot("$" + key.uriValue(), value);
             }
-            if (theoryInstance.has(uri(ISA_EDGE))) {
-                final Obj predicate = theoryInstance.at(uri(ISA_EDGE));
-                final List<Obj> vertices = new ArrayList<>(), edges = new ArrayList<>();
-                for (final Obj sample : samples) {
-                    final Obj edge = predicate.apply(sample);
-                    if (!edge.isBool() || !edge.c().isOne()) throw MTronException.of("isa_edge returned %s for %s", edge, sample);
-                    (edge.boolValue() ? edges : vertices).add(sample);
-                }
-                pools.put("va", vertices);
-                pools.put("vb", vertices);
-                pools.put("ea", edges);
-                pools.put("eb", edges);
+            if (theoryInstance.has(OUT_I) && GRAPH_LAWS.stream().anyMatch(law -> rules.has(law.name())))
+                pools.put("b", graphTargets(theoryInstance, carrier, samples, rules.has(Law.binary_incidence.name())));
+            if (theoryInstance.has(ISA_EDGE)) {
+                final Obj predicate = theoryInstance.at(f(ISA_EDGE));
+                graphSorts(pools, predicate, samples, "va", "ea");
+                graphSorts(pools, predicate, pools.get("b"), "vb", "eb");
             }
-            for (final Map.Entry<Obj, Obj> law : rules.asRec().jvm().entrySet()) {
+            for (final Map.Entry<Obj, Obj> law : rules.jvm().entrySet()) {
                 if (!law.getValue().isLst() || law.getValue().lstValue().isEmpty())
                     throw MTronException.of("no motifs for %s", law.getKey());
                 for (final Obj motif : law.getValue().lstValue()) {
@@ -318,7 +330,7 @@ public final class AlgebraTool {
                         } else if (!"A".equals(name) && !theoryInstance.jvm().containsKey(uri(name)))
                             throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
                     }
-                    if (!verifyAssignments(motif, variables, pools, 0)) return false;
+                    if (!verifyAssignments(motif, variables, pools, 0, witness)) return false;
                 }
             }
             return true;
@@ -348,9 +360,10 @@ public final class AlgebraTool {
     }
 
     private static boolean verifyAssignments(final Obj motif, final List<String> variables,
-                                        final Map<String, List<Obj>> pools, final int index) {
+                                        final Map<String, List<Obj>> pools, final int index,
+                                             final EquationWitness witness) {
         if (index == variables.size()) {
-            final Obj result = motif.apply();
+            final Obj result = witness == null ? motif.apply() : witness.apply(motif);
             if (!result.isBool() || !result.c().isOne())
                 throw MTronException.of("verify expected one boolean from %s, got %s", motif, result);
             return result.boolValue();
@@ -358,7 +371,7 @@ public final class AlgebraTool {
         final String name = variables.get(index);
         for (final Obj sample : pools.get(name)) {
             slot("$" + name, sample);
-            if (!verifyAssignments(motif, variables, pools, index + 1)) return false;
+            if (!verifyAssignments(motif, variables, pools, index + 1, witness)) return false;
         }
         return true;
     }
@@ -367,6 +380,11 @@ public final class AlgebraTool {
     public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb) { }
 
     public static Report analyzeType(final Type type, final List<Law> claimedLaws, final GraphSamples graphSamples) {
+        return analyzeType(type, claimedLaws, graphSamples, null);
+    }
+
+    /** With a third example operand, bind a, b and c positionally to the two registered samples and that operand. */
+    static Report analyzeType(final Type type, final List<Law> claimedLaws, final GraphSamples graphSamples, final Obj third) {
         final List<Law> claimed = null == claimedLaws ? List.of() : claimedLaws;
         // THE ORDER IS THE TYPE'S, NOT AN OPERATION'S (Marko, 2026-12-02): a poset claim is judged once, by the poset
         // handler, over the order the type declares and the comparisons its values dispatch to; every other claim is
@@ -399,15 +417,17 @@ public final class AlgebraTool {
         final List<Law> own = Stream.of(Law.commutative, Law.idempotent, Law.absorbing).filter(operational::contains)
                 .toList();
         for (final Op op : ops) {
-            if (own.isEmpty()) {
-                reports.add(analyzeTypeInst(type, op.inst(), operational));
-                continue;
-            }
-            final List<Result> results = new ArrayList<>(check(type, op, operational.stream().filter(law -> !own.contains(law)).toList()));
+            final List<Law> applicable = new ArrayList<>(operational);
+            applicable.removeAll(own);
+            final List<Result> results = new ArrayList<>();
+            // Associativity in a monoid action belongs to the scalar product. The action has its own law.
+            if (ACTION.equals(op.role()) && !declares(type, op, Law.monoidic) && applicable.remove(Law.monoidic))
+                results.add(Result.uncheckable(Law.monoidic, ACTION, "the action declares no monoidic law"));
+            results.addAll(check(type, op, applicable, third));
             for (final Law law : own) {
                 final boolean declared = ops.stream().anyMatch(other -> declares(type, other, law));
                 final boolean declares = declares(type, op, law);
-                for (final Result verdict : check(type, op, List.of(law))) {
+                for (final Result verdict : check(type, op, List.of(law), third)) {
                     if (Verdict.holds == verdict.verdict() && !declares)
                         LOG.warn("%s verified but %s doesn't declare it", law, op.inst().tid());
                     results.add(Verdict.failed == verdict.verdict() && !declares && declared
@@ -433,7 +453,7 @@ public final class AlgebraTool {
         final Op op = op(type, inst);
         return report(type,
                       null == op ? null : uri(op.inst().tid()),
-                      claimed, check(type, op, claimed));
+                      claimed, check(type, op, claimed, null));
     }
 
     /**
@@ -907,29 +927,23 @@ public final class AlgebraTool {
      * still not be binary; the templates below state these laws between OPERANDS, so such an operation answers
      * the same {@code "the operation is not binary"} it always did — the law applies, the equation does not.
      */
-    private static List<Result> test(final Type type, final Op op, final Roles roles, final Law law) {
+    private static List<Result> test(final Operands operands, final Op op, final Roles roles, final Law law) {
+        final Type type = operands.type();
         // THE SUBJECT SHAPE DECIDES APPLICABILITY — a law about another shape is not this operation's law
         final String mismatch = signatureMismatch(law, op.inst());
         if (null != mismatch)
             return List.of(Result.uncheckable(law, op.role(), mismatch));
         if (ACTION.equals(op.role()) && TWO_SORTED.contains(law))
-            return action(type, op, roles, law);
+            return action(operands, op, roles, law);
         switch (law) {
-            case monoidic:
-                return op.binary()
-                        ? List.of(evaluate(law, op.role(),
-                                           apply(op.name(), apply(op.name(), A, B), A),
-                                           apply(op.name(), A, apply(op.name(), B, A))))
-                        : List.of(notBinary(law, op));
-            case commutative:
-                return op.binary()
-                        ? List.of(evaluate(law, op.role(), apply(op.name(), A, B), apply(op.name(), B, A)))
-                        : List.of(notBinary(law, op));
-            case idempotent:
-                // no args in the signature: the law is arity-agnostic, and the template below is its binary form
-                return op.binary()
-                        ? List.of(evaluate(law, op.role(), apply(op.name(), A, A), A))
-                        : List.of(notBinary(law, op));
+            case monoidic, commutative, idempotent:
+                if (!op.binary()) return List.of(notBinary(law, op));
+                final fURI theory = switch (law) {
+                    case monoidic -> mInstSet.MONOID_THEORY_TID;
+                    case commutative -> mInstSet.COMMUTATIVE_MONOID_THEORY_TID;
+                    default -> mInstSet.SEMILATTICE_THEORY_TID;
+                };
+                return List.of(operationRule(operands, op, law, theory, MRec.rec(uri(OP), op.inst())));
             case unit: {
                 if (!op.binary())
                     return List.of(notBinary(law, op));
@@ -942,8 +956,11 @@ public final class AlgebraTool {
                                            : Result.uncheckable(law, op.role(), "the operation declares no identity"));
                 // a monoid action's one is the carrier's identity function (Marko, 2026-12-11: a role is of the
                 // carrier, or a function into it), and its identity scalar acts as it: *a.rot(*d) = *a.id()
+                if (!ACTION.equals(op.role()) && !identity.isInst())
+                    return List.of(operationRule(operands, op, law, mInstSet.MONOID_THEORY_TID,
+                                                 MRec.rec(uri(OP), op.inst(), uri(ID), identity)));
                 final Obj one = ACTION.equals(op.role()) && null != monoidOf(op) ? value(type, op.block(), ONE) : null;
-                return List.of(evaluate(law, op.role(), apply(op.name(), A, operand(type, "d", identity)),
+                return List.of(verifyEquation(operands, law, op.role(), apply(op.name(), A, operand(operands, "d", identity)),
                                         null != one && one.isInst() ? call(one.tid().basePath().name(), A) : A));
             }
             case absorbing: {
@@ -951,25 +968,111 @@ public final class AlgebraTool {
                     return List.of(notBinary(law, op));
                 if (null == roles.zero())
                     return List.of(Result.unchecked(law, ZERO, "the type declares no zero"));
-                final String zero = operand(type, "z", roles.zero());
-                return List.of(evaluate(law, op.role(), apply(op.name(), A, zero), zero));
+                final String zero = operand(operands, "z", roles.zero());
+                return List.of(verifyEquation(operands, law, op.role(), apply(op.name(), A, zero), zero));
             }
             case involution:
-                return involution(type, op, roles, law);
+                return involution(operands, op, roles, law);
             case complement:
-                return complement(type, op, roles, law);
+                return complement(operands, op, roles, law);
             case left_distributive:
             case right_distributive:
             case semi_right_distributive:
-                return distributive(type, op, roles, law);
+                return distributive(operands, op, roles, law);
             case anti_distributive:
             case modular:
-                return converse(type, op, law);
+                return converse(operands, op, law);
             case action:
                 return List.of(Result.uncheckable(law, op.role(), null == roles.action() ? uncheckableReason(law)
                         : "the law is about the action, which this operation is not"));
             default:
                 return List.of(Result.uncheckable(law, op.role(), uncheckableReason(law)));
+        }
+    }
+
+    /** Bind the operation under test to the role of the claimed law, including hypothetical claims. */
+    private static Result operationRule(final Operands operands, final Op op, final Law law, final fURI theory, final Rec roles) {
+        final Type type = operands.type();
+        final Pair<Obj, Obj> pair = operands.samples();
+        final Obj key = uri(law.name());
+        final Obj stated = OP.equals(op.role()) && roles.has(OP)
+                ? TheoryHelper.stated(op.block().tid(), RULE) : noobj();
+        final boolean declared = stated.isRec() && stated.asRec().has(key);
+        final Rec rules = declared ? stated.asRec() : TheoryHelper.stated(theory, RULE).asRec();
+        final Rec bindings = declared ? op.block() : roles;
+        final EquationWitness witness = new EquationWitness(law, op.role(), side -> {
+            String expression = side.toString();
+            for (final String var : List.of("a", "b", "c")) {
+                if (expression.contains("*$" + var))
+                    expression = expression.replace("*$" + var, sampleName(operands, Machine.read(f("$" + var))));
+            }
+            for (final Obj role : bindings.jvm().keySet()) {
+                final String name = role.uriValue().name();
+                if (ID.equals(name)) expression = expression.replace("*$id", "*d");
+                else expression = expression.replace(".$" + name + "(", "." + bindings.at(role).tid().basePath().name() + "(");
+            }
+            return expression;
+        });
+        try {
+            final List<Obj> samples = operands.third() == null ? List.of(pair.get0(), pair.get1())
+                    : List.of(pair.get0(), pair.get1(), operands.third());
+            verify(bindings, type, samples, MRec.rec(key, rules.atDirect(key)), witness, operands.third() != null);
+            return witness.result;
+        } catch (final RuntimeException e) {
+            return Result.uncheckable(law, op.role(), "the rule could not be evaluated: " + message(e));
+        }
+    }
+
+    private static String sampleName(final Operands operands, final Obj value) {
+        if (operands.samples().get0().equals(value)) return A;
+        if (operands.samples().get1().equals(value)) return B;
+        return "*c";
+    }
+
+    /** A report records the first assignment or the counterexample. Observe the operands passed to eq once. */
+    private static final class EquationWitness {
+        private final Law law;
+        private final String role;
+        private final Function<Obj, String> display;
+        private Obj motif;
+        private Call observed;
+        private Obj lhs, rhs, left, right;
+        private Result result;
+
+        EquationWitness(final Law law, final String role, final Function<Obj, String> display) {
+            this.law = law;
+            this.role = role;
+            this.display = display;
+        }
+
+        Obj apply(final Obj motif) {
+            if (this.motif != motif) {
+                this.motif = motif;
+                final List<Inst> terms = new ArrayList<>(motif.asCall().insts());
+                if (terms.size() > 1 && mInstSet.EQ_INST_TID.equals(terms.getLast().tid().basePath())) {
+                    final Inst eq = terms.removeLast();
+                    this.lhs = Call.from(List.copyOf(terms));
+                    this.rhs = eq.arg(0);
+                    final Inst capture = instLambda(lst(this.rhs), (input, args) -> {
+                        this.left = input;
+                        this.right = args.arg(0);
+                        return this.right;
+                    });
+                    terms.add(eq.args(lst(capture)));
+                    this.observed = Call.from(terms);
+                } else {
+                    this.lhs = motif;
+                    this.rhs = bool(true);
+                    this.observed = motif.asCall();
+                }
+            }
+            final Obj verdict = this.observed.apply();
+            if (verdict.isBool() && verdict.c().isOne() && (this.result == null || !verdict.boolValue())) {
+                this.result = new Result(this.law, this.role, verdict.boolValue() ? Verdict.holds : Verdict.failed,
+                                         this.display.apply(this.lhs), this.display.apply(this.rhs),
+                                         this.lhs == motif ? verdict : this.left, this.lhs == motif ? bool(true) : this.right, null);
+            }
+            return verdict;
         }
     }
 
@@ -987,12 +1090,13 @@ public final class AlgebraTool {
      * </ul>
      * A role the type does not declare at all leaves the claim unchecked — the over-claim case.
      */
-    private static List<Result> involution(final Type type, final Op op, final Roles roles, final Law law) {
+    private static List<Result> involution(final Operands operands, final Op op, final Roles roles, final Law law) {
+        final Type type = operands.type();
         if (null == roles.inv())
             return List.of(Result.unchecked(law, INV, "the type declares no inverse operation"));
         final fURI bound = null != TheoryHelper.roleAddress(op.block(), INV) ? TheoryHelper.roleAddress(op.block(), INV) : TheoryHelper.roleAddress(op.block(), NOT);
         if (null != bound && null != bound.basePath() && bound.basePath().equals(op.address().basePath()))
-            return List.of(evaluate(law, op.role(), call(op.name(), call(op.name(), A)), A));
+            return List.of(verifyEquation(operands, law, op.role(), call(op.name(), call(op.name(), A)), A));
         if (null == bound || !groupish(op.instance()))
             return List.of(Result.uncheckable(law, op.role(), "the operation is not a group operation"));
         if (!op.binary())
@@ -1000,7 +1104,7 @@ public final class AlgebraTool {
         final Obj identity = identity(type, op);
         if (null == identity)
             return List.of(Result.unchecked(law, ID, "the group operation declares no identity"));
-        return List.of(evaluate(law, op.role(), apply(op.name(), A, call(bound.basePath().name(), A)), operand(type, "d", identity)));
+        return List.of(verifyEquation(operands, law, op.role(), apply(op.name(), A, call(bound.basePath().name(), A)), operand(operands, "d", identity)));
     }
 
     /**
@@ -1020,7 +1124,8 @@ public final class AlgebraTool {
      * carries no operand equation and is {@code uncheckable}; a missing inverse or identity is the over-claim
      * case ({@code unchecked}).
      */
-    private static List<Result> complement(final Type type, final Op op, final Roles roles, final Law law) {
+    private static List<Result> complement(final Operands operands, final Op op, final Roles roles, final Law law) {
+        final Type type = operands.type();
         if (!op.binary())
             return List.of(notBinary(law, op));
         final fURI bound = null != TheoryHelper.roleAddress(op.block(), INV) ? TheoryHelper.roleAddress(op.block(), INV) : roles.inv();
@@ -1029,9 +1134,9 @@ public final class AlgebraTool {
         final Obj identity = identity(type, op);
         if (null == identity)
             return List.of(Result.unchecked(law, ID, "the operation declares no identity"));
-        return List.of(evaluate(law, op.role(),
+        return List.of(verifyEquation(operands, law, op.role(),
                                 apply(op.name(), A, call(bound.basePath().name(), A)),
-                                call(bound.basePath().name(), operand(type, "d", identity))));
+                                call(bound.basePath().name(), operand(operands, "d", identity))));
     }
 
     /**
@@ -1041,7 +1146,8 @@ public final class AlgebraTool {
      * product over the path ring's sum, in {@code shuffle_rig}); an operation no block names so is held to the
      * type's. {@code semi_right} is the reducer's law (Thm 19): the right side re-applies the operation.
      */
-    private static List<Result> distributive(final Type type, final Op op, final Roles roles, final Law law) {
+    private static List<Result> distributive(final Operands operands, final Op op, final Roles roles, final Law law) {
+        final Type type = operands.type();
         final fURI own = algebra(type).jvm().values().stream()
                 .filter(Obj::isRec)
                 .map(Obj::asRec)
@@ -1058,18 +1164,14 @@ public final class AlgebraTool {
             return List.of(Result.unchecked(law, MUL, "the type declares no multiplicative operation"));
         if (null == own && !roles.mul().basePath().equals(op.address().basePath()))
             return List.of(Result.uncheckable(law, op.role(), "the law is about the multiplicative operation"));
+        if (law != Law.semi_right_distributive)
+            return List.of(operationRule(operands, op, law, mInstSet.RIG_THEORY_TID,
+                                         MRec.rec(uri(MUL), op.inst(), uri(ADD), contract(type, sum))));
         final String add = sum.basePath().name();
         final String times = op.name();
-        final String lhs = switch (law) {
-            case left_distributive -> apply(times, A, apply(add, B, A));                  // a·(b+a)
-            default -> apply(times, apply(add, A, B), A);                                 // (a+b)·a
-        };
-        final String rhs = switch (law) {
-            case left_distributive -> apply(add, apply(times, A, B), apply(times, A, A)); // a·b + a·a
-            case right_distributive -> apply(add, apply(times, A, A), apply(times, B, A)); // a·a + b·a
-            default -> apply(times, apply(add, apply(times, A, A), apply(times, B, A)), A); // (a·a + b·a)·a
-        };
-        return List.of(evaluate(law, op.role(), lhs, rhs));
+        final String lhs = apply(times, apply(add, A, B), A);
+        final String rhs = apply(times, apply(add, apply(times, A, A), apply(times, B, A)), A);
+        return List.of(verifyEquation(operands, law, op.role(), lhs, rhs));
     }
 
     /**
@@ -1083,7 +1185,8 @@ public final class AlgebraTool {
      * {@code x·(s+t) = x·s + x·t}, and right over the carrier's, {@code (x+y)·s = x·s + y·s}. The sums and the zero are
      * the ones the action's own theory names, the type's where it names none, and the scalars' sum is their carrier's.
      */
-    private static List<Result> action(final Type type, final Op op, final Roles roles, final Law law) {
+    private static List<Result> action(final Operands operands, final Op op, final Roles roles, final Law law) {
+        final Type type = operands.type();
         final List<fURI> args = op.inst().tid().args();
         final fURI sort = 1 == args.size() ? args.getFirst() : null;
         final Pair<Obj, Obj> held = null == sort || null == type.tid() ? null
@@ -1094,8 +1197,8 @@ public final class AlgebraTool {
         final String reason = degenerate(T(sort.one()), scalars.get0(), scalars.get1());
         if (null != reason)
             return List.of(Result.uncheckable(law, op.role(), "the scalars: " + reason));
-        slot("s", scalars.get0());
-        slot("t", scalars.get1());
+        operands.slots().put("s", scalars.get0());
+        operands.slots().put("t", scalars.get1());
         final String act = op.name();
         final fURI own = TheoryHelper.roleAddress(op.block(), ADD);
         final fURI sum = null != own ? own : roles.add();
@@ -1110,23 +1213,23 @@ public final class AlgebraTool {
                     if (operation.isNoObj())
                         return List.of(Result.unchecked(law, MONOID, "the scalars' monoid "
                                 + op.block().atDirect(uri(MONOID)) + " names no operation"));
-                    return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"),
+                    return List.of(verifyEquation(operands, law, op.role(), apply(act, apply(act, A, "*s"), "*t"),
                                             apply(act, A, apply(operation.tid().basePath().name(), "*s", "*t"))));
                 }
                 final Obj product = compose(scalars.get0(), scalars.get1());
                 if (null == product)
                     return List.of(Result.uncheckable(law, op.role(),
                                                       "the scalars compose slot by slot at one length alone"));
-                slot("st", product);
-                return List.of(evaluate(law, op.role(), apply(act, apply(act, A, "*s"), "*t"), apply(act, A, "*st")));
+                operands.slots().put("st", product);
+                return List.of(verifyEquation(operands, law, op.role(), apply(act, apply(act, A, "*s"), "*t"), apply(act, A, "*st")));
             }
             case absorbing: {
                 final Obj stated = value(type, op.block(), ZERO);
                 final Obj zero = null != stated ? stated : roles.zero();
                 if (null == zero)
                     return List.of(Result.unchecked(law, ZERO, "the type declares no zero"));
-                final String hole = operand(type, "z", zero);
-                return List.of(evaluate(law, op.role(), apply(act, hole, "*s"), hole));
+                final String hole = operand(operands, "z", zero);
+                return List.of(verifyEquation(operands, law, op.role(), apply(act, hole, "*s"), hole));
             }
             case left_distributive: {
                 // The monoid supplies only the product. An action that also declares linearity in
@@ -1138,14 +1241,14 @@ public final class AlgebraTool {
                 if (null == scaled || null == sum)
                     return List.of(Result.unchecked(law, ADD, null == sum ? "the type declares no additive operation"
                             : "the scalars declare no sum"));
-                return List.of(evaluate(law, op.role(), apply(act, A, apply(scaled.basePath().name(), "*s", "*t")),
+                return List.of(verifyEquation(operands, law, op.role(), apply(act, A, apply(scaled.basePath().name(), "*s", "*t")),
                                         apply(sum.basePath().name(), apply(act, A, "*s"), apply(act, A, "*t"))));
             }
             default: {
                 if (null == sum)
                     return List.of(Result.unchecked(law, ADD, "the type declares no additive operation"));
                 final String add = sum.basePath().name();
-                return List.of(evaluate(law, op.role(), apply(act, apply(add, A, B), "*s"),
+                return List.of(verifyEquation(operands, law, op.role(), apply(act, apply(add, A, B), "*s"),
                                         apply(add, apply(act, A, "*s"), apply(act, B, "*s"))));
             }
         }
@@ -1230,7 +1333,8 @@ public final class AlgebraTool {
      * product of walks, longer than its factors, meets nothing, and the law held of two empty sides. A type that
      * declares no converse, or no meet beside it, leaves the claim unchecked: the over-claim.
      */
-    private static List<Result> converse(final Type type, final Op op, final Law law) {
+    private static List<Result> converse(final Operands operands, final Op op, final Law law) {
+        final Type type = operands.type();
         final fURI form = Stream.of(mInstSet.GRAPH_FORM, mInstSet.TENSOR_FORM)
                 .filter(candidate -> !TheoryHelper.inst(type, candidate, CONVERSE).isNoObj())
                 .findFirst()
@@ -1250,12 +1354,12 @@ public final class AlgebraTool {
         if (!op.binary())
             return List.of(notBinary(law, op));
         if (Law.anti_distributive == law)
-            return List.of(evaluate(law, op.role(), call(flip, apply(mult, A, B)), apply(mult, call(flip, B), call(flip, A))));
+            return List.of(verifyEquation(operands, law, op.role(), call(flip, apply(mult, A, B)), apply(mult, call(flip, B), call(flip, A))));
         final String and = named.apply(MEET);
         if (null == and)
             return List.of(Result.unchecked(law, MEET, "the type declares no meet beside its converse"));
         final String product = apply(mult, A, B);
-        return List.of(evaluate(law, op.role(),
+        return List.of(verifyEquation(operands, law, op.role(),
                                 apply(and, product, product),
                                 apply(and, apply(mult, apply(and, A, apply(mult, product, call(flip, B))), B), product)));
     }
@@ -1303,23 +1407,21 @@ public final class AlgebraTool {
             return List.of(new Result(Law.poset, ORDER, Verdict.failed, "order(" + A + ")", "order(" + B + ")", null, null,
                                       "the declared order cannot compare the carrier's values: " + message(e)));
         }
-        slot("a", probe);
-        slot("b", partner);
+        final Operands inputs = new Operands(type, operands, null);
         final String lt = mInstSet.LT_INST_TID.name();
         final String lte = mInstSet.LTE_INST_TID.name();
         final String gt = mInstSet.GT_INST_TID.name();
         final String gte = mInstSet.GTE_INST_TID.name();
         final Rec instance = TheoryHelper.instance(type, mInstSet.POSET_FORM);
         final List<Result> results = new ArrayList<>();
-        slot("$a", probe);
         final Rec rules = TheoryHelper.stated(instance.tid(), RULE).asRec();
         for (final Obj motif : rules.atDirect(uri(Law.poset.name())).lstValue())
-            results.add(evaluateRule(Law.poset, ORDER, motif));
+            results.add(verifyRule(instance, type, List.of(probe, partner), Law.poset, ORDER, motif));
         results.addAll(List.of(
-                evaluate(Law.poset, ORDER, apply(mInstSet.MULT_INST_TID.name(), apply(lte, A, B), apply(lte, B, A)), String.valueOf(0 == against)),
-                evaluate(Law.poset, ORDER, apply(lt, A, B), apply(gt, B, A)),
-                evaluate(Law.poset, ORDER, apply(lte, A, B), apply(gte, B, A)),
-                evaluate(Law.poset, ORDER, apply(lt, A, B), String.valueOf(against < 0))));
+                verifyEquation(inputs, Law.poset, ORDER, apply(mInstSet.MULT_INST_TID.name(), apply(lte, A, B), apply(lte, B, A)), String.valueOf(0 == against)),
+                verifyEquation(inputs, Law.poset, ORDER, apply(lt, A, B), apply(gt, B, A)),
+                verifyEquation(inputs, Law.poset, ORDER, apply(lte, A, B), apply(gte, B, A)),
+                verifyEquation(inputs, Law.poset, ORDER, apply(lt, A, B), String.valueOf(against < 0))));
         return results;
     }
 
@@ -1353,30 +1455,10 @@ public final class AlgebraTool {
 
     /* ------------------------------------------------------------------ evaluation */
 
-    /**
-     * THE NUMERIC TOLERANCE a law's two sides are compared within — see {@link #equal(Obj, Obj)}.
-     */
     private static final double EPSILON = 1.0e-9d;
 
-    /**
-     * EQUALITY FOR A LAW'S TWO SIDES — structural equality ( ) OR, for the two numeric carriers
-     * ({@code int}, {@code real}), a small RELATIVE epsilon: {@code |l-r| <= EPSILON·max(1,|l|,|r|)}.
-     *
-     * <p>WHY THE EPSILON EXISTS: {@code real} is IEEE-754, so a field law that is exact over the rationals need
-     * not be exact over the doubles — {@code a·(1/a)} can land one ulp off 1, and a purely structural compare
-     * would report a law FALSE that the carrier actually satisfies (a false failure, the worst answer an oracle
-     * can give). 1e-9 is far above the last-place error of a double (2.2e-16 relative) and far below any
-     * distinction an algebraic law test can draw.
-     *
-     * <p>WHY IT IS NOT IN {@code Obj.equals}/{@code hashCode}: approximate equality is NOT transitive (a≈b and
-     * b≈c do not give a≈c), so it cannot define an equivalence relation — and {@code equals}/{@code hashCode}
-     * are exactly that for hashed lookups ({@code Obj.Helper.objEquals} backs rec keys, space reads and set
-     * membership). Two reals 1e-12 apart must stay two entries. The tolerance lives HERE, at the point where a
-     * law is judged, and nowhere else.
-     *
-     * <p>Public because the hand-written interpretations of the same templates (the algebra tests) compare what
-     * the tool compares — one notion of "the two sides agree".
-     */
+    /** Structural equality with a relative tolerance for numeric samples and the Java algebra test fixtures.
+     * Executable theory rules use the comparison instruction written in the motif. */
     public static boolean equal(final Obj lhs, final Obj rhs) {
         if (null == lhs || null == rhs)
             return lhs == rhs;
@@ -1407,32 +1489,60 @@ public final class AlgebraTool {
         return null;
     }
 
+    private record Operands(Type type, Pair<Obj, Obj> samples, Obj third, Map<String, Obj> slots) {
+        Operands(final Type type, final Pair<Obj, Obj> samples, final Obj third) {
+            this(type, samples, third, new LinkedHashMap<>());
+            this.slots.put("a", samples.get0());
+            this.slots.put("b", samples.get1());
+        }
+    }
+
+    private static final Pattern OPERAND_SLOT = Pattern.compile("\\*([a-z]+)\\b");
+
     /**
-     * THE EVALUATION — render the equation as mtron, parse it, and apply it: the mechanism the algebra tests
-     * already use ({@code ObjmtronSerializer.parse(code).apply()} over a probe written to memory). The two sides
-     * are compared by {@link #equal(Obj, Obj)} — structural, with the numeric tolerance — and BOTH evaluated
-     * objs are carried into the result, on a failure as well as on a hold.
+     * Some operation claims bind roles computed for a particular pair, including the product of two action
+     * scalars and the projected order of two elements. Verify their bound equation in the same frame and
+     * boolean evaluator as a stored motif. The report also records both operands of that equation.
      */
-    private static Result evaluate(final Law law, final String role, final String lhs, final String rhs) {
+    private static Result verifyEquation(final Operands operands, final Law law, final String role, final String lhs, final String rhs) {
+        final Pair<Obj, Obj> pair = operands.samples();
         try {
-            final Obj left = ObjmtronSerializer.parse(lhs).apply();
-            final Obj right = ObjmtronSerializer.parse(rhs).apply();
-            return equal(left, right)
-                    ? Result.holds(law, role, lhs, rhs, left, right)
-                    : Result.failed(law, role, lhs, rhs, left, right);
-        } catch (final Throwable e) {
+            final Map<Obj, Obj> bindings = new LinkedHashMap<>();
+            final String equation = OPERAND_SLOT.matcher(lhs + ".eq(" + rhs + ")").replaceAll(match -> {
+                final String slot = match.group(1);
+                final String name = "a".equals(slot) ? "sample" : "b".equals(slot) ? "partner" : slot;
+                bindings.put(uri(name), operands.slots().get(slot));
+                return Matcher.quoteReplacement("*$" + name);
+            });
+            final Call motif = ObjmtronSerializer.parse(equation).asCall();
+            final EquationWitness witness = new EquationWitness(law, role, Obj::toString);
+            verify(MRec.rec(bindings), operands.type(), List.of(pair.get0(), pair.get1()),
+                   MRec.rec(uri(law.name()), lst(motif)), witness, false);
+            return new Result(law, role, witness.result.verdict(), lhs, rhs, witness.left, witness.right, null);
+        } catch (final RuntimeException e) {
+            // A failed lhs can stop the instruction chain before eq sees either operand.
+            final Machine frame = Machine.current().push();
+            try {
+                operands.slots().forEach(AlgebraTool::slot);
+                final Obj left = ObjmtronSerializer.parse(lhs).apply(), right = ObjmtronSerializer.parse(rhs).apply();
+                if (left.isFail() || right.isFail()) return Result.failed(law, role, lhs, rhs, left, right);
+            } catch (final RuntimeException ignored) {
+                // Report the original verification error when a side cannot be evaluated separately.
+            } finally {
+                frame.pop();
+            }
             return Result.uncheckable(law, role, "the equation could not be evaluated: " + message(e));
         }
     }
 
-    private static Result evaluateRule(final Law law, final String role, final Obj motif) {
+    /** Run a report row through the same role binding, sample pool and verdict checks as instance.verify(). */
+    private static Result verifyRule(final Rec instance, final Type carrier, final List<Obj> samples,
+                                     final Law law, final String role, final Obj motif) {
         try {
-            final Obj verdict = motif.apply();
-            if (!verdict.isBool())
-                return Result.uncheckable(law, role, motif + " yielded " + verdict);
+            final boolean holds = verify(instance, carrier, samples, MRec.rec(uri(law.name()), lst(motif)), null, false);
             final String expression = motif.toString();
-            return verdict.boolValue() ? Result.holds(law, role, expression, "true", verdict, bool(true))
-                                       : Result.failed(law, role, expression, "true", verdict, bool(true));
+            return holds ? Result.holds(law, role, expression, "true", bool(true), bool(true))
+                         : Result.failed(law, role, expression, "true", bool(false), bool(true));
         } catch (final RuntimeException e) {
             return Result.uncheckable(law, role, "the rule could not be evaluated: " + message(e));
         }
@@ -1453,10 +1563,11 @@ public final class AlgebraTool {
      * answers for the probe, {@code *a.zero()}. rel's zero is no arrow, which no slot holds and no rec keeps, so its
      * algebra names {@code zero()}. code's elements are operations themselves, so its roles stay slotted.
      */
-    private static String operand(final Type type, final String name, final Obj element) {
+    private static String operand(final Operands operands, final String name, final Obj element) {
+        final Type type = operands.type();
         if (element.isInst() && !CODE_TID.basePath().equals(null == type.tid().basePath() ? type.tid() : type.tid().basePath()))
             return call(element.asInst().tid().basePath().name(), A);
-        slot(name, element);
+        operands.slots().put(name, element);
         return "*" + name;
     }
 
@@ -1469,7 +1580,7 @@ public final class AlgebraTool {
      * pass through here, so {@link #analyzeTypeInst(Type, Inst, List)} refuses a degenerate probe exactly as
      * {@link #analyzeType(Type, List)} does.
      */
-    private static List<Result> check(final Type type, final Op op, final List<Law> claimed) {
+    private static List<Result> check(final Type type, final Op op, final List<Law> claimed, final Obj third) {
         final List<Result> results = new ArrayList<>();
         if (null == op) {
             for (final Law law : claimed)
@@ -1489,15 +1600,14 @@ public final class AlgebraTool {
         }
         final Obj probe = operands.get0();
         final Obj partner = operands.get1();
-        slot("a", probe);
-        slot("b", partner);
+        final Operands inputs = new Operands(type, operands, third);
         final Roles roles = roles(type);
         for (final Law law : claimed) {
             final String probeReason = degenerate(type, probe, partner);
             if (null != probeReason)
                 results.add(Result.uncheckable(law, op.role(), probeReason));
             else
-                results.addAll(test(type, op, roles, law));
+                results.addAll(test(inputs, op, roles, law));
         }
         return results;
     }
@@ -1508,190 +1618,102 @@ public final class AlgebraTool {
         if (!Machine.loaded())
             return claims.stream().map(law -> Result.uncheckable(law, "graph", "no machine to evaluate against")).toList();
         final Rec instance = TheoryHelper.instance(type, mInstSet.GRAPH_FORM);
-        final Map<String, Inst> roles = new LinkedHashMap<>();
         for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
             final Obj bound = instance.at(f(role));
-            if (bound.isNoObj() || !bound.isInst())
+            if (!bound.isInst() || bound.isNoObj())
                 return claims.stream().map(law -> Result.unchecked(law, role, "the graph declares no " + role + " instruction")).toList();
-            roles.put(role, bound.asInst());
         }
-        final Obj predicate = instance.at(f(ISA_EDGE));
-        final GraphProbe probe = new GraphProbe(type, roles, predicate);
         final Pair<Obj, Obj> pair = supplied == null ? probe(type) : null;
-        final GraphSamples samples = supplied != null ? supplied : pair == null ? null :
-                new GraphSamples(pair.get0(), pair.get1(), null, null);
-        if (samples == null)
-            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph sample")).toList();
-        final List<Result> results = new ArrayList<>(probe.check(claims, samples, supplied != null));
-        if (!results.stream().allMatch(result -> result.verdict() == Verdict.holds))
-            return results;
-        roles.forEach((role, inst) -> slot("$" + role, inst));
-        if (predicate.isInst()) slot("$" + ISA_EDGE, predicate);
+        final List<Obj> samples = supplied != null
+                ? Stream.of(supplied.va(), supplied.vb(), supplied.ea(), supplied.eb()).filter(Objects::nonNull).toList()
+                : pair == null ? List.of() : List.of(pair.get0(), pair.get1());
+        if (samples.isEmpty() || samples.stream().anyMatch(x -> !isValue(type, x) || !x.c().isOne()))
+            return claims.stream().map(law -> Result.uncheckable(law, "graph", "no graph carrier sample")).toList();
+        final List<Result> results = new ArrayList<>();
+        final Obj stated = TheoryHelper.stated(instance.tid(), RULE);
         for (final Law law : claims) {
-            final boolean binary = law != Law.incidence;
-            if (samples.va() == null || samples.vb() == null || (binary && (samples.ea() == null || samples.eb() == null)))
+            final Obj motifs = stated.isRec() ? stated.asRec().atDirect(uri(law.name())) : noobj();
+            if (!motifs.isLst() || motifs.isNoObj()) {
+                results.add(Result.unchecked(law, "graph", "the graph declares no " + law + " rule"));
                 continue;
-            slot("$a", samples.va());
-            slot("$b", samples.vb());
-            if (binary) {
-                slot("$va", samples.va());
-                slot("$vb", samples.vb());
-                slot("$ea", samples.ea());
-                slot("$eb", samples.eb());
             }
-            final Obj rules = TheoryHelper.stated(instance.tid(), RULE);
-            if (rules.isRec())
-                for (final Obj motif : rules.asRec().atDirect(uri(law.name())).lstValue())
-                    results.add(evaluateRule(law, "graph", motif));
+            try {
+                List<Obj> pool = samples;
+                if (law != Law.incidence) {
+                    final Obj predicate = instance.at(f(ISA_EDGE));
+                    if (!predicate.isInst() || predicate.isNoObj()) {
+                        results.add(Result.unchecked(law, ISA_EDGE, "the graph declares no edge predicate"));
+                        continue;
+                    }
+                    if (supplied == null) {
+                        final Map<Object, Obj> neighbors = new LinkedHashMap<>();
+                        for (final Obj sample : samples) {
+                            graphNeighbor(neighbors, type, sample);
+                            graphNeighbors(instance, type, sample, OUT_I, neighbors);
+                            graphNeighbors(instance, type, sample, IN_I, neighbors);
+                        }
+                        pool = List.copyOf(neighbors.values());
+                    } else {
+                        if (Stream.of(supplied.va(), supplied.vb()).filter(Objects::nonNull).anyMatch(x -> graphEdge(predicate, x))
+                                || Stream.of(supplied.ea(), supplied.eb()).filter(Objects::nonNull).anyMatch(x -> !graphEdge(predicate, x)))
+                            throw MTronException.of("the named graph sample has the wrong sort");
+                    }
+                }
+                final boolean holds = verify(instance, type, pool, MRec.rec(uri(law.name()), motifs), null, false);
+                results.add(new Result(law, "graph", holds ? Verdict.holds : Verdict.failed, motifs.toString(), "true",
+                                       bool(holds), bool(true), null));
+            } catch (final RuntimeException e) {
+                results.add(new Result(law, "graph", Verdict.failed, law.name(), "true", null, null, message(e)));
+            }
         }
         return results;
     }
 
-    /** One evaluation of the four declared roles per sampled object. The cache belongs to this check. */
-    private static final class GraphProbe {
-        private final Type type;
-        private final Map<String, Inst> roles;
-        private final Obj predicate;
-        private final Map<Object, Boolean> classifications = new HashMap<>();
-        private final Map<Object, Obj> objects = new LinkedHashMap<>();
-        private final Map<String, Map<Object, Map<Object, Long>>> steps = new HashMap<>();
-
-        GraphProbe(final Type type, final Map<String, Inst> roles, final Obj predicate) {
-            this.predicate = predicate;
-            this.type = type;
-            this.roles = roles;
-        }
-
-        // Addressed elements keep their identity even when their properties agree. A pure value is its own key.
-        private Object key(final Obj value) {
-            final Obj unit = value.c().isOne() ? value : value.c(1L);
-            final Object key = unit.vid() == null ? unit : unit.vid();
-            this.objects.putIfAbsent(key, unit);
-            return key;
-        }
-
-        private Map<Object, Long> step(final String role, final Object from) {
-            return this.steps.computeIfAbsent(role, k -> new HashMap<>()).computeIfAbsent(from, k -> {
-                final Map<Object, Long> counts = new LinkedHashMap<>();
-                final Obj input = this.objects.get(k);
-                this.roles.get(role).apply(input).stream().forEach(value -> {
-                    if (value.isFail() || !value.c().isExact() || value.c().min() < 0L || !isValue(this.type, value.c(1L)))
-                        throw MTronException.of("%s(%s) returned an invalid graph element: %s", role, input, value);
-                    counts.merge(this.key(value), value.c().min(), Math::addExact);
-                });
-                return counts;
-            });
-        }
-
-        private List<Result> check(final List<Law> claims, final GraphSamples samples, final boolean named) {
-            final List<Obj> values = Stream.of(samples.va(), samples.vb(), samples.ea(), samples.eb()).filter(Objects::nonNull).toList();
-            if (values.isEmpty() || values.stream().anyMatch(x -> !isValue(this.type, x) || !x.c().isOne()))
-                return claims.stream().map(law -> Result.uncheckable(law, "graph", "the probe is not a graph carrier value")).toList();
-            final List<Object> all = values.stream().map(this::key).distinct().toList();
-            final List<Result> results = new ArrayList<>();
-            for (final Law law : claims) {
-                if (law != Law.incidence && (!this.predicate.isInst() || this.predicate.isNoObj())) {
-                    results.add(Result.unchecked(law, ISA_EDGE, "the graph declares no edge predicate"));
-                    continue;
-                }
-                try {
-                    switch (law) {
-                        case incidence -> all.forEach(x -> this.converse(x, all, results));
-                        case binary_incidence -> {
-                            if (named) {
-                                Stream.of(samples.va(), samples.vb()).filter(Objects::nonNull).map(this::key).forEach(v -> this.checkSort(v, false));
-                                Stream.of(samples.ea(), samples.eb()).filter(Objects::nonNull).map(this::key).forEach(e -> this.checkSort(e, true));
-                            }
-                            final Set<Object> witnesses = new LinkedHashSet<>(all);
-                            // Include both ends of sampled incidences so ordinary a/b samples can exercise both sorts.
-                            for (final Object x : all) {
-                                witnesses.addAll(this.step(OUT_I, x).keySet());
-                                witnesses.addAll(this.step(IN_I, x).keySet());
-                            }
-                            for (final Object x : witnesses)
-                                this.binary(x, this.isEdge(x), results);
-                            if (witnesses.stream().noneMatch(this::isEdge))
-                                results.add(Result.uncheckable(law, "graph", "no edge was sampled or reached for the endpoint law"));
-                        }
-                        case boolean_adjacency -> {
-                            final Set<Object> vertices = new LinkedHashSet<>();
-                            for (final Object x : all) {
-                                if (this.isEdge(x)) {
-                                    vertices.addAll(this.step(OUT_I, x).keySet());
-                                    vertices.addAll(this.step(IN_I, x).keySet());
-                                } else vertices.add(x);
-                            }
-                            for (final Object v : vertices) {
-                                this.checkSort(v, false);
-                                final long max = this.step(OUT_A, v).values().stream().mapToLong(Long::longValue).max().orElse(0L);
-                                results.add(compare(law, OUT_A, "maximum outgoing multiplicity at " + v, "at most one", max, Math.min(max, 1L)));
-                            }
-                        }
-                    }
-                } catch (final Exception e) {
-                    results.add(new Result(law, "graph", Verdict.failed, "graph role application", "a bag of carrier values", null, null, message(e)));
-                }
-            }
-            return results;
-        }
-
-        private void converse(final Object x, final List<Object> samples, final List<Result> results) {
-            for (final String role : this.roles.keySet()) {
-                final String reverse = OUT_A.equals(role) ? IN_A : IN_A.equals(role) ? OUT_A : role;
-                final Map<Object, Long> forward = this.step(role, x);
-                final Set<Object> targets = new LinkedHashSet<>(samples);
-                targets.addAll(forward.keySet());
-                for (final Object y : targets)
-                    results.add(compare(Law.incidence, role, x + "." + role + "() at " + y, y + "." + reverse + "() at " + x,
-                                        forward.getOrDefault(y, 0L), this.step(reverse, y).getOrDefault(x, 0L)));
+    /** Compare each source with the destinations its incidence, adjacency, or composed incidence reaches. */
+    private static List<Obj> graphTargets(final Rec instance, final Type carrier, final List<Obj> samples, final boolean binary) {
+        final Map<Object, Obj> neighbors = new LinkedHashMap<>();
+        for (final Obj sample : samples) {
+            graphNeighbor(neighbors, carrier, sample);
+            for (final String role : List.of(OUT_A, IN_A))
+                graphNeighbors(instance, carrier, sample, role, neighbors);
+            for (final String first : List.of(OUT_I, IN_I)) {
+                final Map<Object, Obj> incident = new LinkedHashMap<>();
+                graphNeighbors(instance, carrier, sample, first, incident);
+                neighbors.putAll(incident);
+                if (binary)
+                    for (final Obj via : incident.values())
+                        graphNeighbors(instance, carrier, via, OUT_I.equals(first) ? IN_I : OUT_I, neighbors);
             }
         }
+        return List.copyOf(neighbors.values());
+    }
 
-        private void binary(final Object x, final boolean edge, final List<Result> results) {
-            for (final String adjacency : List.of(OUT_A, IN_A)) {
-                final String first = OUT_A.equals(adjacency) != edge ? OUT_I : IN_I;
-                final String second = OUT_I.equals(first) ? IN_I : OUT_I;
-                final Map<Object, Long> incident = this.step(first, x);
-                incident.keySet().forEach(y -> this.checkSort(y, !edge));
-                if (edge)
-                    results.add(compare(Law.binary_incidence, first, x + "." + first + "().count()", "1",
-                                        incident.values().stream().reduce(0L, Math::addExact), 1L));
-                final Map<Object, Long> composed = new LinkedHashMap<>();
-                incident.forEach((via, n) -> this.step(second, via).forEach((y, m) ->
-                        composed.merge(y, Math.multiplyExact(n, m), Math::addExact)));
-                final Map<Object, Long> direct = this.step(adjacency, x);
-                direct.keySet().forEach(y -> this.checkSort(y, edge));
-                composed.keySet().forEach(y -> this.checkSort(y, edge));
-                final String lhs = x + "." + adjacency + "()";
-                final String rhs = x + "." + first + "()." + second + "()";
-                final Set<Object> targets = new LinkedHashSet<>(direct.keySet());
-                targets.addAll(composed.keySet());
-                if (targets.isEmpty())
-                    results.add(compare(Law.binary_incidence, adjacency, lhs, rhs, 0L, 0L));
-                for (final Object y : targets)
-                    results.add(compare(Law.binary_incidence, adjacency, lhs + " at " + y, rhs + " at " + y,
-                                        direct.getOrDefault(y, 0L), composed.getOrDefault(y, 0L)));
-            }
-        }
+    private static void graphSorts(final Map<String, List<Obj>> pools, final Obj predicate, final List<Obj> samples,
+                                   final String vertexSlot, final String edgeSlot) {
+        final List<Obj> vertices = new ArrayList<>(), edges = new ArrayList<>();
+        for (final Obj sample : samples)
+            (graphEdge(predicate, sample) ? edges : vertices).add(sample);
+        pools.put(vertexSlot, vertices);
+        pools.put(edgeSlot, edges);
+    }
 
-        private boolean isEdge(final Object element) {
-            return this.classifications.computeIfAbsent(element, key -> {
-                final Obj result = this.predicate.asInst().apply(this.objects.get(key));
-                if (result.isObjs() || !result.isBool() || !result.c().isOne())
-                    throw MTronException.of("%s(%s) must return one bool, got %s", ISA_EDGE, key, result);
-                return result.boolValue();
-            });
-        }
+    private static boolean graphEdge(final Obj predicate, final Obj sample) {
+        final Obj edge = predicate.apply(sample);
+        if (!edge.isBool() || !edge.c().isOne())
+            throw MTronException.of("isa_edge returned %s for %s", edge, sample);
+        return edge.boolValue();
+    }
 
-        private void checkSort(final Object element, final boolean edge) {
-            if (this.isEdge(element) != edge)
-                throw MTronException.of("%s(%s) must be %s", ISA_EDGE, element, edge);
-        }
+    private static void graphNeighbor(final Map<Object, Obj> neighbors, final Type type, final Obj value) {
+        if (value.isFail() || !value.c().isExact() || value.c().min() < 0L || !isValue(type, value.c(1L)))
+            throw MTronException.of("invalid graph neighbor: %s", value);
+        final Obj unit = value.c().isOne() ? value : value.c(1L);
+        neighbors.putIfAbsent(unit.vid() == null ? unit : unit.vid(), unit);
+    }
 
-        private static Result compare(final Law law, final String role, final String lhs, final String rhs, final long left, final long right) {
-            return left == right ? Result.holds(law, role, lhs, rhs, jnt(left), jnt(right))
-                                 : Result.failed(law, role, lhs, rhs, jnt(left), jnt(right));
-        }
+    private static void graphNeighbors(final Rec instance, final Type type, final Obj from, final String role,
+                                       final Map<Object, Obj> neighbors) {
+        instance.at(f(role)).apply(from).stream().forEach(value -> graphNeighbor(neighbors, type, value));
     }
 
     /* ------------------------------------------------------------------ the probe precondition */
