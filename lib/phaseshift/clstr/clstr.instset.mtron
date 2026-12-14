@@ -64,12 +64,15 @@
         *row.cut(*child,join(*::net/prefix).to(::net/prefix))
       }
     },
-    [== On the child, dial the WebSocket endpoints in its prefix table. Aliases for the same endpoint reuse the peer. ==]
+    [==
+      On the child, represent the requested endpoints as [endpoint=>1]. Subtract their intersection with the
+      indexed peer hosts to find the sockets to open. Return the requested endpoints, including reused peers.
+    ==]
     clstr:inst/connect?uri{*}<=uri(){
-      (child=>uri::T){
-        0.cut(*child,*::net/prefix.>-.rng().dedup().inst?uri<=uri(endpoint=>uri::T){
-          *::net/peer.>>.>>host.is(eq(*endpoint)).else(*endpoint.-<[host=>_].as(ws_client::T).barrier().>>host)
-        })
+      inst?uri{*}<=uri(child=>uri::T){
+        0.cut(*child,*::net/prefix.>-.rng().dedup?uri{*}<=uri{*}().-<[_=>1].sum?rec<=rec{*}().
+          side(minus(meet(*::net/peer.>>.>>host.-<[_=>1].sum?rec<=rec{*}())).dom().
+            -<[host=>_].as(ws_client::T).barrier()).dom())
       }
     },
     [== Publish the full member table on each peer and have each peer dial its entries. ==]

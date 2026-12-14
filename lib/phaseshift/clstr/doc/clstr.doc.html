@@ -89,6 +89,7 @@
 <pre><code class="language-mtron">65.cut(//a,to(&lt;//b/probe/forward&gt;))
 *&lt;//b/probe/forward&gt;
 </code></pre>
+<p>The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at <code>/mtron</code> and MCP at <code>/mcp</code>. The later connect spread uses those existing listeners.</p>
 <h2>Routes and local names</h2>
 <p><code>spread()</code> groups routes by their first hop. On the parent it applies the blocked action to that child name. For a longer route it waits for the action, moves to the child, and repeats with the remaining route. This order lets <code>harvest()</code> create a child before the next step needs to reach it.</p>
 <p>To grow two generations, give the children a boot that imports <code>clstr</code> and provides WebSocket support. Each spawning machine fetches the boot as text. Set the URL to a server reachable from that machine.</p>
@@ -101,6 +102,8 @@
 <pre><code class="language-mtron">//a.spread(|prefix(-&lt;[//next=&gt;*~::net/prefix.&gt;-.is(dom().eq(//b)).rng()]))
 </code></pre>
 <p>Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.</p>
+<h2>Peer lifetime</h2>
+<p>The machine that forks a local JVM owns its lifetime. Popping the owning frame or closing the machine reaps its children. Each child also watches the PID that forked it and exits if that parent process dies, even after a crash. In a tree of harvested JVMs this propagates down the spawn tree. Publishing aliases and opening sibling connections leave process ownership with the spawning parent.</p>
 <h2>Instruction reference</h2>
 <table>
 <thead>
@@ -159,6 +162,10 @@
 </tbody>
 </table>
 <p>The <code>clstr:cluster</code> type is a record with a required <code>prefix</code> table and optional <code>name</code> and <code>machine</code> fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. <a href="../test/clstr.test.mtron">Module tests</a></p>
+<h2>Maintaining this guide</h2>
+<p>Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point <code>mdoc</code> at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.</p>
+<pre><code class="language-mtron">mdoc::[module=&gt;&lt;fs:lib/phaseshift/clstr/clstr.instset.mtron&gt;,output=&gt;&lt;fs:/tmp/clstr-reference/&gt;].run()
+</code></pre>
 </main>
 </body>
 </html>

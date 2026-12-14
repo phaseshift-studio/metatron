@@ -33,6 +33,8 @@ Send a value from `//a` to `//b`, then read it directly from the coordinator. Th
 *<//b/probe/forward>
 ```
 
+The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at `/mtron` and MCP at `/mcp`. The later connect spread uses those existing listeners.
+
 ## Routes and local names
 
 `spread()` groups routes by their first hop. On the parent it applies the blocked action to that child name. For a longer route it waits for the action, moves to the child, and repeats with the remaining route. This order lets `harvest()` create a child before the next step needs to reach it.
@@ -57,6 +59,10 @@ The spawn route determines **where an action runs**. A prefix row determines **w
 
 Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.
 
+## Peer lifetime
+
+The machine that forks a local JVM owns its lifetime. Popping the owning frame or closing the machine reaps its children. Each child also watches the PID that forked it and exits if that parent process dies, even after a crash. In a tree of harvested JVMs this propagates down the spawn tree. Publishing aliases and opening sibling connections leave process ownership with the spawning parent.
+
 ## Instruction reference
 
 | Call | Input and result | Effect |
@@ -72,3 +78,11 @@ Use explicit rows when different generations reuse a name for different endpoint
 | `reach()` | Current machine → sum of peer prefix tables | Visits known peers and reads the names visible from them. |
 
 The `clstr:cluster` type is a record with a required `prefix` table and optional `name` and `machine` fields. The module tests exercise the spawn, prefix, and connect phases on live peer JVMs. [Module tests](../test/clstr.test.mtron)
+
+## Maintaining this guide
+
+Keep the worked session alongside the module tests so the examples follow the public instructions. To inspect the generated declaration reference, point `mdoc` at a separate output directory. Its default destination is the directory containing this authored guide and its HTML edition.
+
+```mtron
+mdoc::[module=><fs:lib/phaseshift/clstr/clstr.instset.mtron>,output=><fs:/tmp/clstr-reference/>].run()
+```
