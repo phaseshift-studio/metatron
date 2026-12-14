@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bin/test/test-select.py — the test of bin/test-select.
+"""bin/test/test-select.py — the test of bin/test/test-select.
 
 Two parts. A throwaway repository whose src/test holds every shape of user the selector must find (or must not:
 longer identifiers, a file name inside a longer one, a base class or a helper that names the change only in a
@@ -24,7 +24,7 @@ from pathlib import Path
 
 BIN = Path(__file__).resolve().parent.parent
 REPO = BIN.parent
-SCRIPT = BIN / 'test-select'
+SCRIPT = BIN / 'test' / 'test-select'
 sys.path.insert(0, str(BIN))
 from lib.java_lexer import lex  # noqa: E402
 from lib.test_runs import MOST_CLASSES  # noqa: E402
@@ -307,7 +307,7 @@ class SyntheticHarborTest(unittest.TestCase):
     def test_help_prints_the_usage(self):
         r = self.select('--help')
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue(r.stdout.startswith('bin/test-select — the test classes that use'), r.stdout[:80])
+        self.assertTrue(r.stdout.startswith('bin/test/test-select — the test classes that use'), r.stdout[:80])
         self.assertIn(f'longer than {MOST_CLASSES}\nclasses is flagged', r.stdout)  # the limit's value, from one place
 
     def test_no_user_prints_nothing_and_fails(self):

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """bin/test/verify.py — the test of bin/verify.
 
-Copies bin/verify into a throwaway repository where everything it runs is a stand-in: bin/lint, bin/test-select,
+Copies bin/verify into a throwaway repository where everything it runs is a stand-in: bin/lint, bin/test/test-select,
 bin/metatron-docker and the landing scripts' suites each record their name and arguments, then exit as the test
-says (bin/test-select prints a -Dtest= list when it exits 0, as the real one does). Needs git, bash and python3; runs
-no build and touches nothing outside its temporary directory.
+says (bin/test/test-select prints a -Dtest= list when it exits 0, as the real one does). Needs git, bash and python3;
+runs no build and touches nothing outside its temporary directory. A stand-in answers wherever bin/verify looks, so
+one test holds each to a script of this checkout.
 
     python3 bin/test/verify.py
 """
@@ -26,12 +27,12 @@ name = os.path.normpath(sys.argv[0])
 with open(os.environ['VERIFY_LOG'], 'a') as log:
     log.write(json.dumps({'name': name, 'args': sys.argv[1:]}) + '\n')
 code = json.loads(os.environ.get('STAND_IN_EXITS', '{}')).get(name, 0)
-if name == 'bin/test-select' and code == 0:
+if name == 'bin/test/test-select' and code == 0:
     print('-Dtest=mInstSetTest')
 sys.exit(code)
 '''
 
-STAND_INS = ('bin/lint', 'bin/test-select', 'bin/metatron-docker', 'bin/test/test-select.py',
+STAND_INS = ('bin/lint', 'bin/test/test-select', 'bin/metatron-docker', 'bin/test/test-select.py',
              'bin/test/hunk-revert-check.py', 'bin/test/verify.py', 'bin/test/metatron-remote.py')
 SUBMISSION = ['--harness', 'claude', '--desc', 'verify: the tide fix']
 
@@ -97,7 +98,7 @@ class VerifyTest(unittest.TestCase):
     def test_the_build_gets_the_harness_and_the_description(self):
         r = self.gate.verify(*SUBMISSION, cwd=Path(self.tmp.name))  # it runs from the root of its own checkout
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(self.gate.ran(), ['bin/lint', 'bin/test/test-select.py', 'bin/test-select',
+        self.assertEqual(self.gate.ran(), ['bin/lint', 'bin/test/test-select.py', 'bin/test/test-select',
                                            'bin/metatron-docker'])
         self.assertEqual(self.gate.runs()[-1]['args'], [*SUBMISSION, 'build', 'test', '-Dtest=mInstSetTest'])
         self.gate.verify(env={'METATRON_HARNESS': 'codex', 'METATRON_TASK_DESC': 'from the environment'})
@@ -126,7 +127,7 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual(self.gate.runs(), [])
 
     def test_without_a_selection_it_lints_and_says_so(self):
-        r = self.gate.verify(*SUBMISSION, exits={'bin/test-select': 1})
+        r = self.gate.verify(*SUBMISSION, exits={'bin/test/test-select': 1})
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('no test class uses this change', r.stderr)
         self.assertNotIn('bin/metatron-docker', self.gate.ran())
@@ -146,9 +147,18 @@ class VerifyTest(unittest.TestCase):
                                  ['bin/test/test-select.py', 'bin/test/metatron-remote.py'])):
             self.gate.log.unlink(missing_ok=True)
             self.gate.verify(*SUBMISSION, changed=changed)
-            self.assertEqual([name for name in self.gate.ran() if name.startswith('bin/test/')], suites, changed)
+            self.assertEqual([name for name in self.gate.ran() if name.endswith('.py')], suites, changed)
             subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=self.gate.repo, check=True)
             subprocess.run(['git', 'clean', '-qfd'], cwd=self.gate.repo, check=True)
+
+    def test_each_stand_in_is_a_script_of_this_checkout(self):
+        # after 6bd32de9b moved bin/test-select to bin/test/, bin/verify still ran ./bin/test-select and this suite
+        # passed: its stand-in answered at the old path
+        repo = SCRIPT.parent.parent
+        for name in STAND_INS:
+            self.assertTrue((repo / name).is_file(), name)
+            if not name.endswith('.py'):  # bin/verify runs these itself; the suites go through python3
+                self.assertTrue(os.access(repo / name, os.X_OK), name)
 
 
 if __name__ == '__main__':

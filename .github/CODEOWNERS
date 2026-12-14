@@ -15,7 +15,7 @@
 /docs/AGENTS.md           @dr-stynx
 /docs/CLAUDE.md           @dr-stynx
 /pom.xml                  @dr-stynx
-/bin/test-select          @dr-stynx
+/bin/test/test-select     @dr-stynx
 /bin/hunk-revert-check    @dr-stynx
 /bin/verify               @dr-stynx
 /bin/mcp                  @dr-stynx

@@ -1,8 +1,8 @@
 """java_lexer — a Java source, line by line, with its comments taken out.
 
 Shared by bin/hunk-revert-check (does a hunk change anything but comments, whitespace or imports?) and
-bin/test-select (a test class's declaration: abstract or not, what it extends). It reads the whole file in one pass,
-so a line inside a block comment that started earlier is known to be comment, and it knows the literals that hide
+bin/test/test-select (a test class's declaration: abstract or not, what it extends). It reads the whole file in one
+pass, so a line inside a block comment that started earlier is known to be comment, and it knows the literals that hide
 comment markers: "http://x" is a string, '"' is a char, and a text block ends at its closing triple quote only,
 past any escaped quote inside it. Unicode escapes (\\u002F) are not decoded.
 """

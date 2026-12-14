@@ -7,7 +7,7 @@ one hunk alone is reverted, or nothing checks that hunk. This runs that check fo
 
 Usage:
   bin/hunk-revert-check -Dtest=AnalyzerTest,wsServerTest    # every behavior hunk of main...HEAD under src/main
-  bin/hunk-revert-check $(bin/test-select)                   # bin/test-select prints the -Dtest= argument
+  bin/hunk-revert-check $(bin/test/test-select)              # bin/test/test-select prints the -Dtest= argument
   bin/hunk-revert-check --list                               # the hunks and how each is classified; runs nothing
   bin/hunk-revert-check --hunk 2,5 -Dtest=AnalyzerTest       # only hunks 2 and 5 (the numbers --list prints)
 
@@ -455,7 +455,7 @@ def main(argv: list[str]) -> int:
                    f'name the classes that gate the change (ask Marko when unsure)')
     if not args.list:
         if not named:
-            raise Stop('name the classes to run: -Dtest=A,B (bin/test-select prints such a list)')
+            raise Stop('name the classes to run: -Dtest=A,B (bin/test/test-select prints such a list)')
         missing = [flag for flag, value in (('--harness', args.harness), ('--desc', args.desc)) if not value]
         if missing and not args.runner:
             raise Stop(f'each run is a build submission, which bin/metatron-docker takes only with --harness '

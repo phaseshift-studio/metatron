@@ -8,9 +8,9 @@
 #
 # Run from the root of your own worktree (AGENTS.md, "Verification gate"). Lint and the tests
 # run in the isolated build image, never on the host: ./bin/lint is spotless:check plus
-# checkstyle:check, and the test half is bin/test-select piped into `bin/metatron-docker
+# checkstyle:check, and the test half is bin/test/test-select piped into `bin/metatron-docker
 # build test`. The landing scripts' suites need only git and python3, so they run on the
-# host, as bin/test-select itself does.
+# host, as bin/test/test-select itself does.
 #
 # The test build is a job submission, which bin/metatron-docker takes only with --harness
 # (dsh, claude or codex) and --desc (what the agent is doing). verify takes both, or reads
@@ -46,7 +46,7 @@ fi
 
 ./bin/lint
 
-# Each suite runs whenever a change can break it. bin/test-select's rows pin class names on
+# Each suite runs whenever a change can break it. bin/test/test-select's rows pin class names on
 # this tree, so a rename anywhere can (PeerNode's left one red for eight days): it runs every
 # time, before the selection it vouches for. bin/hunk-revert-check's suite is synthetic, so
 # only that script and bin/lib can break it; this script's own suite runs stand-ins for
@@ -64,9 +64,9 @@ if grep -qE '^bin/(metatron-remote|test/metatron-remote\.py)$' <<<"$changed"; th
     python3 bin/test/metatron-remote.py -q
 fi
 
-# bin/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test
+# bin/test/test-select prints the -Dtest= argument, and exits 1 with empty stdout when no test
 # class uses the change. An empty selector would run the whole suite, so say so instead.
-if selection="$(./bin/test-select)"; then
+if selection="$(./bin/test/test-select)"; then
     bin/metatron-docker --harness "$harness" --desc "$desc" build test "$selection"
 else
     echo "bin/verify: no test class uses this change; name the affected suite explicitly (AGENTS.md)" >&2

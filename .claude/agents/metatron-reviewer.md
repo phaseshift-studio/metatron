@@ -48,9 +48,9 @@ Cite the AGENTS.md section for every finding.
   `bin/hunk-revert-check` reverts each hunk; it builds, so ask for its report: a green behavior hunk is a `must`.
 - **Blast radius**: every commit runs `mInstSetTest`, then the tests of the area it touches (Marko, 2026-12-08: "the
   must for every commit would be: mInstSetTest; after that, it depends on the area of the code base the commit is
-  touching"). `bin/test-select --base <base>` reads only, so run it: it prints that gate as `-Dtest=` (a name with more
-  than ten users brings its package's tests, not every user); name any class of it the run left out. Every user of a
-  core class is an inventory, not a must.
+  touching"). `bin/test/test-select --base <base>` reads only, so run it: it prints that gate as `-Dtest=` (a name with
+  more than ten users brings its package's tests, not every user); name any class of it the run left out. Every user of
+  a core class is an inventory, not a must.
 - **Commits**: a message not in `type(scope): description` form.
 
 ## Report

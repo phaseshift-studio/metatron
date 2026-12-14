@@ -10,12 +10,12 @@ brings its own test subclasses, and a file whose code did not change (comments, 
 nothing. Given inputs, it answers what uses them: every user, no gate and no area.
 
 Usage:
-  bin/test/test-select                          # the gate for what the branch changed against main: commits, working
+  bin/test/test-select                     # the gate for what the branch changed against main: commits, working
                                            # tree, new files
-  bin/test/test-select PeerNode                 # a class
-  bin/test/test-select mParser.m_furi           # a member: its bare name is searched (m_furi)
+  bin/test/test-select PeerNode            # a class
+  bin/test/test-select mParser.m_furi      # a member: its bare name is searched (m_furi)
   bin/test/test-select src/main/java/.../fsSpace.java boot/peer.mtron     # files
-  bin/test/hunk-revert-check $(bin/test/test-select)                           # stdout is only the -Dtest= argument
+  bin/hunk-revert-check $(bin/test/test-select)                           # stdout is only the -Dtest= argument
 
 Options:
   --base <ref>   the base of the default diff (default: main)
@@ -56,7 +56,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # bin/, whose lib/ this script imports
 from lib.java_lexer import IMPORT_LINE, lex  # noqa: E402
 from lib.test_runs import MOST_CLASSES  # noqa: E402
 
@@ -173,7 +173,7 @@ def names_of(arg: str, root: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog='bin/test-select', add_help=False)
+    parser = argparse.ArgumentParser(prog='bin/test/test-select', add_help=False)
     parser.add_argument('-h', '--help', action='store_true')
     parser.add_argument('--base', default='main')
     parser.add_argument('--explain', action='store_true')
