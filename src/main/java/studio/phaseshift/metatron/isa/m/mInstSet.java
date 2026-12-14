@@ -392,7 +392,7 @@ public class mInstSet extends AbstractInstSet {
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(LAW).maybe(),
                               laws(Law.involution), uri(THEORY).maybe(),
-                              rec(uri(ADD_GROUP_FORM), rec(uri(TYPE), uri(GROUP_THEORY_TID), uri(ROLE),
+                              rec(uri(ADD_GROUP_FORM), rec(uri(TYPE), uri(COMMUTATIVE_GROUP_THEORY_TID), uri(ROLE),
                                       rec(uri(OP), uri(ADD), uri(ID), uri(ZERO), uri(INV), lst(uri(ADD_GROUP_FORM), uri(INV))))))).create();
     public static final Type GROUP_THEORY_TYPE = TypeBuilder.build().tid(MONOID_THEORY_TID).vid(GROUP_THEORY_TID,
                                                                                          "the theory of groups \\(\\langle G, \\cdot, 1, {}^{-1} \\rangle\\): \\(g \\cdot g^{-1} = g^{-1} \\cdot g = 1\\)")
@@ -449,7 +449,9 @@ public class mInstSet extends AbstractInstSet {
                         ALL_TYPE, uri(LAW).maybe(),
                         laws(Law.monoidic, Law.unit, Law.commutative, Law.idempotent, Law.involution,
                              Law.complement, Law.absorption, Law.left_distributive, Law.right_distributive), uri(RULE).maybe(), booleanRules(),
-                        uri(THEORY).maybe(), rec(uri("and_magma"), magmaBinding(AND), uri("or_magma"), magmaBinding(OR)))).create();
+                        uri(THEORY).maybe(), rec(uri("and_magma"), magmaBinding(AND), uri("or_magma"), magmaBinding(OR),
+                                uri("bounded_lattice"), rec(uri(TYPE), uri(BOUNDED_LATTICE_THEORY_TID), uri(ROLE),
+                                    rec(uri(MEET), uri(AND), uri(JOIN), uri(OR), uri(TOP), uri(ONE), uri(BOTTOM), uri(ZERO)))))).create();
     public static final Type LATTICE_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(LATTICE_THEORY_TID,
             "a lattice has a meet and a join, each associative, commutative and idempotent, with both absorption identities")
             .isaPredicate(rec(uri(MEET), INST_TYPE, uri(JOIN), INST_TYPE, uri(BOTTOM).maybe(), ALL_TYPE, uri(TOP).maybe(), ALL_TYPE,
@@ -463,10 +465,12 @@ public class mInstSet extends AbstractInstSet {
                               uri(LAW).maybe(), laws(Law.unit))).create();
     public static final Type SEMILATTICE_THEORY_TYPE = TypeBuilder.build().tid(MAGMA_THEORY_TID).vid(SEMILATTICE_THEORY_TID,
             "an associative, commutative, idempotent operation, with an identity when one is supplied")
-            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID).maybe(), ALL_TYPE, uri(LAW).maybe(),
+            .isaPredicate(rec(uri(OP), INST_TYPE, uri(ID).maybe(), ALL_TYPE, uri("join_order").maybe(), BOOL_TYPE, uri(LAW).maybe(),
                               laws(Law.monoidic, Law.commutative, Law.idempotent, Law.poset), uri(RULE).maybe(), semilatticeRules(),
-                              uri(THEORY).maybe(), rec(uri("monoid").maybe().asUri(), rec(uri(TYPE), uri(MONOID_THEORY_TID),
-                                      uri(ROLE), rec(uri(OP), uri(OP), uri(ID), uri(ID)))))).create();
+                              uri(THEORY).maybe(), rec(uri("commutative_monoid").maybe().asUri(), rec(uri(TYPE), uri(COMMUTATIVE_MONOID_THEORY_TID),
+                                      uri(ROLE), rec(uri(OP), uri(OP), uri(ID), uri(ID))),
+                                      uri("poset"), rec(uri(TYPE), uri(POSET_THEORY_TID), uri(ROLE),
+                                              rec(uri(LEQ), orderBinding(LEQ), uri(GEQ), orderBinding(GEQ)))))).create();
     public static final Type NEAR_RING_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(NEAR_RING_THEORY_TID,
                                                                                              "the theory of near-rings \\(\\langle N, +, \\cdot, 0 \\rangle\\): \\(+\\) a group, \\(\\cdot\\) a semigroup, one-sided distributivity, no multiplicative \\(1\\) (reserved for barrier types)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(LAW).maybe(),
@@ -510,8 +514,14 @@ public class mInstSet extends AbstractInstSet {
     public static final Type ACTION_THEORY_TYPE = TypeBuilder.build().tid(THEORY_TID).vid(ACTION_THEORY_TID,
                                                                                           "the theory of semimodule actions \\(\\langle X, S, \\cdot, +, 0, 1 \\rangle\\): scalars \\(S\\), a monoid with a sum of its own, acting on \\(X\\) by additive maps, \\(x \\cdot 1 = x\\), \\((x \\cdot s) \\cdot t = x \\cdot (st)\\), \\((x + y) \\cdot s = x \\cdot s + y \\cdot s\\), \\(x \\cdot (s + t) = x \\cdot s + x \\cdot t\\) and \\(0 \\cdot s = 0\\)")
             .isaPredicate(rec(uri(ACTION), INST_TYPE, uri(ADD), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
-                              uri(LAW).maybe(),
-                              laws(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive))).create();
+                              uri(MONOID).maybe(), URI_TYPE, uri("scalar_add"), INST_TYPE,
+                              uri("sort").maybe(), lst(lst(uri("X"), uri("a"), uri("b")), lst(uri("S"), uri("s"), uri("t"))),
+                              uri(LAW).maybe(), laws(Law.action, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive),
+                              uri(RULE).maybe(), actionRules(), uri(THEORY).maybe(), rec(uri("monoid_action"),
+                                      rec(uri(TYPE), uri(MONOID_ACTION_THEORY_TID), uri(ROLE),
+                                              rec(uri(MONOID), uri(MONOID), uri(ACTION), uri(ACTION), uri(ADD), uri(ADD),
+                                                  uri(ZERO), uri(ZERO), uri(ONE), instLambda("carrier_identity", REC_TID, INST_TID,
+                                                          (instance, factory) -> id_().tryToInst())))))).create();
 
     /*
      * /m's REWRITES, ONE PER RULE (Marko, 2026-11-10) — a rewrite is a simple, semantically specific alteration, turned
@@ -742,7 +752,6 @@ public class mInstSet extends AbstractInstSet {
         rules.putAll(commutativeRules().jvm());
         final Call a = from_(f("$a"));
         rules.put(uri(Law.idempotent.name()), lst(ruleTerm(ruleTerm(a, f("$op"), a), EQ_INST_TID, a)));
-        rules.put(uri(Law.poset.name()), partialOrderMotifs((x, y) -> ruleTerm(ruleTerm(x, f("$op"), y), EQ_INST_TID, x)));
         return rec(rules);
     }
 
@@ -753,6 +762,14 @@ public class mInstSet extends AbstractInstSet {
         return lst(relation.apply(a, a),
                 ruleTerm(ruleTerm(ab, MULT_INST_TID, relation.apply(b, a)), EQ_INST_TID, ruleTerm(a, EQ_INST_TID, b)),
                 ruleTerm(chain, EQ_INST_TID, ruleTerm(chain, MULT_INST_TID, relation.apply(a, c))));
+    }
+
+    private static Rec actionRules() {
+        final Call a = from_(f("$a")), s = from_(f("$s")), t = from_(f("$t"));
+        final fURI act = f("$action");
+        return rec(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$one"))), EQ_INST_TID, a)),
+                   uri(Law.left_distributive.name()), lst(ruleTerm(ruleTerm(a, act, ruleTerm(s, f("$scalar_add"), t)),
+                           EQ_INST_TID, ruleTerm(ruleTerm(a, act, s), f("$add"), ruleTerm(a, act, t)))));
     }
 
     private static Rec monoidActionRules() {
@@ -774,29 +791,28 @@ public class mInstSet extends AbstractInstSet {
     }
 
     private static Rec semilatticeBinding(final String operation, final String identity) {
-        return rec(uri(TYPE), uri(SEMILATTICE_THEORY_TID), uri(ROLE), rec(uri(OP), uri(operation), uri(ID).maybe(), uri(identity)));
+        return rec(uri(TYPE), uri(SEMILATTICE_THEORY_TID), uri(ROLE), rec(uri(OP), uri(operation), uri(ID).maybe(), uri(identity),
+                uri("join_order"), bool(JOIN.equals(operation))));
     }
 
-    private static Rec latticeRules(final String meet, final String join) {
-        final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
-        final List<Obj> associative = new ArrayList<>(), commutative = new ArrayList<>(),
-                idempotent = new ArrayList<>(), absorption = new ArrayList<>();
-        for (final String role : List.of(meet, join)) {
-            final fURI op = f("$" + role);
-            final fURI other = f("$" + (role.equals(meet) ? join : meet));
-            final Code ab = ruleTerm(a, op, b);
-            associative.add(ruleTerm(ruleTerm(ab, op, c), EQ_INST_TID, ruleTerm(a, op, ruleTerm(b, op, c))));
-            commutative.add(ruleTerm(ab, EQ_INST_TID, ruleTerm(b, op, a)));
-            idempotent.add(ruleTerm(ruleTerm(a, op, a), EQ_INST_TID, a));
-            absorption.add(ruleTerm(ruleTerm(a, op, ruleTerm(a, other, b)), EQ_INST_TID, a));
-        }
-        return rec(uri(Law.monoidic.name()), lst(associative), uri(Law.commutative.name()), lst(commutative),
-                   uri(Law.idempotent.name()), lst(idempotent), uri(Law.absorption.name()), lst(absorption));
+    private static Inst orderBinding(final String comparison) {
+        return instLambda("semilattice_" + comparison, REC_TID, INST_TID, (instance, factory) -> {
+            final boolean joinOrder = bool(true).equals(instance.asRec().at(uri("join_order")));
+            final boolean equalsLeft = LEQ.equals(comparison) != joinOrder;
+            final Inst op = instance.asRec().at(uri(OP)).asInst();
+            return instLambda(ALL, BOOL_TID, lst(T(ALL)), (lhs, call) -> {
+                final Obj rhs = call.arg(0);
+                final Obj product = op.args(lst(rhs)).apply(lhs);
+                return product.isFail() ? product : bool(product.equals(equalsLeft ? lhs : rhs));
+            });
+        });
     }
 
     private static Rec latticeOrderRules() {
-        final Map<Obj, Obj> rules = mutableMap(uri(Law.absorption.name()), latticeRules(MEET, JOIN).atDirect(uri(Law.absorption.name())));
         final Call a = from_(f("$a")), b = from_(f("$b"));
+        final Map<Obj, Obj> rules = mutableMap(uri(Law.absorption.name()), lst(
+                ruleTerm(ruleTerm(a, f("$meet"), ruleTerm(a, f("$join"), b)), EQ_INST_TID, a),
+                ruleTerm(ruleTerm(a, f("$join"), ruleTerm(a, f("$meet"), b)), EQ_INST_TID, a)));
         final Code meetOrder = ruleTerm(ruleTerm(a, f("$meet"), b), EQ_INST_TID, a);
         final Code joinOrder = ruleTerm(ruleTerm(a, f("$join"), b), EQ_INST_TID, b);
         rules.put(uri(Law.poset.name()), lst(ruleTerm(meetOrder, EQ_INST_TID, joinOrder)));
@@ -804,12 +820,8 @@ public class mInstSet extends AbstractInstSet {
     }
 
     private static Rec booleanRules() {
-        final Map<Obj, Obj> rules = new LinkedHashMap<>(latticeRules(AND, OR).jvm());
+        final Map<Obj, Obj> rules = new LinkedHashMap<>();
         final Call a = from_(f("$a")), b = from_(f("$b")), c = from_(f("$c"));
-        final Call one = from_(f("$one")), zero = from_(f("$zero"));
-        rules.put(uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, f("$and"), one), EQ_INST_TID, a),
-                ruleTerm(ruleTerm(one, f("$and"), a), EQ_INST_TID, a), ruleTerm(ruleTerm(a, f("$or"), zero), EQ_INST_TID, a),
-                ruleTerm(ruleTerm(zero, f("$or"), a), EQ_INST_TID, a)));
         final Inst not = instB(f("$not"), lst());
         final Code complement = from_(f("$a")).addInst(not);
         rules.put(uri(Law.involution.name()), lst(from_(f("$a")).addInst(not).addInst(not).eq_(a)));

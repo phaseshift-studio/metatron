@@ -319,27 +319,8 @@ public final class AlgebraTool {
             for (final Obj declarations : components) {
                 for (final var entry : declarations.recValue().entrySet()) {
                     final Rec specification = entry.getValue().asRec();
-                    final Map<Obj, Obj> bindings = new LinkedHashMap<>();
-                    boolean applicable = true;
-                    for (final var role : specification.at(uri(ROLE)).recValue().entrySet()) {
-                        final Obj source = role.getValue();
-                        final Obj value;
-                        if (source.isLst()) {
-                            final List<Obj> path = source.lstValue();
-                            if (path.size() != 2 || !path.getFirst().isUri() || !path.getLast().isUri())
-                                throw MTronException.of("expected [theory form, role] in %s", source);
-                            value = TheoryHelper.instance(carriers.getFirst(), path.getFirst().uriValue()).at(path.getLast());
-                        } else value = instance.at(source);
-                        if (value.isNoObj() && role.getKey().c().min() == 0) continue;
-                        if (value.isNoObj() && entry.getKey().c().min() == 0) {
-                            applicable = false;
-                            break;
-                        }
-                        if (value.isNoObj()) throw MTronException.of("missing role %s for %s", role.getValue(), entry.getKey());
-                        bindings.put(role.getKey().c(cInt.ONE()), value);
-                    }
-                    if (applicable
-                            && !verifyInstance(MRec.rec(bindings, specification.at(uri(TYPE)).uriValue(), null), carriers, samples, active))
+                    final Rec projected = project(instance, carriers.getFirst(), entry.getKey(), specification);
+                    if (!projected.isEmpty() && !verifyInstance(projected, carriers, samples, active))
                         return false;
                 }
             }
@@ -347,6 +328,26 @@ public final class AlgebraTool {
         } finally {
             active.remove(instance.tid());
         }
+    }
+
+    private static Rec project(final Rec instance, final Type carrier, final Obj component, final Rec specification) {
+        final Map<Obj, Obj> bindings = new LinkedHashMap<>();
+        for (final var role : specification.at(uri(ROLE)).recValue().entrySet()) {
+            final Obj source = role.getValue();
+            final Obj value;
+            if (source.isInst()) value = source.apply(instance);
+            else if (source.isLst()) {
+                final List<Obj> path = source.lstValue();
+                if (path.size() != 2 || !path.getFirst().isUri() || !path.getLast().isUri())
+                    throw MTronException.of("expected [theory form, role] in %s", source);
+                value = TheoryHelper.instance(carrier, path.getFirst().uriValue()).at(path.getLast());
+            } else value = source.isUri() ? instance.at(source) : source;
+            if (value.isNoObj() && role.getKey().c().min() == 0) continue;
+            if (value.isNoObj() && component.c().min() == 0) return rec0();
+            if (value.isNoObj()) throw MTronException.of("missing role %s for %s", role.getValue(), component);
+            bindings.put(role.getKey().c(cInt.ONE()), value);
+        }
+        return MRec.rec(bindings, specification.at(uri(TYPE)).uriValue(), null);
     }
 
     private static boolean verify(final Rec theoryInstance, final Type carrier, final List<Obj> samples, final Rec rules,
@@ -1084,10 +1085,17 @@ public final class AlgebraTool {
                     default -> -1;
                 };
                 if (direction < 0) return List.of(Result.uncheckable(law, op.role(), "absorption relates meet and join"));
-                final Obj motifs = TheoryHelper.rules(op.block().tid()).atDirect(uri(law.name()));
+                Rec lattice = op.block();
+                if (AND.equals(op.role()) || OR.equals(op.role())) {
+                    final Obj key = uri("bounded_lattice");
+                    final Obj declaration = TheoryHelper.stated(lattice.tid(), THEORY);
+                    if (declaration.isRec() && declaration.asRec().has("bounded_lattice"))
+                        lattice = project(lattice, type, key, declaration.asRec().at(key));
+                }
+                final Obj motifs = TheoryHelper.rules(lattice.tid()).atDirect(uri(law.name()));
                 if (!motifs.isLst() || motifs.lstValue().size() <= direction)
                     return List.of(Result.unchecked(law, op.role(), "the theory declares no absorption motif"));
-                return List.of(verifyRule(op.block(), type, List.of(operands.samples().get0(), operands.samples().get1()),
+                return List.of(verifyRule(lattice, type, List.of(operands.samples().get0(), operands.samples().get1()),
                         law, op.role(), motifs.lstValue().get(direction)));
             }
             case absorbing: {

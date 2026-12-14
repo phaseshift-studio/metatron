@@ -222,6 +222,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "commutative_group_theory::[op=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,id=>0,inv=>!*</m/inst/zero?rng=/m/int&dom=/m/int>].verify(carriers=>[int::T],samples=>[[2]]) % false",
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>].verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
         "semilattice_theory::[op=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,id=>true].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
+        "action_theory::[action=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,zero=>0,one=>1,scalar_add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,monoid=>mul_monoid].verify(carriers=>[int::T,int::T],samples=>[[1,2],[0,2,3]]) % true",
         "*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]]) % true",
         "*bool?decq.>>theory/boolean.verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
@@ -446,7 +447,8 @@ public class AlgebraToolTest extends AbstractMetatronTest {
             assertEquals(uri(THEORY_TID.extend("magma_theory")), binding.at(uri(TYPE)));
             assertEquals(uri(role), binding.at(uri(ROLE)).asRec().at(uri(OP)));
         }
-        assertEquals(9, rules.jvm().size());
+        assertEquals(4, rules.jvm().size());
+        assertTrue(AlgebraTool.verify(instance, List.of(BOOL_TYPE), List.of(List.of(bool(false), bool(true)))));
         for (int bits = 0; bits < 8; bits++) {
             Machine.write(f("$a"), bool((bits & 4) != 0));
             Machine.write(f("$b"), bool((bits & 2) != 0));

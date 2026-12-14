@@ -309,6 +309,7 @@ public final class mTypes {
                                 uri(ACTION), auto_from_(SELECT_INST_TID.dom(URI_TID).rng(URI_TID.maybe())
                                         .args(LST_TID)).tryToInst(),
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(URI_TID).rng(URI_TID)).tryToInst(),
+                                uri("scalar_add"), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
                                 uri(Tokens.ZERO), Uri.ZERO,
                                 uri(Tokens.ONE), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))),
                         ACTION_THEORY_TID, null),

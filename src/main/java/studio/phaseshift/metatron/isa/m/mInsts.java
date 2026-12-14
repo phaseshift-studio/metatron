@@ -22,6 +22,7 @@ import com.google.common.hash.Hashing;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -1112,6 +1113,23 @@ public final class mInsts {
      */
     public static Set<Inst> uri_insts() {
         return new LinkedHashSet<>(List.of(
+                InstBuilder.build()
+                        .tid(M_ISA_INST_TID.extend("components"), "read the named theory realizations and their role bindings")
+                        .dom(URI_TID, "an address or pattern of theory types")
+                        .rng(REC_TID, "the parent and named component bindings of each matching theory")
+                        .body((lhs, inst) -> {
+                            final Map<Obj, Obj> theories = new LinkedHashMap<>();
+                            for (final Obj type : Machine.read(lhs.uriValue()).stream().toList()) {
+                                if (!type.isType() || !type.hasVID() || !type.asType().pathIncludes(T(THEORY_TID))) continue;
+                                final Map<Obj, Obj> components = new LinkedHashMap<>();
+                                for (final Obj declarations : TheoryHelper.declarations(type.vid(), THEORY))
+                                    components.putAll(declarations.recValue());
+                                theories.put(uri(type.vid()), rec(uri(TID), uri(type.tid()), uri(THEORY), rec(components)));
+                            }
+                            return rec(theories);
+                        })
+                        .example("</m/theory/+>.components()")
+                        .create(),
                 InstBuilder.build()
                         .tid(AS_INST_TID)
                         .dom(URI_TID)
