@@ -503,8 +503,11 @@ function createConsole(instance) {
     function framePrefix() {
         /* TWO DOTS, NOT ONE: a move quotes the frame and the next expression continues
            with `..` — `move(</a>).ws_client::[…]` is a parse error, `move(</a>)..…` is
-           the code it names (Marko's rule: the parser's move seam is `..`) */
-        return REPL.frame ? "move(" + angleQuoted(REPL.frame) + ").." : "";
+           the code it names (Marko's rule: the parser's move seam is `..`).
+           ALWAYS FRAMED, `::` INCLUDED: a session that was moved to a machine stays
+           there — returning the console to the root has to move the session back, or
+           every `~::…` expression at the root runs at the machine it was last moved to. */
+        return "move(" + angleQuoted(REPL.frame || "::") + ")..";
     }
 
     /* one expression, moved to the console's frame, on the console's session (30 s) */

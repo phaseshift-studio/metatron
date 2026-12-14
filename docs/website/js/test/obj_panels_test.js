@@ -284,15 +284,38 @@ class FakeElement {
         };
     }
 
+    /* what a panel that counts a control's children (a note's parts) asks of an element */
+    get childNodes() {
+        return this.children;
+    }
+
     /* the descendants with this tag name: all a panel asks of a selector */
     querySelectorAll(tag) {
         return elementsIn(this).slice(1).filter((el) => el.tag === tag);
     }
 
     appendChild(child) {
+        child.parentNode = this;
         this.children.push(child);
         return child;
     }
+
+    remove() {
+        if (this.parentNode) {
+            this.parentNode.children = this.parentNode.children.filter((child) => child !== this);
+            this.parentNode = null;
+        }
+    }
+
+    showModal() {
+        this.attrs.open = "";
+    }
+
+    close() {
+        delete this.attrs.open;
+    }
+
+    focus() { }
 
     setAttribute(name, value) {
         this.attrs[name] = String(value);
@@ -321,8 +344,13 @@ function elementsIn(root) {
 const savedDocument = globalThis.document;
 
 function withFakeDocument() {
+    const body = new FakeElement("body");
     globalThis.document = {
         hidden: false,
+        body,
+        /* a page-level notice (the peer prefix toast) and a modal (the prefix ask) land here */
+        getElementById: (id) => elementsIn(body).find((el) => el.id === id) || null,
+        dispatchEvent: () => true,
         createElement: (tag) => new FakeElement(tag),
         /* the network's topology view draws in svg, and listens for the page's network events */
         createElementNS: (namespace, tag) => new FakeElement(tag),
@@ -467,6 +495,49 @@ test('server panels — http, ws and mqtt inherit one abstract server panel', as
             assert.ok(parts.some((el) => el.textContent === '/a'), title + ' wears the route rows');
             assert.ok(parts.some((el) => el.textContent === '/usr/dr'), title + ' names the route target');
         }
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('server panels — the listener\'s machine table is a tree whose spine is the machine stack, closed to start', async () => {
+    withFakeDocument();
+    try {
+        const factory = resolve('/m/web/http/http_server');
+        const panel = await factory({tid: '/m/web/http/http_server', vid: '/webserver/http'}, {
+            mtron: () => Promise.resolve("http_server::[origin=><http://0.0.0.0:8777>,"
+                + "route=>[/=>fs:boot/space/home,/mcp=>mcp_mtron],"
+                + "machine=>[::net=>[/=>fs:boot/space/home],"
+                + "::a::net=>[/a=>/usr/a],"
+                + "::a::b::net=>[/b=>/usr/b]]]"),
+            evalJson: () => Promise.resolve('kiln-gauge.local'),
+            open: () => { }
+        });
+        const labelOf = (el) => el.children.find((c) => c.tag === 'summary')
+            .children.find((b) => b.className === 'space-node-name').textContent;
+        const nodes = () => elementsIn(panel).filter((el) => el.tag === 'details' && el.className === 'space-node');
+        const openNode = async (el) => {
+            el.open = true;
+            el.listeners.toggle.forEach((fn) => fn({}));
+            await pause(10);
+        };
+        const rowFor = (path) => elementsIn(panel).find((el) => el.className === 'mpanel-row'
+            && el.children.some((c) => c.className === 'mpanel-k' && c.textContent === path));
+        const root = nodes().find((el) => labelOf(el) === '::');
+        assert.ok(root, 'the stack tree starts at ::');
+        assert.equal(root.open, false, 'the tree is closed to start');
+        assert.ok(!rowFor('/b'), 'a machine\'s routes are not painted until its stack opens');
+        await openNode(root);
+        const a = nodes().find((el) => labelOf(el) === '::a::');
+        assert.ok(a, 'the ::a:: stack sits under ::');
+        assert.equal(a.open, false, 'the child stack is closed too');
+        assert.ok(rowFor('/'), 'the root\'s own route is a leaf once :: opens');
+        await openNode(a);
+        const ab = nodes().find((el) => labelOf(el) === '::a::b::');
+        assert.ok(ab, 'the ::a::b:: stack nests under ::a::');
+        assert.ok(!rowFor('/b'), 'the nested stack\'s routes wait for it to open');
+        await openNode(ab);
+        assert.ok(rowFor('/b'), 'the stack\'s own routes are its leaves');
     } finally {
         globalThis.document = savedDocument;
     }
@@ -1035,8 +1106,245 @@ test('network panel — the listeners are the sockets the machine serves, each a
         await pause(20);
         const framedDoors = elementsIn(framedPanel).filter((el) => el.className === 'network-target' && el.classList.contains('door'));
         framedDoors[0].click();
-        assert.equal(framed[0].vid, '::a::net/listener/http/localhost/8777',
-            'the door lands in the frame the card reads in');
+        assert.equal(framed[0].vid, '~::net/listener/http/localhost/8777',
+            'the door keeps the ~ (at my current machine), never an absolute frame');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — clicking a peer reports the // prefix whose range is its uri', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const calls = [];
+        const viewed = [];
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                if (expr === '*<::net/peer>') return Promise.resolve(
+                    '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
+                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]');
+                if (expr === '*<::net/prefix>') return Promise.resolve('[//0=>ws://ginger:8555/mtron]');
+                return Promise.resolve('');
+            },
+            currentFrame: () => null,
+            signal: life.signal,
+            view: (url) => viewed.push(url)
+        });
+        await pause(20);
+        const row = elementsIn(panel).find((el) => el.classList.contains('peer-prefix'));
+        assert.ok(row, 'the peer row answers the prefix question');
+        row.click();
+        await pause(20);
+        const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
+        assert.ok(toast, 'the message appears at the bottom of the page');
+        assert.equal(toast.textContent, '//0 => ws://ginger:8555/mtron', 'it states the row that has the prefix');
+        assert.ok(calls.includes('*<::net/prefix>'), 'the prefix table is read for the lookup');
+        assert.equal(viewed.length, 0, 'the row click no longer views the instance');
+        assert.equal(elementsIn(document.body).filter((el) => el.className === 'portal-ask').length, 0,
+            'a found prefix needs no popup');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — a peer with no prefix asks for one and writes it in', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        let prefixTable = '[//0=>ws://other:8555/mtron]';
+        const calls = [];
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                if (expr === '*<::net/peer>') return Promise.resolve(
+                    '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
+                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]');
+                if (expr === '*<::net/prefix>') return Promise.resolve(prefixTable);
+                if (expr === '@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]') {
+                    prefixTable = '[//0=>ws://other:8555/mtron,//3=>ws://ginger:8555/mtron]';
+                    return Promise.resolve(prefixTable);
+                }
+                return Promise.resolve('');
+            },
+            currentFrame: () => null,
+            signal: life.signal
+        });
+        await pause(20);
+        elementsIn(panel).find((el) => el.classList.contains('peer-prefix')).click();
+        await pause(20);
+        const ask = elementsIn(document.body).find((el) => el.className === 'portal-ask');
+        assert.ok(ask, 'the popup asks for a // prefix');
+        const input = elementsIn(ask).find((el) => el.className === 'portal-ask-input');
+        assert.equal(input.value, '//', 'the // is in the field from the start');
+        input.value = '//3';
+        elementsIn(ask).find((el) => el.tag === 'form')
+            .listeners.submit.forEach((fn) => fn({ preventDefault() { }, stopPropagation() { } }));
+        await pause(20);
+        assert.ok(calls.includes('@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]'),
+            'enter writes the console\'s own @~::net expression, whatever the machine');
+        assert.ok(elementsIn(panel).some((el) => el.className === 'mpanel-row'
+            && el.children.some((child) => child.className === 'mpanel-k' && child.textContent === '//3')),
+            'the prefix section shows the new prefix after the write');
+        assert.equal(elementsIn(document.body).filter((el) => el.className === 'portal-ask').length, 0,
+            'the popup closes after the write');
+        assert.ok(elementsIn(document.body).some((el) => el.className === 'portal-toast'
+            && el.textContent === '//3 => ws://ginger:8555/mtron'), 'the new row is announced');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — the prefix write is the console\'s @~::net expression whatever the frame', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        let prefixTable = '[//0=>ws://other:8555/mtron]';
+        const calls = [];
+        const writes = [];
+        const factory = resolve('/m/mach/component/network');
+        const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                return Promise.resolve('');
+            },
+            /* the console's evaluator is the bound session: it prefixes the console frame,
+               so `~::net` reads follow the page — every read and the write ride it */
+            eval: (expr) => {
+                if (expr === '*<~::net/peer>') return Promise.resolve(
+                    '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
+                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]');
+                if (expr === '*<~::net/prefix>') return Promise.resolve(prefixTable);
+                if (expr === '@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]') {
+                    writes.push(expr);
+                    prefixTable = '[//0=>ws://other:8555/mtron,//3=>ws://ginger:8555/mtron]';
+                    return Promise.resolve(prefixTable);
+                }
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::a::',
+            signal: life.signal
+        });
+        await pause(20);
+        elementsIn(panel).find((el) => el.classList.contains('peer-prefix')).click();
+        await pause(20);
+        const ask = elementsIn(document.body).find((el) => el.className === 'portal-ask');
+        elementsIn(ask).find((el) => el.className === 'portal-ask-input').value = '//3';
+        elementsIn(ask).find((el) => el.tag === 'form')
+            .listeners.submit.forEach((fn) => fn({ preventDefault() { }, stopPropagation() { } }));
+        await pause(20);
+        assert.deepEqual(writes, ['@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]'],
+            'the write is the console\'s frame-relative expression, sent through api.eval');
+        assert.ok(!calls.some((expr) => /prefix >>=|\*<~::net/.test(expr)),
+            'the reader socket is never asked: the bound console session carries every read and the write');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — a dynamic card reads and dials at the session\'s bound machine, with no move', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const calls = [];
+        const factory = resolve('/m/mach/component/network');
+        const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
+        const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                if (expr === '*<~::net/roster>') return Promise.resolve(roster);
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        console.error('DEBUG CALLS', JSON.stringify(calls));
+        assert.ok(calls.includes('*<~::net/roster>'),
+            'the dynamic card reads at the session\'s bound machine — a bare ~:: read, no move');
+        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
+        assert.ok(door, 'a roster endpoint is a door');
+        door.click();
+        await pause(20);
+        assert.ok(calls.includes('map([host=><ws://ginger:8555/mtron>].as(ws_client::T))'),
+            'a dial is the bare map — the session is bound to the machine it was moved to');
+        assert.ok(!calls.some((expr) => /^move\(</.test(expr)),
+            'no expression carries a move');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — a dial the machine refuses is reported, not swallowed', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const calls = [];
+        const factory = resolve('/m/mach/component/network');
+        const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
+        const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            eval: (expr) => {
+                calls.push(expr);
+                if (expr === '*<~::net/roster>') return Promise.resolve(roster);
+                if (/^map\(\[host=>/.test(expr)) return Promise.resolve("fail::[no such host]");
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
+        assert.ok(door, 'a roster endpoint is a door');
+        door.click();
+        await pause(20);
+        const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
+        assert.ok(toast && /dial failed: fail::\[no such host\]/.test(toast.textContent),
+            'a refused dial shows the machine\'s fail instead of vanishing');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
+test('network panel — a roster endpoint whose peer already exists reports the relation instead of dialing', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const calls = [];
+        const factory = resolve('/m/mach/component/network');
+        const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
+        const peers = '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
+            + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]';
+        const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            eval: (expr) => {
+                calls.push(expr);
+                if (expr === '*<~::net/roster>') return Promise.resolve(roster);
+                if (expr === '*<~::net/peer>') return Promise.resolve(peers);
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
+        assert.ok(door, 'a roster endpoint is a door');
+        door.click();
+        await pause(20);
+        const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
+        assert.equal(toast && toast.textContent, 'ws/ginger/8555/mtron => ws://ginger:8555',
+            'the existing peer is reported as its row: key => origin');
+        assert.ok(!calls.some((expr) => /^map\(/.test(expr)), 'the peer is not dialed again');
     } finally {
         life.abort();
         globalThis.document = savedDocument;

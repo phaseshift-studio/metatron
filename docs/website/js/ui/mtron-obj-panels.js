@@ -788,10 +788,15 @@ const { from_, move_ } = StartLess;
        client and tools; the `#` route templates are rendered dimmed). */
     function networkPanel(env, api) {
         const box = node("div", "mpanel network-panel");
-        /* THE NETWORK IS READ AS THE MACHINE'S OWN DATA (x-mtron), never JSON: JSON drops
-           tids and hands every nested rec back as one string, which is why a roster row
-           read as a brace dump instead of the endpoints the machine carries. */
-        const evalMtron = (api && api.mtron) || (() => Promise.resolve(""));
+        /* THE CONSOLE'S EVALUATOR IS THE BOUND SESSION: evaluateThen frames every expression
+           at the console's machine (`move(<frame>)..`), so a `~::net` read follows the page
+           and switches over with it. a reader socket stays at the root — reading through
+           api.mtron is why the panel always showed ::net. api.mtron is the fallback for a
+           panel mounted without a console. the answers are still machine data (never JSON):
+           JSON drops tids and hands every nested rec back as one string, which is why a
+           roster row read as a brace dump instead of the endpoints the machine carries. */
+        const evalMtron = (api && typeof api.eval === "function" ? api.eval : null)
+            || (api && api.mtron) || (() => Promise.resolve(""));
         const declared = String((env && env.vid) || "::net");
         const dynamic = declared.charAt(0) === "~";
         let frame = (api && api.currentFrame) ? api.currentFrame() : null;
@@ -803,9 +808,9 @@ const { from_, move_ } = StartLess;
            listener's server, a roster discovery) needs its tid, and plain() hands back the
            entries alone. no write() here — rendering an obj can resolve an auto inst. */
         const readTyped = async (vid) => {
-            const expr = (dynamic && frame)
-                ? "move(<" + frame + ">).*<" + vid + ">"
-                : deref(vid);
+            /* NO MOVE: the JS session is bound to the machine the console moved to, so a
+               dynamic card's `~` resolves at the session's frame on its own */
+            const expr = deref(vid);
             const text = String((await evalMtron(expr)) || "").trim();
             if (!text) return null;
             try {
@@ -818,6 +823,140 @@ const { from_, move_ } = StartLess;
             const value = await readTyped(vid);
             return value == null || (value.isNoObj && value.isNoObj()) ? null : plain(value);
         };
+        /* ── a peer's prefix ─────────────────────────────────────────────────────
+           THE PREFIX TABLE MAPS A PREFIX TO A URI (`[//0 => ws://…]`): clicking a peer
+           searches the table's RANGE side for the peer's own uri. a hit is reported as
+           the row it is — `//0 => ws://…` — in a message that dissolves; a miss asks for
+           a prefix and writes it in with the console's own update. */
+        let toastEl = null;
+        function toast(text) {
+            if (toastEl && typeof toastEl.remove === "function") toastEl.remove();
+            toastEl = node("div", "portal-toast");
+            toastEl.setAttribute("role", "status");
+            toastEl.textContent = text;
+            if (document.body) document.body.appendChild(toastEl);
+            /* it dissolves via its own animation; the node goes when the fade ends */
+            toastEl.addEventListener("animationend", () => {
+                if (toastEl && typeof toastEl.remove === "function") toastEl.remove();
+                toastEl = null;
+            });
+            return toastEl;
+        }
+
+        /* the prefix whose URI is `uri`, from the table's range side; null when none */
+        async function prefixFor(uri) {
+            try {
+                const table = await readFresh(base + "/prefix");
+                if (!table || typeof table !== "object") return null;
+                const hit = Object.entries(table).find(([, value]) => String(value).trim() === uri);
+                return hit ? String(hit[0]) : null;
+            } catch (ignored) {
+                return null;
+            }
+        }
+
+        /* THE PEER ALREADY AT AN ENDPOINT: the peer table's member whose dialable host is
+           this uri — its key (ws/ginger/8555/mtron) and its origin (ws://ginger:8555), the
+           row the panel renders — or null. an existing peer is answered, never re-dialed. */
+        async function peerFor(uri) {
+            try {
+                const table = await readFresh(base + "/peer");
+                if (!table || typeof table !== "object") return null;
+                const hit = Object.entries(table).find(([, peer]) => {
+                    if (!peer || typeof peer !== "object") return false;
+                    const client = peer.client && typeof peer.client === "object" ? peer.client : {};
+                    return String(client.host || peer.host || peer.origin || "").trim() === uri;
+                });
+                if (!hit) return null;
+                return {key: String(hit[0]), where: String(hit[1].origin || hit[1].host || uri)};
+            } catch (ignored) {
+                return null;
+            }
+        }
+
+        /* ASK FOR THE // PREFIX when a uri has none: a one-field modal. enter answers,
+           escape (or a click outside) gives up. the answer is the `//`-prefixed key. */
+        function askPrefix(uri) {
+            return new Promise((resolve) => {
+                const ask = node("dialog", "portal-ask");
+                const form = node("form", "portal-ask-form");
+                form.appendChild(node("div", "portal-ask-label", "no prefix for " + uri));
+                /* THE // IS IN THE FIELD AND ALWAYS THERE: the text starts as //, the user
+                   types to the right of it, and the prefix cannot be deleted or replaced
+                   away — whatever is typed is the prefix's name */
+                const input = node("input", "portal-ask-input");
+                input.type = "text";
+                input.autocomplete = "off";
+                input.spellcheck = false;
+                input.value = "//";
+                const keepPrefix = () => {
+                    let value = String(input.value || "");
+                    if (value.startsWith("//")) return;
+                    value = "//" + value.replace(/^\/+/, "");
+                    input.value = value;
+                    if (typeof input.setSelectionRange === "function") input.setSelectionRange(value.length, value.length);
+                };
+                input.addEventListener("input", keepPrefix);
+                input.addEventListener("keydown", (ev) => {
+                    /* the caret never eats into the prefix: backspace/delete at its edge is refused */
+                    const at = typeof input.selectionStart === "number" ? input.selectionStart : null;
+                    if (at == null || input.selectionStart !== input.selectionEnd) return;
+                    if (ev.key === "Backspace" && at <= 2) ev.preventDefault();
+                    if (ev.key === "Delete" && at < 2) ev.preventDefault();
+                });
+                form.appendChild(input);
+                const hint = node("div", "portal-ask-hint", "enter adds the prefix · esc cancels");
+                form.appendChild(hint);
+                ask.appendChild(form);
+                if (document.body) document.body.appendChild(ask);
+                const done = (answer) => {
+                    try {
+                        if (typeof ask.close === "function") ask.close();
+                    } catch (ignored) {
+                    }
+                    if (typeof ask.remove === "function") ask.remove();
+                    resolve(answer);
+                };
+                form.addEventListener("submit", (ev) => {
+                    ev.preventDefault();
+                    /* the // lives outside the field: strip one the user pasted (or typed)
+                       so the key is always exactly one // + the name */
+                    const raw = String(input.value || "").trim().replace(/\s+/g, "").replace(/^\/\//, "");
+                    if (!raw) {
+                        hint.textContent = "a prefix name is required — esc cancels";
+                        return;
+                    }
+                    done("//" + raw);
+                });
+                ask.addEventListener("cancel", (ev) => {
+                    ev.preventDefault();
+                    done(null);
+                });
+                ask.addEventListener("click", (ev) => {
+                    if (ev.target === ask) done(null);
+                });
+                if (typeof ask.showModal === "function") ask.showModal();
+                else ask.setAttribute("open", "");
+                if (typeof input.focus === "function") input.focus();
+                if (typeof input.setSelectionRange === "function") input.setSelectionRange(2, 2);
+            });
+        }
+
+        /* WRITE THE PREFIX — ONE EXPRESSION ON EVERY MACHINE, the console's own:
+             @~::net/prefix >>= +[//3 => ws://…]
+           `~::net` is the frame the card reads in, so the write lands wherever the console
+           stands; api.eval evaluates it on the console's session (which moves to that
+           frame), api.mtron is the fallback for a panel mounted without a console. */
+        async function addPrefix(prefix, uri) {
+            /* the uri is ALWAYS angle-quoted: a . or a space in it would otherwise change
+               what the bare token parses as */
+            const expr = "@~::net/prefix >>= +[" + prefix + " => " + angleQuoted(uri) + "]";
+            const send = (api && typeof api.eval === "function") ? api.eval : evalMtron;
+            const text = String((await send(expr)) || "").trim();
+            if (/^fail::/.test(text)) throw new Error(text);
+            return text;
+        }
+
         let token = 0;
 
         const head = node("div", "mpanel-head");
@@ -914,26 +1053,35 @@ const { from_, move_ } = StartLess;
                     uriEl.title = "open " + client + " for this address";
                     uriEl.addEventListener("click", async (ev) => {
                         ev.stopPropagation();
+                        /* A PEER THAT IS ALREADY THERE IS ANSWERED, NOT DIALED AGAIN — the same
+                           dissolving message the peer→prefix answer uses, showing the relation
+                           it already is: the peer's key and its origin
+                             ws/ginger/8555/mtron => ws://ginger:8555 */
+                        const existing = await peerFor(shown);
+                        if (existing) {
+                            toast(existing.key + " => " + existing.where);
+                            return;
+                        }
                         /* THE CONSOLE'S OWN IDIOM, verbatim:
                              map([host=><ws://…>].as(ws_client::T))
                            `map` APPLIES the construction — that is what dials and mints the
-                           peer at <frame>net/peer. the bare literal
+                           peer at the session's machine (`~::net/peer`). the bare literal
                            `ws_client::[host=><…>]` only annotates: it answered the same rec
-                           and registered nothing (the difference Marko pointed at). when the
-                           page console sits in a pushed frame, the move rides along — the
-                           call seam is one dot (`move(<::b::>).map(…)`). */
-                        const frame = (typeof api.currentFrame === "function") ? api.currentFrame() : null;
+                           and registered nothing (the difference Marko pointed at). NO MOVE:
+                           the JS session is bound to the machine the console moved to. */
                         const code = "map([host=><" + shown + ">].as(" + client + "::T))";
-                        const expr = (frame && frame !== "::")
-                            ? "move(<" + frame + ">)." + code
-                            : code;
+                        const expr = code;
                         /* A DOOR DIALS — it does not open a modal: the construction
                            registers the peer, then the panel re-reads so the new member
                            shows up under `peer` straight away. */
                         uriEl.classList.add("busy");
                         try {
-                            await api.mtron(expr);
-                        } catch (ignored) {
+                            /* THE ANSWER IS READ: a fail the machine answers is reported as a
+                               toast instead of vanishing (the old catch-ignored swallowed it) */
+                            const answer = String((await evalMtron(expr)) || "").trim();
+                            if (/^fail::/.test(answer)) toast("dial failed: " + answer);
+                        } catch (problem) {
+                            toast("dial failed: " + (problem && problem.message ? problem.message : problem));
                         }
                         uriEl.classList.remove("busy");
                         await load();
@@ -1036,8 +1184,7 @@ const { from_, move_ } = StartLess;
            is its own utility, so the names come from the stream's tids, never from the field. */
         async function readDiscoveryStatuses() {
             if (!api || typeof api.mtron !== "function") return null;
-            const expr = (dynamic && frame ? "move(<" + frame + ">)." : "")
-                + deref(base + "/roster/discover") + ".status()";
+            const expr = deref(base + "/roster/discover") + ".status()";
             try {
                 const text = String((await evalMtron(expr)) || "").trim();
                 if (!text || text === "noobj" || /^fail::/.test(text)) return null;
@@ -1056,8 +1203,7 @@ const { from_, move_ } = StartLess;
            not read leaves the LEDs off; it must never fail the panel. */
         async function readStatuses() {
             if (!api || typeof api.mtron !== "function") return null;
-            const expr = (dynamic && frame ? "move(<" + frame + ">)." : "")
-                + deref(base + "/listener") + " >-.-<[dom()=>rng().status()].sum()";
+            const expr = deref(base + "/listener") + " >-.-<[dom()=>rng().status()].sum()";
             try {
                 const text = String((await evalMtron(expr)) || "").trim();
                 if (!text || text === "noobj" || /^fail::/.test(text)) return null;
@@ -1089,7 +1235,8 @@ const { from_, move_ } = StartLess;
                has no room for every route, so the details stay one click away. */
             const serverTid = SERVER_TIDS[String(key).split("/")[0].toLowerCase()];
             if (serverTid && api && typeof api.open === "function") {
-                const path = (dynamic ? resolveFrame(base, frame) : base) + "/listener/" + key;
+                /* the path keeps the `~` (at my current machine), never an absolute frame */
+                const path = base + "/listener/" + key;
                 originEl.classList.add("door");
                 originEl.title = "open this listener's routes";
                 originEl.addEventListener("click", (ev) => {
@@ -1178,12 +1325,12 @@ const { from_, move_ } = StartLess;
                        the member itself. the spaces around `*` matter (multiply, not deref),
                        and the machine rides in the move so the write lands at that level.
                        At the root there is nothing to move: the absolute path is enough. */
-                    const machine = (dynamic && frame && frame !== "::") ? String(frame) : "";
-                    const peerPath = (dynamic ? resolveFrame(base, frame) : base) + "/peer/" + key;
+                    const peerPath = base + "/peer/" + key;
                     const recipe = "<" + peerPath + ">.-<[_ * client.@_.>>=noobj,_.@_.>>=noobj]";
-                    const expr = machine ? "move(<" + machine + ">).." + recipe : recipe;
+                    /* NO MOVE: the session stands at the machine; the `~` in the path says so */
+                    const expr = recipe;
                     try {
-                        await api.mtron(expr);
+                        await evalMtron(expr);
                     } catch (ignored) {
                     }
                     await load();
@@ -1204,10 +1351,10 @@ const { from_, move_ } = StartLess;
                    server — the machine's own analysis is the honest fallback and the
                    modal says which one it is showing. */
                 const origin = member.origin || member.host;
-                const own = "::net/analyzer/analysis";
+                const own = "~::net/analyzer/analysis";
                 const read = async (expr) => {
                     try {
-                        const text = String((await api.mtron(expr)) || "").trim();
+                        const text = String((await evalMtron(expr)) || "").trim();
                         return text && text !== "noobj" && !/^fail::/.test(text) ? text : "";
                     } catch (ignored) {
                         return "";
@@ -1225,12 +1372,33 @@ const { from_, move_ } = StartLess;
             /* the note column is the INTERACTIONS column: what this peer offers (its tools)
                and what the page can ask of it (its analysis) live together */
             noteEl.appendChild(chart);
-            /* a ws peer with an mtron endpoint is an instance: the page can wear its data */
-            const endpoint = !template ? (client.host || member.host) : null;
-            if (!template && endpoint && /^wss?:\/\//.test(String(member.origin || "")) && api && typeof api.view === "function") {
-                rowEl.classList.add("instance");
-                rowEl.title = "view this instance: " + endpoint;
-                rowEl.addEventListener("click", () => api.view(endpoint));
+            /* THE PEER'S URI: the dialable endpoint (host), else the origin — an inbound
+               peer has no dialable host, so its origin is the only uri it carries. the
+               prefix table's RANGE side is searched for this uri when the row is clicked.
+               the WHOLE row (the origin cell included) answers the prefix question — no
+               part of the peer is a different door any more. */
+            const uri = template ? null : String(client.host || member.host || member.origin || "");
+            if (uri) {
+                rowEl.classList.add("peer-prefix");
+                rowEl.title = "find the // prefix for " + uri;
+                rowEl.addEventListener("click", async (ev) => {
+                    ev.stopPropagation();
+                    try {
+                        const prefix = await prefixFor(uri);
+                        if (prefix) {
+                            toast(prefix + " => " + uri);
+                            return;
+                        }
+                        const entered = await askPrefix(uri);
+                        if (!entered) return;
+                        await addPrefix(entered, uri);
+                        toast(entered + " => " + uri);
+                        await load();
+                        document.dispatchEvent(new CustomEvent("metatron:network-changed"));
+                    } catch (problem) {
+                        toast("prefix failed: " + (problem && problem.message ? problem.message : problem));
+                    }
+                });
             }
             return rowEl;
         }
@@ -2554,8 +2722,9 @@ const { from_, move_ } = StartLess;
             return "/m/sys/ui/console";
         };
 
-        entries.forEach(([key, target]) => {
-            const path = String(key);
+        /* ONE ROUTE'S ROW (path => target, with its door/copy/link mark): the flat union
+           `route` and each machine's own table under `machine` draw the same row. */
+        const routeRow = (path, target) => {
             const row = node("div", "mpanel-row");
             row.appendChild(node("span", "mpanel-k", path));
             const v = node("span", "mpanel-v");
@@ -2634,11 +2803,67 @@ const { from_, move_ } = StartLess;
                 }
             }
             row.appendChild(v);
-            box.appendChild(row);
-            if (structuredValue(target)) {
-                box.appendChild(structuredRows(target, 1, segmentsOfField(rec, target), readLeaf));
-            }
-        });
+            return row;
+        };
+        const addRoutes = (tableEntries) => {
+            tableEntries.forEach(([key, target]) => {
+                const path = String(key);
+                box.appendChild(routeRow(path, target));
+                if (structuredValue(target)) {
+                    box.appendChild(structuredRows(target, 1, segmentsOfField(rec, target), readLeaf));
+                }
+            });
+        };
+        addRoutes(entries);
+        /* THE LISTENER'S PER-MACHINE TABLES: `machine => [<level> => <routes>]` is the
+           sibling of the flat union `route` — each machine that shares the socket keeps its
+           own path => target table, keyed by the level's own address (`::net` at the root,
+           `::a::b::net` in a child). the tree's SPINE IS THE MACHINE STACK — the address
+           without the trailing net (`::`, `::a::`, `::a::b::`, `::c::d::e::`) — each stack
+           under its prefix, the level's routes as its leaves. closed to start; a [+] opens
+           the whole subtree. */
+        const machineField = rec.at("machine");
+        const machines = machineField && machineField.isRec && machineField.isRec() ? [...machineField.js] : [];
+        if (machines.length) {
+            const stackOf = (key) => String(key).trim().replace(/net$/, "").replace(/\/+$/, "") || "::";
+            const segmentsOf = (stack) => String(stack).replace(/^::/, "").replace(/::$/, "").split("::").filter(Boolean);
+            const parentOf = (stack) => {
+                if (stack === "::") return null;
+                const segs = segmentsOf(stack);
+                return segs.length <= 1 ? "::" : "::" + segs.slice(0, -1).join("::") + "::";
+            };
+            const tableAt = new Map();
+            const stacks = new Set();
+            machines.forEach(([key, table]) => {
+                const stack = stackOf(key);
+                tableAt.set(stack, table && table.isRec && table.isRec() ? [...table.js] : []);
+                /* every stack on the way keeps its place: ::a::b:: brings ::a:: in */
+                const segs = segmentsOf(stack);
+                for (let i = 1; i < segs.length; i++) stacks.add("::" + segs.slice(0, i).join("::") + "::");
+                stacks.add(stack);
+            });
+            const nodeOf = (stack) => treeNode({
+                label: stack,
+                title: "the routes of " + stack,
+                open: false,
+                load: async () => {
+                    const children = [...stacks]
+                        .filter((s) => s !== stack && parentOf(s) === stack)
+                        .sort((a, b) => a.localeCompare(b))
+                        .map(nodeOf);
+                    const leaves = [];
+                    (tableAt.get(stack) || []).forEach(([path, target]) => {
+                        leaves.push(routeRow(String(path), target));
+                        if (structuredValue(target)) {
+                            leaves.push(structuredRows(target, 1, segmentsOfField(rec, target), readLeaf));
+                        }
+                    });
+                    return [...children, ...leaves];
+                }
+            });
+            const tops = [...stacks].filter((s) => !stacks.has(parentOf(s))).sort((a, b) => a.localeCompare(b));
+            tops.forEach((stack) => box.appendChild(nodeOf(stack)));
+        }
         return box;
     }
 
@@ -2809,36 +3034,40 @@ const { from_, move_ } = StartLess;
        LEAF and stops being a disclosure: the absence of children IS the statement, so no
        line says "no children", no [+] offers a subtree that is not there, and no click
        opens an empty box. */
-    function spaceNode(uri, api, open, label) {
+    /* A TREE NODE — the space [graph]'s disclosure, generalized: a labelled <details> whose
+       children load on first open, a name that may open a card (no onOpen: the summary
+       toggles), a [+] that walks the subtree inside the read budget, and a LEAF that stops
+       being a disclosure when the load finds nothing under it. the classes are the space
+       tree's (space-node…), so every tree wears the same look. */
+    function treeNode({label, title, open = false, onOpen = null, load = null, budget = SPACE_EXPAND_BUDGET}) {
         const details = document.createElement("details");
         details.className = "space-node";
         details.open = !!open;
         const summary = document.createElement("summary");
         summary.className = "space-node-head";
-        const name = label || String(uri).split("/").filter(Boolean).pop() || String(uri);
-        const button = node("button", "space-node-name", name);
-        button.type = "button";
-        button.title = String(uri);
-        button.addEventListener("click", (ev) => {
+        const name = node("button", "space-node-name", label);
+        name.type = "button";
+        if (title) name.title = title;
+        name.addEventListener("click", (ev) => {
+            if (typeof onOpen !== "function") return;   /* no card to open: the summary toggles */
             ev.preventDefault();
             ev.stopPropagation();
-            if (api && typeof api.open === "function")
-                api.open({vid: String(uri), raw: String(uri), shortTid: name});
+            onOpen();
         });
-        summary.appendChild(button);
+        summary.appendChild(name);
         const more = node("button", "space-node-expand", "+");
         more.type = "button";
         more.title = "expand this node and everything under it";
         more.addEventListener("click", (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
-            void expandAll(details, {left: SPACE_EXPAND_BUDGET});
+            void expandAll(details, {left: budget});
         });
         summary.appendChild(more);
         details.appendChild(summary);
         const kids = node("div", "space-node-kids");
         details.appendChild(kids);
-        /* THE LEAF ITSELF: only the read can say it (children are enumerated, never
+        /* THE LEAF ITSELF: only the load can say it (children are enumerated, never
            guessed), so the node loses its disclosure when the answer comes back empty */
         const leaf = () => {
             details.dataset.leaf = "true";
@@ -2848,18 +3077,18 @@ const { from_, move_ } = StartLess;
         };
         /* the load is ONE promise per node: a toggle and a [+] await the same read */
         let loaded = null;
-        const load = () => {
+        const loadOnce = () => {
             if (loaded) return loaded;
             loaded = (async () => {
                 kids.appendChild(node("div", "space-node-empty", "reading …"));
                 try {
-                    const children = await spaceChildren(api, String(uri));
+                    const children = (typeof load === "function" ? await load() : []) || [];
                     if (!children.length) {
                         leaf();
                         return;
                     }
                     kids.textContent = "";
-                    children.forEach((child) => kids.appendChild(spaceNode(child, api, false, null)));
+                    children.forEach((child) => kids.appendChild(child));
                 } catch (problem) {
                     kids.textContent = "";
                     kids.appendChild(node("div", "space-node-empty",
@@ -2869,7 +3098,7 @@ const { from_, move_ } = StartLess;
             return loaded;
         };
         /* expandAll walks a node's children through these two, so the tree needs no query */
-        details.loadChildren = load;
+        details.loadChildren = loadOnce;
         details.childList = kids;
         details.addEventListener("toggle", () => {
             /* a leaf has nothing to disclose: a stray toggle (a keyboard open, another
@@ -2878,10 +3107,26 @@ const { from_, move_ } = StartLess;
                 details.open = false;
                 return;
             }
-            if (details.open) load();
+            if (details.open) loadOnce();
         });
-        if (open) load();
+        if (open) loadOnce();
         return details;
+    }
+
+    /* ONE NODE of the space tree: its name opens the uri's card, its toggle reads its
+       children, and its [+] reads the whole subtree under it. */
+    function spaceNode(uri, api, open, label) {
+        const name = label || String(uri).split("/").filter(Boolean).pop() || String(uri);
+        return treeNode({
+            label: name,
+            title: String(uri),
+            open: !!open,
+            onOpen: api && typeof api.open === "function"
+                ? () => api.open({vid: String(uri), raw: String(uri), shortTid: name})
+                : null,
+            load: async () => (await spaceChildren(api, String(uri)))
+                .map((child) => spaceNode(child, api, false, null))
+        });
     }
 
     /* [+] ON A NODE: open it, read it, and do the same to every node under it — the whole
