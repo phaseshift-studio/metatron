@@ -152,7 +152,8 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         final grphSpace other = grphSpace.of(rec(uri(PATTERN), uri("t:#"), uri(ROUTE), rec(uri("t:"), uri(""))),
                 f("/sys/space/grph/other"));
         try {
-            final var vertex = other.sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 1).next();
+            final var vertex = other.sjvm().addV("person").property(org.apache.tinkerpop.gremlin.structure.T.id, 1)
+                    .property("name", "marko").property("age", 29).next();
             final Obj first = ObjTP3Serializer.single().read(modern.sjvm().V(1).next());
             final Obj second = ObjTP3Serializer.single().read(vertex);
             assertEquals(f("/g/V/1"), first.vid());
