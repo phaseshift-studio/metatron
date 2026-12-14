@@ -723,10 +723,15 @@ public class mInstSet extends AbstractInstSet {
 
     private static Rec posetRules() {
         final Call a = from_(f("$a")), b = from_(f("$b"));
-        final List<Obj> rules = new ArrayList<>(List.of(from_(f("$a")).lte_(a), from_(f("$a")).gte_(a),
-                from_(f("$a")).lt_(a).eq_(bool(false)), from_(f("$a")).gt_(a).eq_(bool(false))));
-        for (final String role : List.of(LEQ, GEQ))
-            rules.addAll(partialOrderMotifs((x, y) -> ruleTerm(x, f("$" + role), y)).lstValue());
+        final Code x = from_(f("$order")).apply_(a), y = from_(f("$order")).apply_(b);
+        final List<Obj> rules = new ArrayList<>(List.of(ruleTerm(x, LTE_INST_TID, x), ruleTerm(x, GTE_INST_TID, x),
+                from_(f("$order")).apply_(a).lt_(x).eq_(bool(false)),
+                from_(f("$order")).apply_(a).gt_(x).eq_(bool(false))));
+        for (final String role : List.of(LEQ, GEQ)) {
+            final fURI op = f("$" + role);
+            rules.addAll(partialOrderMotifs((lhs, rhs) -> ruleTerm(lhs, op, rhs)).lstValue());
+            rules.add(ruleTerm(ruleTerm(a, op, b), EQ_INST_TID, ruleTerm(x, LEQ.equals(role) ? LTE_INST_TID : GTE_INST_TID, y)));
+        }
         rules.add(ruleTerm(ruleTerm(a, f("$leq"), b), EQ_INST_TID, ruleTerm(b, f("$geq"), a)));
         return rec(uri(Law.poset.name()), lst(rules));
     }
@@ -758,7 +763,7 @@ public class mInstSet extends AbstractInstSet {
         return rec(uri(Law.action.name()), lst(ruleTerm(ruleTerm(as, act, t), EQ_INST_TID,
                         ruleTerm(a, act, ruleTerm(s, f("$scalar_op"), t)))),
                    uri(Law.unit.name()), lst(ruleTerm(ruleTerm(a, act, from_(f("$scalar_id"))), EQ_INST_TID,
-                        from_(f("$a")).map_(from_(f("$one"))))),
+                        from_(f("$one")).apply_(a))),
                    uri(Law.absorbing.name()), lst(ruleTerm(ruleTerm(zero, act, s), EQ_INST_TID, zero)),
                    uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(ruleTerm(a, add, b), act, s), EQ_INST_TID,
                         ruleTerm(as, add, ruleTerm(b, act, s)))));
@@ -827,7 +832,9 @@ public class mInstSet extends AbstractInstSet {
         final fURI mul = f("$mul");
         final Code inverse = from_(f("$a")).addInst(instB(f("$inv"), lst()));
         final Code reciprocal = ruleTerm(ruleTerm(a, mul, inverse), EQ_INST_TID, one);
-        final Code nonzeroInverse = from_(f("$a")).choose_(rec(is_(eq_(zero)), bool(true), id_(), reciprocal)).rng_();
+        final Code member = ruleTerm(inverse, TEST_INST_TID.dom(ALL.maybeSome()).rng(BOOL_TID), from_(f("$A")));
+        final Code nonzeroInverse = from_(f("$a")).choose_(rec(is_(eq_(zero)), bool(true), id_(),
+                ruleTerm(member, MULT_INST_TID, reciprocal))).rng_();
         return rec(uri(Law.commutative.name()), lst(ruleTerm(ruleTerm(a, mul, b), EQ_INST_TID, ruleTerm(b, mul, a))),
                    uri(Law.unit.name()), lst(from_(f("$zero")).neq_(one)),
                    uri(Law.involution.name()), lst(nonzeroInverse));

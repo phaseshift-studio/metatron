@@ -286,14 +286,16 @@ public final class AlgebraTool {
             throw MTronException.of("poset requires order, leq, or geq");
         final Obj law = uri(Law.poset.name());
         final List<Obj> motifs = new ArrayList<>();
-        for (final Obj motif : rules.atDirect(law).lstValue()) {
+        // The base poset's alternatives depend on the supplied roles. Child rules are requirements in their own right.
+        final List<Obj> all = rules.atDirect(law).lstValue();
+        final List<Obj> base = TheoryHelper.stated(mInstSet.POSET_THEORY_TID, RULE).asRec().atDirect(law).lstValue();
+        for (final Obj motif : base) {
             final Set<String> slots = new HashSet<>();
             verifySlots(motif, slots);
-            final boolean leq = slots.contains(LEQ), geq = slots.contains(GEQ);
-            if (leq || geq) {
-                if ((!leq || instance.has(LEQ)) && (!geq || instance.has(GEQ))) motifs.add(motif);
-            } else if (instance.has(ORDER)) motifs.add(motif);
+            if (List.of(ORDER, LEQ, GEQ).stream().noneMatch(role -> slots.contains(role) && !instance.has(role)))
+                motifs.add(motif);
         }
+        motifs.addAll(all.subList(base.size(), all.size()));
         final Map<Obj, Obj> selected = new LinkedHashMap<>(rules.jvm());
         selected.put(law, lst(motifs));
         return MRec.rec(selected);
@@ -305,6 +307,13 @@ public final class AlgebraTool {
         try {
             final Rec rules = instanceRules(instance);
             final List<Obj> components = TheoryHelper.declarations(instance.tid(), THEORY);
+            if (instance.type().pathIncludes(mInstSet.MONOID_ACTION_THEORY_TYPE)) {
+                if (carriers.size() != 2 || samples.size() != 2)
+                    throw MTronException.of("verify requires carrier and scalar sample pools for %s", instance.tid());
+                final Rec scalar = scalarMonoid(instance, carriers.get(1));
+                if (scalar.isEmpty()) throw MTronException.of("the scalar carrier declares no monoid for %s", instance.atDirect(uri(MONOID)));
+                if (!verifyInstance(scalar, List.of(carriers.get(1)), List.of(samples.get(1)), active)) return false;
+            }
             if (rules.isEmpty() && components.isEmpty()) throw MTronException.of("no stored rules for %s", instance.tid());
             if (!rules.isEmpty() && !verify(instance, carriers, samples, rules, null, false)) return false;
             for (final Obj declarations : components) {
@@ -1506,21 +1515,25 @@ public final class AlgebraTool {
      */
     private static List<Result> poset(final Type type) {
         final Inst order = TheoryHelper.inst(type, mInstSet.POSET_FORM, ORDER);
-        if (order.isNoObj()) {
-            final List<Result> induced = new ArrayList<>();
-            for (final var form : algebra(type).jvm().entrySet()) {
-                if (!form.getValue().isRec()) continue;
-                final Rec instance = form.getValue().asRec();
-                final Obj motifs = instanceRules(instance).atDirect(uri(Law.poset.name()));
-                if (!motifs.isLst()) continue;
-                final Pair<Obj, Obj> samples = probe(type);
-                final String role = form.getKey().uriValue().name();
-                if (samples == null) induced.add(Result.uncheckable(Law.poset, role, "no probe"));
-                else for (final Obj motif : motifs.lstValue())
-                    induced.add(verifyRule(instance, type, List.of(samples.get0(), samples.get1()), Law.poset, role, motif));
-            }
-            return induced.isEmpty() ? List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order")) : induced;
+        final List<Result> induced = new ArrayList<>();
+        for (final var form : algebra(type).jvm().entrySet()) {
+            if (!form.getValue().isRec() || (!order.isNoObj() && form.getKey().equals(uri(mInstSet.POSET_FORM)))) continue;
+            final Rec instance = form.getValue().asRec();
+            final Obj motifs = instanceRules(instance).atDirect(uri(Law.poset.name()));
+            if (!motifs.isLst()) continue;
+            final Pair<Obj, Obj> samples = probe(type);
+            final String role = form.getKey().uriValue().name();
+            if (samples == null) induced.add(Result.uncheckable(Law.poset, role, "no probe"));
+            else for (final Obj motif : motifs.lstValue())
+                induced.add(verifyRule(instance, type, List.of(samples.get0(), samples.get1()), Law.poset, role, motif));
         }
+        if (order.isNoObj())
+            return induced.isEmpty() ? List.of(Result.unchecked(Law.poset, ORDER, "the type declares no order")) : induced;
+        induced.addAll(projectedOrder(type, order));
+        return induced;
+    }
+
+    private static List<Result> projectedOrder(final Type type, final Inst order) {
         final Pair<Obj, Obj> operands = probe(type);
         if (null == operands)
             return List.of(Result.uncheckable(Law.poset, ORDER, "no probe"));

@@ -38,6 +38,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.JOIN_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.LTE_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BOUNDED_LATTICE_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.MEET_INST_TID;
@@ -211,6 +212,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
         "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2,3]]) % true",
+        "poset_theory::[order=>id(),leq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
         "poset_theory::[geq=>!*</m/inst/gte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % true",
         "poset_theory::[leq=>!*</m/inst/lt?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
         "poset_theory::[leq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>,geq=>!*</m/inst/lte?rng=/m/bool&dom=/m/int>].verify(carriers=>[int::T],samples=>[[1,2]]) % false",
@@ -223,6 +225,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "*uri?decq.>>theory/monoid_action.verify(carriers=>[uri::T,int::T],samples=>[[<a/b>,<c/d>],[0,1]]) % true",
         "*bool?decq.>>theory/boolean.verify(carriers=>[bool::T],samples=>[[false,true]]) % true",
         "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
+        "*real?decq.>>theory/field.verify(carriers=>[real::T[is(gte(1.0))]],samples=>[[2.0]]) % false",
         "*real?decq.>>theory/field.verify(carriers=>[real::T],samples=>[[0.0,0.5,4.0]]) % true",
         "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carriers=>[real::T],samples=>[[2.0]]) % false",
         "magma_theory::[op=>!*</m/inst/plus?rng=/m/rel&dom=/m/rel>].verify(carriers=>[rel{*}::T],samples=>[[(a=>b),(c=>d)]]) % true",
@@ -378,6 +381,45 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         // Both operations are semilattice operations; two copies of join violate absorption.
         operations.put(uri(MEET), bounded.at(uri(JOIN)));
         assertFalse(AlgebraTool.verify(rec(operations, LATTICE_THEORY_TID, null), carriers, samples));
+    }
+
+    @Test
+    void binaryPosetKeepsItsRefinementsOwnMotif() {
+        final fURI child = f("/m/algebratool/refined_poset");
+        TypeBuilder.build().tid(THEORY_TID.extend("poset_theory")).vid(child)
+                .isaPredicate(rec(uri(RULE).maybe().asUri(), rec(uri(Law.poset.name()),
+                        lst(ObjmtronSerializer.<Obj>parse("*$a.neq(*$a)"))))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final Rec instance = rec(mutableMap(uri(LEQ), auto_from_(LTE_INST_TID.dom(INT_TID).rng(BOOL_TID)).tryToInst()), child, null);
+        assertFalse(AlgebraTool.verify(instance, List.of(INT_TYPE), List.of(List.of(jnt(1), jnt(2)))));
+    }
+
+    @Test
+    void projectionDoesNotHideAFailingLatticeOrder() {
+        final fURI path = f("/m/algebratool/projected_lattice");
+        final Inst minimum = instC(path.extend(MEET).dom(INT_TID).rng(INT_TID), lst(INT_TYPE),
+                (x, inst) -> jnt(Math.min(x.intValue(), inst.arg(0).intValue())));
+        final Rec lattice = rec(mutableMap(uri(MEET), minimum, uri(JOIN), minimum), LATTICE_THEORY_TID, null);
+        final Type type = TypeBuilder.build().tid(INT_TID).vid(path)
+                .law(rec(uri(LATTICE_FORM), lattice, uri("poset"), TheoryHelper.instance(INT_TYPE, f("poset")))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        AlgebraTool.registerSample(path, jnt(1), jnt(2));
+        final AlgebraTool.Report report = AlgebraTool.analyzeType(type, List.of(Law.poset));
+        assertTrue(report.failed().lstValue().stream().anyMatch(row -> uri(LATTICE_FORM).equals(row.asRec().atDirect(uri(ROLE)))),
+                () -> report.toRec().toString());
+    }
+
+    @Test
+    void actionVerifiesTheMonoidOnItsScalarPool() {
+        final fURI scalar = f("/m/algebratool/subtractive_scalar");
+        final Rec subtraction = rec(mutableMap(uri(OP), auto_from_(MINUS_INST_TID.dom(INT_TID).rng(INT_TID)).tryToInst(),
+                uri(ID), jnt(0)), MONOID_THEORY_TID, null);
+        final Type type = TypeBuilder.build().tid(INT_TID).vid(scalar)
+                .law(rec(uri(ADD_MONOID_FORM), subtraction)).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final Rec action = TheoryHelper.instance(URI_TYPE, MONOID_ACTION_FORM);
+        assertFalse(AlgebraTool.verify(action, List.of(URI_TYPE, type),
+                List.of(List.of(uri("a/b")), List.of(jnt(1).tid(scalar), jnt(2).tid(scalar)))));
     }
 
     @Test
