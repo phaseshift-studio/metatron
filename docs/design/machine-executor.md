@@ -68,7 +68,8 @@ The serializer resolves every `FutureObj` it writes, blocking up to the tracer's
 The proposal below does not merge them. It gives the stream one owner and lets the other two keep being
 what they are.
 
-### 1.6 The live executor, as a client sees it
+### 1.6 The live executor, as a client sees it (captured before V0; the executor now lives at
+`~/proc/executor`, and `<console>/executor` is its alias)
 
 ```
 *</usr/marko/console>                    → console::[header=>…, user=>/usr/marko,
@@ -87,7 +88,8 @@ ledgers are not in it — and a synthesized door still answers a read.
 
 I expected the promise table to need a space of its own, because `Space.Helper.resolveRead` appeared to
 read stored entries and stored children but not a rec's members (`Space.java:758-795`), and `readHeld` —
-the rec descent — is used only by the variable stack (`variableStack.java:128`). The live VM says
+the rec descent — looked confined to the variable stack (`variableStack.java:128`) and the layout walk
+(`Space.java:1067`) rather than a space's own `read`. The live VM says
 otherwise: every path in §1.6 resolves, including the door. So memory does descend into a stored rec at
 some level the reading missed, and **an object a machine holds can answer reads below it**. The promise
 table can therefore live under the executor, answered from `at()`, exactly as the doors do — no new space,
@@ -120,9 +122,9 @@ The shape a caller sees:
 ```mtron
 [== a line whose answer is ready ==]              [== one that is not ==]
 1.plus(2)                                          slow_job()
-==>3                                              ==></usr/marko/console/executor/future/0xa3f91c2b
+==>3                                              ==></proc/executor/future/0xa3f91c2b
 [== and later, with no wait ==]
-*</usr/marko/console/executor/future/0xa3f91c2b>
+*</proc/executor/future/0xa3f91c2b>
 ==>3
 ```
 
@@ -135,27 +137,33 @@ rec is §8.3, and it is the one spelling decision in the design.
 
 ### 3.1 Where it lives
 
-`bootstrap` already seeds per-machine infrastructure at `<machine>/sys/…` — the log sink is written to
-`~/sys/log` for every machine, root and pushed alike (`Machine.java:745-755`, `Machine.java:564-571`). The
-executor is the same kind of thing, one level up: one per VM, seeded only by the root.
+`bootstrap` seeds per-machine infrastructure at `<machine>/sys/…` — the log sink is written to `~/sys/log`
+for every machine, root and pushed alike (`Machine.java:745-755`, `Machine.java:564-571`). The executor is
+one per VM, so only the root mints it, and it goes below the processor rather than beside the log.
 
-- It is constructed and seeded by `bootstrap` for the root, addressed at `<machine>/sys/executor`.
+- It is mounted at the end of the root machine's construction, at `<machine>/proc/executor`: below the
+  processor, not beside the log. The write needs the components bound, so it follows `bootstrap`.
 - `Console.executor()` answers the machine's executor (the console becomes a caller, not the parent).
-- `<console>/executor` stays readable as an alias, because the live VM's MCP tools and any open view read
-  it there (§6). An alias, not a second object.
+- `<console>/executor` stays readable as an alias, because the MCP console tools name a console by it and
+  the console files the executor there. An alias, not a second object.
 - One per VM: a pushed frame shares its root's executor. The frame a submission ran in is on the entry
   (`land` already files `machine`), so attribution is not lost, and the stream stays one stream. Per-frame
   executors are the alternative (§8.7); nothing here needs them.
-- **The stream is announced where `?subq` lives, which is not the machine's space.** The machine's space
-  declares `incrq`, `mimeq` and `lockq` but not `subq` (`MachineSpace.java:108-111`), so a publication at
-  `~/sys/executor/history` would have no space to register a subscriber in. `Executor#serves` therefore
-  names the announcement address (`<console>/executor`) separately from the executor's own vid
-  (`~/sys/executor`): one object, read at both, announced at the console's. V3 either gives `MachineSpace`
-  the `subq` q-proc or moves the announcement home, when a headless VM's stream needs subscribers.
+- **Below `::proc`, because publication is the processor's traffic — and `subq` comes with it.** The machine
+  space declares `subq` at `::` (`MachineSpace.java:169`), and a space's q-procs answer every address under
+  its pattern, so `~/proc/executor` is subscribable without a second address: the console subscribes where
+  the executor lives, and a `*`-read of a door lands at the executor's own address. `<console>/executor`
+  remains the alias the MCP tools and the console's own reads use.
 - **The VM's executor serves the process's console — the first one to open.** A later console in the same
   process (a shape only fixtures have) is a session of its own and mints its own executor, as every console
   did before; `Executor#served` is the one bit that tells them apart, and it is what keeps a fixture's two
   consoles from sharing a ledger. A remote view (V2) never adopts anything — it reads the server's stream.
+
+**A layering exception, named.** The executor still lives in `isa.m.sys.ui.console`, because the console
+owned it; V0 leaves it there and `Machine.java` therefore imports it (`Machine.java:54`). The class has no
+console in it — it is the session, not the view — and V1 should move
+it beside the machine (`isa.m.mach.type.executor`), which removes the import and puts the spine where the
+rest of the machine's components live.
 
 ### 3.2 The promise table
 
@@ -250,7 +258,7 @@ the work landed" rule becomes "the session adopts the `frame` of the submit it w
 
 ## 6. What must not regress
 
-| behaviour | how it survives |
+| behavior | how it survives |
 |---|---|
 | the live address `<console>/executor/allow` (and every read in §1.6) | `<console>/executor` is an alias of the machine's executor (§3.1) |
 | `:collab`'s `allow` gate, and the MCP tools' error text | the executor still holds `allow`; it is now the machine's policy, not the console's |
@@ -265,7 +273,7 @@ the work landed" rule becomes "the session adopts the `frame` of the submit it w
 
 | phase | scope | acceptance |
 |---|---|---|
-| **V0** — home | construct the executor in `bootstrap` at `<machine>/sys/executor`, alias the console's address, no behaviour change | every existing console/MCP test passes; `*</usr/marko/console/executor/history>` and `*<~/sys/executor/history>` answer the same ledger; a headless boot has an executor |
+| **V0** — home | mount the executor at `<machine>/proc/executor` after the components, alias the console's address, no behavior change | every existing console/MCP test passes; the door `*<~/proc/executor/history>` answers and is stamped there, `<console>/executor` reads the same object, and a headless boot has an executor |
 | **V1** — budget | `submit(…, budget)`, the fast/slow answer, the promise table (§3.2), `resolve`/`halt`/`status` by handle | a fast line answers the value; a slow one answers a handle; the slot answers the handle then the value; the answer is whole, not clipped |
 | **V2** — wire | the `FutureObj`-with-a-vid branch (§3.3) | a handle crosses a ws frame as a handle (no block); a `FutureObj.async` value still crosses as a value; `wsplus` sees the handle and can read it later |
 | **V3** — one path | `/mtron` and `eval_mtron` submit; `mtron_wsHandler` uses the executor | a frame appears on the stream with its user and machine; an agent's `console_history` shows a frame's program; nothing evaluates beside the funnel |
@@ -293,7 +301,11 @@ V0 and V1 are the spine; V2 is the wire; V3 is the reason; V4 is the payoff.
 7. **One executor per frame.** The recommendation is one per VM (§3.1). Giving a pushed frame its own would
    buy a per-frame stream and a per-frame policy at the cost of a fragmented history; the `frame` argument
    (§4) makes the opposite choice cheap to reverse.
-8. **What `ctrl-c` means once the job is the executor's.** The proposal is "stop waiting, the job keeps
+8. **Adoption is in-memory.** `serves` mutates the VM executor's `console`, `defaultUser` and `served` in
+   Java, where mtron cannot read them and a restart re-derives nothing. A named session (V2) is
+   where those become rec fields and where adoption gains a release path; today only a second console's
+   refusal bounds it.
+9. **What `ctrl-c` means once the job is the executor's.** The proposal is "stop waiting, the job keeps
    running", which is what makes detach/attach honest — but a person pressing ctrl-c usually means stop.
    Whether the key sends `halt(<handle>)` as well, and whether that is a setting, is a UI decision the
    console should make once, not per call.
@@ -309,25 +321,25 @@ mtron> 1.plus(2)
 
 # a long one: the budget expires, the future is pinned, the call answers a handle
 mtron> slow_job()
-==></usr/marko/console/executor/future/0xa3f91c2b>
+==></proc/executor/future/0xa3f91c2b>
 
 # the same handle over the wire, from a view that never blocks on a read
--> *</usr/marko/console/executor/future/0xa3f91c2b>
-<- /usr/marko/console/executor/future/0xa3f91c2b      # still pending: the slot holds the future
+-> *</proc/executor/future/0xa3f91c2b>
+<- /proc/executor/future/0xa3f91c2b      # still pending: the slot holds the future
 
 # it lands; the slot answers the value and the stream gets the entry
--> *</usr/marko/console/executor/future/0xa3f91c2b>
+-> *</proc/executor/future/0xa3f91c2b>
 <- 42
 
 # a frame that would have bypassed the funnel now does not
 -> 1.plus(2)                                            # the /mtron route
 <- 3
--> from(</usr/marko/console/executor/history>)
+-> from(</proc/executor/history>)
 <- [[seq=>0, user=></usr/marko, code=>1.plus(2), …],
     [seq=>1, submit=>0, user=></usr/marko, obj=>3, …]]
 
 # halt by handle, from a client that never held the job
--> halt(</usr/marko/console/executor/future/0xa3f91c2b>)
+-> halt(</proc/executor/future/0xa3f91c2b>)
 <- [machine=>/sys/thread/7c1d9f3a, state=>stop]
 ```
 
