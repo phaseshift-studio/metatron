@@ -23,16 +23,16 @@ On the left, an arrow means “forked.” On the right, it means “dialed,” a
 
 ## A two-peer session
 
-From a checkout mounted at `fs:`, import the module on a machine with WebSocket support.
+Run these examples in order on one machine with WebSocket support and the module library mounted at `lib:`.
 
-```mtron
-import(<fs:lib/phaseshift/clstr/clstr.instset.mtron>,clstr)
+```mtron_pre
+import(*<lib:phaseshift/clstr/clstr.instset.mtron>,clstr)
 ```
 
 These three spreads use the same route. Each changes a different part of the cluster.
 
-```mtron
-<//{a,b}>.spread(|harvest("memspace::[pattern=>/probe/#]@~::mem/space/probe;"))
+```mtron_pre
+<//{a,b}>.spread(|harvest("[== | [jvm=>[options=>'-Xms16m -Xmx128m']] | ==] memspace::[pattern=>/probe/#]@~::mem/space/probe;"))
 <//{a,b}>.spread(|prefix())
 <//{a,b}>.spread(|connect())
 ```
@@ -43,14 +43,22 @@ These three spreads use the same route. Each changes a different part of the clu
 | `prefix()` | On the coordinator, `*<//a::net/prefix>` contains a binding for `//b`. The sibling connections are still to be opened. |
 | `connect()` | The children can send each other work over WebSockets. The topology has the directed edges `//a => //b` and `//b => //a`. |
 
-Send a value from `//a` to `//b`, then read it directly from the coordinator. The read answers `65`.
+Send a value from `//a` to `//b`, then read it directly from the coordinator. Both addresses refer to the same child.
 
-```mtron
+```mtron_pre
 65.cut(//a,to(<//b/probe/forward>))
 *<//b/probe/forward>
 ```
 
 The spawned JVM starts a WebSocket listener after its boot runs. It serves mtron at `/mtron` and MCP at `/mcp`. The later connect spread uses those existing listeners.
+
+The spawn route determines **where an action runs**. A prefix row determines **what a name means there**. For example, this gives `//a` the name `//next` for the endpoint the coordinator calls `//b`.
+
+```mtron_pre
+//a.spread(|prefix(-<[//next=>*~::net/prefix.>-.is(dom().eq(//b)).rng()]))
+```
+
+Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.
 
 ## Routes and local names
 
@@ -67,14 +75,6 @@ The optional boot header can set a heap cap for each JVM.
 ```mtron
 [== | [jvm=>[options=>"-Xmx5g"]] | ==]
 ```
-
-The spawn route determines **where an action runs**. A prefix row determines **what a name means there**. For example, this gives `//a` the name `//next` for the endpoint the coordinator calls `//b`.
-
-```mtron
-//a.spread(|prefix(-<[//next=>*~::net/prefix.>-.is(dom().eq(//b)).rng()]))
-```
-
-Use explicit rows when different generations reuse a name for different endpoints. A prefix table maps one name to one endpoint. Several names may map to the same endpoint.
 
 ## Siblings at each generation
 
