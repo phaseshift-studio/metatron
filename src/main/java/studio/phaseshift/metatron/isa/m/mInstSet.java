@@ -109,6 +109,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI POSET_THEORY_TID = THEORY_TID.extend("poset_theory");
     public static final fURI GRAPH_THEORY_TID = THEORY_TID.extend("graph_theory");
     public static final fURI BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("binary_graph_theory");
+    public static final fURI LABELED_BINARY_GRAPH_THEORY_TID = THEORY_TID.extend("labeled_binary_graph_theory");
     public static final fURI BOOLEAN_GRAPH_THEORY_TID = THEORY_TID.extend("boolean_graph_theory");
     public static final fURI TENSOR_THEORY_TID = THEORY_TID.extend("tensor_theory");
     public static final fURI ACTION_THEORY_TID = THEORY_TID.extend("action_theory");
@@ -473,6 +474,9 @@ public class mInstSet extends AbstractInstSet {
     public static final Type BINARY_GRAPH_THEORY_TYPE = graphTheory(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID,
                                                                     "isa_edge returns true for an edge and false for a vertex. Each edge has one tail and one head. Adjacency composes the two incidences in vertex or edge order.",
                                                                     Law.binary_incidence);
+    public static final Type LABELED_BINARY_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, LABELED_BINARY_GRAPH_THEORY_TID,
+            "A binary graph with incidence and adjacency restricted to a supplied edge label. From an edge, adjacency filters the next edge.",
+            Law.labeled_incidence);
     public static final Type BOOLEAN_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
                                                                      "A binary graph with at most one edge for each ordered pair of vertices.",
                                                                      Law.boolean_adjacency);
@@ -650,6 +654,27 @@ public class mInstSet extends AbstractInstSet {
             }
             rules.put(uri(Law.binary_incidence.name()), lst(binary));
         }
+        if (law == Law.labeled_incidence) {
+            for (final String role : List.of(OUT_IL, IN_IL, OUT_AL, IN_AL))
+                roles.put(uri(role), INST_TYPE);
+            roles.put(uri("sort").maybe(), lst(lst(uri("A"), uri("a"), uri("b")), lst(uri("L"), uri("l"))));
+            final List<Obj> labeled = new ArrayList<>();
+            labeled.add(graphWalk("$ea", OUT_IL).count_().eq_(graphWalk("$ea", IN_IL).count_()));
+            labeled.add(graphConverse("$va", OUT_AL, "$vb", IN_AL));
+            final Rec multiplicities = rec(instB(ID_INST_TID, lst()), instB(COUNT_INST_TID, lst()));
+            for (final boolean forward : List.of(true, false)) {
+                final String incidence = forward ? OUT_IL : IN_IL;
+                final String adjacency = forward ? OUT_AL : IN_AL;
+                final String endpoint = forward ? IN_I : OUT_I;
+                labeled.add(graphConverse("$va", incidence, "$eb", incidence));
+                labeled.add(graphCount("$va", "$eb", incidence).lte_(graphCount("$va", "$eb", forward ? OUT_I : IN_I)));
+                labeled.add(graphWalk("$va", adjacency).group_(multiplicities)
+                        .eq_(graphWalk("$va", incidence, endpoint).group_(multiplicities)));
+                labeled.add(graphWalk("$ea", adjacency).group_(multiplicities)
+                        .eq_(graphWalk("$ea", endpoint, incidence).group_(multiplicities)));
+            }
+            rules.put(uri(law.name()), lst(labeled));
+        }
         if (law == Law.boolean_adjacency)
             rules.put(uri(Law.boolean_adjacency.name()), lst(graphCount("$va", "$vb", OUT_A).lte_(jnt(1))));
         roles.put(uri(RULE).maybe(), rec(rules));
@@ -659,7 +684,10 @@ public class mInstSet extends AbstractInstSet {
     private static <F extends mFluent<F>> F graphWalk(final String start, final String... roles) {
         final F walk = from_(f(start));
         for (final String role : roles)
-            walk.addInst(instB(f("$" + role), lst()));
+            walk.addInst(instB(f("$" + role), switch (role) {
+                case OUT_IL, IN_IL, OUT_AL, IN_AL -> lst(from_(f("$l")).tryToInst());
+                default -> lst();
+            }));
         return walk;
     }
 
@@ -1035,7 +1063,7 @@ public class mInstSet extends AbstractInstSet {
                                                          THEORY_TYPE, RING_THEORY_TYPE, GROUP_THEORY_TYPE, MAGMA_THEORY_TYPE, MONOID_THEORY_TYPE,
                                                          COMMUTATIVE_MONOID_THEORY_TYPE, FIELD_THEORY_TYPE, RIG_THEORY_TYPE, BOOLEAN_THEORY_TYPE,
                                                          LATTICE_THEORY_TYPE, SEMILATTICE_THEORY_TYPE, NEAR_RING_THEORY_TYPE, POSET_THEORY_TYPE,
-                                                         GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
+                                                         GRAPH_THEORY_TYPE, BINARY_GRAPH_THEORY_TYPE, LABELED_BINARY_GRAPH_THEORY_TYPE, BOOLEAN_GRAPH_THEORY_TYPE,
                                                          TENSOR_THEORY_TYPE, ACTION_THEORY_TYPE, MONOID_ACTION_THEORY_TYPE, docWrap(THEORY_FORM_TYPE,
                                                                                                                                     "a theory form — the key a type's theory block gives an instance: a theory's own name, or add_ or mul_ and a one-op theory's name; a union of uris",
                                                                                                                                     "theory_form::ring         [-- a theory with several op roles: its own name          --]",

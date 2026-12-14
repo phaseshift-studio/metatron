@@ -1647,8 +1647,9 @@ public class catInstSetTest extends AbstractInstSetTest {
         final Map<Obj, Obj> roles = mutableMap(uri(OUT_I), id, uri(IN_I), id, uri(OUT_A), id, uri(IN_A), id);
         final Map<Obj, Obj> classified = mutableMap(roles);
         classified.put(uri(ISA_EDGE), id);
-        for (final fURI refinement : List.of(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
+        for (final fURI refinement : List.of(BINARY_GRAPH_THEORY_TID, LABELED_BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
             assertThrows(MTronException.class, () -> rec(mutableMap(roles), refinement, null));
+        assertThrows(MTronException.class, () -> rec(mutableMap(classified), LABELED_BINARY_GRAPH_THEORY_TID, null));
         final Rec instance = rec(classified, BOOLEAN_GRAPH_THEORY_TID, null);
         for (final fURI parent : List.of(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID))
             checkEquality(LOG, instance, T(parent).apply(instance), true);
@@ -1659,6 +1660,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         }
         assertEquals(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TYPE.tid());
         assertEquals(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TYPE.tid());
+        assertEquals(BINARY_GRAPH_THEORY_TID, LABELED_BINARY_GRAPH_THEORY_TYPE.tid());
     }
 
     /**

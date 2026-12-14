@@ -503,6 +503,10 @@ public final class Tokens {
     public static final String IN_I = "inI";
     public static final String OUT_A = "outA";
     public static final String IN_A = "inA";
+    public static final String OUT_IL = "outIL";
+    public static final String IN_IL = "inIL";
+    public static final String OUT_AL = "outAL";
+    public static final String IN_AL = "inAL";
     public static final String CONVERSE = "converse";
     public static final String COMBINER = "combiner";
     public static final String DERIVATION = "derivation";

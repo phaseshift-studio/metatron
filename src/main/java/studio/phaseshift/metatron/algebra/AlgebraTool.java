@@ -405,7 +405,11 @@ public final class AlgebraTool {
     }
 
     /** Samples for one graph instance. The sample binding identifies which objects play each role. */
-    public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb) { }
+    public record GraphSamples(Obj va, Obj vb, Obj ea, Obj eb, Type labelCarrier, List<Obj> labels) {
+        public GraphSamples(final Obj va, final Obj vb, final Obj ea, final Obj eb) {
+            this(va, vb, ea, eb, null, List.of());
+        }
+    }
 
     public static Report analyzeType(final Type type, final List<Law> claimedLaws, final GraphSamples graphSamples) {
         return analyzeType(type, claimedLaws, graphSamples, null);
@@ -1640,7 +1644,7 @@ public final class AlgebraTool {
         return results;
     }
 
-    private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.binary_incidence, Law.boolean_adjacency);
+    private static final List<Law> GRAPH_LAWS = List.of(Law.incidence, Law.binary_incidence, Law.labeled_incidence, Law.boolean_adjacency);
 
     private static List<Result> graph(final Type type, final List<Law> claims, final GraphSamples supplied) {
         if (!Machine.loaded())
@@ -1687,7 +1691,15 @@ public final class AlgebraTool {
                             throw MTronException.of("the named graph sample has the wrong sort");
                     }
                 }
-                final boolean holds = verify(instance, type, pool, MRec.rec(uri(law.name()), motifs), null, false);
+                final Rec rules = MRec.rec(uri(law.name()), motifs);
+                final boolean holds;
+                if (stated.has(Law.labeled_incidence.name())) {
+                    if (supplied == null || supplied.labelCarrier() == null || supplied.labels().isEmpty()) {
+                        results.add(Result.uncheckable(law, "graph", "the labeled graph requires a label carrier and samples"));
+                        continue;
+                    }
+                    holds = verify(instance, List.of(type, supplied.labelCarrier()), List.of(pool, supplied.labels()), rules, null, false);
+                } else holds = verify(instance, type, pool, rules, null, false);
                 results.add(new Result(law, "graph", holds ? Verdict.holds : Verdict.failed, motifs.toString(), "true",
                                        bool(holds), bool(true), null));
             } catch (final RuntimeException e) {

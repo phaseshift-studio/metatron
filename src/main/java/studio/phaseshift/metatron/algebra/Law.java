@@ -122,6 +122,8 @@ public enum Law {
     incidence,
     /** Each edge has one endpoint in each direction and adjacency is the composition of incidence steps. */
     binary_incidence,
+    /** Incidence and adjacency restricted to an edge label. */
+    labeled_incidence,
     /** At most one edge connects each ordered pair of vertices. */
     boolean_adjacency,
     /**
@@ -313,6 +315,7 @@ public enum Law {
             case nomadic -> "the machine axis: applying it changes the current machine, so what follows it runs, and "
                     + "is compiled, in another machine — a compilation boundary no stage crosses";
             case incidence -> "outI and inI are each self-converse, and outA and inA are converses with multiplicity";
+            case labeled_incidence -> "incidence restricted to one label composes with endpoint incidence to give labeled adjacency";
             case binary_incidence -> "each edge has one tail and one head, and adjacency composes the two incidences in vertex or edge order";
             case boolean_adjacency -> "each ordered pair of vertices has at most one edge";
             case action -> "a monoid/group acting on a carrier — f(gh)x = f(g)f(h)x";
@@ -399,6 +402,7 @@ public enum Law {
             case absorbing, idempotent, involution, prime, unit -> List.of(ENDO);
             // the comparisons of a partially ordered carrier (A × A → bool)
             case poset -> List.of(RELATION);
+            case labeled_incidence -> List.of(f("inst?dom=A&rng=A{*}&args=[L]"));
             case incidence, binary_incidence, boolean_adjacency -> List.of(f("inst?dom=A&rng=A{*}"));
             // the reducer's distributivity, and the closure it iterates: both are laws of an unbounded iterate
             case semi_right_distributive, kleene -> List.of(FOLD);

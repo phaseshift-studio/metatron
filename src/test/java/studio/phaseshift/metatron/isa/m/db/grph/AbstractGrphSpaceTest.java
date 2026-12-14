@@ -717,10 +717,38 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     @Test
+    void testMountedLabeledGraphRoles() {
+        final Rec graph = ObjmtronSerializer.eval("*/g?decq.>>theory/graph").asRec();
+        assertEquals(LABELED_BINARY_GRAPH_THEORY_TID, graph.tid());
+        final grphSpace space = Machine.current().memory().getSpaceFor(f("/g"));
+        final fURI marko = vertexVid("marko"), josh = vertexVid("josh");
+        final fURI knows = edgeVid(space, "marko", "knows", "josh");
+        final var frame = Machine.current().push();
+        try {
+            for (final String role : List.of(OUT_IL, IN_IL, OUT_AL, IN_AL))
+                Machine.current().memory().write("$" + role, graph.at(uri(role)));
+            assertEquals(jnt(2), ObjmtronSerializer.eval("@<" + marko + ">.$outIL(knows).count()"));
+            assertEquals(jnt(1), ObjmtronSerializer.eval("@<" + marko + ">.$outAL(created).count()"));
+            assertEquals(jnt(0), ObjmtronSerializer.eval("@<" + marko + ">.$outAL(absent).count()"));
+            assertEquals(marko, ObjmtronSerializer.eval("@<" + josh + ">.$inAL(knows)").vid());
+            assertEquals(josh, ObjmtronSerializer.eval("@<" + knows + ">.$inIL(knows)").vid());
+            assertEquals(jnt(0), ObjmtronSerializer.eval("@<" + knows + ">.$inIL(created).count()"));
+            assertEquals(jnt(2), ObjmtronSerializer.eval("@<" + knows + ">.$outAL(created).count()"));
+            // Labeled incidence has the same count as vertex adjacency but returns edges.
+            final Map<Obj, Obj> wrongTargets = new LinkedHashMap<>(graph.jvm());
+            wrongTargets.put(uri(OUT_AL), graph.at(uri(OUT_IL)));
+            assertFalse(AlgebraTool.verify(rec(wrongTargets, graph.tid(), null), List.of(REC_TYPE, URI_TYPE),
+                    List.of(List.of(Machine.read(marko), Machine.read(josh), Machine.read(knows)), List.of(uri("knows")))));
+        } finally {
+            frame.pop();
+        }
+    }
+
+    @Test
     public void testIncidenceByVidPreservesParallelEdges() {
         final grphSpace graph = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final Rec theory = Machine.read(f("/g?decq")).asRec().at(uri("theory/graph")).asRec();
-        assertEquals(BINARY_GRAPH_THEORY_TID, theory.tid());
+        assertEquals(LABELED_BINARY_GRAPH_THEORY_TID, theory.tid());
         final Inst outI = theory.at(uri(OUT_I)).asInst(), inI = theory.at(uri(IN_I)).asInst();
         final Inst isaEdge = theory.at(uri(ISA_EDGE)).asInst();
         final Rec marko = rec().selfVID(vertexVid("marko")), josh = rec().selfVID(vertexVid("josh"));
@@ -750,8 +778,8 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
             for (final Obj target : pushed.stream().toList())
                 assertEquals(Collections.frequency(targets, target.vid()), target.c().min().longValue());
             assertEquals(targets.size(), pushed.stream().mapToLong(o -> o.c().min()).sum());
-            assertTrue(AlgebraTool.verify(theory, List.of(REC_TYPE),
-                    List.of(List.of(Machine.read(marko.vid()), Machine.read(original), Machine.read(second)))));
+            assertTrue(AlgebraTool.verify(theory, List.of(REC_TYPE, URI_TYPE),
+                    List.of(List.of(Machine.read(marko.vid()), Machine.read(original), Machine.read(second)), List.of(uri("knows"), uri("created")))));
             assertTrue(inI.apply(josh).stream().map(Obj::vid).toList().containsAll(List.of(original, second)));
             assertEquals(2, theory.at(uri(OUT_A)).apply(marko).stream().filter(v -> josh.vid().equals(v.vid())).mapToLong(v -> v.c().min()).sum());
         } finally {

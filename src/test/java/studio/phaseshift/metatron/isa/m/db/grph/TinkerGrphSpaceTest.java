@@ -562,7 +562,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     void testGraphRolesUseTheSuppliedCarrier() {
         assertTrue(Machine.read(grphInstSet.GRPH_ISA_TID.extend("element")).isNoObj());
         final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
-        assertEquals(BINARY_GRAPH_THEORY_TID, graph.tid());
+        assertEquals(LABELED_BINARY_GRAPH_THEORY_TID, graph.tid());
         final Inst edge = graph.at(uri(ISA_EDGE)).asInst();
         assertEquals(BOOL_FALSE, edge.apply(jnt(1).selfVID(f("/g/V/1"))));
         assertEquals(BOOL_TRUE, edge.apply(rel(uri("marko"), uri("vadas")).selfVID(f("/g/E/7"))));

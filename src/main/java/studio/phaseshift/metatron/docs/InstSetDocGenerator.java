@@ -1483,6 +1483,8 @@ public class InstSetDocGenerator {
             Map.entry("nomadic", "the machine axis: applying it changes the current machine, so what follows it runs — and is compiled — in another machine, a compilation boundary no stage crosses. move, push, pop and cut declare it"),
             Map.entry("incidence", "outI and inI are each their own converse, and outA is the converse of inA, counting multiplicities: "
                     + "\\(\\mathrm{outI}^{\\top}=\\mathrm{outI},\\quad \\mathrm{inI}^{\\top}=\\mathrm{inI},\\quad \\mathrm{outA}^{\\top}=\\mathrm{inA}\\)"),
+            Map.entry("labeled_incidence", "Restrict incidence to the supplied edge label. Vertex adjacency follows the selected edges to their endpoints: "
+                    + "\\(A_\\ell=O_\\ell I\\). Edge adjacency selects the next incident edge by label."),
             Map.entry("binary_incidence", "each edge has one tail and one head: \\(|\\mathrm{outI}(e)|=|\\mathrm{inI}(e)|=1\\). "
                     + "Incidence switches between vertices and edges. Forward adjacency follows outI then inI from a vertex, "
                     + "and inI then outI from an edge. Backward adjacency reverses those steps."),

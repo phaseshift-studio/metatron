@@ -28,6 +28,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.LABELED_BINARY_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BOOLEAN_GRAPH_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -776,6 +777,27 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         final List<List<Obj>> samples = List.of(List.of(jnt(2), jnt(3), jnt(4), jnt(5)));
         assertTrue(AlgebraTool.verify(rec(roles, GRAPH_THEORY_TID, null), List.of(INT_TYPE), samples));
         assertEquals(expected, AlgebraTool.verify(rec(roles, BINARY_GRAPH_THEORY_TID, null), List.of(INT_TYPE), samples));
+    }
+
+    /** One vertex and one loop, with an integer label so graph verification cannot depend on URI labels. */
+    @Test
+    void labeledGraphRegistration() {
+        final fURI vid = f("/m/algebratool/labeled_loop");
+        final Map<Obj, Obj> roles = new LinkedHashMap<>();
+        roles.put(uri(ISA_EDGE), instC(vid.extend(ISA_EDGE).dom(INT_TID).rng(BOOL_TID), lst(), x -> bool(x.intValue() == 1)));
+        for (final String role : List.of(OUT_I, IN_I, OUT_A, IN_A)) {
+            final boolean incidence = OUT_I.equals(role) || IN_I.equals(role);
+            roles.put(uri(role), instC(vid.extend(role).dom(INT_TID).rng(INT_TID), lst(),
+                    x -> incidence ? jnt(1 - x.intValue()).tid(vid) : x));
+            roles.put(uri(role + "L"), instC(vid.extend(role + "L").dom(INT_TID).rng(INT_TID.maybeSome()), lst(INT_TYPE),
+                    (x, inst) -> inst.arg(0).intValue() != 7 ? noobj() : incidence ? jnt(1 - x.intValue()).tid(vid) : x));
+        }
+        final Type carrier = TypeBuilder.build().tid(INT_TID).vid(vid)
+                .law(rec(uri(GRAPH_FORM), rec(roles, LABELED_BINARY_GRAPH_THEORY_TID, null))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final Obj vertex = jnt(0).tid(vid), edge = jnt(1).tid(vid);
+        new AlgebraTester().register(carrier, new AlgebraTool.GraphSamples(vertex, vertex, edge, edge,
+                INT_TYPE, List.of(jnt(7), jnt(9)))).verify();
     }
 
     private static Inst integerGraphStep(final fURI graph, final String role, final java.util.function.LongUnaryOperator step) {

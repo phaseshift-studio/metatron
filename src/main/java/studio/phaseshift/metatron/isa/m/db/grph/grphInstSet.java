@@ -243,7 +243,9 @@ public class grphInstSet extends AbstractInstSet {
                 throw MTronException.of("graph element %s is outside %s", vid, context);
             seed = elementSeed(path);
         }
-        final String traversal = steps.at(uri(level == Level.EDGE ? "E" : "V")).strValue();
+        final String template = steps.at(uri(level == Level.EDGE ? "E" : "V")).strValue();
+        final String traversal = inst.args().lstValue().size() == 2
+                ? template.formatted(grphSpace.gremlinString(inst.arg(1).uriValue().name())) : template;
         return runGremlin(space, seed + ".fold().coalesce(unfold(),fail('no graph element at supplied id'))." + traversal, true);
     }
 
@@ -857,7 +859,16 @@ public class grphInstSet extends AbstractInstSet {
             roles.put(role, instC(LAMBDA_TID.dom(ALL).rng(uri(ISA_EDGE).equals(role) ? BOOL_TID : REC_TID.maybeSome()),
                     lst(), GREMLIN_INST_TID + "(" + bound + ")"));
         });
-        return rec(roles, BINARY_GRAPH_THEORY_TID, null);
+        final Rec labeled = rec(uri(OUT_IL), elementSteps("outE(%s)", "hasLabel(%s).outV()"),
+                uri(IN_IL), elementSteps("inE(%s)", "hasLabel(%s).inV()"),
+                uri(OUT_AL), elementSteps("out(%s)", "inV().outE(%s)"),
+                uri(IN_AL), elementSteps("in(%s)", "outV().inE(%s)"));
+        labeled.jvm().forEach((role, steps) -> {
+            final Rec bound = context == null ? steps.asRec() : steps.asRec().at(uri(SPACE), uri(context));
+            roles.put(role, instC(LAMBDA_TID.dom(ALL).rng(REC_TID.maybeSome()),
+                    lst(URI_TYPE), GREMLIN_INST_TID + "(" + bound + ",*0)"));
+        });
+        return rec(roles, LABELED_BINARY_GRAPH_THEORY_TID, null);
     }
 
     @Override
@@ -880,7 +891,9 @@ public class grphInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single(), MODERN_SCHEMA),
                 uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal")),
-                uri(INST), lst(docWrap(walk, "an object addressing a graph element", "the traversal result", Map.of(),
+                uri(INST), lst(docWrap(instC(GREMLIN_INST_TID.dom(ALL).rng(ALL.maybeSome()), lst(REC_TYPE, URI_TYPE), grphInstSet::walkElement),
+                                "a graph element", "the labeled traversal result", Map.of(), "walks the supplied graph role with an edge label"),
+                        docWrap(walk, "an object addressing a graph element", "the traversal result", Map.of(),
                                 "walks the V or E Gremlin traversal in the supplied record according to the element address"),
                         docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
                                         (lhs, inst) -> gremlin(lhs, inst.arg(0).strValue(), false)),
