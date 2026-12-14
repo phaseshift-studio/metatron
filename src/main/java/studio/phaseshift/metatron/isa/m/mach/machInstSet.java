@@ -41,6 +41,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.FixP
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.rewriter.IdentityRewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer.BasicTyper;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
@@ -225,6 +228,7 @@ public class machInstSet extends AbstractInstSet {
     // the compiler family — structural apply(source)->code contract, then the four stage families it composes
     public static final fURI MACH_COMPILER_TID = MACH_MACHINE_COMPONENT_TID.extend(COMPILER);
     public static final fURI MACH_PROCESS_TID = MACH_MACHINE_COMPONENT_TID.extend(PROCESS);
+    public static final fURI MACH_DECIDER_TID = MACH_MACHINE_COMPONENT_TID.extend(DECIDER);
     public static final fURI MACH_DECISION_TID = MACH_COMPILER_TID.extend("decision");
     // the structure branch and its stage contracts, each with a concrete default
     public static final fURI MACH_STRUCTURE_TID = MACH_MACHINE_COMPONENT_TID.extend(STRUCTURE);
@@ -308,6 +312,7 @@ public class machInstSet extends AbstractInstSet {
     public static Type MACH_TIMER_TYPE;
     public static Type MACH_COMPILER_TYPE;
     public static Type MACH_PROCESS_TYPE;
+    public static Type MACH_DECIDER_TYPE;
     public static Type MACH_STRUCTURE_TYPE;
     public static Type MACH_PARTITIONER_TYPE;
     public static Type MACH_ADDRESS_PARTITIONER_TYPE;
@@ -379,6 +384,8 @@ public class machInstSet extends AbstractInstSet {
                 .isaPredicate(
                         TypeBuilder.DocArg.of(uri("reads"), T(MACH_STRUCT_PARTITION_TID),
                                               "the required logical reads, including walks that recover keys and relationships"),
+                        TypeBuilder.DocArg.of(uri(PROCESS).maybe(), REC_TYPE, "facts about the run and its cuts"),
+                        TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), REC_TYPE, "facts about the required parts and their owners"),
                         TypeBuilder.DocArg.of(uri("workload"), REC_TYPE, "the mix and frequencies of operations"),
                         TypeBuilder.DocArg.of(uri("resources"), REC_TYPE, "the resource measurements for this workload"),
                         TypeBuilder.DocArg.of(uri("objective"), REC_TYPE, "the criteria used to compare costs"),
@@ -386,6 +393,7 @@ public class machInstSet extends AbstractInstSet {
                                               "each candidate name maps to its layout, process code, merged analysis, sampled walks and mismatches by read, one-time setup and movement cost, and cost per operation"),
                         TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE),
                                               "the chosen candidate name and reason, supplied after selection"))
+                .constructor(arg -> new Report(arg.asRec().jvm(), arg.vid()))
                 .create();
     }
 
@@ -795,13 +803,24 @@ public class machInstSet extends AbstractInstSet {
                                                         TypeBuilder.DocArg.of(uri(TYPER).maybe(), T(MACH_TYPER_TID), "checks types"))
                                                 .constructor(arg -> new BasicProcessCompiler(arg.asRec().jvm(), arg.vid()))
                                                 .create(),
+                                        MACH_DECIDER_TYPE = TypeBuilder.build()
+                                                .tid(MACH_MACHINE_COMPONENT_TID)
+                                                .vid(MACH_DECIDER_TID, "selects among the candidates in a compiler decision")
+                                                .isaPredicate(TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from report to decision"))
+                                                .constructor(arg -> new BasicDecider(arg.asRec().jvm(), arg.vid()))
+                                                .inst(MACH_INST_TID.extend("decide").dom(MACH_DECIDER_TID).rng(MACH_DECISION_TID),
+                                                      lst(T(MACH_DECISION_TID)),
+                                                      (lhs, inst) -> lhs.<Decider>as().apply(inst.arg(0)),
+                                                      "compare candidates for the report's workload and objective")
+                                                .create(),
                                         MACH_COMPILER_TYPE = TypeBuilder.build()
                                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                                 .vid(MACH_COMPILER_TID, "the machine's process and structure compilers")
                                                 .isaPredicate(
                                                         TypeBuilder.DocArg.of(uri(ANALYZER).maybe(), T(MACH_ANALYZER_TID), "lifetime process and structure statistics at ~::compiler/analyzer/analysis"),
                                                         TypeBuilder.DocArg.of(uri(PROCESS).maybe(), T(MACH_PROCESS_TID), "compiles source to code"),
-                                                        TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), T(MACH_STRUCTURE_TID), "arranges reads and lowers writes"))
+                                                        TypeBuilder.DocArg.of(uri(STRUCTURE).maybe(), T(MACH_STRUCTURE_TID), "arranges reads and lowers writes"),
+                                                        TypeBuilder.DocArg.of(uri(DECIDER).maybe(), T(MACH_DECIDER_TID), "compares candidate arrangements and process code"))
                                                 .constructor(arg -> new BasicCompiler(arg.asRec().jvm(), arg.vid()))
                                                 .example("compiler::[=>]", "compiler::[process=>process::[rewriter=>identity_rewriter::[=>]]]")
                                                 .create(),

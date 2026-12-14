@@ -32,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -39,7 +40,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_COMPILER_TI
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** The machine's compiler with independently configurable process and structure branches. */
+/** The machine's compiler with independently configurable process, structure and decider branches. */
 public class BasicCompiler extends Component.Base implements Compiler {
 
     public BasicCompiler() {
@@ -61,6 +62,7 @@ public class BasicCompiler extends Component.Base implements Compiler {
         }
         branches.computeIfAbsent(uri(PROCESS), _ -> new BasicProcessCompiler(stages, null));
         branches.computeIfAbsent(uri(STRUCTURE), _ -> new BasicStructureCompiler());
+        branches.computeIfAbsent(uri(DECIDER), _ -> new BasicDecider());
         final Obj settings = branches.get(Analyzer.KEY);
         branches.put(Analyzer.KEY, new BasicAnalyzer(settings instanceof Analyzer analyzer
                 ? new LinkedHashMap<>(analyzer.jvm()) : mutableMap(), MACH_ANALYZER_TID, null));
@@ -86,7 +88,7 @@ public class BasicCompiler extends Component.Base implements Compiler {
     }
 
     private void bindBranches() {
-        for (final String name : List.of(PROCESS, STRUCTURE)) {
+        for (final String name : List.of(PROCESS, STRUCTURE, DECIDER)) {
             final Obj key = uri(name);
             if (this.jvm().get(key) instanceof Compiler.Branch branch)
                 this.jvm().put(key, branch.bind(this));

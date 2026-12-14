@@ -41,7 +41,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_STRUCTURE_TID;
 import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.*;
@@ -123,8 +123,6 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
         final Validator validator = this.validator();
         final Map<Obj, Obj> candidates = new LinkedHashMap<>();
         final Analyzer analyzer = this.activeAnalyzer();
-        Obj choice = noobj();
-        long minimum = Long.MAX_VALUE;
         for (final var layout : layouts.recValue().entrySet()) {
             if (!layout.getKey().isUri() || !layout.getValue().isRec())
                 throw MTronException.of("expected a named layout: %s", layout);
@@ -136,18 +134,10 @@ public class BasicStructureCompiler extends Compiler.Branch.Base implements Stru
                 analyzer.incr(fURI.Singleton.f("structure/decide/requests"), fetched);
                 analyzer.incr(fURI.Singleton.f("structure/validation/mismatches"), candidate.at("validation/mismatches").recValue().size());
             }
-            final Obj requests = candidate.at("cost/per_operation/scan/requests");
-            if (!requests.isNoObj() && requests.intValue() < minimum) {
-                choice = layout.getKey();
-                minimum = requests.intValue();
-            }
         }
-        final Rec decision = rec("reads", reads, "workload", rec("scan", jnt(1)), "resources", rec(),
-                                 "objective", rec(MIN, uri(REQUESTS)), "candidates", rec(candidates));
-        if (!choice.isNoObj())
-            decision.jvm().put(uri("selection"), rec("choice", choice, REASON,
-                                                     str("fewest subtree reads per scan among layouts preserving the required walks")));
-        return decision.tid(MACH_DECISION_TID).asRec();
+        final Report report = new Report().reads(reads).workload(rec("scan", jnt(1))).objective(rec(MIN, uri(REQUESTS)))
+                .candidates(rec(candidates));
+        return this.compiler().decider().apply(report);
     }
 
     @Override

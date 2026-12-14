@@ -19,6 +19,9 @@
 package studio.phaseshift.metatron.isa.m.mach.type;
 
 import java.util.Map;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
+
+import static studio.phaseshift.metatron.Tokens.DECIDER;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.ProcessCompiler;
@@ -38,6 +41,10 @@ public interface Compiler extends Component {
 
     default StructureCompiler structure() {
         return this.atDirect(STRUCTURE).as();
+    }
+
+    default Decider decider() {
+        return this.atDirect(DECIDER).as();
     }
 
     @Override
@@ -63,6 +70,11 @@ public interface Compiler extends Component {
                 final Compiler.Branch.Base branch = null == this.compiler ? this : this.clone().as();
                 branch.compiler = owner;
                 return branch;
+            }
+
+            /** Resolve sibling branches on the owner, or on the current machine for a standalone branch. */
+            protected Compiler compiler() {
+                return null == this.compiler ? Machine.current().compiler() : this.compiler;
             }
 
             @Override

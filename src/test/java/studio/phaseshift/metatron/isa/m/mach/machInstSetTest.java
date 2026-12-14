@@ -103,6 +103,8 @@ public class machInstSetTest extends AbstractInstSetTest {
 
     @ParameterizedTest
     @CsvSource(value = {
+            "(*::compiler/decider).type() % /m/mach/component/decider::T",
+            "(*::compiler/decider).decide(/m/mach/component/compiler/decision::[reads=>[a],workload=>[scan=>1],resources=>[=>],objective=>[min=>requests],candidates=>[=>]])>>candidates % [=>]",
             "(*::compiler/structure)>>partitioner.type() % address_partitioner::T",
             "(*::compiler/structure)>>assigner.type() % route_assigner::T",
             "(*::compiler/structure)>>referencer.type() % address_referencer::T",

@@ -1,0 +1,34 @@
+/*
+ * metatron: a ring-oriented distributed virtual machine and language
+ *  Copyright (C) 2025- PhaseShift Studio, LLC
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package studio.phaseshift.metatron.isa.m.mach.type.compiler.decider;
+
+import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.type.Obj;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+
+import static studio.phaseshift.metatron.Tokens.APPLY;
+
+/** The compiler branch that selects among the candidates in one report. */
+public interface Decider extends Compiler.Branch {
+
+    @Override
+    default Rec apply(final Obj source) {
+        return this.atDirect(APPLY).asInst().apply(source).asRec();
+    }
+}

@@ -47,6 +47,11 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.ArrayList;
 import java.util.List;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.BasicDecider;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
+import studio.phaseshift.metatron.isa.m.type.Rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -71,6 +76,47 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * stays the child's, and a write the parent makes after the push stays the parent's.
  */
 public class CompilerTest extends AbstractMetatronTest {
+
+    @Test
+    void testDeciderReport() {
+        final Rec facts = rec("owners", jnt(2));
+        final Rec validation = rec("walks", lst(uri("a")), "mismatches", rec());
+        final Rec candidate = rec("validation", validation, "cost", rec("per_operation", rec("scan", rec("requests", jnt(1)))));
+        final Report report = new Report().reads(lst(uri("a"))).process(rec("cut", uri("sum")))
+                .structure(facts).resources(rec("wire_bytes", jnt(8))).workload(rec("scan", jnt(1)))
+                .objective(rec("min", uri("requests"))).candidates(rec("local", candidate, "tied", candidate));
+        checkEquality(LOG, report.reads(), report.atDirect("reads"), true);
+        checkEquality(LOG, report.process().atDirect("cut"), uri("sum"), true);
+        checkEquality(LOG, report.structure(), facts, true);
+        checkEquality(LOG, report.resources().atDirect("wire_bytes"), jnt(8), true);
+        final Rec decision = new BasicDecider().apply(report);
+        checkEquality(LOG, decision.at("selection/choice"), uri("local"), true);
+        checkEquality(LOG, report.selection(), rec(), true);
+        report.selection(decision.atDirect("selection")).objective(rec("min", uri("wire_bytes")));
+        checkEquality(LOG, new BasicDecider().apply(report).atDirect("selection"), noobj(), true);
+        checkEquality(LOG, report.selection().atDirect("choice"), uri("local"), true);
+    }
+
+    @Test
+    void testStructureSubmitsItsReportToItsOwningDecider() {
+        final AtomicInteger calls = new AtomicInteger();
+        final BasicDecider replacement = new BasicDecider(mutableMap(uri("apply"), instLambda((lhs, inst) -> {
+            calls.incrementAndGet();
+            return lhs;
+        })), null);
+        final BasicCompiler compiler = new BasicCompiler(mutableMap(uri("decider"), replacement), null);
+        assertSame(compiler.analyzer(), compiler.decider().analyzer());
+        final Rec decision = compiler.structure().decide(rec(), lst(uri("a")), rec());
+        assertEquals(1, calls.get());
+        checkEquality(LOG, decision.atDirect("reads"), lst(uri("a")), true);
+        checkEquality(LOG, decision.atDirect("selection"), noobj(), true);
+        final BasicCompiler copy = compiler.clone();
+        assertNotSame(compiler.decider(), copy.decider());
+        final Analyzer installed = new BasicAnalyzer();
+        copy.decider().analyzer(installed);
+        assertSame(installed, copy.structure().analyzer());
+        assertNotSame(installed, compiler.decider().analyzer());
+    }
 
     @Test
     void testProcessAnalysisCountsChangedRewrites() {

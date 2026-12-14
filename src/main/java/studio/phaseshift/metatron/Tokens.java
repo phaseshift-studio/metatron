@@ -532,6 +532,7 @@ public final class Tokens {
     public static final String COMPILER = "compiler";
     public static final String PROCESS = "process";
     public static final String STRUCTURE = "structure";
+    public static final String DECIDER = "decider";
     public static final String PARTITIONER = "partitioner";
     public static final String ASSIGNER = "assigner";
     public static final String PLACER = "placer";
