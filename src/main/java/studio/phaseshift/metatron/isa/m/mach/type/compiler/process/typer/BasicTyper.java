@@ -19,7 +19,6 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process.typer;
 
 import studio.phaseshift.metatron.algebra.AlgebraTool;
-import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -31,14 +30,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static studio.phaseshift.metatron.Tokens.AUDIT;
-import static studio.phaseshift.metatron.Tokens.LST_TID;
-import static studio.phaseshift.metatron.algebra.Law.LAW_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -89,7 +85,7 @@ public class BasicTyper extends Component.Base implements Typer {
                                 uri(Typer.UNFOLD_URI), jnt(Typer.UNFOLD_DEFAULT),
                                 uri(Typer.UNFOLD_LST), jnt(Typer.UNFOLD_DEFAULT),
                                 uri(Typer.UNFOLD_REC), jnt(Typer.UNFOLD_DEFAULT))));
-        this.jvm().put(uri("verify"), instLambda(lst(ALL_TYPE, T(LST_TID.poly(LAW_TID.maybeSome()))), (_, inst) -> {
+        /*this.jvm().put(uri("verify"), instLambda(lst(ALL_TYPE, T(LST_TID.poly(LAW_TID.maybeSome()))), (_, inst) -> {
             if (inst.arg(0).isObjInst())
                 return AlgebraTool.analyzeTypeInst(
                                 inst.arg(0).dom(),
@@ -104,7 +100,8 @@ public class BasicTyper extends Component.Base implements Typer {
                                     .map(u -> Law.valueOf(u.uriValue().name()))
                                     .toList())
                     .toRec();
-        }));
+        }))*/
+        ;
         // where a type's algebra comes from: its own declaration, an ancestor's, or none, and whether a predicate
         // stands
         // between (AlgebraTool.audit), called as ~::compiler/process/typer/audit(age::T)

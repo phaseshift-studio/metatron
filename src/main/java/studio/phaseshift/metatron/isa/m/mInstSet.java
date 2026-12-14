@@ -471,14 +471,14 @@ public class mInstSet extends AbstractInstSet {
                               laws(Law.monoidic, Law.unit, Law.commutative, Law.involution, Law.left_distributive,
                                    Law.right_distributive, Law.anti_distributive))).create();
     public static final Type GRAPH_THEORY_TYPE = graphTheory(THEORY_TID, GRAPH_THEORY_TID,
-            "Incidence and adjacency on objects. Each incidence is its own converse, and incoming adjacency is the converse of outgoing adjacency.",
-            Law.incidence);
+                                                             "Incidence and adjacency on objects. Each incidence is its own converse, and incoming adjacency is the converse of outgoing adjacency.",
+                                                             Law.incidence);
     public static final Type BINARY_GRAPH_THEORY_TYPE = graphTheory(GRAPH_THEORY_TID, BINARY_GRAPH_THEORY_TID,
-            "isa_edge returns true for an edge and false for a vertex. Each edge has one tail and one head. Adjacency composes the two incidences in vertex or edge order.",
-            Law.incidence, Law.binary_incidence);
+                                                                    "isa_edge returns true for an edge and false for a vertex. Each edge has one tail and one head. Adjacency composes the two incidences in vertex or edge order.",
+                                                                    Law.incidence, Law.binary_incidence);
     public static final Type BOOLEAN_GRAPH_THEORY_TYPE = graphTheory(BINARY_GRAPH_THEORY_TID, BOOLEAN_GRAPH_THEORY_TID,
-            "A binary graph with at most one edge for each ordered pair of vertices.",
-            Law.incidence, Law.binary_incidence, Law.boolean_adjacency);
+                                                                     "A binary graph with at most one edge for each ordered pair of vertices.",
+                                                                     Law.incidence, Law.binary_incidence, Law.boolean_adjacency);
 
     // THE TENSOR THEORY (Marko, 2026-12-09) is the graph algebra that keeps its walks: a product keeps the vertex it
     // joined at, [a=>b]·[b=>c] = [a=>b=>c], where a multigraph's product keeps only a walk's ends and counts the walks
@@ -683,8 +683,8 @@ public class mInstSet extends AbstractInstSet {
     private static Rec posetRules() {
         final Call a = from_(f("$a")).tryToInst();
         return rec(uri(Law.poset.name()), lst(from_(f("$a")).lte_(a), from_(f("$a")).gte_(a),
-                from_(f("$a")).lt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false)),
-                from_(f("$a")).gt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false))));
+                                              from_(f("$a")).lt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false)),
+                                              from_(f("$a")).gt_(a).eq_(studio.phaseshift.metatron.isa.m.type.impl.MBool.bool(false))));
     }
 
     private static Rec semilatticeRules() {
@@ -743,7 +743,7 @@ public class mInstSet extends AbstractInstSet {
                                              ruleTerm(ruleTerm(a, mul, one), EQ_INST_TID, a),
                                              ruleTerm(ruleTerm(one, mul, a), EQ_INST_TID, a)),
                    uri(Law.monoidic.name()), lst(ruleTerm(ruleTerm(abSum, add, c), EQ_INST_TID, ruleTerm(a, add, bcSum)),
-                                                ruleTerm(ruleTerm(ab, mul, c), EQ_INST_TID, ruleTerm(a, mul, bc))),
+                                                 ruleTerm(ruleTerm(ab, mul, c), EQ_INST_TID, ruleTerm(a, mul, bc))),
                    uri(Law.commutative.name()), lst(ruleTerm(abSum, EQ_INST_TID, ruleTerm(b, add, a))),
                    uri(Law.left_distributive.name()), lst(ruleTerm(ruleTerm(a, mul, bcSum), EQ_INST_TID, ruleTerm(ab, add, ac))),
                    uri(Law.right_distributive.name()), lst(ruleTerm(ruleTerm(abSum, mul, c), EQ_INST_TID, ruleTerm(ac, add, bc))));
@@ -1088,7 +1088,7 @@ public class mInstSet extends AbstractInstSet {
                                                                  qproc behaviors are driven by a qprocs specified uri ?-query pattern.
                                                                  not all spaces have the same set of attached qprocs.
                                                                  qprocs must be attached to a space before use. a space's qprocs are accessible at
-
+                                                                 
                                                                       *space/vid/qProc — i.e. a space \\(\\mathcal{S}\\) exposes its qprocs as \\(\\mathrm{qprocs}(\\mathcal{S})\\)
                                                                  """),
                                                          /// ///////////////////////////////////

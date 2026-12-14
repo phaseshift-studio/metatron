@@ -2286,10 +2286,11 @@ public final class mInsts {
                         .tid(VERIFY_INST_TID, "verify a selected theory instance over a carrier and its samples")
                         .dom(THEORY_TID, "the theory instance supplying the rule roles")
                         .rng(BOOL_TID, "true when every stored rule holds for the samples")
-                        .argLst(ALL_TYPE, "the carrier type", T(ALL.some()), "one or more sample values")
+                        .argLst(ANY_TYPE, "the carrier type", T(ALL.some()), "one or more sample values")
                         .body((lhs, inst) -> {
                             final List<Obj> args = inst.args().lstValue();
-                            if (args.isEmpty() || !args.getFirst().isType()) return fail("verify requires a carrier type");
+                            if (args.isEmpty() || !args.getFirst().isType())
+                                return fail("verify requires a carrier type");
                             return bool(AlgebraTool.verify(lhs.asRec(), args.getFirst().asType(), args.subList(1, args.size())));
                         })
                         .example("*int?decq.>>theory/mul_monoid.verify(int::T,2,3) [-- true --]")
