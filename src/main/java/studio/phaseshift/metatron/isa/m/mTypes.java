@@ -549,7 +549,7 @@ public final class mTypes {
     }
 
     /**
-     * The theory instances shared by rel::T and graph element::T.
+     * The theory instances declared by rel::T.
      */
     public static Rec relAlgebra() {
         return rec(mutableMap(

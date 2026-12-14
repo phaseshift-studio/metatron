@@ -28,8 +28,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
-import studio.phaseshift.metatron.algebra.Algebra;
-import studio.phaseshift.metatron.algebra.AlgebraTester;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
@@ -40,11 +38,9 @@ import studio.phaseshift.metatron.isa.SweepTest;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
-import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.MCode;
-import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.math.BigInteger;
@@ -54,7 +50,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -544,8 +539,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     /**
-     * The Gremlin step table is data the rewrite reads and nothing else: it was {@code gremlin_theory::T} until
-     * 2026-12-09, when the graph's algebra became {@code element::T}'s. mtron reads it at its vid, a row per server-side
+     * mtron reads the Gremlin step table at its vid, a row per server-side
      * instruction, and the rewrite compiles a chain from those rows.
      */
     @Test
@@ -564,68 +558,14 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
                 "the table is what the rewrite compiles from");
     }
 
-    /**
-     * Graph elements carry the relation algebra. The graph space declares incidence and adjacency.
-     */
     @Test
-    public void testAnElementDeclaresTheRelationAlgebra() {
-        final Type element = grphInstSet.ELEMENT_TYPE;
-        assertEquals(REL_TID.basePath(), element.tid().basePath(), "an element's tid is rel, the parent");
-        assertEquals(grphInstSet.ELEMENT_TID.basePath(), element.vid().basePath(), "its vid is the refinement");
-        final Algebra algebra = TheoryHelper.instances(element);
-        final Algebra rel = TheoryHelper.instances(mTypes.REL_TYPE);
-        for (final fURI form :
-                List.of(RING_FORM, ADD_GROUP_FORM, ADD_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM, MUL_MONOID_FORM)) {
-            assertTrue(algebra.models(form), "an element declares rel's " + form);
-            assertEquals(rel.theory(form).tid(), algebra.theory(form).tid(), "as rel's own " + form);
-        }
-        assertFalse(algebra.models(GRAPH_FORM));
-        assertEquals(BINARY_GRAPH_THEORY_TID, TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM).tid());
-    }
-
-    /**
-     * THE ELEMENT HOLDS THE ALGEBRA IT DECLARES (Marko, 2026-12-09): registered with two of its own elements, arrows
-     * whose ends meet, so their product is a walk (marko=>josh then josh=>marko). Its sum is rel's, so the claims and
-     * templates rel's sum breaks wait on rel's gap (mInstSetTest); the other claims are checked against the element's relation algebra.
-     */
-    @Test
-    public void testTheElementHoldsItsDeclaredAlgebra() {
-        new AlgebraTester()
-                .register(
-                        T(grphInstSet.ELEMENT_TID.maybeSome()),
-                        rel(uri("marko"), uri("josh")).tid(grphInstSet.ELEMENT_TID),
-                        rel(uri("josh"), uri("marko")).tid(grphInstSet.ELEMENT_TID),
-                        "its sum is rel's, declared ahead of what plus can do: a zero computed at run time is an empty "
-                                + "stream no plus is applied to, and PLUS takes one rel on the left, its point weighting a "
-                                + "computed argument",
-                        "\\?decq (monoidic|right_distributive)",
-                        "\\*a\\.zero\\(\\)\\.one\\(\\)",
-                        "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                        "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
-                        "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
-                .verify();
-    }
-
-    /**
-     * A LABEL HOLDS ITS ELEMENT'S ALGEBRA, AND ITS CONVERSE RUNS BACK IN THE LABEL'S (Marko, 2026-12-09): knows, a type
-     * below element's address that declares nothing, reads element's declaration, so the same laws are checked on its labeled arrows. It waits where element waits, on rel's sum.
-     */
-    @Test
-    public void testALabelHoldsItsElementsAlgebra() {
-        final fURI knows = grphInstSet.ELEMENT_TID.extend("knows");
-        TypeBuilder.build().tid(grphInstSet.ELEMENT_TID).vid(knows, "a label: the arrows its edges draw, out to in").create();
-        new AlgebraTester()
-                .register(
-                        T(knows.maybeSome()),
-                        rel(uri("marko"), uri("josh")).tid(knows),
-                        rel(uri("josh"), uri("marko")).tid(knows),
-                        "its sum is element's, which is rel's (testTheElementHoldsItsDeclaredAlgebra)",
-                        "\\?decq (monoidic|right_distributive)",
-                        "\\*a\\.zero\\(\\)\\.one\\(\\)",
-                        "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
-                        "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)",
-                        "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
-                .verify();
+    void testGraphRolesUseTheSuppliedCarrier() {
+        assertTrue(Machine.read(grphInstSet.GRPH_ISA_TID.extend("element")).isNoObj());
+        final Rec graph = TheoryHelper.instances(grphSpace.GRPH_SPACE_TYPE).theory(GRAPH_FORM);
+        assertEquals(BINARY_GRAPH_THEORY_TID, graph.tid());
+        final Inst edge = graph.at(uri(ISA_EDGE)).asInst();
+        assertEquals(BOOL_FALSE, edge.apply(jnt(1).selfVID(f("/g/V/1"))));
+        assertEquals(BOOL_TRUE, edge.apply(rel(uri("marko"), uri("vadas")).selfVID(f("/g/E/7"))));
     }
 
     @Test

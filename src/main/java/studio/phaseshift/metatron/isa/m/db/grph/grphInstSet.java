@@ -50,7 +50,6 @@ import studio.phaseshift.metatron.isa.m.db.grph.space.schema.GremlinRewriteUtils
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.algebra.Algebra;
 import studio.phaseshift.metatron.algebra.PendingWrites;
-import studio.phaseshift.metatron.isa.m.mTypes;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -114,15 +113,6 @@ public class grphInstSet extends AbstractInstSet {
     // the path instructions (docs/design/smooth-crumple-relations.md): smooth(T) is ~T~, crumple(T) is ~T~>
     public static final fURI SMOOTH_INST_TID = GRPH_INST_TID.extend("smooth");
     public static final fURI CRUMPLE_INST_TID = GRPH_INST_TID.extend("crumple");
-    // A GRAPH ELEMENT IS THE ARROW IT IS (Marko, 2026-12-09): a vertex the point (v=>v), an edge out=>in typed by its
-    // label. So element::T refines rel::T, its tid the parent and its vid the refinement, and takes rel's algebra
-    public static final fURI ELEMENT_TID = GRPH_ISA_TID.extend("element");
-    public static final Type ELEMENT_TYPE = TypeBuilder.build()
-            .tid(REL_TID)
-            .vid(
-                    ELEMENT_TID,
-                    "a graph element as the arrow it is: a vertex the point \\(v \\Rightarrow v\\), an edge \\(\\mathrm{out} \\Rightarrow \\mathrm{in}\\) typed by its label; a rel with rel's algebra")
-            .create();
     public static final String AUTO_ROUTE_STRING = "!route";
     public static final Uri BOTH = uri(Direction.BOTH.name());
     public static final Uri ID = uri("ID");
@@ -441,8 +431,7 @@ public class grphInstSet extends AbstractInstSet {
     /**
      * THE TABLE: every mtron instruction that has a server-side Gremlin form, bound to that step's spelling.
      * {@code %s} is the instruction's argument list, already quoted ({@code out(knows)} ⇒ {@code out('knows')}); a
-     * step with no arguments ignores it ({@code count()}). It is data the rewrite reads, no theory: it was
-     * {@code gremlin_theory::T} until 2026-12-09, when the graph's algebra became {@link #ELEMENT_TYPE}'s.
+     * step with no arguments ignores it ({@code count()}). The rewrite reads these forms to compile a traversal.
      * <p>
      * It is published at {@link #GREMLIN_STEPS_VID}, so {@code *</m/db/grph/gremlin_steps>} shows mtron the vocabulary
      * the compiler uses.
@@ -851,7 +840,6 @@ public class grphInstSet extends AbstractInstSet {
                 instC(LAMBDA_TID.dom(ALL).rng(uri(ISA_EDGE).equals(role) ? BOOL_TID : REC_TID.maybeSome()),
                         lst(), GREMLIN_INST_TID + "(" + steps + ")")));
         TypeBuilder.declare(GRPH_SPACE_TYPE, Algebra.empty().with(GRAPH_FORM, rec(graphRoles, BINARY_GRAPH_THEORY_TID, null)));
-        TypeBuilder.declare(ELEMENT_TYPE, Algebra.of(mTypes.relAlgebra()));
         // A PLAN READS ELEMENTS (2026-11-25), so it declines a source the space reads flat: kv_store, and a collection no
         // element carries. After two flat writes, */g/kv_scratch/+.count() walks 2 and its label count answered 0
         final BiPredicate<grphSpace, List<Inst>> elementGuard = (space, matches) -> !matches.getFirst().arg(0).isUri()
@@ -866,10 +854,7 @@ public class grphInstSet extends AbstractInstSet {
         };
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single(), MODERN_SCHEMA),
-                uri(TYPE), lst(
-                        ELEMENT_TYPE,
-                        docWrap(GRPH_SPACE_TYPE, "a space for graph traversal")
-                ),
+                uri(TYPE), lst(docWrap(GRPH_SPACE_TYPE, "a space for graph traversal")),
                 uri(INST), lst(docWrap(walk, "an object addressing a graph element", "the traversal result", Map.of(),
                                 "walks the V or E Gremlin traversal in the supplied record according to the element address"),
                         docWrap(instC(GREMLIN_INST_TID.dom(REC_TID).rng(ALL.maybeSome()), lst(STR_TYPE),
