@@ -168,8 +168,24 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
     }
 
     @Test
+    void testGraphLabelDeclarations() {
+        final grphSpace graph = grphSpace.of(rec(uri(PATTERN), uri("g:#"), uri(ROUTE),
+                rec(uri("g:"), uri(""), uri("g:S"), uri(MODERN_SCHEMA_TID))), f("/sys/space/grph/declarations"));
+        try {
+            final Obj records = ObjmtronSerializer.eval("*rec?decq");
+            assertTrue(records.isRec());
+            for (final String label : List.of("person", "knows")) {
+                final Obj declaration = ObjmtronSerializer.eval("*g:" + label + "?decq");
+                assertEquals(records, declaration, declaration::toString);
+            }
+        } finally {
+            Machine.current().memory().removeSpace(graph.vid());
+        }
+    }
+
+    @Test
     void testAddEdgeByVertexAddress() {
-        final String create = "</g/V/1>.addE(created,</g/V/5>,[weight=>0.25])";
+        final String create = "</g/V/1>.addE(created,</g/V/5>,[weight=>0.25,source=>(1=>2)])";
         final Obj first = ObjmtronSerializer.eval(create);
         final Obj second = ObjmtronSerializer.eval(create);
         assertNotNull(first.vid(), first::toString);
@@ -178,6 +194,7 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         for (final Obj edge : List.of(first, second)) {
             final Obj stored = Machine.read(edge.vid());
             assertEquals(edge.vid(), stored.vid());
+            assertEquals(rel(jnt(1), jnt(2)), stored.asRec().at(uri("source")));
             assertEquals(0.25d, stored.asRec().at(uri("weight")).realValue().doubleValue());
             assertEquals(f("/g/V/1"), ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
             assertEquals(f("/g/V/5"), ObjmtronSerializer.eval("*" + edge.vid() + ".inI()").vid());
@@ -193,6 +210,15 @@ public class TinkerGrphSpaceTest extends AbstractGrphSpaceTest implements SweepT
         assertNotNull(result.vid(), result::toString);
         assertEquals(f("/g/V/1"), ObjmtronSerializer.eval("*" + result.vid() + ".outI()").vid());
         assertEquals(f("/g/V/5"), ObjmtronSerializer.eval("*" + result.vid() + ".inI()").vid());
+    }
+
+    @Test
+    void testAddEdgeUsesReassignedVertexVid() {
+        final Obj markoAtJosh = Machine.read(f("/g/V/1")).clone().selfVID(f("/g/V/4"));
+        final Inst add = Machine.read(grphInstSet.ADDE_INST_TID).asInst();
+        final Obj edge = add.args(lst(uri("created"), uri("/g/V/5"))).apply(markoAtJosh);
+        assertNotNull(edge.vid(), edge::toString);
+        assertEquals(f("/g/V/4"), ObjmtronSerializer.eval("*" + edge.vid() + ".outI()").vid());
     }
 
     @ParameterizedTest

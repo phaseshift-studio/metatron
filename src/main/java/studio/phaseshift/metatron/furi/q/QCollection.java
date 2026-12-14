@@ -1546,6 +1546,11 @@ public final class QCollection {
      * stores the block under the plain address; {@code preRead} strips it again and answers the block.
      */
     public static QProc decQ(final Obj initialDeclarations) {
+        return decQ(initialDeclarations, address -> noobj());
+    }
+
+    /** A mounted space may resolve a collection address to the declarations of its schema type. */
+    public static QProc decQ(final Obj initialDeclarations, final java.util.function.Function<fURI, Obj> schemaDeclaration) {
         final InstSet declarations = new DecInstSet();
         final QProc decq = QProc.Helper.build(DECQ_TID, DECQ_PATTERN)
                 .obj(f(OBJ), declarations)
@@ -1593,6 +1598,7 @@ public final class QCollection {
                     }
                     if (decl.isNoObj()) // a contract-specific fallback
                         decl = declarations.read(bare.big());
+                    if (decl.isNoObj()) decl = schemaDeclaration.apply(bare);
                     if (decl.isNoObj()) {
                         // THE DECLARATION BEHIND A SPECIALIZED ADDRESS (Marko, 2026-11-29): a read binds the
                         // declaration's variables, so an address naming a specialization (int) or another variable

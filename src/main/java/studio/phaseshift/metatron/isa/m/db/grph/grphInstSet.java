@@ -183,7 +183,7 @@ public class grphInstSet extends AbstractInstSet {
                 final DataPath path = DataPath.withoutDB(Space.Helper.routeFromSpace(address, space.routes()));
                 if (elementLevel(path) == Level.VERTEX) {
                     final Object id = obj instanceof VertexRec v && v.space() == space
-                            && address.equals(v.elementVID()) ? v.vertex().id() : grphSpace.coerceId(path.entry());
+                            && path.entry().equals(v.vertex().id().toString()) ? v.vertex().id() : grphSpace.coerceId(path.entry());
                     return new VertexEndpoint(space, id);
                 }
             }
@@ -198,7 +198,8 @@ public class grphInstSet extends AbstractInstSet {
         final String label = edgeLabel.small().toString();
         final Map<String, Object> properties = new LinkedHashMap<>();
         if (inst.arg(2).isRec())
-            inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(key.uriValue().toString(), ObjTP3Serializer.tp3Value(value)));
+            inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
+                    (value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
         final List<GraphTraversal<?, Vertex>> heads = new ArrayList<>();
         final Set<Object> localIds = new LinkedHashSet<>();
         for (final Obj obj : inst.arg(1).stream().toList()) {

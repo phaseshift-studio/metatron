@@ -329,6 +329,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              for (final QProc q : snapshot)
                  this.addQ(q);
          }
+         if (qprocs.<QProc>elements().noneMatch(q -> QCollection.DECQ_PATTERN.equals(q.pattern())))
+             this.addQ(QCollection.decQ(noobj(), this::labelDeclaration));
          LOG.debug("initialized {{g}}auto-increment{{X}} support");
 
          // final Rec tp3Config = rec();
@@ -462,6 +464,16 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return stream.map(o -> IdObj.of(this.elementVID(target), o)).iterator();
      }
 
+
+     private Obj labelDeclaration(final fURI address) {
+         final fURI label = this.relative(Space.Helper.routeFromSpace(address, this.routes()));
+         if (label.segmentLength() != 1 || label.hasPattern() || label.isBranch()) return noobj();
+         final Type type = SchemaSpace.Helper.type(this, label.name());
+         if (null == type) return noobj();
+         // A locally inferred type is held at this label's ?typeq. Its own declaration was checked first.
+         return QCollection.declaration(null == type.vid() || type.vid().qLess().equals(address.qLess())
+                 ? type.parentType() : type);
+     }
 
      private Iterator<IdObj> readCollection(final DataPath dp) {
          if (!dp.hasCollection()) return IteratorUtil.of();
