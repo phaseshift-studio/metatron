@@ -49,12 +49,12 @@ public class ObjPlainTextSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public Obj inputBytes(final ByteBuffer bytes) throws MTronException {
-        return str(Str.Helper.stripQuotes(new String(bytes.array(), StandardCharsets.UTF_8)));
+        return this.read(StandardCharsets.UTF_8.decode(bytes.duplicate()).toString());
     }
 
     @Override
     public ByteBuffer outputBytes(final Obj obj) throws MTronException {
-        return ByteBuffer.wrap(Str.Helper.cleanString(obj, true).getBytes());
+        return ByteBuffer.wrap(Str.Helper.cleanString(obj).getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
@@ -64,7 +64,7 @@ public class ObjPlainTextSerializer extends AbstractObjSerializer<String> {
 
     @Override
     public String write(final Obj obj) throws MTronException {
-        return obj.toString();
+        return obj.isStr() ? obj.strValue() : obj.toString();
     }
 
     @Override

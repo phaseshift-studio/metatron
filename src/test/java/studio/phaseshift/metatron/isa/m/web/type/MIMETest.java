@@ -35,8 +35,18 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 
 class MIMETest extends AbstractMetatronTest {
+    @Test
+    void plainTextPreservesQuotesAndNewlines() {
+        final String text = "\"café\n'peer'\"";
+        final var plain = MIME.MIMEType.TEXT_PLAIN;
+        assertEquals(text, plain.serializer().write(str(text)));
+        assertArrayEquals(text.getBytes(StandardCharsets.UTF_8), plain.toBytes(str(text)));
+        assertEquals(text, plain.fromBytes(text.getBytes(StandardCharsets.UTF_8)).strValue());
+    }
+
     @Test
     void testOf() {
         assertEquals(MIME.MIMEType.APPLICATION_JSON, MIME.MIMEType.of("application/json"));
