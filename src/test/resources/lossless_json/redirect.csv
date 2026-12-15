@@ -9,3 +9,5 @@ reply % /m/mach/inst/reply
 start % /m/inst/start
 to % /m/inst/to
 int % /m/int
+count % /m/inst/count
+inst % /m/inst

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import { cInt, fURI, f } from './furi.js';
-import { parseInsts, write } from './obj_mtron_serializer.js';
+import { intOf, parseInsts, write } from './obj_mtron_serializer.js';
 
 /*
  * PlatonicObj — the foundation of metatron. There are objs.
@@ -90,8 +90,8 @@ class PlatonicObj {
        elides a base tid, so a caller asks this instead of comparing strings */
     isBaseTid() {
         if (this.tid == null) return false;
-        const n = this.tid.name();
-        return n != null && n !== '' && BASE_TID.has(n);
+        const path = this.tid.basePath().toString();
+        return BASE_TID.has(path) || (path.startsWith('/m/') && BASE_TID.has(path.slice(3)));
     }
 
     toString() { return Obj.render(this); }
@@ -184,9 +184,16 @@ class Inst extends PlatonicObj {
     f() { return this._f; }
     insts() { return [this]; }
 }
+/* Code — a chain of instructions, kept as its text (js), as the parser reads it. A code decoded from the machine's
+   x-mtron+json also keeps the instructions the machine sent, which a reading of the text can split differently
+   (*x./m/inst/plus(2) is the pointer *x, then plus(2)) */
 class Code extends PlatonicObj {
+    constructor(js, tid, vid, insts = null) {
+        super(js, tid, vid);
+        this._insts = insts;
+    }
     isCode() { return true; }
-    insts() { return parseInsts(this.js); }
+    insts() { return this._insts || parseInsts(this.js); }
 }
 
 /* Objs — a multiplicity (int{4}::T in the language). js is an array of objs and
@@ -294,16 +301,25 @@ function fromJSON(json, redirect = (id) => id) {
         return rec;
     };
     switch (bid) {
+        /* a fail is its chain of levels, the outermost first, each the cause of the one above it (as the parser
+           reads fail::['outer']['inner']) */
         case '/m/fail': {
             const levels = items.map((level) => String(level));
-            return new Fail(levels.length ? levels[levels.length - 1] : '', tid, vid);
+            let cause = null;
+            for (let i = levels.length - 1; i > 0; i--) cause = new Fail(levels[i], f('fail'), null, cause);
+            return new Fail(levels.length ? levels[0] : '', tid, vid, cause);
         }
+        /* a body is mtron code, or a Java lambda, which the parser reads as the code <j> (plus(1){<j>}) */
         case '/m/inst': {
             const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-            return new Inst(decode(parts.args), tid, vid, parts.body === undefined ? null : decode(parts.body));
+            const body = parts.lambda !== undefined ? new Code('<j>', f('code'), null) : parts.body === undefined ? null : decode(parts.body);
+            return new Inst(decode(parts.args), tid, vid, body);
         }
         /* a code is its text, as the parser keeps it: the chain of its instructions as x-mtron spells them */
-        case '/m/code': return new Code(items.map(decode).map((inst) => write(inst)).join('.'), tid, vid);
+        case '/m/code': {
+            const insts = items.map(decode);
+            return new Code(insts.map((inst) => write(inst)).join('.'), tid, vid, insts);
+        }
         /* a type is known by its name, the parser's tid: the envelope's _vid (_tid is the base it refines) */
         case '/m/type': {
             const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -315,10 +331,15 @@ function fromJSON(json, redirect = (id) => id) {
         case '/m/rec': return asRec(items);
         case '/m/uri': return new Uri(f(String(value == null ? '' : value)), tid, vid);
         case '/m/str': return new Str(String(value == null ? '' : value), tid, vid);
-        case '/m/int': return new Int(typeof value === 'string' ? parseInt(value, 10) : Number(value), tid, vid);
+        /* an int past 2^53 travels as its digits, which it keeps (intOf) */
+        case '/m/int': return intOf(String(value), tid, vid);
         case '/m/real': return new Real(typeof value === 'string' ? parseFloat(value) : Number(value), tid, vid);
         case '/m/bool': return new Bool(Boolean(value), tid, vid);
-        case '/m/bytes': return new Bytes(value, tid, vid);
+        /* bytes travel as their hex (0xdeadbeef) */
+        case '/m/bytes': {
+            const hex = String(value == null ? '' : value).replace(/^0x/i, '');
+            return new Bytes(Uint8Array.from(hex.match(/../g) || [], (pair) => parseInt(pair, 16)), tid, vid);
+        }
         default:
             if (Array.isArray(value) && value.every((pair) => Array.isArray(pair) && pair.length === 2)) return asRec(value);
             return new PlatonicObj(value, tid, vid);

@@ -166,6 +166,15 @@ function real(n) {
     return /[.eE]/.test(s) ? s : s + '.0';
 }
 
+/* AN INT IS ITS NUMBER, AND ITS DIGITS WHEN A NUMBER CANNOT HOLD THEM: past 2^53 a JavaScript number rounds, so the
+   int keeps the digits it was spelled with (text), which is what it is written as; arithmetic reads the number */
+function intOf(digits, tid = f('int'), vid = null) {
+    const spelled = String(digits).replace(/^\+/, '');
+    const int = new Int(parseInt(spelled, 10), tid, vid);
+    if (!Number.isSafeInteger(int.js)) int.text = spelled;
+    return int;
+}
+
 /* a forced int */
 function int(n) {
     return String(Math.trunc(Number(n)));
@@ -225,9 +234,11 @@ function deref(address) {
  * TID / VID rendering
  * ------------------------------------------------------------------------- */
 
+/* a base type is named by its bare name (int) or its home (/m/int), as Java's Tokens.BASE_TYPES holds them: a path
+   that only ENDS in a base name (/x/y/type) is a type of its own */
 function isBaseName(tid) {
-    const n = tid.name();
-    return n != null && n !== '' && BASE_TID.has(n);
+    const path = tid.basePath().toString();
+    return BASE_TID.has(path) || (path.startsWith('/m/') && BASE_TID.has(path.slice(3)));
 }
 
 function handleTID(obj, hideBaseTID) {
@@ -269,7 +280,7 @@ function handleIds(obj, objString) {
  * ------------------------------------------------------------------------- */
 
 function writeBool(obj) { return handleIds(obj, obj.js ? 'true' : 'false'); }
-function writeInt(obj) { return handleIds(obj, String(obj.js)); }
+function writeInt(obj) { return handleIds(obj, obj.text != null ? obj.text : String(obj.js)); }
 function writeReal(obj) { return handleIds(obj, real(obj.js)); }
 function writeBytes(obj) { return handleIds(obj, bytes(obj.js)); }
 function writeStr(obj) { return handleIds(obj, writeStrBody(String(obj.js))); }
@@ -726,7 +737,7 @@ class Reader {
             return new Bytes(Uint8Array.from(hex.match(/../g).map((p) => parseInt(p, 16))), f('bytes'), null);
         }
         if (/[.eE]/.test(raw)) return new Real(Number(raw), f('real'), null);
-        return new Int(parseInt(raw, 10), f('int'), null);
+        return intOf(raw);
     }
 
     string() {
@@ -1218,5 +1229,5 @@ function writeCodeForm(text, form) {
     return write(parse(String(text == null ? '' : text).trim()), form);
 }
 
-export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm, generateInstHead };
+export { parse, write, writeStrBody as quote, angleQuoted, deref, plain, real, int, intOf, bytes, escaped, parseInsts, writeCodeForm, FORMS, FULL_FORM, nextForm, generateInstHead, requiresQuoting, wrapUri, writeKey, isBaseName };
 export default { parse, write, real, int, bytes };

@@ -27,7 +27,9 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.InstSet;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,7 +42,8 @@ import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
  * machine writes it in x-mtron and in application/x-mtron+json: the spelling read is written as the json, and the json
  * read is written as the spelling. The portal's JS suite (docs/website/js/test/mtron_obj_test.js) reads the same rows and
  * builds from each json the obj its text parser builds from the spelling, naming types through redirect.csv — the
- * machine's own name table, which the second test holds those rows to.
+ * machine's own name table, which the second test holds those rows to. pretty.csv is the text a person reads: the
+ * machine's prettyPrint of each json, which the portal lays out itself (docs/website/js/sdk/obj_mtron_ui_serializer.js).
  */
 public class LosslessJsonRowsTest extends AbstractMetatronTest {
 
@@ -50,12 +53,21 @@ public class LosslessJsonRowsTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvFileSource(resources = "/lossless_json/rows.csv", delimiter = '%', quoteCharacter = '`')
+    @CsvFileSource(resources = "/lossless_json/rows.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
     void testAnObjTravelsAsItsLosslessJson(final String spelling, final String json) {
         assertEquals(json.trim(), ObjJSONSerializer.single().write(ObjmtronSerializer.parse(spelling.trim())).toString(),
                 "the spelling read is written as the json");
         assertEquals(spelling.trim(), ObjmtronSerializer.single().write(ObjJSONSerializer.parse(json.trim())),
                 "the json read is written as the spelling");
+    }
+
+    @ParameterizedTest
+    @CsvFileSource(resources = "/lossless_json/pretty.csv", delimiter = '%', quoteCharacter = '`', maxCharsPerColumn = 65536)
+    void testThePageLaysOutWhatTheMachinePrettyPrints(final String json, final String pretty) {
+        final Obj obj = ObjJSONSerializer.parse(json.trim());
+        assertEquals(pretty.trim().replace("\\n", "\n"),
+                new String(ObjmtronUISerializer.prettyPrint().outputBytes(obj).array(), StandardCharsets.UTF_8),
+                "the text a person reads, as the machine lays it out");
     }
 
     @ParameterizedTest
