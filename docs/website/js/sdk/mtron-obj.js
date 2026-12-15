@@ -15,8 +15,8 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { fURI, f } from './furi.js';
-import { parseInsts } from './obj_mtron_serializer.js';
+import { cInt, fURI, f } from './furi.js';
+import { parseInsts, write } from './obj_mtron_serializer.js';
 
 /*
  * PlatonicObj — the foundation of metatron. There are objs.
@@ -205,14 +205,68 @@ function of(objs) {
     return new Objs(objs, null, null);
 }
 
-/* THE LOSSLESS JSON READ — application/x-mtron+json writes an obj as data (its _bid, _tid,
-   _vid and _value kept) and reads back into the same classes the mtron text parser builds,
-   so the page has one object model whichever codec answered. mirrors
-   ObjJSONSerializer.decode: the base type is _bid, the tid is _tid.uri, the location is
-   _vid.uri, and a rec's _value is its [key, value] pairs. */
-function fromJSON(json) {
+/* A COEFFICIENT FROM ITS BOUNDS (ObjJSONSerializer.coefficient): [min, max], a bound null where it is unbounded, or
+   the name it carries, read through the coefficient's own spelling (min,max) as Java reads one */
+function coefficientOf(bounds) {
+    const [min, max] = bounds;
+    if (typeof min === 'string' || typeof max === 'string')
+        return cInt.parse((min == null ? '' : String(min)) + ',' + (max == null ? '' : String(max)));
+    return cInt.of(min, max);
+}
+
+/* THE BASE TYPES BY THE NAMES THE TEXT PARSER GIVES THEM: an envelope carries the machine's full id (/m/int), and a
+   value of a base type is never written with its id */
+const BASE_NAME = new Map(['int', 'real', 'str', 'bool', 'bytes', 'uri', 'rec', 'lst', 'rel', 'fail', 'type', 'inst',
+    'code', 'objs'].map((name) => ['/m/' + name, name]));
+
+/* AN ID FROM ITS PARTS (ObjJSONSerializer.furi): its text, its span and its point. A type's id is NAMED as the machine
+   writes it in x-mtron — a base type by its own name, any other through the machine's redirects — and an
+   instruction's id is written whole, as x-mtron writes an instruction (generateInstHead's basePath). */
+function idOf(parts, redirect, named) {
+    if (parts == null || parts.uri == null) return null;
+    let id = f(String(parts.uri));
+    if (named) {
+        const base = BASE_NAME.get(String(id.basePath()));
+        id = base ? f(base).q(id.qMap()) : redirect(id);
+    }
+    if (parts.s) id = id.s(coefficientOf(parts.s));
+    if (parts.p) id = id.p(coefficientOf(parts.p));
+    return id;
+}
+
+/* THE MACHINE'S NAMES — what *<::mem/redirect> answers, name => home (or the homes a name denotes), decoded — as the
+   function BasicMemory.redirect(id, false) is: a full path to the short name the machine writes it by, the base path
+   looked up and the rest of the id (span, point, query, poly, dom, rng) carried over. An id no name covers is written
+   as it is. */
+function redirectOf(table) {
+    const small = new Map();
+    if (table && table.js instanceof Map)
+        for (const [name, homes] of table.js)
+            for (const home of (homes && homes.isObjs && homes.isObjs() ? homes.js : [homes]))
+                if (home && home.isUri && home.isUri()) small.set(home.js.basePath().toString(), String(name));
+    const redirect = (id) => {
+        if (!id.hasPoly() && id.isGeneric()) return id;
+        const name = small.get(id.basePath().toString());
+        let named = name == null ? id : f(name);
+        if (id.hasPoly()) named = named.poly(id.poly().map((part) => redirect(f(part)).toString()));
+        named = named.p(id.p()).q(id.qMap()).s(id.s());
+        if (id.hasDom()) named = named.dom(redirect(id.dom()));
+        if (id.hasRng()) named = named.rng(redirect(id.rng()));
+        return named;
+    };
+    return redirect;
+}
+
+/* THE LOSSLESS JSON READ — application/x-mtron+json writes an obj as data (its _bid, _tid, _vid and _value kept, and
+   an id as its parts) and reads back into the obj the mtron text parser builds from the machine's x-mtron spelling of
+   it, so a reader gets one object model whichever codec answered. Mirrors ObjJSONSerializer.decode: the base type is
+   _bid, a rec's _value is its [key, value] pairs (each key keeping its spelling, as the parser keeps it: 'k', 1, a), a
+   code is the chain of its instructions, and a type's name is the one the machine writes (redirect: redirectOf over
+   the machine's *<::mem/redirect>; without it a name stays the path it is). */
+function fromJSON(json, redirect = (id) => id) {
     if (json == null) return noobj;
-    if (Array.isArray(json)) return new Lst(json.map(fromJSON), f('lst'), null);
+    const decode = (item) => (item === undefined ? noobj : fromJSON(item, redirect));
+    if (Array.isArray(json)) return new Lst(json.map(decode), f('lst'), null);
     if (typeof json !== 'object') {
         if (typeof json === 'boolean') return new Bool(json, f('bool'), null);
         if (typeof json === 'number') {
@@ -221,19 +275,23 @@ function fromJSON(json) {
         return new Str(String(json), f('str'), null);
     }
     const bid = String(json._bid == null ? '' : json._bid);
-    const tid = json._tid && json._tid.uri != null ? f(String(json._tid.uri)) : null;
-    const vid = json._vid && json._vid.uri != null ? f(String(json._vid.uri)) : null;
+    const tid = idOf(json._tid, redirect, bid !== '/m/inst');
+    const vid = idOf(json._vid, redirect, false);
     const value = json._value;
     const items = Array.isArray(value) ? value : [];
-    const decode = (item) => (item === undefined ? noobj : fromJSON(item));
     const asRec = (pairs) => {
         const entries = new Map();
+        const spellings = new Map();
         pairs.forEach((pair) => {
             if (!Array.isArray(pair) || pair.length < 2) return;
             const key = decode(pair[0]);
-            entries.set(key && key.isUri && key.isUri() ? key.js : String(key.js === undefined ? key : key.js), decode(pair[1]));
+            const at = key.isUri && key.isUri() ? key.js : f(String(key.js));
+            entries.set(at, decode(pair[1]));
+            spellings.set(at, write(key));
         });
-        return new Rec(entries, tid, vid);
+        const rec = new Rec(entries, tid, vid);
+        if (spellings.size) rec.keySpellings = spellings;
+        return rec;
     };
     switch (bid) {
         case '/m/fail': {
@@ -244,10 +302,12 @@ function fromJSON(json) {
             const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
             return new Inst(decode(parts.args), tid, vid, parts.body === undefined ? null : decode(parts.body));
         }
-        case '/m/code': return new Code(items.map(decode), tid, vid);
+        /* a code is its text, as the parser keeps it: the chain of its instructions as x-mtron spells them */
+        case '/m/code': return new Code(items.map(decode).map((inst) => write(inst)).join('.'), tid, vid);
+        /* a type is known by its name, the parser's tid: the envelope's _vid (_tid is the base it refines) */
         case '/m/type': {
             const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-            return new Type([decode(parts.pred), decode(parts.ctor)], tid, vid);
+            return new Type([decode(parts.pred), decode(parts.ctor)], idOf(json._vid || json._tid, redirect, true), null);
         }
         case '/m/rel': return new Rel(items.map(decode), tid, vid);
         case '/m/objs': return new Objs(items.map(decode), tid, vid);
@@ -313,6 +373,6 @@ const BASE_TID = new Set(['int', 'real', 'str', 'bool', 'bytes', 'uri', 'rec', '
 
 export {
     PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
-    Fail, Type, Inst, Code, Objs, noobj, of, fromJSON, toJSON, BASE_TID
+    Fail, Type, Inst, Code, Objs, noobj, of, fromJSON, toJSON, redirectOf, BASE_TID
 };
 export default PlatonicObj;

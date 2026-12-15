@@ -17,9 +17,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { f } from '../sdk/furi.js';
 import { PlatonicObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel, Fail, noobj, of } from '../sdk/mtron-obj.js';
-import { fromJSON, toJSON } from '../sdk/mtron-obj.js';
+import { fromJSON, redirectOf, toJSON } from '../sdk/mtron-obj.js';
 import { parse, write, plain } from '../sdk/obj_mtron_serializer.js';
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
@@ -118,4 +119,29 @@ test('mtron-obj — the lossless JSON (application/x-mtron+json) round-trips the
     eq(plain(back).n, 3, 'the int survives');
     eq(plain(back).ok, true, 'the bool survives');
     eq(JSON.stringify(toJSON(parse(write(back)))), JSON.stringify(json), 'the JSON is stable across a second pass');
+});
+
+/* the rows Java's LosslessJsonRowsTest reads (src/test/resources/lossless_json): an obj per row as the machine writes it,
+   its x-mtron spelling % its application/x-mtron+json; and the machine's names the rows use, name % home */
+function losslessRows(name) {
+    const text = readFileSync(new URL('../../../../src/test/resources/lossless_json/' + name, import.meta.url), 'utf8');
+    return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+        .map((line) => [line.slice(0, line.indexOf(' % ')).trim(), line.slice(line.indexOf(' % ') + 3).trim()]);
+}
+
+test('mtron-obj — the obj the machine writes as x-mtron+json is the obj the parser reads from its x-mtron spelling', () => {
+    const names = losslessRows('redirect.csv').map(([name, home]) => [f(name), new Uri(f(home), f('uri'), null)]);
+    const redirect = redirectOf(new Rec(new Map(names), f('rec'), null));
+    const rows = losslessRows('rows.csv');
+    assert.ok(rows.length >= 40, 'the rows are there: ' + rows.length);
+    for (const [spelling, json] of rows)
+        assert.equal(write(fromJSON(JSON.parse(json), redirect)), write(parse(spelling)), spelling);
+});
+
+test('mtron-obj — a name the machine writes an id by keeps the rest of the id: its query, span and point', () => {
+    const redirect = redirectOf(new Rec(new Map([[f('plus'), new Uri(f('/m/inst/plus'), f('uri'), null)]]), f('rec'), null));
+    eq(redirect(f('/m/inst/plus?args=[/m/int]')).toString(), 'plus?args=[/m/int]', 'the query stays');
+    eq(redirect(f('/m/inst/plus')).toString(), 'plus', 'the base path is named');
+    eq(redirect(f('/m/math/plus')).toString(), '/m/math/plus', 'a path no name covers is written as it is');
+    eq(String(redirect(f('{2}/m/inst/plus{3}'))), String(f('{2}plus{3}')), 'the span and the point stay');
 });

@@ -1,0 +1,11 @@
+# THE MACHINE'S NAMES the rows in rows.csv are written with: name % the home ::mem/redirect gives it.
+#   Java: LosslessJsonRowsTest checks each row against the machine's *<::mem/redirect> (web instruction set imported)
+#   JS:   mtron_obj_test.js names the decoded objs through redirectOf over these rows, as the portal does over the table
+portal_page % /m/web/portal_page
+obj_card % /m/web/portal_page/obj_card
+plus % /m/inst/plus
+mult % /m/inst/mult
+reply % /m/mach/inst/reply
+start % /m/inst/start
+to % /m/inst/to
+int % /m/int

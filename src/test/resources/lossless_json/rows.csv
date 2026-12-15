@@ -1,0 +1,49 @@
+# THE LOSSLESS FORM (application/x-mtron+json): one obj per row, as the machine writes it.
+#   columns: the obj's x-mtron spelling % its x-mtron+json, both exactly as the machine writes them
+#   Java: studio.phaseshift.metatron.isa.m.web.parser.LosslessJsonRowsTest (@CsvFileSource): the spelling parsed is
+#         written as the json, and the json read is written as the spelling
+#   JS:   docs/website/js/test/mtron_obj_test.js: fromJSON(json) builds the obj the text parser builds from the
+#         spelling, named through redirect.csv (the machine's ::mem/redirect rows the names here use)
+# The rows were written by ObjJSONSerializer.single() and ObjmtronSerializer.single(). A change to either side's
+# reading or writing of one of these objs breaks the suite of the side that changed.
+5 % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_value":5}
+0 % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_value":0}
+-42 % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_value":-42}
+-3.25 % {"_bid":"/m/real","_tid":{"uri":"/m/real"},"_value":-3.25}
+5.0 % {"_bid":"/m/real","_tid":{"uri":"/m/real"},"_value":5.0}
+'hello' % {"_bid":"/m/str","_tid":{"uri":"/m/str"},"_value":"hello"}
+"it's" % {"_bid":"/m/str","_tid":{"uri":"/m/str"},"_value":"it's"}
+'' % {"_bid":"/m/str","_tid":{"uri":"/m/str"},"_value":""}
+true % {"_bid":"/m/bool","_tid":{"uri":"/m/bool"},"_value":true}
+false % {"_bid":"/m/bool","_tid":{"uri":"/m/bool"},"_value":false}
+noobj % null
+a/b % {"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a/b"}
+/usr/marko/portal/page % {"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/usr/marko/portal/page"}
+<ws://ginger.local:8555/mtron> % {"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"ws://ginger.local:8555/mtron"}
+</a/b?x=1> % {"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/a/b?x=1"}
+9007199254740993 % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_value":"9007199254740993"}
+[1,2,3] % {"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1,2,3]}
+{1,2,3} % {"_bid":"/m/objs","_tid":{"uri":"/m/int","p":[3,3],"c":[3,3]},"_value":[1,2,3]}
+{1,'a',true} % {"_bid":"/m/objs","_tid":{"uri":"/m/{bool,int,str}","c":[3,3]},"_value":[1,"a",true]}
+[a=>1,b=>'two'] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},1],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"b"},"two"]]}
+['k'=>1] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[["k",1]]}
+[1=>'one'] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[1,"one"]]}
+[=>] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[]}
+[,] % {"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[]}
+[a=><ws://ginger.local:8555/mtron>,b=>[1,[c=>2]]] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"ws://ginger.local:8555/mtron"}],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"b"},{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1,{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"c"},2]]}]}]]}
+[[a=>1],[a=>2]] % {"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},1]]},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},2]]}]}
+{3}5 % {"_bid":"/m/int","_tid":{"uri":"/m/int","p":[3,3],"c":[3,3]},"_value":5}
+{2}'a' % {"_bid":"/m/str","_tid":{"uri":"/m/str","p":[2,2],"c":[2,2]},"_value":"a"}
+{*}int % {"_bid":"/m/uri","_tid":{"uri":"/m/uri","p":[0,null],"c":[0,null]},"_value":"int"}
+5@/a/b % {"_bid":"/m/int","_tid":{"uri":"/m/int"},"_vid":{"uri":"/a/b"},"_value":5}
+[a=>[b=>{2}3]] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"b"},{"_bid":"/m/int","_tid":{"uri":"/m/int","p":[2,2],"c":[2,2]},"_value":3}]]}]]}
+[a=>5@/x] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"a"},{"_bid":"/m/int","_tid":{"uri":"/m/int"},"_vid":{"uri":"/x"},"_value":5}]]}
+/m/inst/plus(1) % {"_bid":"/m/inst","_tid":{"uri":"/m/inst/plus?args=[/m/int]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1]}}}
+/m/inst/plus(1)./m/inst/mult(2) % {"_bid":"/m/code","_tid":{"uri":"/m/code"},"_value":[{"_bid":"/m/inst","_tid":{"uri":"/m/inst/plus?args=[/m/int]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[1]}}},{"_bid":"/m/inst","_tid":{"uri":"/m/inst/mult?args=[/m/int]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[2]}}}]}
+int::T % {"_bid":"/m/type","_tid":{"uri":"/m/int"},"_vid":{"uri":"/m/int"},"_value":{}}
+person::[name=>'marko'] % {"_bid":"/m/rec","_tid":{"uri":"person"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"name"},"marko"]]}
+/m/mach/inst/reply(/m/inst/start(true)./m/inst/to(/session),<0xab>) % {"_bid":"/m/inst","_tid":{"uri":"/m/mach/inst/reply?args=[/m/code,/m/uri]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/code","_tid":{"uri":"/m/code"},"_value":[{"_bid":"/m/inst","_tid":{"uri":"/m/inst/start?args=[/m/bool]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[true]}}},{"_bid":"/m/inst","_tid":{"uri":"/m/inst/to?args=[/m/uri]"},"_value":{"args":{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/session"}]}}}]},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"0xab"}]}}}
+[renderer=>[/m/web/portal_page/hello=>[js=>'(env, api) => env']],default_page=>/usr/marko/portal/page] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"renderer"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/m/web/portal_page/hello"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"js"},"(env, api) => env"]]}]]}],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"default_page"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/usr/marko/portal/page"}]]}
+portal_page::[title=>'home',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,view=>panel,span=>[col=>4,row=>2]]]] % {"_bid":"/m/rec","_tid":{"uri":"/m/web/portal_page"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"title"},"home"],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"layout"},{"_bid":"/m/lst","_tid":{"uri":"/m/lst"},"_value":[{"_bid":"/m/rec","_tid":{"uri":"/m/web/portal_page/obj_card"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"tid"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/m/sys/ui/console"}],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"vid"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"/sys/console"}],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"view"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"panel"}],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"span"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"col"},4],[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"row"},2]]}]]}]}]]}
+[machine=>[<ginger.local>=>[mtron=>[ws=><ws://ginger.local:8555/mtron>]]]] % {"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"machine"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"ginger.local"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"mtron"},{"_bid":"/m/rec","_tid":{"uri":"/m/rec"},"_value":[[{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"ws"},{"_bid":"/m/uri","_tid":{"uri":"/m/uri"},"_value":"ws://ginger.local:8555/mtron"}]]}]]}]]}]]}
+fail::['inst apply failure: a [value] unable to convert str::T (at /m/inst/plus@1)'] % {"_bid":"/m/fail","_tid":{"uri":"/m/fail"},"_value":["inst apply failure: a [value] unable to convert str::T (at /m/inst/plus@1)"]}
