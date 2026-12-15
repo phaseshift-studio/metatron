@@ -22,10 +22,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { parse, plain, write } from '../sdk/obj_mtron_serializer.js';
 import { framed, readAsOn, readFreshOn, localRead, evalMtronOn } from '../app/readers.js';
-import { asLayout, serializeCard } from '../app/page.js';
+import { asLayout, pageSpelling } from '../app/page.js';
 import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
 import { spanOf, wordOf } from '../app/layout.js';
 import { humanBytes } from '../app/stats.js';
@@ -125,8 +125,7 @@ test('portal page — the shipped general page comes back through the save path 
             ? {...shape, card: entry.card.map(asRead)}
             : {...shape, tid: String(entry.tid), vid: entry.vid ? String(entry.vid) : null, view: String(entry.view || 'panel')};
     };
-    const saved = "portal_page::[title=>'" + page.title + "',layout=>[" + page.layout.map(asRead).map(serializeCard).join(',') + ']]';
-    const again = plain(parse(saved));
+    const again = plain(parse(pageSpelling(page.title, page.layout.map(asRead))));
     /* what a card is: its type, its address, its label, its view and its place on the grid (the grid's defaults filled) */
     const norm = (entry) => {
         const span = entry.span || {};
@@ -139,6 +138,13 @@ test('portal page — the shipped general page comes back through the save path 
     assert.deepEqual(again.layout.map(norm), page.layout.map(norm));
     assert.equal(String(page.layout[0].tid), '/m/sys/ui/console', 'the general page opens on its console');
     assert.equal(String(page.layout[0].vid), '/sys/console', 'at the address every boot puts it');
+});
+
+test('portal app — every module but the entry imports without a DOM', async () => {
+    const app = new URL('../app/', import.meta.url);
+    const modules = readdirSync(app).filter((name) => name.endsWith('.js') && name !== 'portal.js');
+    assert.ok(modules.length >= 17, 'the app\'s modules are there: ' + modules.length);
+    for (const name of modules) await assert.doesNotReject(import(new URL(name, app).href), name + ' imports in node');
 });
 
 test('portal page — a card read from the grid takes the page\'s rec shape, a group keeps its cards', () => {
@@ -184,7 +190,8 @@ test('portal config — the page\'s own machine is the ws listener on this host 
     assert.equal(localBase, 'ws://localhost:8555/mtron', 'node has no location: the defaults stand');
 });
 
-/* the rows Java's PortalWireRowsTest reads (@CsvFileSource): the shapes the portal reads, as the machine writes them.
+/* the rows Java's PortalWireRowsTest reads (@CsvFileSource): the shapes the portal reads, spelled as the machine's
+   x-mtron writer spells them.
    a line opening with # is a comment; a cell is trimmed */
 function portalRows(name) {
     const text = readFileSync(new URL('../../../../src/test/resources/portal/' + name, import.meta.url), 'utf8');

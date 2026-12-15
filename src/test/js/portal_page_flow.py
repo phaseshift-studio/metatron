@@ -8,16 +8,34 @@ import tempfile
 import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-# THE PAGE LIVES IN THE SESSION: a fake machine opens a session whose page came from /pages/home, the url asks for
-# /pages/other, and the page must put that page in the session's place (written to the session's page), name it in
-# the bar, offer it to save as…, and write the saved page to the address the person chose. The machine records the
-# frames the page sends; the verdict is the body's data-page-flow.
+# THE PAGE LIVES IN THE SESSION. A fake machine opens sessions whose page came from /pages/home; each flow (the url's
+# ?flow=) drives the page one way, and its verdict is the body's data-page-flow. The machine records the frames the
+# page sends.
+#   open       ?page=/pages/other puts that page in the session's place (written to the session's page), names it in
+#              the bar, offers it to save as…, and the save writes the page to the address the person chose
+#   missing    ?page= names an address that holds no page: the session's own page stays, the console says why, and an
+#              edit made afterwards reaches the session
+#   reconnect  the machine drops the portal socket under an opened page: the page and the console's lines stay, and
+#              the new session takes the page
+#   restart    the machine drops it under its own untouched page and comes back with another: the new session's page
+#              shows, nothing of the old one is pushed into it, and the console keeps its lines
+FLOWS = {
+    "open": "?page=/pages/other&flow=open",
+    "missing": "?page=/pages/missing&flow=missing",
+    "reconnect": "?page=/pages/other&flow=reconnect",
+    "restart": "?flow=restart",
+}
 FIXTURE = """<script>
 Object.defineProperty(window, "indexedDB", {value: undefined});
+const flow = new URLSearchParams(location.search).get("flow");
 const card = (tid, vid) => "[tid=>" + tid + ",vid=>" + vid + ",view=>panel]";
-const home = "[title=>'home',layout=>[" + card("/m/sys/ui/console", "/sys/console") + "]]";
-const other = "[title=>'other',layout=>[" + card("/m/sys/ui/console", "/sys/console") + "," + card("/m/mach/machine", "::") + "]]";
+const terminal = card("/m/sys/ui/console", "/sys/console");
+const home = "[title=>'home',layout=>[" + terminal + "]]";
+const other = "[title=>'other',layout=>[" + terminal + "," + card("/m/mach/machine", "::") + "]]";
+const restarted = "[title=>'restarted',layout=>[" + terminal + "," + card("/m/mach/machine", "::") + "]]";
+const sessions = ["123ab", "456cd"];
 const sent = [];
+let portal = null;
 const verdict = (text) => { if (!document.body.dataset.pageFlow) document.body.dataset.pageFlow = text; };
 class FixtureSocket extends EventTarget {
     static OPEN = 1;
@@ -25,10 +43,17 @@ class FixtureSocket extends EventTarget {
         super();
         this.url = new URL(url);
         this.readyState = 0;
+        if (this.url.pathname === "/portal") {
+            /* the second session is the machine after a drop: the same page, or another one after a restart */
+            const dial = portal ? 1 : 0;
+            this.session = "/portal/session/" + sessions[dial];
+            this.page = dial === 1 && flow === "restart" ? restarted : home;
+            portal = this;
+        }
         setTimeout(() => {
             this.readyState = 1;
             this.dispatchEvent(new Event("open"));
-            if (this.url.pathname === "/portal") this.reply("</portal/session/123ab>");
+            if (this.session) this.reply("<" + this.session + ">");
         });
     }
     reply(data) {
@@ -37,36 +62,74 @@ class FixtureSocket extends EventTarget {
     send(text) {
         text = String(text);
         sent.push(text);
-        if (this.url.pathname === "/portal") {
+        if (this.session) {
             if (!text.startsWith("true@"))
-                this.reply("[page=>" + home + ",renderer=>[=>],card=>[=>],default_page=></pages/home>]");
+                this.reply("[page=>" + this.page + ",renderer=>[=>],card=>[=>],default_page=></pages/home>]");
             return;
         }
         this.reply(text.endsWith("*</pages/other>") ? other : "noobj");
     }
+    /* the machine hangs up: no close frame, as when it stops */
+    drop() {
+        this.readyState = 3;
+        this.dispatchEvent(new CloseEvent("close", {code: 1006}));
+    }
     close() { this.readyState = 3; }
 }
 window.WebSocket = FixtureSocket;
-/* the person's part: once the opened page is on the grid, save it as /pages/saved */
-const check = () => {
-    const grid = [...document.querySelectorAll("#page-loaded > .obj-card")].map((el) => el.dataset.tid);
-    if (grid.length !== 2) return setTimeout(check, 20);
-    if (!sent.some((text) => text.includes(".to(</portal/session/123ab/page>)") && text.includes("title=>'other'")))
-        return verdict("the opened page was not written to the session");
-    const bar = document.querySelector(".page-vid").textContent;
-    if (!bar.startsWith("/pages/other")) return verdict("the bar names " + bar);
-    document.querySelector("#page-save").click();
-    const offered = document.querySelector("#save-as-vid").value;
-    if (offered !== "/pages/other") return verdict("save as… offered " + offered);
-    document.querySelector("#save-as-vid").value = "/pages/saved";
-    document.querySelector("#save-as-form").requestSubmit();
-    const saved = () => {
-        if (!sent.some((text) => text.includes("</pages/saved> -> portal_page::[title=>'other'"))) return setTimeout(saved, 20);
-        verdict("ok");
-    };
-    saved();
+const grid = () => [...document.querySelectorAll("#page-loaded > .obj-card")];
+const bar = () => document.querySelector(".page-vid").textContent;
+const out = () => document.querySelector("#out").textContent;
+const wrote = (session, title) => sent.some((text) => text.includes(".to(</portal/session/" + session + "/page>)")
+    && text.includes("title=>'" + title + "'"));
+const until = (ready, then) => { const step = () => ready() ? then() : setTimeout(step, 20); step(); };
+const FLOWS = {
+    open() {
+        until(() => grid().length === 2, () => {
+            if (!wrote("123ab", "other")) return verdict("the opened page was not written to the session");
+            if (!bar().startsWith("/pages/other")) return verdict("the bar names " + bar());
+            document.querySelector("#page-save").click();
+            const offered = document.querySelector("#save-as-vid").value;
+            if (offered !== "/pages/other") return verdict("save as… offered " + offered);
+            document.querySelector("#save-as-vid").value = "/pages/saved";
+            document.querySelector("#save-as-form").requestSubmit();
+            until(() => sent.some((text) => text.includes("</pages/saved> -> portal_page::[title=>'other'")), () => verdict("ok"));
+        });
+    },
+    missing() {
+        until(() => grid().length === 1 && out().includes("no page at /pages/missing"), () => {
+            if (!bar().startsWith("/pages/home")) return verdict("the bar names " + bar());
+            /* the person's edit, once the page has settled: the console card spans two columns */
+            setTimeout(() => {
+                grid()[0].dataset.col = "2";
+                until(() => sent.some((text) => text.includes(".to(</portal/session/123ab/page>)") && text.includes("span=>[col=>2]")),
+                    () => verdict("ok"));
+            }, 1500);
+        });
+    },
+    reconnect() {
+        until(() => grid().length === 2 && wrote("123ab", "other") && out().includes("portal session </portal/session/123ab>"), () => {
+            portal.drop();
+            until(() => wrote("456cd", "other"), () => {
+                if (grid().length !== 2) return verdict("the grid holds " + grid().length + " cards after the reconnect");
+                if (!out().includes("portal session </portal/session/123ab>")) return verdict("the console lost its lines");
+                if (!out().includes("portal session </portal/session/456cd>")) return verdict("the console did not name the new session");
+                verdict("ok");
+            });
+        });
+    },
+    restart() {
+        until(() => grid().length === 1 && out().includes("portal session </portal/session/123ab>"), () => {
+            portal.drop();
+            until(() => grid().length === 2, () => {
+                if (wrote("456cd", "home")) return verdict("the page on screen was pushed into the new session");
+                if (!out().includes("portal session </portal/session/123ab>")) return verdict("the console lost its lines");
+                verdict("ok");
+            });
+        });
+    }
 };
-addEventListener("load", () => setTimeout(check, 0));
+addEventListener("load", () => setTimeout(FLOWS[flow], 0));
 </script>"""
 
 
@@ -85,17 +148,24 @@ class Site(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def run(engine, port, query):
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        result = subprocess.run([engine, "--no-sandbox", "--headless", "--disable-gpu",
+                                 "--user-data-dir=" + profile, "--virtual-time-budget=20000", "--dump-dom",
+                                 f"http://127.0.0.1:{port}/portal{query}"],
+                                capture_output=True, text=True, check=True, timeout=60)
+    found = result.stdout.split('data-page-flow="', 1)
+    return found[1].split('"', 1)[0] if len(found) > 1 else "no verdict"
+
+
 if __name__ == "__main__":
     serve = functools.partial(Site, directory=ROOT / "docs/website")
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve) as server, \
-            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        result = subprocess.run([sys.argv[1], "--no-sandbox", "--headless", "--disable-gpu",
-                                 "--user-data-dir=" + profile, "--virtual-time-budget=12000", "--dump-dom",
-                                 f"http://127.0.0.1:{server.server_port}/portal?page=/pages/other"],
-                                capture_output=True, text=True, check=True, timeout=45)
+        verdicts = {name: run(sys.argv[1], server.server_port, query) for name, query in FLOWS.items()}
         server.shutdown()
-        if 'data-page-flow="ok"' not in result.stdout:
-            found = result.stdout.split('data-page-flow="', 1)
-            sys.exit("The page flow failed: " + (found[1].split('"', 1)[0] if len(found) > 1 else "no verdict"))
-        print("The opened page lives in the session, is named in the bar and saves where it is told.")
+    failed = {name: verdict for name, verdict in verdicts.items() if verdict != "ok"}
+    if failed:
+        sys.exit("The page flow failed: " + "; ".join(f"{name}: {verdict}" for name, verdict in failed.items()))
+    print("The opened page lives in the session, is named in the bar and saves where it is told; a page that is not "
+          "there leaves the session's own; a reconnect keeps the person's page and the console's lines.")

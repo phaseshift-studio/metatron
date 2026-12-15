@@ -66,6 +66,12 @@ export function serializeCard(card) {
     return "obj_card::[" + parts.join(",") + "]";
 }
 
+/* a page as the machine reads it: a portal_page of its title and its cards (as the grid reads them), the text both
+   the session's copy and save as… write */
+export function pageSpelling(title, cards) {
+    return "portal_page::[title=>" + quote(String(title || "metatron")) + ",layout=>[" + cards.map(serializeCard).join(",") + "]]";
+}
+
 /* ── the page object: one per instance ────────────────────────────────────
    each machine wears its own portal_page, and the page lives in the machine: the portal session (one record per
    open /portal socket, PortalSpace) holds it, the grid mounts what the session holds and sends every edit back, and
@@ -169,7 +175,7 @@ export function createPage(instance) {
             return;
         }
         out.textContent = "reading " + at + "/page…";
-        const read = readFreshOn(instance, view === "json" ? "application/json" : "application/x-mtron-ui", at + "/page")
+        const read = readFreshOn(instance, view === "json" ? "application/json" : "application/x-mtron-ui", String(f(at).extend("page")))
             .then((value) => typeof value === "string" ? value : JSON.stringify(value, null, 2));
         read.then((text) => {
             page.cache.set(view, text);
@@ -276,15 +282,14 @@ export function createPage(instance) {
     let lastPage;
     let sentLayout;
     function pageText() {
-        return "portal_page::[title=>" + quote(String(page.title || "metatron"))
-            + ",layout=>[" + pageCards().map(serializeCard).join(",") + "]]";
+        return pageSpelling(page.title, pageCards());
     }
     function sendLayout() {
         if (!connection?.address || connection.socket.readyState !== 1) return;
         const layout = pageText();
         if (layout === sentLayout) return;
         sentLayout = layout;
-        pageEval(layout + ".to(" + angleQuoted(connection.address + "/page") + ")").then(reply => {
+        pageEval(layout + ".to(" + angleQuoted(String(f(connection.address).extend("page"))) + ")").then(reply => {
             if (/^fail::/.test(String(reply))) throw new Error(reply);
         }).catch(error => { sentLayout = null; instance.console.line("err", String(error)); });
     }
@@ -294,7 +299,7 @@ export function createPage(instance) {
         for (const el of loadedGrid.querySelectorAll(".obj-card[data-vid]")) {
             const key = cardKey(el.dataset.vid);
             const record = snapshot.at("card").at(key);
-            const cardAddress = address + "/card/" + key;
+            const cardAddress = String(f(address).extend("card").extend(key));
             el.dataset.sessionCard = cardAddress;
             const label = el.querySelector(".obj-card-vid");
             if (label) label.title = cardAddress;
@@ -332,33 +337,33 @@ export function createPage(instance) {
                 }
                 instance.main.dataset.session = address;
                 const opened = snapshot.at("default_page");
-                page.source = opened.isUri() ? String(opened.js) : null;
-                if (pendingOpen) {
-                    const source = pendingOpen;
-                    pendingOpen = null;
-                    try {
-                        await openPage(source);
-                    } catch (error) {
-                        instance.console.line("err", "page open: " + (error && error.message ? error.message : error));
+                const sessionSource = opened.isUri() ? String(opened.js) : null;
+                /* A RECONNECT IS NO PAGE LOAD. the console keeps its lines, and a page the person chose (opened, saved
+                   elsewhere, edited here) stays on screen for the new session to take; only the session's own page,
+                   untouched, gives way to the new session's page (a machine restarted on another boot shows its own) */
+                if (page.ready) {
+                    instance.console.line("sys", "portal session " + angleQuoted(address));
+                    if (page.localEdit || page.source !== sessionSource) {
+                        sendLayout();
+                        bindCards(snapshot, address);
+                        return;
                     }
-                    return;
+                } else {
+                    page.source = sessionSource;
+                    let unopened = null;
+                    if (pendingOpen) {
+                        const source = pendingOpen;
+                        pendingOpen = null;
+                        try {
+                            await openPage(source);
+                            return;
+                        } catch (error) {
+                            /* an address with no page opens nothing: the session's own page stays, and says why */
+                            unopened = "page open: " + (error && error.message ? error.message : error);
+                        }
+                    }
+                    return mountFirst(snapshot, address, state, unopened);
                 }
-                if (state.isRec()) {
-                    const spelling = writeObj(state);
-                    arriving(() => mountPage(plain(state)));
-                    lastPage = spelling;
-                    sentLayout = pageText();
-                    page.sourceHash = hashText(spelling);
-                    page.fileLayout = readCards(loadedGrid);
-                    page.fileCards = JSON.stringify(page.fileLayout);
-                }
-                instance.console.header();
-                /* a named snapshot owns its layout; otherwise this browser's copy of an edit made here comes back,
-                   said after the preamble so the preamble never wipes it */
-                if (state.isRec() && !params.get("snapshot") && await restoreBrowser()) sendLayout();
-                page.ready = true;
-                bindCards(snapshot, address);
-                return;
             }
             if (!state.isRec()) return;
             const spelling = writeObj(state);
@@ -383,6 +388,27 @@ export function createPage(instance) {
         });
     }
 
+    /* the page load's first session: its page mounts, the console prints its preamble (then why a page asked for
+       could not open), this browser's copy of an edit made here comes back, and the cards take their records */
+    async function mountFirst(snapshot, address, state, unopened) {
+        if (state.isRec()) {
+            const spelling = writeObj(state);
+            arriving(() => mountPage(plain(state)));
+            lastPage = spelling;
+            sentLayout = pageText();
+            page.sourceHash = hashText(spelling);
+            page.fileLayout = readCards(loadedGrid);
+            page.fileCards = JSON.stringify(page.fileLayout);
+        }
+        instance.console.header();
+        if (unopened) instance.console.line("err", unopened);
+        /* a named snapshot owns its layout; otherwise this browser's copy of an edit made here comes back,
+           said after the preamble so the preamble never wipes it */
+        if (state.isRec() && !params.get("snapshot") && await restoreBrowser()) sendLayout();
+        page.ready = true;
+        bindCards(snapshot, address);
+    }
+
     /* open the page at an address: it replaces the session's page, and the session holds it from then on */
     async function openPage(source) {
         let vid = String(source == null ? "" : source).trim();
@@ -400,7 +426,7 @@ export function createPage(instance) {
             return;
         }
         const text = String((await pageEval(deref(vid))) || "").trim();
-        if (!text || text === "noobj" || /^fail::/.test(text)) throw new Error(text || "no page at " + vid);
+        if (!text || text === "noobj" || /^fail::/.test(text)) throw new Error(/^fail::/.test(text) ? text : "no page at " + vid);
         const config = plain(parseValue(text));
         if (!config || !Array.isArray(config.layout)) throw new Error("no portal_page at " + vid);
         arriving(() => mountPage(config));
@@ -436,7 +462,7 @@ export function createPage(instance) {
         const view = wordOf(rec.view) || "panel";
         if (cardVid) {
             return mountPinnedObjCard({tid: tid, vid: cardVid, card: rec,
-                address: session() ? session() + "/card/" + cardKey(cardVid) : null, raw: ""}, {
+                address: session() ? String(f(session()).extend("card").extend(cardKey(cardVid))) : null, raw: ""}, {
                 label: rec.label ? String(rec.label) : tid,
                 view: view,
                 col: span.col,
@@ -505,9 +531,7 @@ export function createPage(instance) {
             pageSave.textContent = "saving…";
         }
         try {
-            const layout = pageCards().map(serializeCard);
-            const value = "[title=>" + quote(String(page.title)) + ",layout=>[" + layout.join(",") + "]]";
-            const text = String((await pageEval(angleQuoted(vid) + " -> portal_page::" + value)) ?? "");
+            const text = String((await pageEval(angleQuoted(vid) + " -> " + pageText())) ?? "");
             if (/^fail::/.test(text)) throw new Error(text);
             page.source = vid;
             page.localEdit = 0;

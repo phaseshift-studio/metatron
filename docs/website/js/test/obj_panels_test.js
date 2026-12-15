@@ -368,6 +368,26 @@ test('http_server panel — read over x-mtron, an http route is still a link', a
     }
 });
 
+test('http_server panel — an mcp route opens a client at the listener\'s own port, not the transport\'s default', async () => {
+    withFakeDocument();
+    try {
+        const opened = [];
+        const factory = resolve('/m/web/http/http_server');
+        const panel = await factory({tid: '/m/web/http/http_server', vid: '/network/web/http'}, {
+            mtron: () => Promise.resolve("http_server::[origin=><http://0.0.0.0:9777>,route=>[/mcp=>mcp_mtron]]"),
+            evalJson: () => Promise.resolve('kiln-gauge.local'),
+            open: (env) => opened.push(env)
+        });
+        const row = elementsIn(panel).find((el) => el.title === 'open an mcp client of /mcp to drive this server');
+        assert.ok(row, 'the mcp route is a row that opens a client');
+        row.click();
+        assert.deepEqual(opened.map((env) => env.expr), ['mcp_client::[host=><http://localhost:9777/mcp>]'],
+            'the client dials the loopback at the port the listener is bound to');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('server panels — http, ws and mqtt inherit one abstract server panel', async () => {
     withFakeDocument();
     try {

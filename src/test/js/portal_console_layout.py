@@ -9,9 +9,28 @@ import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 # Serve the real portal and exercise both mounts: the session's page mounts a card that takes the terminal, then
-# the machine changes the page (a session notification) and the replacement card must take the same terminal.
+# the machine changes the page (a session notification) and the replacement card must take the same terminal. The
+# console's banner is the header of the console the page's card names, and the remount is the page arriving, never an
+# edit made here: the page keeps its browser copy, so an edit would mark the bar. The verdict is the body's
+# data-console-layout.
 FIXTURE = """<script>
-Object.defineProperty(window, "indexedDB", {value: undefined});
+/* the browser's database as a memory store, answering on timers: the real IndexedDB answers on a thread that virtual
+   time never waits for, so a write the bar's edit mark follows would never finish here */
+const stored = new Map();
+const answer = (target, result) => { setTimeout(() => target.onsuccess && target.onsuccess()); return Object.assign(target, {result}); };
+Object.defineProperty(window, "indexedDB", {value: {open: () => answer({}, {
+    objectStoreNames: {contains: () => true},
+    createObjectStore: () => null,
+    transaction() {
+        const transaction = {objectStore: () => ({
+            get: (key) => ({result: stored.get(key)}),
+            put: (value, key) => { stored.set(key, structuredClone(value)); return {result: key}; },
+            delete: (key) => { stored.delete(key); return {result: undefined}; }
+        })};
+        setTimeout(() => transaction.oncomplete && transaction.oncomplete());
+        return transaction;
+    }
+})}});
 const page = (title) => "[title=>'" + title + "',layout=>[[tid=></m/sys/ui/console>,vid=></sys/console>,view=>panel]]]";
 const selector = "#page-loaded .obj-card #console-card";
 let terminal, firstCard;
@@ -40,20 +59,32 @@ class FixtureSocket extends EventTarget {
                 terminal = document.querySelector(selector);
                 if (!terminal) return setTimeout(announce, 10);
                 firstCard = terminal.closest(".obj-card");
-                this.reply("reply(start(true).to(</session>),<0xab>)");
+                /* after the first mount's arrival has passed, so the remount alone decides whether it reads as an edit */
+                setTimeout(() => this.reply("reply(start(true).to(</session>),<0xab>)"), 1500);
             };
             announce();
             return;
         }
+        if (text.endsWith("*</sys/console/header>")) return this.reply("'the console banner'");
         this.reply(text.includes("-<[page=>") ? "[page=>" + page("second") + ",card=>[=>]]" : "noobj");
     }
     close() { this.readyState = 3; }
 }
 window.WebSocket = FixtureSocket;
-new MutationObserver(() => {
-    if (firstCard && !firstCard.isConnected && document.querySelector(selector) === terminal)
-        document.body.dataset.consoleRecovered = "true";
-}).observe(document.documentElement, {childList: true, subtree: true});
+const verdict = (text) => { if (!document.body.dataset.consoleLayout) document.body.dataset.consoleLayout = text; };
+const recovered = new MutationObserver(() => {
+    if (!firstCard || firstCard.isConnected || document.querySelector(selector) !== terminal) return;
+    recovered.disconnect();
+    /* once the remount has settled (its arrival window, the copy's debounce and its write) */
+    setTimeout(() => {
+        const bar = document.querySelector(".page-vid").textContent;
+        if (bar.includes("edited here")) return verdict("the remount was taken for an edit: " + bar);
+        if (!document.querySelector("#out").textContent.includes("the console banner"))
+            return verdict("the banner of the page's console never printed");
+        verdict("ok");
+    }, 2500);
+});
+recovered.observe(document.documentElement, {childList: true, subtree: true});
 </script>"""
 
 
@@ -81,6 +112,9 @@ if __name__ == "__main__":
                                  f"http://127.0.0.1:{server.server_port}/portal"],
                                 capture_output=True, text=True, check=True, timeout=45)
         server.shutdown()
-        if 'data-console-recovered="true"' not in result.stdout:
-            sys.exit("The replacement console card did not recover the original terminal.")
-        print("The replacement console card hosts the original terminal.")
+        if 'data-console-layout="ok"' not in result.stdout:
+            found = result.stdout.split('data-console-layout="', 1)
+            sys.exit("The console layout failed: " + (found[1].split('"', 1)[0] if len(found) > 1
+                                                      else "the replacement console card did not recover the terminal"))
+        print("The replacement console card hosts the original terminal, under the banner of the page's console, and "
+              "the remount is no edit.")

@@ -1,4 +1,4 @@
-/* mtron syntax colour: the docs' highlight.js grammar, loaded once for the whole page */
+/* mtron syntax color: the docs' highlight.js grammar, loaded once for the whole page */
 import { typesetMath } from '../ui/mathjax.js';
 import { metaContent, params } from './config.js';
 import { $$ } from './dom.js';
@@ -15,7 +15,7 @@ import { renderObjCard } from './obj-card.js';
 export const hlBase = params.get("hl") || metaContent("metatron:highlight") || "/highlight/";
 export let HL = null;
 
-export const CONTROLS = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;   // CSI: SGR colour, cursor moves, erase
+export const CONTROLS = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;   // CSI: SGR color, cursor moves, erase
 
 export function paint(el, text, kind) {
     text = String(text == null ? "" : text).replace(CONTROLS, "");
