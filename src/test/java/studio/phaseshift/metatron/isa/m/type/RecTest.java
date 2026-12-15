@@ -625,6 +625,37 @@ public class RecTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    ///
+    /// THE CASCADE OF A REC (Marko, 2026-12-14): a rec is the sum of its entries, so each entry steps as the rel's >|
+    /// steps it, its key the state and its value the program left to run, and the steps add. A rec in the program is a
+    /// chain per entry the state enters, so [a=>[b=>c,d=>e]]>| is [ab=>c,ad=>e] (ab is b for a symbol), and each step
+    /// peels a level of nesting. The threads still running gather back into a rec keyed by their states, threads that
+    /// reach one state one entry with a branched program, and the answers of finished threads come beside it
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[a=>[b=>c]].>|                                  % [b=>c]",
+            "[b=>c].>|                                       % c",
+            "[1=>[plus(2)=>neg()]].>|                        % [3=>neg()]",
+            "[1=>[plus(2)=>neg()]].{2}>|                     % -3",
+            "[a=>[b=>c,d=>e]].>|                             % [b=>c,d=>e]",
+            "[1=>[plus(1)=>neg(),mult(5)=>neg()]].>|         % [2=>neg(),5=>neg()]",
+            "[1=>[plus(1)=>neg(),mult(5)=>neg()]].{2}>|      % {-2,-5}",
+            "[1=>[plus(1)=>neg(),mult(2)=>mult(3)]].>|       % [2=>{neg(),mult(3)}]",
+            "[1=>[plus(1)=>neg(),mult(2)=>mult(3)]].{2}>|    % {-2,6}",
+            "[1=>[plus(1)=>neg(),mult(2)=>neg()]].{2}>|      % {2}-2",
+            "[a=>[b=>[c=>d]]].{2}>|                          % [c=>d]",
+            "[a=>[b=>[c=>d]]].{*}>|                          % {[a=>[b=>[c=>d]]],[b=>[c=>d]],[c=>d],d}",
+            "[1=>[plus(2)=>neg()]].{*}>|                     % {[1=>[plus(2)=>neg()]],[3=>neg()],-3}",
+            "[a=>b,c=>d,e=>f].>|                             % {b,d,f}",
+            "[1=>plus(1),2=>mult(5)].>|                      % {2,10}",
+            "[1=>plus(1),2=>mult(5)].>|                      % [1=>plus(1),2=>mult(5)]>-.>|",
+            "[a=>b,c=>[d=>e]].>|                             % {b,[d=>e]}",
+            "[=>].>|                                         % [=>]",
+    }, delimiter = '%')
+    public void testRecCascade(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * A REC'S SPAN IS ITS POWER under the walk join (Marko, 2026-11-24: record spans, Claim 18 of
      * ring-theoretic-distributed-structures.md): r{n} joins n copies of r, r{0} is the unity, a negative span is a power

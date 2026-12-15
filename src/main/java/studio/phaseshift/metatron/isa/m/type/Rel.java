@@ -48,6 +48,7 @@ import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instA;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -465,6 +466,59 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         public static Stream<Rel> arrows(final Rel rel) {
             return rel.jvm().get0().stream().flatMap(dom -> rel.jvm().get1().stream()
                     .map(rng -> rel(dom.c(cInt.ONE()), rng.c(cInt.ONE()), rel.tid().c(c -> c.mult(dom.c()).mult(rng.c())), null)));
+        }
+
+        /**
+         * >| ON A REL (Marko, 2026-12-14): the rel dom applied to the rel rng, as {@code x.>|[f]} applies {@code f}
+         * ({@link Lst.Helper#fold}). A rel rng keeps its own rng: {@code 1=>(plus(2)=>neg())} answers {@code 3=>neg()}.
+         */
+        public static Obj cascade(final Rel lhs) {
+            final List<Obj> answers = new ArrayList<>();
+            for (final Obj dom : lhs.jvm().get0().stream().toList())
+                for (final Obj rng : lhs.jvm().get1().stream().toList()) {
+                    final Obj fail = applyTo(dom.c(cInt.ONE()), rng.p(cInt.ONE()),
+                                             lhs.tid().p().mult(dom.c()).mult(rng.tid().p()), answers);
+                    if (null != fail) return fail;
+                }
+            return objs(answers);
+        }
+
+        // the dom applied to one member of the rng; a rec is applied entry by entry, a rel or rec at the head of the rng is
+        // entered by associativity, and a member counts by its point (parallel), keeping its span (serial)
+        private static Obj applyTo(final Obj dom, final Obj rng, final cInt count, final List<Obj> answers) {
+            if (Rec.Helper.holdsWalks(rng)) {
+                for (final Rel entry : rng.asRec().elements().toList()) {
+                    final Obj fail = applyTo(dom, entry.p(cInt.ONE()), count.mult(entry.tid().p()), answers);
+                    if (null != fail) return fail;
+                }
+                return null;
+            }
+            if (!rng.isRel()) return applied(dom, rng, count, null, answers);
+            final Obj rest = rng.asRel().jvm().get1();
+            for (final Obj member : rng.asRel().jvm().get0().stream().toList()) {
+                final Obj head = member.p(cInt.ONE());
+                final cInt along = count.mult(member.tid().p());
+                if (head.isRel() || Rec.Helper.holdsWalks(head)) {
+                    for (final Rel entry : (head.isRel() ? Stream.of(head.asRel()) : head.asRec().elements()).toList()) {
+                        final Obj fail = applyTo(dom, rel(entry.jvm().get0(), rel(entry.jvm().get1(), rest)), along.mult(entry.tid().p()), answers);
+                        if (null != fail) return fail;
+                    }
+                } else {
+                    final Obj fail = applied(dom, head, along, rest, answers);
+                    if (null != fail) return fail;
+                }
+            }
+            return null;
+        }
+
+        // the dom applied to the head of the rng, each answer kept with the rest of the rng
+        private static Obj applied(final Obj dom, final Obj head, final cInt count, final Obj rest, final List<Obj> answers) {
+            final Obj answered = Lst.Helper.fold(head.isLst() ? head.asLst() : lst(head), dom);
+            for (final Obj answer : answered.stream().toList()) {
+                if (answer.isFail()) return answer;
+                answers.add(null == rest ? answer.c(c -> c.mult(count)) : rel(answer.c(cInt.ONE()), rest).c(count.mult(answer.c())));
+            }
+            return null;
         }
 
         /**

@@ -1023,6 +1023,54 @@ public class RelTest extends AbstractObjTest {
         checkEquality(LOG, noobj(), reassoc.apply(rel(uri("a"), spanned)), true);
     }
 
+    ///
+    /// THE CASCADE OF A REL (Marko, 2026-12-14: "apply dom to rng"): the domain is the state and the range the program
+    /// left to run, so a step σ applies the range's first instruction to the domain. The rows hold its laws:
+    ///   σ(x=>(f=>k)) = f(x)=>k and σ(x=>f) = f(x)          a step, and the last one
+    ///   σⁿ(x=>f₁=>…=>fₙ) = x.>|[f₁,…,fₙ]                   n steps run the chain's word, a lst vertex its own word
+    ///   σ = >> on a chain of values                        a value is the constant that answers it
+    ///   σ(r+s) = σ(r)+σ(s) and σ(0) = 0                     additive: a stream of rels steps rel by rel, no barrier,
+    ///                                                      and each program of a range is a thread
+    ///   σ(x=>({f,g}=>k)) = f(x)=>k + g(x)=>k               a stream head forks, its threads sharing the rest
+    ///   σ(x=>((p=>q)=>k)) = σ(x=>(p=>(q=>k)))              a program in a vertex, entered by associativity
+    ///   σ(x=>[b=>c,d=>e]) = b(x)=>c + d(x)=>e              a rec in the program, a chain per entry (Marko, 2026-12-14)
+    /// The state is never run (a rel there is data), a graph meant as a letter rides in a word, x=>[[a=>b]], where the
+    /// fold joins it, a {0,n} span answers every run, and a program's point is parallel and its span serial
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(1=>plus(2)=>mult(3)).>|                          % (3=>mult(3))",
+            "(1=>plus(2)=>mult(3)).>|.>|                       % 9",
+            "(1=>plus(2)=>mult(3)).{2}>|                       % 9",
+            "(1=>plus(2)=>mult(3)).{0,2}>|                     % {(1=>plus(2)=>mult(3)),(3=>mult(3)),9}",
+            "(1=>plus(2)=>mult(3)=>neg()).{3}>|                % 1.>|[plus(2),mult(3),neg()]",
+            "(1=>[plus(2),mult(3)]=>neg()).>|                  % (9=>neg())",
+            "(a=>b=>c=>d).>|                                   % (b=>(c=>d))",
+            "(a=>b=>c=>d).{2}>|                                % (a=>b=>c=>d).>>.>>",
+            "(a=>b=>c=>d).{3}>|                                % d",
+            "{(1=>plus(1)),(2=>mult(5))}.>|                    % {2,10}",
+            "{(1=>plus(1)),(1=>mult(5))}.>|                    % (1=>{plus(1),mult(5)}).>|",
+            "(1=>{plus(1)=>neg(),mult(5)=>neg()}).>|           % {(2=>neg()),(5=>neg())}",
+            "(noobj=>noobj).>|                                 % noobj",
+            "(3=>({mult(3),plus(5)}=>neg())).>|                % {(9=>neg()),(8=>neg())}",
+            "(3=>({mult(3),plus(5)}=>neg())).{2}>|             % {-9,-8}",
+            "(3=>({mult(3),plus(5)}=>neg())).{*}>|             % {(3=>({mult(3),plus(5)}=>neg())),(9=>neg()),(8=>neg()),-9,-8}",
+            "(1=>(plus(2)=>({mult(3),plus(5)}=>neg()))).{3}>|  % [1,plus(2),{mult(3),plus(5)},neg()]>|",
+            "(1=>((plus(2)=>mult(3))=>neg())).>|               % (3=>(mult(3)=>neg()))",
+            "(1=>((plus(2)=>mult(3))=>neg())).{3}>|            % (1=>plus(2)=>mult(3)=>neg()).{3}>|",
+            "((a=>b)=>conv()).>|                               % (b=>a)",
+            "(a=>[b=>c,d=>e]).>|                               % {(b=>c),(d=>e)}",
+            "(1=>[plus(1)=>neg(),mult(5)=>neg()]).{2}>|        % {-2,-5}",
+            "(1=>([plus(1)=>mult(2),mult(5)=>mult(2)]=>neg())).{3}>|  % {-4,-10}",
+            "([a=>b]=>([b=>c]=>[c=>d])).{2}>|                  % (c=>[c=>d])",
+            "([a=>b]=>([[b=>c]]=>[[c=>d]])).{2}>|              % [a=>b=>c=>d]",
+            "{2}(1=>plus(2)=>mult(3)).>|                       % {2}(3=>mult(3))",
+            "(1=>plus{2}(2)).>|                                % {2}3",
+            "(1=>{2}plus(2)).>|                                % 5",
+    }, delimiter = '%')
+    public void testRelCascade(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * A chain's converse runs back, nested to the left, which the parser takes no literal of past one level (a rel two
      * deep on the left of {@code =>} is a parse error), so the expected values are built: {@code a=>(b=>(c=>d))} is

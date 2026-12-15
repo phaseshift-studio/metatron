@@ -250,7 +250,8 @@ public class wsServerTest extends AbstractMetatronTest {
     /**
      * A HANG-UP ENDS THE EVALUATION OF ITS MESSAGE (2026-11-16), ON THE THREAD THAT RUNS IT. An MCP tool call is a
      * program (2026-11-22), so it runs on a pooled thread of the system's executor rather than on the socket's worker:
-     * eval_mtron's {@code 1.{*}plus(0)} never leaves plus's domain, so its walk loops on, as the expression says. The
+     * eval_mtron's {@code 1.{*}neg()} never leaves neg's domain and never settles (1 and -1, a cycle of two), so its walk
+     * loops on, as the expression says. The
      * client hangs up without a closing handshake: the session's close interrupts every thread still evaluating one of
      * its frames, and the walk, which asks its thread once a run, answers a fail to no one. The thread goes back to the
      * pool, so it must outlive the interrupt: a flag left set would end the next task it takes.
@@ -267,7 +268,7 @@ public class wsServerTest extends AbstractMetatronTest {
         // evaluating is then the tool call's
         assertNotNull(replies.poll(5, TimeUnit.SECONDS), "the server answers initialize");
         client.send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"m_web_mcp_mcp_mtron_eval_mtron\","
-                + "\"arguments\":{\"code\":\"1.{*}plus(0)\"}}}");
+                + "\"arguments\":{\"code\":\"1.{*}neg()\"}}}");
         // the thread evaluating the request is this socket's own: the tool call's frame is the only one in flight, so
         // the socket's evaluating set is scoped to this connection and names the request's thread alone
         final long found = System.currentTimeMillis() + 5000;
@@ -307,8 +308,8 @@ public class wsServerTest extends AbstractMetatronTest {
         final long idle = running.get().intValue();
         final WebSocketClient client = this.client("/mtron", new LinkedBlockingQueue<>());
         assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
-        client.send("1.{*}plus(0)");
-        client.send("1.{*}plus(0)");
+        client.send("1.{*}neg()");
+        client.send("1.{*}neg()");
         for (int waited = 0; waited < 5_000 && !jnt(idle + 2).equals(running.get()); waited += 50)
             Thread.sleep(50);
         checkEquality(LOG, jnt(idle + 2), running.get(), true);
@@ -341,7 +342,7 @@ public class wsServerTest extends AbstractMetatronTest {
         final WebSocketClient client = this.client("/mtron", replies);
         assertTrue(client.connectBlocking(2, TimeUnit.SECONDS), "the client dials the route");
         try {
-            client.send("1.{*}plus(0)");
+            client.send("1.{*}neg()");
             client.send("1.plus(1)");
             checkEquality(LOG, jnt(2), ObjmtronSerializer.parse(String.valueOf(replies.poll(5, TimeUnit.SECONDS))), true);
         } finally {

@@ -773,6 +773,33 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
+     * AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): an obj a step answers unchanged is at its fixpoint,
+     * so an open span keeps it once and halts when none is left, where it looped before; a step that takes the run whole
+     * halts when the run comes back unchanged. A bounded span keeps every run, and a fixpoint reached before the first
+     * kept run is kept once, at that run. A mono's cascade is the mono (idempotent and pure), so {*}>| runs a word or a
+     * chain to its answers and answers the trace, every run once.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "5.{*}is(gt(0))                                % 5",
+            "5.{0,3}is(gt(0))                              % {4}5",
+            "5.{2,}is(gt(0))                               % 5",
+            "{1,2}.{*}is(gt(0))                            % {1,2}",
+            "{1,2,3}.{*}sum()                              % {1,2,3,6}",
+            "5.>|                                          % 5",
+            "'a'.>|                                        % 'a'",
+            "true.>|                                       % true",
+            "5.{*}>|                                       % 5",
+            "[1,plus(2),plus(3)].{*}>|                     % {[1,plus(2),plus(3)],6}",
+            "(1=>plus(2)=>mult(3)).{*}>|                   % {(1=>plus(2)=>mult(3)),(3=>mult(3)),9}",
+            "(1=>plus(2)=>mult(3)).{3,}>|                  % 9",
+            "(1=>plus(2)).{0,3}>|                          % {(1=>plus(2)),3,3,3}",
+    }, delimiter = '%', quoteCharacter = '~')
+    void testAnOpenSpanStopsWhenNothingChanges(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * LIMBO (Marko, 2026-11-13): a negative span whose instruction declares no converse has no backward run to
      * compute (str's plus appends, and nothing declares what it is backward), so that part of the span stays as code
      * on its lhs, start('marko').{-2,-1}plus('a'), beside the forward runs.
@@ -792,15 +819,17 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * AN OPEN WALK IS INTERRUPTIBLE (2026-11-16): {@code 1.plus(0)} is 1, so {@code {*}plus(0)} never leaves the step's
-     * domain and walks on, as the expression says, inside one monad's apply, where the swarm's STOP check never comes
-     * round. The walk asks once a run whether its thread was interrupted (a machine's stop() interrupts it, as a console
-     * ctrl-c does) and answers a fail. The runs bulk into one {n}1, so the walk spins in constant memory until then.
+     * AN OPEN WALK IS INTERRUPTIBLE (2026-11-16): {@code 1.neg()} is -1 and {@code -1.neg()} is 1, a cycle of two, so
+     * {@code {*}neg()} never leaves the step's domain and never settles (an open span stops at a fixpoint, Marko
+     * 2026-12-14, so {@code {*}plus(0)} no longer walks on), and walks on, as the expression says, inside one monad's
+     * apply, where the swarm's STOP check never comes round. The walk asks once a run whether its thread was interrupted
+     * (a machine's stop() interrupts it, as a console ctrl-c does) and answers a fail. The runs bulk into {n}1 and
+     * {m}-1, so the walk spins in constant memory until then.
      */
     @Test
     void testAnOpenWalkStopsWhenItsThreadIsInterrupted() throws InterruptedException {
         final Machine machine = Machine.current();
-        final Inst span = ObjmtronSerializer.parse("{*}plus(0)").asInst();
+        final Inst span = ObjmtronSerializer.parse("{*}neg()").asInst();
         final java.util.concurrent.atomic.AtomicReference<Obj> answer = new java.util.concurrent.atomic.AtomicReference<>();
         final Thread walker = new Thread(() -> answer.set(Machine.Helper.evalAt(machine, () -> span.apply(jnt(1)))));
         // a daemon, so a walk that never stops fails this test rather than holding the test JVM open

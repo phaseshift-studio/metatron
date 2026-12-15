@@ -1242,7 +1242,7 @@ public class mathInstSet extends AbstractInstSet {
                                         a wait at once. The alarm that keeps the time is a thread listed under
                                         /sys/thread/executor, and a stop on it runs the time out at once.""")
                                 .example("1.timeout(plus(1),second::1.0)               [-- 2 --]",
-                                        "1.timeout({*}plus(0),millis::100.0).catch(0) [-- 0: the endless walk is cut off --]")
+                                        "1.timeout({*}neg(),millis::100.0).catch(0) [-- 0: the endless walk, 1 and -1 forever, is cut off --]")
                                 .body((lhs, inst) -> {
                                     // THE DEADLINE INTERRUPTS THE EVALUATING THREAD. The code runs on the caller's thread, so the
                                     // machine and the evaluation's state stay its own, and its answer is collected within the time

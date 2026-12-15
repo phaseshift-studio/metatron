@@ -341,6 +341,57 @@ $2 + (3 + 4)$. Each answers `true`. `verify` asks the same questions of every as
 {-1}(a => b)
 ```
 
+<aside class="deep-dive">
+
+**A Write Is Right Distributive**
+
+A graph can be written down in mtron two ways. As a relation it is a sum of arrows, its edge list, and so its
+adjacency matrix. As a record it is its adjacency list, each vertex keyed to the branch of its successors. The same
+six edges are both:
+
+```mtron_pre
+[NO_PROMPT] [== a relation: a sum of six arrows, gathered by the barrier into one bag at x ==]
+{ⴳ=>ⴻ, ⴳ=>ⴼ, ⴻ=>ⴳ, ⴼ=>ⵄ, ⵄ=>ⴻ, ⵄ=>ⴳ}.to?<=rel{*}(x)
+[NO_PROMPT] [== a record: one value, its entries merged as it is built, written whole at y ==]
+[ⴳ=>ⴻ, ⴳ=>ⴼ, ⴻ=>ⴳ, ⴼ=>ⵄ, ⵄ=>ⴻ, ⵄ=>ⴳ].to(y)
+```
+
+The record needs nothing more than `to(y)`. The relation needs `?<=rel{*}`, and the reason is the stream ring. The
+braces are a sum, and in the stream ring a sum is not one value. It is six: each arrow is an object of its own in the
+stream, and an instruction whose domain is one object is applied to each summand separately. So `to(x)` is right
+distributive over the sum, as a map is [Ring Theoretic Distributed Computing](./ring-theoretic-distributed-computing.md):
+
+$$
+(r + s)\,\mathrm{to}_x = r\,\mathrm{to}_x + s\,\mathrm{to}_x
+$$
+
+The equation holds of the stream, since every arrow passes through the write unchanged. It does not hold of the
+store. Each summand writes the same address, each write replaces the one before, and the address keeps whichever
+arrow arrived last. Streams are atemporal (Theorem 5 of [Stream Ring Theory](./stream-ring-theory.md)), so which arrow
+that is, is not even fixed:
+
+```mtron_pre
+[NO_PROMPT] [== six arrows pass through the write ==]
+{ⴳ=>ⴻ, ⴳ=>ⴼ, ⴻ=>ⴳ, ⴼ=>ⵄ, ⵄ=>ⴻ, ⵄ=>ⴳ}.to(w).count()
+[NO_PROMPT] [== and one of them remains at w ==]
+*w.count()
+```
+
+The query `?<=rel{*}` declares the write's domain to be `rel{*}`, any number of relations taken as one object. That
+makes the write a *barrier*, a function of the whole stream, and a barrier is the kind of function that is not right
+distributive. The sum contracts into a single bag, and the write runs once, on all of it:
+
+```mtron_pre
+[NO_PROMPT] [== the barrier kept all six at x ==]
+*x.count()
+```
+
+The record is already gathered. A record merges its entries as it is built, so `[…]` reaches the write as one value,
+`[ⴳ=>{ⴻ,ⴼ},ⴻ=>ⴳ,ⴼ=>ⵄ,ⵄ=>{ⴻ,ⴳ}]`, and is written whole. A relation's graph lives in a stream and must be gathered to
+be stored; a record's graph is a value. It is the distinction between a map and a reduce, met in an ordinary write.
+
+</aside>
+
 ## Incidence and Adjacency
 
 ```mtron_pre

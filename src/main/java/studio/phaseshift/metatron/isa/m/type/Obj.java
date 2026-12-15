@@ -1585,7 +1585,10 @@ public interface Obj
                                                        .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
                                                        .argLst(T(LST_TID.maybe()), "the inst to apply to the lhs")
                                                        .desc("an auto function \\(f(x) \\mapsto x'\\): the arg applied to the lhs (sugar'd !)")
-                                                       .body((lhs, inst) -> Lst.Helper.fold(inst.arg(0).orElse(lhs).asLst(), lhs)).create(),
+                                                       .body((lhs, inst) -> Lst.Helper.fold(inst.arg(0).orElse(lhs).asLst(), lhs))
+                                                       // pure as the rel and rec cascades are (Marko, 2026-12-14: "pure is not a function of its
+                                                       // arguments but a function of itself"): the fold causes no effect of its own
+                                                       .law(Law.pure).create(),
                                                InstBuilder.build().tid(AT_INST_TID).dom(A.maybe(), "any obj")
                                                        .rng(B.maybeSome(), "the obj at the arg uri")
                                                        .argLst(T(URI_TID), "the uri or uri pattern to read")

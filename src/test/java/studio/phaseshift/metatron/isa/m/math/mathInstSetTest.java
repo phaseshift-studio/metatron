@@ -70,10 +70,10 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     "1.timeout(plus(1).mult(3),millis::1000.0)                         % 6",
                     "{1,2,3}.timeout(plus(1),second::1.0)                              % {2,3,4}",
                     "1.timeout({0,3}plus(1),second::1.0)                               % {1,2,3,4}",
-                    "1.timeout({*}plus(0),millis::100.0)                               % <ERROR>",
-                    "1.timeout({*}plus(0),millis::100.0).catch(5)                      % 5",
-                    "1.timeout({*}plus(0),millis::100.0).catch(5).plus(1)              % 6",
-                    "1.timeout(timeout({*}plus(0),millis::100.0).catch(7),second::5.0) % 7",
+                    "1.timeout({*}neg(),millis::100.0)                               % <ERROR>",
+                    "1.timeout({*}neg(),millis::100.0).catch(5)                      % 5",
+                    "1.timeout({*}neg(),millis::100.0).catch(5).plus(1)              % 6",
+                    "1.timeout(timeout({*}neg(),millis::100.0).catch(7),second::5.0) % 7",
             })
     public void testATimeoutAnswersInTimeOrFails(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -87,7 +87,7 @@ public class mathInstSetTest extends AbstractInstSetTest {
     @Timeout(30)
     public void testATimeoutEndsOnTimeAndLeavesNoInterruptBehind() {
         final long start = System.nanoTime();
-        final Obj cut = Machine.parse("1.timeout({*}plus(0),millis::200.0)").apply(noobj());
+        final Obj cut = Machine.parse("1.timeout({*}neg(),millis::200.0)").apply(noobj());
         final long elapsed = (System.nanoTime() - start) / 1_000_000L;
         assertTrue(cut.isFail(), () -> "an endless walk under a timeout answers a fail: " + cut);
         assertTrue(

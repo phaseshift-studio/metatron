@@ -1659,9 +1659,9 @@ public final class mInsts {
     }
 
     /**
-     * {@code rel::T}'s operations: the conversions, the selectors, and the relation ring (Parametric Identities in Ring
-     * Theory): the sum of arrows, composition, and the parametric identities. Every one is pure, so a chain of them
-     * floats and distributes.
+     * {@code rel::T}'s operations: the conversions, the selectors, the relation ring (Parametric Identities in Ring
+     * Theory): the sum of arrows, composition, and the parametric identities, and the cascade that runs a chain. Every
+     * one is pure, so a chain of them floats and distributes.
      */
     public static Set<Inst> rels_insts() {
         final fURI converseTid = REASSOC_INST_TID.extend(CONVERSE);
@@ -1908,6 +1908,20 @@ public final class mInsts {
                         .desc("Rotate \\((a \\Rightarrow b) \\Rightarrow c\\) to \\(a \\Rightarrow (b \\Rightarrow c)\\) at the selected relation.")
                         .law(Law.pure)
                         .create(),
+                // >| ON A REL (Marko, 2026-12-14): the rel dom applied to the rel rng. Pure (Marko: "pure is not a function
+                // of its arguments but a function of itself")
+                InstBuilder.build()
+                        .tid(CASCADE_INST_TID, "applies the dom of the rel to the rng of the rel")
+                        .dom(REL_TID, "the rel")
+                        .rng(ALL.maybeSome(), "the dom applied to the rng")
+                        .argLst()
+                        .body((lhs, _) -> Rel.Helper.cascade(lhs.asRel()))
+                        .desc("the rel dom applied to the rel rng")
+                        .example("(1=>plus(2)=>mult(3)).>|            [-- 3=>mult(3)          --]")
+                        .example("(1=>plus(2)=>mult(3)).{2}>|         [-- 9                   --]")
+                        .example("(3=>({mult(3),plus(5)}=>neg())).>|  [-- {9=>neg(),8=>neg()} --]")
+                        .law(Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(
                                 CYCLE_INST_TID,
@@ -1943,6 +1957,17 @@ public final class mInsts {
      */
     public static Set<Inst> lsts_insts() {
         return new LinkedHashSet<>(List.of(
+                // >| ON A LST (Claim 22, Lst.Helper.fold): each element applied to what the elements before it answered
+                InstBuilder.build()
+                        .tid(CASCADE_INST_TID, "applies each element of the lst to what the elements before it answered")
+                        .dom(LST_TID, "the word to run")
+                        .rng(ALL.maybeSome(), "what the word answers")
+                        .argLst()
+                        .body((lhs, _) -> Lst.Helper.fold(lhs.asLst(), lhs))
+                        .example("[1,plus(2),plus(3)].>|       [-- 6 --]")
+                        .example("[1,plus(2),plus(3)].{*}>|    [-- {[1,plus(2),plus(3)],6} --]")
+                        .law(Law.pure)
+                        .create(),
                 InstBuilder.build()
                         .tid(DERIV_INST_TID, "the left quotient of two list word polynomials")
                         .dom(LST_TID, "the word to differentiate")
@@ -2651,6 +2676,19 @@ public final class mInsts {
                         .seed(rec())
                         .body((lhs, inst) -> lhs.stream().map(Obj::asRec).reduce(rec(), Rec::plus))
                         .law(Law.monoidic, Law.commutative, Law.pure)
+                        .create(),
+                // >| ON A REC (Marko, 2026-12-14): every key applied to its corresponding value. Pure, as the rel's
+                InstBuilder.build()
+                        .tid(CASCADE_INST_TID, "applies every key to its corresponding value")
+                        .dom(REC_TID, "the rec")
+                        .rng(ALL.maybeSome(), "each key applied to its value")
+                        .argLst()
+                        .body((lhs, _) -> Rec.Helper.cascade(lhs.asRec()))
+                        .desc("every key applied to its corresponding value")
+                        .example("[a=>[b=>c,d=>e]].>|                  [-- [b=>c,d=>e]      --]")
+                        .example("[1=>[plus(1)=>neg(),mult(5)=>neg()]].>|  [-- [2=>neg(),5=>neg()] --]")
+                        .example("[1=>plus(1),2=>mult(5)].>|           [-- {2,10}           --]")
+                        .law(Law.pure)
                         .create()));
     }
 
@@ -4042,7 +4080,7 @@ public final class mInsts {
                                                       .law(Law.partial, Law.pure, Law.idempotent)
                                                       .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
                                                       .create()),
-                                      Stream.of(
+                                      Stream.concat(Stream.of(
                                                       INT_TID,
                                                       REC_TID,
                                                       REL_TID,
@@ -4068,7 +4106,28 @@ public final class mInsts {
                                                       .example("5.test(plus(1))                [-- true --]")
                                                       .body((lhs, inst) -> bool(lhs.test(inst.arg(0))))
                                                       .law(Law.pure)
-                                                      .create())))
+                                                      .create()),
+                                                    // >| ON A MONO (Marko, 2026-12-14): the identity function returning the
+                                                    // lhs, idempotent and pure
+                                                    Stream.of(
+                                                                    INT_TID,
+                                                                    BOOL_TID,
+                                                                    REAL_TID,
+                                                                    STR_TID,
+                                                                    URI_TID,
+                                                                    BYTES_TID)
+                                                            .map(tid -> InstBuilder.build()
+                                                                    .tid(CASCADE_INST_TID)
+                                                                    .dom(tid, "a mono")
+                                                                    .rng(tid, "the lhs")
+                                                                    .argLst()
+                                                                    .desc("acts as the identity function returning the lhs")
+                                                                    .example("5.>|                              [-- 5 --]")
+                                                                    .example("(1=>plus(2)=>mult(3)).{*}>|       [-- {1=>(plus(2)=>mult(3)),3=>mult(3),9} --]")
+                                                                    .example("(1=>plus(2)=>mult(3)).{3,}>|      [-- 9 --]")
+                                                                    .body((lhs, _) -> lhs)
+                                                                    .law(Law.idempotent, Law.pure)
+                                                                    .create()))))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

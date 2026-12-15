@@ -51,7 +51,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 /**
  * timeout(code, time): the code's answer on the lhs if it gives one within the time, and a catchable fail::T
  * otherwise. The time runs out by interrupting the evaluating thread, so the endless walks here end where a walk checks
- * its thread, once a run ({@code {*}plus(0)} never leaves int, as {@code 1.plus(0)} is 1). The time is a time::T,
+ * its thread, once a run ({@code {*}neg()} never leaves int and never settles, 1 and -1 a cycle of two, which an
+ * open span walks on where it stops at a fixpoint). The time is a time::T,
  * so /m/math is imported: its units ({@code second}, {@code millis}) resolve there.
  */
 public class TimeoutInstTest extends AbstractInstSetTest {
@@ -78,11 +79,11 @@ public class TimeoutInstTest extends AbstractInstSetTest {
             "1.timeout(plus(1).mult(3),millis::1000.0)                         % 6",
             "{1,2,3}.timeout(plus(1),second::1.0)                              % {2,3,4}",
             "1.timeout({0,3}plus(1),second::1.0)                               % {1,2,3,4}",
-            "1.timeout({*}plus(0),millis::100.0)                               % <ERROR>",
-            "1.timeout({*}plus(0),millis::100.0).catch(5)                      % 5",
-            "1.timeout({*}plus(0),millis::100.0).catch(5).plus(1)              % 6",
-            "1.timeout(timeout({*}plus(0),millis::100.0).catch(7),second::5.0) % 7",
-            "1.timeout({*}plus(0),millis::-1.0).catch(5)                       % 5",
+            "1.timeout({*}neg(),millis::100.0)                               % <ERROR>",
+            "1.timeout({*}neg(),millis::100.0).catch(5)                      % 5",
+            "1.timeout({*}neg(),millis::100.0).catch(5).plus(1)              % 6",
+            "1.timeout(timeout({*}neg(),millis::100.0).catch(7),second::5.0) % 7",
+            "1.timeout({*}neg(),millis::-1.0).catch(5)                       % 5",
     })
     public void testATimeoutAnswersInTimeOrFails(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -96,7 +97,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     @Timeout(30)
     public void testATimeoutEndsOnTimeAndLeavesNoInterruptBehind() {
         final long start = System.nanoTime();
-        final Obj cut = Machine.parse("1.timeout({*}plus(0),millis::200.0)").apply(noobj());
+        final Obj cut = Machine.parse("1.timeout({*}neg(),millis::200.0)").apply(noobj());
         final long elapsed = (System.nanoTime() - start) / 1_000_000L;
         assertTrue(cut.isFail(), () -> "an endless walk under a timeout answers a fail: " + cut);
         assertTrue(elapsed >= 200L && elapsed < 5_000L, () -> "it ends after its 200 ms, and soon after: " + elapsed + " ms");
@@ -115,8 +116,8 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     @CsvSource(delimiter = '%', value = {
             "1.timeout(plus(1),second::30.0)                                    % 2       % 1",
             "{1,2,3}.timeout(plus(1),second::30.0)                              % {2,3,4} % 3",
-            "1.timeout({*}plus(0),millis::200.0).catch(5)                       % 5       % 1",
-            "1.timeout(timeout({*}plus(0),millis::100.0).catch(7),second::30.0) % 7       % 2",
+            "1.timeout({*}neg(),millis::200.0).catch(5)                       % 5       % 1",
+            "1.timeout(timeout({*}neg(),millis::100.0).catch(7),second::30.0) % 7       % 2",
     })
     public void testEachAlarmIsAThreadThatHasEndedByTheAnswer(final String code, final String expected, final int alarms)
             throws Exception {
@@ -143,7 +144,7 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     @Timeout(30)
     public void testAnAlarmIsListedWhileItWaits() throws Exception {
         final VirtualThread evaluator = VirtualThread.virtual(instLambda(_ ->
-                objs(Machine.parse("1.timeout({*}plus(0),second::1.0).catch(5)").apply(noobj()).stream().toList())));
+                objs(Machine.parse("1.timeout({*}neg(),second::1.0).catch(5)").apply(noobj()).stream().toList())));
         final FutureObj<Obj> answer = evaluator.applyAsync();
         List<fURI> waiting = List.of();
         while (waiting.isEmpty() && !answer.isDone()) {
@@ -166,10 +167,10 @@ public class TimeoutInstTest extends AbstractInstSetTest {
     @ParameterizedTest
     @Timeout(30)
     @CsvSource(delimiter = '%', value = {
-            "1.timeout({*}plus(0),second::30.0).catch(5)                        % 1 % 0 % 5",
-            "1.timeout({*}plus(0),second::30.0)                                 % 1 % 0 % <ERROR>",
-            "1.timeout(timeout({*}plus(0),second::30.0).catch(7),second::30.0)  % 2 % 1 % 7",
-            "1.timeout(timeout({*}plus(0),second::30.0).catch(7),second::30.0)  % 2 % 0 % <ERROR>",
+            "1.timeout({*}neg(),second::30.0).catch(5)                        % 1 % 0 % 5",
+            "1.timeout({*}neg(),second::30.0)                                 % 1 % 0 % <ERROR>",
+            "1.timeout(timeout({*}neg(),second::30.0).catch(7),second::30.0)  % 2 % 1 % 7",
+            "1.timeout(timeout({*}neg(),second::30.0).catch(7),second::30.0)  % 2 % 0 % <ERROR>",
     })
     public void testAStoppedAlarmRunsTheTimeOutAtOnce(final String code, final int alarms, final int stopped,
                                                       final String expected) throws Exception {

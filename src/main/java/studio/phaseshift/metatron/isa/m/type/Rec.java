@@ -654,6 +654,34 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         }
 
         /**
+         * >| ON A REC (Marko, 2026-12-14): every key applied to its corresponding value, each entry as the rel's
+         * {@link Rel.Helper#cascade} applies it. The rels it answers gather back into a rec; the other answers sit beside it.
+         */
+        public static Obj cascade(final Rec lhs) {
+            if (lhs.isEmpty()) return lhs;
+            final Map<Obj, List<Obj>> values = new LinkedHashMap<>();
+            final List<Obj> answers = new ArrayList<>();
+            for (final Rel entry : lhs.elements().toList()) {
+                final Obj answered = Rel.Helper.cascade(entry);
+                if (answered.isFail()) return answered;
+                for (final Obj answer : answered.stream().toList()) {
+                    if (!answer.isRel()) {
+                        answers.add(answer);
+                        continue;
+                    }
+                    final Rel rel = answer.asRel();
+                    for (final Obj key : rel.jvm().get0().stream().toList())
+                        for (final Obj value : rel.jvm().get1().stream().toList())
+                            values.computeIfAbsent(key.c(cInt.ONE()), _ -> new ArrayList<>())
+                                    .add(value.p(value.tid().p().mult(rel.tid().p()).mult(key.c())));
+                }
+            }
+            final Map<Obj, Obj> gathered = new LinkedHashMap<>();
+            values.forEach((key, members) -> gathered.put(key, objs(members)));
+            return objs(Stream.concat(answers.stream(), gathered.isEmpty() ? Stream.<Obj>empty() : Stream.<Obj>of(rec(gathered))).toList());
+        }
+
+        /**
          * THE WALKS THE ARGUMENT HOLDS AT AN END ({@link Rec#mult(Rec)}), term by term, so terms that overlap each join
          * and the product stays bilinear. A term whose key is a value is read at a uri end by address, as at()/atDirect()
          * read (Marko, 2026-11-24): an exact key, a path, an interior subtree, a stored pattern, so a term's layout does

@@ -762,6 +762,13 @@ public interface Inst extends Call {
          * and halts there too when the step answers nothing again. A FAIL IS NO LINK TO FOLLOW: stepped again it answers
          * itself, never noobj, so it ends the walk and surfaces once, even short of the first kept run. A cycle in the
          * data loops, as the expression says.
+         * <p>
+         * AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): a span with no last run ({@code {*}},
+         * {@code {n,}}) over a step that answers an obj unchanged would add that obj forever, so the obj, at its fixpoint,
+         * leaves the walk once its run is kept, and the walk halts when no obj is left: {@code 5.{*}is(gt(0))} is
+         * {@code 5}, and {@code (1=>plus(2)).{*}>|} is the trace {@code {1=>plus(2),3}}, the mono's cascade being the mono.
+         * The sum of such a run is read as an idempotent sum, each obj once. A bounded span keeps every run
+         * ({@code 5.{0,3}is(gt(0))} is {@code {4}5}), and a cycle longer than one still loops.
          */
         private static Obj walk(final Obj lhs, final Inst step, final long from, final Long to, final Obj before) {
             Obj result = before;
@@ -789,8 +796,19 @@ public interface Inst extends Call {
                     // one,
                     // and plus?int<=int() takes one obj at a time, so a flatmap's stream feeds the next step obj by obj
                     final cInt takes = step.dom().c();
-                    current = null == takes.max() || 1L < takes.max() ? admitted(current, step) :
-                            current.stream().map(o -> admitted(o, step)).reduce(noobj(), Obj::append);
+                    // AN OPEN SPAN STOPS WHEN NOTHING CHANGES (Marko, 2026-12-14): with no last run to reach, an obj
+                    // a step answers unchanged is at its fixpoint, so once its run is kept it leaves the walk, and a
+                    // step that takes the run whole halts when the run comes back unchanged
+                    final boolean settles = null == to && kept;
+                    if (null == takes.max() || 1L < takes.max()) {
+                        final Obj next = admitted(current, step);
+                        if (settles && next.equals(current)) return result;
+                        current = next;
+                    } else
+                        current = current.stream().map(o -> {
+                            final Obj next = admitted(o, step);
+                            return settles && next.equals(o) ? noobj() : next;
+                        }).reduce(noobj(), Obj::append);
                 }
             }
         }
