@@ -137,7 +137,9 @@ public final class Equation {
             if (PROD_INST_TID.equals(op))
                 return "Π(" + in + ")";
         }
-        final String args = inst.args().isEmpty() ? "" : inst.args().elements().map(a -> term(a, p, here)).collect(Collectors.joining(","));
+        // Resolution can fill an omitted positional argument with noobj.
+        final boolean omitted = inst.args().isLst() && 1 == inst.args().count() && arg.isNoObj();
+        final String args = omitted ? "" : inst.args().elements().map(a -> term(a, p, here)).collect(Collectors.joining(","));
         return (in.isEmpty() ? "" : group(in) + ".") + (spanned ? "{" + span + "}" : "") + op.name()
                 + (pointed ? "{" + point + "}" : "") + "(" + args + ")";
     }

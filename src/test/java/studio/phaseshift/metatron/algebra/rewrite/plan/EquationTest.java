@@ -22,6 +22,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+
 /**
  * THE EQUATION KEEPS AN INSTRUCTION'S COEFFICIENTS (span-and-point-coefficient-algebra): a run of mult is the power of
  * its argument, {@code {n}mult(g)} is {@code ·gⁿ}, a span range {@code {m,n}} the sum {@code ·g^[m,n]}, {@code {?}} the
@@ -53,6 +56,17 @@ public class EquationTest extends AbstractMetatronTest {
     })
     void the_equation_keeps_span_and_point(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "7.merge()          % 7.merge()",
+            "7.merge(noobj)     % 7.merge()",
+            "7.merge(2)         % 7.merge(2)",
+            "7.get(noobj,2)     % 7.get(noobj,2)",
+    })
+    void the_equation_writes_positional_arguments(final String expression, final String expected) {
+        assertEquals(expected, Equation.of(code(expression)));
     }
 
     /**
