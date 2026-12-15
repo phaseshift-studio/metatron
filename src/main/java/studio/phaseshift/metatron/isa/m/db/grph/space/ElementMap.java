@@ -25,12 +25,12 @@ import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Uri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
-import studio.phaseshift.metatron.util.IteratorUtil;
 
 import java.util.AbstractMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -47,7 +47,15 @@ public class ElementMap<T extends Element> extends AbstractMap<Obj, Obj> {
 
     @Override
     public @NonNull Set<Entry<Obj, Obj>> entrySet() {
-        return IteratorUtil.stream(element.<Object>properties()).map(p -> new SimpleEntry<Obj, Obj>(uri(p.key()), p.key().startsWith("mtron:") ? ObjmtronSerializer.single().read(p.value().toString()) : ObjTP3Serializer.tp3FromValue(p.value()))).collect(Collectors.toSet());
+        final Map<Obj, Obj> properties = new LinkedHashMap<>();
+        this.element.<Object>properties().forEachRemaining(property -> {
+            final Uri key = uri(property.key());
+            if ("mtron".equals(key.uriValue().scheme()))
+                properties.putIfAbsent(uri(key.uriValue().scheme(null)), ObjmtronSerializer.single().read(property.value().toString()));
+            else
+                properties.put(key, ObjTP3Serializer.tp3FromValue(property.value()));
+        });
+        return properties.entrySet();
     }
 
     @Override

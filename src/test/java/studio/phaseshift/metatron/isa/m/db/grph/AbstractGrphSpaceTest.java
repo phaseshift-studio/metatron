@@ -637,16 +637,23 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @Test
     void testAddEdgeFromDiscoveredAddresses() {
         final fURI marko = vertexVid("marko"), ripple = vertexVid("ripple");
-        final String create = "<" + marko + ">.addE(created,<" + ripple + ">,[weight=>0.25,source=>(1=>2)])";
-        final Obj first = ObjmtronSerializer.eval(create);
-        final Obj second = ObjmtronSerializer.eval(create);
+        final String create = "<" + marko + ">.addE(rated,<" + ripple + ">,[weight=>0.25,source=>(1=>2),_id=>";
+        Machine.write(marko.extend("_id"), jnt(31));
+        assertEquals(jnt(31), Machine.read(marko).asRec().at(uri("_id")));
+        checkCodeParseApply(LOG, "*/g/person/+.isa([_id=>31])>>name", "'marko'");
+        final Obj first = ObjmtronSerializer.eval(create + "17])");
+        final Obj second = ObjmtronSerializer.eval(create + "11])");
         assertNotNull(first.vid(), first::toString);
         assertNotNull(second.vid(), second::toString);
         assertNotEquals(first.vid(), second.vid());
+        assertEquals(second.vid(), ObjmtronSerializer.eval("*/g/rated/+.order(select(_id))>>0").vid());
         for (final Obj edge : List.of(first, second)) {
             final Obj stored = Machine.read(edge.vid());
             assertEquals(edge.vid(), stored.vid());
             assertEquals(rel(jnt(1), jnt(2)), stored.asRec().at(uri("source")));
+            assertTrue(stored.asRec().jvm().keySet().contains(uri("source")));
+            assertFalse(stored.asRec().jvm().keySet().contains(uri("mtron:source")));
+            assertEquals(jnt(edge == first ? 17 : 11), stored.asRec().at(uri("_id")));
             assertEquals(0.25d, stored.asRec().at(uri("weight")).realValue().doubleValue());
             assertEquals(marko, ObjmtronSerializer.eval("*" + edge.vid() + ".outV()").vid());
             assertEquals(ripple, ObjmtronSerializer.eval("*" + edge.vid() + ".inV()").vid());
