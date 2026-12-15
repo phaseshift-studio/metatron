@@ -34,6 +34,7 @@ import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * A {@link FiberedRec} over an {@link MRec}: a bundle's fields, read through its fibers.
@@ -51,7 +52,8 @@ public class MFiberedRec extends MRec implements FiberedRec {
      * write, since the fields, type and address are the bundle's own.
      */
     public static FiberedRec fiberedRec(final Rec bundle) {
-        return bundle instanceof FiberedRec fibered ? fibered : (FiberedRec) new MFiberedRec().self(bundle.jvm(), bundle.tid(), bundle.vid());
+        return bundle instanceof FiberedRec fibered ? fibered
+                : (FiberedRec) new MFiberedRec().self(bundle.jvm(), bundle.tid(), bundle.vid());
     }
 
     @Override
@@ -73,7 +75,8 @@ public class MFiberedRec extends MRec implements FiberedRec {
         final List<Obj> answers = new ArrayList<>();
         boolean keeps = true;
         for (final fURI fiber : this.fibers()) {
-            final Obj value = this.at(fiber);
+            // a fiber is read at the bundle's own level: its value, not the keys its sibling fibers share with it
+            final Obj value = Rec.Helper.atToggle(this, uri(fiber), true);
             if (value.isNoObj())
                 continue;
             // ONE LEVEL DEEP: a fiber resolves the call against the object it holds, so a bundle at a fiber is

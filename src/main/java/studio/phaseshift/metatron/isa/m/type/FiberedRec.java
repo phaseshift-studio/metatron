@@ -20,11 +20,15 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
+import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.BiFunction;
 
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
@@ -35,7 +39,10 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec.fiberedRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /**
  * fibered rec — a {@code rec::T} of a named FIBERED declaration, realized as a BUNDLE (the outer rec) and the FIBERS
@@ -103,6 +110,69 @@ public interface FiberedRec extends Rec {
 
         private Helper() {
             // do nothing
+        }
+
+        /**
+         * A KEY ASKED OF A BUNDLE IS ASKED OF EACH OF ITS FIBERS (Marko, 2026-12-15: "obj>>name turns into:
+         * obj>>{name,fiber/name}"), ONE LEVEL (Marko, 2026-12-15: "we are asking for the fibers of x, not the fibers of
+         * x's fibers"). A fiber's value is read at the bundle's own level, as the lift reads it, and answers the key's
+         * first step at its own level, so a fiber that is a bundle answers its own fields alone; past that step a value
+         * answers as itself, so a path is a composition of reads. The answers are the bundle's own and each fiber's,
+         * summed: [obj=>32,fiber=>[obj=>22]] answers obj with {32,22}, and obj/ with the relation that yielded each,
+         * fiber/obj=>22. Depth is written, as a path through the slots or a path slot in the bracket. "The fiber
+         * algorithm is at the at() boundary": a rec whose type is a bundle reads here, so every instruction that reads
+         * through at() reads a fiber's keys as the bundle's.
+         */
+        public static <O extends Obj> O read(final Rec bundle, final Obj key, final boolean auto) {
+            final Obj own = Rec.Helper.atToggle(bundle, key, auto);
+            if (!key.isUri() || !key.uriValue().isRelative())
+                return (O) own;
+            // a trailing / without a pattern answers the relation of the whole read, and that read starts at the fiber
+            final boolean whole = key.uriValue().isBranch() && !key.uriValue().hasPattern();
+            final List<Obj> answers = new ArrayList<>(own.stream().toList());
+            for (final fURI fiber : bundle.type().fibers())
+                Poly.Helper.readsBelow(Rec.Helper.atToggle(bundle, uri(fiber), auto), auto ? bundle : null,
+                                held -> held.isRec() ? Rec.Helper.<Obj>atToggle(held.asRec(), key, auto)
+                                        : auto ? held.<Obj>at(key) : held.<Obj>atDirect(key))
+                        .stream().flatMap(Obj::stream)
+                        .map(answer -> whole && answer.isRel()
+                                ? rel(uri(fiber.basePath() + "/" + answer.asRel().first().uriValue()),
+                                      answer.asRel().second()).c(answer.c())
+                                : answer)
+                        .forEach(answers::add);
+            return (O) objs(answers.stream().filter(answer -> !answer.isNoObj()).iterator());
+        }
+
+        /**
+         * A WRITE GOES WHERE THE KEY LIVES (Marko, 2026-12-15: "treat fiber keys as flat to the bundle on read and
+         * write"), one level, as a read reads: into each fiber whose value holds the key, at that value's own level, and
+         * at the bundle's own key when the bundle holds it or no level does, so a value never sprouts in a fiber that
+         * lacked it. The operation then makes the bundle of the result.
+         */
+        public static Rec write(final Rec bundle, final Obj key, final Obj value,
+                                final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+            Rec written = MRec.rec(new LinkedHashMap<>(bundle.jvm()));
+            boolean held = false;
+            if (key.isUri() && key.uriValue().isRelative())
+                for (final fURI fiber : bundle.type().fibers()) {
+                    final Obj at = Rec.Helper.atToggle(bundle, uri(fiber), false);
+                    if (at.isRec() && !Rec.Helper.atToggle(at.asRec(), key, false).isNoObj()) {
+                        // a plain copy of the fiber's value takes the write, so it lands at the value's own level
+                        final Rec moved = MRec.rec(new LinkedHashMap<>(at.asRec().jvm())).at(key, value, operation);
+                        written = written.at(uri(fiber), operation.apply(at.asRec(), moved.jvm()), Poly.REPLACE_VALUE);
+                        held = true;
+                    }
+                }
+            if (!held || !Rec.Helper.atToggle(bundle, key, false).isNoObj())
+                written = written.at(key, value, operation);
+            return (Rec) operation.apply(bundle, written.jvm());
+        }
+
+        /**
+         * IS THIS TID A BUNDLE'S TYPE? A plain rec's never is, and before the machine is up no type is read.
+         */
+        public static boolean isBundle(final fURI tid) {
+            return null != tid && !REC_TID.basePath().equals(tid.basePath()) && Machine.loaded() && isBundle(T(tid));
         }
 
         /**

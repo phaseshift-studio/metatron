@@ -729,6 +729,31 @@ unresolved, turns that off. A slot is a key or a path below one: `person[role/we
 typed by the shapes on the way down, and `geo/+`, `role/#` and `role/{a,b}` read through `Rec.at` as any path does.
 A value naming a slot its declaration does not have, or a type (`person[ninja]`), is unable to determine its type.
 
+### a fiber's keys are the bundle's
+
+A fiber's key/values stand on the same level as the bundle's own (Marko, 2026-12-15: "every KEY asked of the rec is a
+KEY asked of registered fibers. And there is no need to shadow as we can return streams"). Whatever asks a bundle for a
+key through `Rec.at` asks each fiber too, so `>>name` reads `>>{name,role/name}` and answers every value it finds. It
+is one level (Marko, 2026-12-15: "we are asking for the fibers of x, not the fibers of x's fibers"): a fiber that is
+itself a bundle answers its own fields, and depth is written, as a path through the slots (`fiber2/a`, the fiber's own
+fiber2) or a path slot in the bracket. A write takes the same keys: `>>=` updates a key at every level that holds it,
+and adds a key none holds at the bundle's own. A branch uri (a trailing `/`) answers the relation that yielded each
+value, and the converse answers the path it walked, as on any rec. The bundle's TYPE is judged on its own fields: a
+fiber's keys answer reads, never a shape check.
+
+```mtron_pre
+[HEADER] a fiber's keys are the bundle's: one level, and nothing shadows
+box -> rec[fiber]::T@box
+box::[obj=>32,fiber=>[obj=>22]]>>obj                  [-- the bundle's obj and the fiber's --]
+box::[obj=>32,fiber=>[obj=>22]]>>obj/                 [-- a branch uri answers the path that yielded each --]
+box[,]::[obj=>32,fiber=>[obj=>22]]>>obj               [-- a value that fibers no slot reads alone --]
+box::[obj=>32,fiber=>[obj=>22]] >>= [obj=>plus(1)]    [-- an update writes the key where it lives --]
+box::[a=>b,fiber=>[c=>d]]<<d                          [-- the converse answers the path it walked --]
+nest -> rec[fiber2]::T@nest
+box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>a              [-- one level: the fiber's fiber2 is the fiber's --]
+box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>{a,fiber2/a}   [-- depth is written --]
+```
+
 ### lifting (dispatch into a fiber)
 
 An instruction declared on a fiber's type applies to the fiber's VALUE as if it were top-level. When every fiber it
@@ -747,9 +772,9 @@ The processor knows nothing of fibers: resolution hands it the instruction a cal
 either the bundle's own or its lift. Each call is about one of two things:
 
 - **the bundle itself** — a typer, a generic domain (`>>name`, `?<=#`), the rec form (`?<=rec`, a rec `plus`), or
-  the bundle's own name (`ponder?<=person`). It runs on the bundle alone, as any instruction runs on any rec, and the
-  fibers are not asked: `*marko>>name` is the person's name, and a key only a fiber carries (`*marko>>weapon`) is
-  `noobj`. A bracket does not change the name (`dojo[master]` is a `dojo`).
+  the bundle's own name (`ponder?<=person`). It runs on the bundle alone, as any instruction runs on any rec, and
+  what it reads is flat (above): `*marko>>name` is the person's name and the ninja's, and a key only a fiber carries
+  (`*marko>>weapon`) is the ninja's. A bracket does not change the name (`dojo[master]` is a `dojo`).
 - **its fibers** — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results keep
   their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every field that
   is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each run their own
@@ -794,7 +819,7 @@ The rest of the rules:
   bundle is applied to as itself and never lifted again. One `>>` makes it the bundle.
 - `Inst.Form.typer` — `as`, `::`, `type`, `vid`, `tid` — **never lifts**: a typer retypes the one object it is given.
 - ref-writes (`<uri> -> obj`) are address-precise and never lift, and `update` (`>>=`), whose domain is any obj, is
-  the bundle's own.
+  the bundle's own, writing each key where it lives.
 - a lift is a VALUE, not a write: a lifted `*marko` copy leaves `marko` untouched. `@marko` writes back a lift that
   answers one bundle at one copy; several bundles, or copies, are values, and none of them is written back.
 - a bundle whose fibers the call is about none of yields `noobj` — a miss is not a failure. The same miss on a
@@ -865,11 +890,11 @@ ninja -> rec::T@ninja
 position -> rec::T@position
 person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>ninja::T,position=>position::T]]@person
 marko -> person[role,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
-[-- untyped: both the bundle and the role fiber carry a name --]
+[-- a read is flat: the bundle's name and the role fiber's --]
 *marko>>name
-[-- only the position fiber carries a title; noobj is the identity --]
+[-- only the position fiber carries a title, and the bundle answers it --]
 *marko>>title
-[-- a bundle's own field reads alone --]
+[-- a key no fiber carries is the bundle's alone --]
 *marko>>age
 ```
 

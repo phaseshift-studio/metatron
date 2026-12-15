@@ -19,14 +19,18 @@
 package studio.phaseshift.metatron.isa.m.type.impl;
 
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.FiberedRec;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.ObjFactory;
+import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.REC_TID;
@@ -34,6 +38,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public class MRec extends MObj implements Rec {
+
+    // the tid this rec last found a bundle's type, and the one it last found none (bundled())
+    private transient fURI bundleTid;
+    private transient fURI plainTid;
 
     public MRec(final Map<Obj, Obj> value, final fURI tid, final fURI vid) {
         super(Rec.Helper.cleanMap(value), null == tid ? REC_TID : tid, vid);
@@ -116,6 +124,46 @@ public class MRec extends MObj implements Rec {
     @Override
     public Map<Obj, Obj> jvm() {
         return (Map<Obj, Obj>) this.jvm;
+    }
+
+    /**
+     * A REC WHOSE TYPE IS A BUNDLE READS AND WRITES ITS FIBERS' KEYS AS ITS OWN (Marko, 2026-12-15: "the fiber algorithm
+     * is at the at() boundary"; {@link FiberedRec.Helper#read}, {@link FiberedRec.Helper#write}). The type decides, not
+     * the class: a bundle stored and read back is rebuilt as a plain rec of the bundle's type.
+     */
+    @Override
+    public <O extends Obj> O at(final Obj key) {
+        return this.bundled() ? FiberedRec.Helper.read(this, key, true) : Rec.super.at(key);
+    }
+
+    @Override
+    public <O extends Obj> O atDirect(final Obj key) {
+        return this.bundled() ? FiberedRec.Helper.read(this, key, false) : Rec.super.atDirect(key);
+    }
+
+    @Override
+    public Rec at(final Obj key, final Obj value, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        return this.bundled() ? FiberedRec.Helper.write(this, key, value, operation) : Rec.super.at(key, value, operation);
+    }
+
+    /**
+     * IS THIS REC A BUNDLE? A plain rec never is; any other asks its type once for each tid it has, once the machine
+     * is up. Each answer is one reference, so a thread that sees another's write half done asks again.
+     */
+    private boolean bundled() {
+        final fURI tid = this.tid();
+        if (null == tid || REC_TID == tid || tid == this.plainTid)
+            return false;
+        if (tid == this.bundleTid)
+            return true;
+        if (!Machine.loaded())
+            return false;
+        final boolean bundled = FiberedRec.Helper.isBundle(tid);
+        if (bundled)
+            this.bundleTid = tid;
+        else
+            this.plainTid = tid;
+        return bundled;
     }
 
     @Override

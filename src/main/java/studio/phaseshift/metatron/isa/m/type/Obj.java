@@ -285,7 +285,7 @@ public interface Obj
         if (rhsType.hasPredicate()) {
             if (lhsType.isType()) {
                 if (!lhsType.hasPredicate() || !Objects.equals(lhsType.predicate(), rhsType.predicate())) return false;
-            } else if (rhsType.predicate().apply(this).isNoObj()) return false;
+            } else if (rhsType.predicate().apply(Type.Helper.own(this)).isNoObj()) return false;
         }
         while (!lhsType.isRootType()) {
             // identity, not a claim: erasure is explicit here
@@ -981,7 +981,7 @@ public interface Obj
                     (lhs.tid().hasPoly() || !REC_TID.basePath().equals(lhs.tid().basePath()))) {
                 final Type type = lhs.type();
                 if (type.isFibered() &&
-                        type.fibers().stream().map(fiber -> lhs.asRec().<Obj>at(fiber.basePath()))
+                        type.fibers().stream().map(fiber -> Type.Helper.own(lhs).asRec().<Obj>at(fiber.basePath()))
                                 .filter(at -> !at.isNoObj())
                                 .anyMatch(at -> at.c().mult(lhs.c()).within(rhs.c()) && at.test(rhs.c(at.c()))))
                     return true;

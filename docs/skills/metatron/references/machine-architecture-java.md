@@ -359,6 +359,18 @@ the next call meets the lift's `#{*}`, where only the run time knows: an overloa
 range is wider than its fiber's type of the same form, a fiber that may be absent (`Type.Helper.optional`).
 `MFiberedRec.fiberedRec(rec)` wraps a bundle's fields without a copy, a check or a write.
 
+A fiber's keys are the bundle's (Marko, 2026-12-15), and the rule lives at the `at()` boundary, never in an
+instruction: `MRec` overrides `at`, `atDirect` and the write `at(key, value, operation)`, and on a rec whose type is a
+bundle (`FiberedRec.Helper.isBundle`, cached per tid, since a space read reassembles a bundle as a plain `MRec`) they
+go to `FiberedRec.Helper.read` and `write`. It is one level: a read asks a relative key at the bundle's own level
+and of each fiber's value at that value's own level (`Rec.Helper.atToggle`, as the lift reads a fiber), so a fiber
+that is a bundle answers its own fields, and sums the answers; past the key's first step a value answers as itself. A
+write lands in each fiber whose value holds the key, at the value's own level, and at the bundle's own key when the
+bundle holds it or no level does. `Poly.Helper.updatePolyRecursion` sends a bundle to `updateBundleRecursion`, which
+gives each rule to the fibers whose values hold its key and to the bundle's own fields, and runs the plain update at
+each level; a path key is written below its first key. A type judges the bundle's own fields: `Type.Helper.own` is a
+plain `REC` view with no vid, since an obj built at an address is written there.
+
 The default processor is **`SwarmProcessor`** (extends `VirtualThread`, implements `MonadProcessor`), a monadic step
 loop over three queues stored in its rec:
 

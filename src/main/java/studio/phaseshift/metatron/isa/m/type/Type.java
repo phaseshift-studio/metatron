@@ -493,7 +493,7 @@ public interface Type extends Obj {
                     ((parentType.isRootType() ?
                             !this.isBaseType() || Inst.Helper.filterOnDomainAllowUnique(one, Helper.unit(this)) :
                             !parentType.apply(one).isNoObj()) &&
-                            (null == this.predicate() || one.test(predicate().apply(one))));
+                            (null == this.predicate() || Helper.own(one).test(predicate().apply(Helper.own(one)))));
             if (!member)
                 return noobj();
             // the point goes on as the processor puts an inst's point on its answer (Inst.Helper.pointed)
@@ -831,7 +831,17 @@ public interface Type extends Obj {
          */
         public static boolean testFibration(final Rec rec, final Type fiberedRec) {
             return fiberedRec.fibers().stream()
-                    .allMatch(field -> rec.has(field.basePath()) || optional(fiberedRec, field));
+                    .allMatch(field -> own(rec).asRec().has(field.basePath()) || optional(fiberedRec, field));
+        }
+
+        /**
+         * THE OBJ A TYPE JUDGES: a bundle's own fields, none of its fibers' keys (Marko, 2026-12-15: a declaration's
+         * shape types the bundle's own slots), and any other obj as it is. The view has no address, since an obj built
+         * at an address is written there.
+         */
+        public static Obj own(final Obj obj) {
+            return obj.isRec() && FiberedRec.Helper.isBundle(obj.tid())
+                    ? rec(obj.<Map<Obj, Obj>>jvm(), Tokens.REC_TID, null) : obj;
         }
 
         /**

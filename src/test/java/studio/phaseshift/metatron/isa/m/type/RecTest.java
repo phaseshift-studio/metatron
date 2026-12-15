@@ -1922,9 +1922,9 @@ public class RecTest extends AbstractObjTest {
      * instruction on {@code person[role]::[role=>ninja::[…]]} is about one of two things ({@link FiberedRec}):
      * <ul>
      *   <li>the BUNDLE ITSELF — a typer, a generic domain, the rec form, or its own name ({@code ponder?dom=person})
-     *       — and runs on the wrapper alone, so an untyped read answers the wrapper's own field:
-     *       {@code *marko>>name} is {@code 'marko'}, and {@code *marko>>weapon} (a key only the ninja carries) is
-     *       {@code noobj};</li>
+     *       — and runs on the wrapper alone. Its reads are FLAT (Marko, 2026-12-15): a key asked of the bundle is
+     *       asked of its fibers too, so {@code *marko>>name} is {@code {'marko','dark_assassin'}}, and
+     *       {@code *marko>>weapon} (a key only the ninja carries) is the ninja's {@code 'bulldozer'};</li>
      *   <li>a FIBER — a domain naming its type ({@code fight?dom=ninja}), or a base form only a fiber has — and is
      *       LIFTED: it runs on the ninja, and the answer is the wrapper with that fiber moved. The wrapper is accepted
      *       where a {@code ninja} is expected, but that is type acceptance, not dispatch identity; the ninja is the
@@ -1959,10 +1959,10 @@ public class RecTest extends AbstractObjTest {
             "*marko.fight?<=ninja()    % 'dark_assassin is your name and bulldozer is your weapon'",
             // a domain that names no component type answers on the wrapper, unchanged
             "*marko.ponder()           % 'a person ponders'",
-            // untyped (and any obj, and the rec form): the wrapper's own read, not also its ninja's
-            "*marko>>name                         % 'marko'",
-            "*marko>>?<=#(name)                   % 'marko'",
-            "*marko>>?<=rec(name)                 % 'marko'",
+            // untyped (and any obj, and the rec form): a read is flat, the wrapper's name and its ninja's
+            "*marko>>name                         % {'marko','dark_assassin'}",
+            "*marko>>?<=#(name)                   % {'marko','dark_assassin'}",
+            "*marko>>?<=rec(name)                 % {'marko','dark_assassin'}",
             "*marko>>role.type()                  % ninja::T",
             "*marko.?weaponed::T                   % *marko", // the bundle speaks first: the wrapper answers, not its ninja
             "*marko>>role.?weaponed::T.type()     % ninja::T", // a ninja is weaponed
@@ -1970,15 +1970,15 @@ public class RecTest extends AbstractObjTest {
             "*marko>>?<=ninja(name)               % 'dark_assassin'",
             // no fiber is zero ninjas: the call is about no fiber, a miss (as plus?<=str is on ex), not a fail
             "*marko>>?<=ninja{0}(name)            % noobj",
-            "*marko>>?<=person(name)              % 'marko' ",
+            "*marko>>?<=person(name)              % {'marko','dark_assassin'}",
             "*marko>>?<=lst(name)                 % noobj ",  // TODO: should this <ERROR>
-            // only the ninja carries a weapon: an untyped read is the wrapper's, and naming the ninja reaches it
-            "*marko>>weapon                       % noobj",
+            // only the ninja carries a weapon, and the wrapper answers it as its own
+            "*marko>>weapon                       % 'bulldozer'",
             "*marko>>?<=ninja(weapon)             % 'bulldozer'",
-            "*marko>>?<=person(weapon)            % noobj",
-            "*marko>>?<=person[role](weapon)     % noobj",
-            "*marko>>?<=#(weapon)                 % noobj",
-            "*marko.>>?<=#(weapon)                % noobj",
+            "*marko>>?<=person(weapon)            % 'bulldozer'",
+            "*marko>>?<=person[role](weapon)     % 'bulldozer'",
+            "*marko>>?<=#(weapon)                 % 'bulldozer'",
+            "*marko.>>?<=#(weapon)                % 'bulldozer'",
             //
             "*marko.love()             % 'bulldozer fun'",
             // a typer is opaque: one result, the instantiation erased
@@ -1990,9 +1990,12 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * ONE LEVEL DEEP: a call reaches the wrapper or the fibers its DECLARATION names — nothing else. A fiber that is
-     * itself a wrapper is applied to as the object it is, so the inner wrapper's ninja ({@code 'deep'}) is no
-     * candidate of the outer one; one {@code >>} makes the middle person the wrapper, and its ninja answers.
+     * ONE LEVEL DEEP, A CALL AND A READ ALIKE (Marko, 2026-12-15: "we are asking for the fibers of x, not the fibers of
+     * x's fibers"). A call reaches the wrapper or the fibers its DECLARATION names, and a read asks the wrapper and its
+     * fibers' own fields — nothing below. A fiber that is itself a wrapper is applied to as the object it is and read
+     * at its own level, so the inner wrapper's ninja ({@code 'deep'}) is no candidate of the outer one and its name is
+     * not the outer one's. {@code >>role} is the middle person and the middle's own role, the ninja: each answers
+     * {@code 'deep'}.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -2008,10 +2011,10 @@ public class RecTest extends AbstractObjTest {
             "nested -> person[role]::[role=>person[role]::[role=>ninja::[name=>'deep'],name=>'middle',age=>32],name=>'outer',age=>29]@nested",
     })
     @CsvSource(value = {
-            "*nested>>name                         % 'outer'",
-            "*nested>>age                          % 29",
+            "*nested>>name                         % {'outer','middle'}",
+            "*nested>>age                          % {29,32}",
             "*nested>>?<=ninja(name)               % noobj",
-            "*nested>>role>>?<=ninja(name)         % 'deep'",
+            "*nested>>role>>?<=ninja(name)         % {2}'deep'",
     }, delimiter = '%', quoteCharacter = '~')
     public void testDelegationIsOneLevelDeep(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
@@ -2119,12 +2122,11 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * AN UNTYPED READ IS THE WRAPPER'S; A TYPED READ REACHES THE FIBER ITS TYPE NAMES. A read's domain is any obj,
-     * so it is about the wrapper itself and never fans out over the components, while naming a component's type
-     * reaches that component alone:
+     * AN UNTYPED READ IS FLAT; A TYPED READ REACHES THE FIBER ITS TYPE NAMES. A key asked of the wrapper is asked of
+     * its components too (Marko, 2026-12-15), while naming a component's type reaches that component alone:
      * <pre>
-     * *marko>>name                      [-- 'marko'          --]   the wrapper's own, not also the role's
-     * *marko>>title                     [-- noobj            --]   only the position carries a title
+     * *marko>>name                      [-- {'marko','dark_assassin'} --]   the wrapper's and the role's
+     * *marko>>title                     [-- 'sniper'                  --]   only the position carries a title
      * *marko>>?<=duo_position(title)    [-- 'sniper'         --]   the position component
      * *marko>>?<=duo_ninja(name)        [-- 'dark_assassin'  --]   the role component
      * </pre>
@@ -2142,8 +2144,8 @@ public class RecTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             "*marko>>age                        % 29",
-            "*marko>>name                       % 'marko'",
-            "*marko>>title                      % noobj",
+            "*marko>>name                       % {'marko','dark_assassin'}",
+            "*marko>>title                      % 'sniper'",
             "*marko>>?<=duo_position(title)     % 'sniper'",
             "*marko>>?<=duo_position(rank)      % 5",
             "*marko>>?<=duo_ninja(name)         % 'dark_assassin'",
@@ -2236,9 +2238,10 @@ public class RecTest extends AbstractObjTest {
     /**
      * ONE LEVEL DEEP, WITH TWO PARTS. A call reaches the wrapper or the components its DECLARATION names — nothing
      * else. Here the {@code role} fiber itself holds a wrapper, so it is applied to AS THE OBJECT IT IS, and its own
-     * components are no candidates of the outer wrapper:
+     * components are no candidates of the outer wrapper. A read is one level too: the outer wrapper's name and its
+     * role's own, never the role's role's:
      * <pre>
-     * *nested>>name                     [-- 'outer'        --]   the outer wrapper's own
+     * *nested>>name                     [-- {'outer','middle'} --]
      * *nested>>?<=duo_position(title)   [-- 'outer_title'  --]   not 'inner_title'
      * *nested>>?<=duo_position(rank)    [-- 5              --]   not {5,7}
      * *nested>>?<=duo_ninja(name)       [-- noobj          --]   'deep' is two fibers down
@@ -2256,7 +2259,7 @@ public class RecTest extends AbstractObjTest {
             "nested -> duo_person[role,position]::[name=>'outer',age=>29,role=>duo_person[role,position]::[name=>'middle',age=>32,role=>duo_ninja::[name=>'deep'],position=>duo_position::[title=>'inner_title',rank=>7]],position=>duo_position::[title=>'outer_title',rank=>5]]@nested",
     })
     @CsvSource(value = {
-            "*nested>>name                        % 'outer'",
+            "*nested>>name                        % {'outer','middle'}",
             "*nested>>?<=duo_position(title)      % 'outer_title'",
             "*nested>>?<=duo_position(rank)       % 5",
             "*nested>>?<=duo_ninja(name)          % noobj",
@@ -2292,8 +2295,8 @@ public class RecTest extends AbstractObjTest {
             "*loaf.fight?<=ninja()    % 'dark_assassin is your name and bulldozer is your weapon'",
             // ... and the wrapper answers the domain that names ITS type
             "*loaf.ponder()           % 'a person ponders'",
-            // the untyped read is the wrapper's own
-            "*loaf>>name              % 'loaf'",
+            // a read is flat: the wrapper's name and its ninja's
+            "*loaf>>name              % {'loaf','dark_assassin'}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testDelegationReachesTheFieldValueNotTheInstantiation(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -2331,7 +2334,8 @@ public class RecTest extends AbstractObjTest {
      * candidates are itself and the master at its {@code head}, so a dojo instruction runs on the dojo and a master
      * instruction on the master, while a form instruction finds no candidate that is a form (the form is two fibers
      * down) and answers {@code noobj}. Reached through {@code >>head}, the master is a wrapper in its own right, and its
-     * form answers. An untyped read is the wrapper's own; naming the form reaches it one level down.
+     * form answers. A read is one level: the dojo answers its own name and the master's, and the form's moves only
+     * through {@code >>head}, where the master is the bundle.
      */
     @Training.SkipTraining(reason = "reads *kodokan and the visit/bow/drill instructions declared by @TestData, so the row input is not self-contained")
     @ParameterizedTest
@@ -2354,9 +2358,9 @@ public class RecTest extends AbstractObjTest {
             // ---- ...but it is a candidate of the master that holds it ----
             "*kodokan>>head.drill()         % 7",
             "*kodokan>>head.bow()           % 'kano'",
-            // ---- an untyped read is the wrapper's own: the dojo's name, and the master holds no moves of its own ----
-            "*kodokan>>name                   % 'kodokan'",
-            "*kodokan>>head>>moves          % noobj",
+            // ---- a read is one level: the dojo's name and the master's; the form's moves are the master's alone ----
+            "*kodokan>>name                   % {'kodokan','kano'}",
+            "*kodokan>>head>>moves          % 7",
             "*kodokan>>head>>?<=form(moves) % 7",
             "*kodokan>>moves                  % noobj",
     }, delimiter = '%', quoteCharacter = '~')
@@ -2493,10 +2497,10 @@ public class RecTest extends AbstractObjTest {
      * ridge[herd,name,tags]::[herd=>herd[lead,size]::[lead=>animal[age]::[age=>3],size=>4],name=>'granite',tags=>['alpha','beta']]
      *    \_ herd             \_ animal       \_ age          \_ size            \_ name             \_ tags
      * </pre>
-     * ONE LEVEL PER CALL. A fiber's VALUE is a candidate; a fiber's own fibers are not. An untyped read is the
-     * wrapper's own, so {@code >>age} answers on the animal and is {@code noobj} on the herd, whose age is its lead's;
-     * a typed call reaches one level ({@code graze} answers on the herd, not on the ridge, where age sits two fibers
-     * down). Each {@code >>fiber} re-establishes the wrapper, so the next level becomes visible.
+     * ONE LEVEL PER CALL AND PER READ. A fiber's VALUE is a candidate; a fiber's own fibers are not, so a typed call
+     * reaches one level ({@code graze} answers on the herd, not on the ridge, where age sits two fibers down). A key
+     * asked of a wrapper is asked of its fibers' own fields, so {@code >>age} answers on the animal and on the herd
+     * (its lead's), and is {@code noobj} on the ridge.
      * <p>
      * NON-REC FIBERS are exposed like any other: an int fiber answers a typed call ({@code birthday?dom=int}) and a
      * {@code +} whose domain reached it, and both LIFT — {@code animal + 3} answers the animal with its age moved, a
@@ -2524,7 +2528,7 @@ public class RecTest extends AbstractObjTest {
             "*stallion + 3                    % animal[age]::[age=>10]",   // ... and so does a plus that found it
             // ---- two deep: a rec fiber beside an int ----
             "*mustang>>lead                     % animal[age]::[age=>9]",
-            "*mustang>>age                       % noobj", // the lead's age is not the herd's
+            "*mustang>>age                       % 9",     // a read is flat: the lead's age is the herd's
             "*mustang>>?<=animal(age)            % 9",     // ... naming the lead's type reaches it
             "*mustang>>lead>>age                 % 9",
             "*mustang.birthday()                 % herd[lead,size]::[lead=>animal[age]::[age=>9],size=>6]", // size is the int the domain reaches
@@ -2532,13 +2536,13 @@ public class RecTest extends AbstractObjTest {
             // ---- three deep: rec, str and lst fibers on one wrapper ----
             "*delta>>name                     % 'granite'",
             "*delta>>tags                     % ['alpha','beta']",
-            "*delta>>herd>>age                  % noobj",
+            "*delta>>herd>>age                  % 3",
             "*delta>>herd>>lead>>age            % 3",
             "*delta>>herd.birthday()            % herd[lead,size]::[lead=>animal[age]::[age=>3],size=>5]",
             "*delta>>?<=herd(size)              % 4",
             "*delta>>herd.graze()               % 3",
             "*delta>>herd>>lead.graze()         % 3",
-            // ---- the boundary: at the ridge, age is two fibers down and no call reaches it ----
+            // ---- the boundary: at the ridge, age is two fibers down and no call or read reaches it ----
             "*delta>>age                     % noobj",
             "*delta.graze()                  % noobj",
             "*delta + 3                      % noobj",

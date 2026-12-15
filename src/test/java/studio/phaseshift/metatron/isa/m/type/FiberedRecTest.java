@@ -167,10 +167,11 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
      * THE BUNDLE TAKES ITS OWN INSTRUCTIONS. A call about the bundle itself — a typer, a generic domain, the rec
-     * form, or the bundle's own name — runs on the bundle alone, and its fibers are not asked: an untyped read
-     * answers the bundle's own field, so a key only the fiber carries is not the bundle's. Naming the fiber's type
-     * ({@code ?<=ninja}) reaches into it. {@code plus} is both: a rec argument merges into the bundle (the rec form is
-     * the bundle's), an int argument lifts onto the int fiber.
+     * form, or the bundle's own name — runs on the bundle alone, and its fibers are not asked. What the bundle reads
+     * is flat (Marko, 2026-12-15): a key asked of it is asked of its fibers, so the squad's name and its lead's both
+     * answer, and a rank only the lead carries is the squad's. Naming the fiber's type ({@code ?<=ninja}) reaches into
+     * it. {@code plus} is both: a rec argument merges into the bundle (the rec form is the bundle's), an int argument
+     * lifts onto the int fiber.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -190,8 +191,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "*kai.type()                                                     % rec[lead]::T[?[lead=>rec::T,name=>str::T]]@squad[lead]",
             "*kai.muster()                                                   % 'mustered'",
-            "*kai>>name                                                      % 'alpha'",
-            "*kai>>rank                                                      % noobj",
+            "*kai>>name                                                      % {'alpha','kai'}",
+            "*kai>>rank                                                      % 3",
             "*kai>>lead>>rank                                                % 3",
             "*kai>>?<=ninja(rank)                                            % 3",
             "person[age]::[name=>'marko',age=>29].plus([city=>'santafe'])   % person[age]::[name=>'marko',age=>29,city=>'santafe']",
@@ -505,7 +506,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "start(*kai,*team).hurt(2)>>a>>hp                            % 98",
             "start(*kai,*team).hurt(2)>>b>>hp                            % 48",
             "start(*kai,ninja::[hp=>10,weapon=>uzi]).hurt(2)>>role>>hp   % 98",
-            "start(*kai,ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp         % 8",
+            // the human answers hp through its role, the ninja its own
+            "start(*kai,ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp         % {98,8}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testALiftDistributesOverAStream(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -668,6 +670,92 @@ public class FiberedRecTest extends AbstractMetatronTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testAWrittenRangeDecides(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A FIBER'S KEYS ARE THE BUNDLE'S (Marko, 2026-12-15: "every KEY asked of the rec is a KEY asked of registered
+     * fibers. And there is no need to shadow as we can return streams"). A key asked of a bundle is asked at its own
+     * level and below each fiber's path, {@code >>obj} reading {@code >>{obj,fiber/obj}}, the answers summed, and a
+     * trailing / answers with the path that yielded each. An update runs each rule where its key lives, at every level
+     * that holds it, and adds a key none holds at the bundle's own. The converse needs nothing new: its walks already
+     * answer {@code c=>fiber}. A slot the value does not fiber ({@code box[,]}) is not asked. The bundle's type is judged
+     * on its own fields: a person whose ninja carries a name too is still a person, and answers both names.
+     * <p>
+     * ONE LEVEL (Marko, 2026-12-15: "we are asking for the fibers of x, not the fibers of x's fibers"): a fiber that is
+     * itself a bundle answers its own fields, so the {@code a} in its fiber2 is not the outer bundle's. Depth is
+     * written: fiber2 is one of the fiber's own keys, so {@code fiber2/a} reaches it, and {@code >>fiber} makes the
+     * inner bundle the one asked. An update reaches the same places a read does.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "box -> noobj",
+            "box -> rec[fiber]::T@box",
+            "ninja -> noobj",
+            "ninja -> rec::T[?[name=>str::T,hp=>int::T]]@ninja",
+            "person -> noobj",
+            "person -> rec[role]::T[?[name=>str::T,role=>ninja::T]]@person",
+            "nest -> noobj",
+            "nest -> rec[fiber2]::T@nest",
+            "bx -> box::[obj=>32,fiber=>[obj=>22]]@bx",
+    })
+    @CsvSource(value = {
+            "box::[obj=>32,fiber=>[obj=>22]]>>obj                      % {32,22}",
+            "*bx>>obj                                                  % {32,22}",
+            "start(*bx)>>obj                                           % {32,22}",
+            "box::[obj=>32,fiber=>[c=>22]]>>c                          % 22",
+            "box::[obj=>32,fiber=>[obj=>22]]>>fiber                    % [obj=>22]",
+            // a branch uri answers the path that yielded each value
+            "box::[obj=>32,fiber=>[obj=>22]]>>obj/                     % {obj=>32,fiber/obj=>22}",
+            "box::[a=>b,fiber=>[c=>d]]>>c/                             % fiber/c=>d",
+            "box[,]::[obj=>32,fiber=>[obj=>22]]>>obj                   % 32",
+            "box::[a=>b,fiber=>[c=>d]]<<d                              % c=>fiber",
+            "box::[obj=>32,fiber=>[obj=>22]] >>= [obj=>plus(1)]        % box::[obj=>33,fiber=>[obj=>23]]",
+            "box::[obj=>32,fiber=>[c=>22]] >>= [c=>plus(1)]            % box::[obj=>32,fiber=>[c=>23]]",
+            "box::[obj=>32,fiber=>[c=>22]] >>= [c=>7]                  % box::[obj=>32,fiber=>[c=>7]]",
+            "box::[obj=>32,fiber=>[c=>22]] >>= [d=>7]                  % box::[obj=>32,fiber=>[c=>22],d=>7]",
+            "box[,]::[obj=>32,fiber=>[obj=>22]] >>= [obj=>plus(1)]     % box[,]::[obj=>33,fiber=>[obj=>22]]",
+            "person::[name=>'marko',role=>ninja::[name=>'dark',hp=>9]]>>name   % {'marko','dark'}",
+            "person::[name=>'marko',role=>ninja::[name=>'dark',hp=>9]]>>hp     % 9",
+            // a path key is written where it is read, a plain rec's too
+            "[obj=>32,fiber=>[obj=>22]] >>= [fiber/obj=>plus(1)]       % [obj=>32,fiber=>[obj=>23]]",
+            // one level: the fiber's fiber2 is the fiber's, and depth is written
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>a                          % {1,2}",
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>{a,fiber2/a}               % {1,2,3}",
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>fiber>>a                   % {2,3}",
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>a/                         % {a=>1,fiber/a=>2}",
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [a=>plus(10)]           % box::[a=>11,fiber=>nest::[a=>12,fiber2=>[a=>3]]]",
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [fiber2/a=>plus(10)]    % box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>13]]]",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAFibersKeysAreTheBundles(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A WRITE INTO A STORED BUNDLE GOES WHERE ITS KEY LIVES, one level, as a read reads: {@code bx/obj} writes the
+     * bundle's obj and its fiber's, a key no level holds is the bundle's own, and a fiber's fiber is not written.
+     */
+    @Training.SkipTraining(reason = "each row is a write followed by a separate read of the stored bundle, not one expression->value pair")
+    @ParameterizedTest
+    @TestData(value = {
+            "box -> noobj",
+            "box -> rec[fiber]::T@box",
+            "nest -> noobj",
+            "nest -> rec[fiber2]::T@nest",
+            "bx -> box::[obj=>32,fiber=>[obj=>22]]@bx",
+            "nx -> box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]@nx",
+    })
+    @CsvSource(value = {
+            // write            % read back     % stored
+            "bx/obj -> 99       % *bx           % box::[obj=>99,fiber=>[obj=>99]]",
+            "bx/c -> 7          % *bx           % box::[obj=>32,fiber=>[obj=>22],c=>7]",
+            "nx/a -> 9          % *nx           % box::[a=>9,fiber=>nest::[a=>9,fiber2=>[a=>3]]]",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAWriteGoesWhereTheKeyLives(final String evaluate, final String fetch, final String stored) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, evaluate, fetch, stored);
     }
 
     /**
@@ -884,7 +972,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "pairing -> rec[{?}a,{?}b]::T@pairing",
     })
     @CsvSource(value = {
-            "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp     % 8",
+            "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp     % {98,8}",
             "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]).hurt(2)>>a>>hp                          % 98",
             "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).greet()          % {'hello','hai'}",
             // a bundle's own overload goes before a fiber's, after a lift too; a bundle with none lifts the call
