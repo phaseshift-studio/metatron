@@ -26,9 +26,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,6 +56,70 @@ public class MarkdownRunnerTest extends AbstractMetatronTest {
 
     // single-codepoint look-alikes that ligature fonts draw for the ASCII runs
     private static final String LOOKALIKES = "\u21D2\u21D0\u2265\u2264\u27F9\u27F8\u27FE\u2919\u291A"; // ⇒ ⇐ ≥ ≤ ⟹ ⟸ ⟾ ⤙ ⤚
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"false % false", "true % false", "true % true"})
+    void testDistributedArticlePolicy(final boolean distributed, final boolean singleBoot, @TempDir final Path tmp)
+            throws Exception {
+        final Path articles = Files.createDirectory(tmp.resolve("articles"));
+        final Path output = tmp.resolve("processed");
+        final String read = "*~::compiler/decider/policy\n17\n";
+        Files.writeString(articles.resolve("a.md"), "```mtron_pre\n" + read + "[HIDDEN] ~::compiler/decider/policy -> marker\n```\n");
+        Files.writeString(articles.resolve("b.md"), "```mtron_pre\n" + read + "```\n");
+
+        // The CLI closes its VM and exits. Give it the module flags and classpath of this build's JVM.
+        final List<String> command = new ArrayList<>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
+                .filter(arg -> arg.startsWith("--add-") || arg.startsWith("--enable-native-access")).forEach(command::add);
+        command.addAll(List.of("-XX:ActiveProcessorCount=2", "-cp", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                MarkdownRunner.class.getName(), articles.toString(), "-o", output.toString()));
+        if (distributed) command.add("--distributed");
+        if (singleBoot) command.add("--single-boot");
+        final ProcessBuilder runner = new ProcessBuilder(command);
+        runner.environment().remove("MTRON_DISTRIBUTED");
+        run(runner, tmp.resolve("runner.log"));
+        final List<String> initial = distributed ? List.of("==>distributed", "==>17") : List.of("==>17");
+        assertEquals(initial, results(output.resolve("a.md")));
+        assertEquals(singleBoot ? List.of("==>marker", "==>17") : initial, results(output.resolve("b.md")));
+    }
+
+    private static List<String> results(final Path page) throws IOException {
+        return Files.readString(page).lines().filter(line -> line.startsWith("==>")).toList();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {"0 % false", "1 % true"})
+    void testDistributedArticleWrapper(final String setting, final boolean expected, @TempDir final Path tmp)
+            throws Exception {
+        // Dry-run prints the runner command. Stub the wrapper's image inspection to keep Docker out of the fixture.
+        final Path bin = Files.createDirectory(tmp.resolve("bin"));
+        final Path docker = Files.writeString(bin.resolve("docker"), "#!/bin/sh\nexit 1\n");
+        assertTrue(docker.toFile().setExecutable(true));
+        Files.copy(Path.of("bin/metatron-docker"), bin.resolve("metatron-docker"));
+        Files.createDirectories(tmp.resolve("dist/docker"));
+        Files.copy(Path.of("dist/docker/Dockerfile.build"), tmp.resolve("dist/docker/Dockerfile.build"));
+        final ProcessBuilder wrapper = new ProcessBuilder("sh", bin.resolve("metatron-docker").toString(), "build", "docs", "docs/articles");
+        wrapper.environment().put("PATH", bin + ":" + wrapper.environment().get("PATH") + ":/opt/dsh-tools/bin");
+        wrapper.environment().put("DRY_RUN", "1");
+        wrapper.environment().put("METATRON_HOST_REPO", tmp.toString());
+        wrapper.environment().put("MTRON_DISTRIBUTED", setting);
+        final Path log = tmp.resolve("wrapper.log");
+        run(wrapper, log);
+        final String invocation = Files.readString(log).lines()
+                .filter(line -> line.contains(MarkdownRunner.class.getName() + " docs/articles ")).findFirst().orElseThrow();
+        assertEquals(expected, List.of(invocation.strip().split("\\s+")).contains("--distributed"), invocation);
+    }
+
+    private static void run(final ProcessBuilder builder, final Path log) throws Exception {
+        final Process process = builder.redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        try {
+            assertTrue(process.waitFor(120, TimeUnit.SECONDS), () -> "timed out: " + builder.command());
+            if (process.exitValue() != 0) org.junit.jupiter.api.Assertions.fail(Files.readString(log));
+        } finally {
+            process.destroyForcibly();
+        }
+    }
 
     @Test
     public void testSkillsContainerClimbsToWebsiteSkillsDir(@TempDir final Path tmp) throws IOException {

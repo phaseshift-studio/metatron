@@ -39,6 +39,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.compiler.BasicCompiler;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.Assigner;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.BasicStructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.Code;
+import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
@@ -46,6 +47,14 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.SUM_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID;
 import static studio.phaseshift.metatron.isa.m.db.vec.vecInstSet.DOT_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
@@ -150,7 +159,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         final Report report = new Report();
         if (!distributed) report.sumEstimates(address, rec("local", rec("read_ns", jnt(home), "sum_ns", jnt(1)),
                 "owners", owners, "combine_ns", jnt(1)));
-        final Code compiled = compiler.apply(str("from?int{*}<=(<" + address.uriValue() + ">).sum()"), report);
+        final String query = "from?int{*}<=(<" + address.uriValue() + ">).sum()";
+        final Code compiled = compiler.apply(str(query), report);
         checkEquality(LOG, report.selection().atDirect("mode"), uri(mode), true);
         final var lanes = report.selection().atDirect("lanes").lstValue();
         checkEquality(LOG, jnt(lanes.size()), jnt("multiple_owners".equals(mode) ? 2 : 1), true);
@@ -160,7 +170,54 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             if (uri("~").equals(place)) checkEquality(LOG, target, address, true);
             else checkEquality(LOG, uri(target.uriValue().origin()), place, true);
         }
+        if (!"local".equals(mode)) checkSumCuts(compiled, mode, report.selection().atDirect("choice"));
         checkEquality(LOG, machine.processor().apply(compiled).apply(noobj()), jnt(10), true);
+        if (distributed && !mismatch) {
+            final var decider = machine.compiler().decider();
+            final Obj previous = decider.policy();
+            final Report evaluation = new Report();
+            try {
+                decider.policy(uri("distributed"));
+                checkEquality(LOG, evaluation.within(() -> Machine.evaluate(query)), jnt(10), true);
+                checkEquality(LOG, evaluation.selection().atDirect("mode"), uri(mode), true);
+                // The typer records the emitted program independently of the decider's candidate descriptions.
+                final Code emitted = evaluation.observations().lstValue().stream().map(Obj::asRec)
+                        .filter(visit -> uri("typer").equals(visit.atDirect("stage"))).findFirst().orElseThrow()
+                        .atDirect("result").asCode();
+                checkSumCuts(emitted, mode, evaluation.selection().atDirect("choice"));
+            } finally {
+                decider.policy(previous);
+            }
+        }
+    }
+
+    private static void checkSumCuts(final Code program, final String mode, final Obj choice) {
+        final List<Inst> insts = program.insts();
+        final boolean partitioned = "multiple_owners".equals(mode);
+        assertEquals(partitioned ? 2 : 1, insts.size(), program.toString());
+        final Inst first = insts.getFirst();
+        final List<Obj> cuts;
+        if (partitioned) {
+            assertEquals(BRANCH_INST_TID, first.tid().basePath());
+            assertEquals(SUM_INST_TID, insts.getLast().tid().basePath());
+            cuts = first.args().lstValue();
+        } else {
+            cuts = List.of(first);
+        }
+        final Set<fURI> peers = Set.of(cluster.node(1).authority().origin(), cluster.node(2).authority().origin());
+        final Set<fURI> expected = partitioned ? peers : Set.of(choice.uriValue());
+        assertEquals(expected.size(), cuts.size());
+        final Set<fURI> destinations = new HashSet<>();
+        for (final Obj obj : cuts) {
+            final Inst cut = obj.asInst();
+            assertEquals(CUT_INST_TID, cut.tid().basePath());
+            final fURI target = cut.arg(0).uriValue();
+            assertEquals("0", target.q("hop"));
+            destinations.add(target.origin());
+            assertEquals(SUM_INST_TID, cut.arg(1).asCode().insts().getLast().tid().basePath());
+        }
+        assertEquals(expected, destinations);
+        assertTrue(peers.containsAll(destinations), () -> "unexpected cut destinations " + destinations);
     }
 
     private static Compiler compilerClaimingCopies(final Assigner delegate) {
