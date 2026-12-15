@@ -1057,6 +1057,17 @@ const { from_, move_ } = StartLess;
             return el;
         }
 
+        /* THE CLICK SHOWS: a red glow around the endpoint's text for a moment — the user
+           knows the click was taken, whether it dials or answers an existing peer. the glow
+           is a CSS animation; the class comes off when it ends (and re-runs on a re-click). */
+        function flashUri(el) {
+            if (!el || !el.classList) return;
+            el.classList.remove("clicked");
+            void el.offsetWidth;
+            el.classList.add("clicked");
+            el.addEventListener("animationend", () => el.classList.remove("clicked"), {once: true});
+        }
+
         /* A MACHINE'S REACH IS NESTED: a protocol (mtron, mcp), each reachable over
            transports (ws, http, https), each transport at one or more uris. render that
            nesting — protocol, transport, uri — instead of flattening it into one line:
@@ -1087,6 +1098,7 @@ const { from_, move_ } = StartLess;
                     uriEl.title = "open " + client + " for this address";
                     uriEl.addEventListener("click", async (ev) => {
                         ev.stopPropagation();
+                        flashUri(uriEl);
                         /* A PEER THAT IS ALREADY THERE IS ANSWERED, NOT DIALED AGAIN — the same
                            dissolving message the peer→prefix answer uses, showing the relation
                            it already is: the peer's key and its origin

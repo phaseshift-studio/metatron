@@ -3180,6 +3180,22 @@ button.machine-tile:focus-visible {
 /* the address is the door: its transport says which client it is for */
 .network-uri.door { cursor: pointer; }
 
+/* THE CLICK SHOWS: a red glow around the endpoint's text for a moment — the click was
+   taken, whether it dials or answers an existing peer. the class is the animation's,
+   removed when it ends. */
+.network-uri.door.clicked { animation: networkClickGlow .9s ease-out; }
+
+@keyframes networkClickGlow {
+    0% {
+        color: var(--mred);
+        text-shadow: 0 0 .45rem var(--mred), 0 0 .9rem var(--mred);
+    }
+    100% {
+        color: var(--fg);
+        text-shadow: 0 0 0 transparent;
+    }
+}
+
 .network-peers {
     display: grid;
     /* the ADDRESS gets the room: the key is (mostly) the target plus a path, so it takes

@@ -1419,6 +1419,32 @@ test('network panel — a roster endpoint whose peer already exists reports the 
     }
 });
 
+test('network panel — clicking a roster endpoint glows it red for a moment', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const factory = resolve('/m/mach/component/network');
+        const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
+        const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            data: (expr) => Promise.resolve(expr === '*<~::net/roster>' ? jsonOf(roster) : ''),
+            mtron: () => Promise.resolve(''),
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
+        assert.ok(door, 'a roster endpoint is a door');
+        door.click();
+        assert.ok(door.classList.contains('clicked'), 'the click glows the endpoint');
+        door.listeners.animationend.forEach((fn) => fn({}));
+        assert.ok(!door.classList.contains('clicked'), 'the glow goes when its animation ends');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('instset panel — five tables, sugar among them: a sugar row is its token and the instruction it stands for', async () => {
     withFakeDocument();
     try {

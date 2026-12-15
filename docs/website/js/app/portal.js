@@ -640,7 +640,7 @@ function createConsole(instance) {
 
     instance.mConsole.textContent = "not connected";
     header();
-    return Object.assign(REPL, {line, header, evaluateThen, run, remember});
+    return Object.assign(REPL, {line, header, evaluateThen, run, remember, framePrefix});
 }
 
 /* the ACTIVE instance's console — the names the page code and the panels call */
@@ -690,7 +690,11 @@ function evaluateDataOn(instance, expr) {
     if (!instance.dataReader) {
         instance.dataReader = new Session(codecUrl(instance.wsBase, "application/x-mtron", "application/x-mtron+json"));
     }
-    return instance.dataReader.request(framePrefix() + String(expr));
+    /* the console's frame prefix: the console owns the frame (REPL.frame lives in its closure) */
+    const prefix = instance.console && typeof instance.console.framePrefix === "function"
+        ? instance.console.framePrefix()
+        : "move(" + angleQuoted("::") + ")..";
+    return instance.dataReader.request(prefix + String(expr));
 }
 
 /* one instance's data */
