@@ -269,7 +269,7 @@ class SyntheticHarborTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(selected(r.stdout), {'mInstSetTest', 'DockTest', 'QuayTest', 'CraneTest', 'SoundTest',
                                               'ChimeTest', 'HarborMtronTest', 'KnotsTest', 'FathomTest', 'KelpTest'})
-        self.assertIn('names of 3 inputs (1 outside src/ and boot/ ignored: docs/beacon.md)', r.stderr)
+        self.assertIn('names of 3 inputs (1 outside src/, boot/ and docs/website/js/ ignored: docs/beacon.md)', r.stderr)
         self.assertIn('1 file changed in comments, whitespace or imports alone, which bring no class: '
                       'src/main/java/org/harbor/Beacon.java', r.stderr)
         self.assertIn('  src/main/java/org/harbor/dock/Crane.java: 12 test classes, a wide radius (over 10); its area '
@@ -427,6 +427,16 @@ class RecordedIncidentsTest(unittest.TestCase):
         self.premise('fsSpace', space, *sorted(mounts))
         self.assertEqual(self.select('fsSpace') & mounts, mounts)
         self.assertEqual(self.select(space) & mounts, mounts)
+
+    def test_the_portal_javascript_reaches_the_classes_that_run_it(self):
+        # the portal's JS was outside the searched trees, so a change to it selected only the gate: the panel library
+        # is routed by the portal wsRouteLadderTest mounts, and the session code is imported by the node peer that
+        # test drives, so a change to either now selects it
+        panels = 'docs/website/js/ui/mtron-obj-panels.js'
+        session = 'docs/website/js/app/portal-session.js'
+        self.premise(panels, session, 'src/test/js/portal_session_peer.mjs', 'wsRouteLadderTest')
+        self.assertIn('wsRouteLadderTest', self.select(panels))
+        self.assertIn('wsRouteLadderTest', self.select(session))
 
     def test_a_serializer_reaches_the_tests_that_write_through_mime(self):
         # observation 0091: fsBinaryReadTest wrote text/html through MIME.serializer without naming ObjHTMLSerializer,

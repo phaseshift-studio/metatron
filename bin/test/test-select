@@ -25,7 +25,8 @@ How:
   1. Names to search. A .java file gives its class name, plus the name in lowercase when the class name starts in
      lowercase (fsSpace -> fsspace: a space's mtron type is spelled that way). A .mtron file gives its file name
      and the names it defines (`name -> |...`, `name => |...`, `name?rng<=dom(...)`, `...@name`). Any other file
-     under src/ or boot/ gives its file name; files elsewhere are ignored. A symbol gives itself; Class.member
+     under src/, boot/ or docs/website/js/ (the portal's JS, whose users include the node peer and the portal's
+     routes) gives its file name; files elsewhere are ignored. A symbol gives itself; Class.member
      gives the member.
   2. Users. Every file under src/test and every boot/**/*.mtron that holds a name as a bare token: identifier
      boundaries only, no syntax anchors, because a leading dot or a quote delimiter hides users
@@ -67,7 +68,8 @@ NO_USERS = 3  # the exit when no test class uses the change: neither a crash's 1
 
 TEST_NAME = re.compile(r'Test\w*|\w*(Test|Tests|TestCase)')
 TEST_ANNOTATIONS = {'Test', 'ParameterizedTest', 'RepeatedTest', 'TestFactory', 'TestTemplate'}  # JUnit's
-FILE_NAME = re.compile(r'\.(java|mtron|xml|json|csv|txt|properties|yaml|yml|md|sql|html|py)$')
+FILE_NAME = re.compile(r'\.(java|mtron|xml|json|csv|txt|properties|yaml|yml|md|sql|html|py|js|mjs)$')
+SEARCHED = ('src/', 'boot/', 'docs/website/js/')  # the trees whose files are searched by name (the portal's JS among them)
 DECLARATION = r'((?:\b(?:public|protected|private|abstract|final|sealed|non-sealed|static|strictfp)\s+)*)' \
               r'(class|@\s*interface|interface|enum|record)\s+{name}\b([^{{]*)\{{'
 MTRON_DEFINITIONS = [re.compile(p, re.M) for p in (
@@ -156,12 +158,12 @@ def with_mtron_spelling(name: str) -> list[str]:
 
 
 def names_of(arg: str, root: Path) -> list[str]:
-    """The names a changed file or a symbol is searched by; [] for a file outside src/ and boot/."""
+    """The names a changed file or a symbol is searched by; [] for a file outside SEARCHED."""
     if Path(arg).is_absolute() and Path(arg).is_relative_to(root):
         arg = Path(arg).relative_to(root).as_posix()
     arg = arg.removeprefix('./')
     if '/' in arg or (root / arg).exists() or FILE_NAME.search(arg):
-        if ('/' in arg or (root / arg).exists()) and not arg.startswith(('src/', 'boot/')):
+        if ('/' in arg or (root / arg).exists()) and not arg.startswith(SEARCHED):
             return []
         path = Path(arg)
         if path.suffix == '.java':
@@ -319,7 +321,7 @@ def main(argv: list[str]) -> int:
         selected = gated
     searched_inputs = plural(len(inputs) - len(ignored), 'input')
     print(f'test-select: searched src/test and boot/**/*.mtron for the names of {searched_inputs}'
-          + (f' ({len(ignored)} outside src/ and boot/ ignored: {", ".join(ignored[:5])}'
+          + (f' ({len(ignored)} outside src/, boot/ and docs/website/js/ ignored: {", ".join(ignored[:5])}'
              + (', ...)' if len(ignored) > 5 else ')') if ignored else ''), file=sys.stderr)
     if layout:
         print(f'test-select: {plural(len(layout), "file")} changed in comments, whitespace or imports alone, which '

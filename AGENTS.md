@@ -36,7 +36,8 @@ bin/metatron-docker build
 ./bin/verify --harness <claude|codex|dsh> --desc "<what the change does>"
 ```
 
-It runs `./bin/lint` (spotless:check and checkstyle:check), the landing scripts' own Python suites, then the test
+It runs `./bin/lint` (spotless:check, checkstyle:check and the portal JavaScript's ESLint), the landing scripts' own
+Python suites, the portal's browser checks when the portal changed ([testing](docs/agents/testing.md)), then the test
 classes `./bin/test/test-select` names for the change: always `mInstSetTest`, then the area the change touches (Marko,
 2026-12-08). Builds are job submissions: `bin/verify`, `bin/hunk-revert-check` and `bin/metatron-docker` (before its
 verb) take `--harness` and `--desc`, or read `METATRON_HARNESS` and `METATRON_TASK_DESC`; `bin/verify` refuses

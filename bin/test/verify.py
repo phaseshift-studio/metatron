@@ -33,7 +33,8 @@ sys.exit(code)
 '''
 
 STAND_INS = ('bin/lint', 'bin/test/test-select', 'bin/metatron-docker', 'bin/test/test-select.py',
-             'bin/test/hunk-revert-check.py', 'bin/test/verify.py', 'bin/test/metatron-remote.py')
+             'bin/test/hunk-revert-check.py', 'bin/test/verify.py', 'bin/test/metatron-remote.py',
+             'bin/test/portal-browser')
 SUBMISSION = ['--harness', 'claude', '--desc', 'verify: the tide fix']
 
 
@@ -162,6 +163,16 @@ class VerifyTest(unittest.TestCase):
             self.gate.log.unlink(missing_ok=True)
             self.gate.verify(*SUBMISSION, changed=changed)
             self.assertEqual([name for name in self.gate.ran() if name.endswith('.py')], suites, changed)
+            subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=self.gate.repo, check=True)
+            subprocess.run(['git', 'clean', '-qfd'], cwd=self.gate.repo, check=True)
+
+    def test_the_portal_browser_checks_run_when_the_portal_changes(self):
+        for changed, runs in ((('docs/website/js/app/page.js',), True), (('docs/website/css/portal.css',), True),
+                              (('boot/space/web/index.html',), True), (('src/test/js/portal_page_flow.py',), True),
+                              (('src/main/Tide.java',), False), (('docs/website/index.html',), False)):
+            self.gate.log.unlink(missing_ok=True)
+            self.gate.verify(*SUBMISSION, changed=changed)
+            self.assertEqual('bin/test/portal-browser' in self.gate.ran(), runs, changed)
             subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=self.gate.repo, check=True)
             subprocess.run(['git', 'clean', '-qfd'], cwd=self.gate.repo, check=True)
 

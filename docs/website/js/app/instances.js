@@ -3,7 +3,7 @@ import { f } from '../sdk/furi.js';
 import { codecUrl } from '../sdk/mtron-session.js';
 import { deref, parse as parseValue } from '../sdk/obj_mtron_serializer.js';
 import { actionLink } from './actions.js';
-import { bootBase, localBase, metaContent } from './config.js';
+import { bootBase, localBase, metaContent, urlOf } from './config.js';
 import { createConsole } from './console.js';
 import { $, $$, setDot } from './dom.js';
 import { HL, hlBase } from './highlight.js';
@@ -146,7 +146,7 @@ export function renderIdentity() {
    one — swap it for the machine's name so the jump actually lands */
 export function resolveEndpoint(name, endpoint) {
     try {
-        const url = new URL(endpoint, location.href);
+        const url = urlOf(endpoint);
         if (url.hostname === "0.0.0.0" || url.hostname === "::" || url.hostname === "[::]" || url.hostname === "0:0:0:0:0:0:0:1")
             url.hostname = String(name);
         return url.toString();
@@ -166,7 +166,7 @@ export const INSTANCES = new Map();   // authority -> instance
 /* the authority a ws endpoint names: host:port (the roster's tab key) */
 export function authorityOf(base) {
     try {
-        return new URL(base, location.href).host || String(base);
+        return urlOf(base).host || String(base);
     } catch (ignored) {
         return String(base);
     }
@@ -492,7 +492,7 @@ export async function loadServers() {
         wsList.forEach((ws) => {
             const endpoint = resolveEndpoint(name, String(ws));
             let url;
-            try { url = new URL(endpoint, location.href); } catch (ignored) { return; }
+            try { url = urlOf(endpoint); } catch (ignored) { return; }
             const port = url.port || "";
             /* one authority per (host:port) — the same port over several
                interfaces collapses to one entry */
@@ -503,7 +503,7 @@ export async function loadServers() {
        omits it: the page's own, the local one, and every instance opened so far */
     const ensure = (authority, endpoint) => {
         let host = authority;
-        try { host = new URL(endpoint, location.href).hostname || authority; } catch (ignored) { }
+        try { host = urlOf(endpoint).hostname || authority; } catch (ignored) { }
         remember(host, authority, endpoint);
     };
     ensure(authorityOf(bootBase), bootBase);

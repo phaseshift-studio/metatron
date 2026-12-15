@@ -3,7 +3,7 @@ import { f } from '../sdk/furi.js';
 import { angleQuoted, deref, parse as parseValue, plain, quote, write as writeObj } from '../sdk/obj_mtron_serializer.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
-import { params } from './config.js';
+import { params, urlOf } from './config.js';
 import { line } from './console.js';
 import { $, $$ } from './dom.js';
 import { paint } from './highlight.js';
@@ -15,6 +15,56 @@ import { mountPinnedObjCard } from './pinned.js';
 import { cardKey, openSession } from './portal-session.js';
 import { evalMtronOn, readFreshOn } from './readers.js';
 import { active } from './state.js';
+
+/* a card READ from the grid carries col/row; a page REC carries span => [col,row].
+   a restore, an import and the sidepanel's [+] all mount the former, so it is
+   converted here — without this a spanned card came back one column wide. */
+export function asLayout(card) {
+    if (!card) return null;
+    const span = {col: Number(card.col) || 1, row: card.row == null ? null : Number(card.row) || 1};
+    if (Array.isArray(card.card)) {
+        return {
+            label: card.label || null,
+            span: span,
+            card: card.card.map(asLayout).filter(Boolean)
+        };
+    }
+    if (!card.tid) return null;
+    return {
+        tid: card.tid,
+        vid: card.vid || null,
+        label: card.label || null,
+        view: card.view || "panel",
+        span: span
+    };
+}
+
+/* a leaf card or a group back to its obj_card::[…] spelling */
+export function serializeCard(card) {
+    if (card.card) {
+        const parts = [];
+        if (card.label) parts.push("label=>" + quote(String(card.label)));
+        if (card.col > 1 || card.row != null) {
+            const sp = [];
+            if (card.col > 1) sp.push("col=>" + card.col);
+            if (card.row != null) sp.push("row=>" + card.row);
+            parts.push("span=>[" + sp.join(",") + "]");
+        }
+        parts.push("card=>[" + card.card.map(serializeCard).join(",") + "]");
+        return "obj_card::[" + parts.join(",") + "]";
+    }
+    const parts = ["tid=>" + angleQuoted(card.tid)];
+    if (card.vid) parts.push("vid=>" + angleQuoted(card.vid));
+    if (card.label) parts.push("label=>" + quote(String(card.label)));
+    if (card.view && card.view !== "panel") parts.push("view=>" + card.view);
+    if (card.col > 1 || card.row != null) {
+        const sp = [];
+        if (card.col > 1) sp.push("col=>" + card.col);
+        if (card.row != null) sp.push("row=>" + card.row);
+        parts.push("span=>[" + sp.join(",") + "]");
+    }
+    return "obj_card::[" + parts.join(",") + "]";
+}
 
 /* ── the page object: one per instance ────────────────────────────────────
    each machine wears its own portal_page, and the page lives in the machine: the portal session (one record per
@@ -163,28 +213,6 @@ export function createPage(instance) {
         return [...loadedGrid.children].map((el) => ({card: readCard(el), el: el})).filter((entry) => entry.card);
     }
 
-    /* a card READ from the grid carries col/row; a page REC carries span => [col,row].
-       a restore, an import and the sidepanel's [+] all mount the former, so it is
-       converted here — without this a spanned card came back one column wide. */
-    function asLayout(card) {
-        if (!card) return null;
-        const span = {col: Number(card.col) || 1, row: card.row == null ? null : Number(card.row) || 1};
-        if (Array.isArray(card.card)) {
-            return {
-                label: card.label || null,
-                span: span,
-                card: card.card.map(asLayout).filter(Boolean)
-            };
-        }
-        if (!card.tid) return null;
-        return {
-            tid: card.tid,
-            vid: card.vid || null,
-            label: card.label || null,
-            view: card.view || "panel",
-            span: span
-        };
-    }
 
     /* mount one card, after a given element or at the end */
     function mountCard(card, afterEl) {
@@ -359,7 +387,7 @@ export function createPage(instance) {
     async function openPage(source) {
         let vid = String(source == null ? "" : source).trim();
         try {
-            const named = new URL(vid, location.href).searchParams.get("vid");
+            const named = urlOf(vid).searchParams.get("vid");
             if (named) vid = named;
         } catch (ignored) {
             /* an address, not a url */
@@ -468,32 +496,6 @@ export function createPage(instance) {
         return root;
     }
 
-    /* a leaf card or a group back to its obj_card::[…] spelling */
-    function serializeCard(card) {
-        if (card.card) {
-            const parts = [];
-            if (card.label) parts.push("label=>" + quote(String(card.label)));
-            if (card.col > 1 || card.row != null) {
-                const sp = [];
-                if (card.col > 1) sp.push("col=>" + card.col);
-                if (card.row != null) sp.push("row=>" + card.row);
-                parts.push("span=>[" + sp.join(",") + "]");
-            }
-            parts.push("card=>[" + card.card.map(serializeCard).join(",") + "]");
-            return "obj_card::[" + parts.join(",") + "]";
-        }
-        const parts = ["tid=>" + angleQuoted(card.tid)];
-        if (card.vid) parts.push("vid=>" + angleQuoted(card.vid));
-        if (card.label) parts.push("label=>" + quote(String(card.label)));
-        if (card.view && card.view !== "panel") parts.push("view=>" + card.view);
-        if (card.col > 1 || card.row != null) {
-            const sp = [];
-            if (card.col > 1) sp.push("col=>" + card.col);
-            if (card.row != null) sp.push("row=>" + card.row);
-            parts.push("span=>[" + sp.join(",") + "]");
-        }
-        return "obj_card::[" + parts.join(",") + "]";
-    }
 
     /* write the page to an address on the machine: the grid as it stands, as a portal_page */
     async function savePage(destination) {

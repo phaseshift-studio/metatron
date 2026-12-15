@@ -1,0 +1,23 @@
+#!/bin/bash
+# bin/test/portal-browser — the portal's checks in a real browser engine: each src/test/js/portal_*.py serves the real
+# shell (boot/space/web/index.html, the js and css under docs/website) over a fake machine, and asserts on the DOM a
+# headless Chromium dumps. The engine is chrome-headless-shell (its --dump-dom honors --virtual-time-budget, where the
+# full Chromium build hangs): the one METATRON_HEADLESS_CHROME names, else the newest in Playwright's cache
+# (npx playwright install chromium-headless-shell). With none it says so and exits 0: no engine, no check.
+set -uo pipefail
+
+cd "$(dirname "$(readlink -f "$0")")/../.."
+
+engine="${METATRON_HEADLESS_CHROME:-$(ls -d "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-*/chrome-headless-shell 2>/dev/null | sort -V | tail -1)}"
+if [ -z "$engine" ] || [ ! -x "$engine" ]; then
+    echo "bin/test/portal-browser: no chrome-headless-shell (set METATRON_HEADLESS_CHROME, or run" \
+         "npx playwright install chromium-headless-shell): skipped" >&2
+    exit 0
+fi
+
+status=0
+for check in src/test/js/portal_*.py; do
+    echo "== $check"
+    python3 "$check" "$engine" || status=1
+done
+exit $status

@@ -90,4 +90,27 @@ event its recording falls on, then poll for the recorded value with a deadline a
 - **In-memory**: MongoDB (`mongo-java-server`), MQTT (`moquette-broker`)
 - SQLite JDBC available in both compile and test scope
 
+## The portal's JavaScript
+
+The web portal (`boot/space/web/index.html`, the code under `docs/website/js`) is checked in five layers:
+
+- **Lint.** `bin/test/js-lint` runs ESLint (`eslint.config.mjs`: `no-undef`, `no-unused-vars`, `no-import-assign`)
+  over the portal's sdk, ui, app and tests, the card code under `boot/space/web/cards` and `src/test/js`. `bin/lint`
+  runs it, so `bin/verify` gates it; the build image pins ESLint.
+- **Unit tests.** `bin/test/js-test` runs `docs/website/js/test/*_test.js` under `node --test`, and Maven runs it in
+  every test build. Every module under `app/` imports without a DOM (only `portal.js`, the entry, touches the page as
+  it loads), so what a module computes is tested in node; `portal_app_test.js` is the app's own.
+- **Shared rows.** A `%`-delimited CSV under `src/test/resources/<area>/` is read by a Java `@CsvFileSource` test and
+  by the JS suite, so the two ports cannot drift: `furi/` for fURI, `portal/wire.csv` for the shapes the portal reads
+  (`PortalWireRowsTest` and `portal_app_test.js` both parse and write each row back to the same text).
+- **The machine.** `wsRouteLadderTest` drives the portal session over a socket, and runs
+  `src/test/js/portal_session_peer.mjs`, which speaks the session protocol with the portal's own session code.
+- **A browser.** `bin/test/portal-browser` runs each `src/test/js/portal_*.py`: the real shell over a fake machine, in
+  chrome-headless-shell (`METATRON_HEADLESS_CHROME`, else Playwright's cache), asserting on the dumped DOM. A host
+  without the engine skips them, saying so. `bin/verify` runs them when the portal's code, style, shell or a check
+  changed.
+
+`bin/test/test-select` searches the test tree for a changed `docs/website/js` file's name, so a change to the panel
+library or the session code selects `wsRouteLadderTest`.
+
 ---

@@ -1,4 +1,4 @@
-"""Run with python3 src/test/js/portal_console_layout.py <headless Chromium executable>."""
+"""Run with bin/test/portal-browser, or python3 src/test/js/portal_console_layout.py <chrome-headless-shell>."""
 import functools
 import http.server
 import pathlib
@@ -74,7 +74,7 @@ class Site(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     serve = functools.partial(Site, directory=ROOT / "docs/website")
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve) as server, tempfile.TemporaryDirectory() as profile:
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve) as server, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         result = subprocess.run([sys.argv[1], "--no-sandbox", "--headless", "--disable-gpu",
                                  "--user-data-dir=" + profile, "--virtual-time-budget=12000", "--dump-dom",

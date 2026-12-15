@@ -18,3 +18,9 @@ export const localBase = f().scheme(secure ? "wss" : "ws").host(host).port(8555)
 /* the machine the page boots on: ?ws= (or the meta tag), else this machine.
    activating a tab rewrites ?ws=, so a reload reopens the same machine. */
 export const bootBase = params.get("ws") || metaContent("metatron:ws") || localBase;
+
+/* a url as the page reads it: a relative one against the page's own address, an absolute one as it stands (node has
+   no page address, and an endpoint or a page's address is absolute anyway) */
+export function urlOf(text) {
+    return globalThis.location ? new URL(text, location.href) : new URL(text);
+}

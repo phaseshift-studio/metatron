@@ -63,6 +63,11 @@ fi
 if grep -qE '^bin/(metatron-remote|test/metatron-remote\.py)$' <<<"$changed"; then
     python3 bin/test/metatron-remote.py -q
 fi
+# the portal's browser checks (a headless Chromium over the real shell): when the portal's code, its style, its shell
+# or a check changed. bin/test/portal-browser finds its engine, or says it has none and skips
+if grep -qE '^(docs/website/(js|css)/|boot/space/web/|src/test/js/portal_|bin/test/portal-browser$)' <<<"$changed"; then
+    bin/test/portal-browser
+fi
 
 # bin/test/test-select prints the -Dtest= argument, and exits 3 with empty stdout when no test
 # class uses the change. An empty selector would run the whole suite, so say so instead. Any
