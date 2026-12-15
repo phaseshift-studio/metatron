@@ -64,9 +64,18 @@ if grep -qE '^bin/(metatron-remote|test/metatron-remote\.py)$' <<<"$changed"; th
     python3 bin/test/metatron-remote.py -q
 fi
 # the portal's browser checks (a headless Chromium over the real shell): when the portal's code, its style, its shell
-# or a check changed. bin/test/portal-browser finds its engine, or says it has none and skips
+# or a check changed. bin/test/portal-browser finds its engine, or exits 3 when it has none: a gate that skipped them
+# says so last, where the test build's output cannot bury it
+skipped=""
+trap 'if [ -n "$skipped" ]; then echo "$skipped" >&2; fi' EXIT
 if grep -qE '^(docs/website/(js|css)/|boot/space/web/|src/test/js/portal_|bin/test/portal-browser$)' <<<"$changed"; then
-    bin/test/portal-browser
+    status=0
+    bin/test/portal-browser || status=$?
+    case "$status" in
+        0) ;;
+        3) skipped="bin/verify: the portal's browser checks were SKIPPED: this host has no chrome-headless-shell (docs/agents/testing.md)" ;;
+        *) exit "$status" ;;
+    esac
 fi
 
 # bin/test/test-select prints the -Dtest= argument, and exits 3 with empty stdout when no test

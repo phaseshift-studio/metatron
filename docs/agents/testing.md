@@ -106,9 +106,10 @@ The web portal (`boot/space/web/index.html`, the code under `docs/website/js`) i
 - **The machine.** `wsRouteLadderTest` drives the portal session over a socket, and runs
   `src/test/js/portal_session_peer.mjs`, which speaks the session protocol with the portal's own session code.
 - **A browser.** `bin/test/portal-browser` runs each `src/test/js/portal_*.py`: the real shell over a fake machine, in
-  chrome-headless-shell (`METATRON_HEADLESS_CHROME`, else Playwright's cache), asserting on the dumped DOM. A host
-  without the engine skips them, saying so. `bin/verify` runs them when the portal's code, style, shell or a check
-  changed.
+  chrome-headless-shell (`METATRON_HEADLESS_CHROME`, else Playwright's cache), asserting on the dumped DOM. Under its
+  virtual time IndexedDB never answers, so a check that needs the browser's copy of a page gives the page a memory
+  store. `bin/verify` runs them when the portal's code, style, shell or a check changed; on a host without the engine
+  the script exits 3, and `bin/verify` ends by saying the checks were skipped.
 
 `bin/test/test-select` searches the test tree for a changed `docs/website/js` file's name, so a change to the panel
 library or the session code selects `wsRouteLadderTest`.

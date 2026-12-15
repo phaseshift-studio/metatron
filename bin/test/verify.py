@@ -176,6 +176,20 @@ class VerifyTest(unittest.TestCase):
             subprocess.run(['git', 'checkout', '-q', '--', '.'], cwd=self.gate.repo, check=True)
             subprocess.run(['git', 'clean', '-qfd'], cwd=self.gate.repo, check=True)
 
+    def test_a_host_without_the_browser_says_the_checks_were_skipped(self):
+        # bin/test/portal-browser exits 3 when it finds no engine: the gate goes on, and says last that they never ran
+        r = self.gate.verify(*SUBMISSION, changed=('docs/website/js/app/page.js',), exits={'bin/test/portal-browser': 3})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('bin/metatron-docker', self.gate.ran())
+        self.assertTrue(r.stderr.rstrip().endswith("the portal's browser checks were SKIPPED: this host has no "
+                                                   "chrome-headless-shell (docs/agents/testing.md)"), r.stderr)
+        # a check that failed fails the gate before the build
+        self.gate.log.unlink(missing_ok=True)
+        r = self.gate.verify(*SUBMISSION, changed=('docs/website/js/app/page.js',), exits={'bin/test/portal-browser': 1})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn('bin/metatron-docker', self.gate.ran())
+        self.assertNotIn('SKIPPED', r.stderr)
+
     def test_each_stand_in_is_a_script_of_this_checkout(self):
         # after 6bd32de9b moved bin/test-select to bin/test/, bin/verify still ran ./bin/test-select and this suite
         # passed: its stand-in answered at the old path
