@@ -594,7 +594,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final String arrows = "@/g/E/+.split((outV()>>name => inV()>>name))";
         AbstractMetatronTest.checkCodeParseApply(LOG, arrows,
                 "{'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}");
-        final Obj adjacency = ObjmtronSerializer.eval(arrows + ".merge([=>])");
+        final Obj adjacency = ObjmtronSerializer.eval(arrows + ".as?rec<=rel(rec::T).sum?rec<=rec{*}()");
         assertEquals(ObjmtronSerializer.eval("['marko'=>'josh'=>{'lop','ripple'}]"), adjacency.asRec().mult(adjacency.asRec()));
     }
 
@@ -637,16 +637,18 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     @Test
     void testAddEdgeFromDiscoveredAddresses() {
         final fURI marko = vertexVid("marko"), ripple = vertexVid("ripple");
-        final String create = "<" + marko + ">.addE(rated,<" + ripple + ">,[weight=>0.25,source=>(1=>2),_id=>";
+        final String create = "<" + marko + ">.addE(rated,<" + ripple + ">,[weight=>0.25,source=>(1=>2),<_id>=>";
         Machine.write(marko.extend("_id"), jnt(31));
         assertEquals(jnt(31), Machine.read(marko).asRec().at(uri("_id")));
-        checkCodeParseApply(LOG, "*/g/person/+.isa([_id=>31])>>name", "'marko'");
+        checkCodeParseApply(LOG, "*/g/person/+.isa([<_id>=>31])>>name", "'marko'");
         final Obj first = ObjmtronSerializer.eval(create + "17])");
         final Obj second = ObjmtronSerializer.eval(create + "11])");
         assertNotNull(first.vid(), first::toString);
         assertNotNull(second.vid(), second::toString);
         assertNotEquals(first.vid(), second.vid());
-        assertEquals(second.vid(), ObjmtronSerializer.eval("*/g/rated/+.order(select(_id))>>0").vid());
+        final Obj plan = Machine.current().compiler().process().rewriter().apply(ObjmtronSerializer.parse("*/g/rated/+.order(select(<_id>))"));
+        final Obj ordered = MCode.of(plan.asCode().insts()).apply();
+        assertEquals(List.of(second.vid(), first.vid()), ordered.asLst().jvm().stream().map(Obj::vid).toList());
         for (final Obj edge : List.of(first, second)) {
             final Obj stored = Machine.read(edge.vid());
             assertEquals(edge.vid(), stored.vid());
