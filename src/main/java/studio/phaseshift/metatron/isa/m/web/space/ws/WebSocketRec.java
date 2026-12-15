@@ -55,7 +55,8 @@ public class WebSocketRec extends MRec implements WebSocketObj {
     protected final GraphittyLogger LOG = Graphitty.log(this);
     /**
      * the server that served this session, and the wire address its frames travel at — JAVA references, adopted by
-     * {@link wsServer} when it opens a connection and never part of the rec's data (a session is not an address)
+     * {@link wsServer} when it opens a connection and never part of the rec's data (the session's own record is in the
+     * route machine's network, {@code <level>/session/<id>}, which the rec's {@code session} field references)
      */
     private Listener listener;
     private fURI wire;

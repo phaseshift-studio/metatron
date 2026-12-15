@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
@@ -60,11 +61,13 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.INST_CTOR_TID;
+import static studio.phaseshift.metatron.Tokens.LOCATION;
 import static studio.phaseshift.metatron.Tokens.ORIGIN;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.Tokens.QPROC;
 import static studio.phaseshift.metatron.Tokens.RUN;
+import static studio.phaseshift.metatron.Tokens.SESSION;
 import static studio.phaseshift.metatron.Tokens.SUBQ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -715,6 +718,42 @@ public class wsServerTest extends AbstractMetatronTest {
             Machine.current(child);
             child.pop();
         }
+    }
+
+    /**
+     * A SESSION HAS AN ADDRESS (Marko, 2026-12-15): each connection's record is data in the network of the machine whose
+     * route it took ({@code ::net/session/<id>} at the root), holding where its frames stand: the route's machine when it
+     * opens, the machine a move took it to after. The connection references the record ({@code session => !*<address>})
+     * rather than holding it, so a walk from the connection reaches the session, and the hang-up deletes it.
+     */
+    @Test
+    void testASessionHasAnAddress() throws Exception {
+        final Machine child = this.whereProbe("~::ws_session_child::");
+        final Machine root = Machine.current();
+        final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
+        final WebSocketClient session = this.client("/mtron", replies);
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        fURI address = null;
+        try {
+            ask(session, replies, "*<~/probe/where>");
+            final Rec sessions = Space.Helper.strip(Machine.read(f("::net/session"))).asRec();
+            assertEquals(1, sessions.jvm().size(), "one connection, one session: " + sessions);
+            address = f("::net/session").extend(sessions.jvm().keySet().iterator().next().uriValue());
+            checkEquality(LOG, Space.Helper.strip(Machine.read(address.extend(LOCATION))), uri(root.vid()), true);
+            ask(session, replies, "move(<::ws_session_child::>)");
+            checkEquality(LOG, Space.Helper.strip(Machine.read(address.extend(LOCATION))), uri(child.vid()), true);
+            final WebSocketRec connection = ((wsServer) Network.Helper.listenerFor(this.socket)).connections().getFirst();
+            checkEquality(LOG, Space.Helper.strip(connection.<Obj>at(uri(SESSION))),
+                    rec(uri(LOCATION), uri(child.vid())), true);
+        } finally {
+            session.closeBlocking();
+            Machine.current(child);
+            child.pop();
+        }
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!Machine.read(address).isNoObj() && System.nanoTime() < deadline)
+            Thread.sleep(20);
+        checkEquality(LOG, Machine.read(address), noobj(), true);
     }
 
     /**

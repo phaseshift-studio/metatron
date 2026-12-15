@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
+import studio.phaseshift.metatron.isa.m.web.space.ws.wsServer;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 import studio.phaseshift.metatron.isa.m.web.webInstSet;
 import studio.phaseshift.metatron.util.MTronException;
@@ -34,7 +35,6 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -135,14 +135,6 @@ public class mtron_wsHandler extends WebSocketRec {
             }), MUTABLE);
     }
 
-    /**
-     * WHERE THE SESSION STANDS (Marko, 2026-12-15: "if a session is persisted ... move() is persisted on the server
-     * side"): the location of the machine its last frame ended in, null while that is the machine its route serves.
-     * A frame runs on whichever pooled thread takes it, so the session, not a thread, holds its place, as the console's
-     * prompt holds a worker's landing ({@code AbstractThread#landedPerspective}).
-     */
-    private final AtomicReference<fURI> stands = new AtomicReference<>();
-
     public mtron_wsHandler(final Map<Obj, Obj> jvm, final fURI vid) {
         super(jvm, WS_MTRON_HANDLER_TID, vid);
         install(this);
@@ -221,14 +213,19 @@ public class mtron_wsHandler extends WebSocketRec {
      * next frame once it has the answer, and that frame must find the session where this one left it.
      */
     private Obj evaluate(final String frame) {
+        // WHERE THE SESSION STANDS (Marko, 2026-12-15: "if a session is persisted ... move() is persisted on the server
+        // side"): its record on the socket that served it holds the machine its last frame ended in. A frame runs on
+        // whichever pooled thread takes it, so the session, not a thread, holds its place, as the console's prompt
+        // holds a worker's landing (AbstractThread#landedPerspective). A session no server adopted keeps no place.
         final Machine route = Machine.current();
-        final fURI location = this.stands.get();
-        if (null != location) {
+        final wsServer server = this.listener() instanceof wsServer adopted ? adopted : null;
+        final fURI location = null == server ? null : server.standing(this.getWebSocket());
+        if (null != location && !location.equals(route.vid())) {
             try {
                 Machine.current(machInstSet.Helper.machineAt(route, location, "move"));
             } catch (final RuntimeException e) {
+                // the landing below records the route's machine in its place
                 LOG.debug("session machine %s is gone, back to the route's", location);
-                this.stands.compareAndSet(location, null);
             }
         }
         try {
@@ -236,8 +233,8 @@ public class mtron_wsHandler extends WebSocketRec {
         } catch (final Exception e) {
             return fail(e);
         } finally {
-            final Machine landed = Machine.current();
-            this.stands.set(machInstSet.Helper.sameFrame(landed, route) ? null : landed.vid());
+            if (null != server)
+                server.stand(this.getWebSocket(), Machine.current().vid());
             // the answer leaves from the route's machine, as every frame's always has
             Machine.current(route);
         }

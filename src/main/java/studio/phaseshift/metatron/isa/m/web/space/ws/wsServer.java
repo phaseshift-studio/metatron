@@ -57,6 +57,7 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.*;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.LISTENER_TID;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.isa_;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
@@ -67,6 +68,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.space.ws.handler.mcp_wsHandler.WS_MCP_HANDLER_TID;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.MCP_SERVER_TYPE;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
+import static studio.phaseshift.metatron.util.CommonUtil.mintShortUUID;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
@@ -84,8 +86,12 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * evaluates as that machine, where a socket thread would otherwise stand in the root — and holds the inbound peer in its
  * own {@code network/peer} ({@link Network#accept}), which the socket's close retracts.
  * <p>
- * A SESSION IS NOT AN ADDRESS. A session is held by its socket, here, and reached through the peer it mints: there is no
- * session cache and no {@code ws://host:port/...} session address.
+ * A SESSION HAS AN ADDRESS (Marko, 2026-12-15). A connection is held by its socket, here, and its session's record is
+ * data in the network of the machine whose route it took, {@code <level>/session/<id>} ({@code ::net/session/<id>} at
+ * the root): where the connection's frames stand, {@code [location=><machine>]}. The connection's rec references it
+ * ({@code session=>!*<address>}) rather than holding it, so a walk from the connection (an inbound peer's {@code
+ * client}) reaches the session, and the record ends with the connection. Not under the listener: a socket serves
+ * many sessions at once, and the listener rec is read and passed around whole.
  */
 public final class wsServer extends Listener {
 
@@ -187,10 +193,11 @@ public final class wsServer extends Listener {
                                lst(T(REC_TID)), (_, inst) -> wsServer.of(inst.arg(0).asRec()))).create();
 
     /**
-     * a connection's lot: the route it took, its session, the inbound peer it minted there (null when declined), and
-     * the threads evaluating its frames (none between frames, and none once a hang-up has interrupted them)
+     * a connection's lot: the route it took, its session, the inbound peer it minted there (null when declined), the
+     * threads evaluating its frames (none between frames, and none once a hang-up has interrupted them), and the address
+     * of its session's record in the route machine's network
      */
-    private record Session(Route route, WebSocketRec rec, fURI peer, Set<Thread> evaluating) {
+    private record Session(Route route, WebSocketRec rec, fURI peer, Set<Thread> evaluating, fURI address) {
     }
 
     /**
@@ -387,12 +394,17 @@ public final class wsServer extends Listener {
             // ADOPTED BY THE SOCKET THAT SERVED IT: the session's frames are counted in this server's analyzer, at the
             // wire address its route answers (the handshake path under the socket's origin)
             session.servedBy(this, request.origin(this.origin()).qLess());
+            // ITS SESSION HAS AN ADDRESS: the record is minted in the route machine's network, standing where the
+            // route serves, and the connection references it rather than holding it
+            final fURI address = mintShortUUID(Network.Helper.levelKey(taken.level()).extend(SESSION), true, false, 5);
+            Machine.write(address, rec(uri(LOCATION), uri(Machine.current().vid())));
+            session.jvm().put(uri(SESSION), auto_from_(address).tryToInst());
             final Set<Thread> evaluating = ConcurrentHashMap.newKeySet();
-            this.sessions.put(conn, new Session(taken, session, null, evaluating));
+            this.sessions.put(conn, new Session(taken, session, null, evaluating, address));
             session.onOpen(conn, handshake);
             final fURI peer = this.admit(taken, conn, session);
             if (null != peer)
-                this.sessions.put(conn, new Session(taken, session, peer, evaluating));
+                this.sessions.put(conn, new Session(taken, session, peer, evaluating, address));
             Analyzer.Helper.set(this.analyzer(), CONNECTIONS, this.sessions.size());
         });
     }
@@ -430,11 +442,44 @@ public final class wsServer extends Listener {
         QProc.Layer.write(this, session.rec().wire(), noobj(), () -> noobj());
         Analyzer.Helper.set(this.analyzer(), CONNECTIONS, this.sessions.size());
         as(session.route().machine(), () -> {
+            // its session's record ends with it
+            Machine.write(session.address(), noobj());
             session.rec().onClose(conn, code, reason, remote);
             // the inbound peer dies with its socket: reach is a capability, retracted with the connection
             if (null != session.peer())
                 session.route().level().drop(session.peer());
         });
+    }
+
+    /**
+     * Where the session on this connection stands: its record's location, or null for a connection this socket does
+     * not hold.
+     */
+    public fURI standing(final WebSocket conn) {
+        final Session session = this.sessions.get(conn);
+        if (null == session)
+            return null;
+        final Obj location = Machine.read(session.address().extend(LOCATION));
+        return location.isUri() ? location.uriValue() : null;
+    }
+
+    /**
+     * A frame's landing: the session on this connection now stands at {@code location}, recorded before the frame's
+     * answer leaves (the connection's next frame may already be on its way).
+     */
+    public void stand(final WebSocket conn, final fURI location) {
+        final Session session = this.sessions.get(conn);
+        if (null != session)
+            Machine.write(session.address().extend(LOCATION), uri(location));
+    }
+
+    /**
+     * the live connections' recs, each referencing its session's record
+     */
+    List<WebSocketRec> connections() {
+        synchronized (this.sessions) {
+            return this.sessions.values().stream().map(Session::rec).toList();
+        }
     }
 
     private void message(final WebSocket conn, final String message) {

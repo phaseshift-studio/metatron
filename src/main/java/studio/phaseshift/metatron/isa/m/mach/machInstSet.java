@@ -1669,6 +1669,8 @@ public class machInstSet extends AbstractInstSet {
                                                                       // machine's routes
                                                                       uri(LISTENER).maybe().asUri(),
                                                                       rec(PATH_ENCODING_TYPE, T(LISTENER_TID)),
+                                                                      uri(SESSION).maybe().asUri(),
+                                                                      rec(URI_TYPE, rec(uri(LOCATION), URI_TYPE)),
                                                                       uri(SUPERVISOR).maybe().asUri(),
                                                                       T(NETWORK_SUPERVISOR_TID),
                                                                       // THE FOURTH QUESTION, beside
@@ -1702,6 +1704,7 @@ public class machInstSet extends AbstractInstSet {
                                                                       uri(ROSTER).maybe(), "what the system knows, connectionless, one listing at the root: discover => where the discovery protocols that fill it are mounted (mdns_discovery::T, each a discovery::T with its status); machine => <host> => [<protocol> => [<transport> => uri{+}]], every address a machine answers at by the dialect it speaks (mtron) and the client that carries it (ws, http, mcp). knowledge, not reach — a machine is reached by dialing one of its addresses with the client its transport names",
                                                                       uri(PEER).maybe(), "machine's own connections, one per surface: <dial as a path> => peer::T (ws/localhost/8555/mtron), each addressable at ~::net/peer/<key> and hung up by writing noobj there",
                                                                       uri(LISTENER).maybe(), "the sockets this machine serves through, one per authority: <authority as a path> => listener::T (ws/localhost/8555) carrying this machine's own routes — a socket it opened, or one inherited from above",
+                                                                      uri(SESSION).maybe(), "the sessions this machine's routes serve, one per live connection: <id> => [location => <machine>], where the connection's frames stand (a move lasts); the connection references its record (session => !*<address>), and the record ends with the connection",
                                                                       uri(STATUS).maybe(), "the health method — an auto inst closing over this network, one peer::T report per declared peer",
                                                                       uri(TOPOLOGY).maybe(), "the directed topology visible from this frame, read at ~::net/topology as one row for this frame and each live named peer observed on the same stack"))
                                                 .constructor(arg -> new BasicNetwork(arg.asRec().jvm()))
