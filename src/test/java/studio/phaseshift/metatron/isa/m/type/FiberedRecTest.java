@@ -29,6 +29,8 @@ import studio.phaseshift.metatron.isa.m.type.impl.MType;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static studio.phaseshift.metatron.Tokens.ALL_STAR;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 
 /**
  * {@link FiberedRec}: a call about a fiber's value answers the bundle with that fiber moved (the LIFT), a call that
@@ -735,55 +737,58 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
      * THE CALL AFTER A LIFT RESOLVES AGAINST THE BUNDLE. The compiler types the call after a lift by what the lift
-     * answers, so on a duo {@code hurt(2).slay()} compiles {@code slay} to its own lift (any obj in, {@code #}), never
-     * to the one ninja's overload; a filter's {@code {?}} drops its 0 wing as it does after any filter, so
-     * {@code slay().hurt(2)} lifts too. After a projection the call meets what the projection answered: the ninjas
-     * {@code hurt?ninja<=} answers take their own {@code hurt}, the ints {@code vigor} answers their own {@code plus}.
+     * answers, so on a duo {@code hurt(2).slay()} compiles {@code slay} to its own lift, never to the one ninja's
+     * overload, and a chain of {@code hurt}s lifts at every step. A lifted filter's {@code {?}} drops its 0 wing as a
+     * filter's does, so after {@code lively} on a tagged the two {@code bump}s still resolve, to their lift. After a
+     * projection the call meets what the projection answered: the ninjas {@code hurt?ninja<=} answers take the ninja's
+     * {@code greet}, the ints {@code vigor} answers their own {@code plus}. An untyped lift ({@code bump} declares no
+     * range) leaves a call of several definitions for run time.
      */
-    @Training.SkipTraining(reason = "asserts the domain of the compiled call, not what the code evaluates to")
+    @Training.SkipTraining(reason = "asserts what the compiled call is, not what the code evaluates to")
     @ParameterizedTest
     @TestData(value = {
             "ninja -> noobj",
             "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
             "horse -> noobj",
             "horse -> rec::T[?[stamina=>int::T]]@horse",
-            "human -> noobj",
-            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
             "duo -> noobj",
             "duo -> rec[a,b]::T@duo",
-            "scout -> noobj",
-            "scout -> rec[{?}role]::T[?[name=>str::T]]@scout",
-            "ranger -> noobj",
-            "ranger -> rec[role]::T[?[name=>str::T,role=>rec{?}::T]]@ranger",
             "tagged -> noobj",
             "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
-            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
             "|inst?int<=ninja(){ >>hp }@vigor",
-            "|inst?rec<=ninja(){ >>= [hp=> + 1] }@heal",
+            "|inst?int{?}<=int(){ is(gt(0)) }@lively",
             "bump?dom=int -> |inst?<=int(){ plus(1) }",
             "bump?dom=str -> |inst?<=str(){ plus('!') }",
-            "size?dom=int -> |inst?int<=int(){ plus(0) }",
-            "size?dom=str -> |inst?real<=str(){ 1.5 }",
+            "greet?dom=ninja -> |inst?str<=ninja(){ 'hai' }",
+            "greet?dom=horse -> |inst?str<=horse(){ 'neigh' }",
     })
     @CsvSource(value = {
-            // code                                                         % the last call's compiled domain
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).slay()          % #",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].slay().hurt(2)          % #",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt(2).hurt(2) % #",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt?ninja<=(2).hurt(2) % ninja",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].vigor().plus(1)         % /m/int",
+            // code                                                         % the last call compiled: lift, unbound, or its domain
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).slay()                  % lift",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].slay().hurt(2)                  % lift",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt(2).hurt(2)         % lift",
+            "tagged[int,str]::[hits=>1,label=>'hi'].lively().bump()   % lift",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt?ninja<=(2).greet()         % ninja",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].vigor().plus(1)                 % /m/int",
+            "tagged[int,str]::[hits=>1,label=>'hi'].bump().bump()     % unbound",
     }, delimiter = '%')
-    public void testTheCallAfterALiftResolvesAgainstTheBundle(final String code, final String domain) {
+    public void testTheCallAfterALiftResolvesAgainstTheBundle(final String code, final String compiledAs) {
         final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCode();
-        assertEquals(domain, String.valueOf(compiled.insts().getLast().tid().dom()), code + " compiled to " + compiled);
+        final Inst last = compiled.insts().getLast();
+        assertEquals(compiledAs, !last.hasf() ? "unbound"
+                        : ALL.equals(last.tid().dom()) && ALL_STAR.equals(last.tid().rng()) ? "lift"
+                        : String.valueOf(last.tid().dom()),
+                code + " compiled to " + compiled);
     }
 
     /**
      * THE LIFT TAKES ANY OBJ. The type the compiler gives a lift is its own knowledge, never a contract the lift is held
      * to: a stream the compiler typed by its first member ({@code start} binds its type to the first argument) lifts
-     * member by member, a ninja among humans taking its own {@code hurt} and a duo among humans lifting as a duo. What
+     * member by member, a ninja among humans taking its own {@code hurt} and a duo among humans lifting as a duo, and
+     * every member takes its own {@code greet}. A bundle's own overload goes before a fiber's ({@code greet} on a human
+     * is the human's, after a lift too), and a bundle with none lifts the call to its fibers. What
      * the run time decides stays the run time's: a {@code heal} that keeps its ninja lifts, a fiber that is absent
      * leaves nothing to lift ({@code noobj}, a miss and no failure), a projection reads what is there, and a filter's
      * survivors and a fan-out's bundles lift on.
@@ -817,12 +822,21 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "bump?dom=str -> |inst?<=str(){ plus('!') }",
             "size?dom=int -> |inst?int<=int(){ plus(0) }",
             "size?dom=str -> |inst?real<=str(){ 1.5 }",
+            "greet?dom=human -> |inst?str<=human(){ 'hello' }",
+            "greet?dom=ninja -> |inst?str<=ninja(){ 'hai' }",
+            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
             "pairing -> noobj",
             "pairing -> rec[{?}a,{?}b]::T@pairing",
     })
     @CsvSource(value = {
             "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp     % 8",
             "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]).hurt(2)>>a>>hp                          % 98",
+            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).greet()          % {'hello','hai'}",
+            // a bundle's own overload goes before a fiber's, after a lift too; a bundle with none lifts the call
+            "human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]].greet()                                              % 'hello'",
+            "human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]].hurt(2).greet()                                      % 'hello'",
+            "*team.greet()                                            % {2}'hai'",
+            "*team.hurt(2).greet()                                    % {2}'hai'",
             "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].heal()>>b>>hp                                        % 51",
             "scout[ninja]::[name=>'ezra'].hurt(2)                     % noobj",
             "scout[ninja]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp  % 98",
@@ -849,6 +863,10 @@ public class FiberedRecTest extends AbstractMetatronTest {
      *   <li>A fiber NAMED LIKE AN INSTRUCTION ({@code count}) is resolved to the instruction's address — the bracket
      *       reads {@code rec[/m/inst/count]} — so the bundle has no fiber at {@code count} and the call answers
      *       {@code noobj}.</li>
+     *   <li>A call BOUND FOR A FIBER'S OVERLOAD AHEAD OF A MIXED STREAM types the call after it by that overload's
+     *       range: on a human beside a ninja, {@code hurt} binds the ninja's, so {@code greet} binds the ninja's too,
+     *       and the human, lifted, answers its ninja's {@code 'hai'} rather than its own {@code 'hello'}. The same
+     *       stated range is what a lane ships, where it reads as written ({@link FiberedRec.Helper#written}).</li>
      * </ul>
      */
     @Training.SkipTraining(reason = "the rows pin open gaps, not the answers mtron should give")
@@ -864,6 +882,17 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "rambler -> hiker[real{2}]::[name=>'marko',geo=>trail::[2.0,3.5]]@rambler",
             "counted -> noobj",
             "counted -> rec[count]::T[?[count=>int::T]]@counted",
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "greet?dom=human -> |inst?str<=human(){ 'hello' }",
+            "greet?dom=ninja -> |inst?str<=ninja(){ 'hai' }",
     })
     @CsvSource(value = {
             "5.plus(*marko)                                   % <ERROR>",   // TODO: 34
@@ -871,6 +900,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "person::[name=>'marko',age=>29].plus?<=int(1)    % person::[name=>'marko',age=>30]",
             "*rambler.plus(1.0)                               % noobj",     // TODO: hiker[real{2}]::[name=>'marko',geo=>trail::[3.0,4.5]]
             "counted[int]::[count=>1].plus(1)                 % noobj",     // TODO: counted[int]::[count=>2]
+            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2).greet()  % {2}'hai'",   // TODO: {'hello','hai'}
     }, delimiter = '%', quoteCharacter = '~')
     public void testWhereTheLiftDoesNotReachYet(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

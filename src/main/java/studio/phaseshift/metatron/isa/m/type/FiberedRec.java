@@ -155,6 +155,8 @@ public interface FiberedRec extends Rec {
         /**
          * THE RANGE THE CALLER WROTE ({@code hurt?ninja<=(2)}), as a call that reaches the bundle unbound carries it. A
          * call the compiler bound before it reached the bundle carries its overload's own range, which decides nothing.
+         * A lane that ships a call bound against a type it could not see ({@code #}) states that overload's range on
+         * it, which reads as written on the machine it reaches: an open gap.
          *
          * @return the written range, or null when the call is bound, writes none, or writes a generic or pattern range
          */

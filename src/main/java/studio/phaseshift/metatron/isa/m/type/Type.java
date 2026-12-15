@@ -806,7 +806,8 @@ public interface Type extends Obj {
         /**
          * A fibered rec carries every field its bracket names ({@code rec[k1,k2]}, or a declaration's fibers
          * {@code rec[role]::T[…]@person}). A field may be absent only where its entry admits zero ({@code rec[{?}k,j]})
-         * or the declaration types it so ({@code role=>?rec::T}); a field nothing types is required.
+         * or the declaration types it so ({@code role=>rec{?}::T}, an optional type; {@code ?rec::T} is {@code isa});
+         * a field nothing types is required.
          */
         public static boolean testFibration(final Rec rec, final Type fiberedRec) {
             return fiberedRec.fibers().stream()
@@ -814,8 +815,8 @@ public interface Type extends Obj {
         }
 
         /**
-         * MAY THIS FIBER BE ABSENT? Where its entry admits zero ({@code rec[{?}k,j]}) or the declaration types it so
-         * ({@code role=>?rec::T}); a field nothing types is required.
+         * MAY THIS FIBER BE ABSENT? Where its entry admits zero ({@code rec[{?}k,j]}, an optional value) or the
+         * declaration types it so ({@code role=>rec{?}::T}, an optional type); a field nothing types is required.
          */
         public static boolean optional(final Type fiberedRec, final fURI field) {
             return field.c().isZeroable()
