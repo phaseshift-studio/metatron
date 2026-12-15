@@ -35,6 +35,13 @@ public interface Decider extends Compiler.Branch {
         return this.atDirect("policy");
     }
 
+    /** Configure this decider; noobj restores selection by cost. */
+    default Decider policy(final Obj value) {
+        if (value.isNoObj()) this.jvm().remove(uri("policy"));
+        else this.jvm().put(uri("policy"), value);
+        return this;
+    }
+
     @Override
     default Rec apply(final Obj source) {
         return this.atDirect(APPLY).asInst().apply(source).asRec();

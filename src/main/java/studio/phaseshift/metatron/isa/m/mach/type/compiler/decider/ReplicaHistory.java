@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.LinkedHashMap;
 
 import studio.phaseshift.metatron.furi.fURI;
-import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -80,8 +79,7 @@ public final class ReplicaHistory {
     }
 
     /** Price only the complete alternatives already admitted by the structure compiler. */
-    static void score(final Report report, final Compiler compiler) {
-        final Obj policy = compiler.decider().policy();
+    static void score(final Report report, final Obj policy) {
         final Analyzer analyzer = policy.isUri() && !Decider.DISTRIBUTED.equals(policy) ? analyzer() : null;
         final boolean enabled = policy.isUri() && analyzer != null && report.reads().jvm().size() == 1
                 && report.reads().jvm().getFirst().isUri();

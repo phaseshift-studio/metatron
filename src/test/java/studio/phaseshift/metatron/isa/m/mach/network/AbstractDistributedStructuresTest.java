@@ -143,7 +143,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             }
         }
         final Compiler compiler = mismatch ? compilerClaimingCopies(machine.compiler().structure().assigner()) : new BasicCompiler();
-        if (distributed) compiler.decider().jvm().put(uri("policy"), uri("distributed"));
+        if (distributed) compiler.decider().policy(uri("distributed"));
         final Obj address = uri((copies || mismatch ? "" : "//{0,1}") + path + "/+");
         final Rec lane = rec("dispatch_ns", jnt(1), "read_ns", jnt(1), "sum_ns", jnt(1), "return_ns", jnt(1));
         final Rec owners = rec(uri(cluster.node(1).authority().origin()), lane, uri(cluster.node(2).authority().origin()), lane);

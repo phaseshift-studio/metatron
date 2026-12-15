@@ -37,8 +37,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** The default decider compares scan request counts and addressed sum latency estimates. */
+/** Selects a scan layout or an executable sum or dot plan according to the configured policy. */
 public class BasicDecider extends Compiler.Branch.Base implements Decider {
+
+    private static final ScopedValue<Decider> RECEIVER = ScopedValue.newInstance();
 
     public BasicDecider() {
         this(mutableMap(), null);
@@ -50,9 +52,8 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
 
     @Override
     public Rec apply(final Obj source) {
-        final Compiler owner = this.compiler();
-        return Compiler.ACTIVE.isBound() && Compiler.ACTIVE.get() == owner ? Decider.super.apply(source)
-                : ScopedValue.where(Compiler.ACTIVE, owner).call(() -> Decider.super.apply(source));
+        return ScopedValue.where(Compiler.ACTIVE, this.compiler()).where(RECEIVER, this)
+                .call(() -> Decider.super.apply(source));
     }
 
     private static Report select(final Rec source) {
@@ -61,10 +62,12 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
         final boolean sum = result.objective().equals(rec(MIN, uri("latency_ns"))) && result.workload().equals(rec("sum", jnt(1)));
         final boolean dot = result.workload().equals(rec("dot", jnt(1))) && result.objective().equals(rec(MIN, uri("transferred_items")));
         if (sum || dot) {
-            final Compiler owner = Compiler.current();
+            // Invoking a decider value directly uses its policy, even when it is not installed on the machine.
+            final Decider decider = RECEIVER.isBound() ? RECEIVER.get() : Compiler.current().decider();
+            final Obj policy = decider.policy();
             if (sum && uri("complete_copies").equals(result.candidates().atDirect("local/partition/coverage/basis")))
-                ReplicaHistory.score(result, owner);
-            if (DISTRIBUTED.equals(owner.decider().policy())) return selectDistributed(result);
+                ReplicaHistory.score(result, policy);
+            if (DISTRIBUTED.equals(policy)) return selectDistributed(result);
             return sum ? selectSum(result) : selectDot(result);
         }
         if (!result.objective().equals(rec(MIN, uri("requests"))) || !result.workload().equals(rec("scan", jnt(1))))

@@ -22,7 +22,6 @@ import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
 
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -187,7 +186,7 @@ public class MarkdownRunner {
         for (final Path file : files) {
             if (!singleBoot || file.equals(files.getFirst())) {
                 DocsUtil.bootVM(boot);
-                if (distributed) Machine.current().compiler().decider().jvm().put(uri("policy"), Decider.DISTRIBUTED);
+                if (distributed) Machine.current().compiler().decider().policy(Decider.DISTRIBUTED);
             }
 
             final Path rel = rel(skillDir, file);

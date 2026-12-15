@@ -94,7 +94,9 @@ public class CompilerTest extends AbstractMetatronTest {
                              "cost", remote < 0 ? rec() : rec("latency_ns", jnt(remote)));
         final Report report = new Report().workload(rec("sum", jnt(1))).objective(rec("min", uri("latency_ns")))
                 .candidates(rec("local", home, "east", peer));
-        final Rec decision = new BasicDecider().apply(report);
+        final BasicDecider decider = new BasicDecider();
+        checkEquality(LOG, decider.policy(uri("distributed")).apply(report).atDirect("selection/mode"), uri("single_owner"), true);
+        final Rec decision = decider.policy(noobj()).apply(report);
         checkEquality(LOG, decision.atDirect("selection/mode"), uri(expected), true);
         checkEquality(LOG, decision.atDirect("selection/code"), sum, true);
         checkEquality(LOG, report.selection(), rec(), true);
