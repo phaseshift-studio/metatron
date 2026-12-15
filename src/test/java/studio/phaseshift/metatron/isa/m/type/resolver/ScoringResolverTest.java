@@ -112,6 +112,7 @@ public class ScoringResolverTest extends AbstractResolverTest {
     @ParameterizedTest
     @CsvSource(
             value = {
+                    "map('café'.as(bytes::T).as(str::T))                                     % 'café'",
                     "42.as(real::T).as(str::T)                                              % \"42.0\"",
                     "'10'.as(int::T).as(real::T)                                            % 10.0",
                     "true.as(int::T).as(str::T)                                             % \"1\"",

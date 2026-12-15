@@ -22,6 +22,7 @@ import static studio.phaseshift.metatron.Tokens.BINDER;
 import static studio.phaseshift.metatron.Tokens.SELECTOR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BRANCH_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.START_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -233,11 +234,11 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // against that. A {?} answer drops its 0 wing for the next step as a filter's does
                     final Type lifted = resolvedInst != bound && resolvedInst.hasf()
                             ? FiberedRec.Helper.range(token.asType(), inst) : null;
-                    // so a base domain's overload picked against it is a guess, left to run time and its objects. A step
-                    // whose domain is # or generic binds as before, and so does a reducer, which gathers its stream here or
-                    // never
-                    if (unbound && resolvedInst.hasf() && !resolvedInst.isBatching() && resolvedInst.dom().isBaseType()
-                            && !resolvedInst.dom().isRootType() && !resolvedInst.dom().isGeneric()) {
+                    // After an unbound step a base-domain overload is a guess. A cast with no written domain must
+                    // also wait: its generic fallback can hide the converter for the actual input, e.g. bytes to str.
+                    if (unbound && resolvedInst.hasf() && !resolvedInst.isBatching()
+                            && ((resolvedInst.dom().isBaseType() && !resolvedInst.dom().isRootType() && !resolvedInst.dom().isGeneric())
+                            || (!inst.hasf() && !inst.hasDom() && AS_INST_TID.equals(inst.tid().basePath())))) {
                         resolvedCode.add(inst.clone().selfVID(f(i++)).as());
                         fullResolution = false;
                         continue;
