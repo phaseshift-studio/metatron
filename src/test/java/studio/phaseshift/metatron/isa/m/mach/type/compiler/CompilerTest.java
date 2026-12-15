@@ -109,7 +109,7 @@ public class CompilerTest extends AbstractMetatronTest {
         final Code tagged = code.tid(code.tid().q("latency_probe", key));
         final long before = analyzer.analysis().atDirect(ProcessCompiler.CODE_COUNT).intValue();
         checkEquality(LOG, Machine.evaluate(tagged), jnt(5), true);
-        checkEquality(LOG, analyzer.analysis().atDirect(ProcessCompiler.CODE_COUNT), jnt(before + 1), true);
+        assertEquals(before + 1, analyzer.analysis().atDirect(ProcessCompiler.CODE_COUNT).intValue());
         checkEquality(LOG, machine.processor().apply(tagged).apply(noobj()), jnt(5), true);
         checkEquality(LOG, analyzer.analysis().atDirect(f(key)), noobj(), true);
     }
