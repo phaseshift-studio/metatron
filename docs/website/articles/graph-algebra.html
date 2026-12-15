@@ -1,0 +1,1192 @@
+<!--
+  ~ Metatron: A Distributed Computing Language and Virtual Machine
+  ~  Copyright (C) 2025- PhaseShift Studio, LLC
+  ~  
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~  
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Graph Algebra · PhaseShift Studio</title>
+    <!-- METADATA -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="metatron programming data graph database llm">
+    <meta name="description" content="Next Generation Data Technologies">
+    <meta name="theme-color" content="#ffffff">
+    <!-- FAVICON -->
+    <link rel="apple-touch-icon" sizes="114x114" href="../images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../images/favicon-16x16.png">
+    <link rel="mask-icon" href="../images/safari-pinned-tab.svg" color="#5bbad5">
+    <!-- FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS PACKAGES -->
+    <link href="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.5.0/styles/night-owl.min.css" rel="stylesheet">
+    <!-- JAVASCRIPT PACKAGES -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+            type="text/javascript"></script>
+    <script src="../highlight/highlight.min.js" type="text/javascript"></script>
+    <script src="https://unpkg.com/highlightjs-copy/dist/highlightjs-copy.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/mtron.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/java.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/bash.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/sql.min.js" type="text/javascript"></script>
+    <script src="../highlight/languages/json.min.js" type="text/javascript"></script>
+    <!-- MathJax is ~1.5MB and only pages whose content actually carries serialized LaTeX need it
+         (\( … \) or \[ … \]). Fetch it after the document is parsed, and only then — instead of
+         downloading it on every page view. Page-specific MathJax config scripts (e.g. the
+         theory articles) run during parse, before this loader fires. -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var content = document.querySelector('main') || document.body;
+            var text = content.textContent || '';
+            if (text.indexOf('\\(') === -1 && text.indexOf('\\[') === -1) return;
+            var mathjax = document.createElement('script');
+            mathjax.src = 'https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js';
+            mathjax.async = true;
+            document.head.appendChild(mathjax);
+        });
+    </script>
+    <!-- <script src="data/console.txt"></script>-->
+    <!-- CUSTOM CSS/JAVASCRIPT -->
+    <link href="../css/metatron.css" rel="stylesheet">
+    <style>
+        .hidden {
+            display: none;
+        }
+
+            .switch {
+                border-width: 1px 1px 0 1px;
+                border-style: solid;
+                border-color: #7a2518;
+                display: inline-block;
+                border-radius: 4px 4px 0 0;
+            }
+
+            .mjx-container {
+                font-size: 1.0rem;
+            }
+
+            .switch--item {
+                padding: 4px 14px;
+                font-size: 0.85rem;
+                background-color: #ffffff;
+                color: #7a2518;
+                display: inline-block;
+                cursor: pointer;
+            }
+
+            .switch--item:first-child {
+                border-radius: 3px 0 0 0;
+            }
+
+            .switch--item:last-child {
+                border-radius: 0 3px 0 0;
+            }
+
+            .switch--item.selected {
+                background-color: #7a2519;
+                color: #ffffff;
+            }
+
+            /* click-to-copy download commands: the whole block is the copy target */
+            .click-to-copy {
+                cursor: pointer;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+
+            .click-to-copy:active {
+                background-color: var(--mred);
+            }
+        }
+    </style>
+    <script src="../js/metatron.js" type="text/javascript"></script>
+        <link href="../css/theory-article.css" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100" spellcheck="false">
+<!------------------------------------------------------->
+<!-- LOADING WIDGET -->
+<div id="spinner"
+     class="show bg-dark position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+    <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
+        <span class="sr-only">Loading...</span>
+    </div>
+</div>
+<!-- NAVIGATION BAR -->
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top py-lg-0 px-lg-5">
+    <h2 class="mb-0 navbar-brand nav-brand ms-4 ms-lg-0">
+        <a href="../index.html" title="metatron"><img src="../images/favicon-32x32.png" alt="PhaseShift Studio"></a>
+        <a href="http://phaseshift.studio">PhaseShift Studio</a>
+    </h2>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+        <div class="navbar-nav ms-auto p-4 p-lg-0">
+            <!----------------------------------------------------------------------------------------------------------
+            ------------------------------------------ DOWNLOAD DROPDOWN -----------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown download-menu">
+                <a id="download_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    download
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="download_dropdown">
+                    <li>
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-danger">only linux tested</span>
+                            <pre><code class="language-none">curl -fsSL https://metatron.phaseshift.studio/install.sh | bash</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- dckrspace (the VM orchestrating containers on the host) needs the socket
+                             mounted AND the socket's gid granted. The two travel together: the image
+                             runs as uid 10001, which belongs to no host group, so the mount alone is
+                             denied (docker: permission denied on /var/run/docker.sock). Both are
+                             per-host facts, hence the `stat`. Without them the VM still boots and
+                             serves 8555/8777 (boot/space/dckr/socket.mtron degrades with a log, it
+                             does not fail the boot) but it is blind to every container it was meant
+                             to manage. Keep them; a tidier line is not worth losing dckrspace. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker</span>
+                            <pre><code class="language-none">docker run -d --name metatron -p 8555:8555 -p 8777:8777 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  --group-add $(stat -c '%g' /var/run/docker.sock) \
+  ghcr.io/phaseshift-studio/metatron:latest</code></pre>
+                        </div>
+                    </li>
+                    <li>
+                        <!-- The distribution's compose file: one service (the VM), which pulls whatever
+                             the rest of a deployment needs itself.  METATRON_DOCKER_GID is not optional in
+                             practice -- without it dckrspace cannot open the socket, so the VM boots
+                             healthy but blind to every container it was supposed to manage. -->
+                        <div class="click-to-copy" title="click to copy">
+                            <span class="badge bg-primary">docker compose</span>
+                            <pre><code class="language-none">curl -fsSLO https://metatron.phaseshift.studio/compose.yaml
+METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</code></pre>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            --------------------------------------- QUICK START LINK ----------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item">
+                <a class="nav-link quickstart-link" href="../start.html">
+                    <i class="bi bi-book me-1"></i> quick start
+                </a>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            -------------------------------- INSTRUCTION SET ARCHITECTURES DROPDOWN ------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <!-- INSTSET-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="isa_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    instruction sets
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="isa_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../instset/index.html">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>overview</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-0" href="../instset/m.html"><img
+                                src="../images/icons/space/mtron-icon.svg" class="isa-row icon-color me-2"
+                                alt="mtron"/>/m</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/m-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/ai</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_ai_llm.html"><img
+                                src="../images/icons/space/llm-icon.svg" class="isa-row icon-color me-2"
+                                alt="llm"/>/m/ai/llm</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/llm-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/db</li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_dcmnt.html"><img
+                            src="../images/icons/space/dcmnt-icon.svg" class="isa-row icon-color me-2"
+                            alt="dcmnt"/>/m/db/dcmnt</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_grph.html"><img
+                            src="../images/icons/space/grph-icon.svg" class="isa-row icon-color me-2"
+                            alt="grph"/>/m/db/grph</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_db_tble.html"><img
+                                src="../images/icons/space/tble-icon.svg" class="isa-row icon-color me-2"
+                                alt="tble"/>/m/db/tble</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/tble-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-2" href="../instset/m_db_vec.html"><img
+                            src="../images/icons/space/vec-icon.svg" class="isa-row icon-color me-2"
+                            alt="vec"/>/m/db/vec</a></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>/m/dev</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_dev_dckr.html"><img
+                                src="../images/icons/space/dckr-icon.svg" class="isa-row icon-color me-2"
+                                alt="dckr"/>/m/dev/dckr</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/dckr-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_dev_ide.html"><img
+                                src="../images/icons/space/ide-icon.svg" class="isa-row icon-color me-2"
+                                alt="ide"/>/m/dev/ide</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/ide-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_iot.html"><img
+                            src="../images/icons/space/iot-icon.svg" class="isa-row icon-color me-2"
+                            alt="iot"/>/m/iot</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_mach.html"><img
+                                src="../images/icons/space/mach-icon.svg" class="isa-row icon-color me-2"
+                                alt="mach"/>/m/mach</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/mach-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-1" href="../instset/m_math.html"><img
+                                src="../images/icons/space/math-icon.svg" class="isa-row icon-color me-2"
+                                alt="math"/>/m/math</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/math-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_cat.html"><img
+                                src="../images/icons/space/cat-icon.svg" class="isa-row icon-color me-2"
+                                alt="cat"/>/m/math/cat</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/cat-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_math_geo.html"><img
+                                src="../images/icons/space/geo-icon.svg" class="isa-row icon-color me-2"
+                                alt="geo"/>/m/math/geo</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/geo-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_sys.html"><img
+                            src="../images/icons/space/sys-icon.svg" class="isa-row icon-color me-2"
+                            alt="sys"/>/m/sys</a></li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../instset/m_sys_ui.html"><img
+                                src="../images/icons/space/ui-icon.svg" class="isa-row icon-color me-2"
+                                alt="ui"/>/m/sys/ui</a>
+                        <span class="article-formats"><a class="article-format" href="../skills/mtron/references/ui-instset-mtron.html">doc</a></span>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center isa-depth-1" href="../instset/m_web.html"><img
+                            src="../images/icons/space/web-icon.svg" class="isa-row icon-color me-2"
+                            alt="web"/>/m/web</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-0"><i class="bi bi-boxes me-2"></i>modules</li>
+                    <li class="isa-folder d-flex align-items-center isa-depth-1"><i class="bi bi-folder2-open me-2"></i>phaseshift</li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/clstr/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>clstr</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/clstr/clstr.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.md">md</a><a class="article-format" href="../lib/phaseshift/clstr/doc/clstr.doc.html">html</a></span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center isa-depth-2" href="../lib/phaseshift/mtrx/index.html"><i class="bi bi-box icon-color me-2 isa-row"></i>mtrx</a>
+                        <span class="article-formats"><a class="article-format" href="../lib/phaseshift/mtrx/mtrx.instset.mtron">mtron</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.md">md</a><a class="article-format" href="../lib/phaseshift/mtrx/doc/mtrx.doc.html">html</a></span>
+                    </li>
+                </ul>
+            </li>
+            <!-- INSTSET-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+             ----------------------------------- TRACTATUS LINK --------------------------------------------------------
+             ---------------------------------------------------------------------------------------------------------->
+            <li class="nav-item">
+                <a class="nav-link" href="../tractatus/index.html">the
+                    tractatus</a>
+            </li>
+            <!-- SKILLS-MENU:START -->
+            <li class="nav-item dropdown">
+                <a id="skills_dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                    agent skills
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" id="skills-accordion" aria-labelledby="skills_dropdown">
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/drstynx/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>drstynx</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-drstynx" aria-expanded="false" aria-label="drstynx resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-drstynx" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.boot.mtron">drstynx.boot.mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/drstynx/assets/drstynx.page.mtron">drstynx.page.mtron</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="../skills/ide/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>ide</a></li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/metatron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>metatron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-metatron" aria-expanded="false" aria-label="metatron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-metatron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/distributed-metatron.html">distributed-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/m-instset-metatron.html">m-instset-metatron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/machine-architecture-java.html">machine-architecture-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/rewrite-system-java.html">rewrite-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/tble-space-java.html">tble-space-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/type-system-java.html">type-system-java</a>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/references/ui-instset-java.html">ui-instset-java</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../skills/metatron/scripts/wsplus">wsplus</a>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="skill-group">
+                        <div class="d-flex align-items-center">
+                            <a class="code dropdown-item skill-link d-flex align-items-center flex-grow-1" href="../skills/mtron/SKILL.html"><i class="bi bi-robot icon-color me-2 isa-row"></i>mtron</a>
+                            <button class="skill-chevron" type="button" data-bs-toggle="collapse" data-bs-target="#skill-mtron" aria-expanded="false" aria-label="mtron resources"><i class="bi bi-chevron-down"></i></button>
+                        </div>
+                        <div id="skill-mtron" class="collapse" data-bs-parent="#skills-accordion">
+                            <div class="skill-resources">
+                                <div class="skill-resource-group">references</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/cat-instset-mtron.html">cat-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dckr-instset-mtron.html">dckr-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/distributed-computing-mtron.html">distributed-computing-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/dsh-mtron.html">dsh-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/fascinations-mtron.html">fascinations-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/geo-instset-mtron.html">geo-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ide-instset-mtron.html">ide-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/llm-instset-mtron.html">llm-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/m-instset-mtron.html">m-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/mach-instset-mtron.html">mach-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/math-instset-mtron.html">math-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/tble-instset-mtron.html">tble-instset-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/type-system-mtron.html">type-system-mtron</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/references/ui-instset-mtron.html">ui-instset-mtron</a>
+                                <div class="skill-resource-group">scripts</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/export_gguf.py">export_gguf.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/unsloth_studio.py">unsloth_studio.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/scripts/wsplus">wsplus</a>
+                                <div class="skill-resource-group">assets</div>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/dsh_memory_loader.py">dsh_memory_loader.py</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.jsonl">mtron_training_dataset.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.manifest.json">mtron_training_dataset.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.split.manifest.json">mtron_training_dataset.split.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verification.txt">mtron_training_dataset.verification.txt</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.dev.jsonl">mtron_training_dataset.verified.dev.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.jsonl">mtron_training_dataset.verified.jsonl</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.manifest.json">mtron_training_dataset.verified.manifest.json</a>
+                                <a class="skill-resource dropdown-item" href="../skills/mtron/assets/mtron_training_dataset.verified.train.jsonl">mtron_training_dataset.verified.train.jsonl</a>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            <!-- SKILLS-MENU:END -->
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- ARTICLES DROPDOWN ------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="articles-dropdown" class="nav-link dropdown-toggle" href="#" role="button"
+                   data-bs-toggle="dropdown" aria-expanded="false">articles</a>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="articles-dropdown">
+                    <!--<li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/geometry-is-the-program.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>The Geometry of Data Is the Program</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/geometry-is-the-program.pdf">pdf</a>
+                            <a class="article-format" href="../articles/geometry-is-the-program.html">html</a>
+                            <a class="article-format" href="../articles/geometry-is-the-program.md">md</a>
+                        </span>
+                    </li>-->
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/stream-ring-theory.html"><i
+                                class="bi bi-gem icon-color me-2 isa-row"></i>Stream Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/stream-ring-theory.pdf">pdf</a>
+                            <a class="article-format" href="../articles/stream-ring-theory.html">html</a>
+                            <a class="article-format" href="../articles/stream-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/parametric-identities-in-ring-theory.html">
+                            <i class="bi bi-arrow-repeat icon-color me-2 isa-row"></i>Parametric Identities in Ring Theory</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.html">html</a>
+                            <a class="article-format" href="../articles/parametric-identities-in-ring-theory.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/span-and-point-coefficient-algebra.html"><i
+                                class="bi bi-three-dots icon-color me-2 isa-row"></i>A Span and Point Coefficient Algebra for Stream Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.html">html</a>
+                            <a class="article-format" href="../articles/span-and-point-coefficient-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/ring-theoretic-distributed-computing.html"><i
+                                class="bi bi-plus-slash-minus icon-color me-2 isa-row"></i>Ring Theoretic Distributed Computing</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.html">html</a>
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-computing.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/ring-theoretic-distributed-structures.html"><i
+                                class="bi bi-diagram-3 icon-color me-2 isa-row"></i>Ring Theoretic Distributed Structures</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.html">html</a>
+                            <a class="article-format" href="../articles/ring-theoretic-distributed-structures.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/functional-uri.html"><i
+                                class="bi bi-link-45deg icon-color me-2 isa-row"></i>The Functional URI</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/functional-uri.html">html</a>
+                            <a class="article-format" href="../articles/functional-uri.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/tensor-product-computing-machine.html"><i
+                                class="bi bi-cpu icon-color me-2 isa-row"></i>An M⊗<sub>R</sub>N Computing Machine</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/tensor-product-computing-machine.html">html</a>
+                            <a class="article-format" href="../articles/tensor-product-computing-machine.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-traversal-rings.html"><i
+                                class="bi bi-share icon-color me-2 isa-row"></i>Graph Traversal Rings</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-traversal-rings.html">html</a>
+                            <a class="article-format" href="../articles/graph-traversal-rings.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/mm-adt.pdf"><i
+                                class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/mm-adt.pdf">pdf</a>
+                        </span>
+                    </li>
+                </ul>
+            </li>
+            <!----------------------------------------------------------------------------------------------------------
+            ----------------------------------- GUILD DROPDOWN ---------------------------------------------------------
+            ----------------------------------------------------------------------------------------------------------->
+            <li class="nav-item dropdown">
+                <a id="guild_dropdown" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                   aria-expanded="false">
+                    software guild
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="guild_dropdown">
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://opencollective.com/metatron">
+                        <i class="bi bi-steam icon-color me-2 isa-row"></i>open collective</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://github.com/phaseshift-studio/metatron">
+                        <i class="bi bi-github icon-color me-2 isa-row"></i>github</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://huggingface.co/phaseshift-studio">
+                        <i class="bi bi-emoji-laughing icon-color me-2 isa-row"></i>hugging face</a></li>
+                    <li><a class="code dropdown-item d-flex align-items-center" href="https://groups.google.com/u/1/g/metatron-phaseshift">
+                        <i class="bi bi-envelope-at icon-color me-2 isa-row"></i>mailing list</a></li>
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">live coding</a></li>-->
+                    <!--<li><a class="code dropdown-item d-flex align-items-center" href="../index.html">artifacts</a></li>-->
+                </ul>
+            </li>
+            <!--<li class="nav-item dropdown">
+                <a id="services_dropdown" class="nav-link dropdown-toggle" href="#"  role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    Services
+                </a>
+                <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="products_dropdown">
+                    <li><a class="dropdown-item" href="#" onclick="slideShowPage(2);">Consulting</a></li>
+                </ul>
+            </li>-->
+        </div>
+    </div>
+   <!-- <div>
+        <div class="d-flex pt-1 m-n1">
+            <a class="btn btn-lg-square btn-dark text-primary m-1"
+               href="http://localhost:8777/portal"
+               title="the metatron web console — served by this machine">
+                <i class="bi bi-terminal text-primary"></i>
+            </a>
+        </div>
+    </div> -->
+</nav>
+<script>
+    // Click-to-copy for the download dropdown bash commands: the whole block is
+    // the copy target. The :active CSS turns the block red while pressed; this
+    // copies the command on click release.
+    (function () {
+        function fallbackCopy(text) {
+            var tmp = document.createElement('input');
+            tmp.value = text;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+        }
+
+        document.querySelectorAll('.click-to-copy').forEach(function (box) {
+            box.addEventListener('click', function () {
+                var code = box.querySelector('code');
+                if (!code) return;
+                var text = code.textContent.trim();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(function () {
+                        fallbackCopy(text);
+                    });
+                } else {
+                    fallbackCopy(text);
+                }
+            });
+        });
+    })();
+</script>
+<main class="container my-4 flex-grow-1">    <div class="article-doc">
+        <h1 class="article-title mb-1">Graph Algebra</h1>
+        <small class="article-subtitle">An algebraic approach to modern graph computing. A review of binary graph theory, labeled binary graph theory, tensor theory and how they relate and can be leveraged by graph database systems. <a href="graph-algebra.md">[markdown]</a></small>
+        <div class="article-author">Dr. Marko A. Rodriguez<br>Dr. Stynx</div>
+    </div>
+    <div class="article-body">
+<nav class="legend-index legend-right" aria-label="Contents">
+<details>
+<summary>Contents</summary>
+<ul>
+<li class="legend-lvl-2"><a href="#sec-algebraic-theories">Algebraic Theories</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-theory-hierarchy">The Theory Hierarchy</a></li>
+<li class="legend-lvl-3"><a href="#sec-a-simple-theory">A Simple Theory</a></li>
+<li class="legend-lvl-3"><a href="#sec-refinement">Refinement</a></li>
+<li class="legend-lvl-3"><a href="#sec-combination">Combination</a></li>
+<li class="legend-lvl-3"><a href="#sec-the-integers">The Integers</a></li>
+<li class="legend-lvl-2"><a href="#sec-graph-theories">Graph Theories</a></li>
+<li class="legend-lvl-3"><a href="#sec-from-integers-to-relations">From Integers to Relations</a></li>
+<li class="legend-lvl-3"><a href="#sec-incidence-and-adjacency">Incidence and Adjacency</a></li>
+</ul>
+</details>
+</nav>
+<h2 id="sec-algebraic-theories">Algebraic Theories</h2>
+<p>Algebra does not study things. It studies what can be done with things, and what must then be true. An algebraic
+theory names a few operations and states the equations they satisfy, and it says nothing else: not what its elements
+are, not how its operations are computed, not what they mean. Anything that interprets the operations so that the
+equations hold is a <em>model</em> of the theory, whether its elements are integers, strings, relations, streams or programs,
+and whatever the theory proves, every model obeys.</p>
+<p><strong>Definition (algebraic theory).</strong> A <em>signature</em> \(\Sigma\) is a set of operation symbols, each with an arity
+\(n \in \mathbb{N}\); a symbol of arity \(0\) is a <em>constant</em>. An <em>algebraic theory</em> \(\mathbb{T} = (\Sigma, E)\) is a
+signature with a set \(E\) of equations \(s = t\) between terms built from \(\Sigma\) and variables. A <em>model</em> of
+\(\mathbb{T}\) is a set \(A\), its <em>carrier</em>, with a function \(f^A : A^n \to A\) for each \(n\)-ary \(f \in \Sigma\), such
+that every equation of \(E\) holds under every assignment of its variables to elements of \(A\).</p>
+<p>The equations are universally quantified, and that is their power. An equation is a claim about every element at once,
+so a consequence derived from the equations alone is a theorem about every model at once. It is proved once, for the
+theory, and every system that satisfies the axioms receives it without a proof of its own.
+<a href="./stream-ring-theory.html">Stream Ring Theory</a> derives seven consequences of the ring axioms in its Theorem 1, the
+cancellation of sums and the signs of products among them. Each holds for the integers, for the stream ring of
+programs and for every ring yet to be built, because none depends on what a ring's elements are.</p>
+<p>This is why algebra divides its subject so finely. Every law is a claim, and every claim cuts both ways. A theory with
+fewer laws asks less of a system, so more systems model it, and it entitles one to conclude less about them. A theory
+with more laws admits fewer systems and says more about each. Between the two runs a hierarchy of theories, each a law
+or two from its neighbors, and the craft is to describe a system by the weakest theory that entails what is needed of
+it. String concatenation is associative, with the empty string as its unit, but it does not commute: \(ab \neq ba\).
+The maximum of two numbers commutes and is idempotent, \(\max(a, a) = a\), but nothing undoes it. Integer addition obeys
+every one of these laws but idempotence, and it can be undone. Each system has earned a different set of entailments,
+and the finely graded theories record exactly which.</p>
+<p>Read for what a system that obeys it may do, each law is a license:</p>
+<table>
+<thead>
+<tr><th>law</th><th>equation</th><th>what a system that obeys it may do</th></tr>
+</thead>
+<tbody>
+<tr><td><code>magmadic</code></td><td>\(a \cdot b \in A\)</td><td>combine any two values without leaving the carrier</td></tr>
+<tr><td><code>monoidic</code></td><td>\((a \cdot b) \cdot c = a \cdot (b \cdot c)\)</td><td>cut a fold anywhere and combine the parts: reduce as a tree, on many machines</td></tr>
+<tr><td><code>unit</code></td><td>\(e \cdot a = a = a \cdot e\)</td><td>give an empty part a value, \(e\)</td></tr>
+<tr><td><code>commutative</code></td><td>\(a \cdot b = b \cdot a\)</td><td>combine partial results in the order they arrive</td></tr>
+<tr><td><code>idempotent</code></td><td>\(a \cdot a = a\)</td><td>let a value delivered twice count once</td></tr>
+<tr><td><code>inverse</code></td><td>\(a \cdot a^{-1} = e = a^{-1} \cdot a\)</td><td>retract a contribution, take a difference, solve \(a \cdot x = b\)</td></tr>
+<tr><td><code>left_distributive</code>, <code>right_distributive</code></td><td>\(a \cdot (b + c) = a \cdot b + a \cdot c\), \((a + b) \cdot c = a \cdot c + b \cdot c\)</td><td>push a product through a sum: run a step in every branch</td></tr>
+<tr><td><code>absorbing</code></td><td>\(0 \cdot a = 0 = a \cdot 0\)</td><td>stop early: a zero factor decides the product</td></tr>
+</tbody>
+</table>
+<p>The laws compound. Associativity and a unit make a monoid, whose folds may be cut wherever convenient, the license on
+which every parallel reduction rests. Inverses make the monoid a group, in which every equation \(a \cdot x = b\) has
+exactly one solution, \(x = a^{-1} \cdot b\). A second operation that distributes over the first makes a ring, in which
+neither operation can be understood without the other: the integers' sign rules, below, are theorems of distributivity,
+not of addition or multiplication alone. A theory is the conjunction of its laws, and its theorems are what the
+conjunction entails beyond any one of them.</p>
+<p>In metatron a theory is data. Its laws are named, its equations are rules written in mtron, and its rewrites are
+equations the compiler applies in one direction. A type declares which theories it models and which of its
+instructions play each role. <code>verify</code> checks such a declaration against the rules, and the compiler instantiates a
+theory's rewrites only for the instructions a declaration binds. Every theory is a <code>theory::T</code>:</p>
+<pre><code class="language-mtron">mtron&gt; */m/theory
+==&gt;rec::T[?[{?}law=&gt;lst[{+}law]::T,
+            {?}theory=&gt;[uri::T=&gt;rec::T],
+            {?}sort=&gt;lst::T,
+            {?}rule=&gt;[uri::T=&gt;lst::T]]]@/m/theory
+</code></pre>
+<p>In mtron, <code>theory::T</code> is a rec type of four optional fields: <code>law</code>, the names of the theory's laws; <code>rule</code>, each law's
+equations as code over variables such as <code>$a</code>, <code>$b</code> and <code>$c</code>; <code>theory</code>, the named theories it realizes, each through a
+map of roles; and <code>sort</code>, the sorts of a theory whose operations span more than one carrier. A theory adds the roles
+it is about, the operations and constants its rules name, such as <code>op</code> and <code>id</code> for a monoid.</p>
+<h3 id="sec-the-theory-hierarchy">The Theory Hierarchy</h3>
+<p>[To be written: one theory refines another by adding roles and laws. Figure 1 shows the refinement hierarchy of the
+theories in metatron today, and the expression after it reads the same hierarchy from the machine as a sum of arrows.]</p>
+<p><img src="images/graph-algebra/fig-01.svg" alt="The refinement hierarchy of the theories in metatron, read left to right. theory is refined by magma, near_ring, rig, graph, poset, lattice, boolean, action and monoid_action. magma is refined by monoid and semilattice, monoid by group and commutative_monoid, and group by commutative_group. rig is refined by ring and tensor, and ring by field. graph is refined by binary_graph, and binary_graph by labeled_binary_graph and boolean_graph. lattice is refined by bounded_lattice." /></p>
+<pre><code class="language-mtron">mtron&gt; */m/theory/+.-&lt;[tid().name() =&gt; vid().name()].sum()
+==&gt;[rig_theory=&gt;{ring_theory,tensor_theory},
+    monoid_theory=&gt;{group_theory,commutative_monoid_theory},
+    theory=&gt;{magma_theory,rig_theory,boolean_theory,lattice_theory,near_ring_theory,poset_theory,graph_theory,action_theory,monoid_action_theory},
+    magma_theory=&gt;{monoid_theory,semilattice_theory},
+    group_theory=&gt;commutative_group_theory,
+    ring_theory=&gt;field_theory,
+    lattice_theory=&gt;bounded_lattice_theory,
+    graph_theory=&gt;binary_graph_theory,
+    binary_graph_theory=&gt;{labeled_binary_graph_theory,boolean_graph_theory}]
+</code></pre>
+<h3 id="sec-a-simple-theory">A Simple Theory</h3>
+<p>[To be written: monoid_theory. The roles op and id, the laws monoidic and unit, each stated as a rule in mtron, and the
+rewrite op(id) =&gt; id().]</p>
+<pre><code class="language-mtron">mtron&gt; *monoid_theory
+==&gt;magma_theory::T[?[op=&gt;inst::T,
+                     id=&gt;&lt;#&gt;::T,
+                     {?}law=&gt;[monoidic,unit],
+                     {?}rule=&gt;[
+                      unit=&gt;[
+                       *$a.$op(*$id).eq(*$a),
+                       *$id.$op(*$a).eq(*$a)],
+                      monoidic=&gt;[*$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))]],
+                     {?}rewrite=&gt;[[op(id)=&gt;id()]]]]@/m/theory/monoid_theory
+</code></pre>
+<h3 id="sec-refinement">Refinement</h3>
+<p>[To be written: group_theory refines monoid_theory, its type is monoid_theory::T. It adds the role inv and the law
+inverse, and its rewrites cancel an element against its inverse.]</p>
+<pre><code class="language-mtron">mtron&gt; *group_theory
+==&gt;monoid_theory::T[?[op=&gt;inst::T,
+                      id=&gt;&lt;#&gt;::T,
+                      inv=&gt;inst::T,
+                      {?}law=&gt;[inverse],
+                      {?}rule=&gt;[inverse=&gt;[*$a.$op(*$a.$inv()).eq(*$id),
+                                          *$a.$inv().$op(*$a).eq(*$id)]],
+                      {?}rewrite=&gt;[
+                       [op(a::T).op(inv(a::T))=&gt;id()],
+                       [op(inv(a::T)).op(a::T)=&gt;id()]]]]@/m/theory/group_theory
+</code></pre>
+<h3 id="sec-combination">Combination</h3>
+<p>[To be written: rig_theory combines an additive commutative monoid and a multiplicative monoid, with multiplication
+distributing over addition on both sides and zero absorbing, 0 · a = a · 0 = 0. ring_theory refines rig_theory and turns the additive monoid into an additive
+group: its add_group component is a commutative_group_theory over the ring's add and zero.]</p>
+<pre><code class="language-mtron">mtron&gt; *rig_theory
+==&gt;theory::T[?[add=&gt;inst::T,
+               mul=&gt;inst::T,
+               zero=&gt;&lt;#&gt;::T,
+               one=&gt;&lt;#&gt;::T,
+               {?}law=&gt;[
+                monoidic,
+                unit,
+                commutative,
+                absorbing,
+                left_distributive,
+                right_distributive],
+               {?}rule=&gt;[
+                unit=&gt;[
+                 *$a.$add(*$zero).eq(*$a),
+                 *$zero.$add(*$a).eq(*$a),
+                 *$a.$mul(*$one).eq(*$a),
+                 *$one.$mul(*$a).eq(*$a)],
+                monoidic=&gt;[
+                 *$a.$add(*$b).$add(*$c).eq(*$a.$add(*$b.$add(*$c))),
+                 *$a.$mul(*$b).$mul(*$c).eq(*$a.$mul(*$b.$mul(*$c)))],
+                commutative=&gt;[*$a.$add(*$b).eq(*$b.$add(*$a))],
+                absorbing=&gt;[
+                 *$zero.$mul(*$a).eq(*$zero),
+                 *$a.$mul(*$zero).eq(*$zero)],
+                left_distributive=&gt;[*$a.$mul(*$b.$add(*$c)).eq(*$a.$mul(*$b).$add(*$a.$mul(*$c)))],
+                right_distributive=&gt;[*$a.$add(*$b).$mul(*$c).eq(*$a.$mul(*$c).$add(*$b.$mul(*$c)))]]]]@/m/theory/rig_theory
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; *ring_theory
+==&gt;rig_theory::T[?[add=&gt;inst::T,
+                   mul=&gt;inst::T,
+                   zero=&gt;&lt;#&gt;::T,
+                   one=&gt;&lt;#&gt;::T,
+                   {?}law=&gt;[inverse],
+                   {?}theory=&gt;[add_group=&gt;[type=&gt;/m/theory/commutative_group_theory,
+                                           role=&gt;[op=&gt;add,id=&gt;zero,inv=&gt;[add_group,inv]]]]]]@/m/theory/ring_theory
+</code></pre>
+<h3 id="sec-the-integers">The Integers</h3>
+<p>The integers are the ring every reader already knows, which makes them the right place to be pedantic.
+\(\langle \mathbb{Z}, +, \cdot, 0, 1 \rangle\) is two structures on one set. Addition makes
+\(\langle \mathbb{Z}, +, 0 \rangle\) a commutative group: a sum may be grouped and ordered however one likes, \(0\) adds
+nothing, and every \(a\) has a \(-a\) that undoes it. Multiplication makes \(\langle \mathbb{Z}, \cdot, 1 \rangle\) a
+commutative monoid: a product may be grouped and ordered however one likes, and \(1\) changes nothing, but there the
+undoing stops. \(2\) has no integer reciprocal, so the integers under multiplication are no group.</p>
+<p><strong>NOTE</strong>: <code>field_theory</code> refines <code>ring_theory</code>, and of the axioms it adds, the one the integers cannot satisfy is the
+inverse: every element but \(0\) must have a multiplicative inverse, \(x \cdot x^{-1} = 1\), so that the nonzero elements
+form a group under multiplication as every element does under addition. The integers fail at the first opportunity,
+since \(2 \cdot x = 1\) has no solution in \(\mathbb{Z}\); its solution, \(\frac{1}{2}\), lies outside the carrier. Division
+is the territory of the reals, which <code>real::T</code> declares as a field (the rationals are the smallest field that contains
+the integers). Zero alone is exempt, and must be, because \(0 \cdot x = 0 \neq 1\) for every \(x\).</p>
+<p>A type declares at <code>?decq</code> each theory it models and which of its instructions plays each role, so the integers can
+state these facts about themselves:</p>
+<pre><code class="language-mtron">mtron&gt; *int?decq
+==&gt;decs::[obj=&gt;int::T,
+          theory=&gt;[
+           ring=&gt;ring_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+            zero=&gt;0,
+            one=&gt;1],
+           add_group=&gt;group_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;0,
+            inv=&gt;!*&lt;/m/inst/neg?rng=/m/int&amp;dom=/m/int&gt;],
+           add_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;0],
+           mul_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/mult?rng=/m/int&amp;dom=/m/int&gt;,
+            id=&gt;1],
+           poset=&gt;poset_theory::[order=&gt;id()]]]
+</code></pre>
+<p>The ring binds its <code>add</code> to int's <code>plus</code> and its <code>mul</code> to int's <code>mult</code>. The next three declarations see the same two
+instructions through smaller theories: <code>add_group</code> binds <code>plus</code> with <code>0</code> and with <code>neg</code> as its inverse, <code>add_monoid</code>
+binds <code>plus</code> with <code>0</code>, and <code>mul_monoid</code> binds <code>mult</code> with <code>1</code>. The last orders the integers by their own value. Of the
+five, only the ring names both operations, and the ring is the theory with a law that relates them.</p>
+<p>On the integers, multiplication is not a second primitive. For \(n \in \mathbb{N}\),</p>
+<p>\[
+n \cdot a = \underbrace{a + \cdots + a}_{n},
+\]</p>
+<p>and \((-n) \cdot a = -(n \cdot a)\). Addition combines; multiplication counts how many times to combine. The law that
+makes the counting consistent is distributivity, the only axiom of a ring that mentions both operations:</p>
+<p>\[
+a \cdot (b + c) = a \cdot b + a \cdot c \qquad\qquad (a + b) \cdot c = a \cdot c + b \cdot c
+\]</p>
+<p>Read for what it says, distributivity is a statement about maps. Fix \(a\). The map \(x \mapsto a \cdot x\) sends a sum to
+the sum of the images, so it is a homomorphism of \(\langle \mathbb{Z}, +, 0 \rangle\) to itself, and so is
+\(x \mapsto x \cdot c\). Every element acts on the additive group as a map that preserves its structure, and
+multiplication is linear in each argument separately: it is <em>bilinear</em>. Without distributivity a ring would be a group
+and a monoid that happen to share a carrier, and nothing proved of the one would constrain the other. With it, the
+second operation must respect the first.</p>
+<p>On the integers, that leaves multiplication no freedom at all. Every \(b &gt; 0\) is \(1 + \cdots + 1\), so</p>
+<p>\[
+a \cdot b = a \cdot (1 + \cdots + 1) = a \cdot 1 + \cdots + a \cdot 1 = a + \cdots + a,
+\]</p>
+<p>and the unit and left distributivity fix every product from addition alone. Distributivity is the statement that
+multiplication <em>is</em> counted addition.</p>
+<p>It also settles what convention appears to settle. Because \(0 = 0 + 0\), left distributivity gives
+\(a \cdot 0 = a \cdot 0 + a \cdot 0\), and adding \(-(a \cdot 0)\) to both sides leaves \(a \cdot 0 = 0\). Then</p>
+<p>\[
+0 = (-1) \cdot 0 = (-1) \cdot \bigl(1 + (-1)\bigr) = (-1) \cdot 1 + (-1) \cdot (-1) = -1 + (-1) \cdot (-1),
+\]</p>
+<p>so \((-1) \cdot (-1) = 1\). That a negative times a negative is positive is not a rule of thumb. It is forced by asking
+multiplication to distribute over addition. <a href="./stream-ring-theory.html">Stream Ring Theory</a> derives these and the other
+sign laws of a ring in its Theorem 1. Both derivations above add an additive inverse to an equation, so neither is
+available in a rig, which has none. That is why <code>rig_theory</code> states \(0 \cdot a = a \cdot 0 = 0\) as a law of its own,
+while in a ring the same equation is a theorem.</p>
+<p>Distributivity is what makes algebra calculable. It is the rule by which a product of sums expands into a sum of
+products, \((a + b)(c + d) = ac + ad + bc + bd\), and so the rule behind polynomial arithmetic, behind the product of
+matrices, whose entries are sums of products, and, later in this article, behind the counting of walks in a graph,
+where the walks through either of two routes number the walks through the one plus the walks through the other. In the
+stream ring, \(+\) branches a stream and \(\cdot\) composes functions in series, and distributivity says that a function
+composed with a branch is the branch of the compositions: the license to distribute a program across machines, the
+subject of <a href="./ring-theoretic-distributed-computing.html">Ring Theoretic Distributed Computing</a>.</p>
+<p>Both laws can be watched on integers:</p>
+<pre><code class="language-mtron">mtron&gt; 2 * (3 + 4)
+==&gt;14
+mtron&gt; 2 * 3 + (2 * 4)
+==&gt;14
+mtron&gt; 3 + 4 * 2
+==&gt;14
+</code></pre>
+<p>The first two lines are left distributivity. \(2 \cdot (3 + 4)\) adds first and \(2 \cdot 3 + 2 \cdot 4\) multiplies
+first, and both are \(14\). The third line reads left to right, so it is \((3 + 4) \cdot 2\), the left side of right
+distributivity, whose right side is \(3 \cdot 2 + 4 \cdot 2 = 14\). On the integers the two laws say the same thing,
+because multiplication commutes. They part ways for relations, whose product, composition, does not commute, which is
+why <code>rig_theory</code> states each law separately.</p>
+<p><strong>NOTE</strong>: metatron always associates left to right. Any other grouping of operations is done in the arguments of an
+instruction. As such, <code>(2 * 3) + (2 * 4)</code> is not a valid expression because <code>(2 * 3)</code>, while appearing to be an
+argument, has no instruction, while <code>+ (2 * 4)</code> is valid as <code>+</code> is <code>plus(2 * 4)</code>.</p>
+<p>A declaration is a claim, and a claim can be checked. The integers' additive monoid binds <code>monoid_theory</code>'s <code>op</code> to
+<code>plus</code> and its <code>id</code> to <code>0</code>:</p>
+<pre><code class="language-mtron">mtron&gt; *int?decq&gt;&gt;theory/add_monoid
+==&gt;monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/int&amp;dom=/m/int&gt;,
+                   id=&gt;0]
+</code></pre>
+<p>The theory it claims states its laws as rules, equations in mtron over the variables <code>$a</code>, <code>$b</code>, <code>$c</code> and the roles
+<code>$op</code> and <code>$id</code>:</p>
+<pre><code class="language-mtron">mtron&gt; *monoid_theory
+==&gt;magma_theory::T[?[op=&gt;inst::T,
+                     id=&gt;&lt;#&gt;::T,
+                     {?}law=&gt;[monoidic,unit],
+                     {?}rule=&gt;[
+                      unit=&gt;[
+                       *$a.$op(*$id).eq(*$a),
+                       *$id.$op(*$a).eq(*$a)],
+                      monoidic=&gt;[*$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))]],
+                     {?}rewrite=&gt;[[op(id)=&gt;id()]]]]@/m/theory/monoid_theory
+</code></pre>
+<p><code>verify</code> binds the roles to the declaration's instructions and evaluates every rule under every assignment of its
+variables drawn from the samples: \(4^3 = 64\) assignments for associativity, four for each unit rule, and sixteen for
+the closure rule that <code>monoid_theory</code> inherits from <code>magma_theory</code>, that \(a + b\) is again an <code>int</code>. Every one holds:</p>
+<pre><code class="language-mtron">mtron&gt; *int?decq&gt;&gt;theory/add_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[1,2,3,4]])
+==&gt;true
+</code></pre>
+<p>A check over samples is evidence, not proof. It shows that the laws hold on \(\{1, 2, 3, 4\}\), not on all of
+\(\mathbb{Z}\). On a finite carrier, a sample that lists every element turns the same check into a proof by exhaustion.</p>
+<p><code>verify</code> does nothing a reader cannot do by hand. Bind the variables to one assignment, \(a = 2\), \(b = 3\) and \(c = 4\),
+and the roles to the integers' additive monoid:</p>
+<pre><code class="language-mtron">mtron&gt; $a -&gt; 2
+==&gt;2
+mtron&gt; $b -&gt; 3
+==&gt;3
+mtron&gt; $c -&gt; 4
+==&gt;4
+mtron&gt; $op -&gt; |plus?int&lt;=int(int::T)
+==&gt;plus?int&lt;=int(int::T)
+mtron&gt; $id -&gt; 0
+==&gt;0
+</code></pre>
+<p>In mtron, <code>-&gt;</code> writes a value to a variable and <code>*</code> reads it back. The bar in <code>|plus?int&lt;=int(int::T)</code> blocks
+evaluation, so <code>$op</code> holds the instruction <code>plus</code> itself rather than a result of applying it. With the bindings in
+place, each rule of <code>monoid_theory</code>, copied word for word, is an ordinary expression:</p>
+<pre><code class="language-mtron">mtron&gt; *$a.$op(*$id).eq(*$a)
+==&gt;true
+mtron&gt; *$id.$op(*$a).eq(*$a)
+==&gt;true
+mtron&gt; *$a.$op(*$b).$op(*$c).eq(*$a.$op(*$b.$op(*$c)))
+==&gt;true
+</code></pre>
+<p>The two unit rules ask whether \(2 + 0\) and \(0 + 2\) are \(2\), and the associativity rule asks whether \((2 + 3) + 4\) is
+\(2 + (3 + 4)\). Each answers <code>true</code>. <code>verify</code> asks the same questions of every assignment.</p>
+<h2 id="sec-graph-theories">Graph Theories</h2>
+<p>[To be written.]</p>
+<h3 id="sec-from-integers-to-relations">From Integers to Relations</h3>
+<p>[To be written: the same theories over rel::T.]</p>
+<pre><code class="language-mtron">mtron&gt; *rel?decq
+==&gt;decs::[obj=&gt;rel::T,
+          theory=&gt;[
+           ring=&gt;ring_theory::[
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+            mul=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
+            zero=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            one=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()],
+           add_group=&gt;group_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+            id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;,
+            inv=&gt;!*&lt;/m/inst/neg?rng=/m/rel&amp;dom=/m/rel&gt;],
+           add_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+            id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
+           add_commutative_monoid=&gt;commutative_monoid_theory::[
+            op=&gt;!*&lt;/m/inst/plus?rng=/m/rel&amp;dom=/m/rel&gt;,
+            id=&gt;!*&lt;/m/inst/zero?rng=/m/rel&amp;dom=/m/rel&gt;],
+           mul_monoid=&gt;monoid_theory::[
+            op=&gt;!*&lt;/m/inst/mult?rng=/m/rel&amp;dom=/m/rel&gt;,
+            id=&gt;id?A&lt;=A()=&gt;id?A&lt;=A()]]]
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; (a =&gt; b) * (b =&gt; c)
+==&gt;a=&gt;c
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; (a =&gt; b).conv()
+==&gt;b=&gt;a
+mtron&gt; {-1}(a =&gt; b)
+==&gt;{-1}(a=&gt;b)
+</code></pre>
+<h3 id="sec-incidence-and-adjacency">Incidence and Adjacency</h3>
+<pre><code class="language-mtron">mtron&gt; *graph_theory
+==&gt;theory::T[?[outI=&gt;inst::T,
+               inI=&gt;inst::T,
+               outA=&gt;inst::T,
+               inA=&gt;inst::T,
+               {?}law=&gt;[incidence],
+               {?}rule=&gt;[incidence=&gt;[*$a.$outI().is(eq(*$b)).count().eq(*$b.$outI().is(eq(*$a)).count()),
+                                     *$a.$inI().is(eq(*$b)).count().eq(*$b.$inI().is(eq(*$a)).count()),
+                                     *$a.$outA().is(eq(*$b)).count().eq(*$b.$inA().is(eq(*$a)).count()),
+                                     *$a.$inA().is(eq(*$b)).count().eq(*$b.$outA().is(eq(*$a)).count())]]]]@/m/theory/graph_theory
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; *binary_graph_theory
+==&gt;graph_theory::T[?[outI=&gt;inst::T,
+                     inI=&gt;inst::T,
+                     outA=&gt;inst::T,
+                     inA=&gt;inst::T,
+                     {?}law=&gt;[binary_incidence],
+                     isa_edge=&gt;inst::T,
+                     {?}rule=&gt;[binary_incidence=&gt;[
+                      *$va.$isa_edge().eq(false),
+                      *$ea.$isa_edge(),
+                      *$va.$outI().is(eq(*$ea)).count().eq(*$ea.$outI().is(eq(*$va)).count()),
+                      *$vb.$inI().is(eq(*$ea)).count().eq(*$ea.$inI().is(eq(*$vb)).count()),
+                      *$ea.$outA().is(eq(*$eb)).count().eq(*$eb.$inA().is(eq(*$ea)).count()),
+                      *$ea.$outI().count().eq(1),
+                      *$ea.$inI().count().eq(1),
+                      *$va.$outI().is($isa_edge()).count().eq(*$va.$outI().count()),
+                      *$va.$inI().is($isa_edge()).count().eq(*$va.$inI().count()),
+                      *$va.$outA().is($isa_edge().eq(false)).count().eq(*$va.$outA().count()),
+                      ...(9 more)]]]]@/m/theory/binary_graph_theory
+</code></pre>
+<pre><code class="language-mtron">mtron&gt; *labeled_binary_graph_theory
+==&gt;binary_graph_theory::T[?[outI=&gt;inst::T,
+                            inI=&gt;inst::T,
+                            outA=&gt;inst::T,
+                            inA=&gt;inst::T,
+                            {?}law=&gt;[labeled_incidence],
+                            isa_edge=&gt;inst::T,
+                            outIL=&gt;inst::T,
+                            inIL=&gt;inst::T,
+                            outAL=&gt;inst::T,
+                            inAL=&gt;inst::T,
+                            ...(2 more)]]@/m/theory/labeled_binary_graph_theory
+</code></pre>
+
+    </div>
+</main>
+<footer class="container-fluid fixed-bottom text-light footer">
+    <div class="d-flex pt-1 mb-0">
+        <a class="btn btn-lg-square btn-dark text-primary m-1 center" href="mailto:info@phaseshift.studio"><i
+                class="bi bi-envelope text-primary"></i></a>
+        <div class="text-primary small align-content-center">&copy; 2025- PhaseShift Studio, LLC</div>
+    </div>
+</footer>
+<!-- Back to Top -->
+<a href="#" class="btn btn-primary btn-square back-to-top"><i class="bi bi-caret-up-fill"></i></a>
+
+<script>
+    // Languages are loaded via <script src> tags in header.html (they self-register
+    // against the global hljs).  ES module `import` statements are a SyntaxError in
+    // this classic script — they killed the whole block, including the CopyButtonPlugin
+    // [copy] rollover and hljs.highlightAll().
+    hljs.configure({
+        ignoreUnescapedHTML: true,
+        languages: ['mtron','java','bash','sql','json']
+    });
+    hljs.addPlugin(new CopyButtonPlugin({
+        callback: function(text, el) {
+            // Strip multi-line [== ... ==] comments
+            text = text.replace(/\[==[\s\S]*?==\]/g, '');
+            var inResult = false;
+            return text.split('\n')
+                .map(function(line) {
+                    // mtron> prompt — exit result mode, include the input
+                    if (/^\s*mtron>/.test(line)) {
+                        inResult = false;
+                        line = line.replace(/^\s*mtron>\s*/, '');
+                        line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                        return line.trim();
+                    }
+                    // ==> result prefix — enter result mode, skip this line
+                    if (/^\s*==>/.test(line)) {
+                        inResult = true;
+                        return null;
+                    }
+                    // Inside a multi-line result block — skip
+                    if (inResult) return null;
+                    // Regular line (continuation of input)
+                    line = line.replace(/\[--[^\]\[]*--\]/g, '');
+                    return line.trim();
+                })
+                .filter(function(line) { return line !== null && line.length > 0; })
+                .join('\n');
+        }
+    }));
+    if (!hljs.initHighlighting.called) {
+        hljs.initHighlighting.called = true
+        ;[].slice.call(document.querySelectorAll('pre.highlight > code[data-lang]')).forEach(function (el) {
+            hljs.highlightBlock(el)
+        })
+    }
+    document.querySelectorAll('.btn[data-bs-toggle="collapse"]').forEach(button => {
+        button.addEventListener('click', () => {
+            button.classList.toggle("active")
+        });
+    });
+    hljs.highlightAll();
+    // inline code: markdown backticks render as a bare <code>, which highlightAll() skips
+    // (it selects pre code only) — color them with the mtron grammar like any other fragment.
+    // Classless code only: blocks already carry language-* classes and were highlighted above,
+    // so a blanket querySelectorAll('code') would double-highlight them.
+    document.querySelectorAll('code:not([class])').forEach(function (el) {
+        el.innerHTML = hljs.highlight(el.textContent, { language: 'mtron' }).value;
+    });
+
+    // ── Vanilla JS tab switching (replaces Zepto) ─────────────────
+    function initTabs() {
+        var primaries = document.querySelectorAll('.primary');
+        if (primaries.length === 0) return;
+
+        primaries.forEach(function(primary) {
+            var sw = document.createElement('div');
+            sw.className = 'switch';
+            primary.insertBefore(sw, primary.firstChild);
+
+            var titles = primary.getElementsByClassName('title');
+            var primaryTitle = titles.length > 0 ? titles[0] : null;
+            var primaryContent = primary.querySelectorAll(':scope > .content')[0];
+
+            var item = document.createElement('div');
+            item.className = 'switch--item selected';
+            item.textContent = primaryTitle ? primaryTitle.textContent : '';
+            // Click handler for the primary tab
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                if (primaryContent) {
+                    primaryContent.classList.remove('hidden');
+                    if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, primaryContent]);
+                }
+            });
+            sw.appendChild(item);
+            if (primaryTitle) primaryTitle.style.display = 'none';
+        });
+
+        document.querySelectorAll('.secondary').forEach(function(secondary) {
+            var candidate = secondary.previousElementSibling;
+            while (candidate && !candidate.classList.contains('primary'))
+                candidate = candidate.previousElementSibling;
+            if (!candidate) return;
+
+            var primary = candidate;
+            var sw = primary.querySelector('.switch');
+            if (!sw) return;
+
+            var contents = secondary.querySelectorAll(':scope > .content');
+            if (contents.length === 0) return;
+            var content = contents[0];
+            content.classList.add('hidden');
+            primary.appendChild(content);
+
+            var titles = secondary.getElementsByClassName('title');
+            var title = titles.length > 0 ? titles[0] : null;
+            var item = document.createElement('div');
+            item.className = 'switch--item';
+            item.textContent = title ? title.textContent : '';
+
+            item.addEventListener('click', function() {
+                var allItems = sw.querySelectorAll('.switch--item');
+                for (var i = 0; i < allItems.length; i++)
+                    allItems[i].classList.remove('selected');
+                item.classList.add('selected');
+                var allContent = primary.querySelectorAll(':scope > .content');
+                for (var j = 0; j < allContent.length; j++)
+                    allContent[j].classList.add('hidden');
+                content.classList.remove('hidden');
+                // Re-render math in newly visible content
+                if (window.MathJax) MathJax.Hub.Queue(['Typeset', MathJax.Hub, content]);
+            });
+
+            sw.appendChild(item);
+            secondary.parentNode.removeChild(secondary);
+        });
+    }
+
+    // Run after MathJax v2 finishes typesetting (loaded sync at page bottom,
+    // typesetting is queued, so 'load' + small delay ensures it completes)
+    window.addEventListener('load', function() {
+        setTimeout(initTabs, 200);
+    });
+
+    // ── Hash navigation into collapsed cards ─────────────────────
+    (function() {
+        function navigateToHash() {
+            var hash = window.location.hash;
+            if (!hash) return;
+            var target = document.querySelector(hash);
+            if (!target) return;
+            var card = target.closest('.collapse');
+            if (card && !card.classList.contains('show')) {
+                card.addEventListener('shown.bs.collapse', function scrollAfter() {
+                    card.removeEventListener('shown.bs.collapse', scrollAfter);
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+                var inst = bootstrap.Collapse.getInstance(card)
+                        || new bootstrap.Collapse(card, { toggle: false });
+                inst.show();
+            } else {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+        window.addEventListener('hashchange', navigateToHash);
+        window.addEventListener('load', function() {
+            setTimeout(navigateToHash, 80);
+        });
+    })();
+
+    // ── Section heading anchor links + copy-to-clipboard ──────────
+    (function() {
+        var toast = document.createElement('div');
+        toast.className = 'heading-toast';
+        toast.textContent = 'link copied to clipboard';
+        document.body.appendChild(toast);
+
+        var toastTimer = null;
+        function showToast() {
+            toast.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+        }
+
+        document.querySelectorAll('h2[id]:not(.accordion-header), h3[id], h4[id], h5[id], h6[id]').forEach(function(heading) {
+            var anchor = document.createElement('a');
+            anchor.className = 'heading-anchor bi bi-link-45deg';
+            anchor.href = '#' + heading.id;
+            anchor.title = 'Copy link to this section';
+            anchor.setAttribute('aria-label', 'Copy link to section');
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = window.location.origin + window.location.pathname + '#' + heading.id;
+                navigator.clipboard.writeText(url).then(function() {
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                }).catch(function() {
+                    // Fallback for older browsers
+                    var tmp = document.createElement('input');
+                    tmp.value = url;
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tmp);
+                    anchor.classList.add('copied');
+                    showToast();
+                    setTimeout(function() { anchor.classList.remove('copied'); }, 1500);
+                });
+            });
+            heading.appendChild(anchor);
+        });
+    })();
+</script>
+
+<!------------ FEATURES MODAL -------------->
+<div id="modalPanel" class="modal fade" tabindex="-1"></div>
+<!------------------------------------------>
+
+</body>
+</html>
