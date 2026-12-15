@@ -29,6 +29,7 @@ import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
@@ -42,6 +43,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.io.File;
+import java.util.List;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
@@ -342,9 +344,73 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Multiply two edge relations with two distinct walks between the same endpoints. Contracting
      * the middle vertices must yield one endpoint relation with coefficient two.
      */
-    @Disabled("menu row J awaits test cases")
-    @Test
-    void test_J_sparse_matrix_multiplication_and_walk_counts() {
+    @TestData({
+            "//0/data/new/left -> {sum=>owner_history,sum=>peer_history}",
+            "//1/data/new/right -> {owner_history=>single_owner,peer_history=>single_owner}",
+            "from?hop=0(//0/data/new/left).to?<=rel{*}(/data/new/left_matrix)",
+            "from?hop=0(//1/data/new/right).to?<=rel{*}(/data/new/right_matrix)"
+    })
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/data/new/left_matrix * */data/new/right_matrix % {2}(sum=>single_owner) % //0/data/new/left = {sum=>owner_history,sum=>peer_history} | //1/data/new/right = {owner_history=>single_owner,peer_history=>single_owner} | //1/data/new/left = noobj | //0/data/new/right = noobj"
+    })
+    void test_J_sparse_matrix_multiplication_and_walk_counts(final String query, final String expected, final String placement) {
+        checkPlacement(LOG, placement);
+        checkCodeParseApply(LOG, query, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "sum/{owner_history,peer_history}/single_owner    % 45 % local        % //0/data/new/+ = {1,2,3,4} | //1/data/new/+ = {1,2,3,4}",
+            "sum/{{2}owner_history,peer_history}/single_owner % 40 % single_owner % //0/data/new/+ = {1,2,3,4} | //1/data/new/+ = {1,2,3,4}"
+    })
+    void testReplicatedSumHistory(final String policy, final int eastCost, final String mode, final String placement) {
+        Machine.evaluate("@::mem/space/data/route >>= +[/data/new=><//{0,1}/data/new>]");
+        for (int n = 1; n <= 4; n++) Machine.write(f("/data/new/" + n), jnt(n));
+        checkPlacement(LOG, placement);
+        final Machine machine = Machine.current();
+        final Compiler compiler = machine.compiler();
+        final Obj read = uri("/data/new/+");
+        final Obj east = uri(cluster.node(1).authority().origin());
+        final Obj west = uri(cluster.node(2).authority().origin());
+        final Obj local = uri("local");
+        final var analyzer = compiler.analyzer();
+        final var localProbe = ReplicaHistory.probe(read, local);
+        final var eastProbe = ReplicaHistory.probe(read, east);
+        final var westProbe = ReplicaHistory.probe(read, west);
+        final Obj previous = compiler.decider().jvm().put(uri("policy"), uri(policy));
+        try {
+            final String query = "from?int{*}<=(</data/new/+>).sum()";
+            final Report cold = new Report();
+            compiler.apply(str(query), cold);
+            checkEquality(LOG, cold.selection().atDirect("choice"), local, true);
+            checkEquality(LOG, cold.selection().at("cost/latency_ns"), noobj(), true);
+            analyzer.record(localProbe, 42);
+            analyzer.record(eastProbe, 20).record(eastProbe, 40);
+            analyzer.record(westProbe, 60);
+            final Report report = new Report();
+            final Code compiled = compiler.apply(str(query), report);
+            final Rec candidate = report.candidates().jvm().get(east).asRec();
+            checkEquality(LOG, candidate.at("cost/latency_ns"), jnt(eastCost), true);
+            checkEquality(LOG, report.selection().atDirect("mode"), uri(mode), true);
+            final boolean home = "local".equals(mode);
+            checkEquality(LOG, report.selection().atDirect("choice"), home ? local : east, true);
+            final var probe = home ? localProbe : eastProbe;
+            final int before = home ? 1 : 2;
+            checkEquality(LOG, analyzer.analysis().atDirect(probe.extend("count")), jnt(before), true);
+            checkEquality(LOG, machine.processor().apply(compiled).apply(noobj()), jnt(10), true);
+            checkEquality(LOG, analyzer.analysis().atDirect(probe.extend("count")), jnt(before + 1), true);
+            checkEquality(LOG, Machine.evaluate(query), jnt(10), true);
+            final Rec history = analyzer.analysis();
+            final long count = List.of(localProbe, eastProbe, westProbe).stream()
+                    .mapToLong(key -> history.atDirect(key.extend("count")).intValue()).sum();
+            checkEquality(LOG, jnt(count), jnt(6), true);
+            checkPlacement(LOG, placement);
+        } finally {
+            if (previous == null) compiler.decider().jvm().remove(uri("policy"));
+            else compiler.decider().jvm().put(uri("policy"), previous);
+            analyzer.reset(localProbe).reset(eastProbe).reset(westProbe);
+        }
     }
 
     /**

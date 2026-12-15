@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type;
 
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
+
 import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
@@ -352,7 +354,11 @@ public interface Machine extends Rec, AutoCloseable {
     public static Obj evaluate(final String source) {
         final Obj compiled = Machine.current().compiler().process().apply(str(source));
         // a fail leaves the inst chain; it is returned as itself, never run
-        return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode());
+        if (compiled.isFail()) return compiled;
+        // Keep the selected program, including its caller-side latency probe, through dispatch.
+        if (compiled.tid().hasQ(ReplicaHistory.PROBE))
+            return Machine.current().processor().apply(compiled.asCode()).apply(noobj());
+        return evaluate(noobj(), compiled.asCode());
     }
 
     /**

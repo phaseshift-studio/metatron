@@ -48,6 +48,13 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
         super(configured(mutableMap(uri(APPLY), instLambda((lhs, inst) -> select(lhs.asRec()))), overrides), MACH_DECIDER_TID, vid);
     }
 
+    @Override
+    public Rec apply(final Obj source) {
+        final Compiler owner = this.compiler();
+        return Compiler.ACTIVE.isBound() && Compiler.ACTIVE.get() == owner ? Decider.super.apply(source)
+                : ScopedValue.where(Compiler.ACTIVE, owner).call(() -> Decider.super.apply(source));
+    }
+
     private static Report select(final Rec source) {
         final Report result = new Report(source.jvm(), null);
         result.selection(rec());
@@ -87,6 +94,8 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
         final Rec candidates = result.candidates();
         final Obj local = candidates.atDirect("local");
         if (!local.isRec()) return result;
+        if (uri("complete_copies").equals(local.asRec().atDirect("partition/coverage/basis")))
+            ReplicaHistory.score(result, Compiler.current());
         Obj choice = uri("local");
         Rec winner = local.asRec();
         final Obj baseline = winner.at("cost/latency_ns");

@@ -37,6 +37,19 @@ public final class SumDecisionExample {
                 run("/data/copies/+", "single_owner", 90, owners);
                 run("/data/copies/+", "local", 15, owners);
                 run("//{east,west}/n/part/+", "multiple_owners", 90, owners);
+
+                // Sample each legal alternative once. Subsequent reports use only completed runs.
+                Machine.current().compiler().decider().jvm().put(uri("policy"), uri("sum/{{2}owner_history,peer_history}/single_owner"));
+                run("/data/copies/+", "local", 1, owners);
+                run("/data/copies/+", "single_owner", 90, owners);
+                run("/data/copies/+", "single_owner", 90, rec(uri(east), lane(20), uri(west), lane(10)));
+                final Report learned = new Report();
+                final Code next = Machine.current().compiler().apply(str("from?int{*}<=(</data/copies/+>).sum()"), learned);
+                final Obj answer = Machine.current().processor().apply(next).apply(noobj());
+                System.out.println("observed choice = " + learned.selection().atDirect("choice") + ", evidence = "
+                        + learned.selection().atDirect("evidence") + ", result = " + answer);
+                if (!answer.equals(jnt(10)) || learned.selection().atDirect("evidence").asRec().isEmpty())
+                    throw new IllegalStateException("Expected a measured choice and 10: " + learned.selection());
             } finally {
                 space.close();
             }

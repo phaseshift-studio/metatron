@@ -27,6 +27,11 @@ import static studio.phaseshift.metatron.Tokens.APPLY;
 /** The compiler branch that selects among the candidates in one report. */
 public interface Decider extends Compiler.Branch {
 
+    /** Optional weighted paths from a workload through its history to an execution mode. */
+    default Obj policy() {
+        return this.atDirect("policy");
+    }
+
     @Override
     default Rec apply(final Obj source) {
         return this.atDirect(APPLY).asInst().apply(source).asRec();

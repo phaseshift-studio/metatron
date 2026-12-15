@@ -644,6 +644,16 @@ public abstract class AbstractMetatronTest {
         }
     }
 
+    /** Each assertion reads one peer at hop zero. A missing value is written as noobj in the CSV. */
+    public static void checkPlacement(final GraphittyLogger LOG, final String placement) {
+        for (final String assertion : placement.split("\\|")) {
+            final String[] pair = assertion.trim().split(" = ", 2);
+            if (pair.length != 2 || !f(pair[0]).hasHost())
+                throw MTronException.of("expected //peer/path = value, got %s", assertion);
+            checkCodeParseApply(LOG, "from?hop=0(<" + pair[0] + ">)", pair[1]);
+        }
+    }
+
     public static void checkSpaceMutation(final GraphittyLogger LOG, final String stateCode, final String mutationCode, final Map<fURI, String> expected) {
         final Machine before = Machine.current();
         final Obj stateResult = Machine.Helper.evalAt(before, () -> ObjmtronSerializer.parse(stateCode).apply());

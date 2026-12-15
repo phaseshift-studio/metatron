@@ -19,6 +19,8 @@
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
 import java.util.List;
+import studio.phaseshift.metatron.algebra.rewrite.plan.SumExecution;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import java.util.function.Supplier;
 
 import studio.phaseshift.metatron.furi.fURI;
@@ -75,6 +77,20 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         final Report report = Report.current();
         final Analyzer analyzer = this.activeAnalyzer();
         final Code parsed = Parser.Helper.toCode(stage(analyzer, "parse", () -> this.parser().apply(source, report)));
+        if (SumExecution.matches(parsed) && Compiler.current().decider().policy().isUri()) {
+            final Report run = report == Report.NoopReport.INSTANCE ? new Report() : report;
+            final Rec previous = run.selection();
+            final Code compiled = run.within(() -> this.compile(parsed, run, analyzer));
+            final Rec selected = run.selection();
+            final Obj probe = selected.atDirect(ReplicaHistory.PROBE);
+            if (selected != previous && probe.isUri())
+                return compiled.tid(compiled.tid().q(ReplicaHistory.PROBE, probe.uriValue().toString()));
+            return compiled;
+        }
+        return this.compile(parsed, report, analyzer);
+    }
+
+    private Code compile(final Code parsed, final Report report, final Analyzer analyzer) {
         final Rewriter rewriter = this.rewriter();
         final Code rewritten;
         if (null == analyzer && !Rewriter.Helper.ANALYZER.isBound()) {

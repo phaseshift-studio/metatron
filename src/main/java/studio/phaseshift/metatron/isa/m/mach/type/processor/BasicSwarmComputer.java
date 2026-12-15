@@ -37,6 +37,8 @@ import studio.phaseshift.metatron.isa.m.type.impl.MObjs;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
+
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -304,7 +306,13 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
             Analyzer.PROFILE.set(this.profile);
         this.runs.incrementAndGet();
         try {
-            return this.runMonads(statistics);
+            final String probe = this.code().tid().q(ReplicaHistory.PROBE);
+            final Analyzer history = probe == null ? null : Machine.current().compiler().activeAnalyzer();
+            final long start = Analyzer.Helper.start(history);
+            final Obj result = this.runMonads(statistics);
+            if (history != null && result.isInt())
+                Analyzer.Helper.stop(history, f(probe), start);
+            return result;
         } finally {
             this.runs.decrementAndGet();
             if (this.profile != outer)

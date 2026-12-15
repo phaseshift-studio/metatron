@@ -830,7 +830,9 @@ public class machInstSet extends AbstractInstSet {
                                         MACH_DECIDER_TYPE = TypeBuilder.build()
                                                 .tid(MACH_MACHINE_COMPONENT_TID)
                                                 .vid(MACH_DECIDER_TID, "selects among the candidates in a compiler decision")
-                                                .isaPredicate(TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from report to decision"))
+                                                .isaPredicate(TypeBuilder.DocArg.of(uri(APPLY).maybe().asUri(), INST_TYPE, "the instruction from report to decision"),
+                                                        TypeBuilder.DocArg.of(uri("policy").maybe(), URI_TYPE,
+                                                                "weighted sum/{owner_history,peer_history}/single_owner paths for complete replicas"))
                                                 .constructor(arg -> new BasicDecider(arg.asRec().jvm(), arg.vid()))
                                                 .inst(MACH_INST_TID.extend("decide").dom(MACH_DECIDER_TID).rng(MACH_DECISION_TID),
                                                       lst(T(MACH_DECISION_TID)),
