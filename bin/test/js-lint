@@ -1,0 +1,12 @@
+#!/bin/bash
+# bin/test/js-lint — the static check of the portal's JavaScript: ESLint's no-undef and no-unused-vars
+# (eslint.config.mjs) over the sdk, ui, app and tests, the card code the portal runs from the machine, and the node
+# peer the java suite drives. bin/lint runs it in the build image, where the pinned eslint is installed.
+set -uo pipefail
+
+cd "$(dirname "$(readlink -f "$0")")/../.."
+
+exec eslint --config eslint.config.mjs \
+    docs/website/js/app docs/website/js/sdk docs/website/js/ui docs/website/js/test \
+    docs/website/js/index.js docs/website/js/module-doc.js \
+    boot/space/web/cards src/test/js

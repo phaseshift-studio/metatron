@@ -38,7 +38,7 @@
  */
 import { fURI, cInt, f, topLevelQuestion } from './furi.js';
 import {
-    PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
+    Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
     Fail, Type, Inst, Code, Objs, noobj, BASE_TID
 } from './mtron-obj.js';
 
@@ -47,7 +47,6 @@ const FROM_INST_TID = '/m/inst/from';
 const AUTO_INST_TID = '/m/inst/auto';
 const AUTO_FROM_INST_TID = '/m/inst/auto_from';
 const AUTO_AT_INST_TID = '/m/inst/auto_at';
-const ISA_NAMES = new Set(['isa', '/m/inst/isa']);
 
 /* the four code presentations, richest first — the name toggle walks this
    cycle: full (D) → short names (C) → no vids (B) → bare (A) → full … */

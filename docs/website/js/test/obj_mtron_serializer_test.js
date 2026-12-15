@@ -19,7 +19,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, write, real, int, quote, angleQuoted, deref, plain, writeCodeForm, FORMS, FULL_FORM, nextForm } from '../sdk/obj_mtron_serializer.js';
 import { f } from '../sdk/furi.js';
-import { Int, Real, Str, Uri, Lst, Rec, Rel, Type, Inst, noobj } from '../sdk/mtron-obj.js';
+import { Int, Real, Str, Uri, Lst, Rec, noobj } from '../sdk/mtron-obj.js';
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
 function t(cond, label) { assert.ok(cond, label); }

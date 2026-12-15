@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# bin/lint — the static half of bin/verify: spotless:check + checkstyle:check in the build image.
+# bin/lint — the static half of bin/verify: spotless:check + checkstyle:check, then the portal JavaScript's eslint
+# (bin/test/js-lint), in the build image.
 #
 # The format check is ratcheted to origin/main (see pom.xml), so it reviews the files a branch touched, not the 900
 # files it did not. `bin/metatron-docker build fmt` applies the format.

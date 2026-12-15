@@ -21,7 +21,7 @@ import { f } from '../sdk/furi.js';
 import { parse, write } from '../sdk/obj_mtron_serializer.js';
 import { mFluent, StartLess } from '../sdk/mfluent.js';
 
-const { from_, move_, start_, inst_, repeat_, auto_, cut_, count_ } = StartLess;
+const { from_, move_, start_, inst_, auto_, cut_, count_ } = StartLess;
 
 /* what the machine reads back, written again: the writer and the reader agree on a built chain */
 const idem = (chain) => assert.equal(write(parse(write(chain))), write(chain), write(chain));

@@ -54,7 +54,6 @@ const LOOPBACK_HOSTS = new Set([
 ]);
 
 const HOST_PATTERN = /((?:[^.]+\\.)+)([^.]+\.[^.]+)(?::(\d+))?/;
-const TEMPLATE_RE = /\$\{([^}]+)\}/g;
 
 /* ---------------------------------------------------------------------------
  * Query ordering — the canonical spelling of a uri's query.

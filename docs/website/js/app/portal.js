@@ -136,8 +136,6 @@ function setDot(el, state) {
     if (state) el.classList.add(state);
 }
 
-const ms = (n) => n + " ms";
-
 /* ── card span ──────────────────────────────────────────────────────────
    a obj_card's span is [col=>n,row=>n]; a field the page leaves out is
    the UI's choice (1). the grid is 4 columns, so col is clamped to it. */
@@ -272,7 +270,6 @@ function makeResizable(root) {
         const startY = ev.clientY;
         const startW = rect.width;
         const startH = rect.height;
-        const startCol = Number(root.dataset.col) || 1;
         const startRow = Number(root.dataset.row) || 1;
         const gs = getComputedStyle(grid);
         const gap = parseFloat(gs.columnGap) || parseFloat(gs.rowGap) || 14;

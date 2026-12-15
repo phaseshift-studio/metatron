@@ -18,7 +18,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { f } from '../sdk/furi.js';
-import { PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel, Fail, noobj, of } from '../sdk/mtron-obj.js';
+import { PlatonicObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel, Fail, noobj, of } from '../sdk/mtron-obj.js';
 import { fromJSON, toJSON } from '../sdk/mtron-obj.js';
 import { parse, write, plain } from '../sdk/obj_mtron_serializer.js';
 

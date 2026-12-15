@@ -37,7 +37,7 @@
 #
 #   bin/metatron-docker build                         # isolated: mvn package -DskipTests
 #   bin/metatron-docker build test -Dtest=HotkeysTest # isolated: mvn test
-#   bin/metatron-docker build lint                    # local: spotless:check + checkstyle:check
+#   bin/metatron-docker build lint                    # local: spotless:check + checkstyle:check + eslint
 #   bin/metatron-docker build fmt                     # local: spotless:apply (touched files only)
 #   bin/metatron-docker build docs [dir|file.md]      # isolated: MarkdownRunner --html (jar rebuilt when stale)
 #   MTRON_DISTRIBUTED=1 bin/metatron-docker build docs docs/articles  # prefer executable owner plans
@@ -450,7 +450,7 @@ cmd_build() {
         lint)
             ensure_build_image
             # shellcheck disable=SC2086
-            build_run sh -c "mvn $MVN_OPTS -q spotless:check checkstyle:check $(recorded_pom "$@") $* || exit 1"
+            build_run sh -c "mvn $MVN_OPTS -q spotless:check checkstyle:check $(recorded_pom "$@") $* && bin/test/js-lint || exit 1"
             ;;
         fmt)
             ensure_build_image

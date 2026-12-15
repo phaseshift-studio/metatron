@@ -668,6 +668,7 @@ const { from_, move_ } = StartLess;
                 const [processR, peerR, rosterR, listenerR, computerR, tracerR, instsetR] = await Promise.all([
                     effective("compiler/process", (value) => !value || !value.typer),
                     effective("net/peer", (value) => !value || !Object.keys(value).length),
+                    /* read for whether the roster is the parent's: the network tile marks itself inherited */
                     effective("net/roster", (value) => !value || !value.machine),
                     /* the LISTENERS are the machine's own server sockets, not the roster's
                        discovery entries: the listener table (::net/listener) has one row
@@ -680,7 +681,6 @@ const { from_, move_ } = StartLess;
                 if (my !== token) return;
                 const process = processR.value;
                 const peer = peerR.value;
-                const roster = rosterR.value;
                 const listener = listenerR.value;
                 const computer = computerR.value;
                 const tracer = tracerR.value;
@@ -814,7 +814,6 @@ const { from_, move_ } = StartLess;
         const evalData = (api && typeof api.data === "function") ? (expr) => api.data(String(expr)) : null;
         const declared = String((env && env.vid) || "::net");
         const dynamic = declared.charAt(0) === "~";
-        let frame = (api && api.currentFrame) ? api.currentFrame() : null;
         /* keep the ~ so the network's parental-prefix inheritance resolves against
            the frame: an absolute ::a::b::net reads only the child's own slot, but
            the roster and peers are shared, so they live at the parent */
@@ -1035,13 +1034,6 @@ const { from_, move_ } = StartLess;
             el.appendChild(node("span", "network-title", title));
             el.appendChild(node("span", "network-sub", sub));
             if (count != null) el.appendChild(node("span", "network-count", String(count)));
-        }
-
-        function row(label, value) {
-            const el = node("div", "mpanel-row");
-            el.appendChild(node("span", "mpanel-k", label));
-            el.appendChild(node("span", "mpanel-v", value));
-            return el;
         }
 
         /* A DISCOVERY SOURCE: the roster's `discover` stream holds the protocols that fill
@@ -1537,7 +1529,6 @@ const { from_, move_ } = StartLess;
         if (dynamic) {
             document.addEventListener("metatron:frame", (ev) => {
                 if (!box.isConnected) return;
-                frame = ev.detail;
                 load();
             }, {signal: api.signal});
         }
@@ -1715,15 +1706,6 @@ const { from_, move_ } = StartLess;
             const full = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
             return full.length > limit ? full.slice(0, limit - 1) + "…" : full;
         };
-        const fieldOf = (rec, name) => {
-            let found = null;
-            if (rec && rec.isRec && rec.isRec())
-                rec.js.forEach((value, key) => {
-                    if (String(key) === name || String(key).split("/").pop() === name) found = value;
-                });
-            return found;
-        };
-
         const lane = (peer, data) => {
             const details = document.createElement("details");
             details.className = "wire-lane";
@@ -2130,11 +2112,6 @@ const { from_, move_ } = StartLess;
              *<vid>.-<[_,>>trace]  ==>  [analysis::[…], trace::[…]]
            the first element is the meters (peer gauge, wire counters), the second is the
            wire's window. One read, two sections. */
-        const brief = (obj, limit) => {
-            if (obj == null || typeof obj !== "object") return String(obj == null ? "" : obj);
-            const text = write(obj).replace(/^str::/, "");
-            return text.length > limit ? text.slice(0, limit - 1) + "…" : text;
-        };
         const fieldOf = (rec, name) => {
             let found = null;
             if (rec && rec.isRec && rec.isRec())
@@ -3387,6 +3364,11 @@ const { from_, move_ } = StartLess;
 
     async function fillProfile(env, api, box, note, source) {
         const field = (rec, name) => (rec ? rec.at(name).orElse(null) : null);
+        /* THE PROFILE READ RIDES A BACKGROUND LANE (the profile itself and the format button's >>format): on the
+           page's shared chain it queues behind the panels' polls */
+        const read = (expr, lane) => (api && typeof api.mtronApart === "function")
+            ? api.mtronApart(expr, lane)
+            : (api && typeof api.mtron === "function" ? api.mtron(expr) : Promise.resolve(""));
         const num = (obj) => {
             if (obj == null || (obj.isNoObj && obj.isNoObj())) return null;
             const n = Number(obj.js);
@@ -3412,12 +3394,6 @@ const { from_, move_ } = StartLess;
                and the panel comes back without touching the machine. */
             cacheKey = String((api && api.instance) || "") + " " + source;
             const cached = PROFILE_RECENT.get(cacheKey);
-            /* THE PROFILE READ RIDES A BACKGROUND LANE: on the page's shared chain it
-               queues behind the panels' polls (a roster read can take seconds), which is
-               exactly what the heartbeat then counts. */
-            const read = (expr, lane) => (api && typeof api.mtronApart === "function")
-                ? api.mtronApart(expr, lane)
-                : (api && typeof api.mtron === "function" ? api.mtron(expr) : Promise.resolve(""));
             let text = "";
             try {
                 if (cached && Date.now() - cached.at < PROFILE_TTL) {
@@ -4519,9 +4495,9 @@ function compilerPanel(env, api) {
             const separator = () => {
                 if (components.children.length) components.appendChild(node("span", "compiler-sep", "·"));
             };
-            const first = top("parser", nameOf(at(rec, "parser")));
+            top("parser", nameOf(at(rec, "parser")));
             separator();
-            const second = top("rewriter", nameOf(at(rec, "rewriter")));
+            top("rewriter", nameOf(at(rec, "rewriter")));
             separator();
             const third = top("resolver", nameOf(resolver));
             /* the resolver's parts sit in one parenthesised group after it */
@@ -5232,7 +5208,7 @@ function explanationPanel(env, api) {
             section.appendChild(head);
             const factory = explainExtension(entry.name);
             if (!factory) {
-                const formatted = field(entry.rec, "format");
+                const formatted = entry.rec && entry.rec.at ? entry.rec.at("format").orElse(null) : null;
                 section.appendChild(node("pre", "exp-raw", formatted && formatted.isStr() ? formatted.js : write(entry.rec)));
             } else {
                 try {
