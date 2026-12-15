@@ -223,11 +223,11 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * A CALL THAT CHANGES A FIBER'S TYPE IS A PROJECTION (Marko, 2026-11-09): it answers the instruction's results,
      * not the rec::T. {@code gt(18)} turns the int at {@code age} into a bool, so it answers {@code true} — and a
      * {@code money} compared is a bool, not a money; {@code rank} turns the ninja at {@code lead} into an int, so it
-     * answers {@code 11}. ONE fiber that changes is enough: the filter {@code big} keeps both ints of
-     * {@code [a=>8,b=>9]} (a lift, the pair comes back) but drops the {@code 4} of {@code [a=>8,b=>4]} ({@code noobj}
-     * is a change of type), so that call projects to the {@code 8} it kept. A fail at a fiber is not the identity: it
-     * propagates — {@code div(0)} has no int answer, and a str {@code power} breaks {@code rank}'s range — or a call
-     * that broke on a fiber would read as a success.
+     * answers {@code 11}. ONE fiber that changes type is enough. A filter changes a count, never a type (Marko,
+     * 2026-12-15), so it lifts as a conjunction: {@code large} keeps both ints of {@code [a=>8,b=>9]} (the pair comes
+     * back) and drops the {@code 4} of {@code [a=>8,b=>4]}, which leaves no pair. A fail at a fiber is not the
+     * identity: it propagates — {@code div(0)} has no int answer, and a str {@code power} breaks {@code rank}'s range —
+     * or a call that broke on a fiber would read as a success.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -246,14 +246,14 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "money -> noobj",
             "money -> rec[amount]::T[?[amount=>real::T,currency=>str::T]]@money",
             "rank -> |inst?rng=int&dom=ninja(){ >>power }",
-            "|inst?int{?}<=int(){ is(gt(5)) }@big",
+            "|inst?int{?}<=int(){ is(gt(5)) }@large",
     })
     @CsvSource(value = {
             "person[int]::[name=>'marko',age=>29].gt(18)                                       % true",
             "money[real]::[amount=>9.99,currency=>'USD'].gt(5.0)                               % true",
             "squad[ninja]::[name=>'alpha',lead=>ninja::[name=>'kai',power=>11]].rank()         % 11",
-            "pair[int,int]::[a=>8,b=>9,tag=>'x'].big()                                         % pair[int,int]::[a=>8,b=>9,tag=>'x']",
-            "pair[int,int]::[a=>8,b=>4,tag=>'x'].big()                                         % 8",
+            "pair[int,int]::[a=>8,b=>9,tag=>'x'].large()                                       % pair[int,int]::[a=>8,b=>9,tag=>'x']",
+            "pair[int,int]::[a=>8,b=>4,tag=>'x'].large()                                       % noobj",
             "person[int]::[name=>'marko',age=>29].div(0)                                       % <ERROR>",
             "squad[ninja]::[name=>'alpha',lead=>ninja::[name=>'kai',power=>'feeble']].rank()   % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
@@ -339,6 +339,323 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "person[int]::[name=>'marko',age=>29] == [city=>'santafe']                     % noobj",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAKeyedSelectAnswersAPlainRec(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE LIFT IS A MONOID ACTION. A bundle is the product of its fibers, and the lift lets an instruction on a fiber's
+     * type act on the product, so it keeps composition and identity: two lifted calls are the lift of their composite
+     * ({@code maul} is {@code hurt(2).hurt(3)} on a ninja), a span powers the lift as it powers the instruction, and an
+     * instruction that answers its own ninja leaves the bundle as it is. Each law is paired with the value one of its
+     * sides answers, so a law cannot hold by both sides failing alike.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja<=ninja(){ hurt(2).hurt(3) }@maul",
+            "|inst?ninja<=ninja(){ id() }@same",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+    })
+    @CsvSource(value = {
+            "*kai.hurt(2).hurt(3).eq(*kai.maul())                 % true",
+            "*kai.maul()>>role>>hp                                 % 95",
+            "*kai.{3}hurt(2).eq(*kai.hurt(2).hurt(2).hurt(2))      % true",
+            "*kai.{3}hurt(2)>>role>>hp                             % 94",
+            "*kai.same().eq(*kai)                                  % true",
+            "*kai.same()>>role>>hp                                 % 100",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testTheLiftIsAMonoidAction(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * LIFTS ON DISJOINT FIBERS COMMUTE. {@code hurt} is about the ninja at {@code role} and {@code graze} about the
+     * horse at {@code mount}, so neither reaches what the other moves, and the two orders answer one bundle: the
+     * fibers are independent factors of the product.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?horse<=horse(){ >>= [stamina=> + 1] }@graze",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+    })
+    @CsvSource(value = {
+            "*kai.hurt(2).graze().eq(*kai.graze().hurt(2))    % true",
+            "*kai.hurt(2).graze()>>role>>hp                   % 98",
+            "*kai.hurt(2).graze()>>mount>>stamina             % 6",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testLiftsOnDisjointFibersCommute(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * LIFTING COMMUTES WITH PROJECTING. Navigating to a fiber after a lifted call reads what the call computed there,
+     * so lifting and then projecting equals projecting and then calling: {@code >>role} is equivariant. This is the law
+     * that lets a chain ending in a projection skip rebuilding the bundle.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?horse<=horse(){ >>= [stamina=> + 1] }@graze",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+    })
+    @CsvSource(value = {
+            "*kai.hurt(2)>>role.eq(*kai>>role.hurt(2))      % true",
+            "*kai.graze()>>mount.eq(*kai>>mount.graze())    % true",
+            "*kai>>role.hurt(2)>>hp                         % 98",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testLiftingCommutesWithProjecting(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE PARALLEL FIBERS MOVE IN LOCKSTEP. A call about two fibers of one type moves both in one step, the diagonal
+     * action, and a span runs the lockstep as many times: three steps of {@code hurt(2)} on both ninjas are one
+     * {@code hurt(6)} on both.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+    })
+    @CsvSource(value = {
+            "*team.hurt(2)                          % duo[ninja,ninja]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
+            "*team.{3}hurt(2).eq(*team.hurt(6))     % true",
+            "*team.{3}hurt(2)>>b>>hp                % 44",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testTheParallelFibersMoveInLockstep(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A LIFT DISTRIBUTES OVER A STREAM. A lifted call takes one bundle at a time, so a stream of bundles answers the
+     * stream of their lifts: {@code start(*kai,*marko).hurt(2)} is {@code start(*kai.hurt(2),*marko.hurt(2))}, whether
+     * the bundles share a type or not, and a plain ninja in the same stream takes the call itself. Each bundle comes back
+     * a bundle, so its own name still reads.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "marko -> human[ninja,horse]::[name=>'marko',age=>29,role=>ninja::[hp=>90,weapon=>sai],mount=>horse::[stamina=>3]]@marko",
+            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+    })
+    @CsvSource(value = {
+            "start(*kai,*marko).hurt(2)>>role>>hp                        % {98,88}",
+            "start(*kai,*marko).hurt(2)>>name                            % {'kai','marko'}",
+            "start(*kai,*team).hurt(2)>>role>>hp                         % 98",
+            "start(*kai,*team).hurt(2)>>a>>hp                            % 98",
+            "start(*kai,*team).hurt(2)>>b>>hp                            % 48",
+            "start(*kai,ninja::[hp=>10,weapon=>uzi]).hurt(2)>>role>>hp   % 98",
+            "start(*kai,ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp         % 8",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testALiftDistributesOverAStream(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A COUNT IS NO TYPE (Marko, 2026-12-15). A call that changes only how many a fiber holds does not project by
+     * itself: the bundle takes its fibers' answers one combination at a time. The filter {@code slay} is a conjunction,
+     * so a duo whose ninjas both pass comes back and one with a fallen ninja leaves no duo. {@code spar} answers each
+     * ninja twice, unhurt and hurt, so kai becomes two bundles and the duo two times two, each a's answer beside each
+     * b's. The call's point copies the whole bundle, and a span is walked on the call, each run a lift of its own, so a
+     * run's ninjas stay together on a read bundle and on a literal one, a negative run is the call's converse, and a
+     * run after a projection takes the call itself on what the projection answered.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "person -> noobj",
+            "person -> rec[age]::T[?[name=>str::T,age=>int::T]]@person",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
+            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+    })
+    @CsvSource(value = {
+            // a lifted filter is a conjunction: both ninjas pass, one falls, both fall
+            "*team.hurt(-20).slay()                          % duo[ninja,ninja]::[a=>ninja::[hp=>120,weapon=>uzi],b=>ninja::[hp=>70,weapon=>sai]]",
+            "*team.slay()                                    % noobj",
+            "*team.hurt(45).slay()                           % noobj",
+            // a fiber that answers several makes a bundle for each, every a's answer beside every b's
+            "*kai.spar()>>role>>hp                           % {100,90}",
+            "*kai.spar()>>name                               % {2}'kai'",
+            "*team.spar().count()                            % 4",
+            "*team.spar().is(>>a>>hp.eq(90))>>b>>hp          % {50,40}",
+            // the point copies the bundle: three duos, each hurt once
+            "*team.hurt{3}(2).count()                        % 3",
+            "*team.hurt{3}(2)                                % {3}duo[ninja,ninja]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
+            // a span is walked on the call, each run a lift: a run's ninjas stay together
+            "*team.{0,2}hurt(2).count()                      % 3",
+            "*team.{0,2}hurt(2).is(>>a>>hp.eq(98))>>b>>hp    % 48",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].{0,2}hurt(2).is(>>a>>hp.eq(96))>>b>>hp % 46",
+            // a negative run is the call's converse, built from the call's own arguments
+            "person[int]::[name=>'marko',age=>29].{-1}plus(1)        % person[int]::[name=>'marko',age=>28]",
+            // a run after a projection takes the call on what the projection answered
+            "*team.{2}hurt?ninja<=(2)                        % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testACountIsNoType(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * SEVERAL BUNDLES WRITE NOTHING BACK. An anchored lift that answers one bundle writes it back at the bundle's
+     * address ({@code @kai.hurt(2)}), but a call that answers several ({@code spar} makes two kais) has no one bundle to
+     * store, so the stored kai stays as it was.
+     */
+    @Training.SkipTraining(reason = "each row is an evaluation followed by a separate read of the stored kai, not one expression->value pair")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+    })
+    @CsvSource(value = {
+            // evaluate        % read back         % stored
+            "@kai.spar()       % *kai>>role>>hp    % 100",
+            "@kai.hurt(2)      % *kai>>role>>hp    % 98",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testSeveralBundlesWriteNothingBack(final String evaluate, final String fetch, final String stored) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, evaluate, fetch, stored);
+    }
+
+    /**
+     * A FIBER THAT HOLDS COPIES IS FOLDED WHOLE. A pattern fiber reads equal values bulked, {@code trail::[2.0,2.0]} at
+     * {@code geo/+} being {@code {2}2.0}, and a reducer lifted onto it takes the value as the fiber holds it, every copy
+     * folded, as it would at the fiber itself.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "trail -> noobj",
+            "trail -> lst::T[?[real::T,real::T]]@trail",
+            "hiker -> noobj",
+            "hiker -> rec[geo/+]::T[?[name=>str::T,geo=>trail::T]]@hiker",
+    })
+    @CsvSource(value = {
+            "hiker[real{2}]::[name=>'marko',geo=>trail::[2.0,2.0]].sum?<=real{*}()   % 4.0",
+            "hiker[real{2}]::[name=>'marko',geo=>trail::[2.0,3.5]].sum?<=real{*}()   % 5.5",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAFiberThatHoldsCopiesIsFoldedWhole(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A RANGE THE CALLER WRITES DECIDES (Marko, 2026-12-15). With no range written, a call lifts unless a fiber changes
+     * type. A written range overrides that: the bundle's type ({@code ?human<=}, {@code ?duo<=}) lifts, and any other
+     * ({@code ?ninja<=}) projects to the fibers' answers, which must be of that range, so {@code hurt?int<=} (a ninja is
+     * no int) and {@code shout?int<=} (its str fiber answers a bool) fail. A lift writes back what its fibers held, so
+     * asking for the bundle when a fiber changes type ({@code shout?tagged<=}) fails too.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "tagged -> noobj",
+            "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
+            "shout?dom=int -> |inst?<=int(){ plus(1) }",
+            "shout?dom=str -> |inst?<=str(){ true }",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+            "jin -> human[ninja,horse]::[name=>'jin',age=>25,role=>ninja::[hp=>90,weapon=>sai],mount=>horse::[stamina=>4]]@jin",
+    })
+    @CsvSource(value = {
+            "*kai.hurt(2)>>role>>hp                                    % 98",
+            "*kai.hurt?human<=(2)>>role>>hp                            % 98",
+            "*kai.hurt?ninja<=(2)                                      % ninja::[hp=>98,weapon=>uzi]",
+            "*team.hurt?duo<=(2)>>b>>hp                                % 48",
+            "*team.hurt?ninja<=(2)                                     % {ninja::[hp=>98,weapon=>uzi],ninja::[hp=>48,weapon=>sai]}",
+            "*kai.hurt?int<=(2)                                        % <ERROR>",
+            "tagged[int,str]::[hits=>1,label=>'hi'].shout?int<=()      % <ERROR>",
+            "tagged[int,str]::[hits=>1,label=>'hi'].shout?tagged<=()   % <ERROR>",
+            // over a stream of bundles, a written range decides member by member
+            "start(*kai,*jin).hurt(2)>>name                            % {'kai','jin'}",
+            "start(*kai,*jin).hurt?ninja<=(2)>>hp                      % {98,88}",
+            "start(*kai,*jin).hurt?ninja<=(2)>>name                    % noobj",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAWrittenRangeDecides(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

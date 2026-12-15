@@ -45,11 +45,22 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
  * <pre>
  * person[int]::[name=>'marko',age=>29].plus(1)   =>   person[int]::[name=>'marko',age=>30]
  * </pre>
- * THE PROJECTION (Marko, 2026-11-09): when the instruction CHANGES a fiber's type (its type or multiplicity), the
- * call is a projection, and it answers the instruction's results rather than the bundle:
+ * THE PROJECTION (Marko, 2026-11-09): when the instruction CHANGES a fiber's type, the call is a projection, and it
+ * answers the instruction's results rather than the bundle:
  * <pre>
  * person[ninja]::[role=>ninja::[…],name=>'marko'].fight()   =>   the str fight answers (fight: ninja => str)
  * </pre>
+ * A COUNT IS NO TYPE (Marko, 2026-12-15): a call that changes only how many a fiber holds still lifts, one bundle for
+ * each combination of its fibers' answers, so a lifted filter is a conjunction (a fiber that answers nothing leaves no
+ * bundle) and a fiber that answers several makes a bundle for each. The call's point is the lift's, so it copies the
+ * whole bundle, and each run of a span is a lift of its own.
+ * <p>
+ * A RANGE THE CALLER WRITES DECIDES (Marko, 2026-12-15): {@code person[ninja]} makes the lift the call's meaning, so
+ * {@code hurt(2)} on a person answers the person, {@code hurt?person<=(2)} says so, and {@code hurt?ninja<=(2)} asks
+ * for the fibers' answers instead, a projection whose answers must be of that range. A lift writes back what its
+ * fibers held, so asking for the bundle when a fiber changes type fails. A call the compiler bound before it reached
+ * the bundle carries its overload's own range, which decides nothing.
+ * <p>
  * An instruction about the bundle ITSELF — a typer, a generic domain, the rec form, or the bundle's own name — is the
  * bundle's, applied to it alone as any instruction is applied to any rec, and the fibers are not asked.
  * <p>
@@ -71,9 +82,12 @@ public interface FiberedRec extends Rec {
      * THE LIFT of {@code inst}: run it on every fiber whose value it is about ({@link Helper#applicable}) and write
      * each result back at its fiber — or, when a result changes its fiber's type, THE PROJECTION: the results.
      *
-     * @param inst the call, resolved or not (each fiber resolves it against the object it holds)
-     * @return the bundle with its fibers moved; the results, summed, when a fiber's type changes; {@code noobj} when
-     * the call is about no fiber; the first uncaught fail
+     * @param inst the call, resolved or not (each fiber resolves it against the object it holds), its point already
+     *             on the lift ({@link Helper#lift})
+     * @return the bundles, one for each combination of its fibers' answers (none when a fiber answers nothing); the
+     * results, summed, when a fiber's type changes or the call's written range names another type; {@code noobj} when
+     * the call is about no fiber; a fail when a written range asks for the bundle and a fiber changes type, or when a
+     * projection answers outside the written range; the first uncaught fail
      */
     Obj lift(Inst inst);
 
@@ -123,7 +137,11 @@ public interface FiberedRec extends Rec {
          * @return {@code cinst}, or its lift on a bundle's type
          */
         public static Inst resolve(final Type type, final Inst cinst, final Inst inst) {
-            return !isBundle(type) || applicable(true, type, cinst, inst) ? cinst : lift(inst);
+            // A SPANNED CALL STAYS FOR RUN TIME (2026-12-15): its runs are walked on the bundle (Inst.Helper.runs),
+            // each run lifted when it is resolved, so a negative run builds its converse from the call's own arguments
+            // and a run after a projection resolves on what the projection answered
+            return !isBundle(type) || applicable(true, type, cinst, inst) ? cinst
+                    : inst.tid().s().isOne() ? lift(inst) : inst;
         }
 
         /**
@@ -131,9 +149,18 @@ public interface FiberedRec extends Rec {
          * parallel fibers) — an instruction bound for one subject would be offered to fibers it is not about. It takes
          * one obj and answers any (the bundle when it lifts, the results when it projects), and shipped without its
          * function it re-resolves to the same lift.
+         * <p>
+         * THE CALL'S POINT IS THE LIFT'S (Marko, 2026-12-15): a point copies the whole lifted call, so the lift carries
+         * it and every fiber takes the call without it: {@code hurt{3}(2)} on a duo is three duos each hurt once, not
+         * each ninja tripled. A span is walked on the call before the call meets the bundle ({@link Inst#apply}), so
+         * each of its runs is a lift of its own and the runs keep the fibers together. A value the lift is handed that
+         * is no bundle, as a projection's answer is, takes the call itself.
          */
         private static Inst lift(final Inst inst) {
-            return instC(inst.tid().basePath().dom(ALL).rng(ALL_STAR), lst(), (bundle, lifted) -> fiberedRec(bundle.asRec()).lift(inst));
+            final fURI called = inst.tid();
+            final Inst step = inst.tid(called.cLess());
+            return instC(called.basePath().dom(ALL).rng(ALL_STAR).p(called.p()), lst(), (lhs, lifted) ->
+                    isBundle(lhs) ? fiberedRec(lhs.asRec()).lift(step) : Processor.Helper.apply(lhs, step));
         }
 
         /**

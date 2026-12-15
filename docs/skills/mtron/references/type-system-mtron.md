@@ -769,9 +769,19 @@ The rest of the rules:
 
 - a call that **changes a fiber's type** is a PROJECTION: it answers the instruction's results, summed as a
   multiplicity, not the bundle — `fight: ninja => str` answers the str, and `*twin.rank()` (two ninjas, `rank` an int)
-  answers `{11,3}`. The type is the one the replaced value had, its multiplicity included, so a `sum` over the
-  `real{2}` at `rec[geo/+]` projects too, and a filter that drops one fiber's value (`noobj`) projects to what it
-  kept. One changed fiber is enough. `noobj` is the sum's identity.
+  answers `{11,3}`. One changed fiber is enough. `noobj` is the sum's identity. A fiber whose path has a pattern
+  (`rec[geo/+]`) is never written back, so a `sum` over its `real{2}` projects too, folding both copies.
+- **a count is no type** (Marko, 2026-12-15): a call that changes only how many a fiber holds still lifts, one bundle
+  for each combination of its fibers' answers. A lifted filter is a conjunction: with `pair` fibering its ints `a` and
+  `b`, and `large` keeping an int above 5, `pair[int,int]::[a=>8,b=>9].large()` is the pair and
+  `pair[int,int]::[a=>8,b=>4].large()` is `noobj`. A fiber that answers several makes a bundle for each.
+- a call's **point** copies the whole lift, and its **span** runs the lift that many times: with `hurt` taking a
+  ninja's hp down and `team` a bundle of two ninjas, `*team.hurt{3}(2)` is three teams each hurt once, and
+  `*team.{2}hurt(2)` hurts both ninjas twice. A negative span runs the converse (`.{-1}plus(1)` lowers an age by one).
+- **a written range decides** (Marko, 2026-12-15): `*marko.hurt?person<=(2)` lifts, and `*marko.hurt?ninja<=(2)`
+  projects to the ninja, whose answers must be of that range. A lift writes back what its fibers held, so asking for
+  the bundle when a fiber changes type fails. A call bound before it reached the bundle (a stream's member) carries
+  its overload's own range, which decides nothing.
 - a `fail::` from a fiber the call DID apply to is not the identity — it PROPAGATES — or a call that broke on one
   fiber would read as a success.
 - a lift is **one level deep**: each fiber resolves the call against the object it holds, so a fiber that is itself a
@@ -779,7 +789,8 @@ The rest of the rules:
 - `Inst.Form.typer` — `as`, `::`, `type`, `vid`, `tid` — **never lifts**: a typer retypes the one object it is given.
 - ref-writes (`<uri> -> obj`) are address-precise and never lift, and `update` (`>>=`), whose domain is any obj, is
   the bundle's own.
-- a lift is a VALUE, not a write: a lifted `*marko` copy leaves `marko` untouched.
+- a lift is a VALUE, not a write: a lifted `*marko` copy leaves `marko` untouched. `@marko` writes back a lift that
+  answers one bundle at one copy; several bundles, or copies, are values, and none of them is written back.
 - a bundle whose fibers the call is about none of yields `noobj` — a miss is not a failure. The same miss on a
   non-bundle value is still a loud `unable to locate inst-f`, because there is nothing else to try.
 

@@ -339,8 +339,15 @@ fiber's type is expected (the fiber check at the top of `Type.test` and `Obj.Hel
 acceptance and not identity, so that rule is not consulted for dispatch. A fiber the call is not about is left as it
 is; a `fail::` from a fiber it DID apply to propagates. A call that CHANGES a fiber's type is a PROJECTION: `lift`
 answers the instruction's results, summed, rather than the bundle (`fight: ninja => str` answers the str). The type
-is the one the replaced value had, multiplicity included, and it is asked of the fiber, never of the rebuilt bundle,
-since a bundle also passes as any of its fibers' types; one changed fiber projects the whole call.
+is the one the replaced value had, compared one copy at a time (a count is no type), and it is asked of the fiber,
+never of the rebuilt bundle, since a bundle also passes as any of its fibers' types; one changed fiber projects the
+whole call. A call that changes only counts lifts, one bundle for each combination of its fibers' answers, so a lifted
+filter is a conjunction; only one bundle at one copy keeps the address the bundle was read with, so several bundles
+write nothing back. A range written on a call that reaches the bundle unbound decides: the bundle's type lifts, any
+other projects, its answers held to that range; a call bound before it reached the bundle carries its overload's
+range, which decides nothing. `FiberedRec.Helper.lift` puts the call's point on the lift, which copies the whole
+bundle, and the fibers take the call without it; a spanned call stays unbound when it compiles, so `Inst#apply` walks
+its runs and each run resolves to a lift of its own.
 `MFiberedRec.fiberedRec(rec)` wraps a bundle's fields without a copy, a check or a write.
 
 The default processor is **`SwarmProcessor`** (extends `VirtualThread`, implements `MonadProcessor`), a monadic step
