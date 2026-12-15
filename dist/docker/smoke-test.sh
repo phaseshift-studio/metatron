@@ -7,7 +7,7 @@
 # IMAGE defaults to $METATRON_IMAGE or metatron:dev (what bin/metatron-docker image
 # builds); CI passes its own tag explicitly.  The test starts the compose
 # deployment in its own project/container/volume on free host ports, waits for the
-# HTTP surface (/, /portal) and a websocket handshake on /mtron, checks the boot
+# HTTP surface (/, /portal) and websocket handshakes on /mtron and /portal (the page's session), checks the boot
 # marker in the log, and always tears down what it created.  It intentionally runs
 # the real boot/docker.boot.mtron over the real image: a boot that completes without
 # binding its servers is the failure this test exists to catch.
@@ -154,7 +154,13 @@ while time.time() < deadline:
             last = f"websocket /mtron -> {line}"
             time.sleep(2)
             continue
-        print(f"ok: GET / {status}, GET /portal {portal_status}, websocket /mtron 101")
+        # the page served at /portal opens its session here: a boot that serves the page and no session fails
+        line = websocket("/portal")
+        if " 101 " not in line:
+            last = f"websocket /portal -> {line}"
+            time.sleep(2)
+            continue
+        print(f"ok: GET / {status}, GET /portal {portal_status}, websocket /mtron 101, websocket /portal 101")
         sys.exit(0)
     except Exception as error:  # the server is still booting or binding
         last = repr(error)

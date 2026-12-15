@@ -87,14 +87,16 @@ public class BootHelperTest extends AbstractMetatronTest {
      * A SERVER HELPER CONSTRUCTS ITS LISTENER. A boot applies the helper with a flat route table — this level's
      * paths — and the helper converts that config with {@code .as(http_server::T)} or {@code .as(ws_server::T)}.
      * The running listener's stored table is keyed by serving level, so a predicate demanding only that shape
-     * rejected the config and every boot (docker included) completed without binding its ws or http socket.
+     * rejected the config and every boot (docker included) completed without binding its ws or http socket. Each row
+     * names one route its listener must answer: http serves the portal page at /portal, and ws answers /portal with a
+     * session of the space portal.space.mtron mounts, so a page served there always has one.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "boot/space/web/http.mtron%http://127.0.0.1:PORT",
-            "boot/space/web/ws.mtron%ws://127.0.0.1:PORT",
+            "boot/space/web/http.mtron % http://127.0.0.1:PORT % /portal % fs:boot/space/web",
+            "boot/space/web/ws.mtron   % ws://127.0.0.1:PORT   % /portal % ~::mem/space/portal",
     })
-    void testAServerHelperConstructsItsListener(final String helper, final String originTemplate) throws Exception {
+    void testAServerHelperConstructsItsListener(final String helper, final String originTemplate, final String path, final String target) throws Exception {
         final int port;
         try (final ServerSocket free = new ServerSocket(0)) {
             port = free.getLocalPort();
@@ -110,6 +112,7 @@ public class BootHelperTest extends AbstractMetatronTest {
             assertTrue(Network.Helper.status(server), helper + " binds its socket");
             assertSame(server, Network.Helper.listenerFor(origin),
                     helper + " is the machine's listener at its origin");
+            checkEquality(LOG, ((Listener) server).route(f(path)).map(Listener.Route::target).orElse(noobj()), uri(f(target)), true);
         } finally {
             Machine.current().network().unlisten(origin);
         }
@@ -135,6 +138,30 @@ public class BootHelperTest extends AbstractMetatronTest {
         } finally {
             Machine.write(f("~::mem/space/portal"), noobj());
         }
+    }
+
+    /**
+     * A BOOT THAT SERVES THE PORTAL PAGE SERVES ITS SESSIONS: the page opens a session over ws /portal, which reads the
+     * space portal.space.mtron mounts, so every boot that routes the page calls that helper at the top of a statement
+     * (docker and agent-ide once served the page with no session behind it).
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "boot/boot.mtron",
+            "boot/docker.boot.mtron",
+            "boot/agent-ide.boot.mtron",
+            "docs/skills/drstynx/assets/drstynx.boot.mtron",
+    })
+    void testABootThatServesThePortalPageServesItsSessions(final String boot) throws IOException {
+        final List<fURI> called = CommonUtil.splitOnNonQuotedSequence(mParser.stripComments(Files.readString(Path.of(boot))), ';', false).stream()
+                .filter(statement -> statement.contains("portal.space.mtron"))
+                .map(mParser::parse)
+                .filter(Obj::isObjCall)
+                .flatMap(parsed -> parsed.<Call>as().insts().stream())
+                .map(inst -> inst.tid().qLess().scheme(null))
+                .filter(helper -> helper.equals(f("boot/space/web/portal.space.mtron")))
+                .toList();
+        assertEquals(List.of(f("boot/space/web/portal.space.mtron")), called, boot + " calls the portal helper once");
     }
 
     /**

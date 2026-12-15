@@ -27,14 +27,14 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.WEB_ISA_TID;
 
 /**
  * THE PORTAL'S WIRE SHAPES ARE SPELLED ONE WAY: each row of src/test/resources/portal/wire.csv is an obj the portal
- * reads (a page, a session record, the session's notification, the roster), as the machine writes it. Java's reader
- * and writer give each one back as the same text, and so must the portal's JS serializer, whose suite reads the same
- * rows (docs/website/js/test/portal_app_test.js): a change that respells one of them on either side breaks that side.
+ * reads (a page, a session record, the session's notification, the roster), spelled as the machine's x-mtron writer
+ * spells it. Java's reader and writer give each one back as the same text, and so must the portal's JS serializer, whose
+ * suite reads the same rows (docs/website/js/test/portal_app_test.js): a change that respells one of them on either
+ * side breaks that side. The rows are written by hand: they pin the spelling, not what PortalSpace writes.
  */
 public class PortalWireRowsTest extends AbstractMetatronTest {
 
@@ -47,7 +47,8 @@ public class PortalWireRowsTest extends AbstractMetatronTest {
     @CsvFileSource(resources = "/portal/wire.csv", delimiter = '%')
     void testAWireShapeIsSpelledOneWay(final String spelling, final String what) {
         final Obj obj = ObjmtronSerializer.parse(spelling.trim());
-        assertFalse(obj.isFail(), what + " parses: " + obj);
-        assertEquals(spelling.trim(), ObjmtronSerializer.single().write(obj), what);
+        final String written = ObjmtronSerializer.single().write(obj);
+        assertEquals(spelling.trim(), written, what);
+        checkEquality(LOG, ObjmtronSerializer.parse(written), obj, true);
     }
 }

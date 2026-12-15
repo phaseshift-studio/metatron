@@ -21,5 +21,5 @@ import(/m/math,math);
 memspace::[pattern => /usr/#,
               q => [subq::[=>],docq::[=>]]]@~::mem/space/usr;
 [== the console ==]
-console::[header=>'strict typer']@/usr/ui/console;
+console::[header=>'strict typer']@/sys/console;
 print("{{g}}console created{{X}}\n");

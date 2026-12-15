@@ -3,7 +3,8 @@
 #   JS:   docs/website/js/test/portal_app_test.js: parse, write, the same text
 # columns: the spelling % what it is
 # a change to either serializer that respells one of these breaks the suite of the side that changed, so the portal's
-# reader and the machine's writer cannot drift apart.
+# reader and the machine's writer cannot drift apart. The rows are written by hand: they pin how each shape is
+# spelled, not that PortalSpace or portal_wsHandler writes it.
 portal_page::[title=>'metatron',layout=>[obj_card::[tid=>/m/sys/ui/console,vid=>/sys/console,label=>'console',view=>panel,span=>[col=>4,row=>2]],obj_card::[label=>'core',card=>[obj_card::[tid=>/m/mach/machine,vid=>::,label=>'machine',view=>panel,span=>[col=>4]]]]]] % a page: a leaf card and a group of cards
 [renderer=>[/m/web/portal_page/hello=>[js=>'(env, api) => env']],library=>[js=>'export const x = 1;'],card=>[dr=>[tid=>/m/ai/llm/agent,vid=>dr]],page=>[title=>'drstynx',layout=>[,]],default_page=>/usr/marko/portal/page] % a session record: pinned code, the card records, the page and where it came from
 /m/mach/inst/reply(/m/inst/start(true)./m/inst/to(/session),<0xab>) % the session's notification: something under the session changed

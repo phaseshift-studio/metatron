@@ -2804,7 +2804,7 @@ public class machInstSet extends AbstractInstSet {
                                                             // as 34 that way)
                                                             // A SHIPPED PROGRAM ENDS WHERE IT STARTED: the
                                                             // session it arrived on keeps its own place
-                                                            // (wsServer adopts a frame's landing), and a
+                                                            // (mtron_wsHandler adopts a frame's landing), and a
                                                             // round trip's move must not re-home the next
                                                             // program the peer sends
                                                             Obj payload;

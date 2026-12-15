@@ -172,8 +172,8 @@ public final class httpServer extends Listener {
     }
 
     /**
-     * An http_server from its configuration — {@code http_server::[host=>...,route=>...]} in Java: this machine's
-     * routes, served through the socket at {@code host} ({@link #serve}).
+     * An http_server from its configuration — {@code http_server::[origin=>...,route=>...]} in Java: this machine's
+     * routes, served through the socket at {@code origin} ({@link #serve}).
      */
     public static Listener of(final Rec config) {
         final Obj origin = config.at(uri(ORIGIN));

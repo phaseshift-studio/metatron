@@ -64,7 +64,7 @@ Mounting a console in a boot loads the full interactive console UI on that insta
 alive — the opposite of the headless latch park):
 
 ```mtron
-console::[=>]@/usr/ui/console;
+console::[=>]@/sys/console;
 ```
 
 `drstynx.boot.mtron` is an example of a local full-console boot.
