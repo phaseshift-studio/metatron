@@ -1367,12 +1367,13 @@ public class mParser {
     }
 
     public static Parser m_furi_poly_type() {
-        return seq(of('[').trim(),
+        // AN EMPTY BRACKET (Marko, 2026-12-15): person[,] names no slots, the poly "," fURI.polyParsed reads as empty
+        return seq(of('[').trim(), of(',').trim(), of(']').trim()).map(t -> List.of(",")).or(seq(of('[').trim(),
                    seq(opt(m_furi_coefficient(), cInt.ONE()), FuriRules.POLY_ELEMENT,
                        opt(seq(of("=>").trim(), FuriRules.POLY_ELEMENT), "")).flatten()
                            .separatedBy(of(',').trim()), labeledCloser(of(']').trim(),
                                                                        "']' to close the uri poly — a uri poly can not nest (an element is a type, not another poly)")).map(
-                t -> ((List) (pick(t, 1))).stream().filter(c -> !c.equals(',')).map(Object::toString).toList());
+                t -> ((List) (pick(t, 1))).stream().filter(c -> !c.equals(',')).map(Object::toString).toList()));
     }
 
     /**

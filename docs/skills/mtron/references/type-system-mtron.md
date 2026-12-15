@@ -642,10 +642,10 @@ is. An argument list is an axis too, so `1?{4}int::T` is `1.isa(int::T,int::T,in
 `1.isa(int::T)`. With no axis a span is a power of the obj: `1.{2}plus(1)` is `1.plus(1).plus(1)`, a branch's terms
 keep their spans, and `{4}int::T` is `int::T.int::T.int::T.int::T`, which is `int::T`.
 
-**A fibered type's entries are distinct objects.** `person[ninja]` is a person *and* a ninja; the ninja is not the
-bundle's content but an object the bundle exposes. So a value of that type is acceptable where `ninja::T` is
-expected (its base or any fiber — see *acceptance and covariance*), and an instruction declared on `ninja` applies to
-the fiber's value as if it had been declared top-level.
+**A fibered type's entries are distinct objects.** `person[role]`, its role a ninja, is a person *and* a ninja; the
+ninja is not the bundle's content but an object the bundle exposes. So a value of that type is acceptable where
+`ninja::T` is expected (its base or any fiber — see *acceptance and covariance*), and an instruction declared on `ninja`
+applies to the fiber's value as if it had been declared top-level.
 
 ### a bracket entry's coefficient: the multiplicity of the value AT that position or vertex, or a run of positions
 
@@ -703,32 +703,31 @@ it.
 
 Three words, used consistently from here on:
 
-- **bundle** — a value of a *fibered type*: the outer `rec::T` (`person[ninja]::[…]`).
+- **bundle** — a value of a *fibered type*: the outer `rec::T` (`person[role]::[…]`).
 - **fiber** — a particular field of that `rec::T` that its bracket LIFTS: the key/value becomes a virtual sibling of
   the rec's other fields, so an instruction can reach it as if it stood alone (`role` holding the ninja).
 - **field** — any `key=>value` pair of a `rec::T`. Every fiber is a field; most fields are not fibers.
 
-A fibered type is spelled twice, and the two brackets say different things:
+A fibered type is spelled twice, and both brackets name slots, never types (Marko, 2026-12-15: "a type definition
+specifies which slots of a rec can be fibers. value creation specifies which slots will be fibered"):
 
 ```
-rec[role,position]::T[?[name=>str::T, role=>rec::T, position=>rec::T]]@person
-    ^^^^^^^^^^^^^^ the DECLARATION's poly NAMES the fibers (field names)
+rec[role,position]::T[?[name=>str::T, role=>ninja::T, position=>position::T]]@person
+    ^^^^^^^^^^^^^^ the DECLARATION's bracket names the slots that MAY be fibers
 
-person[ninja,position]::[...]
-       ^^^^^^^^^^^^^^^ the INSTANCE's poly gives their TYPES (their contents)
+person[role]::[...]
+       ^^^^ the VALUE's bracket names the slots that ARE
 ```
 
-- the DECLARATION's poly is a list of **field names** — the fibers this bundle exposes (its key range);
-- the INSTANCE's poly is a list of **type arguments** — what each fiber's value is (its value range). A KEY belongs
-  in the declaration's bracket, never the instance's: `human[geo]` would type a fiber with the key's own name.
+- the DECLARATION's bracket names the slots its values may fiber, and its shape types them (`role=>ninja::T`);
+- the VALUE's bracket names the slots it fibers: `person[role]` the role, `person[,]` none, and a person written
+  without a bracket every slot its declaration names. Retyping switches them: `*marko.as(person[position]::T)`.
 
-The declaration's entries are parameters and the instance's are arguments, so resolution substitutes one for the
-other positionally: `person[role]` + `[ninja]` → `person[ninja]`, an unclaimed parameter keeps its declared entry, and
-a request that names nothing leaves the declaration as it stands (`Type.Helper.instantiate`).
-
-This asymmetry is why `fURI.test` — which compares **names**, never types — answers `person[ninja].test(person[role])`
-as false: the lhs is a specialization and `role` is not the name `ninja`. The two are still related, at the type
-layer, by that bound substitution rather than by the bracket claim.
+A fiber's type is the one the declaration's shape gives its slot. A slot the shape types loosely (`rec::T`) or not at
+all is typed by its value when the run time meets it; `code_resolve`, which refuses whatever reaches run time
+unresolved, turns that off. A slot is a key or a path below one: `person[role/weapon]` fibers the ninja's weapon,
+typed by the shapes on the way down, and `geo/+`, `role/#` and `role/{a,b}` read through `Rec.at` as any path does.
+A value naming a slot its declaration does not have, or a type (`person[ninja]`), is unable to determine its type.
 
 ### lifting (dispatch into a fiber)
 
@@ -738,10 +737,10 @@ the fiber to `bundle => bundle`. When it changes a fiber's type, the call is a *
 instruction's results instead of the bundle:
 
 ```
-person[int]::[name=>'marko',age=>29].plus(1)       [-- person[int]::[name=>'marko',age=>30] --]
-person[int]::[name=>'marko',age=>29] + 1 + 1       [-- person[int]::[name=>'marko',age=>31] --]
-person[int]::[name=>'marko',age=>29].plus(1)>>age  [-- 30 --]
-person[int]::[name=>'marko',age=>29].gt(18)        [-- true  (int => bool: a projection) --]
+person[age]::[name=>'marko',age=>29].plus(1)       [-- person[age]::[name=>'marko',age=>30] --]
+person[age]::[name=>'marko',age=>29] + 1 + 1       [-- person[age]::[name=>'marko',age=>31] --]
+person[age]::[name=>'marko',age=>29].plus(1)>>age  [-- 30 --]
+person[age]::[name=>'marko',age=>29].gt(18)        [-- true  (int => bool: a projection) --]
 ```
 
 The processor knows nothing of fibers: resolution hands it the instruction a call on a bundle refers to, which is
@@ -751,11 +750,11 @@ either the bundle's own or its lift. Each call is about one of two things:
   the bundle's own name (`ponder?<=person`). It runs on the bundle alone, as any instruction runs on any rec, and the
   fibers are not asked: `*marko>>name` is the person's name, and a key only a fiber carries (`*marko>>weapon`) is
   `noobj`. A bracket does not change the name (`dojo[master]` is a `dojo`).
-- **its fibers** — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results
-  keep their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every
-  field that is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each
-  run their own overload of it — with `bump` declared on int and on str, `tagged[int,str]::[hits=>1,label=>'hi'].bump()`
-  is `tagged[int,str]::[hits=>2,label=>'hi!']`, written as a literal or read with `*`:
+- **its fibers** — any other domain. Every fiber the call is about runs it (the parallel fibers); when the results keep
+  their fibers' types they are written back, and a fiber the call is not about is left as it is, as is every field that
+  is no fiber. Each fiber resolves the CALL against the value it holds, so fibers of different types each run their own
+  overload of it — with `bump` declared on int and on str, `tagged[hits,label]::[hits=>1,label=>'hi'].bump()` is
+  `tagged[hits,label]::[hits=>2,label=>'hi!']`, written as a literal or read with `*`:
     - a **base-typed domain is about a fiber's own form**: `?<=int(...)` reaches an int-valued fiber
       (`ex::[o=>12].plus?<=int(45)` is `ex::[o=>57]`), `?<=lst(...)` reaches none of a ninja's.
     - a **named domain** reaches the fiber whose own type IDENTITY is that name (`fight?<=ninja()` reaches the ninja,
@@ -773,8 +772,8 @@ The rest of the rules:
   (`rec[geo/+]`) is never written back, so a `sum` over its `real{2}` projects too, folding both copies.
 - **a count is no type** (Marko, 2026-12-15): a call that changes only how many a fiber holds still lifts, one bundle
   for each combination of its fibers' answers. A lifted filter is a conjunction: with `pair` fibering its ints `a` and
-  `b`, and `large` keeping an int above 5, `pair[int,int]::[a=>8,b=>9].large()` is the pair and
-  `pair[int,int]::[a=>8,b=>4].large()` is `noobj`. A fiber that answers several makes a bundle for each.
+  `b`, and `large` keeping an int above 5, `pair[a,b]::[a=>8,b=>9].large()` is the pair and
+  `pair[a,b]::[a=>8,b=>4].large()` is `noobj`. A fiber that answers several makes a bundle for each.
 - a call's **point** copies the whole lift, and its **span** runs the lift that many times: with `hurt` taking a
   ninja's hp down and `team` a bundle of two ninjas, `*team.hurt{3}(2)` is three teams each hurt once, and
   `*team.{2}hurt(2)` hurts both ninjas twice. A negative span runs the converse (`.{-1}plus(1)` lowers an age by one).
@@ -809,23 +808,22 @@ instruction run on* (dispatch).
 - **A fiber named at coefficient one must be there.** The value is tested against the declaration, and a field it
   does not have fails that test. Absence is legal only where the fiber's coefficient admits zero —
   `rec[role,{?}position]` — and reading a missing key still yields `noobj`. `noobj` is a value, not a hole.
-- **A predicated fiber type is satisfied by the FIBER'S VALUE.** A poly entry types one of the bundle's fibers
-  (`person[ninja]` puts a ninja at the field the declaration calls `role`), so the object a trait's shape is about
-  (`ninja::T[?[name=>str::T]]`) is the value AT that fiber — `bundle>>role` — not the bundle's declaration. A *shaped
-  nominal* trait therefore accepts a bundle that only exposes the trait-carrying fiber: the trait's shape is
-  asked of `bundle>>role`, which is why `kestrel[falconer]` is a `falconer` although the bundle itself declares no
-  `name`. The two fallbacks: with no value at hand (a type-vs-type question) the fiber's DECLARED type answers for its
-  value, and a field the bundle's declaration itself types incompatibly (`name=>str` where the trait wants
+- **A predicated fiber type is satisfied by the FIBER'S VALUE.** The object a trait's shape is about
+  (`ninja::T[?[name=>str::T]]`) is the value AT the fiber — `bundle>>role` — not the bundle's declaration. A *shaped
+  nominal* trait therefore accepts a bundle that only exposes the trait-carrying fiber: the trait's shape is asked of
+  `bundle>>role`, which is why a `kestrel[role]` holding a falconer is a `falconer` although the bundle itself declares
+  no `name`. The two fallbacks: with no value at hand (a type-vs-type question) the fiber's DECLARED type answers for
+  its value, and a field the bundle's declaration itself types incompatibly (`name=>str` where the trait wants
   `name=>int`) is a veto. A field the declaration stays silent about is not a contradiction — that is exactly the case
   the fiber's value exists to answer.
-- **Covariance: a fibered value is acceptable where its base OR ANY fiber is expected.** `person[ninja]` is a
-  `person` and a `ninja`. The scope guard matters as much as the rule: this is `rec` only — `lst[int]` is not an
-  `int`, and `object[int]` is not an `int`.
+- **Covariance: a fibered value is acceptable where its base OR ANY fiber is expected.** `person[role]`, its role a
+  ninja, is a `person` and a `ninja`. The scope guard matters as much as the rule: this is `rec` only — `lst[int]` is
+  not an `int`, and `object[int]` is not an `int`.
 - **Covariance is type acceptance only, never dispatch.** A bundle that merely *borrows* a fiber by covariance does
   not thereby fire that fiber's instructions; the object the definition was written for is the object it runs on.
 - **Dispatch is an identity question**: a named domain selects the subject that IS that type — the fiber whose own
   type is that name (or whose own *shape* satisfies a structural one: a ninja carrying a weapon IS a `weaponed`), or
-  the bundle when the name is the bundle's DECLARATION (`dojo[master]` is a `dojo`). Borrowed names are not
+  the bundle when the name is the bundle's DECLARATION (`dojo[head]` is a `dojo`). Borrowed names are not
   identities, and neither is a bundle's own field bag: the bundle is what it instantiates.
 
 A shaped nominal trait asks the value at the fiber, not the bundle:
@@ -836,37 +834,37 @@ A shaped nominal trait asks the value at the fiber, not the bundle:
 kestrel -> rec[role]::T[?[role=>rec::T]]@kestrel
 [-- the shaped nominal trait declares the shape of the fiber's value --]
 falconer -> rec::T[?[name=>str::T]]@falconer
-jarl -> kestrel[falconer]::[role=>falconer::[name=>'sigrid']]@jarl
+jarl -> kestrel[role]::[role=>falconer::[name=>'sigrid']]@jarl
 [-- the bundle declares no name; the falconer at `role` carries one, so jarl is a falconer --]
 *jarl.isa(falconer::T)
-[-- a fiber value that CONTRADICTS the trait's field type is refused, however the poly names it --]
-skald -> kestrel[falconer]::[role=>[name=>7]]@skald
+[-- a fiber value that CONTRADICTS the trait's field type is refused --]
+skald -> kestrel[role]::[role=>[name=>7]]@skald
 *skald.isa(falconer::T)
 ```
 
-The claim rule is what keeps the declaration/instance asymmetry valid at the uri layer:
+At the uri layer a bracket is a claim on names, `fURI.test`:
 
-| lhs             | rhs             | test  |
-|-----------------|-----------------|-------|
-| `person`        | `person[ninja]` | true  |
-| `person[ninja]` | `person`        | false |
-| `person[ninja]` | `person[A]`     | true  |
-| `person[ninja]` | `person[role]`  | false |
+| lhs            | rhs             | test  |
+|----------------|-----------------|-------|
+| `person`       | `person[role]`  | true  |
+| `person[role]` | `person`        | false |
+| `person[role]` | `person[A]`     | true  |
+| `person[role]` | `person[mount]` | false |
 
 ### worked example: two fibers
 
 <!-- cast: mini-fiber-bundle title="fiber bundles: typing recs with polynomial URIs" speed_rates="0.5,1,1.5,2" speed_default="1" place="both" -->
 
-The declaration names both fibers; the instance types them. `position` is declared **bare** (`rec::T@position`) on
-purpose — a trait declared *with* a shape asks the bundle's declaration to pass its test, and this bundle declares
-`name`, `age`, `role` and `position`, not a position's `title`/`rank`:
+The declaration names both slots and its shape types them; the value fibers both. `position` is declared **bare**
+(`rec::T@position`) on purpose — a trait declared *with* a shape asks the bundle's declaration to pass its test, and
+this bundle declares `name`, `age`, `role` and `position`, not a position's `title`/`rank`:
 
 ```mtron_pre
-[HEADER] a fibered type: the declaration names the fibers, the instance types them
-person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@person
+[HEADER] a fibered type: the declaration names and types the slots, the value names its fibers
 ninja -> rec::T@ninja
 position -> rec::T@position
-marko -> person[ninja,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
+person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>ninja::T,position=>position::T]]@person
+marko -> person[role,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
 [-- untyped: both the bundle and the role fiber carry a name --]
 *marko>>name
 [-- only the position fiber carries a title; noobj is the identity --]
@@ -875,9 +873,9 @@ marko -> person[ninja,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dar
 *marko>>age
 ```
 
-The instantiation is carried by the value's own type, so `*marko.type()` reports the DECLARATION instantiated with
-both arguments — `rec[role,position]::T[?[…]]@person[ninja,position]` — while `*marko` still prints the value under
-that type.
+The fibers a value names are carried by its own type, so `*marko.type()` reports the DECLARATION with the value's
+bracket — `rec[role,position]::T[?[…]]@person[role,position]` — while `*marko` still prints the value under that
+type.
 
 A named domain picks the subject that IS that type — the role fiber, or the position fiber, never the bundle that
 merely borrows them. A body that reads a key its own fiber does not carry has nothing to answer:
@@ -900,7 +898,7 @@ describe?dom=ninja -> |inst?<=ninja(){ 'a shadow' }
 describe?dom=position -> |inst?<=position(){ 'sniper report' }
 *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
 *marko.describe?<=position()    [-- one fiber, one answer --]
-*marko.as(person::T)            [-- a typer is opaque: the bundle alone, the instantiation erased --]
+*marko.as(person[role]::T)      [-- a typer retypes the bundle alone: now only the role is a fiber --]
 ```
 
 ## working rules

@@ -1362,7 +1362,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A FIBERED REC VALUE IS ACCEPTED WHERE ITS BASE OR THE OBJECT AT ONE OF ITS FIBERS IS. A value typed
-     * {@code person[ninja]} holding a ninja at {@code role} is acceptable wherever {@code ninja::T} or
+     * {@code person[role]} holding a ninja at {@code role} is acceptable wherever {@code ninja::T} or
      * {@code person::T} is expected, and nowhere else ({@code guru::T} rejects it). An absent fiber is no object, so
      * it is not accepted where an optional type ({@code ninja{?}::T}) is expected. The type-level counterpart is
      * {@code TypeTest.testFiberedRecIsAcceptedWhereAFiberIs}, and a bracket on an instance of a declaration that
@@ -1377,11 +1377,11 @@ public class RecTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             // value                                                                     % type          % matches
-            "person[ninja]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin']]  % ninja::T      % true",
-            "person[ninja]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin']]  % person::T     % true",
-            "person[ninja]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin']]  % guru::T       % false",
+            "person[role]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin']]  % ninja::T      % true",
+            "person[role]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin']]  % person::T     % true",
+            "person[role]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin']]  % guru::T       % false",
             // ---- an absent fiber is no object: it does not answer an optional type ----
-            "person[ninja]::[name=>'marko',age=>29]                                       % ninja{?}::T   % false",
+            "person[role]::[name=>'marko',age=>29]                                       % ninja{?}::T   % false",
             // ---- a bracket entry types a fiber, and drifter names none ----
             "drifter[ninja]::[name=>'marko',age=>29]                                      % ninja::T      % <ERROR>",
     }, delimiter = '%')
@@ -1393,13 +1393,13 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * A PREDICATED TYPE IS ASKED OF THE OBJECT AT THE FIBER. {@code person[ninja]} gives its {@code role} fiber a
+     * A PREDICATED TYPE IS ASKED OF THE OBJECT AT THE FIBER. {@code person[role]} gives its {@code role} fiber a
      * ninja, so a value is acceptable where {@code ninja::T[?[name=>str::T]]} is expected when {@code wrapper>>role}
      * passes that predicate. The wrapper below declares only {@code role} and carries no {@code name} of its own:
      * <pre>
-     * person[ninja]::[role=>ninja::[name=>'dark_assassin']]   1   the ninja at `role` has the name
-     * person[ninja]::[role=>[name=>7]]                        0   the fiber value's name is an int, not a str
-     * person[ninja]::[role=>[age=>29]]                        0   the fiber value has no name at all
+     * person[role]::[role=>ninja::[name=>'dark_assassin']]   1   the ninja at `role` has the name
+     * person[role]::[role=>[name=>7]]                        0   the fiber value's name is an int, not a str
+     * person[role]::[role=>[age=>29]]                        0   the fiber value has no name at all
      * </pre>
      * A predicate-free type ({@code spectre -> rec::T@spectre}) asks nothing of the shape, so any rec at the fiber
      * answers it.
@@ -1415,21 +1415,21 @@ public class RecTest extends AbstractObjTest {
     @CsvSource(value = {
             // value                                                         % type        % matches
             // ---- the object at the fiber passes the predicate; the wrapper carries none of its shape ----
-            "person[ninja]::[role=>ninja::[name=>'dark_assassin']]            % ninja::T    % true",
+            "person[role]::[role=>ninja::[name=>'dark_assassin']]            % ninja::T    % true",
             // ---- ...and the wrapper is a person ----
-            "person[ninja]::[role=>ninja::[name=>'dark_assassin']]            % person::T   % true",
+            "person[role]::[role=>ninja::[name=>'dark_assassin']]            % person::T   % true",
             // ---- a wrapper that also carries the field is still the same answer ----
-            "person[ninja]::[name=>'marko',role=>ninja::[name=>'dark_assassin']] % ninja::T % true",
+            "person[role]::[name=>'marko',role=>ninja::[name=>'dark_assassin']] % ninja::T % true",
             // ---- the object at the fiber has an int name: it is not a ninja ----
-            "person[ninja]::[role=>[name=>7]]                                 % ninja::T    % false",
+            "person[role]::[role=>[name=>7]]                                 % ninja::T    % false",
             // ---- the object at the fiber has no name: it is not a ninja ----
-            "person[ninja]::[role=>[age=>29]]                                 % ninja::T    % false",
+            "person[role]::[role=>[age=>29]]                                 % ninja::T    % false",
             // ---- the object at the fiber has a str name, and a baker's name is an int ----
-            "person[baker]::[role=>[name=>'dark_assassin']]                   % baker::T    % false",
+            "person[role]::[role=>[name=>'dark_assassin']]                   % baker::T    % false",
             // ---- a type no fiber holds is not accepted ----
-            "person[ninja]::[role=>ninja::[name=>'dark_assassin']]            % guru::T     % false",
+            "person[role]::[role=>ninja::[name=>'dark_assassin']]            % guru::T     % false",
             // ---- a predicate-free type asks nothing of the shape ----
-            "person[spectre]::[role=>[name=>7]]                               % spectre::T  % true",
+            "person[role]::[role=>[name=>7]]                               % spectre::T  % true",
     }, delimiter = '%', quoteCharacter = '~')
     public void testPredicatedTypeIsAskedOfTheFiberValue(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
@@ -1918,8 +1918,8 @@ public class RecTest extends AbstractObjTest {
     /**
      * DELEGATION — a FIBERED rec type defines fields the wrapper exposes, called 'fibers'.
      * {@code rec[role]::T[?[…,role=>rec::T]]@person} names {@code role} (the declaration's tid poly is the FIELD
-     * NAMES) and {@code person[ninja]} names its type (the instance's vid poly is the COMPONENT TYPES). An
-     * instruction on {@code person[ninja]::[role=>ninja::[…]]} is about one of two things ({@link FiberedRec}):
+     * NAMES) and {@code person[role]} names its type (the instance's vid poly is the COMPONENT TYPES). An
+     * instruction on {@code person[role]::[role=>ninja::[…]]} is about one of two things ({@link FiberedRec}):
      * <ul>
      *   <li>the BUNDLE ITSELF — a typer, a generic domain, the rec form, or its own name ({@code ponder?dom=person})
      *       — and runs on the wrapper alone, so an untyped read answers the wrapper's own field:
@@ -1946,7 +1946,7 @@ public class RecTest extends AbstractObjTest {
             "person -> rec[role]::T[?[role=>rec::T,name=>?str::T]]@person",
             "ninja -> rec::T@ninja",
             "weaponed -> rec::T[?[weapon=>str::T]]@weaponed",
-            "marko -> person[ninja]::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'marko']@marko",
+            "marko -> person[role]::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'marko']@marko",
             "fight -> |inst?<=ninja(){ \"${>>name} is your name and ${>>weapon} is your weapon\" }",
             "inst?<=ninja(){ \"${>>weapon} fun\" }@love",
             "ponder -> |inst?<=person(){ 'a person ponders' }",
@@ -1976,14 +1976,14 @@ public class RecTest extends AbstractObjTest {
             "*marko>>weapon                       % noobj",
             "*marko>>?<=ninja(weapon)             % 'bulldozer'",
             "*marko>>?<=person(weapon)            % noobj",
-            "*marko>>?<=person[ninja](weapon)     % noobj",
+            "*marko>>?<=person[role](weapon)     % noobj",
             "*marko>>?<=#(weapon)                 % noobj",
             "*marko.>>?<=#(weapon)                % noobj",
             //
             "*marko.love()             % 'bulldozer fun'",
             // a typer is opaque: one result, the instantiation erased
             "*marko.as(person::T)      % person::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'marko']",
-            "*marko.type()             % rec[role]::T[?[role=>rec::T,name=>?str::T]]@person[ninja]",
+            "*marko.type()             % rec[role]::T[?[role=>rec::T,name=>?str::T]]@person[role]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testWrapperDelegation(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -2005,7 +2005,7 @@ public class RecTest extends AbstractObjTest {
             "person -> rec[role]::T[?[role=>rec::T,name=>?str::T,age=>int::T]]@person",
             "ninja -> noobj",
             "ninja -> rec::T@ninja",
-            "nested -> person[ninja]::[role=>person[ninja]::[role=>ninja::[name=>'deep'],name=>'middle',age=>32],name=>'outer',age=>29]@nested",
+            "nested -> person[role]::[role=>person[role]::[role=>ninja::[name=>'deep'],name=>'middle',age=>32],name=>'outer',age=>29]@nested",
     })
     @CsvSource(value = {
             "*nested>>name                         % 'outer'",
@@ -2044,8 +2044,8 @@ public class RecTest extends AbstractObjTest {
     @TestData(value = {
             "person -> rec[role,sidekick]::T[?[role=>rec::T,sidekick=>rec::T,name=>?str::T]]@person",
             "ninja -> rec::T@ninja",
-            "twin -> person[ninja,ninja]::[role=>ninja::[name=>'kunoichi',power=>11],sidekick=>ninja::[name=>'apprentice',power=>3],name=>'marko']@twin",
-            "lame -> person[ninja,ninja]::[role=>ninja::[name=>'kunoichi',power=>11],sidekick=>ninja::[name=>'apprentice',power=>'feeble'],name=>'marko']@lame",
+            "twin -> person[role,sidekick]::[role=>ninja::[name=>'kunoichi',power=>11],sidekick=>ninja::[name=>'apprentice',power=>3],name=>'marko']@twin",
+            "lame -> person[role,sidekick]::[role=>ninja::[name=>'kunoichi',power=>11],sidekick=>ninja::[name=>'apprentice',power=>'feeble'],name=>'marko']@lame",
             "rank -> |inst?rng=int&dom=ninja(){ >>power }",
     })
     @CsvSource(value = {
@@ -2058,7 +2058,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A WRAPPER MAY EXPOSE TWO COMPONENTS. {@code duo_person} declares {@code rec[role,position]} — two fibers — and
-     * an instance names a type for each ({@code duo_person[duo_ninja,duo_position]}), so an instruction is about the
+     * an instance names a type for each ({@code duo_person[role,position]}), so an instruction is about the
      * wrapper itself, its {@code role} (a {@code duo_ninja}) or its {@code position} (a {@code duo_position}). This
      * test pins the DECLARATION and the VALUE:
      * <pre>
@@ -2067,7 +2067,7 @@ public class RecTest extends AbstractObjTest {
      * *marko>>role, >>position       each component reads out as the type the instantiation named for it
      * </pre>
      * A fiber at coefficient one is REQUIRED: the same literal with {@code position} omitted is not a
-     * {@code duo_person[duo_ninja,duo_position]} and fails at parse time. Absence would be legal only for
+     * {@code duo_person[role,position]} and fails at parse time. Absence would be legal only for
      * {@code rec[role,{?}position]} (or a {@code position} the declaration types as optional).
      */
     @Training.SkipTraining(reason = "reads *marko and the duo_* declarations seeded by @TestData, so the row input is not self-contained")
@@ -2076,25 +2076,25 @@ public class RecTest extends AbstractObjTest {
             "duo_position -> rec::T@duo_position",
             "duo_person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person",
             "duo_ninja -> rec::T@duo_ninja",
-            "marko -> duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
+            "marko -> duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
     })
     @CsvSource(value = {
             // the value round-trips: the same rec under the same instantiated type
-            "*marko               % duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]",
+            "*marko               % duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]",
             // ... and its type round-trips its DECLARATION and both type arguments
-            "*marko.type()        % rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person[duo_ninja,duo_position]",
+            "*marko.type()        % rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person[role,position]",
             // each component is carried intact, under the type the instantiation named for its fiber
             "*marko>>role         % duo_ninja::[name=>'dark_assassin']",
             "*marko>>position     % duo_position::[title=>'sniper',rank=>5]",
             // a fiber at coefficient one is required: position is declared and absent
-            "duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin']] % <ERROR>",
+            "duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin']] % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTwoComponentWrapperConstruction(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
-     * EITHER FIBER ANSWERS. A {@code duo_person[duo_ninja,duo_position]} value holds a ninja at {@code role} and a
+     * EITHER FIBER ANSWERS. A {@code duo_person[role,position]} value holds a ninja at {@code role} and a
      * position at {@code position}, and the object at a fiber answers for it, so it is acceptable where
      * {@code duo_ninja::T}, where {@code duo_position::T} and where its own {@code duo_person::T} is expected — and
      * nowhere else ({@code duo_baker::T}, an unrelated declared type, rejects it).
@@ -2109,10 +2109,10 @@ public class RecTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             // value                                                    % type           % matches
-            "duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_ninja::T     % true",
-            "duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_position::T  % true",
-            "duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_person::T    % true",
-            "duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_baker::T     % false",
+            "duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_ninja::T     % true",
+            "duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_position::T  % true",
+            "duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_person::T    % true",
+            "duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]] % duo_baker::T     % false",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTwoFiberWrapperIsAcceptedWhereEitherFiberIs(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
@@ -2138,7 +2138,7 @@ public class RecTest extends AbstractObjTest {
             "duo_position -> rec::T@duo_position",
             "duo_person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person",
             "duo_ninja -> rec::T@duo_ninja",
-            "marko -> duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
+            "marko -> duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
     })
     @CsvSource(value = {
             "*marko>>age                        % 29",
@@ -2170,7 +2170,7 @@ public class RecTest extends AbstractObjTest {
             "duo_position -> rec::T@duo_position",
             "duo_person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person",
             "duo_ninja -> rec::T@duo_ninja",
-            "marko -> duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
+            "marko -> duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
             "duo_aim -> |inst?<=duo_position(){ >>title }",
             "duo_strike -> |inst?<=duo_ninja(){ >>title }",
             "duo_shadow -> |inst?<=duo_ninja(){ >>name }",
@@ -2216,7 +2216,7 @@ public class RecTest extends AbstractObjTest {
             "duo_position -> rec::T@duo_position",
             "duo_person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person",
             "duo_ninja -> rec::T@duo_ninja",
-            "marko -> duo_person[duo_ninja,duo_position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
+            "marko -> duo_person[role,position]::[name=>'marko',age=>29,role=>duo_ninja::[name=>'dark_assassin'],position=>duo_position::[title=>'sniper',rank=>5]]@marko",
             "describe?dom=duo_ninja -> |inst?<=duo_ninja(){ 'a shadow' }",
             "describe?dom=duo_position -> |inst?<=duo_position(){ 'sniper report' }",
     })
@@ -2253,7 +2253,7 @@ public class RecTest extends AbstractObjTest {
             "duo_position -> rec::T@duo_position",
             "duo_person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@duo_person",
             "duo_ninja -> rec::T@duo_ninja",
-            "nested -> duo_person[duo_ninja,duo_position]::[name=>'outer',age=>29,role=>duo_person[duo_ninja,duo_position]::[name=>'middle',age=>32,role=>duo_ninja::[name=>'deep'],position=>duo_position::[title=>'inner_title',rank=>7]],position=>duo_position::[title=>'outer_title',rank=>5]]@nested",
+            "nested -> duo_person[role,position]::[name=>'outer',age=>29,role=>duo_person[role,position]::[name=>'middle',age=>32,role=>duo_ninja::[name=>'deep'],position=>duo_position::[title=>'inner_title',rank=>7]],position=>duo_position::[title=>'outer_title',rank=>5]]@nested",
     })
     @CsvSource(value = {
             "*nested>>name                        % 'outer'",
@@ -2267,10 +2267,10 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * DISPATCH IS "GO TO THE FIELD, GET THE VALUE, APPLY THE INSTRUCTION" — the instantiation's poly is NOT the
-     * boundary. {@code loaf} is a {@code person[baker]}, so its poly names {@code baker}, but its {@code role} field
+     * boundary. {@code loaf} is a {@code person[role]}, so its poly names {@code baker}, but its {@code role} field
      * actually holds a {@code ninja}. A call whose domain is {@code ninja} resolves against that FIELD'S VALUE and
      * runs on it; nothing about the declared instantiation enters the decision, although {@code ninja} is not one
-     * of {@code person[baker]}'s entries: per-candidate resolution plus the identity question is the whole rule.
+     * of {@code person[role]}'s entries: per-candidate resolution plus the identity question is the whole rule.
      * <p>
      * A single-valued expectation is also a multiplicity claim: {@code *loaf.fight()} answering ONE string says the
      * wrapper did not take the call (it would have contributed a second answer), while {@code ponder?dom=person}
@@ -2282,7 +2282,7 @@ public class RecTest extends AbstractObjTest {
             "person -> rec[role]::T[?[role=>rec::T,name=>?str::T]]@person",
             "ninja -> rec::T@ninja",
             "baker -> rec::T@baker",
-            "loaf -> person[baker]::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'loaf']@loaf",
+            "loaf -> person[role]::[role=>ninja::[name=>'dark_assassin',weapon=>'bulldozer'],name=>'loaf']@loaf",
             "fight -> |inst?<=ninja(){ \"${>>name} is your name and ${>>weapon} is your weapon\" }",
             "ponder -> |inst?<=person(){ 'a person ponders' }",
     })
@@ -2300,8 +2300,8 @@ public class RecTest extends AbstractObjTest {
     }
 
     /**
-     * RECURSIVE FIBRATION: a fiber may hold a fibered rec. A {@code dojo[master]} holds a {@code master} at its
-     * {@code head}, and that {@code master[form]} holds a {@code form} at its {@code style}, so the dojo is accepted
+     * RECURSIVE FIBRATION: a fiber may hold a fibered rec. A {@code dojo[head]} holds a {@code master} at its
+     * {@code head}, and that {@code master[style]} holds a {@code form} at its {@code style}, so the dojo is accepted
      * where a master is expected (the object at its fiber) and where a form is expected (the object at its fiber's
      * fiber). Only fibers answer: {@code name} is a field, not a fiber, so the dojo is not a str.
      */
@@ -2315,12 +2315,12 @@ public class RecTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             // value                                                                                          % type       % matches
-            "dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]  % dojo::T    % true",
-            "dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]  % master::T  % true",
-            "dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]  % form::T    % true",
-            "dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]  % rival::T   % false",
-            "dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]  % rec::T     % true",
-            "dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]  % str::T     % false",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % dojo::T    % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % master::T  % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % form::T    % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % rival::T   % false",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % rec::T     % true",
+            "dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]  % str::T     % false",
     }, delimiter = '%', quoteCharacter = '~')
     public void testRecursiveFibration(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
@@ -2339,7 +2339,7 @@ public class RecTest extends AbstractObjTest {
             "form -> rec::T@form",
             "master -> rec[style]::T[?[name=>str::T,style=>rec::T]]@master",
             "dojo -> rec[head]::T[?[name=>str::T,head=>rec::T]]@dojo",
-            "kodokan -> dojo[master]::[name=>'kodokan',head=>master[form]::[name=>'kano',style=>form::[moves=>7]]]@kodokan",
+            "kodokan -> dojo[head]::[name=>'kodokan',head=>master[style]::[name=>'kano',style=>form::[moves=>7]]]@kodokan",
             "visit -> |inst?<=dojo(){ 'a dojo visit' }",
             "bow -> |inst?<=master(){ >>name }",
             "drill -> |inst?<=form(){ >>moves }",
@@ -2432,10 +2432,10 @@ public class RecTest extends AbstractObjTest {
     })
     @CsvSource(value = {
             // value                                                              % type          % matches
-            "troupe[scout]::[crew=>{scout::[name=>'a'],scout::[name=>'b']}]       % scout{2}::T   % true",
-            "troupe[scout]::[crew=>{scout::[name=>'a'],scout::[name=>'b']}]       % scout{*}::T   % true",
-            "troupe[scout]::[crew=>{scout::[name=>'a'],scout::[name=>'b']}]       % scout::T      % false",
-            "troupe[scout]::[crew=>scout::[name=>'a']]                            % scout::T      % true",
+            "troupe[crew]::[crew=>{scout::[name=>'a'],scout::[name=>'b']}]       % scout{2}::T   % true",
+            "troupe[crew]::[crew=>{scout::[name=>'a'],scout::[name=>'b']}]       % scout{*}::T   % true",
+            "troupe[crew]::[crew=>{scout::[name=>'a'],scout::[name=>'b']}]       % scout::T      % false",
+            "troupe[crew]::[crew=>scout::[name=>'a']]                            % scout::T      % true",
     }, delimiter = '%', quoteCharacter = '~')
     public void testFiberMultiplicity(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
@@ -2445,7 +2445,8 @@ public class RecTest extends AbstractObjTest {
      * A FIBER MAY HOLD A MONO. {@code rec[o]::T[?[o=>int::T]]@ex} is a rec whose fiber {@code o} holds an int, so an
      * {@code ex} is both a rec and an int: it is accepted where an int is expected, and an int instruction reaches the
      * int at {@code o} (the wrapper itself is a rec, not an int) and lifts: the answer is the {@code ex} with
-     * {@code o} moved. A domain no candidate has answers {@code noobj}.
+     * {@code o} moved, written without a bracket too, since a value written so fibers every slot its declaration
+     * names. A domain no candidate has answers {@code noobj}.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -2455,7 +2456,7 @@ public class RecTest extends AbstractObjTest {
     @TestData(value = {"rec[o]::T[?[o=>int::T]]@ex"})
     @CsvSource(value = {
             "ex::[o=>12].plus?<=int(45)           % ex::[o=>57]",
-            "ex::[o=>12].plus(45)                 % <ERROR>",
+            "ex::[o=>12].plus(45)                 % ex::[o=>57]",
             "ex::[o=>12]>>o                       % 12",
             "ex::[o=>12].plus?<=str('x')          % noobj",
     }, delimiter = '%', quoteCharacter = '~')
@@ -2489,7 +2490,7 @@ public class RecTest extends AbstractObjTest {
      * nests a herd beside a str ({@code name}) and a lst ({@code tags}) — so {@code delta} is three fiber levels deep
      * and carries a rec, a str and a lst fiber at once:
      * <pre>
-     * ridge[herd,str,lst]::[herd=>herd[animal,int]::[lead=>animal[int]::[age=>3],size=>4],name=>'granite',tags=>['alpha','beta']]
+     * ridge[herd,name,tags]::[herd=>herd[lead,size]::[lead=>animal[age]::[age=>3],size=>4],name=>'granite',tags=>['alpha','beta']]
      *    \_ herd             \_ animal       \_ age          \_ size            \_ name             \_ tags
      * </pre>
      * ONE LEVEL PER CALL. A fiber's VALUE is a candidate; a fiber's own fibers are not. An untyped read is the
@@ -2508,32 +2509,32 @@ public class RecTest extends AbstractObjTest {
             "animal -> rec[age]::T[?[age=>int::T]]@animal",
             "herd -> rec[lead,size]::T[?[lead=>rec::T,size=>int::T]]@herd",
             "ridge -> rec[herd,name,tags]::T[?[herd=>rec::T,name=>str::T,tags=>lst::T]]@ridge",
-            "stallion -> animal[int]::[age=>7]@stallion",
-            "mustang -> herd[animal,int]::[lead=>animal[int]::[age=>9],size=>5]@mustang",
-            "delta -> ridge[herd,str,lst]::[herd=>herd[animal,int]::[lead=>animal[int]::[age=>3],size=>4],name=>'granite',tags=>['alpha','beta']]@delta",
+            "stallion -> animal[age]::[age=>7]@stallion",
+            "mustang -> herd[lead,size]::[lead=>animal[age]::[age=>9],size=>5]@mustang",
+            "delta -> ridge[herd,name,tags]::[herd=>herd[lead,size]::[lead=>animal[age]::[age=>3],size=>4],name=>'granite',tags=>['alpha','beta']]@delta",
             "birthday -> |inst?<=int(){ plus(1) }",
             "graze -> |inst?<=animal(){ >>age }",
     })
     @CsvSource(value = {
             // ---- one fiber, an int: the instantiation is kept and the fiber answers as itself ----
-            "*stallion                        % animal[int]::[age=>7]",
-            "*stallion.type()                 % rec[age]::T[?[age=>int::T]]@animal[int]",
+            "*stallion                        % animal[age]::[age=>7]",
+            "*stallion.type()                 % rec[age]::T[?[age=>int::T]]@animal[age]",
             "*stallion>>age                   % 7",
-            "*stallion.birthday()             % animal[int]::[age=>8]",    // ?<=int reaches the int fiber, and lifts
-            "*stallion + 3                    % animal[int]::[age=>10]",   // ... and so does a plus that found it
+            "*stallion.birthday()             % animal[age]::[age=>8]",    // ?<=int reaches the int fiber, and lifts
+            "*stallion + 3                    % animal[age]::[age=>10]",   // ... and so does a plus that found it
             // ---- two deep: a rec fiber beside an int ----
-            "*mustang>>lead                     % animal[int]::[age=>9]",
+            "*mustang>>lead                     % animal[age]::[age=>9]",
             "*mustang>>age                       % noobj", // the lead's age is not the herd's
             "*mustang>>?<=animal(age)            % 9",     // ... naming the lead's type reaches it
             "*mustang>>lead>>age                 % 9",
-            "*mustang.birthday()                 % herd[animal,int]::[lead=>animal[int]::[age=>9],size=>6]", // size is the int the domain reaches
+            "*mustang.birthday()                 % herd[lead,size]::[lead=>animal[age]::[age=>9],size=>6]", // size is the int the domain reaches
             "*mustang.graze()                    % 9", // ?<=animal reaches the lead fiber
             // ---- three deep: rec, str and lst fibers on one wrapper ----
             "*delta>>name                     % 'granite'",
             "*delta>>tags                     % ['alpha','beta']",
             "*delta>>herd>>age                  % noobj",
             "*delta>>herd>>lead>>age            % 3",
-            "*delta>>herd.birthday()            % herd[animal,int]::[lead=>animal[int]::[age=>3],size=>5]",
+            "*delta>>herd.birthday()            % herd[lead,size]::[lead=>animal[age]::[age=>3],size=>5]",
             "*delta>>?<=herd(size)              % 4",
             "*delta>>herd.graze()               % 3",
             "*delta>>herd>>lead.graze()         % 3",
@@ -2548,15 +2549,15 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A FIBER MAY BE A PATH. The declaration {@code rec[geo/0]} exposes not a field but the value AT that path — the
-     * first element of the lst at {@code geo} — and the instance types it ({@code human[real]}), so the component is
+     * first element of the lst at {@code geo} — and the instance types it ({@code human[geo/0]}), so the component is
      * a real:
      * <pre>
-     * human[real]::[name=>'marko',age=>29,geo=>point::[2.0,3.5]]
+     * human[geo/0]::[name=>'marko',age=>29,geo=>point::[2.0,3.5]]
      *          \_ the fiber is geo/0 = 2.0, typed real
-     * *marko + 3.5    =>  human[real]::[…,geo=>point::[5.5,3.5]]    the plus reaches that ONE real and lifts
+     * *marko + 3.5    =>  human[geo/0]::[…,geo=>point::[5.5,3.5]]    the plus reaches that ONE real and lifts
      * </pre>
      * The lifted result is written back AT the path, so the wrapper survives and a second {@code +} lifts again. The
-     * path stays in the type ({@code rec[geo/0]::T[...]@human[real]}) and reads by path still work ({@code >>geo/0},
+     * path stays in the type ({@code rec[geo/0]::T[...]@human[geo/0]}) and reads by path still work ({@code >>geo/0},
      * {@code >>geo/1}), but only {@code geo/0} is exposed: the second element is a plain lst element, so an untyped
      * {@code +} does not also move it.
      */
@@ -2568,13 +2569,13 @@ public class RecTest extends AbstractObjTest {
     @TestData(value = {
             "lst::T[?[real::T,real::T]]@point",
             "rec[geo/0]::T[?[name=>str::T,age=>int::T,geo=>point::T]]@human",
-            "human[real]::[name=>'marko',age=>29,geo=>point::[2.0,3.5]]@marko",
+            "human[geo/0]::[name=>'marko',age=>29,geo=>point::[2.0,3.5]]@marko",
     })
     @CsvSource(value = {
-            "*marko                                    % human[real]::[name=>'marko',age=>29,geo=>point::[2.0,3.5]]",
-            "*marko.type()                             % rec[geo/0]::T[?[name=>str::T,age=>int::T,geo=>lst::T[?[real::T,real::T]]@point]]@human[real]",
-            "*marko + 3.5                              % human[real]::[name=>'marko',age=>29,geo=>point::[5.5,3.5]]",   // the path fiber (geo/0) is the ONE real a plus reaches
-            "*marko + 3.5 + 1.0                        % human[real]::[name=>'marko',age=>29,geo=>point::[6.5,3.5]]",
+            "*marko                                    % human[geo/0]::[name=>'marko',age=>29,geo=>point::[2.0,3.5]]",
+            "*marko.type()                             % rec[geo/0]::T[?[name=>str::T,age=>int::T,geo=>lst::T[?[real::T,real::T]]@point]]@human[geo/0]",
+            "*marko + 3.5                              % human[geo/0]::[name=>'marko',age=>29,geo=>point::[5.5,3.5]]",   // the path fiber (geo/0) is the ONE real a plus reaches
+            "*marko + 3.5 + 1.0                        % human[geo/0]::[name=>'marko',age=>29,geo=>point::[6.5,3.5]]",
             "*marko.plus(3.5)>>geo/0                   % 5.5",
             "*marko>>geo                               % point::[2.0,3.5]",
             "*marko>>geo/0                             % 2.0",
@@ -2586,7 +2587,7 @@ public class RecTest extends AbstractObjTest {
 
     /**
      * A FIBER OF COEFFICIENT N IS A STREAM, and a typed reduction over it must be reduced on the FIBER — not on the
-     * wrapper. {@code rec[geo/+]} exposes every element of the lst at {@code geo} (two reals here, {@code hiker[real{2}]}
+     * wrapper. {@code rec[geo/+]} exposes every element of the lst at {@code geo} (two reals here, {@code hiker[geo/+]}
      * types them), so a sum whose domain names reals reaches those reals and sums them ({@code 5.5}), whether the
      * caller writes the exact coefficient ({@code ?<=real{2}}) or the open one ({@code ?<=real{*}}).
      * <p>
@@ -2603,11 +2604,11 @@ public class RecTest extends AbstractObjTest {
     @TestData(value = {
             "trail -> lst::T[?[real::T,real::T]]@trail",
             "hiker -> rec[geo/+]::T[?[name=>str::T,age=>int::T,geo=>trail::T]]@hiker",
-            "rambler -> hiker[real{2}]::[name=>'marko',age=>29,geo=>trail::[2.0,3.5]]@rambler",
+            "rambler -> hiker[geo/+]::[name=>'marko',age=>29,geo=>trail::[2.0,3.5]]@rambler",
     })
     @CsvSource(value = {
-            "*rambler                                  % hiker[real{2}]::[name=>'marko',age=>29,geo=>trail::[2.0,3.5]]",
-            "*rambler.type()                           % rec[geo/+]::T[?[name=>str::T,age=>int::T,geo=>lst::T[?[real::T,real::T]]@trail]]@hiker[real{2}]",
+            "*rambler                                  % hiker[geo/+]::[name=>'marko',age=>29,geo=>trail::[2.0,3.5]]",
+            "*rambler.type()                           % rec[geo/+]::T[?[name=>str::T,age=>int::T,geo=>lst::T[?[real::T,real::T]]@trail]]@hiker[geo/+]",
             "*rambler>>geo/+                           % {2.0,3.5}",   // the fiber is a multiplicity, not one value
             "*rambler.sum?<=real{2}()                  % 5.5",        // the exact coefficient
             "*rambler.sum?<=real{*}()                  % 5.5",        // ... and the open one: still the fiber's stream

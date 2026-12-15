@@ -316,22 +316,39 @@ public interface Type extends Obj {
     }
 
     /**
-     * The fibers a fibered type names, in order: the keys (or paths) its bracket names ({@code rec[role]::T[…]@person}
-     * names {@code role}, {@code rec[geo/+]} the values below {@code geo}), each with the coefficient written on it.
+     * The fibers a fibered type lifts, in order (Marko, 2026-12-15: "a type definition specifies which slots of a rec
+     * can be fibers. value creation specifies which slots will be fibered"). A declaration's bracket names the slots
+     * that may be ({@code rec[role,mount]::T[…]@person}), and a value's the ones that are: {@code person[role]} the
+     * role, {@code person[,]} none, and with no bracket every slot its declaration names. A bracket names slots, never
+     * types. A slot is a key or a path ({@code role/weapon}, {@code geo/+}), and one a value names as its declaration
+     * does keeps the declaration's coefficient ({@code rec[{?}role]} stays optional) unless it writes its own.
      */
     default List<fURI> fibers() {
-        return this.tid().poly().stream().map(fiber -> f(fiber.trim())).toList();
+        final List<fURI> slots = this.tid().poly().stream().map(slot -> f(slot.trim())).toList();
+        if (null == this.vid() || !this.vid().hasPoly() || this.vid().basePath().equals(this.tid().basePath()))
+            return slots;
+        final List<String> chosen = this.vid().poly();
+        if (1 == chosen.size() && ",".equals(chosen.getFirst().trim()))
+            return List.of();
+        return chosen.stream().map(entry -> f(entry.trim())).map(fiber -> !fiber.s().isOne() || !fiber.p().isOne()
+                ? fiber
+                : slots.stream().filter(slot -> slot.basePath().equals(fiber.basePath())).findFirst().orElse(fiber))
+                .toList();
     }
 
     /**
-     * The types an instance's bracket gives its fibers ({@code person[ninja]} gives {@code role} a ninja), at the
-     * instance's multiplicity ({@code person[ninja]{*}} holds {@code ninja{*}}). Empty unless the vid instantiates
-     * the declaration: an anonymous rec bracket names fields, not types.
+     * The types of the fibers this type lifts ({@link #fibers()}), each the type its declaration's shape gives the
+     * value at the fiber's path ({@link Helper#fiberType}): {@code person}'s {@code role=>ninja::T} types {@code role} a
+     * ninja, and a slot the shape leaves untyped is any obj, which the run time realizes on the value. A fiber holds
+     * as many as its point says ({@code {2}role} two), at the type's own multiplicity ({@code person{*}} holds
+     * {@code ninja{*}}).
      */
     default List<Type> recFibers() {
-        return null == this.vid() || this.vid().basePath().equals(this.tid().basePath()) ? List.of() :
-                this.vid().polyParsed().map(Obj::lstValue).orElse(List.of()).stream()
-                        .map(fiber -> fiber.c(fiber.c().mult(this.c()))).map(Obj::asType).toList();
+        return this.fibers().stream().map(fiber -> {
+            final Type type = Helper.fiberType(this, fiber);
+            final cInt count = fiber.s().mult(this.c());
+            return count.isOne() ? type : type.c(type.c().mult(count)).asType();
+        }).toList();
     }
 
     /**
@@ -412,7 +429,10 @@ public interface Type extends Obj {
                 && !rhs.asType().isGeneric() && !rhs.asType().isRootType()
                 && !Tokens.TYPE_TID.equals(rhs.tid().basePath()))
             return false;
-        if (this.isFibered() && this.recFibers().stream().anyMatch(fiber -> fiber.test(rhs)))
+        // a fiber its declaration leaves untyped vouches for no type: its value says what it is at run time
+        if (this.isFibered() && this.recFibers().stream()
+                .filter(fiber -> !ALL.equals(Obj.Helper.specificTypeId(fiber).basePath()))
+                .anyMatch(fiber -> fiber.test(rhs)))
             return true;
         if (rhs.asType().isNominal())
             return this.testNominally(rhs);
@@ -824,6 +844,24 @@ public interface Type extends Obj {
         }
 
         /**
+         * THE TYPE AT A FIBER'S PATH: what the shapes of {@code fibered}'s declaration give the value there, walked a
+         * segment at a time ({@code person}'s {@code role=>ninja::T} types {@code role} a ninja, and {@code role/weapon}
+         * that ninja's weapon). Any obj ({@code #}) where no shape types a segment or a segment is a pattern or a
+         * branch: the run time realizes it on the value.
+         */
+        public static Type fiberType(final Type fibered, final fURI fiber) {
+            Type level = fibered;
+            for (final String segment : fiber.basePath().segments()) {
+                final fURI step = f(segment);
+                final Obj declared = step.hasPattern() || step.hasBranches() ? null : declaredField(level, step);
+                if (null == declared || !declared.isType())
+                    return ALL_TYPE;
+                level = declared.asType();
+            }
+            return level;
+        }
+
+        /**
          * The type a fibered rec's declaration gives one of its fields: the rec shape in the type's own predicates,
          * leaf-first ({@code rec[role]::T[?[…,role=>?uri::T]]@person} answers the field {@code role} its declared
          * type). Null when no predicate types the field — a bare {@code rec[k1,k2]} types nothing.
@@ -1081,12 +1119,34 @@ public interface Type extends Obj {
                                 "rel path vertex coefficient {%s} on %s is not yet matched: a vertex coefficient is the multiplicity of the value at that vertex, which is not negative (one, {?}, {n}, {n,m}, {+} and {*} are matched)",
                                 vertex.c(), vertex);
             } else if (Tokens.REC_TID.basePath().equals(type.tid().basePath())) {
-                final List<String> fibers = type.isFibered() ? type.tid().poly() : List.of();
-                if (type.recFibers().size() > fibers.size())
-                    throw MTronException.of("%s has no fiber for %s: a bracket entry types a fiber, and the declaration %s names %s",
-                            type.vid(), String.join(",", type.vid().poly().subList(fibers.size(), type.vid().poly().size()).stream().map(String::trim).toList()),
-                            type.tid(), fibers.isEmpty() ? "none" : String.join(",", fibers.stream().map(String::trim).toList()));
+                // A VALUE'S BRACKET NAMES THE SLOTS IT FIBERS (Marko, 2026-12-15): each one its declaration names, or a
+                // path below one. A type is no slot, so person[ninja] is unable to determine its type
+                if (null != type.vid() && type.vid().hasPoly() && !type.vid().basePath().equals(type.tid().basePath())) {
+                    final List<fURI> slots = type.isFibered()
+                            ? type.tid().poly().stream().map(slot -> f(slot.trim())).toList() : List.of();
+                    for (final fURI fiber : type.fibers())
+                        if (slots.stream().noneMatch(slot -> below(fiber, slot)))
+                            throw MTronException.of("unable to determine type: %s names no slot of %s, whose slots are %s",
+                                    fiber, type.vid().polyLess(), slots.isEmpty() ? "none"
+                                            : String.join(",", slots.stream().map(fURI::toString).toList()));
+                }
             }
+        }
+
+        /**
+         * IS {@code fiber} THE SLOT {@code slot}, OR A PATH BELOW IT? Segment by segment, where the slot's {@code +}
+         * takes any one segment and its {@code #} the rest.
+         */
+        private static boolean below(final fURI fiber, final fURI slot) {
+            final List<String> path = fiber.basePath().segments();
+            final List<String> at = slot.basePath().segments();
+            for (int i = 0; i < at.size(); i++) {
+                if ("#".equals(at.get(i)))
+                    return true;
+                if (i >= path.size() || (!"+".equals(at.get(i)) && !at.get(i).equals(path.get(i))))
+                    return false;
+            }
+            return true;
         }
 
         /**

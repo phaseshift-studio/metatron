@@ -111,10 +111,10 @@ public class mParserTest extends AbstractMetatronTest {
 
     /**
      * A TYPE REFERENCE IS A NAME PLUS AT MOST ONE BRACKET, AND THE '::' AFTER IT ALWAYS STARTS THE LITERAL. A bracket
-     * on a type name is its TYPE-ARGUMENT list ({@code person[ninja]} instantiates {@code person}), so the literal
+     * on a type name is its TYPE-ARGUMENT list ({@code person[role]} instantiates {@code person}), so the literal
      * that follows {@code ::} keeps its own bracket and the two are never read as one nested poly.
      * <p>
-     * Resolving such a reference is where this used to die. {@code T(person[ninja])} asked the registry, the read
+     * Resolving such a reference is where this used to die. {@code T(person[role])} asked the registry, the read
      * answered nothing (the declaration is registered under its NAME, without the bracket), the fallback built the
      * name's label, and asking that label for its base type began the very same resolution again — unbounded, so the
      * stack overflowed and mParser's guard reported "infinite recursion in the parser — possible left recursion" for
@@ -123,9 +123,9 @@ public class mParserTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "asserts only that the source PARSES (assertFalse(parsed.isFail())); the second column is a prose description, not a value the source yields")
     @ParameterizedTest
     @CsvSource(value = {
-            "person[ninja]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin',weapon=>bulldozer]] % a bracketed reference, then a typed literal",
-            "person[ninja]::[name=>'marko',age=>29]@marko   % ...and one with a vid",
-            "person[ninja]::T                               % the reference alone is a type",
+            "person[role]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin',weapon=>bulldozer]] % a bracketed reference, then a typed literal",
+            "person[role]::[name=>'marko',age=>29]@marko   % ...and one with a vid",
+            "person[role]::T                               % the reference alone is a type",
             "person::[name=>'marko',age=>29]                % the bare reference, the control",
             "lst[int,int]::[1,2]                            % a base type still takes its arguments",
             "+[c=>3]                                        % plus on a rec is a VALUE",
@@ -137,15 +137,15 @@ public class mParserTest extends AbstractMetatronTest {
     }
 
     /**
-     * The bracket belongs to the REFERENCE, not to the literal: the object is a rec typed {@code person[ninja]}, and
+     * The bracket belongs to the REFERENCE, not to the literal: the object is a rec typed {@code person[role]}, and
      * the literal's own bracket opens the value — the exact expression the live console reported as recursive.
      */
     @Test
     void testBracketedTypeReferenceKeepsItsArgumentsAndTheLiteralOpensTheValue() {
-        final Obj parsed = mParser.parse("person[ninja]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin',weapon=>bulldozer]]");
+        final Obj parsed = mParser.parse("person[role]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin',weapon=>bulldozer]]");
         assertFalse(parsed.isFail(), () -> "the typed literal must parse, got: " + parsed);
         assertTrue(parsed.isRec(), () -> "the literal is the value, got: " + parsed);
-        assertEquals(f("person[ninja]"), parsed.tid(), () -> "the reference keeps its ONE bracket: " + parsed);
+        assertEquals(f("person[role]"), parsed.tid(), () -> "the reference keeps its ONE bracket: " + parsed);
         assertNull(parsed.vid(), () -> "no vid was written: " + parsed);
         assertEquals(3, parsed.recValue().size(), () -> "name, age and role are the literal's entries: " + parsed);
         final Obj role = parsed.recValue().get(uri("role"));
@@ -165,18 +165,18 @@ public class mParserTest extends AbstractMetatronTest {
     @ParameterizedTest
     @TestData(value = {"wanderer -> rec[leg]::T[?[name=>str::T,age=>int::T]]@wanderer"})
     @CsvSource(value = {
-            "wanderer[kyudo]::T                          % itsvid",
-            "wanderer[kyudo]::[name=>'musashi',age=>35]  % literal",
+            "wanderer[leg]::T                          % itsvid",
+            "wanderer[leg]::[name=>'musashi',age=>35]  % literal",
     }, delimiter = '%')
     void testBracketedTypeReferenceResolvesTheDeclaration(final String code, final String kind) {
         final Obj parsed = mParser.parse(code);
         assertFalse(parsed.isFail(), () -> kind + ": must parse, got: " + parsed);
         if ("itsvid".equals(kind)) {
-            assertEquals(f("wanderer[kyudo]"), parsed.vid(), () -> "the instantiation carries the requested arguments");
+            assertEquals(f("wanderer[leg]"), parsed.vid(), () -> "the instantiation carries the requested arguments");
             assertTrue(parsed.asType().hasPredicate(), () -> "the DECLARATION answers, not a label: " + parsed);
             assertFalse(parsed.asType().isEphemeral(), () -> "a declared name is not a label: " + parsed);
         } else
-            assertEquals(f("wanderer[kyudo]"), parsed.tid(), () -> "the literal keeps the reference's arguments");
+            assertEquals(f("wanderer[leg]"), parsed.tid(), () -> "the literal keeps the reference's arguments");
     }
 
     // ========================================

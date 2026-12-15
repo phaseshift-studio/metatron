@@ -2738,7 +2738,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             }
             final String polyStr = matcher.group(POLY);
             List<String> poly = null;
-            if (null != polyStr) {
+            // AN EMPTY BRACKET (Marko, 2026-12-15): [,] is a bracket of no entries, the poly "," that polyParsed reads
+            // as the empty lst (person[,] fibers no slot), never no bracket
+            if (null != polyStr && ",".equals(polyStr.trim()))
+                poly = new ArrayList<>(List.of(","));
+            else if (null != polyStr) {
                 final Matcher polyMatcher = Singleton.POLY_PATTERN.matcher(polyStr);
                 while (polyMatcher.find()) {
                     if (null == poly) poly = new ArrayList<>();

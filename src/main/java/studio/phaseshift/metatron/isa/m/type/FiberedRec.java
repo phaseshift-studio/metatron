@@ -118,7 +118,8 @@ public interface FiberedRec extends Rec {
          * and exposes no fibers.
          */
         public static boolean isBundle(final Type type) {
-            return type.isFibered() && null != type.vid() && !type.vid().basePath().equals(type.tid().basePath());
+            return type.isFibered() && null != type.vid() && !type.vid().basePath().equals(type.tid().basePath())
+                    && !type.fibers().isEmpty();
         }
 
         /**
@@ -221,6 +222,9 @@ public interface FiberedRec extends Rec {
             boolean keeps = true;
             for (int i = 0; i < fibers.size(); i++) {
                 final Type fiber = Type.Helper.unit(fibers.get(i)).asType();
+                // a fiber its declaration types loosely (any obj, a bare rec) may hold what the call is about
+                if (fiber.isRootType() || REC_TID.basePath().equals(Obj.Helper.specificTypeId(fiber).basePath()))
+                    return null;
                 final Inst cinst = step.resolve(fiber);
                 if (!applicable(false, fiber, cinst, step))
                     continue;

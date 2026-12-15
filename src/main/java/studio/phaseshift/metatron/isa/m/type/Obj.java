@@ -981,7 +981,7 @@ public interface Obj
                     (lhs.tid().hasPoly() || !REC_TID.basePath().equals(lhs.tid().basePath()))) {
                 final Type type = lhs.type();
                 if (type.isFibered() &&
-                        type.tid().poly().stream().map(fiber -> lhs.asRec().<Obj>at(f(fiber.trim()).basePath()))
+                        type.fibers().stream().map(fiber -> lhs.asRec().<Obj>at(fiber.basePath()))
                                 .filter(at -> !at.isNoObj())
                                 .anyMatch(at -> at.c().mult(lhs.c()).within(rhs.c()) && at.test(rhs.c(at.c()))))
                     return true;

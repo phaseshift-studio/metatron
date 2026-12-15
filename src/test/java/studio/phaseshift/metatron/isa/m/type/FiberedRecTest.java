@@ -42,11 +42,11 @@ import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
-     * THE LIFT KEEPS THE BUNDLE (Marko, 2026-11-09). {@code person[int]} exposes the int at {@code age}, so
+     * THE LIFT KEEPS THE BUNDLE (Marko, 2026-11-09). {@code person[age]} exposes the int at {@code age}, so
      * {@code plus(1)} is about that int, and the answer is the person with its age moved — not the {@code 30} the
      * fiber computed:
      * <pre>
-     * person[int]::[name=>'marko',age=>29].plus(1)   =>   person[int]::[name=>'marko',age=>30]
+     * person[age]::[name=>'marko',age=>29].plus(1)   =>   person[age]::[name=>'marko',age=>30]
      * </pre>
      * The bundle survives the call, so a chain keeps lifting; navigating to the fiber ({@code >>age}) is how a call
      * comes down. Every fiber the call is about runs it — the parallel fibers — and the answer is still one bundle,
@@ -67,26 +67,26 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "money -> rec[amount]::T[?[amount=>real::T,currency=>str::T]]@money",
             "reading -> noobj",
             "reading -> rec[value]::T[?[value=>real::T,device=>str::T]]@reading",
-            "marko -> person[int]::[name=>'marko',age=>29]@marko",
+            "marko -> person[age]::[name=>'marko',age=>29]@marko",
             "tick -> |inst?<=int(){ plus(1) }",
     })
     @CsvSource(value = {
-            "person[int]::[name=>'marko',age=>29].plus(1)                            % person[int]::[name=>'marko',age=>30]",
-            "person[int]::[name=>'marko',age=>29].plus(1).type()                     % rec[age]::T[?[name=>str::T,age=>int::T]]@person[int]",
-            "person[int]::[name=>'marko',age=>29] + 1                                % person[int]::[name=>'marko',age=>30]",
-            "person[int]::[name=>'marko',age=>29].plus(1).plus(1)                    % person[int]::[name=>'marko',age=>31]",
-            "{2}person[int]::[name=>'marko',age=>29].plus(1)                         % {2}person[int]::[name=>'marko',age=>30]",
-            "*marko.plus(1)                                                          % person[int]::[name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29].plus(1)                            % person[age]::[name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29].plus(1).type()                     % rec[age]::T[?[name=>str::T,age=>int::T]]@person[age]",
+            "person[age]::[name=>'marko',age=>29] + 1                                % person[age]::[name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29].plus(1).plus(1)                    % person[age]::[name=>'marko',age=>31]",
+            "{2}person[age]::[name=>'marko',age=>29].plus(1)                         % {2}person[age]::[name=>'marko',age=>30]",
+            "*marko.plus(1)                                                          % person[age]::[name=>'marko',age=>30]",
             // an instruction declared on the fiber's type lifts like a built-in one
-            "*marko.tick()                                                           % person[int]::[name=>'marko',age=>30]",
+            "*marko.tick()                                                           % person[age]::[name=>'marko',age=>30]",
             "*marko.plus(1)>>age                                                     % 30",
-            "*marko.plus(1).type()                                                   % rec[age]::T[?[name=>str::T,age=>int::T]]@person[int]",
+            "*marko.plus(1).type()                                                   % rec[age]::T[?[name=>str::T,age=>int::T]]@person[age]",
             // the parallel fibers: both ints move, in one bundle, and tag (a field, not a fiber) stays
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'].plus(10)                            % pair[int,int]::[a=>11,b=>12,tag=>'x']",
-            "pair[int,int]::[a=>8,b=>4,tag=>'x'].div(2)                              % pair[int,int]::[a=>4,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'].plus(10)                            % pair[a,b]::[a=>11,b=>12,tag=>'x']",
+            "pair[a,b]::[a=>8,b=>4,tag=>'x'].div(2)                              % pair[a,b]::[a=>4,b=>2,tag=>'x']",
             // the fields that are no fiber ride along: a currency is never stripped, a reading keeps its device
-            "money[real]::[amount=>9.99,currency=>'USD'].mult(2.0)                   % money[real]::[amount=>19.98,currency=>'USD']",
-            "reading[real]::[value=>21.5,device=>'thermo-7'].mult(1.8).plus(32.0)    % reading[real]::[value=>70.7,device=>'thermo-7']",
+            "money[amount]::[amount=>9.99,currency=>'USD'].mult(2.0)                   % money[amount]::[amount=>19.98,currency=>'USD']",
+            "reading[value]::[value=>21.5,device=>'thermo-7'].mult(1.8).plus(32.0)    % reading[value]::[value=>70.7,device=>'thermo-7']",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheLiftKeepsTheBundle(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -109,7 +109,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
     @TestData(value = {
             "tagged -> noobj",
             "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
-            "tg -> tagged[int,str]::[hits=>1,label=>'hi']@tg",
+            "tg -> tagged[hits,label]::[hits=>1,label=>'hi']@tg",
             "bump?dom=int -> |inst?<=int(){ plus(1) }",
             "bump?dom=str -> |inst?<=str(){ plus('!') }",
             "shout?dom=int -> |inst?<=int(){ plus(1) }",
@@ -118,14 +118,14 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "trio -> rec[a,b,c]::T[?[a=>int::T,b=>int::T,c=>int::T]]@trio",
     })
     @CsvSource(value = {
-            "*tg.bump()                                              % tagged[int,str]::[hits=>2,label=>'hi!']",
-            "tagged[int,str]::[hits=>1,label=>'hi'].bump()           % tagged[int,str]::[hits=>2,label=>'hi!']",
-            "tagged[int,str]::[hits=>1,label=>'hi'].bump().type()    % rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged[int,str]",
-            "*tg.bump().bump()                                       % tagged[int,str]::[hits=>3,label=>'hi!!']",
-            "tagged[int,str]::[hits=>1,label=>'hi'].bump().bump()    % tagged[int,str]::[hits=>3,label=>'hi!!']",
+            "*tg.bump()                                              % tagged[hits,label]::[hits=>2,label=>'hi!']",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].bump()           % tagged[hits,label]::[hits=>2,label=>'hi!']",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].bump().type()    % rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged[hits,label]",
+            "*tg.bump().bump()                                       % tagged[hits,label]::[hits=>3,label=>'hi!!']",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].bump().bump()    % tagged[hits,label]::[hits=>3,label=>'hi!!']",
             "*tg.shout()                                             % {2,true}",
-            "tagged[int,str]::[hits=>1,label=>'hi'].shout()          % {2,true}",
-            "trio[int,int,int]::[a=>1,b=>2,c=>3].plus(1)             % trio[int,int,int]::[a=>2,b=>3,c=>4]",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].shout()          % {2,true}",
+            "trio[a,b,c]::[a=>1,b=>2,c=>3].plus(1)             % trio[a,b,c]::[a=>2,b=>3,c=>4]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheParallelFibersEachTakeTheirOwnOverload(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -145,11 +145,11 @@ public class FiberedRecTest extends AbstractMetatronTest {
     @TestData(value = {
             "human -> noobj",
             "human -> rec[hp]::T[?[name=>str::T,age=>int::T,hp=>int::T]]@human",
-            "marko -> human[int]::[name=>'marko',age=>29,hp=>100]@marko",
+            "marko -> human[hp]::[name=>'marko',age=>29,hp=>100]@marko",
             "|inst?int<=int(int::T){ minus(*0) }@hurt",
             "pair -> noobj",
             "pair -> rec[a,b]::T[?[a=>int::T,b=>int::T,tag=>str::T]]@pair",
-            "px -> pair[int,int]::[a=>1,b=>2,tag=>'x']@px",
+            "px -> pair[a,b]::[a=>1,b=>2,tag=>'x']@px",
     })
     @CsvSource(value = {
             // evaluate                     % read back      % stored
@@ -157,7 +157,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "@marko.hurt(23).hurt(23)       % *marko>>hp     % 54",
             "*marko.hurt(23)                % *marko>>hp     % 100",
             "@marko.hurt(23).gt(50)         % *marko>>hp     % 77",
-            "@px.plus(10)                   % *px            % pair[int,int]::[a=>11,b=>12,tag=>'x']",
+            "@px.plus(10)                   % *px            % pair[a,b]::[a=>11,b=>12,tag=>'x']",
             "@marko >>= [hp=>minus(23)]     % *marko>>hp     % 77",
             "*marko >>= [hp=>minus(23)]     % *marko>>hp     % 100",
     }, delimiter = '%', quoteCharacter = '~')
@@ -184,18 +184,18 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "ninja -> rec::T@ninja",
             "squad -> noobj",
             "squad -> rec[lead]::T[?[lead=>rec::T,name=>str::T]]@squad",
-            "kai -> squad[ninja]::[name=>'alpha',lead=>ninja::[name=>'kai',rank=>3]]@kai",
+            "kai -> squad[lead]::[name=>'alpha',lead=>ninja::[name=>'kai',rank=>3]]@kai",
             "muster -> |inst?<=squad(){ 'mustered' }",
     })
     @CsvSource(value = {
-            "*kai.type()                                                     % rec[lead]::T[?[lead=>rec::T,name=>str::T]]@squad[ninja]",
+            "*kai.type()                                                     % rec[lead]::T[?[lead=>rec::T,name=>str::T]]@squad[lead]",
             "*kai.muster()                                                   % 'mustered'",
             "*kai>>name                                                      % 'alpha'",
             "*kai>>rank                                                      % noobj",
             "*kai>>lead>>rank                                                % 3",
             "*kai>>?<=ninja(rank)                                            % 3",
-            "person[int]::[name=>'marko',age=>29].plus([city=>'santafe'])   % person[int]::[name=>'marko',age=>29,city=>'santafe']",
-            "person[int]::[name=>'marko',age=>29].plus(1)                    % person[int]::[name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29].plus([city=>'santafe'])   % person[age]::[name=>'marko',age=>29,city=>'santafe']",
+            "person[age]::[name=>'marko',age=>29].plus(1)                    % person[age]::[name=>'marko',age=>30]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheBundleTakesItsOwnInstructions(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -203,7 +203,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
      * THE LIFT IS ONE LEVEL DEEP. A fiber resolves the call against the object it holds, so a bundle at a fiber is
-     * applied to as itself and never lifted again: {@code troop[person,int]} moves its {@code size} on a
+     * applied to as itself and never lifted again: {@code troop[unit,size]} moves its {@code size} on a
      * {@code plus(1)}, while the int at its person's {@code age} — two fibers down — stays. One {@code >>} makes the
      * person the bundle, and its age lifts.
      */
@@ -217,11 +217,11 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "person -> rec[age]::T[?[name=>str::T,age=>int::T]]@person",
             "troop -> noobj",
             "troop -> rec[unit,size]::T[?[unit=>rec::T,size=>int::T]]@troop",
-            "nest -> troop[person,int]::[unit=>person[int]::[name=>'marko',age=>29],size=>4]@nest",
+            "nest -> troop[unit,size]::[unit=>person[age]::[name=>'marko',age=>29],size=>4]@nest",
     })
     @CsvSource(value = {
-            "*nest.plus(1)          % troop[person,int]::[unit=>person[int]::[name=>'marko',age=>29],size=>5]",
-            "*nest>>unit.plus(1)    % person[int]::[name=>'marko',age=>30]",
+            "*nest.plus(1)          % troop[unit,size]::[unit=>person[age]::[name=>'marko',age=>29],size=>5]",
+            "*nest>>unit.plus(1)    % person[age]::[name=>'marko',age=>30]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheLiftIsOneLevelDeep(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -257,13 +257,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "|inst?int{?}<=int(){ is(gt(5)) }@large",
     })
     @CsvSource(value = {
-            "person[int]::[name=>'marko',age=>29].gt(18)                                       % true",
-            "money[real]::[amount=>9.99,currency=>'USD'].gt(5.0)                               % true",
-            "squad[ninja]::[name=>'alpha',lead=>ninja::[name=>'kai',power=>11]].rank()         % 11",
-            "pair[int,int]::[a=>8,b=>9,tag=>'x'].large()                                       % pair[int,int]::[a=>8,b=>9,tag=>'x']",
-            "pair[int,int]::[a=>8,b=>4,tag=>'x'].large()                                       % noobj",
-            "person[int]::[name=>'marko',age=>29].div(0)                                       % <ERROR>",
-            "squad[ninja]::[name=>'alpha',lead=>ninja::[name=>'kai',power=>'feeble']].rank()   % <ERROR>",
+            "person[age]::[name=>'marko',age=>29].gt(18)                                       % true",
+            "money[amount]::[amount=>9.99,currency=>'USD'].gt(5.0)                               % true",
+            "squad[lead]::[name=>'alpha',lead=>ninja::[name=>'kai',power=>11]].rank()         % 11",
+            "pair[a,b]::[a=>8,b=>9,tag=>'x'].large()                                       % pair[a,b]::[a=>8,b=>9,tag=>'x']",
+            "pair[a,b]::[a=>8,b=>4,tag=>'x'].large()                                       % noobj",
+            "person[age]::[name=>'marko',age=>29].div(0)                                       % <ERROR>",
+            "squad[lead]::[name=>'alpha',lead=>ninja::[name=>'kai',power=>'feeble']].rank()   % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testATypeChangingCallIsAProjection(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -290,29 +290,29 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "person -> rec[age]::T[?[name=>str::T,age=>int::T]]@person",
             "pair -> noobj",
             "pair -> rec[a,b]::T[?[a=>int::T,b=>int::T,tag=>str::T]]@pair",
-            "marko -> person[int]::[name=>'marko',age=>29]@marko",
+            "marko -> person[age]::[name=>'marko',age=>29]@marko",
     })
     @CsvSource(value = {
-            "person[int]::[name=>'marko',age=>29] >>= [age=>plus(1)]                  % person[int]::[name=>'marko',age=>30]",
-            "person[int]::[name=>'marko',age=>29].update([age=>plus(1)]).type()       % rec[age]::T[?[name=>str::T,age=>int::T]]@person[int]",
-            "*marko >>= [age=>+1]                                                     % person[int]::[name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29] >>= [age=>plus(1)]                  % person[age]::[name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29].update([age=>plus(1)]).type()       % rec[age]::T[?[name=>str::T,age=>int::T]]@person[age]",
+            "*marko >>= [age=>+1]                                                     % person[age]::[name=>'marko',age=>30]",
             // two fibers of one type, two instructions; and a field that is no fiber
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [a=>plus(1),b=>mult(2)]          % pair[int,int]::[a=>2,b=>4,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [tag=>plus('!')]                 % pair[int,int]::[a=>1,b=>2,tag=>'x!']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [a=>plus(1),b=>mult(2)]          % pair[a,b]::[a=>2,b=>4,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [tag=>plus('!')]                 % pair[a,b]::[a=>1,b=>2,tag=>'x!']",
             // the monoid: the identity, a key the bundle lacks, two updates as one, commuting and non-commuting rules
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [=>]                             % pair[int,int]::[a=>1,b=>2,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [c=>3]                           % pair[int,int]::[a=>1,b=>2,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [a=>plus(1)] >>= [b=>mult(2)]    % pair[int,int]::[a=>2,b=>4,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [b=>mult(2)] >>= [a=>plus(1)]    % pair[int,int]::[a=>2,b=>4,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [a=>plus(1)] >>= [a=>mult(2)]    % pair[int,int]::[a=>4,b=>2,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [a=>mult(2)] >>= [a=>plus(1)]    % pair[int,int]::[a=>3,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [=>]                             % pair[a,b]::[a=>1,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [c=>3]                           % pair[a,b]::[a=>1,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [a=>plus(1)] >>= [b=>mult(2)]    % pair[a,b]::[a=>2,b=>4,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [b=>mult(2)] >>= [a=>plus(1)]    % pair[a,b]::[a=>2,b=>4,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [a=>plus(1)] >>= [a=>mult(2)]    % pair[a,b]::[a=>4,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [a=>mult(2)] >>= [a=>plus(1)]    % pair[a,b]::[a=>3,b=>2,tag=>'x']",
             // a literal is a constant: idempotent, and the later one wins
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [a=>5] >>= [a=>5]                % pair[int,int]::[a=>5,b=>2,tag=>'x']",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [a=>5] >>= [a=>7]                % pair[int,int]::[a=>7,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [a=>5] >>= [a=>5]                % pair[a,b]::[a=>5,b=>2,tag=>'x']",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [a=>5] >>= [a=>7]                % pair[a,b]::[a=>7,b=>2,tag=>'x']",
             // the answer must still be the bundle
-            "person[int]::[name=>'marko',age=>29] >>= [age=>gt(18)]                   % <ERROR>",
-            "person[int]::[name=>'marko',age=>29] >>= [age=>none]                     % <ERROR>",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] >>= [_=>plus(10)]                    % <ERROR>",
+            "person[age]::[name=>'marko',age=>29] >>= [age=>gt(18)]                   % <ERROR>",
+            "person[age]::[name=>'marko',age=>29] >>= [age=>none]                     % <ERROR>",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] >>= [_=>plus(10)]                    % <ERROR>",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAKeyedUpdateKeepsTheBundle(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -324,7 +324,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * ({@code Poly.Helper.selectRecRecursion}), so the answer is a plain rec even when every field is named: a select
      * projects where an update lifts. {@code _} keeps a value as it is, and no key in common answers {@code noobj}.
      * Every expectation here is a plain rec, which the check compares by equality (a bracketed expectation, as in
-     * {@code person[int]::[…]}, is checked with {@code test()} and would also accept a plain rec of its shape).
+     * {@code person[age]::[…]}, is checked with {@code test()} and would also accept a plain rec of its shape).
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -338,13 +338,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "pair -> rec[a,b]::T[?[a=>int::T,b=>int::T,tag=>str::T]]@pair",
     })
     @CsvSource(value = {
-            "person[int]::[name=>'marko',age=>29] == [age=>plus(1)]                        % [age=>30]",
-            "person[int]::[name=>'marko',age=>29] == [name=>_,age=>plus(1)]                % [name=>'marko',age=>30]",
-            "person[int]::[name=>'marko',age=>29].select([name=>_,age=>plus(1)]).type()    % rec::T",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] == [a=>plus(1),b=>mult(2)]                % [a=>2,b=>4]",
-            "pair[int,int]::[a=>1,b=>2,tag=>'x'] == [_=>_]                                 % [a=>1,b=>2,tag=>'x']",
-            "person[int]::[name=>'marko',age=>29] == [=>]                                  % noobj",
-            "person[int]::[name=>'marko',age=>29] == [city=>'santafe']                     % noobj",
+            "person[age]::[name=>'marko',age=>29] == [age=>plus(1)]                        % [age=>30]",
+            "person[age]::[name=>'marko',age=>29] == [name=>_,age=>plus(1)]                % [name=>'marko',age=>30]",
+            "person[age]::[name=>'marko',age=>29].select([name=>_,age=>plus(1)]).type()    % rec::T",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] == [a=>plus(1),b=>mult(2)]                % [a=>2,b=>4]",
+            "pair[a,b]::[a=>1,b=>2,tag=>'x'] == [_=>_]                                 % [a=>1,b=>2,tag=>'x']",
+            "person[age]::[name=>'marko',age=>29] == [=>]                                  % noobj",
+            "person[age]::[name=>'marko',age=>29] == [city=>'santafe']                     % noobj",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAKeyedSelectAnswersAPlainRec(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -372,7 +372,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "|inst?ninja<=ninja(){ hurt(2).hurt(3) }@maul",
             "|inst?ninja<=ninja(){ id() }@same",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
     })
     @CsvSource(value = {
             "*kai.hurt(2).hurt(3).eq(*kai.maul())                 % true",
@@ -405,7 +405,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "|inst?horse<=horse(){ >>= [stamina=> + 1] }@graze",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
     })
     @CsvSource(value = {
             "*kai.hurt(2).graze().eq(*kai.graze().hurt(2))    % true",
@@ -435,7 +435,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "|inst?horse<=horse(){ >>= [stamina=> + 1] }@graze",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
     })
     @CsvSource(value = {
             "*kai.hurt(2)>>role.eq(*kai>>role.hurt(2))      % true",
@@ -462,10 +462,10 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "duo -> noobj",
             "duo -> rec[a,b]::T@duo",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
-            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+            "team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
     })
     @CsvSource(value = {
-            "*team.hurt(2)                          % duo[ninja,ninja]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
+            "*team.hurt(2)                          % duo[a,b]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
             "*team.{3}hurt(2).eq(*team.hurt(6))     % true",
             "*team.{3}hurt(2)>>b>>hp                % 44",
     }, delimiter = '%', quoteCharacter = '~')
@@ -494,9 +494,9 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "duo -> noobj",
             "duo -> rec[a,b]::T@duo",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
-            "marko -> human[ninja,horse]::[name=>'marko',age=>29,role=>ninja::[hp=>90,weapon=>sai],mount=>horse::[stamina=>3]]@marko",
-            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "marko -> human[role,mount]::[name=>'marko',age=>29,role=>ninja::[hp=>90,weapon=>sai],mount=>horse::[stamina=>3]]@marko",
+            "team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
     })
     @CsvSource(value = {
             "start(*kai,*marko).hurt(2)>>role>>hp                        % {98,88}",
@@ -539,12 +539,12 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
             "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
-            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
     })
     @CsvSource(value = {
             // a lifted filter is a conjunction: both ninjas pass, one falls, both fall
-            "*team.hurt(-20).slay()                          % duo[ninja,ninja]::[a=>ninja::[hp=>120,weapon=>uzi],b=>ninja::[hp=>70,weapon=>sai]]",
+            "*team.hurt(-20).slay()                          % duo[a,b]::[a=>ninja::[hp=>120,weapon=>uzi],b=>ninja::[hp=>70,weapon=>sai]]",
             "*team.slay()                                    % noobj",
             "*team.hurt(45).slay()                           % noobj",
             // a fiber that answers several makes a bundle for each, every a's answer beside every b's
@@ -554,13 +554,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "*team.spar().is(>>a>>hp.eq(90))>>b>>hp          % {50,40}",
             // the point copies the bundle: three duos, each hurt once
             "*team.hurt{3}(2).count()                        % 3",
-            "*team.hurt{3}(2)                                % {3}duo[ninja,ninja]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
+            "*team.hurt{3}(2)                                % {3}duo[a,b]::[a=>ninja::[hp=>98,weapon=>uzi],b=>ninja::[hp=>48,weapon=>sai]]",
             // a span is walked on the call, each run a lift: a run's ninjas stay together
             "*team.{0,2}hurt(2).count()                      % 3",
             "*team.{0,2}hurt(2).is(>>a>>hp.eq(98))>>b>>hp    % 48",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].{0,2}hurt(2).is(>>a>>hp.eq(96))>>b>>hp % 46",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].{0,2}hurt(2).is(>>a>>hp.eq(96))>>b>>hp % 46",
             // a negative run is the call's converse, built from the call's own arguments
-            "person[int]::[name=>'marko',age=>29].{-1}plus(1)        % person[int]::[name=>'marko',age=>28]",
+            "person[age]::[name=>'marko',age=>29].{-1}plus(1)        % person[age]::[name=>'marko',age=>28]",
             // a run after a projection takes the call on what the projection answered
             "*team.{2}hurt?ninja<=(2)                        % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
     }, delimiter = '%', quoteCharacter = '~')
@@ -584,7 +584,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
     })
     @CsvSource(value = {
             // evaluate        % read back         % stored
@@ -612,8 +612,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "hiker -> rec[geo/+]::T[?[name=>str::T,geo=>trail::T]]@hiker",
     })
     @CsvSource(value = {
-            "hiker[real{2}]::[name=>'marko',geo=>trail::[2.0,2.0]].sum?<=real{*}()   % 4.0",
-            "hiker[real{2}]::[name=>'marko',geo=>trail::[2.0,3.5]].sum?<=real{*}()   % 5.5",
+            "hiker[geo/+]::[name=>'marko',geo=>trail::[2.0,2.0]].sum?<=real{*}()   % 4.0",
+            "hiker[geo/+]::[name=>'marko',geo=>trail::[2.0,3.5]].sum?<=real{*}()   % 5.5",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAFiberThatHoldsCopiesIsFoldedWhole(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -645,9 +645,9 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "shout?dom=int -> |inst?<=int(){ plus(1) }",
             "shout?dom=str -> |inst?<=str(){ true }",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
-            "kai -> human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
-            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
-            "jin -> human[ninja,horse]::[name=>'jin',age=>25,role=>ninja::[hp=>90,weapon=>sai],mount=>horse::[stamina=>4]]@jin",
+            "kai -> human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@kai",
+            "team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+            "jin -> human[role,mount]::[name=>'jin',age=>25,role=>ninja::[hp=>90,weapon=>sai],mount=>horse::[stamina=>4]]@jin",
     })
     @CsvSource(value = {
             "*kai.hurt(2)>>role>>hp                                    % 98",
@@ -656,17 +656,70 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "*team.hurt?duo<=(2)>>b>>hp                                % 48",
             "*team.hurt?ninja<=(2)                                     % {ninja::[hp=>98,weapon=>uzi],ninja::[hp=>48,weapon=>sai]}",
             "*kai.hurt?int<=(2)                                        % <ERROR>",
-            "tagged[int,str]::[hits=>1,label=>'hi'].shout?int<=()      % <ERROR>",
-            "tagged[int,str]::[hits=>1,label=>'hi'].shout?tagged<=()   % <ERROR>",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].shout?int<=()      % <ERROR>",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].shout?tagged<=()   % <ERROR>",
             // over a stream of bundles, a written range decides member by member
             "start(*kai,*jin).hurt(2)>>name                            % {'kai','jin'}",
             "start(*kai,*jin).hurt?ninja<=(2)>>hp                      % {98,88}",
             "start(*kai,*jin).hurt?ninja<=(2)>>name                    % noobj",
             // along a chain, a written range decides at the step that writes it
             "*team.hurt(2).hurt?ninja<=(2)                             % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt?ninja<=(2)   % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt?ninja<=(2)   % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAWrittenRangeDecides(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A VALUE NAMES THE SLOTS IT FIBERS (Marko, 2026-12-15: "a type definition specifies which slots of a rec can be
+     * fibers. value creation specifies which slots will be fibered"). {@code person} declares {@code role} and
+     * {@code mount} fiberable: a person written without a bracket fibers both, {@code person[role]} the role alone, so
+     * the horse takes no {@code feed} and the call answers {@code noobj}, and {@code person[,]} none, a rec of no
+     * fibers, so {@code hurt} meets nothing it is about. Retyping switches them: {@code as(person[mount]::T)} is a
+     * person whose mount is its fiber (a call right after the retype is a known gap, {@link
+     * #testWhereTheLiftDoesNotReachYet}). A slot
+     * may be a path below one the declaration names ({@code role/weapon}), its type read off the shapes on the way down
+     * (a ninja's weapon is a str). A bracket names slots, never types: {@code person[ninja]} and a slot the declaration
+     * does not name are unable to determine their type.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>str::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "person -> noobj",
+            "person -> rec[role,mount]::T[?[name=>str::T,role=>ninja::T,mount=>horse::T]]@person",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?horse<=horse(){ >>= [stamina=> + 1] }@feed",
+            "|inst?str<=str(){ plus('!') }@sharpen",
+            "kai -> person[role]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]@kai",
+    })
+    @CsvSource(value = {
+            // no bracket: every slot the declaration names
+            "person::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].hurt(2)>>role>>hp                 % 98",
+            "person::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].feed()>>mount>>stamina            % 6",
+            // the role alone
+            "person[role]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].hurt(2)>>role>>hp           % 98",
+            "person[role]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].feed()                      % noobj",
+            // none: a rec of no fibers
+            "person[,]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]>>name                          % 'kai'",
+            "person[,]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].hurt(2)                        % <ERROR>",
+            // retyping switches them
+            "*kai.feed()                                   % noobj",
+            "*kai.as(person[mount]::T)                     % person[mount]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]",
+            "person[mount]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].feed()>>mount>>stamina     % 6",
+            // a path below a slot, typed by the shapes on the way down
+            "person[role/weapon]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].sharpen()>>role>>weapon  % 'sai!'",
+            // a bracket names slots, never types
+            "person[ninja]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]                            % <ERROR>",
+            "person[rank]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]                             % <ERROR>",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAValueNamesTheSlotsItFibers(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
@@ -691,13 +744,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "horse -> noobj",
             "horse -> rec::T[?[stamina=>int::T]]@horse",
             "human -> noobj",
-            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T,role=>ninja::T,mount=>horse::T]]@human",
             "duo -> noobj",
-            "duo -> rec[a,b]::T@duo",
+            "duo -> rec[a,b]::T[?[a=>ninja::T,b=>ninja::T]]@duo",
             "scout -> noobj",
             "scout -> rec[{?}role]::T[?[name=>str::T]]@scout",
             "ranger -> noobj",
-            "ranger -> rec[role]::T[?[name=>str::T,role=>rec{?}::T]]@ranger",
+            "ranger -> rec[role]::T[?[name=>str::T,role=>ninja{?}::T]]@ranger",
             "tagged -> noobj",
             "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
@@ -712,20 +765,20 @@ public class FiberedRecTest extends AbstractMetatronTest {
     })
     @CsvSource(value = {
             // bundle type         % call               % what the lift answers on it
-            "duo[ninja,ninja]      % hurt(2)            % duo[ninja,ninja]",
-            "duo[ninja,ninja]      % slay()             % duo[ninja,ninja]{?}",
-            "duo[ninja,ninja]      % spar()             % duo[ninja,ninja]{*}",
-            "duo[ninja,ninja]      % vigor()            % /m/int{2}",
-            "duo[ninja,ninja]      % hurt?ninja<=(2)    % ninja{2}",
-            "duo[ninja,ninja]      % hurt?duo<=(2)      % duo[ninja,ninja]",
-            "human[ninja,horse]    % hurt(2)            % human[ninja,horse]",
-            "human[ninja,horse]    % slay()             % human[ninja,horse]{?}",
-            "human[ninja,horse]    % vigor()            % /m/int",
-            "tagged[int,str]       % size()             % #{2}",
-            "tagged[int,str]       % bump()             % null",
-            "duo[ninja,ninja]      % heal()             % null",
-            "scout[ninja]          % hurt(2)            % null",
-            "ranger[ninja]         % hurt(2)            % null",
+            "duo[a,b]      % hurt(2)            % duo[a,b]",
+            "duo[a,b]      % slay()             % duo[a,b]{?}",
+            "duo[a,b]      % spar()             % duo[a,b]{*}",
+            "duo[a,b]      % vigor()            % /m/int{2}",
+            "duo[a,b]      % hurt?ninja<=(2)    % ninja{2}",
+            "duo[a,b]      % hurt?duo<=(2)      % duo[a,b]",
+            "human[role,mount]    % hurt(2)            % human[role,mount]",
+            "human[role,mount]    % slay()             % human[role,mount]{?}",
+            "human[role,mount]    % vigor()            % /m/int",
+            "tagged[hits,label]       % size()             % #{2}",
+            "tagged[hits,label]       % bump()             % null",
+            "duo[a,b]      % heal()             % null",
+            "scout[role]          % hurt(2)            % null",
+            "ranger[role]         % hurt(2)            % null",
     }, delimiter = '%')
     public void testTheLiftIsTyped(final String bundle, final String call, final String range) {
         final Obj parsed = ObjmtronSerializer.parse(call);
@@ -752,7 +805,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "horse -> noobj",
             "horse -> rec::T[?[stamina=>int::T]]@horse",
             "duo -> noobj",
-            "duo -> rec[a,b]::T@duo",
+            "duo -> rec[a,b]::T[?[a=>ninja::T,b=>ninja::T]]@duo",
             "tagged -> noobj",
             "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
@@ -766,13 +819,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
     })
     @CsvSource(value = {
             // code                                                         % the last call compiled: lift, unbound, or its domain
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).slay()                  % lift",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].slay().hurt(2)                  % lift",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt(2).hurt(2)         % lift",
-            "tagged[int,str]::[hits=>1,label=>'hi'].lively().bump()   % lift",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt?ninja<=(2).greet()         % ninja",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].vigor().plus(1)                 % /m/int",
-            "tagged[int,str]::[hits=>1,label=>'hi'].bump().bump()     % unbound",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).slay()                  % lift",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].slay().hurt(2)                  % lift",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt(2).hurt(2)         % lift",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].lively().bump()   % lift",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt?ninja<=(2).greet()         % ninja",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].vigor().plus(1)                 % /m/int",
+            "tagged[hits,label]::[hits=>1,label=>'hi'].bump().bump()     % unbound",
     }, delimiter = '%')
     public void testTheCallAfterALiftResolvesAgainstTheBundle(final String code, final String compiledAs) {
         final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCode();
@@ -804,13 +857,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "horse -> noobj",
             "horse -> rec::T[?[stamina=>int::T]]@horse",
             "human -> noobj",
-            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T,role=>ninja::T,mount=>horse::T]]@human",
             "duo -> noobj",
-            "duo -> rec[a,b]::T@duo",
+            "duo -> rec[a,b]::T[?[a=>ninja::T,b=>ninja::T]]@duo",
             "scout -> noobj",
             "scout -> rec[{?}role]::T[?[name=>str::T]]@scout",
             "ranger -> noobj",
-            "ranger -> rec[role]::T[?[name=>str::T,role=>rec{?}::T]]@ranger",
+            "ranger -> rec[role]::T[?[name=>str::T,role=>ninja{?}::T]]@ranger",
             "tagged -> noobj",
             "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
@@ -824,27 +877,27 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "size?dom=str -> |inst?real<=str(){ 1.5 }",
             "greet?dom=human -> |inst?str<=human(){ 'hello' }",
             "greet?dom=ninja -> |inst?str<=ninja(){ 'hai' }",
-            "team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
+            "team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team",
             "pairing -> noobj",
             "pairing -> rec[{?}a,{?}b]::T@pairing",
     })
     @CsvSource(value = {
-            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp     % 8",
-            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]).hurt(2)>>a>>hp                          % 98",
-            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).greet()          % {'hello','hai'}",
+            "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp     % 8",
+            "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]).hurt(2)>>a>>hp                          % 98",
+            "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).greet()          % {'hello','hai'}",
             // a bundle's own overload goes before a fiber's, after a lift too; a bundle with none lifts the call
-            "human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]].greet()                                              % 'hello'",
-            "human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]].hurt(2).greet()                                      % 'hello'",
+            "human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]].greet()                                              % 'hello'",
+            "human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]].hurt(2).greet()                                      % 'hello'",
             "*team.greet()                                            % {2}'hai'",
             "*team.hurt(2).greet()                                    % {2}'hai'",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].heal()>>b>>hp                                        % 51",
-            "scout[ninja]::[name=>'ezra'].hurt(2)                     % noobj",
-            "scout[ninja]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp  % 98",
-            "ranger[ninja]::[name=>'ezra'].hurt(2)                    % noobj",
-            "ranger[ninja]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp % 98",
-            "pairing[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi]].vigor()  % 100",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(-20).slay().hurt(2)>>b>>hp                      % 68",
-            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].spar().count()                                       % 4",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].heal()>>b>>hp                                        % 51",
+            "scout[role]::[name=>'ezra'].hurt(2)                     % noobj",
+            "scout[role]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp  % 98",
+            "ranger[role]::[name=>'ezra'].hurt(2)                    % noobj",
+            "ranger[role]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp % 98",
+            "pairing[a,b]::[a=>ninja::[hp=>100,weapon=>uzi]].vigor()  % 100",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(-20).slay().hurt(2)>>b>>hp                      % 68",
+            "duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].spar().count()                                       % 4",
     }, delimiter = '%', quoteCharacter = '~')
     public void testTheLiftTakesAnyObj(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -854,19 +907,20 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * WHERE THE LIFT DOES NOT REACH YET. Each row pins today's answer, and its TODO says what it should become, so a fix
      * flips it:
      * <ul>
-     *   <li>A bundle passed as an ARGUMENT is not lowered to its fiber: {@code person[int]} is accepted where an int is
+     *   <li>A bundle passed as an ARGUMENT is not lowered to its fiber: {@code person[age]} is accepted where an int is
      *       expected, but nothing hands the int over, so {@code 5.plus(*marko)} fails.</li>
-     *   <li>An instance WITHOUT a bracket names no fiber types ({@link Type#recFibers()} is empty), so an untyped call
-     *       does not lift, while the same call typed ({@code ?<=int}) does.</li>
      *   <li>A mapper over a MULTIPLICITY path fiber ({@code rec[geo/+]}) answers {@code noobj}, where mapping each
      *       value and writing the lst back would lift.</li>
      *   <li>A fiber NAMED LIKE AN INSTRUCTION ({@code count}) is resolved to the instruction's address — the bracket
-     *       reads {@code rec[/m/inst/count]} — so the bundle has no fiber at {@code count} and the call answers
-     *       {@code noobj}.</li>
+     *       reads {@code rec[/m/inst/count]} — so the bundle has no fiber at {@code count}, and the call meets the
+     *       instruction's address as the rec's own and fails.</li>
      *   <li>A call BOUND FOR A FIBER'S OVERLOAD AHEAD OF A MIXED STREAM types the call after it by that overload's
      *       range: on a human beside a ninja, {@code hurt} binds the ninja's, so {@code greet} binds the ninja's too,
      *       and the human, lifted, answers its ninja's {@code 'hai'} rather than its own {@code 'hello'}. The same
      *       stated range is what a lane ships, where it reads as written ({@link FiberedRec.Helper#written}).</li>
+     *   <li>A call RIGHT AFTER A RETYPE does not lift. The typer ({@code as}) runs at run time, the call after it is
+     *       bound there against any obj, its domain becomes {@code #}, and the bundle takes it as its own, so
+     *       {@code as(rider::T).hurt(2)} leaves the hp where it was (before slots were named, too).</li>
      * </ul>
      */
     @Training.SkipTraining(reason = "the rows pin open gaps, not the answers mtron should give")
@@ -874,12 +928,12 @@ public class FiberedRecTest extends AbstractMetatronTest {
     @TestData(value = {
             "person -> noobj",
             "person -> rec[age]::T[?[name=>str::T,age=>int::T]]@person",
-            "marko -> person[int]::[name=>'marko',age=>29]@marko",
+            "marko -> person[age]::[name=>'marko',age=>29]@marko",
             "trail -> noobj",
             "trail -> lst::T[?[real::T,real::T]]@trail",
             "hiker -> noobj",
             "hiker -> rec[geo/+]::T[?[name=>str::T,geo=>trail::T]]@hiker",
-            "rambler -> hiker[real{2}]::[name=>'marko',geo=>trail::[2.0,3.5]]@rambler",
+            "rambler -> hiker[geo/+]::[name=>'marko',geo=>trail::[2.0,3.5]]@rambler",
             "counted -> noobj",
             "counted -> rec[count]::T[?[count=>int::T]]@counted",
             "ninja -> noobj",
@@ -893,14 +947,19 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "greet?dom=human -> |inst?str<=human(){ 'hello' }",
             "greet?dom=ninja -> |inst?str<=ninja(){ 'hai' }",
+            "|inst?horse<=horse(){ >>= [stamina=> + 1] }@feed",
+            "rider -> noobj",
+            "rider -> rec[role,mount]::T[?[name=>str::T,role=>ninja::T,mount=>horse::T]]@rider",
+            "ezra -> rider[role]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@ezra",
     })
     @CsvSource(value = {
             "5.plus(*marko)                                   % <ERROR>",   // TODO: 34
-            "person::[name=>'marko',age=>29].plus(1)          % <ERROR>",   // TODO: person::[name=>'marko',age=>30]
             "person::[name=>'marko',age=>29].plus?<=int(1)    % person::[name=>'marko',age=>30]",
-            "*rambler.plus(1.0)                               % noobj",     // TODO: hiker[real{2}]::[name=>'marko',geo=>trail::[3.0,4.5]]
-            "counted[int]::[count=>1].plus(1)                 % noobj",     // TODO: counted[int]::[count=>2]
-            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2).greet()  % {2}'hai'",   // TODO: {'hello','hai'}
+            "*rambler.plus(1.0)                               % noobj",     // TODO: hiker[geo/+]::[name=>'marko',geo=>trail::[3.0,4.5]]
+            "counted[count]::[count=>1].plus(1)                 % <ERROR>",   // TODO: counted[count]::[count=>2]
+            "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2).greet()  % {2}'hai'",   // TODO: {'hello','hai'}
+            "*ezra.as(rider::T).hurt(2)>>role>>hp              % 100",     // TODO: 98
+            "*ezra.as(rider[mount]::T).feed()>>mount>>stamina  % 5",       // TODO: 6
     }, delimiter = '%', quoteCharacter = '~')
     public void testWhereTheLiftDoesNotReachYet(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

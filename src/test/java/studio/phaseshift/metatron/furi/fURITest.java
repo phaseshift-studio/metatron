@@ -2595,6 +2595,20 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * AN EMPTY BRACKET (Marko, 2026-12-15): {@code person[,]} is a bracket of no entries, which fibers no slot, so it is
+     * no bracket's absence. The string parser and the mtron fURI parser both read it as the poly {@code ","}, and it
+     * round-trips through its rendered form.
+     */
+    @Test
+    void testEmptyPoly() {
+        final fURI empty = idem("person[,]");
+        assertTrue(empty.hasPoly());
+        assertEquals(List.of(","), empty.poly());
+        assertEquals(empty, f(empty.toString()));
+        assertNotEquals(f("person"), empty);
+    }
+
+    /**
      * THE BRACKET RULE: a uri's bracket is its TYPE ARGUMENT list — {@code person[role]::T} declares a type
      * parameterized by {@code role}, {@code person[ninja]} instantiates it — so a test WALKS THE LHS: each of its
      * entries is a CLAIM that the RHS entry at the same position must accept. The three cases:

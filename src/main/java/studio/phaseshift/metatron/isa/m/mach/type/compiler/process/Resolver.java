@@ -223,6 +223,21 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                 final Obj before = token;
                 try {
                     final Inst bound = inst.resolve(token, sel, binder);
+                    // A RANGE THE CALLER WRITES IS FOR WHAT THE CALL MEETS TO READ (Marko, 2026-12-15): bound against
+                    // a type the compiler cannot see (a step it could not bind before it, or #), an overload of a named
+                    // or base domain is a guess whose own range would stand in for the written one, so the call stays
+                    // for run time, where a bundle reads it as written (FiberedRec.Helper.written). A reducer gathers
+                    // its stream here or never, and a domain of # or a generic binds as before (2026-12-09)
+                    final boolean unseen = unbound || token.isType()
+                            && (ALL.equals(Obj.Helper.specificTypeId(token).basePath()) || token.asType().isGeneric());
+                    if (unseen && bound.hasf() && !bound.isBatching() && null != FiberedRec.Helper.written(inst)
+                            && !bound.dom().isGeneric()
+                            && !ALL.equals(Obj.Helper.specificTypeId(bound.dom()).basePath())) {
+                        resolvedCode.add(inst.clone().selfVID(f(i++)).as());
+                        token = inst.rng();
+                        fullResolution = false;
+                        continue;
+                    }
                     // A CALL A BUNDLE'S TYPE BINDS THROUGH ONE OF ITS FIBERS COMPILES TO THE LIFT OF THE CALL
                     // (FiberedRec):
                     // left bound, one fiber's overload would be offered to every fiber. An unbound call stays for run

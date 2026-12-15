@@ -189,19 +189,21 @@ mounted, and a rewrite is *code*.
 
 ### fibered rec::T (`rec[a,b]::T` — a bundle and its fibers)
 
-A declaration's bracket names fields as **fibers**. A call about a fiber's type runs on every fiber it is about and
+A declaration's bracket names the slots that may be **fibers**, and a value's bracket the ones that are: written
+without one, a value fibers every slot its declaration names, and with `[,]` none. A fiber's type is the one the
+declaration's shape gives its slot. A call about a fiber's type runs on every fiber it is about and
 answers the bundle with those fibers moved (the lift). A call that changes a fiber's type answers the fibers' results
 instead (the projection). A call about the bundle itself, such as `>>`, a typer or the bundle's own name, runs on the
 bundle alone. The compiler types what a lift answers on a bundle (`hurt` on a duo answers a duo), so the call after
 it resolves against the duo. The rules are in [type-system-mtron.md](type-system-mtron.md), under "lifting".
 
 ```mtron_pre
-[HEADER] a duo of ninjas: the bracket names the fibers a and b
+[HEADER] a duo of ninjas: the brackets name the slots a and b, the shape types them
 ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja
-duo -> rec[a,b]::T@duo
+duo -> rec[a,b]::T[?[a=>ninja::T,b=>ninja::T]]@duo
 |inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt
 |inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay
-team -> duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team
+team -> duo[a,b]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]@team
 *team.hurt(2)                   [-- the lift: both ninjas move, and the duo answers --]
 *team.hurt(2)>>b>>hp            [-- >> comes down to a fiber --]
 *team.hurt?ninja<=(2)           [-- a written range that is not the bundle's projects to the ninjas --]

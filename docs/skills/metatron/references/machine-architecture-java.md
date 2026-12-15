@@ -320,14 +320,17 @@ range check), `applyArgs` (computeArgs). The *resolution* is the selector's (`Se
 the `code_resolve`-gated dynamic escape), and the processor knows nothing of fibered recs: on a bundle, the selector
 hands it the instruction the call refers to, which is the bundle's own or the call's LIFT.
 
-**Fibered recs** (`FiberedRec`, `MFiberedRec`). A BUNDLE is a `rec` whose type INSTANTIATES a declaration that names
-the fibers it lifts (`rec[role]::T[?[…,role=>rec::T]]@person` names `role`; the instance's poly is the fiber TYPES,
-`Type#recFibers`). `FiberedRec.Helper.resolve` decides what a call on a bundle refers to: an instruction about the
+**Fibered recs** (`FiberedRec`, `MFiberedRec`). A BUNDLE is a `rec` of a declaration whose bracket names the slots
+that may be fibers (`rec[role,mount]::T[?[…,role=>ninja::T]]@person`); the value's bracket names the ones that are
+(`person[role]`, `[,]` none, no bracket all), `Type#fibers`, and the declaration's shape types them, `Type#recFibers`
+through `Type.Helper.fiberType`, a slot it leaves untyped being typed by its value at run time. A bracket names slots,
+never types: `Type.Helper.validatePoly` refuses an entry that is no declared slot nor a path below one.
+`FiberedRec.Helper.resolve` decides what a call on a bundle refers to: an instruction about the
 bundle ITSELF — a typer (`as`, `type`, `vid`, `tid`), a generic domain, the rec form, or the bundle's own name
 (`FiberedRec.Helper.applicable` with `bundle=true`) — is the bundle's and runs on it alone, as on any rec; any other
 is LIFTED, an instruction from the bundle whose function, `FiberedRec#lift`, runs the call on every fiber it is about
-and writes each result back at its fiber, so `person[int]::[name=>'marko',age=>29].plus(1)` answers
-`person[int]::[name=>'marko',age=>30]`. The lift carries the CALL, unbound, and each fiber resolves it against the
+and writes each result back at its fiber, so `person[age]::[name=>'marko',age=>29].plus(1)` answers
+`person[age]::[name=>'marko',age=>30]`. The lift carries the CALL, unbound, and each fiber resolves it against the
 object it holds, so fibers of different types each run their own overload (one level deep: a bundle at a fiber is
 applied to as itself). The compiler asks the same question of the type it resolves against:
 `Resolver.Helper.resolveCode` passes every binding through `FiberedRec.Helper.resolve(Type, …)`, so a call a

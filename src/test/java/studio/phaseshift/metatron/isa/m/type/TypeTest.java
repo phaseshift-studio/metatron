@@ -2292,11 +2292,12 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * A FIBERED REC IS ACCEPTED WHERE ITS BASE OR ONE OF ITS FIBERS IS. {@code person[ninja]} gives the fiber
-     * {@code role} the type {@code ninja}, so it is acceptable wherever {@code ninja::T} or {@code person::T} is
-     * expected, and a type no fiber has is not accepted. A bracket entry types a fiber, so an instance of a
-     * declaration that names no fiber ({@code drifter}), or that names more entries than its declaration has
-     * fibers, is an error.
+     * A FIBERED REC IS ACCEPTED WHERE ITS BASE OR ONE OF ITS FIBERS IS. {@code person}'s shape types its slot
+     * {@code role} a ninja, so {@code person[role]} is acceptable wherever {@code ninja::T} or {@code person::T} is
+     * expected, and a type no fiber has is not accepted. Written without a bracket a person fibers every slot, and
+     * with {@code [,]} none. A bracket names slots, never types (Marko, 2026-12-15), so an instance of a declaration
+     * that names no slot ({@code drifter}), one naming a slot its declaration does not have, and one naming a type
+     * are errors.
      * <p>
      * Only a fibered rec reads its bracket this way: {@code lst[int]} is a list of ints (never an int), and
      * {@code object[int]} is an object built from an int (never an int).
@@ -2304,12 +2305,12 @@ public class TypeTest extends AbstractMetatronTest {
     @Training.SkipTraining(reason = "one table mixes boolean match rows with <ERROR> parse rows over type URIs, so no single output holds the claim")
     @ParameterizedTest
     @TestData(value = {
-            "person -> rec[role]::T[?[name=>?str::T,age=>?int::T,role=>?rec::T]]@person",
-            "duo -> rec[role,craft]::T[?[role=>?rec::T,craft=>?rec::T]]@duo",
-            "drifter -> rec::T[?[name=>?str::T,age=>?int::T]]@drifter",
             "ninja -> rec::T@ninja",
             "skill -> rec::T@skill",
             "baker -> rec::T@baker",
+            "person -> rec[role]::T[?[name=>?str::T,age=>?int::T,role=>ninja::T]]@person",
+            "duo -> rec[role,craft]::T[?[role=>ninja::T,craft=>skill::T]]@duo",
+            "drifter -> rec::T[?[name=>?str::T,age=>?int::T]]@drifter",
             // a rec-DERIVED but non-rec declaration: its tid is a nominal type (trinket), not rec, so its bracket
             // is an instantiation PARAMETER -- the object[int] shape, spelled without the category vocabulary
             "trinket -> rec::T@trinket",
@@ -2317,23 +2318,28 @@ public class TypeTest extends AbstractMetatronTest {
     })
     @CsvSource(value = {
             // instance                | expected       | matches
-            // ---- the type the bracket gives a fiber is accepted ----
-            "person[ninja]            | ninja          | true",
+            // ---- the type the shape gives a fiber is accepted ----
+            "person[role]             | ninja          | true",
             // ---- ...and so is the vid's base ----
-            "person[ninja]            | person         | true",
+            "person[role]             | person         | true",
+            // ---- with no bracket every slot is a fiber, with [,] none ----
+            "person                   | ninja          | true",
+            "person[,]                | ninja          | false",
             // ---- a type no fiber has is not accepted, whether declared or unknown ----
-            "person[ninja]            | baker          | false",
-            "person[ninja]            | guru           | false",
-            "person[ninja]            | skill          | false",
-            // ---- two fibers: either fiber's type is accepted ----
-            "duo[ninja,skill]         | ninja          | true",
-            "duo[ninja,skill]         | skill          | true",
-            "duo[ninja,skill]         | duo            | true",
-            "duo[ninja,skill]         | baker          | false",
-            "duo[ninja,skill]         | guru           | false",
-            // ---- a bracket entry types a fiber: drifter names none, and person names one ----
-            "drifter[ninja]           | ninja          | <ERROR>",
-            "person[ninja,skill]      | skill          | <ERROR>",
+            "person[role]             | baker          | false",
+            "person[role]             | guru           | false",
+            "person[role]             | skill          | false",
+            // ---- two fibers: either fiber's type is accepted, and only the fibers the bracket names ----
+            "duo[role,craft]          | ninja          | true",
+            "duo[role,craft]          | skill          | true",
+            "duo[role,craft]          | duo            | true",
+            "duo[role,craft]          | baker          | false",
+            "duo[role,craft]          | guru           | false",
+            "duo[craft]               | ninja          | false",
+            // ---- a bracket names slots: drifter has none, person has no craft, and ninja is a type ----
+            "drifter[role]            | ninja          | <ERROR>",
+            "person[role,craft]       | skill          | <ERROR>",
+            "person[ninja]            | ninja          | <ERROR>",
             // ---- only a fibered rec: a lst's or an object's bracket is not a fiber ----
             "lst[int]                 | int            | false",
             "/m/lst[/m/int]           | int            | false",
@@ -2355,11 +2361,11 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * A PREDICATED FIBER TYPE IS ASKED OF THE TYPE THE BRACKET GIVES THE FIBER. With no value at hand,
-     * {@code person[ninja]} answers for its {@code role} fiber with {@code ninja}, so it is acceptable where
-     * {@code ninja::T[?[name=>str::T]]} is expected because {@code ninja::T} is. The wrapper's own declaration has
-     * no say: {@code person[baker]} is a {@code baker} although person declares {@code name=>str::T} and baker
-     * asks {@code name=>int::T}.
+     * A PREDICATED FIBER TYPE IS ASKED OF THE TYPE THE SHAPE GIVES THE FIBER. With no value at hand,
+     * {@code person[role]} answers for its {@code role} fiber with the {@code ninja} its shape declares, so it is
+     * acceptable where {@code ninja::T[?[name=>str::T]]} is expected because {@code ninja::T} is. The wrapper's own
+     * fields have no say: {@code patron[role]} is a {@code baker} although patron declares {@code name=>str::T} and
+     * baker asks {@code name=>int::T}.
      */
     @Training(
             instruction = "is the fibered type {{{instance}}} accepted where {{{expected}}} is expected?",
@@ -2367,22 +2373,23 @@ public class TypeTest extends AbstractMetatronTest {
             output = "{{{matches}}}")
     @ParameterizedTest
     @TestData(value = {
-            "person -> rec[role]::T[?[name=>str::T, role=>rec::T]]@person",
             "ninja -> rec::T[?[name=>str::T]]@ninja",
             "baker -> rec::T[?[name=>int::T]]@baker",
+            "person -> rec[role]::T[?[name=>str::T, role=>ninja::T]]@person",
+            "patron -> rec[role]::T[?[name=>str::T, role=>baker::T]]@patron",
     })
     @CsvSource(value = {
             // instance            | expected   | matches
-            // ---- the type the bracket gives the role fiber is asked ----
-            "person[ninja]         | ninja      | true",
+            // ---- the type the shape gives the role fiber is asked ----
+            "person[role]          | ninja      | true",
             // ---- ...and the vid's base is accepted too ----
-            "person[ninja]         | person     | true",
-            // ---- the wrapper's declaration (name=>str::T) does not veto the fiber's type ----
-            "person[baker]         | baker      | true",
+            "person[role]          | person     | true",
+            // ---- the wrapper's own field (name=>str::T) does not veto the fiber's type ----
+            "patron[role]          | baker      | true",
             // ---- a type no fiber has is not accepted ----
-            "person[ninja]         | baker      | false",
+            "person[role]          | baker      | false",
     }, delimiter = '|')
-    public void testPredicatedFiberTypeIsAskedOfTheBracket(final String instance, final String expected, final boolean matches) {
+    public void testPredicatedFiberTypeIsAskedOfTheShape(final String instance, final String expected, final boolean matches) {
         final Type instanceType = T(f(instance.trim()));
         final Type expectedType = T(f(expected.trim()));
         assertEquals(matches, instanceType.test(expectedType),
@@ -2393,15 +2400,17 @@ public class TypeTest extends AbstractMetatronTest {
 
     /**
      * THE WRAPPER'S DECLARATION NEVER VETOES A FIBER. A fibered type is acceptable where its own test passes or
-     * where its fiber's type does, and nothing compares the wrapper's declaration with the expected type's shape:
+     * where its fiber's type does, the type its shape gives the slot, and nothing compares the wrapper's own fields
+     * with the expected type's shape:
      * <pre>
-     * ringmaster -> rec[role]::T[?[role=>rec::T]]@ringmaster          the wrapper declares only the fiber
-     * seer       -> rec[role]::T[?[name=>str::T, role=>rec::T]]@seer  the wrapper declares a name of its own
-     * ringmaster[ninja], seer[ninja]  are  ninjas                     ninja::T is a ninja
-     * seer[baker]                     is a baker                      baker::T is a baker, whatever seer declares
+     * ringmaster -> rec[role]::T[?[role=>ninja::T]]@ringmaster              the wrapper declares only the fiber
+     * seer       -> rec[role]::T[?[name=>str::T, role=>ninja::T]]@seer      a name of its own, as a ninja's
+     * oracle     -> rec[role]::T[?[name=>str::T, role=>baker::T]]@oracle    a name of its own, not as a baker's
+     * ringmaster[role], seer[role]  are  ninjas                             ninja::T is a ninja
+     * oracle[role]                  is a baker                              whatever oracle declares of its own
      * </pre>
-     * The fiber's declared type ({@code holder}'s {@code role=>ninja::T}) is not asked either: the bracket gives
-     * the fiber its type.
+     * A slot the shape types loosely ({@code wanderer}'s {@code role=>rec::T}) vouches for no type here: its value
+     * says what it is when the run time meets it.
      */
     @Training(
             instruction = "is the fibered type {{{instance}}} accepted where {{{expected}}} is expected?",
@@ -2409,31 +2418,33 @@ public class TypeTest extends AbstractMetatronTest {
             output = "{{{matches}}}")
     @ParameterizedTest
     @TestData(value = {
-            "ringmaster -> rec[role]::T[?[role=>rec::T]]@ringmaster",
             "ninja -> rec::T[?[name=>str::T]]@ninja",
             "baker -> rec::T[?[name=>int::T]]@baker",
-            "seer -> rec[role]::T[?[name=>str::T, role=>rec::T]]@seer",
-            "holder -> rec[role]::T[?[role=>ninja::T]]@holder",
             "spectre -> rec::T@spectre",
+            "ringmaster -> rec[role]::T[?[role=>ninja::T]]@ringmaster",
+            "seer -> rec[role]::T[?[name=>str::T, role=>ninja::T]]@seer",
+            "oracle -> rec[role]::T[?[name=>str::T, role=>baker::T]]@oracle",
+            "haunt -> rec[role]::T[?[role=>spectre::T]]@haunt",
+            "wanderer -> rec[role]::T[?[role=>rec::T]]@wanderer",
     })
     @CsvSource(value = {
             // instance            | expected   | matches
-            // ---- the fiber's type is asked; the wrapper declares none of its shape ----
-            "ringmaster[ninja]     | ninja      | true",
+            // ---- the fiber's type is asked; the wrapper declares nothing else ----
+            "ringmaster[role]      | ninja      | true",
             // ---- ...and the vid's base is accepted too ----
-            "ringmaster[ninja]     | ringmaster | true",
+            "ringmaster[role]      | ringmaster | true",
             // ---- the wrapper declares the same field and agrees: the same answer ----
-            "seer[ninja]           | ninja      | true",
+            "seer[role]            | ninja      | true",
             // ---- the wrapper declares the same field and disagrees: still no veto ----
-            "seer[baker]           | baker      | true",
-            // ---- the bracket's type is asked, not the fiber's declared type ----
-            "holder[ninja]         | ninja      | true",
+            "oracle[role]          | baker      | true",
             // ---- a type no fiber has is not accepted, whether declared or unknown ----
-            "ringmaster[ninja]     | baker      | false",
-            "ringmaster[ninja]     | guru       | false",
+            "ringmaster[role]      | baker      | false",
+            "ringmaster[role]      | guru       | false",
             // ---- a predicate-free fiber type is asked the same way ----
-            "ringmaster[spectre]   | spectre    | true",
-            "ringmaster[spectre]   | ninja      | false",
+            "haunt[role]           | spectre    | true",
+            "haunt[role]           | ninja      | false",
+            // ---- a slot typed loosely vouches for no type until its value is met ----
+            "wanderer[role]        | ninja      | false",
     }, delimiter = '|')
     public void testWrapperDeclarationNeverVetoesAFiber(final String instance, final String expected, final boolean matches) {
         final Type instanceType = T(f(instance.trim()));
@@ -2445,10 +2456,10 @@ public class TypeTest extends AbstractMetatronTest {
     }
 
     /**
-     * THE SAME RULE AT THE VALUE LEVEL: a value is asked through the objects at its fibers. A value typed
-     * {@code person[baker]} is acceptable where {@code baker::T[?[name=>int::T]]} is expected when the object at its
-     * {@code role} fiber is a baker, whatever the wrapper's own {@code name} is, and is not when that object fails
-     * the baker's predicate.
+     * THE SAME RULE AT THE VALUE LEVEL: a value is asked through the objects at its fibers. A {@code person[role]}
+     * whose declaration types the role loosely ({@code role=>rec::T}) is acceptable where
+     * {@code baker::T[?[name=>int::T]]} is expected when the object at its {@code role} fiber is a baker, whatever the
+     * wrapper's own {@code name} is, and is not when that object fails the baker's predicate.
      */
     @Training(
             instruction = "does {{{value}}} match the type {{{type}}}?",
@@ -2463,13 +2474,13 @@ public class TypeTest extends AbstractMetatronTest {
     @CsvSource(value = {
             // value                                                          % type        % matches
             // ---- the object at the role fiber is a ninja ----
-            "person[ninja]::[name=>'marko',role=>ninja::[name=>'dark_assassin']]  % ninja::T   % true",
+            "person[role]::[name=>'marko',role=>ninja::[name=>'dark_assassin']]  % ninja::T   % true",
             // ---- ...and the wrapper is a person ----
-            "person[ninja]::[name=>'marko',role=>ninja::[name=>'dark_assassin']]  % person::T  % true",
+            "person[role]::[name=>'marko',role=>ninja::[name=>'dark_assassin']]  % person::T  % true",
             // ---- the object at the fiber is a baker, whatever the wrapper's own name is ----
-            "person[baker]::[name=>'marko',role=>baker::[name=>7]]                % baker::T   % true",
+            "person[role]::[name=>'marko',role=>baker::[name=>7]]                % baker::T   % true",
             // ---- the object at the fiber is not a baker: its name is a str ----
-            "person[baker]::[name=>'marko',role=>[name=>'crusty']]                % baker::T   % false",
+            "person[role]::[name=>'marko',role=>[name=>'crusty']]                % baker::T   % false",
     }, delimiter = '%')
     public void testPredicatedFiberTypeIsAskedOfTheFiberValue(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
