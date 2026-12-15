@@ -43,7 +43,10 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
+import static studio.phaseshift.metatron.isa.m.db.vec.vecInstSet.DOT_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_DECISION_TID;
@@ -357,6 +360,69 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     void test_J_sparse_matrix_multiplication_and_walk_counts(final String query, final String expected, final String placement) {
         checkPlacement(LOG, placement);
         checkCodeParseApply(LOG, query, expected);
+    }
+
+    /** Pack A by row and B by column. Compare all four executable cell plans on the same physical matrices. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "0 % true  % single_owner % //0/data/new/ar/0 = [1,2,3] | //0/data/new/ar/1 = [4,5,6] | //0/data/new/bc/0 = [7,9,11] | //0/data/new/bc/1 = [8,10,12] | //1/data/new/+ = noobj",
+            "0 % false % local        % //0/data/new/ar/0 = [1,2,3] | //0/data/new/bc/0 = [7,9,11] | //1/data/new/+ = noobj",
+            "1 % true  % local        % //0/data/new/ar/0 = [1,2,3] | //0/data/new/ar/1 = [4,5,6] | //0/data/new/bc/0 = [7,9,11] | //1/data/new/bc/1 = [8,10,12] | //0/data/new/bc/1 = noobj | //1/data/new/ar/+ = noobj"
+    })
+    void test_J_packed_matrix_product(final int lastOwner, final boolean servesDot, final String lastMode, final String placement) {
+        Machine.evaluate("import(/m/db/vec)");
+        cluster.nodes().forEach(peer -> {
+            peer.eval(Machine.parse("import(/m/db/vec)"));
+            checkEquality(LOG, peer.eval(Machine.parse("vec::[2].dot(vec::[3])")), jnt(6), true);
+        });
+        final Obj a = Machine.evaluate("[[1,2,3],[4,5,6]]");
+        final Obj b = Machine.evaluate("[[7,8],[9,10],[11,12]]");
+        Machine.write(f("/data/new/A"), a);
+        Machine.write(f("/data/new/B"), b);
+        final List<PartitionReport> rows = new ArrayList<>();
+        final List<PartitionReport> columns = new ArrayList<>();
+        for (int i = 0; i < a.lstValue().size(); i++) {
+            final Obj packed = a.lstValue().get(i);
+            final fURI address = f("//0/data/new/ar/" + i);
+            Machine.write(address, packed);
+            rows.add(packedOperand("row", f("/data/new/A/" + i + "/+"), address, packed, servesDot));
+        }
+        for (int k = 0; k < b.lstValue().getFirst().lstValue().size(); k++) {
+            final int index = k;
+            final Obj packed = lst(b.lstValue().stream().map(line -> line.lstValue().get(index)).toList());
+            final fURI address = f("//" + (k == 0 ? 0 : lastOwner) + "/data/new/bc/" + k);
+            Machine.write(address, packed);
+            columns.add(packedOperand("column", f("/data/new/B/+/" + k), address, packed, servesDot));
+        }
+        checkPlacement(LOG, placement);
+        final List<Obj> product = new ArrayList<>();
+        for (final PartitionReport row : rows) {
+            final List<Obj> values = new ArrayList<>();
+            for (int k = 0; k < columns.size(); k++) {
+                final PartitionReport column = columns.get(k);
+                Machine.write(f("/data/new/row_report"), row);
+                Machine.write(f("/data/new/column_report"), column);
+                final Rec decision = Machine.evaluate("(*~::compiler/decider)./m/db/vec/inst/decide(*/data/new/row_report,*/data/new/column_report)").asRec();
+                final Report report = new Report(decision.jvm(), null);
+                final Rec selected = report.selection();
+                final String mode = k == 0 && servesDot ? "single_owner" : lastMode;
+                checkEquality(LOG, selected.atDirect("mode"), uri(mode), true);
+                checkEquality(LOG, selected.atDirect("references/row"), row.ref(), true);
+                checkEquality(LOG, selected.atDirect("references/column"), column.ref(), true);
+                checkEquality(LOG, report.candidates().atDirect("local/cost/transferred_items"), jnt(6), true);
+                checkEquality(LOG, selected.atDirect("cost/transferred_items"), jnt(mode.equals("local") ? 6 : 1), true);
+                values.add(Machine.current().processor().apply(selected.atDirect("code").asCode()).apply(noobj()));
+            }
+            product.add(lst(values));
+        }
+        checkEquality(LOG, lst(product), Machine.evaluate("[[58,64],[139,154]]"), true);
+        checkPlacement(LOG, placement);
+    }
+
+    private static PartitionReport packedOperand(final String category, final fURI logical, final fURI address, final Obj packed, final boolean servesDot) {
+        final PartitionReport operand = new PartitionReport(address.q("hop", 0)).category(category).logicalRef(logical).observed(packed);
+        if (servesDot) operand.jvm().put(uri("operation"), uri(DOT_TID));
+        return operand;
     }
 
     @ParameterizedTest

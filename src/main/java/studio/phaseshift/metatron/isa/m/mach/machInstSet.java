@@ -369,6 +369,7 @@ public class machInstSet extends AbstractInstSet {
     private static Type decisionType() {
         final Rec cost = rec(
                 uri("requests").maybe().asUri(), INT_TYPE,
+                uri("transferred_items").maybe(), INT_TYPE,
                 uri("wire_bytes").maybe(), INT_TYPE,
                 uri("storage_bytes").maybe(), INT_TYPE,
                 uri("latency_ns").maybe(), INT_TYPE);
@@ -399,7 +400,9 @@ public class machInstSet extends AbstractInstSet {
                         TypeBuilder.DocArg.of(uri("objective"), REC_TYPE, "the criteria used to compare costs"),
                         TypeBuilder.DocArg.of(uri("candidates"), decisionEntries(candidate, rec(
                                 uri("mode"), URI_TYPE, uri(CODE), CODE_TYPE, uri("lanes"), T(LST_TID),
-                                uri("remote_lanes"), INT_TYPE, uri(COST), cost, uri("combiner").maybe(), CODE_TYPE)),
+                                uri("remote_lanes"), INT_TYPE, uri(COST), cost, uri("combiner").maybe(), CODE_TYPE), rec(
+                                uri("mode"), URI_TYPE, uri(PLACE), URI_TYPE, uri(REFERENCES), REC_TYPE,
+                                uri("partition"), T(MACH_PARTITION_REPORT_TID), uri(CODE), CODE_TYPE, uri(COST), cost)),
                                               "scan layouts carry validation and per-operation costs. Execution candidates carry their code, lanes, remote lane count and estimated latency"),
                         TypeBuilder.DocArg.of(uri("selection").maybe(), rec(uri("choice"), URI_TYPE, uri(REASON), STR_TYPE, uri(REFERENCES).maybe(), REC_TYPE, uri("partition").maybe(), T(MACH_PARTITION_REPORT_TID)),
                                               "the chosen candidate name and reason, supplied after selection"))

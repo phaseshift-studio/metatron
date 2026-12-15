@@ -88,6 +88,7 @@ public class vecInstSet extends AbstractInstSet {
         this.jvm().putAll(mutableMap(
                 uri(CONST), lst(real(Math.sqrt(-1.0d), IMAGINARY_TID, IMAGINARY_TID)),
                 uri(INST), lst(
+                        MatrixProduct.decideInst(),
                         instC(SQRT_TID.dom(REAL_TID).rng(REAL_TID), lst(), (lhs, inst) -> lhs.jvm(Math.sqrt(lhs.realValue()))),
                         instC(DOT_TID.dom(VEC_TID).rng(ALL), lst(VEC_TYPE), (lhs, inst) -> {
                                     Obj result = null;

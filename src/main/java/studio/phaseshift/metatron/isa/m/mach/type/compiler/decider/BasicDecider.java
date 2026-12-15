@@ -60,6 +60,8 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
         result.selection(rec());
         if (result.objective().equals(rec(MIN, uri("latency_ns"))) && result.workload().equals(rec("sum", jnt(1))))
             return selectSum(result);
+        if (result.workload().equals(rec("dot", jnt(1))) && result.objective().equals(rec(MIN, uri("transferred_items"))))
+            return selectDot(result);
         if (!result.objective().equals(rec(MIN, uri("requests"))) || !result.workload().equals(rec("scan", jnt(1))))
             return result;
         Obj choice = noobj();
@@ -88,6 +90,21 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
             result.selection(selection);
         }
         return result;
+    }
+
+    private static Report selectDot(final Report report) {
+        long least = Long.MAX_VALUE;
+        for (final var entry : report.candidates().jvm().entrySet()) {
+            final Rec candidate = entry.getValue().asRec();
+            final Obj cost = candidate.atDirect("cost/transferred_items");
+            if (!cost.isInt() || cost.intValue() < 0 || cost.intValue() >= least) continue;
+            least = cost.intValue();
+            final Rec selected = rec(new LinkedHashMap<>(candidate.jvm()));
+            selected.jvm().put(uri("choice"), entry.getKey());
+            selected.jvm().put(uri(REASON), str("fewest transferred items for the packed row and column"));
+            report.selection(selected);
+        }
+        return report;
     }
 
     private static Report selectSum(final Report result) {

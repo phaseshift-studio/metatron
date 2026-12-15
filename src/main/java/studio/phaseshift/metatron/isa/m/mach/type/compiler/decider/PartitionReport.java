@@ -59,6 +59,16 @@ public final class PartitionReport extends Report {
         return this;
     }
 
+    /** Logical coordinates supplied by this physical referent, expressed in the original layout. */
+    public Obj logicalRef() {
+        return this.atDirect("logical_ref");
+    }
+
+    public PartitionReport logicalRef(final fURI address) {
+        this.field("logical_ref", auto_from_(address).tryToInst());
+        return this;
+    }
+
     /** Wrap the data addresses assigned to one owner into the read for that owner. */
     public PartitionReport atOwner(final Obj owner) {
         final List<PartitionReport> parts = this.children();
