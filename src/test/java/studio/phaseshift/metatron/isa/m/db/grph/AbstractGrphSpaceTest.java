@@ -44,6 +44,8 @@ import studio.phaseshift.metatron.isa.SchemaSpaceTestContract;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.GraphLoader;
+import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
+import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
 import studio.phaseshift.metatron.isa.m.db.grph.space.schema.modernSchema;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -592,7 +594,7 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
         final String arrows = "@/g/E/+.split((outV()>>name => inV()>>name))";
         AbstractMetatronTest.checkCodeParseApply(LOG, arrows,
                 "{'marko'=>'vadas','marko'=>'josh','marko'=>'lop','josh'=>'lop','josh'=>'ripple','peter'=>'lop'}");
-        final Obj adjacency = ObjmtronSerializer.eval(arrows + ".as(rec::T).sum()");
+        final Obj adjacency = ObjmtronSerializer.eval(arrows + ".merge([=>])");
         assertEquals(ObjmtronSerializer.eval("['marko'=>'josh'=>{'lop','ripple'}]"), adjacency.asRec().mult(adjacency.asRec()));
     }
 
@@ -688,30 +690,22 @@ public abstract class AbstractGrphSpaceTest extends AbstractDataPathSpaceTest im
     }
 
     @Test
-    void testTraversalReturnsDetachedRecords() {
+    void testTraversalReturnsGraphElements() {
         final grphSpace space = (grphSpace) Machine.current().memory().getSpaceFor(f("/g"));
         final fURI edgeId = edgeVid(space, "marko", "knows", "josh");
         final Rec graph = Machine.read(f("/g?decq")).asRec().at(uri("theory/graph")).asRec();
         final Inst outI = graph.at(uri(OUT_I)).asInst();
         final Obj marko = outI.apply(rec().selfVID(edgeId));
-        assertEquals(rec().getClass(), marko.getClass());
+        assertInstanceOf(VertexRec.class, marko);
         assertEquals(vertexVid("marko"), marko.vid());
         assertEquals(Machine.read(marko.vid()).tid(), marko.tid());
         assertEquals(str("marko"), marko.asRec().at(uri("name")));
-        assertEquals(vertexVid("marko").name(), marko.asRec().at(uri("_id")).intValue().toString());
-        assertEquals(marko.asRec().at(uri("_id")), ObjmtronSerializer.eval("*<" + marko.vid().extend("_id") + ">"));
-        final Obj detached = marko.clone().selfVID(null);
-        final Obj outgoing = outI.apply(detached);
-        assertEquals(3, outgoing.stream().count(), outgoing::toString);
-        assertTrue(outI.apply(detached.clone().selfTID(MODERN_SCHEMA_TID.extend("software"))).isFail());
-        marko.asRec().jvm().put(uri("name"), str("local"));
-        assertEquals(str("marko"), Machine.read(marko.vid()).asRec().at(uri("name")));
+        assertFalse(marko.asRec().has("_id"));
+        assertEquals(3, outI.apply(marko).stream().count());
         final Obj knows = outI.apply(marko).stream().filter(e -> edgeId.equals(e.vid())).findFirst().orElseThrow();
-        assertEquals(rec().getClass(), knows.getClass());
+        assertInstanceOf(EdgeRec.class, knows);
         assertEquals(Machine.read(edgeId).tid(), knows.tid());
-        final Obj id = knows.asRec().at(uri("_id"));
-        assertEquals(id, ObjmtronSerializer.eval("*<" + edgeId.extend("_id") + ">"));
-        assertEquals(edgeId.name(), id.isInt() ? id.intValue().toString() : id.strValue());
+        assertFalse(knows.asRec().has("_id"));
         assertEquals(vertexVid("josh"), graph.at(uri(IN_I)).apply(knows.clone().selfVID(null)).vid());
         assertEquals(vertexVid("josh"), graph.at(uri(IN_I)).apply(knows).vid());
     }

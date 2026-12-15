@@ -240,22 +240,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          throw MTronException.of("no mounted graph space owns element %s", element.id());
      }
 
-     /** Choose the Gremlin seed for a detached record in this graph. */
-     public boolean isEdge(final Rec record) {
-         final Obj id = record.at(ElementMap.ELEMENT_ID);
-         if (!id.isInt() && !id.isStr()) throw MTronException.of("graph record requires _id: %s", record);
-         final String label = record.tid().name();
-         boolean vertex = this.isVertexLabel(label);
-         boolean edge = this.isEdgeLabel(label);
-         if (vertex && edge) {
-             vertex = IteratorUtil.stream(this.sjvm.V().hasLabel(label).id()).anyMatch(i -> ElementMap.elementId(i).equals(id));
-             edge = IteratorUtil.stream(this.sjvm.E().hasLabel(label).id()).anyMatch(i -> ElementMap.elementId(i).equals(id));
-         }
-         if (vertex == edge)
-             throw MTronException.of("graph label %s and _id %s do not identify a single element kind", label, id);
-         return edge;
-     }
-
      protected fURI elementVID(final Element element) {
          return element instanceof Vertex ?
                  Space.Helper.routeToSpace(f("V/" + element.id().toString()), this.routes()) :
@@ -304,7 +288,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          return SchemaSpace.Helper.fields(IteratorUtil.stream(elements).map(element -> {
              final Map<Obj, Obj> properties = new LinkedHashMap<>();
              new ElementMap<>(element).forEach((key, value) -> {
-                 if (!key.equals(ElementMap.ELEMENT_ID)) properties.put(uri(key.uriValue().name()), value);
+                 properties.put(uri(key.uriValue().name()), value);
              });
              return rec(properties);
          }));
@@ -857,20 +841,9 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          };
      }
 
-     /**
-      * Copy traversal result properties into a record with its routed graph identity.
-      */
-     public Rec elementRec(final Element element) {
-         final Map<Obj, Obj> properties = new LinkedHashMap<>();
-         new ElementMap<>(element).forEach((key, value) -> {
-             if ("mtron".equals(key.uriValue().scheme()))
-                 properties.putIfAbsent(uri(key.uriValue().scheme(null)), value);
-             else
-                 properties.put(key, value);
-         });
-         final Rec result = rec(properties);
-         result.selfTID(this.elementTypeVid(element.label()));
-         return result.selfVID(this.elementVID(element)).asRec();
+     /** A collection read keeps the native element and its owning graph for subsequent traversal steps. */
+     public ElementRec<?> elementRec(final Element element) {
+         return element instanceof Vertex vertex ? new VertexRec(vertex, this) : new EdgeRec((Edge) element, this);
      }
 
      @Override
@@ -934,7 +907,6 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
              throw MTronException.of("vertex %s is a %s, not a %s: %s is not its address", dp.entry(), existing.label(), dp.collection(), relativePath);
          // A WRITE BELOW A VERTEX IS ONE OF ITS PROPERTIES (Marko, 2026-12-02: a keyed value's parts lie below it): the
          // vertex's properties, that one set and the rest kept, are written as the vertex. An edge is added with addE
-         if ("_id".equals(dp.field())) throw MTronException.of("the native graph ID is read-only");
          if (dp.hasField() && DIRECTIONS.contains(dp.field().toUpperCase()))
              throw MTronException.of("an edge is added with addE, not written at %s", relativePath);
          if (dp.hasField() && null == existing)
@@ -959,7 +931,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
          // always has. What the label's type is asked to hold is the rec
          final Map<Obj, Obj> record = new LinkedHashMap<>();
          written.asRec().jvm().forEach((key, value) -> {
-             if (!key.equals(ElementMap.ELEMENT_ID) && !key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
+             if (!key.equals(grphInstSet.LABEL) && !value.isNoObj() && !value.isNone() && !value.isAuto())
                  record.put(key, value);
          });
          SchemaSpace.Helper.admit(this, label, rec(record));

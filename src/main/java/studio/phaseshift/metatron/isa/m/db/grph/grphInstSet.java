@@ -43,7 +43,6 @@ import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.db.grph.io.ObjTP3Serializer;
 import studio.phaseshift.metatron.isa.m.db.grph.space.EdgeRec;
-import static studio.phaseshift.metatron.isa.m.db.grph.space.ElementMap.ELEMENT_ID;
 import studio.phaseshift.metatron.isa.m.db.grph.space.ElementRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.VertexRec;
 import studio.phaseshift.metatron.isa.m.db.grph.space.grphSpace;
@@ -187,8 +186,6 @@ public class grphInstSet extends AbstractInstSet {
         final fURI edgeLabel = inst.arg(0).uriValue().big();
         final String label = edgeLabel.small().toString();
         final Map<String, Object> properties = new LinkedHashMap<>();
-        if (inst.arg(2).isRec() && inst.arg(2).asRec().has("_id"))
-            throw MTronException.of("addE assigns the native graph ID");
         if (inst.arg(2).isRec())
             inst.arg(2).asRec().jvm().forEach((key, value) -> properties.put(
                     (value.isPoly() ? key.uriValue().scheme("mtron") : key.uriValue()).toString(), ObjTP3Serializer.tp3Value(value)));
@@ -226,23 +223,12 @@ public class grphInstSet extends AbstractInstSet {
         final Obj context = steps.at(uri(SPACE));
         final fURI vid = resolveVid(lhs);
         final DataPath path = vid == null || vid.hasPattern() ? null : elementPath(vid);
-        final grphSpace space;
-        final Level level;
-        final String seed;
-        if (vid == null && context.isUri() && lhs.isRec()) {
-            space = Machine.current().memory().getSpaceFor(context.uriValue());
-            level = space.isEdge(lhs.asRec()) ? Level.EDGE : Level.VERTEX;
-            final Obj id = lhs.asRec().at(ELEMENT_ID);
-            final String literal = id.isInt() ? grphSpace.gremlinId(id.intValue().toString()) : grphSpace.gremlinString(id.strValue());
-            seed = (level == Level.EDGE ? "g.E(" : "g.V(") + literal + ").hasLabel(" + grphSpace.gremlinString(lhs.tid().name()) + ")";
-        } else {
-            level = elementLevel(path);
-            if (level == null) throw MTronException.of("no graph element at %s", vid);
-            space = Machine.current().memory().getSpaceFor(vid);
-            if (context.isUri() && Machine.current().memory().getSpaceFor(context.uriValue()) != space)
-                throw MTronException.of("graph element %s is outside %s", vid, context);
-            seed = elementSeed(path);
-        }
+        final Level level = elementLevel(path);
+        if (level == null) throw MTronException.of("no graph element at %s", vid);
+        final grphSpace space = Machine.current().memory().getSpaceFor(vid);
+        if (context.isUri() && Machine.current().memory().getSpaceFor(context.uriValue()) != space)
+            throw MTronException.of("graph element %s is outside %s", vid, context);
+        final String seed = elementSeed(path);
         final String template = steps.at(uri(level == Level.EDGE ? "E" : "V")).strValue();
         final String traversal = inst.args().lstValue().size() == 2
                 ? template.formatted(grphSpace.gremlinString(inst.arg(1).uriValue().name())) : template;
@@ -554,8 +540,6 @@ public class grphInstSet extends AbstractInstSet {
     }
 
     private static Obj gremlinStep(final Inst inst) {
-        if (("rshift".equals(inst.tid().name()) || "values".equals(inst.tid().name()))
-                && inst.args().lstValue().contains(ELEMENT_ID)) return noobj();
         Inst call = inst;
         if (LAMBDA_TID.equals(inst.tid().basePath()) && inst.args().isEmpty()) {
             final Obj body = inst.getMtronFunctionObj();
@@ -886,7 +870,7 @@ public class grphInstSet extends AbstractInstSet {
         final BiPredicate<grphSpace, List<Inst>> propertyGuard = (space, matches) -> {
             if (!elementGuard.test(space, matches)) return false;
             final DataPath dp = DBRewriteBuilder.fieldPath(space, matches);
-            return null != dp && !dp.hasExtension() && !"_id".equals(dp.field());
+            return null != dp && !dp.hasExtension();
         };
         this.jvm().putAll(mutableMap(
                 uri(CONSTQ), lst(ObjTP3Serializer.single(), MODERN_SCHEMA),
@@ -1040,7 +1024,6 @@ public class grphInstSet extends AbstractInstSet {
                                 (space, dp, columns) -> {
                                     final Iterator<? extends Element> ordered = null == columns || columns.isEmpty()
                                             ? space.elements(dp.collection()).order()
-                                            : "_id".equals(columns.get(0)) ? space.elements(dp.collection()).order().by(org.apache.tinkerpop.gremlin.structure.T.id)
                                             : space.elements(dp.collection()).order().by(columns.get(0));
                                     return lst(IteratorUtil.stream(ordered)
                                             .map(e -> (Obj) space.elementRec(e))
@@ -1118,7 +1101,7 @@ public class grphInstSet extends AbstractInstSet {
         final String field = extractPredicateField(filterClause);
         if (pred == null || field == null)
             throw MTronException.of("unable to parse where-predicate: %s", filterClause);
-        return "_id".equals(field) ? space.elements(dp.collection()).hasId(pred) : space.elements(dp.collection()).has(field, pred);
+        return space.elements(dp.collection()).has(field, pred);
     }
 
     /**
