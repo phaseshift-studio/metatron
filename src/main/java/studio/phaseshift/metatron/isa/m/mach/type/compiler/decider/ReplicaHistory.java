@@ -24,6 +24,7 @@ import java.math.RoundingMode;
 import java.util.Base64;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.LinkedHashMap;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
@@ -57,12 +58,27 @@ public final class ReplicaHistory {
     static void score(final Report report, final Compiler compiler) {
         final Obj policy = compiler.decider().policy();
         final Analyzer analyzer = compiler.activeAnalyzer();
-        if (!policy.isUri() || analyzer == null || report.reads().jvm().size() != 1) return;
+        final boolean enabled = policy.isUri() && analyzer != null && report.reads().jvm().size() == 1
+                && report.reads().jvm().getFirst().isUri();
+        if (!enabled && report.candidates().jvm().values().stream().noneMatch(c -> c.asRec().atDirect(PROBE).isUri())) return;
+        final Rec candidates = rec();
+        report.candidates().jvm().forEach((key, value) -> {
+            final Rec candidate = rec(new LinkedHashMap<>(value.asRec().jvm()));
+            final Rec cost = rec(new LinkedHashMap<>(candidate.atDirect("cost").asRec().jvm()));
+            if (uri("history").equals(cost.atDirect("basis"))) {
+                cost.jvm().remove(uri("latency_ns"));
+                cost.jvm().remove(uri("basis"));
+            }
+            candidate.jvm().put(uri("cost"), cost);
+            candidate.jvm().remove(uri("evidence"));
+            candidate.jvm().remove(uri(PROBE));
+            candidates.jvm().put(key, candidate);
+        });
+        report.candidates(candidates);
+        if (!enabled) return;
         final Obj read = report.reads().jvm().getFirst();
-        if (!read.isUri()) return;
         final Rec history = analyzer.analysis();
         final Rec timers = rec();
-        final Rec candidates = report.candidates();
         candidates.jvm().forEach((choice, candidate) -> {
             final fURI probe = probe(read, choice);
             candidate.asRec().jvm().put(uri(PROBE), uri(probe));
@@ -116,11 +132,6 @@ public final class ReplicaHistory {
         }
         candidate.jvm().put(uri("evidence"), contributions);
         final Rec cost = candidate.atDirect("cost");
-        // A caller's explicit estimate takes precedence. A previous history estimate can be recomputed.
-        if (uri("history").equals(cost.atDirect("basis"))) {
-            cost.jvm().remove(uri("latency_ns"));
-            cost.jvm().remove(uri("basis"));
-        }
         if (complete && denominator.signum() > 0 && cost.atDirect("latency_ns").isNoObj()) {
             cost.jvm().put(uri("latency_ns"), jnt(nanos(numerator.divide(denominator, MathContext.DECIMAL128))));
             cost.jvm().put(uri("basis"), uri("history"));

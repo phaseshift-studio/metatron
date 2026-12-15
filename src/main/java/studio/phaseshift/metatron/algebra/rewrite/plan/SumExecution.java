@@ -31,6 +31,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
 import studio.phaseshift.metatron.isa.m.type.*;
@@ -88,6 +89,17 @@ public final class SumExecution {
         final boolean accepted = request.candidates().jvm().containsKey(choice);
         final Rec chosen = accepted ? request.candidates().jvm().get(choice).asRec() : local;
         if (parent != Report.NoopReport.INSTANCE) {
+            // Prices belong to this decision. The executable and references remain the ones we admitted.
+            if (decision instanceof Report scored && scored.candidates() != request.candidates()) {
+                request.candidates().jvm().forEach((key, candidate) -> {
+                    final Obj supplied = scored.candidates().jvm().get(key);
+                    if (supplied == null || !supplied.isRec()) return;
+                    final Rec quote = supplied.asRec();
+                    if (!uri(ReplicaHistory.probe(read, key)).equals(quote.atDirect(ReplicaHistory.PROBE))) return;
+                    for (final String field : List.of(COST, "evidence", ReplicaHistory.PROBE))
+                        candidate.asRec().jvm().put(uri(field), quote.atDirect(field));
+                });
+            }
             final Rec selection = rec(new LinkedHashMap<>(chosen.jvm()));
             selection.jvm().put(uri("choice"), accepted ? choice : uri("local"));
             final Obj reason = accepted ? answer.asRec().atDirect(REASON) : noobj();

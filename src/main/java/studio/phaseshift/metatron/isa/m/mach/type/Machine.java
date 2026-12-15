@@ -354,11 +354,7 @@ public interface Machine extends Rec, AutoCloseable {
     public static Obj evaluate(final String source) {
         final Obj compiled = Machine.current().compiler().process().apply(str(source));
         // a fail leaves the inst chain; it is returned as itself, never run
-        if (compiled.isFail()) return compiled;
-        // Keep the selected program, including its caller-side latency probe, through dispatch.
-        if (compiled.tid().hasQ(ReplicaHistory.PROBE))
-            return Machine.current().processor().apply(compiled.asCode()).apply(noobj());
-        return evaluate(noobj(), compiled.asCode());
+        return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode());
     }
 
     /**
@@ -387,6 +383,13 @@ public interface Machine extends Rec, AutoCloseable {
      */
     public static Obj evaluate(final Obj lhs, final Code code) {
         final Machine machine = Machine.current();
+        // Collapsing a one-instruction CUT would lose the selected program's caller-side timer.
+        final String probe = code.tid().q(ReplicaHistory.PROBE);
+        if (probe != null) {
+            final Code started = Code.wrapStart(lhs, code);
+            final Code measured = started == code ? code : started.tid(started.tid().q(ReplicaHistory.PROBE, probe));
+            return machine.processor().apply(measured).apply(lhs.isMonad() ? lhs : noobj());
+        }
         final Call call = code.tryToInst();
         if (call.isCode()) {
             // wrapStart prepends start(value) for a value lhs; a monadic lhs passes through unchanged and rides

@@ -19,6 +19,14 @@
 package studio.phaseshift.metatron.isa.m.db.vec;
 
 import org.junit.jupiter.params.ParameterizedTest;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.util.MTronException;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.AbstractInstSetTest;
@@ -41,6 +49,21 @@ public class vecInstSetTest extends AbstractInstSetTest {
     }, delimiter = '%')
     public void testCode(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "/ar/0?hop=0 % 2  % 3",
+            "/ar/0?hop=0 % -1 % 3",
+            "/ar/+?hop=0 % 3  % 3",
+            "/ar/0?hop=1 % 3  % 3"
+    })
+    void testInvalidPackedOperand(final String address, final int leftLength, final int rightLength) {
+        final PartitionReport left = new PartitionReport(f(address)).logicalRef(f("/A/0/+"));
+        if (leftLength >= 0) left.size(rec("item_count", jnt(leftLength)));
+        final PartitionReport right = new PartitionReport(f("/bc/0?hop=0")).logicalRef(f("/B/+/0"))
+                .size(rec("item_count", jnt(rightLength)));
+        assertThrows(MTronException.class, () -> MatrixProduct.decide(left, right, Machine.current().compiler().decider()));
     }
 
     // TODO: Add testAs() when vec-specific as() instructions are added

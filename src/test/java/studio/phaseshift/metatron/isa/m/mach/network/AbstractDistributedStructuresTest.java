@@ -411,7 +411,17 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
                 checkEquality(LOG, selected.atDirect("references/column"), column.ref(), true);
                 checkEquality(LOG, report.candidates().atDirect("local/cost/transferred_items"), jnt(6), true);
                 checkEquality(LOG, selected.atDirect("cost/transferred_items"), jnt(mode.equals("local") ? 6 : 1), true);
-                values.add(Machine.current().processor().apply(selected.atDirect("code").asCode()).apply(noobj()));
+                final Code execution = selected.atDirect("code").asCode();
+                if (mode.equals("single_owner")) {
+                    final var cut = execution.tryToInst().asInst();
+                    checkEquality(LOG, uri(cut.tid().basePath()), uri(studio.phaseshift.metatron.isa.m.mach.machInstSet.CUT_INST_TID), true);
+                    checkEquality(LOG, uri(cut.arg(0).uriValue().origin()), uri(cluster.node(1).authority().origin()), true);
+                    final Code body = cut.arg(1).asCode();
+                    checkEquality(LOG, body.insts().getFirst().arg(0), uri(row.ref().asInst().arg(0).uriValue().localize()), true);
+                    checkEquality(LOG, body.insts().getLast().arg(0).asCode().insts().getFirst().arg(0),
+                            uri(column.ref().asInst().arg(0).uriValue().localize()), true);
+                }
+                values.add(Machine.current().processor().apply(execution).apply(noobj()));
             }
             product.add(lst(values));
         }
@@ -466,11 +476,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             checkEquality(LOG, analyzer.analysis().atDirect(probe.extend("count")), jnt(before), true);
             checkEquality(LOG, machine.processor().apply(compiled).apply(noobj()), jnt(10), true);
             checkEquality(LOG, analyzer.analysis().atDirect(probe.extend("count")), jnt(before + 1), true);
+            checkEquality(LOG, Machine.evaluate(compiled), jnt(10), true);
+            checkEquality(LOG, compiled.apply(noobj()), jnt(10), true);
+            checkEquality(LOG, analyzer.analysis().atDirect(probe.extend("count")), jnt(before + 3), true);
             checkEquality(LOG, Machine.evaluate(query), jnt(10), true);
             final Rec history = analyzer.analysis();
             final long count = List.of(localProbe, eastProbe, westProbe).stream()
                     .mapToLong(key -> history.atDirect(key.extend("count")).intValue()).sum();
-            checkEquality(LOG, jnt(count), jnt(6), true);
+            checkEquality(LOG, jnt(count), jnt(8), true);
+            compiler.decider().jvm().remove(uri("policy"));
+            final Rec unpriced = compiler.decider().apply(report);
+            checkEquality(LOG, unpriced.atDirect("selection/choice"), local, true);
+            checkEquality(LOG, unpriced.atDirect("selection/cost/latency_ns"), noobj(), true);
+            checkEquality(LOG, candidate.at("cost/latency_ns"), jnt(eastCost), true);
             checkPlacement(LOG, placement);
         } finally {
             if (previous == null) compiler.decider().jvm().remove(uri("policy"));
