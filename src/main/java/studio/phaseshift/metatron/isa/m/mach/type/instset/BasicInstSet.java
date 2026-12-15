@@ -527,9 +527,7 @@ public class BasicInstSet extends AbstractInstSet implements ComponentUnion<Inst
             switch (table) {
                 case REWRITE -> REWRITE_TABLE.put(obj.tid(), obj.asInst());
                 case INST -> {
-                    INST_TABLE
-                            .computeIfAbsent(obj.tid().basePath(), base -> new LinkedHashSet<>())
-                            .add(obj.asInst());
+                    this.addInstruction(obj.asInst());
                     Machine.current()
                             .memory()
                             .registerRedirect(f(name), obj.tid().basePath());

@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.util.MTronException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -375,9 +376,13 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
     private void loadInstruction(final Inst inst, final boolean keepDeclarations) {
         if (!keepDeclarations && !checkPattern(inst)) Machine.write(inst.tid(), inst);
         else {
-            INST_TABLE.computeIfAbsent(inst.tid().basePath(), key -> new LinkedHashSet<>()).add(inst);
+            this.addInstruction(inst);
             this.registerDeclarationName(inst.tid().basePath(), keepDeclarations);
         }
+    }
+
+    protected final void addInstruction(final Inst inst) {
+        INST_TABLE.computeIfAbsent(inst.tid().basePath(), key -> new CopyOnWriteArraySet<>()).add(inst);
     }
 
     private void registerDeclarationName(final fURI address, final boolean keepDeclarations) {
@@ -387,23 +392,23 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
 
     @Override
     public Set<Obj> consts() {
-        return new LinkedHashSet<>(CONST_TABLE.values());
+        return new LinkedHashSet<>(new ArrayList<>(CONST_TABLE.values()));
     }
 
     @Override
     public Set<Type> types() {
-        return new LinkedHashSet<>(TYPE_TABLE.values());
+        return new LinkedHashSet<>(new ArrayList<>(TYPE_TABLE.values()));
     }
 
     @Override
     public Set<Inst> insts() {
         return new LinkedHashSet<>(
-                INST_TABLE.values().stream().flatMap(Set::stream).toList());
+                new ArrayList<>(INST_TABLE.values()).stream().flatMap(Set::stream).toList());
     }
 
     @Override
     public Set<Inst> rewrites() {
-        return new LinkedHashSet<>(REWRITE_TABLE.values());
+        return new LinkedHashSet<>(new ArrayList<>(REWRITE_TABLE.values()));
     }
 
     /**
@@ -535,18 +540,9 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                                                     ? i.clone().selfTID(i.tid().copyQ(pattern))
                                                     : i)
                                             .map(i -> pattern.isNode() ? i : rel(key.apply(i.tid()), i)))
-                    .append(objs(TYPE_TABLE.entrySet().stream()
-                                         .filter(kv -> !Objects.isNull(kv.getKey()))
-                                         .filter(kv -> kv.getKey().test(pattern.asNode()))
-                                         .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
-                    .append(objs(REWRITE_TABLE.entrySet().stream()
-                                         .filter(kv -> !Objects.isNull(kv.getKey()))
-                                         .filter(kv -> kv.getKey().test(pattern.asNode()))
-                                         .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))))
-                    .append(objs(CONST_TABLE.entrySet().stream()
-                                         .filter(kv -> !Objects.isNull(kv.getKey()))
-                                         .filter(kv -> kv.getKey().test(pattern.asNode()))
-                                         .map(kv -> pattern.isNode() ? kv.getValue() : rel(key.apply(kv.getKey()), kv.getValue()))));
+                    .append(readTable(TYPE_TABLE, pattern, key))
+                    .append(readTable(REWRITE_TABLE, pattern, key))
+                    .append(readTable(CONST_TABLE, pattern, key));
             // A PATH BELOW THE SET WALKS ITS REC (Marko, 2026-11-10): what no table holds is the rec's, so
             // */m/math/cat/rewrite answers what */m/math/cat>>rewrite does. A pattern or a query read is the tables'
             // alone
@@ -562,6 +558,17 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                     : result;
             return QProc.Helper.processPostRead(this.qs(), pattern, walked);
         });
+    }
+
+    private static Obj readTable(final Map<fURI, ? extends Obj> table, final fURI pattern, final Function<fURI, Uri> key) {
+        final fURI node = pattern.asNode();
+        final List<Map.Entry<fURI, Obj>> matches = new ArrayList<>();
+        // synchronizedMap.forEach holds the table lock. Build rels after releasing it: constructing an obj can resolve a type.
+        table.forEach((address, value) -> {
+            if (null != address && address.test(node))
+                matches.add(Map.entry(address, value));
+        });
+        return objs(matches.stream().map(match -> pattern.isNode() ? match.getValue() : rel(key.apply(match.getKey()), match.getValue())));
     }
 
     /**
@@ -587,9 +594,13 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
      * {@link Typer.Helper#family} without a scan.
      */
     private Stream<Inst> family(final fURI pattern) {
-        return INST_TABLE.entrySet().stream()
-                .filter(kv -> kv.getKey().bimatches(pattern.basePath().asNode()))
-                .flatMap(kv -> kv.getValue().stream());
+        final fURI node = pattern.basePath().asNode();
+        final List<Inst> matches = new ArrayList<>();
+        INST_TABLE.forEach((address, insts) -> {
+            if (address.bimatches(node))
+                matches.addAll(insts);
+        });
+        return matches.stream();
     }
 
     /**
@@ -634,9 +645,7 @@ public abstract class AbstractInstSet extends AbstractSpace<Map<fURI, Set<? exte
                                     REWRITE_TABLE.put(inst.tid(), inst);
                                 } else {
                                     Machine.current().memory().registerRedirect(f(vid.name()), vid);
-                                    INST_TABLE
-                                            .computeIfAbsent(inst.tid().basePath(), k -> new LinkedHashSet<>())
-                                            .add(inst);
+                                    this.addInstruction(inst);
                                 }
                             } else if (obj.isType()) {
                                 TYPE_TABLE.put(vid, obj.as());

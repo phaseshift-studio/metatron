@@ -172,11 +172,10 @@ public class TypeGraphTest extends AbstractMetatronTest {
         final CountDownLatch ready = new CountDownLatch(workers);
         final CountDownLatch go = new CountDownLatch(1);
         final CountDownLatch done = new CountDownLatch(workers);
-        final AtomicInteger errors = new AtomicInteger(0);
-        // the first error a worker throws, named in the assertion: an intermittent errors=1 (2026-11-18, 2026-12-13)
-        // was never attributable without it
-        final AtomicReference<Exception> first = new AtomicReference<>();
+        final AtomicReference<Throwable> first = new AtomicReference<>();
         for (int i = 0; i < workers; i++) {
+            // Distinct keys exercise insertions while other workers resolve the probe.
+            final fURI hammer = f("/m/tgraphHammer" + i);
             new Thread(() -> {
                 try {
                     ready.countDown();
@@ -184,10 +183,9 @@ public class TypeGraphTest extends AbstractMetatronTest {
                     for (int j = 0; j < 25; j++) {
                         graph.memo(key, resolve);
                         if (j % 4 == 0)
-                            Machine.write(f("/m/tgraphHammer"), jnt(j));
+                            Machine.write(hammer, jnt(j));
                     }
-                } catch (final Exception e) {
-                    errors.incrementAndGet();
+                } catch (final Throwable e) {
                     first.compareAndSet(null, e);
                 } finally {
                     done.countDown();
@@ -197,7 +195,8 @@ public class TypeGraphTest extends AbstractMetatronTest {
         ready.await();
         go.countDown();
         done.await();
-        assertEquals(0, errors.get(), "concurrent resolve/write must not throw: errors=" + errors.get() + ", first: " + first.get());
+        if (null != first.get())
+            fail("concurrent resolve/write must not throw", first.get());
         // quiesced: the memo must have settled into hits for the same key
         final Type finalState = graph.memo(key, resolve);
         final int settlesAt = resolves.get();
