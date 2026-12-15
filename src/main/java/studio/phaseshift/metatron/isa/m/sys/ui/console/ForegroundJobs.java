@@ -223,7 +223,7 @@ public final class ForegroundJobs {
                 final boolean interrupt = this.interruptRequested.getAndSet(false);
                 final boolean cancel = this.cancelRequested.getAndSet(false);
                 switch (Console.foregroundStep(detach, interrupt, cancel, Console.userMode.get(),
-                        System.currentTimeMillis(), offerAtMs)) {
+                                               System.currentTimeMillis(), offerAtMs)) {
                     case DETACH -> {
                         this.detachForegroundJob(mach, job, line);
                         return true;
@@ -237,7 +237,7 @@ public final class ForegroundJobs {
                     case OFFER_CANCEL -> {
                         this.hotkeys.armCancel();
                         offerAtMs = System.currentTimeMillis() + CANCEL_OFFER_MS;
-                        terminal.writer().write(Highlighter.format(
+                        terminal.writer().write(Graphitty.string(
                                 "{{-X-}}{{k}}cancel stream with [q] or background with <" + Hotkeys.DETACH_COMBO + "> {{X}}\r"));
                         terminal.writer().flush();
                     }
