@@ -1602,7 +1602,8 @@ public class catInstSetTest extends AbstractInstSetTest {
     /**
      * A THEORY'S LAWS AND RULES ARE ITS OWN DATA (Marko, 2026-11-08) — its type states them beside its roles: the
      * monoid's battery and its identity rule {@code op(id) ⇝ ε}, the one rule every monoid instance binds
-     * ({@link Law.Helper#rules}), the ring's battery with no rule, and the group's two inverse rules
+     * ({@link Law.Helper#rules}), the ring's battery with no rule, the group's, the field's and the tensor's batteries,
+     * the inverse apart from the involution, and the group's two inverse rules
      * {@code op(a)·op(inv(a)) ⇝ ε} and {@code op(inv(a))·op(a) ⇝ ε} over a named operand. They are not declarations about the theory, so
      * nothing stages one at its {@code ?decq}; and they are the theory's, never an instance's, so a monoid built at
      * runtime with only its roles is still a monoid.
@@ -1622,6 +1623,25 @@ public class catInstSetTest extends AbstractInstSetTest {
                 LOG,
                 ObjmtronSerializer.parse("[monoidic,unit,commutative,absorbing,left_distributive,right_distributive]"),
                 TheoryHelper.stated(RIG_THEORY_TID, LAW),
+                true);
+        // the inverse is a group operation's law, a·a⁻¹ = a⁻¹·a = e, and the involution an instruction's (Marko,
+        // 2026-12-14): the group and the field state the inverse, its rule keyed by it, and the tensor the involution of
+        // its converse, Tᵀᵀ = T
+        checkEquality(LOG, ObjmtronSerializer.parse("[inverse]"), TheoryHelper.stated(GROUP_THEORY_TID, LAW), true);
+        checkEquality(
+                LOG,
+                ObjmtronSerializer.parse("[commutative,unit,inverse]"),
+                TheoryHelper.stated(FIELD_THEORY_TID, LAW),
+                true);
+        checkEquality(
+                LOG,
+                ObjmtronSerializer.parse("[commutative,unit,inverse]"),
+                lst(TheoryHelper.stated(FIELD_THEORY_TID, RULE).asRec().jvm().keySet().stream()),
+                true);
+        checkEquality(
+                LOG,
+                ObjmtronSerializer.parse("[involution,anti_distributive]"),
+                TheoryHelper.stated(TENSOR_THEORY_TID, LAW),
                 true);
         checkEquality(LOG, noobj(), TheoryHelper.stated(RING_THEORY_TID, REWRITE), true);
         // the role names stay free: built at boot, before inv names a registered instruction, so the rule reads as

@@ -123,8 +123,9 @@ public final class AlgebraTester {
             "*a.mult(*a).zero()                                       % *a.zero()                                  % plus mult",
             "*a.one().mult(*a.zero())                                 % *a.zero()                                  % plus mult",
             "*a.mult(*a.zero())                                       % *a.zero()                                  % plus mult",
-            // THE CONVERSE (Marko, 2026-12-09): an involution, Gᵀᵀ = G. The tool judges anti_distributive over the two
-            // elements, (a·b)ᵀ = bᵀ·aᵀ, but a converse is no group operation, so its involution is judged here or nowhere.
+            // THE CONVERSE (Marko, 2026-12-09): an involution, Gᵀᵀ = G. The tool's claims judge anti_distributive over the
+            // two elements, (a·b)ᵀ = bᵀ·aᵀ, but not the involution, as the converse is no inverse role: tensor_theory's
+            // rules judge it when a tensor is verified, and this row on every type whose instance holds a converse.
             // The law at b = a was dropped: an arrow that does not meet itself makes both sides zero, whatever conv does
             "*a.conv().conv()                                         % *a                                         % role:converse",
             // COEFFICIENTS (Marko, 2026-11-10). A POINT, x{p}, is p of x at one address: a scalar on its element, the

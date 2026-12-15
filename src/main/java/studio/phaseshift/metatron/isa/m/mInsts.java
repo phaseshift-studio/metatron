@@ -1256,7 +1256,7 @@ public final class mInsts {
                                                              .mult(inst.arg(0).c())))))
                         .desc(
                                 "a product function \\(f(x, y) \\mapsto xy\\): concatenates the rhs uri path onto the lhs uri path, an rhs authority as a hop that switches machines: //0 * //1/b is //0//1/b. A uri is a pair, its location and its data, so the hop goes in before the data, which concatenates: //a/b/c * //d/e is //a//d/b/c/e, and a //.. drops the stop before it: //1//2/c/d * //.. is //1/c/d")
-                        .law(Law.monoidic, Law.pure)
+                        .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 // THE SHUFFLE PRODUCT (Marko, 2026-12-11): a second product over the path ring's sum, the sum of every
                 // interleaving of the two uris' data at one place (Uri.Helper.shuffle). uri declares it beside mult's
@@ -1275,7 +1275,7 @@ public final class mInsts {
                                 "<a>.shuffle(<b>)        [-- <{a/b,b/a}> --]",
                                 "<a>.shuffle(<a>)        [-- <a/a{2}> --]",
                                 "</a/b>.shuffle(<>)      [-- </a/b> --]")
-                        .law(Law.monoidic, Law.commutative, Law.pure)
+                        .law(Law.monoidic, Law.commutative, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(ONE_INST_TID, "the one of the uri monoid")
@@ -2042,7 +2042,7 @@ public final class mInsts {
                         .body((lhs, inst) -> lhs.asLst().mult(inst.arg(0).asLst()))
                         .desc(
                                 "a product function \\(f(x, y) \\mapsto xy\\): one timeline after another, \\([1,2] \\cdot [3] = [1,2,3]\\)")
-                        .law(Law.monoidic, Law.pure)
+                        .law(Law.monoidic, Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
                         .tid(SPLIT_INST_TID, "split the lhs into the slots of the lst the argument inst builds")

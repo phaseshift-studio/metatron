@@ -228,6 +228,7 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         "*int?decq.>>theory/ring.verify(carriers=>[int::T],samples=>[[-2,0,3]]) % true",
         "rig_theory::[add=>!*</m/inst/plus?rng=/m/int&dom=/m/int>,mul=>!*</m/inst/mult?rng=/m/int&dom=/m/int>,zero=>0,one=>1].verify(carriers=>[nat::T],samples=>[[0,1,2]]) % true",
         "rig_theory::[add=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,mul=>!*</m/inst/plus?rng=/m/bool&dom=/m/bool>,zero=>false,one=>false].verify(carriers=>[bool::T],samples=>[[false,true]]) % false",
+        "*rec?decq.>>theory/tensor.verify(carriers=>[rec::T],samples=>[[[a=>b],[b=>c]]]) % true",
         "*real?decq.>>theory/field.verify(carriers=>[real::T[is(gte(1.0))]],samples=>[[2.0]]) % false",
         "*real?decq.>>theory/field.verify(carriers=>[real::T],samples=>[[0.0,0.5,4.0]]) % true",
         "field_theory::[add=>!*</m/inst/plus?rng=/m/real&dom=/m/real>,mul=>!*</m/inst/mult?rng=/m/real&dom=/m/real>,zero=>0.0,one=>1.0,inv=>!*</m/inst/neg?rng=/m/real&dom=/m/real>].verify(carriers=>[real::T],samples=>[[2.0]]) % false",
@@ -316,9 +317,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         Machine.write(f("$c"), ring ? jnt(5) : bool(true));
         if (!declaredProduct)
             Machine.write(f("$mul"), instance.at(uri(ADD)));
-        for (final Law law : List.of(Law.unit, Law.monoidic, Law.commutative, Law.left_distributive, Law.right_distributive)) {
+        // the zero absorbs the declared product on either side, int's 0·2 = 2·0 = 0, while the sum in its place leaves
+        // each motif false on its own: 0+2 = 2+0 = 2
+        for (final Law law : List.of(Law.unit, Law.monoidic, Law.commutative, Law.absorbing, Law.left_distributive,
+                                     Law.right_distributive)) {
             final List<Obj> motifs = rules.atDirect(uri(law.name())).lstValue();
-            assertEquals(law == Law.unit ? 4 : law == Law.monoidic ? 2 : 1, motifs.size());
+            assertEquals(law == Law.unit ? 4 : law == Law.monoidic || law == Law.absorbing ? 2 : 1, motifs.size());
             for (int i = 0; i < motifs.size(); i++) {
                 final boolean expected = declaredProduct || law == Law.monoidic || law == Law.commutative || (law == Law.unit && i < 2);
                 assertEquals(bool(expected), motifs.get(i).apply(), motifs.get(i)::toString);
@@ -1094,10 +1098,13 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 "the failing side is the fail neg answered, naming the value that left the type, got "
                         + report.toRec());
         // the inverse law is the group operation's: only neg, a unary inverse its shape refuses, is set aside
-        assertTrue(
-                report.uncheckable().lstValue().stream()
-                        .allMatch(entry -> entry.asRec().atDirect(uri(ROLE)).uriValue().name().equals(INV)),
-                "only the inverse itself is left uncheckable, got " + report.toRec());
+        checkEquality(
+                LOG,
+                lst(str(INV + ": the law is about inst?rng=A&dom=A&args=[A]")),
+                lst(report.uncheckable().lstValue().stream()
+                            .map(entry -> (Obj) str(entry.asRec().atDirect(uri(ROLE)).uriValue().name() + ": "
+                                    + entry.asRec().atDirect(uri(REASON)).strValue()))),
+                true);
     }
 
     /**
@@ -1353,6 +1360,39 @@ public class AlgebraToolTest extends AbstractMetatronTest {
                 List.of(bool(false), bool(false)),
                 absorbing.lstValue(),
                 "true∧false is the absorbing false, got " + report.toRec());
+    }
+
+    /**
+     * A RIG'S PRODUCT DECLARES THE ZERO IT ABSORBS (2026-12-14): rig_theory states {@code absorbing},
+     * {@code 0·a = a·0 = 0}, and each rig carrier's product declares it, so the claim analysis attributes the law to the
+     * product, never the sum. uri's mult and shuffle absorb the hole, and lst's mult the lst of a hole: each declares the
+     * law, and its claim holds, both sides the zero.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "uri % mult    % [monoidic,absorbing,pure]",
+            "uri % shuffle % [monoidic,commutative,absorbing,pure]",
+            "lst % mult    % [monoidic,absorbing,pure]"})
+    void aRigsProductDeclaresTheZeroItAbsorbs(final String carrier, final String product, final String laws) {
+        final boolean path = "uri".equals(carrier);
+        final Type type = path ? URI_TYPE : LST_TYPE;
+        if (path)
+            AlgebraTool.registerSample(URI_TID, uri(f("/a/b")), uri(f("/c/d")));
+        else
+            AlgebraTool.registerSample(LST_TID, lst(jnt(1), jnt(2), jnt(3)), lst(jnt(4), jnt(5), jnt(6)));
+        final Inst inst = instB(M_ISA_INST_TID.extend(product), lst());
+        checkEquality(
+                LOG,
+                ObjmtronSerializer.parse(laws),
+                lst(Law.Helper.declared(inst.tid(), type).atDirect(uri(LAW)).lstValue().stream()
+                            .map(law -> (Obj) uri(law.uriValue().name()))),
+                true);
+        final Obj zero = path ? Uri.ZERO : lst(noobj());
+        checkEquality(
+                LOG,
+                lst(zero, zero),
+                got(AlgebraTool.analyzeTypeInst(type, inst, List.of(Law.absorbing)), Law.absorbing),
+                true);
     }
 
     /**

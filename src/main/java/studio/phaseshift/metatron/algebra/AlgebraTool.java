@@ -126,7 +126,7 @@ public final class AlgebraTool {
                                                         Law.right_distributive);
 
     /**
-     * THE THEORY FORMS THAT STATE A GROUP — the instances an {@code involution} claim may read in its group form. An
+     * THE THEORY FORMS THAT STATE A GROUP — the instances an {@code inverse} claim reads ({@link #inverse}). An
      * operation bound by a lattice, boolean or plain monoid has no group inverse, so the group equation is not its law:
      * the claim is UNCHECKABLE there, never failed.
      */
@@ -890,7 +890,7 @@ public final class AlgebraTool {
      * An {@code op} role outranks the named roles (a group/monoid instance states the operation's own identity
      * and inverse), an identity adds, an inverse adds more: int's {@code plus} is one operation declared by a
      * {@code ring}, an {@code add_group} and an {@code add_monoid}, and the group is the binding whose
-     * {@code id} (0) and {@code inv} (neg) an {@code involution} claim reads. Null when the address names no
+     * {@code id} (0) and {@code inv} (neg) an {@code inverse} claim reads. Null when the address names no
      * registered operation of the type.
      */
     private static Op bind(final Type type, final fURI address) {
@@ -1223,8 +1223,8 @@ public final class AlgebraTool {
     private static List<Result> involution(final Operands operands, final Op op, final Roles roles, final Law law) {
         if (null == roles.inv())
             return List.of(Result.unchecked(law, INV, "the type declares no inverse operation"));
-        final fURI bound = null != TheoryHelper.roleAddress(op.block(), INV) ? TheoryHelper.roleAddress(op.block(), INV) : TheoryHelper.roleAddress(op.block(), NOT);
-        if (null != bound && null != bound.basePath() && bound.basePath().equals(op.address().basePath()))
+        final fURI bound = first(op.block(), List.of(INV, NOT));
+        if (null != bound && bound.basePath().equals(op.address().basePath()))
             return List.of(verifyEquation(operands, law, op.role(), call(op.name(), call(op.name(), A)), A));
         return List.of(Result.uncheckable(law, op.role(), "the law is about the inverse, which this operation is not"));
     }
@@ -1248,7 +1248,7 @@ public final class AlgebraTool {
         final Type type = operands.type();
         if (null == roles.inv())
             return List.of(Result.unchecked(law, INV, "the type declares no inverse operation"));
-        final fURI bound = null != TheoryHelper.roleAddress(op.block(), INV) ? TheoryHelper.roleAddress(op.block(), INV) : TheoryHelper.roleAddress(op.block(), NOT);
+        final fURI bound = first(op.block(), List.of(INV, NOT));
         if (null == bound || !groupish(op.instance()))
             return List.of(Result.uncheckable(law, op.role(), "the operation is not a group operation"));
         if (!op.binary())

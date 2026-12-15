@@ -133,12 +133,12 @@ public class mathInstSetTest extends AbstractInstSetTest {
                     // zero / one
                     "cmplx::[1.0,2.0].zero()                               % cmplx::[0.0,0.0]",
                     "cmplx::[1.0,2.0].one()                                % cmplx::[1.0,0.0]",
-                    // ring_theory_unit_removal — plus(zero) / mult(one) collapse to the operand
+                    // theory_unit_removal — plus(zero) / mult(one) collapse to the operand
                     "cmplx::[1.0,2.0] + cmplx::[0.0,0.0]                   % cmplx::[1.0,2.0]",
                     "cmplx::[1.0,2.0] * cmplx::[1.0,0.0]                   % cmplx::[1.0,2.0]",
                     "cmplx::[1.0,2.0].plus(cmplx::[0.0,0.0])               % cmplx::[1.0,2.0]",
                     "cmplx::[1.0,2.0].mult(cmplx::[1.0,0.0])               % cmplx::[1.0,2.0]",
-                    // group_theory_involution — neg().neg() collapses to identity
+                    // law_involution — neg is an involution, so neg().neg() collapses to identity
                     "cmplx::[1.0,2.0].neg().neg()                          % cmplx::[1.0,2.0]",
                     "cmplx::[1.0,2.0].neg().neg().plus(cmplx::[3.0,4.0])   % cmplx::[4.0,6.0]",
             },

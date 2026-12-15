@@ -266,7 +266,7 @@ public class TheoryHelper extends MRec {
     // ---- stable, algebra-specific conveniences (used by the shipped rewrites) -----------------------------------------
 
     /**
-     * The involution op of a type's additive group — instance {@code add_group}, role {@code inv}
+     * The inverse op of a type's additive group — instance {@code add_group}, role {@code inv}
      * ({@code neg} for int / real; the coefficient −1 unapply for code).
      */
     public static Inst invInst(final Type type) {

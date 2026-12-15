@@ -351,16 +351,16 @@ public class mInstSet extends AbstractInstSet {
      *       {@code op(id) ⇝ ε}.</li>
      *   <li>COMMUTATIVE_MONOID — the monoid's laws plus {@code commutative}: lst under concatenation is not one (append is
      *       ordered), rec under deep merge is (merge is keyed).</li>
-     *   <li>GROUP — a monoid with inverses: those two + {@code involution} ({@code a·a⁻¹ = id} for the operation,
-     *       {@code inv(inv(a)) = a} for the inverse).</li>
+     *   <li>GROUP — a monoid with inverses: those two + {@code inverse} ({@code a·a⁻¹ = a⁻¹·a = id}).</li>
      *   <li>RING — an abelian additive group and a multiplicative monoid distributing over it. The battery is FLAT — a law
      *       is not attributed to a role — so a type-level analysis answers {@code commutative}, the +'s law,
      *       uncheckable on the operation a ring binds as its mul (rec's walk join), while an operation another instance
      *       binds as its op (code's compose, under mul_monoid) is held to all of it.</li>
      *   <li>FIELD — a commutative ring whose non-zero elements are a multiplicative group: the ring's laws, the extra
      *       structure being the {@code inv} role.</li>
-     *   <li>RIG — monoids with distributivity and NO additive inverse: no {@code involution}, and no {@code idempotent}
-     *       (nat is a rig and is not idempotent).</li>
+     *   <li>RIG — monoids with distributivity and an absorbing zero, {@code absorbing} ({@code 0·a = a·0 = 0}), which
+     *       only additive inverses derive, so the rig states it; no {@code inverse} (a ring adds it), and no
+     *       {@code idempotent} (nat is a rig and is not idempotent).</li>
      *   <li>BOOLEAN — a complemented distributive lattice: commutative idempotent monoids, distributivity,
      *       {@code involution} for the complement and {@code complement} for {@code b∧¬b = ⊥}, {@code b∨¬b = ⊤}.</li>
      *   <li>LATTICE / SEMILATTICE — join and meet are each an idempotent commutative monoid.</li>
@@ -500,7 +500,7 @@ public class mInstSet extends AbstractInstSet {
 
     // A tensor product retains each intermediate vertex of a composed walk.
     public static final Type TENSOR_THEORY_TYPE = TypeBuilder.build().tid(RIG_THEORY_TID).vid(TENSOR_THEORY_TID,
-                                                                                              "the theory of walk tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a multigraph's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every walk, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
+                                                                                              "the theory of walk tensors \\(\\langle T, +, \\cdot, 0, 1, {}^{\\top} \\rangle\\): an involutive rig whose product keeps the walks it composes, the join vertex staying in the walk, \\([a \\Rightarrow b] \\cdot [b \\Rightarrow c] = [a \\Rightarrow b \\Rightarrow c]\\), where a relation's keeps only their ends; \\(+\\) the union, \\(1\\) the diagonal, and \\({}^{\\top}\\) the converse, which reverses every walk, \\(T^{\\top\\top} = T\\) and \\((S \\cdot T)^{\\top} = T^{\\top} \\cdot S^{\\top}\\)")
             .isaPredicate(rec(uri(ADD), INST_TYPE, uri(MUL), INST_TYPE, uri(ZERO), ALL_TYPE, uri(ONE), ALL_TYPE,
                               uri(CONVERSE), INST_TYPE, uri(LAW).maybe(),
                               laws(Law.involution, Law.anti_distributive), uri(RULE).maybe(), tensorRules())).create();
