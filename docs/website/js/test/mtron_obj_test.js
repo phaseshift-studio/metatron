@@ -19,6 +19,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { f } from '../sdk/furi.js';
 import { PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel, Fail, noobj, of } from '../sdk/mtron-obj.js';
+import { fromJSON, toJSON } from '../sdk/mtron-obj.js';
+import { parse, write, plain } from '../sdk/obj_mtron_serializer.js';
 
 function eq(actual, expected, label) { assert.equal(actual, expected, label); }
 function t(cond, label) { assert.ok(cond, label); }
@@ -104,4 +106,16 @@ test('orElse — noobj gives way to the other, every other obj stands', () => {
     assert.equal(noobj.orElse(age), age);
     assert.equal(noobj.orElse(null), null);
     assert.equal(age.orElse(null), age);
+});
+
+
+test('mtron-obj — the lossless JSON (application/x-mtron+json) round-trips the parser\'s objects', () => {
+    const value = parse('[machine=>[ginger.local=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]],n=>3,ok=>true,s=>"x"]');
+    const json = JSON.parse(JSON.stringify(toJSON(value)));
+    const back = fromJSON(json);
+    t(back.isRec(), 'a rec reads back as a rec');
+    eq(plain(back).machine['ginger.local'].mtron.ws, 'ws://ginger:8555/mtron', 'the nested uri survives');
+    eq(plain(back).n, 3, 'the int survives');
+    eq(plain(back).ok, true, 'the bool survives');
+    eq(JSON.stringify(toJSON(parse(write(back)))), JSON.stringify(json), 'the JSON is stable across a second pass');
 });

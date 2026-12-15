@@ -22,8 +22,8 @@ import com.google.common.hash.Hashing;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import studio.phaseshift.metatron.Tokens;
 import studio.phaseshift.metatron.algebra.AlgebraTool;
-import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
@@ -1120,7 +1120,8 @@ public final class mInsts {
                         .body((lhs, inst) -> {
                             final Map<Obj, Obj> theories = new LinkedHashMap<>();
                             for (final Obj type : Machine.read(lhs.uriValue()).stream().toList()) {
-                                if (!type.isType() || !type.hasVID() || !type.asType().pathIncludes(T(THEORY_TID))) continue;
+                                if (!type.isType() || !type.hasVID() || !type.asType().pathIncludes(T(THEORY_TID)))
+                                    continue;
                                 final Map<Obj, Obj> components = new LinkedHashMap<>();
                                 for (final Obj declarations : TheoryHelper.declarations(type.vid(), THEORY))
                                     components.putAll(declarations.recValue());
@@ -1959,9 +1960,9 @@ public final class mInsts {
         return new LinkedHashSet<>(List.of(
                 // >| ON A LST (Claim 22, Lst.Helper.fold): each element applied to what the elements before it answered
                 InstBuilder.build()
-                        .tid(CASCADE_INST_TID, "applies each element of the lst to what the elements before it answered")
-                        .dom(LST_TID, "the word to run")
-                        .rng(ALL.maybeSome(), "what the word answers")
+                        .tid(CASCADE_INST_TID, "applies each element of the lst to what the elements before it returned")
+                        .dom(LST_TID, "a lst of objs")
+                        .rng(ALL.maybeSome(), "the result of composing the objs of the lst through application")
                         .argLst()
                         .body((lhs, _) -> Lst.Helper.fold(lhs.asLst(), lhs))
                         .example("[1,plus(2),plus(3)].>|       [-- 6 --]")
@@ -2337,9 +2338,9 @@ public final class mInsts {
                             if (!carriers.stream().allMatch(Obj::isType) || !samples.stream().allMatch(Obj::isLst))
                                 return fail("verify requires carrier types and lists of samples");
                             return bool(AlgebraTool.verify(lhs.asRec(), carriers.stream().map(Obj::asType).toList(),
-                                                          samples.stream().map(pool -> pool.lstValue().stream()
-                                                                  .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
-                                                                  .toList()).toList()));
+                                                           samples.stream().map(pool -> pool.lstValue().stream()
+                                                                   .map(sample -> sample.isCall() ? sample.apply(lhs) : sample)
+                                                                   .toList()).toList()));
                         })
                         .example("*int?decq.>>theory/mul_monoid.verify(carriers=>[int::T],samples=>[[2,3]]) [-- true --]")
                         .create(),
@@ -2684,7 +2685,6 @@ public final class mInsts {
                         .rng(ALL.maybeSome(), "each key applied to its value")
                         .argLst()
                         .body((lhs, _) -> Rec.Helper.cascade(lhs.asRec()))
-                        .desc("every key applied to its corresponding value")
                         .example("[a=>[b=>c,d=>e]].>|                  [-- [b=>c,d=>e]      --]")
                         .example("[1=>[plus(1)=>neg(),mult(5)=>neg()]].>|  [-- [2=>neg(),5=>neg()] --]")
                         .example("[1=>plus(1),2=>mult(5)].>|           [-- {2,10}           --]")
@@ -4081,32 +4081,32 @@ public final class mInsts {
                                                       .converse(ISA_INST_TID.dom(tid).dom(tid.maybe()))
                                                       .create()),
                                       Stream.concat(Stream.of(
-                                                      INT_TID,
-                                                      REC_TID,
-                                                      REL_TID,
-                                                      BOOL_TID,
-                                                      LST_TID,
-                                                      URI_TID,
-                                                      STR_TID,
-                                                      REAL_TID,
-                                                      BYTES_TID,
-                                                      CODE_TID,
-                                                      M_ISA_INST_TID)
-                                              .map(tid -> InstBuilder.build()
-                                                      .tid(TEST_INST_TID)
-                                                      .dom(tid, "the obj to test")
-                                                      .rng(BOOL_TID, "whether the lhs fails the test")
-                                                      .argLst(T(ALL_STAR), "the type, value or code to test the lhs against")
-                                                      .desc(
-                                                              "the lhs maps to true when it is an instance of the arg")
-                                                      .example("5.test(int::T)                 [-- true  --]")
-                                                      .example("'a'.test(int::T)               [-- false --]")
-                                                      .example("{1,'a',2.5}.test(int::T)       [-- true  --]")
-                                                      .example("[a=>1,b=>2].test([a=>int::T])  [-- true: the arg names a, which holds an int --]")
-                                                      .example("5.test(plus(1))                [-- true --]")
-                                                      .body((lhs, inst) -> bool(lhs.test(inst.arg(0))))
-                                                      .law(Law.pure)
-                                                      .create()),
+                                                                    INT_TID,
+                                                                    REC_TID,
+                                                                    REL_TID,
+                                                                    BOOL_TID,
+                                                                    LST_TID,
+                                                                    URI_TID,
+                                                                    STR_TID,
+                                                                    REAL_TID,
+                                                                    BYTES_TID,
+                                                                    CODE_TID,
+                                                                    M_ISA_INST_TID)
+                                                            .map(tid -> InstBuilder.build()
+                                                                    .tid(TEST_INST_TID)
+                                                                    .dom(tid, "the obj to test")
+                                                                    .rng(BOOL_TID, "whether the lhs fails the test")
+                                                                    .argLst(T(ALL_STAR), "the type, value or code to test the lhs against")
+                                                                    .desc(
+                                                                            "the lhs maps to true when it is an instance of the arg")
+                                                                    .example("5.test(int::T)                 [-- true  --]")
+                                                                    .example("'a'.test(int::T)               [-- false --]")
+                                                                    .example("{1,'a',2.5}.test(int::T)       [-- true  --]")
+                                                                    .example("[a=>1,b=>2].test([a=>int::T])  [-- true: the arg names a, which holds an int --]")
+                                                                    .example("5.test(plus(1))                [-- true --]")
+                                                                    .body((lhs, inst) -> bool(lhs.test(inst.arg(0))))
+                                                                    .law(Law.pure)
+                                                                    .create()),
                                                     // >| ON A MONO (Marko, 2026-12-14): the identity function returning the
                                                     // lhs, idempotent and pure
                                                     Stream.of(

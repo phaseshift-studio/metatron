@@ -683,6 +683,16 @@ function readVia(mime, vid, base, pool) {
     });
 }
 
+/* the console's framing over the lossless JSON out codec: the session a panel reads machine
+   data from. the frame prefix is the console's (the bound frame), so a `~` read follows the
+   page's machine; the answer is JSON, parsed by the JS serializer's fromJSON. */
+function evaluateDataOn(instance, expr) {
+    if (!instance.dataReader) {
+        instance.dataReader = new Session(codecUrl(instance.wsBase, "application/x-mtron", "application/x-mtron+json"));
+    }
+    return instance.dataReader.request(framePrefix() + String(expr));
+}
+
 /* one instance's data */
 function readAsOn(instance, mime, vid) {
     return readVia(mime, vid, instance.wsBase, instance.readers);
@@ -929,6 +939,9 @@ function mountObjPanel(objCard, host, env) {
         pretty: () => env.vid && !env.value ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
         /* a panel that acts on the machine does it over that machine's mtron socket */
         eval: (expr) => owner.console.evaluateThen(expr),
+        /* THE DATA SESSION: the console's framing (its bound frame) over the lossless JSON out
+           codec — a panel's read answers JSON (its _tid/_vid/_value kept), never the human form */
+        data: (expr) => evaluateDataOn(owner, expr),
         evalJson: (expr) => evalJsonOn(owner, expr),
         read: (vid) => vid ? readJsonOn(owner, vid) : Promise.resolve(null),
         /* a read AS a mime: a card's code is fetched as application/x-mtron+js, so the

@@ -502,3 +502,4 @@ test('reader — a quoted key the uri grammar cannot read keeps its text, and th
     const rec = parse("['user[address][city]'=>'Tokyo','items[0].name'=>1,'report [final].pdf'=>3,name=>4]");
     assert.deepEqual(plain(rec), {'user[address][city]': 'Tokyo', 'items[0].name': 1, 'report [final].pdf': 3, name: 4});
 });
+

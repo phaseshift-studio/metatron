@@ -18,24 +18,6 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.network;
 
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
-import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
-import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
-import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
-import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
-
-import java.net.InetAddress;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Function;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 import studio.phaseshift.metatron.furi.QProc;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
@@ -53,6 +35,25 @@ import studio.phaseshift.metatron.isa.m.type.Rel;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
+
+import java.net.InetAddress;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
+import static studio.phaseshift.metatron.Tokens.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MEM_SPACE_TID;
+import static studio.phaseshift.metatron.isa.m.mach.machInstSet.*;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
+import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
  * BasicNetwork — one level of a machine's network, and that level's address space: a {@link memSpace} is its store
@@ -152,6 +153,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         // applied by Machine.write) is what consumes the registration before it can reach the wire. The store speaks
         // the same ones, so a subscription below the branch is kept in the same registry.
         this.addQ(QCollection.subQ());
+        this.addQ(QCollection.mimeQ());
         this.qs().lstValue().forEach(q -> this.sjvm.addQ(q.as()));
         // THE REC IS THE SPACE'S CONFIGURATION; what the level was constructed with goes into the store, each field at
         // its own address and through the door every other write takes. The analyzer and topology method also
@@ -252,12 +254,12 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                 && !at.segments().isEmpty() && LISTENER.equals(at.segments().getFirst())) {
             final fURI selection = at.qLess().pretract(1);
             return objs(this.listeners().elements()
-                    .filter(entry -> entry.first().isUri() && entry.first().uriValue().test(selection))
-                    .map(Rel::second)
-                    .filter(held -> held instanceof Listener listener && !listener.closed())
-                    .map(Listener.class::cast)
-                    .filter(listener -> listener.hasQ(QCollection.ANALQ_PATTERN))
-                    .map(listener -> listener.read(listener.pattern().addQ(QCollection.ANALQ))));
+                                .filter(entry -> entry.first().isUri() && entry.first().uriValue().test(selection))
+                                .map(Rel::second)
+                                .filter(held -> held instanceof Listener listener && !listener.closed())
+                                .map(Listener.class::cast)
+                                .filter(listener -> listener.hasQ(QCollection.ANALQ_PATTERN))
+                                .map(listener -> listener.read(listener.pattern().addQ(QCollection.ANALQ))));
         }
         // THE TABLE ANSWERS WHAT THIS FRAME SEES, shadowing included -- the question a reader standing in a frame
         // actually asks: the frame's OWN table may be empty while the root's names resolve there. Marked, because a
@@ -279,10 +281,10 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
         return vid.isRelative() || vid.isBranch()
                 ? read
                 : objs(read.stream()
-                        .map(one -> null != one.vid() && one.vid().isRelative() && Space.Helper.detachable(one)
-                                ? one.clone().selfVID(this.asked(vid, one.vid()))
-                                : one)
-                        .toList());
+                               .map(one -> null != one.vid() && one.vid().isRelative() && Space.Helper.detachable(one)
+                                       ? one.clone().selfVID(this.asked(vid, one.vid()))
+                                       : one)
+                               .toList());
     }
 
     /**
@@ -312,7 +314,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
             return null == at
                     ? IteratorUtil.of()
                     : IteratorUtil.map(
-                            this.sjvm.directReader().apply(at), id -> IdObj.of(this.asked(vid, id.furi()), id.obj()));
+                    this.sjvm.directReader().apply(at), id -> IdObj.of(this.asked(vid, id.furi()), id.obj()));
         };
     }
 
@@ -397,7 +399,7 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                                         .filter(row -> !row.getKey().uriValue().equals(key)),
                                 Stream.of(Map.entry((Obj) uri(key), obj)))
                         .sorted(Comparator.comparing((Map.Entry<Obj, Obj> row) ->
-                                row.getKey().uriValue().toString()))
+                                                             row.getKey().uriValue().toString()))
                         .forEach(row -> rows.put(row.getKey(), row.getValue()));
                 this.sjvm.sjvm().put(root, rec(rows));
             }
@@ -417,10 +419,10 @@ public class BasicNetwork extends AbstractSpace<memSpace> implements Network {
                 return noobj();
             }
             final Rec own = rec(stored.get()
-                    .elements()
-                    .filter(row -> !row.second()
-                            .equals(Component.Prefix.Helper.inheritedPrefix(
-                                    this, row.first().uriValue()))));
+                                        .elements()
+                                        .filter(row -> !row.second()
+                                                .equals(Component.Prefix.Helper.inheritedPrefix(
+                                                        this, row.first().uriValue()))));
             // AN EMPTY TABLE IS AN ABSENT FIELD. The answer is the caller's obj: `x -> y` reports y, markers and all.
             this.sjvm.write(at, own.isEmpty() ? noobj() : own);
             return obj;

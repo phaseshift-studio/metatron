@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import { fURI } from './furi.js';
+import { fURI, f } from './furi.js';
 import { parseInsts } from './obj_mtron_serializer.js';
 
 /*
@@ -205,6 +205,94 @@ function of(objs) {
     return new Objs(objs, null, null);
 }
 
+/* THE LOSSLESS JSON READ — application/x-mtron+json writes an obj as data (its _bid, _tid,
+   _vid and _value kept) and reads back into the same classes the mtron text parser builds,
+   so the page has one object model whichever codec answered. mirrors
+   ObjJSONSerializer.decode: the base type is _bid, the tid is _tid.uri, the location is
+   _vid.uri, and a rec's _value is its [key, value] pairs. */
+function fromJSON(json) {
+    if (json == null) return noobj;
+    if (Array.isArray(json)) return new Lst(json.map(fromJSON), f('lst'), null);
+    if (typeof json !== 'object') {
+        if (typeof json === 'boolean') return new Bool(json, f('bool'), null);
+        if (typeof json === 'number') {
+            return Number.isInteger(json) ? new Int(json, f('int'), null) : new Real(json, f('real'), null);
+        }
+        return new Str(String(json), f('str'), null);
+    }
+    const bid = String(json._bid == null ? '' : json._bid);
+    const tid = json._tid && json._tid.uri != null ? f(String(json._tid.uri)) : null;
+    const vid = json._vid && json._vid.uri != null ? f(String(json._vid.uri)) : null;
+    const value = json._value;
+    const items = Array.isArray(value) ? value : [];
+    const decode = (item) => (item === undefined ? noobj : fromJSON(item));
+    const asRec = (pairs) => {
+        const entries = new Map();
+        pairs.forEach((pair) => {
+            if (!Array.isArray(pair) || pair.length < 2) return;
+            const key = decode(pair[0]);
+            entries.set(key && key.isUri && key.isUri() ? key.js : String(key.js === undefined ? key : key.js), decode(pair[1]));
+        });
+        return new Rec(entries, tid, vid);
+    };
+    switch (bid) {
+        case '/m/fail': {
+            const levels = items.map((level) => String(level));
+            return new Fail(levels.length ? levels[levels.length - 1] : '', tid, vid);
+        }
+        case '/m/inst': {
+            const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+            return new Inst(decode(parts.args), tid, vid, parts.body === undefined ? null : decode(parts.body));
+        }
+        case '/m/code': return new Code(items.map(decode), tid, vid);
+        case '/m/type': {
+            const parts = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+            return new Type([decode(parts.pred), decode(parts.ctor)], tid, vid);
+        }
+        case '/m/rel': return new Rel(items.map(decode), tid, vid);
+        case '/m/objs': return new Objs(items.map(decode), tid, vid);
+        case '/m/lst': return new Lst(items.map(decode), tid, vid);
+        case '/m/rec': return asRec(items);
+        case '/m/uri': return new Uri(f(String(value == null ? '' : value)), tid, vid);
+        case '/m/str': return new Str(String(value == null ? '' : value), tid, vid);
+        case '/m/int': return new Int(typeof value === 'string' ? parseInt(value, 10) : Number(value), tid, vid);
+        case '/m/real': return new Real(typeof value === 'string' ? parseFloat(value) : Number(value), tid, vid);
+        case '/m/bool': return new Bool(Boolean(value), tid, vid);
+        case '/m/bytes': return new Bytes(value, tid, vid);
+        default:
+            if (Array.isArray(value) && value.every((pair) => Array.isArray(pair) && pair.length === 2)) return asRec(value);
+            return new PlatonicObj(value, tid, vid);
+    }
+}
+
+/* THE LOSSLESS JSON WRITE — the counterpart of fromJSON: an obj as data with its _bid,
+   _tid, _vid (when set) and _value kept, the form application/x-mtron+json carries. the
+   class names the base _bid; the obj's own tid and vid ride along unchanged. */
+function toJSON(obj) {
+    if (obj == null || (obj.isNoObj && obj.isNoObj())) return null;
+    const tid = obj.tid != null ? {uri: String(obj.tid)} : null;
+    const vid = obj.vid != null ? {uri: String(obj.vid)} : null;
+    const envelope = (bid, value) => {
+        const out = {_bid: bid, _tid: tid, _value: value};
+        if (vid != null) out._vid = vid;
+        return out;
+    };
+    const pairs = (rec) => [...rec.js].map(([k, v]) => [envelope('/m/uri', String(k)), toJSON(v)]);
+    if (obj.isRec && obj.isRec()) return envelope('/m/rec', pairs(obj));
+    if (obj.isObjs && obj.isObjs()) return envelope('/m/objs', obj.js.map(toJSON));
+    if (obj.isLst && obj.isLst()) return envelope('/m/lst', obj.js.map(toJSON));
+    if (obj.isUri && obj.isUri()) return envelope('/m/uri', String(obj.js));
+    if (obj.isStr && obj.isStr()) return envelope('/m/str', String(obj.js));
+    if (obj.isInt && obj.isInt()) return envelope('/m/int', Number(obj.js));
+    if (obj.isReal && obj.isReal()) return envelope('/m/real', Number(obj.js));
+    if (obj.isBool && obj.isBool()) return envelope('/m/bool', Boolean(obj.js));
+    if (obj.isRel && obj.isRel()) return envelope('/m/rel', obj.js.map(toJSON));
+    if (obj.isFail && obj.isFail()) return envelope('/m/fail', [String(obj.js)]);
+    if (obj.isInst && obj.isInst()) return envelope('/m/inst', {args: toJSON(obj.js), lambda: 'java'});
+    if (obj.isCode && obj.isCode()) return envelope('/m/code', obj.insts().map(toJSON));
+    return envelope('/m/str', String(obj.js));
+}
+
 /* the serializer lives beside this file; a placeholder keeps toString() honest */
 const Obj = {
     render(obj) {
@@ -225,6 +313,6 @@ const BASE_TID = new Set(['int', 'real', 'str', 'bool', 'bytes', 'uri', 'rec', '
 
 export {
     PlatonicObj, NoObj, Bool, Bytes, Int, Real, Str, Uri, Lst, Rec, Rel,
-    Fail, Type, Inst, Code, Objs, noobj, of, BASE_TID
+    Fail, Type, Inst, Code, Objs, noobj, of, fromJSON, toJSON, BASE_TID
 };
 export default PlatonicObj;

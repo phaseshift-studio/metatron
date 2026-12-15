@@ -21,7 +21,7 @@ import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
 import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './net-topology.js';
 import { StartLess } from '../sdk/mfluent.js';
-import { Inst } from '../sdk/mtron-obj.js';
+import { Inst, fromJSON } from '../sdk/mtron-obj.js';
 
 const { from_, move_ } = StartLess;
 
@@ -421,7 +421,21 @@ const { from_, move_ } = StartLess;
             if (collapsed) box.appendChild(host);
         }
 
-        readJson().then((value) => {
+        /* THE CATALOG MAY BE MOUNTED UNDER ANOTHER ADDRESS: the card names the handler
+           (::net/mcp_dsh_mirror) while the mcp_server value is bound by name in the root
+           frame (mcp_dsh_mirror) — a noobj read falls back to that name. */
+        const own = String(vid);
+        const bare = own.replace(/^.*\//, "");
+        const readCatalog = async () => {
+            const value = await readJson();
+            if (value && typeof value === "object") return value;
+            if (bare && bare !== own && api && typeof api.read === "function") {
+                const byName = await api.read(bare);
+                if (byName && typeof byName === "object") return byName;
+            }
+            throw new Error("no mcp_server value at " + vid);
+        };
+        readCatalog().then((value) => {
             if (!value || typeof value !== "object") throw new Error("no mcp_server value at " + vid);
             const tools = entries(value.tool);
             const resources = entries(value.resource);
@@ -797,6 +811,7 @@ const { from_, move_ } = StartLess;
            roster row read as a brace dump instead of the endpoints the machine carries. */
         const evalMtron = (api && typeof api.eval === "function" ? api.eval : null)
             || (api && api.mtron) || (() => Promise.resolve(""));
+        const evalData = (api && typeof api.data === "function") ? (expr) => api.data(String(expr)) : null;
         const declared = String((env && env.vid) || "::net");
         const dynamic = declared.charAt(0) === "~";
         let frame = (api && api.currentFrame) ? api.currentFrame() : null;
@@ -807,18 +822,22 @@ const { from_, move_ } = StartLess;
         /* THE PARSED ANSWER, not its plain projection: a value that carries a type (a
            listener's server, a roster discovery) needs its tid, and plain() hands back the
            entries alone. no write() here — rendering an obj can resolve an auto inst. */
-        const readTyped = async (vid) => {
-            /* NO MOVE: the JS session is bound to the machine the console moved to, so a
-               dynamic card's `~` resolves at the session's frame on its own */
-            const expr = deref(vid);
-            const text = String((await evalMtron(expr)) || "").trim();
-            if (!text) return null;
+        /* ONE TYPED ANSWER: the data session answers the lossless JSON (every _tid/_vid/_value
+           kept), decoded by the JS serializer's fromJSON — never mtron text, so no codec's
+           string quoting is in the way. a panel mounted without that session parses the text
+           codec's answer (the x-mtron machine form). a failure names the address, never null. */
+        const readValue = async (expr, label) => {
+            const text = String((await (evalData ? evalData(expr) : evalMtron(expr))) || "").trim();
+            if (!text || text === "noobj" || text === "null") return null;
+            if (!evalData) return parse(text);
             try {
-                return parse(text);
-            } catch (ignored) {
-                return null;
+                const parsed = fromJSON(JSON.parse(text));
+                return parsed;
+            } catch (problem) {
+                throw new Error("cannot read " + (label || expr) + ": " + (problem && problem.message ? problem.message : problem));
             }
         };
+        const readTyped = (vid) => readValue(deref(vid), vid);
         const readFresh = async (vid) => {
             const value = await readTyped(vid);
             return value == null || (value.isNoObj && value.isNoObj()) ? null : plain(value);
@@ -855,20 +874,35 @@ const { from_, move_ } = StartLess;
             }
         }
 
-        /* THE PEER ALREADY AT AN ENDPOINT: the peer table's member whose dialable host is
-           this uri — its key (ws/ginger/8555/mtron) and its origin (ws://ginger:8555), the
-           row the panel renders — or null. an existing peer is answered, never re-dialed. */
+        /* THE PEER KEY A DIAL MINTS: the uri's authority as path segments —
+             ws://ginger:8555/mtron  →  ws/ginger/8555/mtron
+           (the host's dots become separators, the port keeps its place). the peer table's
+           keys are this spelling. */
+        function peerKeyOf(uri) {
+            const text = String(uri || "").trim().replace(/^</, "").replace(/>$/, "");
+            const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)(.*)$/i.exec(text);
+            if (!match) return null;
+            const scheme = match[1].toLowerCase();
+            const authority = match[2];
+            const path = match[3].replace(/^\/+/, "");
+            const cut = authority.lastIndexOf(":");
+            const host = cut > 0 ? authority.slice(0, cut) : authority;
+            const port = cut > 0 ? authority.slice(cut + 1) : "";
+            return [scheme, host.split(".").join("/"), port, path].filter((part) => part !== "").join("/");
+        }
+
+        /* THE PEER ALREADY AT AN ENDPOINT — a TARGETED read, never the whole peer table
+           (an mcp peer carries its resources, so the table is megabytes): the peer's key is
+           the uri's path spelling, and a peer that exists answers its origin — the row the
+           toast shows (`ws/ginger/8555/mtron => ws://ginger:8555`). */
         async function peerFor(uri) {
+            const key = peerKeyOf(uri);
+            if (!key) return null;
             try {
-                const table = await readFresh(base + "/peer");
-                if (!table || typeof table !== "object") return null;
-                const hit = Object.entries(table).find(([, peer]) => {
-                    if (!peer || typeof peer !== "object") return false;
-                    const client = peer.client && typeof peer.client === "object" ? peer.client : {};
-                    return String(client.host || peer.host || peer.origin || "").trim() === uri;
-                });
-                if (!hit) return null;
-                return {key: String(hit[0]), where: String(hit[1].origin || hit[1].host || uri)};
+                const origin = await readFresh(base + "/peer/" + key + "/origin");
+                const where = origin == null ? "" : String(origin).trim();
+                if (!where || where === "noobj") return null;
+                return {key, where};
             } catch (ignored) {
                 return null;
             }
@@ -1183,12 +1217,12 @@ const { from_, move_ } = StartLess;
            member of the stream — and the answers pair back with the names by position. Each
            is its own utility, so the names come from the stream's tids, never from the field. */
         async function readDiscoveryStatuses() {
-            if (!api || typeof api.mtron !== "function") return null;
+            if (!api) return null;
             const expr = deref(base + "/roster/discover") + ".status()";
             try {
-                const text = String((await evalMtron(expr)) || "").trim();
-                if (!text || text === "noobj" || /^fail::/.test(text)) return null;
-                const states = [...parse(text).stream()]
+                const value = await readValue(expr, "discover status");
+                if (!value) return null;
+                const states = [...value.stream()]
                     .map((member) => (member && member.isBool && member.isBool() ? member.js : null));
                 return states.length && states.every((state) => typeof state === "boolean") ? states : null;
             } catch (ignored) {
@@ -1202,12 +1236,10 @@ const { from_, move_ } = StartLess;
            — so a panel with four sockets pays one read, not four. A status table that will
            not read leaves the LEDs off; it must never fail the panel. */
         async function readStatuses() {
-            if (!api || typeof api.mtron !== "function") return null;
+            if (!api) return null;
             const expr = deref(base + "/listener") + " >-.-<[dom()=>rng().status()].sum()";
             try {
-                const text = String((await evalMtron(expr)) || "").trim();
-                if (!text || text === "noobj" || /^fail::/.test(text)) return null;
-                const value = plain(parse(text));
+                const value = plain(await readValue(expr, "listener status"));
                 return value && typeof value === "object" && !Array.isArray(value) ? value : null;
             } catch (ignored) {
                 return null;
@@ -2674,6 +2706,22 @@ const { from_, move_ } = StartLess;
             box.appendChild(node("div", "mpanel-empty", "no server value"));
             return box;
         }
+        /* THE SERVER MAY BE MOUNTED UNDER A LISTENER TABLE: the card's address names the
+           listener's protocol (::net/listener/http), whose value is the nested table
+           [<host> => [<port> => http_server::[…]]] — dig the server rec out of it. a card
+           addressed straight at the server still answers itself. */
+        const serverOf = (value, depth = 0) => {
+            if (!value || !value.isRec || !value.isRec() || depth > 4) return null;
+            const origin = value.at ? value.at("origin") : null;
+            if (origin && !(origin.isNoObj && origin.isNoObj())) return value;
+            for (const [, child] of value.js) {
+                const found = serverOf(child, depth + 1);
+                if (found) return found;
+            }
+            return null;
+        };
+        const mounted = serverOf(rec);
+        if (mounted) rec = mounted;
 
         const origin = valueText(rec.at("origin")) || valueText(rec.at("host"));
         /* the host is read once up front so each route's endpoint mark is a real url */

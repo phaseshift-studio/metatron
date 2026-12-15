@@ -20,11 +20,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register, registered, resolve, pollPanel, transportEndpoint, SERVER_TRANSPORTS } from '../ui/mtron-obj-panels.js';
 import { f } from '../sdk/furi.js';
+import { parse as parseMtron } from '../sdk/obj_mtron_serializer.js';
+import { toJSON } from '../sdk/mtron-obj.js';
 
 /* the panels read document.hidden; node has no document, so the test stands one in */
 globalThis.document = globalThis.document || {hidden: false};
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/* the data session (api.data) answers the lossless JSON — application/x-mtron+json, the obj
+   serializer's _bid/_tid/_vid/_value form — which the panel JSON.parses and decodes with
+   fromJSON. the fixtures below go through the same shape the machine sends. */
+const jsonOf = (text) => JSON.stringify(toJSON(parseMtron(text)));
 
 test('panels — a type answers to its tid and its alias with one panel', () => {
     assert.ok(resolve('/m/mach/machine'));
@@ -543,6 +550,50 @@ test('server panels — the listener\'s machine table is a tree whose spine is t
     }
 });
 
+test('server panels — a card mounted on the listener protocol digs its server out of the nested table', async () => {
+    withFakeDocument();
+    try {
+        const factory = resolve('/m/web/http/http_server');
+        const panel = await factory({tid: '/m/web/http/http_server', vid: '~::net/listener/http'}, {
+            mtron: (expr) => Promise.resolve(expr === '*<~::net/listener/http>'
+                ? '[localhost=>[<8777>=>http_server::[origin=><http://0.0.0.0:8777>,'
+                  + 'route=>[/=>fs:boot/space/home,/mcp=>mcp_mtron]]]]'
+                : ''),
+            evalJson: () => Promise.resolve('kiln-gauge.local'),
+            open: () => { }
+        });
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => /kiln-gauge\.local/.test(el.textContent)),
+            'the mounted server\'s host is resolved and shown');
+        assert.ok(parts.some((el) => el.className === 'mpanel-row'
+            && el.children.some((c) => c.className === 'mpanel-k' && c.textContent === '/mcp')),
+            'the mounted server\'s route table is drawn');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
+test('mcp_server panel — a card on the handler address falls back to the name bound in the root frame', async () => {
+    withFakeDocument();
+    try {
+        const panel = await resolve('/m/web/mcp/mcp_server')({tid: '/m/web/mcp/mcp_server', vid: '~::net/mcp_dsh_mirror'}, {
+            json: () => Promise.resolve('noobj'),
+            read: (vid) => vid === 'mcp_dsh_mirror'
+                ? Promise.resolve({tool: {write_event: {desc: 'write an event'}}})
+                : Promise.resolve(null)
+        });
+        await pause(20);
+        const parts = elementsIn(panel);
+        assert.ok(parts.some((el) => /1 tools . 0 resources . 0 prompts/.test(el.textContent)),
+            'the catalog of the resolved mcp_server is shown');
+        assert.ok(parts.some((el) => el.className === 'mpanel-row'
+            && el.children.some((c) => c.className === 'mpanel-k' && c.textContent === 'write_event')),
+            'the handler\'s tool is a row');
+    } finally {
+        globalThis.document = savedDocument;
+    }
+});
+
 test('rec panel — the same tree, its call leaves read at the address', async () => {
     withFakeDocument();
     try {
@@ -1022,19 +1073,19 @@ test('network panel — the listeners are the sockets the machine serves, each a
         const opened = [];
         const factory = resolve('/m/mach/component/network');
         const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
-            mtron: (expr) => {
+            data: (expr) => {
                 calls.push(expr);
-                if (expr === '*<::net/listener>') return Promise.resolve(text);
+                if (expr === '*<::net/listener>') return Promise.resolve(jsonOf(text));
                 /* the sockets' states, mapped in ONE expression: 8777 live, 8555 released */
                 if (expr === '*<::net/listener> >-.-<[dom()=>rng().status()].sum()')
-                    return Promise.resolve('[http/localhost/8777=>true,ws/localhost/8555=>false]');
+                    return Promise.resolve(jsonOf('[http/localhost/8777=>true,ws/localhost/8555=>false]'));
                 /* the roster: a machine table, and a discover STREAM of two utilities */
                 if (expr === '*<::net/roster>')
-                    return Promise.resolve('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}],'
+                    return Promise.resolve(jsonOf('[discover=>{mdns_discovery::[status=>!λ?bool<=(){<j>}],'
                         + 'other_discovery::[status=>!λ?bool<=(){<j>}]},'
-                        + 'machine=>[<chibi.local>=>[mtron=>[ws=><ws://192.168.1.37:8555/mtron>]]]]');
+                        + 'machine=>[<chibi.local>=>[mtron=>[ws=><ws://192.168.1.37:8555/mtron>]]]]'));
                 /* their states, asked for as a status() call over the stream */
-                if (expr === '*<::net/roster/discover>.status()') return Promise.resolve('{true,false}');
+                if (expr === '*<::net/roster/discover>.status()') return Promise.resolve(jsonOf('{true,false}'));
                 return Promise.resolve('');
             },
             currentFrame: () => null,
@@ -1098,7 +1149,7 @@ test('network panel — the listeners are the sockets the machine serves, each a
         /* a card opened in a frame reads ~::net there, so its door opens the frame's listener */
         const framed = [];
         const framedPanel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
-            mtron: (expr) => Promise.resolve(/listener>?$/.test(expr) ? text : ''),
+            data: (expr) => Promise.resolve(expr === '*<~::net/listener>' ? jsonOf(text) : ''),
             currentFrame: () => '::a::',
             signal: life.signal,
             open: (card) => framed.push(card)
@@ -1122,12 +1173,12 @@ test('network panel — clicking a peer reports the // prefix whose range is its
         const viewed = [];
         const factory = resolve('/m/mach/component/network');
         const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
-            mtron: (expr) => {
+            data: (expr) => {
                 calls.push(expr);
-                if (expr === '*<::net/peer>') return Promise.resolve(
+                if (expr === '*<::net/peer>') return Promise.resolve(jsonOf(
                     '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
-                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]');
-                if (expr === '*<::net/prefix>') return Promise.resolve('[//0=>ws://ginger:8555/mtron]');
+                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]'));
+                if (expr === '*<::net/prefix>') return Promise.resolve(jsonOf('[//0=>ws://ginger:8555/mtron]'));
                 return Promise.resolve('');
             },
             currentFrame: () => null,
@@ -1160,12 +1211,16 @@ test('network panel — a peer with no prefix asks for one and writes it in', as
         const calls = [];
         const factory = resolve('/m/mach/component/network');
         const panel = await factory({tid: '/m/mach/component/network', vid: '::net'}, {
+            data: (expr) => {
+                calls.push(expr);
+                if (expr === '*<::net/peer>') return Promise.resolve(jsonOf(
+                    '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
+                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]'));
+                if (expr === '*<::net/prefix>') return Promise.resolve(jsonOf(prefixTable));
+                return Promise.resolve('');
+            },
             mtron: (expr) => {
                 calls.push(expr);
-                if (expr === '*<::net/peer>') return Promise.resolve(
-                    '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
-                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]');
-                if (expr === '*<::net/prefix>') return Promise.resolve(prefixTable);
                 if (expr === '@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]') {
                     prefixTable = '[//0=>ws://other:8555/mtron,//3=>ws://ginger:8555/mtron]';
                     return Promise.resolve(prefixTable);
@@ -1214,13 +1269,16 @@ test('network panel — the prefix write is the console\'s @~::net expression wh
                 calls.push(expr);
                 return Promise.resolve('');
             },
-            /* the console's evaluator is the bound session: it prefixes the console frame,
-               so `~::net` reads follow the page — every read and the write ride it */
-            eval: (expr) => {
-                if (expr === '*<~::net/peer>') return Promise.resolve(
+            /* the data session answers JSON; the console's evaluator (bound to the console's
+               frame) carries the write — both ride the page's machine */
+            data: (expr) => {
+                if (expr === '*<~::net/peer>') return Promise.resolve(jsonOf(
                     '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
-                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]');
-                if (expr === '*<~::net/prefix>') return Promise.resolve(prefixTable);
+                    + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]'));
+                if (expr === '*<~::net/prefix>') return Promise.resolve(jsonOf(prefixTable));
+                return Promise.resolve('');
+            },
+            eval: (expr) => {
                 if (expr === '@~::net/prefix >>= +[//3 => <ws://ginger:8555/mtron>]') {
                     writes.push(expr);
                     prefixTable = '[//0=>ws://other:8555/mtron,//3=>ws://ginger:8555/mtron]';
@@ -1257,9 +1315,13 @@ test('network panel — a dynamic card reads and dials at the session\'s bound m
         const factory = resolve('/m/mach/component/network');
         const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
         const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            data: (expr) => {
+                calls.push(expr);
+                if (expr === '*<~::net/roster>') return Promise.resolve(jsonOf(roster));
+                return Promise.resolve('');
+            },
             mtron: (expr) => {
                 calls.push(expr);
-                if (expr === '*<~::net/roster>') return Promise.resolve(roster);
                 return Promise.resolve('');
             },
             currentFrame: () => '::',
@@ -1267,7 +1329,6 @@ test('network panel — a dynamic card reads and dials at the session\'s bound m
             open: () => { }
         });
         await pause(20);
-        console.error('DEBUG CALLS', JSON.stringify(calls));
         assert.ok(calls.includes('*<~::net/roster>'),
             'the dynamic card reads at the session\'s bound machine — a bare ~:: read, no move');
         const door = elementsIn(panel).find((el) => el.className === 'network-uri' && el.classList.contains('door'));
@@ -1292,9 +1353,13 @@ test('network panel — a dial the machine refuses is reported, not swallowed', 
         const factory = resolve('/m/mach/component/network');
         const roster = '[machine=>[<ginger.local>=>[mtron=>[ws=>{<ws://ginger:8555/mtron>}]]]]';
         const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
+            data: (expr) => {
+                calls.push(expr);
+                if (expr === '*<~::net/roster>') return Promise.resolve(jsonOf(roster));
+                return Promise.resolve('');
+            },
             eval: (expr) => {
                 calls.push(expr);
-                if (expr === '*<~::net/roster>') return Promise.resolve(roster);
                 if (/^map\(\[host=>/.test(expr)) return Promise.resolve("fail::[no such host]");
                 return Promise.resolve('');
             },
@@ -1326,10 +1391,11 @@ test('network panel — a roster endpoint whose peer already exists reports the 
         const peers = '[ws/ginger/8555/mtron=>peer::[origin=><ws://ginger:8555>,host=><ws://ginger:8555/mtron>,'
             + 'client=>ws_client::[host=><ws://ginger:8555/mtron>]]]';
         const panel = await factory({tid: '/m/mach/component/network', vid: '~::net'}, {
-            eval: (expr) => {
+            data: (expr) => {
                 calls.push(expr);
-                if (expr === '*<~::net/roster>') return Promise.resolve(roster);
-                if (expr === '*<~::net/peer>') return Promise.resolve(peers);
+                if (expr === '*<~::net/roster>') return Promise.resolve(jsonOf(roster));
+                if (expr === '*<~::net/peer>') return Promise.resolve(jsonOf(peers));
+                if (expr === '*<~::net/peer/ws/ginger/8555/mtron/origin>') return Promise.resolve(jsonOf('ws://ginger:8555'));
                 return Promise.resolve('');
             },
             currentFrame: () => '::',
@@ -1344,6 +1410,8 @@ test('network panel — a roster endpoint whose peer already exists reports the 
         const toast = elementsIn(document.body).find((el) => el.className === 'portal-toast');
         assert.equal(toast && toast.textContent, 'ws/ginger/8555/mtron => ws://ginger:8555',
             'the existing peer is reported as its row: key => origin');
+        assert.ok(calls.includes('*<~::net/peer/ws/ginger/8555/mtron/origin>'),
+            'the lookup reads only the peer\'s origin, not the whole peer table');
         assert.ok(!calls.some((expr) => /^map\(/.test(expr)), 'the peer is not dialed again');
     } finally {
         life.abort();
