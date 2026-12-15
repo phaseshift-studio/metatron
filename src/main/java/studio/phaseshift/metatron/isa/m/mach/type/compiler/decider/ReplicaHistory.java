@@ -82,7 +82,7 @@ public final class ReplicaHistory {
     /** Price only the complete alternatives already admitted by the structure compiler. */
     static void score(final Report report, final Compiler compiler) {
         final Obj policy = compiler.decider().policy();
-        final Analyzer analyzer = policy.isUri() ? analyzer() : null;
+        final Analyzer analyzer = policy.isUri() && !Decider.DISTRIBUTED.equals(policy) ? analyzer() : null;
         final boolean enabled = policy.isUri() && analyzer != null && report.reads().jvm().size() == 1
                 && report.reads().jvm().getFirst().isUri();
         if (!enabled && report.candidates().jvm().values().stream().noneMatch(c -> c.asRec().atDirect(PROBE).isUri())) return;

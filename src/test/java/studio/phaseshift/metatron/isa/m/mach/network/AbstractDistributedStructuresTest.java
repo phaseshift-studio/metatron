@@ -119,12 +119,15 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "copies   % 100 % single_owner",
-            "copies   % 1   % local",
-            "parts    % 100 % multiple_owners",
-            "mismatch % 100 % local"
+            "copies   % 100 % false % single_owner",
+            "copies   % 1   % false % local",
+            "parts    % 100 % false % multiple_owners",
+            "mismatch % 100 % false % local",
+            "copies   % 0   % true  % single_owner",
+            "parts    % 0   % true  % multiple_owners",
+            "mismatch % 0   % true  % local"
     })
-    void testAddressedSumDecision(final String layout, final int home, final String mode) {
+    void testAddressedSumDecision(final String layout, final int home, final boolean distributed, final String mode) {
         final Machine machine = Machine.current();
         final boolean copies = "copies".equals(layout);
         final boolean mismatch = "mismatch".equals(layout);
@@ -139,11 +142,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
                 if (copies) cluster.node(n <= 2 ? 2 : 1).to(jnt(n), f(path + "/" + n));
             }
         }
-        final Compiler compiler = mismatch ? compilerClaimingCopies(machine.compiler().structure().assigner()) : machine.compiler();
+        final Compiler compiler = mismatch ? compilerClaimingCopies(machine.compiler().structure().assigner()) : new BasicCompiler();
+        if (distributed) compiler.decider().jvm().put(uri("policy"), uri("distributed"));
         final Obj address = uri((copies || mismatch ? "" : "//{0,1}") + path + "/+");
         final Rec lane = rec("dispatch_ns", jnt(1), "read_ns", jnt(1), "sum_ns", jnt(1), "return_ns", jnt(1));
         final Rec owners = rec(uri(cluster.node(1).authority().origin()), lane, uri(cluster.node(2).authority().origin()), lane);
-        final Report report = new Report().sumEstimates(address, rec("local", rec("read_ns", jnt(home), "sum_ns", jnt(1)),
+        final Report report = new Report();
+        if (!distributed) report.sumEstimates(address, rec("local", rec("read_ns", jnt(home), "sum_ns", jnt(1)),
                 "owners", owners, "combine_ns", jnt(1)));
         final Code compiled = compiler.apply(str("from?int{*}<=(<" + address.uriValue() + ">).sum()"), report);
         checkEquality(LOG, report.selection().atDirect("mode"), uri(mode), true);

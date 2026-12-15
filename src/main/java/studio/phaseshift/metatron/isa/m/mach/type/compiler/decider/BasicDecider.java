@@ -58,10 +58,15 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
     private static Report select(final Rec source) {
         final Report result = new Report(source.jvm(), null);
         result.selection(rec());
-        if (result.objective().equals(rec(MIN, uri("latency_ns"))) && result.workload().equals(rec("sum", jnt(1))))
-            return selectSum(result);
-        if (result.workload().equals(rec("dot", jnt(1))) && result.objective().equals(rec(MIN, uri("transferred_items"))))
-            return selectDot(result);
+        final boolean sum = result.objective().equals(rec(MIN, uri("latency_ns"))) && result.workload().equals(rec("sum", jnt(1)));
+        final boolean dot = result.workload().equals(rec("dot", jnt(1))) && result.objective().equals(rec(MIN, uri("transferred_items")));
+        if (sum || dot) {
+            final Compiler owner = Compiler.current();
+            if (sum && uri("complete_copies").equals(result.candidates().atDirect("local/partition/coverage/basis")))
+                ReplicaHistory.score(result, owner);
+            if (DISTRIBUTED.equals(owner.decider().policy())) return selectDistributed(result);
+            return sum ? selectSum(result) : selectDot(result);
+        }
         if (!result.objective().equals(rec(MIN, uri("requests"))) || !result.workload().equals(rec("scan", jnt(1))))
             return result;
         Obj choice = noobj();
@@ -92,6 +97,25 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
         return result;
     }
 
+    private static Report selectDistributed(final Report report) {
+        Obj choice = uri("local");
+        String reason = "no admissible owner plan";
+        for (final var entry : report.candidates().jvm().entrySet()) {
+            final Obj mode = entry.getValue().asRec().atDirect("mode");
+            if (uri("single_owner").equals(mode) || uri("multiple_owners").equals(mode)) {
+                choice = entry.getKey();
+                reason = "distributed policy selected an admissible owner plan";
+                break;
+            }
+        }
+        final Obj candidate = report.candidates().jvm().get(choice);
+        if (candidate == null) return report;
+        final Rec selected = rec(new LinkedHashMap<>(candidate.asRec().jvm()));
+        selected.jvm().put(uri("choice"), choice);
+        selected.jvm().put(uri(REASON), str(reason));
+        return report.selection(selected);
+    }
+
     private static Report selectDot(final Report report) {
         long least = Long.MAX_VALUE;
         for (final var entry : report.candidates().jvm().entrySet()) {
@@ -110,8 +134,6 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
     private static Report selectSum(final Report result) {
         final Obj local = result.candidates().atDirect("local");
         if (!local.isRec()) return result;
-        if (uri("complete_copies").equals(local.asRec().atDirect("partition/coverage/basis")))
-            ReplicaHistory.score(result, Compiler.current());
         final Rec candidates = result.candidates();
         Obj choice = uri("local");
         Rec winner = candidates.atDirect("local");

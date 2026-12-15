@@ -19,6 +19,10 @@
 package studio.phaseshift.metatron.docs;
 
 import studio.phaseshift.metatron.BootLoader;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
+
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import studio.phaseshift.metatron.isa.m.sys.ui.console.Highlighter;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -99,6 +103,7 @@ public class MarkdownRunner {
         // --html: after the markdown pass, render the site html over the
         //   canonical website skills container the -o output resolves into
         //   (or -Dmtron.html=true).
+        boolean distributed = "1".equals(System.getenv("MTRON_DISTRIBUTED"));
         boolean singleBoot = Boolean.parseBoolean(System.getProperty("mtron.singleBoot", "false"));
         boolean reverse = Boolean.parseBoolean(System.getProperty("mtron.reverse", "false"));
         boolean html = Boolean.parseBoolean(System.getProperty("mtron.html", "false"));
@@ -120,6 +125,7 @@ public class MarkdownRunner {
                 case "--cast-out" -> castOutDir = Path.of(args[++i]);
                 case "--only" -> onlyArticle = args[++i];
                 case "--no-page" -> pages = false;
+                case "--distributed" -> distributed = true;
                 case "--single-boot" -> singleBoot = true;
                 case "--reverse" -> reverse = true;
                 case "--html" -> html = true;
@@ -168,7 +174,7 @@ public class MarkdownRunner {
         if (reverse) Collections.reverse(files);
         LOG.info("processing " + files.size() + " files (singleBoot=" + singleBoot
                 + ", reverse=" + reverse + ", html=" + html + ")");
-        if (singleBoot) DocsUtil.bootVM(boot);
+
         final long buildStart = System.nanoTime();
 
         ////////////////////////////////////////////////////////////////////////////////////
@@ -179,9 +185,10 @@ public class MarkdownRunner {
         final java.util.Map<String, String> castTags = new java.util.HashMap<>();
 
         for (final Path file : files) {
-            // ── Bootstrap metatron VM ────────────────────────────────────
-            // Fresh VM per file by default; with --single-boot the VM was booted once above.
-            if (!singleBoot) DocsUtil.bootVM(boot);
+            if (!singleBoot || file.equals(files.getFirst())) {
+                DocsUtil.bootVM(boot);
+                if (distributed) Machine.current().compiler().decider().jvm().put(uri("policy"), Decider.DISTRIBUTED);
+            }
 
             final Path rel = rel(skillDir, file);
             LOG.info(Graphitty.sillyPrint("\n\nprocessing " + rel + "...\n\n", true, true));

@@ -23,11 +23,14 @@ import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 
 import static studio.phaseshift.metatron.Tokens.APPLY;
+import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 /** The compiler branch that selects among the candidates in one report. */
 public interface Decider extends Compiler.Branch {
 
-    /** Optional weighted paths from a workload through its history to an execution mode. */
+    Obj DISTRIBUTED = uri("distributed");
+
+    /** The distributed policy or weighted paths from a workload through its history to an execution mode. */
     default Obj policy() {
         return this.atDirect("policy");
     }
