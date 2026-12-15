@@ -108,13 +108,13 @@ public class BasicDecider extends Compiler.Branch.Base implements Decider {
     }
 
     private static Report selectSum(final Report result) {
-        final Rec candidates = result.candidates();
-        final Obj local = candidates.atDirect("local");
+        final Obj local = result.candidates().atDirect("local");
         if (!local.isRec()) return result;
         if (uri("complete_copies").equals(local.asRec().atDirect("partition/coverage/basis")))
             ReplicaHistory.score(result, Compiler.current());
+        final Rec candidates = result.candidates();
         Obj choice = uri("local");
-        Rec winner = local.asRec();
+        Rec winner = candidates.atDirect("local");
         final Obj baseline = winner.at("cost/latency_ns");
         final boolean measured = baseline.isInt() && baseline.intValue() >= 0;
         long best = measured ? baseline.intValue() : 0;
