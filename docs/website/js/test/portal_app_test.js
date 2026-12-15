@@ -24,7 +24,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { parse, plain, write } from '../sdk/obj_mtron_serializer.js';
-import { framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn } from '../app/readers.js';
+import { framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn, answerTextOn, readPrettyOn } from '../app/readers.js';
 import { asLayout, pageSpelling } from '../app/page.js';
 import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
 import { spanOf, wordOf } from '../app/layout.js';
@@ -136,6 +136,18 @@ test('portal readers — an answer is the machine\'s obj, named as the machine n
         'x-mtron text, the type named as the machine writes it, the coefficient kept');
     assert.deepEqual(await readAsOn(instance, 'application/json', '/usr/marko/portal/page'), {title: 'home', n: 5}, 'json shapes');
     assert.deepEqual(await evalJsonOn(instance, '*/a/+'), [1, 2], 'a stream is an array, as application/json writes one');
+});
+
+test('portal readers — what a person reads is laid out in the page, as the machine prettyPrints it, named as it names', async () => {
+    const instance = machine({at: '::'});
+    const name = (text) => envelope('/m/uri', text);
+    const page = {_bid: '/m/rec', _tid: {uri: '/m/web/portal_page'}, _value: [
+        [name('title'), 'a page with a long title'], [name('layout'), envelope('/m/lst', ['first card', 'second card'])]]};
+    Wire.answer = (text) => JSON.stringify(text === NAMES ? envelope('/m/rec', [[name('portal_page'), name('/m/web/portal_page')]]) : page);
+    const text = "portal_page::[title=>'a page with a long title',\n              layout=>['first card','second card']]";
+    assert.equal(await answerTextOn(instance, JSON.stringify(page)), text, 'a console answer');
+    assert.equal(await readPrettyOn(instance, '/usr/marko/portal/page'), text, 'an address read for a person');
+    assert.equal(await answerTextOn(instance, 'refused: no route'), 'refused: no route', 'an answer that is no JSON, as it came');
 });
 
 test('portal page — the shipped general page comes back through the save path as it was written', () => {

@@ -185,10 +185,11 @@ export function createInstance(name, endpoint) {
     const instance = {
         name: String(name || authorityOf(base)),
         wsBase: base,
-        wsUrl: codecUrl(base, "application/x-mtron", "application/x-mtron-ui", true),
-        /* the console's codecs: in reads a frame, out writes an answer */
+        wsUrl: codecUrl(base, "application/x-mtron", "application/x-mtron+json", true),
+        /* the console's codecs: in reads a frame, out writes an answer — x-mtron+json, the one format, which the page
+           lays out (another a person picks is shown as the machine writes it) */
         inMime: "application/x-mtron",
-        outMime: "application/x-mtron-ui",
+        outMime: "application/x-mtron+json",
         inMimeEl: main.querySelector("#in-mime"),
         outMimeEl: main.querySelector("#out-mime"),
         readers: new Map(),

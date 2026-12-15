@@ -7,7 +7,7 @@ import { paint } from './highlight.js';
 import { instanceIsLocal, paintBoot } from './instances.js';
 import { inspectReference, openNested } from './modal.js';
 import { annotateObjects } from './obj-card.js';
-import { evalMtronOn } from './readers.js';
+import { answerTextOn, evalMtronOn } from './readers.js';
 import { active } from './state.js';
 
 /* ── console: one socket per instance, one answer per frame, in order ─────
@@ -160,9 +160,12 @@ export function createConsole(instance) {
         return "move(" + angleQuoted(REPL.frame || "::") + ")..";
     }
 
-    /* one expression, moved to the console's frame, on the console's session (30 s) */
+    /* one expression, moved to the console's frame, on the console's session (30 s), answered as the text a person
+       reads: laid out in the page from the x-mtron+json the session answers (the one format), or, when the person
+       picked another output format, that format as the machine wrote it */
     function evaluateThen(expr) {
-        return session.request(framePrefix() + String(expr == null ? "" : expr), 30000);
+        return session.request(framePrefix() + String(expr == null ? "" : expr), 30000)
+            .then((text) => instance.outMime === "application/x-mtron+json" ? answerTextOn(instance, text) : text);
     }
 
     /* ── references: what the console just named ──────────────────────────

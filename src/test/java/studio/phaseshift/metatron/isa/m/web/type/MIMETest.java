@@ -113,18 +113,20 @@ class MIMETest extends AbstractMetatronTest {
         assertFalse(MIME.MIMEType.APPLICATION_JSON.isMtron());
     }
 
+    /**
+     * CODE AS CODE: a str that holds JavaScript is written as the source itself under text/javascript, and read back as a
+     * str of it — the way a page fetches a module's code by its address (?mimeq=text/javascript). The portal reads every
+     * obj as application/x-mtron+json (Marko, 2026-12-15); application/x-mtron+js, which did this, is retired.
+     */
     @Test
-    void testMtronJs() {
-        assertEquals(MIME.MIMEType.APPLICATION_MTRON_JS, MIME.MIMEType.of("application/x-mtron+js"));
-        assertTrue(MIME.MIMEType.APPLICATION_MTRON_JS.isMtronJs());
-        assertFalse(MIME.MIMEType.APPLICATION_MTRON_JSON.isMtronJs());
-        assertTrue(MIME.MIMEType.APPLICATION_MTRON_JS.isText(), "a card's code travels as a text frame");
-        assertInstanceOf(ObjPlainTextSerializer.class, MIME.MIMEType.APPLICATION_MTRON_JS.serializer());
-        // THE WRITE IS THE SOURCE ITSELF, and the read is a str of it: a str-backed module is the code,
-        // not an mtron value — so a page fetches it with ?mimeq=application/x-mtron+js and gets JS back
-        assertEquals("1.+2", new String(MIME.MIMEType.APPLICATION_MTRON_JS.serializer()
+    void testJavaScriptIsTheSourceItself() {
+        assertEquals(MIME.MIMEType.TEXT_JAVASCRIPT, MIME.MIMEType.of("text/javascript"));
+        assertEquals(null, MIME.MIMEType.of("application/x-mtron+js"), "the retired mime names nothing");
+        assertTrue(MIME.MIMEType.TEXT_JAVASCRIPT.isText(), "code travels as a text frame");
+        assertInstanceOf(ObjPlainTextSerializer.class, MIME.MIMEType.TEXT_JAVASCRIPT.serializer());
+        assertEquals("1.+2", new String(MIME.MIMEType.TEXT_JAVASCRIPT.serializer()
                         .outputBytes(ObjmtronSerializer.parse("'1.+2'")).array(), StandardCharsets.UTF_8));
-        assertEquals("1.+2", MIME.MIMEType.APPLICATION_MTRON_JS
+        assertEquals("1.+2", MIME.MIMEType.TEXT_JAVASCRIPT
                 .fromBytes("1.+2".getBytes(StandardCharsets.UTF_8)).strValue());
     }
 

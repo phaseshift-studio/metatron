@@ -105,7 +105,9 @@ The web portal (`boot/space/web/index.html`, the code under `docs/website/js`) i
   (`PortalWireRowsTest` and `portal_app_test.js` both parse and write each row back to the same text), and
   `lossless_json/` for application/x-mtron+json: `LosslessJsonRowsTest` holds each row's x-mtron and json to what the
   machine writes, and `mtron_obj_test.js` builds from the json the obj the text parser builds from the x-mtron, naming
-  types through the machine's `::mem/redirect` rows (`redirect.csv`, held to the machine's table too).
+  types through the machine's `::mem/redirect` rows (`redirect.csv`, held to the machine's table too). Its
+  `pretty.csv` is the text a person reads: the machine's `prettyPrint` of each json, which
+  `obj_mtron_ui_serializer_test.js` holds the page's own layout to.
 - **The machine.** `wsRouteLadderTest` drives the portal session over a socket, and runs
   `src/test/js/portal_session_peer.mjs`, which speaks the session protocol with the portal's own session code.
 - **A browser.** `bin/test/portal-browser` runs each `src/test/js/portal_*.py`: the real shell over a fake machine, in

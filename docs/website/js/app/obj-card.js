@@ -235,8 +235,8 @@ export function mountObjPanel(objCard, host, env) {
         data: (expr) => evaluateDataOn(owner, expr),
         evalJson: (expr) => evalJsonOn(owner, expr),
         read: (vid) => vid ? readJsonOn(owner, vid) : Promise.resolve(null),
-        /* a read AS a mime: a card's code is fetched as application/x-mtron+js, so the
-           machine answers the source itself rather than an mtron value holding it */
+        /* a read AS a format: the obj itself (application/x-mtron+json), its JSON, or the text the machine renders
+           it as at its address (?mimeq=) — text/javascript answers a str of code as the code itself */
         readAs: (mime, vid) => vid ? readAsOn(owner, mime, vid) : Promise.resolve(null),
         view: (url) => activateEndpoint(url),
         instance: owner.wsBase,

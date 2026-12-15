@@ -6,6 +6,7 @@ import { f } from '../sdk/furi.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
 import { fromJSON, noobj, redirectOf } from '../sdk/mtron-obj.js';
 import { angleQuoted, deref, plain, write } from '../sdk/obj_mtron_serializer.js';
+import { prettyPrint } from '../sdk/obj_mtron_ui_serializer.js';
 import { localBase } from './config.js';
 
 const MTRON = "application/x-mtron";
@@ -62,6 +63,23 @@ export function decodeOn(instance, text) {
     return namesOn(instance).then((redirect) => decoded(text, redirect));
 }
 
+/* THE TEXT A PERSON READS, laid out in the page from the obj (Marko, 2026-12-15): as the machine prettyPrints it,
+   named as the machine names it */
+export function layOutOn(instance, obj) {
+    return namesOn(instance).then((redirect) => prettyPrint(obj, redirect));
+}
+
+/* an answer the machine sent in x-mtron+json, as the text a person reads; an answer that is no JSON (a refusal, a
+   socket's own error) is shown as it came */
+export function answerTextOn(instance, text) {
+    try {
+        JSON.parse(text);
+    } catch (ignored) {
+        return Promise.resolve(text);
+    }
+    return decodeOn(instance, text).then((obj) => layOutOn(instance, obj));
+}
+
 /* ONE EXPRESSION on a pool's session, framed at the tab's place, answered as the obj */
 export async function answerOn(instance, expr, pool, timeoutMs) {
     const redirect = await namesOn(instance);
@@ -109,9 +127,9 @@ export function readJsonOn(instance, vid) {
     return readAsOn(instance, JSON_MIME, vid);
 }
 
-/* the text a person reads: the machine's own rendering, asked for at the address until the page renders it */
-export function readPrettyOn(instance, vid) {
-    return readAsOn(instance, "application/x-mtron-ui", vid);
+/* the text a person reads of an address: its obj, laid out in the page */
+export function readPrettyOn(instance, vid, fresh) {
+    return (fresh ? readFreshOn : readAsOn)(instance, MTRON_JSON, vid).then((obj) => layOutOn(instance, obj));
 }
 
 /* evaluate an arbitrary expression, answered as JSON shapes — a panel that needs a projection (a tree, a count)

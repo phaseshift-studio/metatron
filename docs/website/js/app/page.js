@@ -13,7 +13,7 @@ import { openNested } from './modal.js';
 import { CARDS, annotateObjects } from './obj-card.js';
 import { mountPinnedObjCard } from './pinned.js';
 import { cardKey, openSession } from './portal-session.js';
-import { decodeOn, evalMtronOn, readFreshOn } from './readers.js';
+import { decodeOn, evalMtronOn, readFreshOn, readPrettyOn } from './readers.js';
 import { active } from './state.js';
 
 /* a card READ from the grid carries col/row; a page REC carries span => [col,row].
@@ -175,7 +175,8 @@ export function createPage(instance) {
             return;
         }
         out.textContent = "reading " + at + "/page…";
-        const read = readFreshOn(instance, view === "json" ? "application/json" : "application/x-mtron-ui", String(f(at).extend("page")))
+        const read = (view === "json" ? readFreshOn(instance, "application/json", String(f(at).extend("page")))
+            : readPrettyOn(instance, String(f(at).extend("page")), true))
             .then((value) => typeof value === "string" ? value : JSON.stringify(value, null, 2));
         read.then((text) => {
             page.cache.set(view, text);
