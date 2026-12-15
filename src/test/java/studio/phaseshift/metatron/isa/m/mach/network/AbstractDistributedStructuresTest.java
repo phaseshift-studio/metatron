@@ -26,6 +26,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
+import studio.phaseshift.metatron.isa.m.db.vec.MatrixProduct;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
@@ -429,10 +430,56 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkPlacement(LOG, placement);
     }
 
+    @Test
+    void testPackedRowAndColumnAtTwoNamesForOnePeer() {
+        final var peer = cluster.node(1);
+        Machine.evaluate("import(/m/db/vec)");
+        peer.eval(Machine.parse("import(/m/db/vec)"));
+        final Obj row = Machine.evaluate("[1,2,3]");
+        final Obj column = Machine.evaluate("[7,9,11]");
+        final fURI origin = peer.authority().origin();
+        final fURI left = origin.extend("data/new/row");
+        final fURI right = origin.host("127.0.0.1").extend("data/new/column");
+        Machine.write(left, row);
+        Machine.write(origin.extend("data/new/column"), column);
+        final Report report = MatrixProduct.decide(
+                packedOperand("row", f("/A/0/+"), left, row, true),
+                packedOperand("column", f("/B/+/0"), right, column, true), Machine.current().compiler().decider());
+        final Rec selection = report.selection();
+        checkEquality(LOG, selection.atDirect("choice"), uri(origin), true);
+        checkEquality(LOG, selection.atDirect("cost/transferred_items"), jnt(1), true);
+        checkEquality(LOG, Machine.current().processor().apply(selection.atDirect("code").asCode()).apply(noobj()), jnt(58), true);
+    }
+
     private static PartitionReport packedOperand(final String category, final fURI logical, final fURI address, final Obj packed, final boolean servesDot) {
         final PartitionReport operand = new PartitionReport(address.q("hop", 0)).category(category).logicalRef(logical).observed(packed);
         if (servesDot) operand.jvm().put(uri("operation"), uri(DOT_TID));
         return operand;
+    }
+
+    @Test
+    void testStandaloneCompilerLearnsFromCoordinatorExecution() {
+        Machine.evaluate("@::mem/space/data/route >>= +[/data/new=><//{0,1}/data/new>]");
+        Machine.write(f("/data/new/1"), jnt(7));
+        final Compiler standalone = new BasicCompiler();
+        standalone.decider().jvm().put(uri("policy"), uri("sum/owner_history/single_owner"));
+        final var history = Machine.current().compiler().analyzer();
+        final fURI probe = ReplicaHistory.probe(uri("/data/new/+"), uri("local"));
+        final Obj query = str("from?int{*}<=(</data/new/+>).sum()");
+        try {
+            final Report cold = new Report();
+            final Code compiled = standalone.apply(query, cold);
+            checkEquality(LOG, cold.selection().atDirect("cost/latency_ns"), noobj(), true);
+            checkEquality(LOG, Machine.evaluate(compiled), jnt(7), true);
+            final Rec sample = history.analysis().atDirect(probe);
+            checkEquality(LOG, sample.atDirect("count"), jnt(1), true);
+            final Report warm = new Report();
+            standalone.apply(query, warm);
+            checkEquality(LOG, warm.selection().atDirect("cost/latency_ns"), sample.atDirect("total"), true);
+            checkEquality(LOG, standalone.analyzer().analysis().atDirect(probe), noobj(), true);
+        } finally {
+            history.reset(probe);
+        }
     }
 
     @ParameterizedTest

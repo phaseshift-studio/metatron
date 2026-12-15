@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
@@ -42,12 +43,36 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 public final class ReplicaHistory {
     public static final String PROBE = "latency_probe";
 
+    private static final String PREFIX = "decider/sum";
+    /** The coordinator owns execution history across all compilers that plan on it. */
+    public static Analyzer analyzer() {
+        return Machine.current().compiler().activeAnalyzer();
+    }
+
+    /** Only keys in the shape emitted by probe(read, choice) can select measured execution. */
+    public static String probe(final fURI codeType) {
+        final String key = codeType.q(PROBE);
+        if (key == null || !key.startsWith(PREFIX + "/")) return null;
+        final String[] parts = key.substring(PREFIX.length() + 1).split("/", -1);
+        return parts.length == 2 && isSegment(parts[0]) && isSegment(parts[1]) ? key : null;
+    }
+
+    private static boolean isSegment(final String segment) {
+        if (segment.isEmpty()) return false;
+        try {
+            final byte[] bytes = Base64.getUrlDecoder().decode(segment);
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).equals(segment);
+        } catch (final IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
     private ReplicaHistory() {
     }
 
     /** Encode each entire URI as one literal probe segment, including its authority, branches and query. */
     public static fURI probe(final Obj read, final Obj choice) {
-        return f("decider/sum").extend(segment(read)).extend(segment(choice));
+        return f(PREFIX).extend(segment(read)).extend(segment(choice));
     }
 
     private static String segment(final Obj key) {
@@ -57,7 +82,7 @@ public final class ReplicaHistory {
     /** Price only the complete alternatives already admitted by the structure compiler. */
     static void score(final Report report, final Compiler compiler) {
         final Obj policy = compiler.decider().policy();
-        final Analyzer analyzer = compiler.activeAnalyzer();
+        final Analyzer analyzer = policy.isUri() ? analyzer() : null;
         final boolean enabled = policy.isUri() && analyzer != null && report.reads().jvm().size() == 1
                 && report.reads().jvm().getFirst().isUri();
         if (!enabled && report.candidates().jvm().values().stream().noneMatch(c -> c.asRec().atDirect(PROBE).isUri())) return;

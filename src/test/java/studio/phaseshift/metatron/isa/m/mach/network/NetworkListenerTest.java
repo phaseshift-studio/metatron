@@ -23,6 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.isa.Space;
+import studio.phaseshift.metatron.isa.m.db.vec.MatrixProduct;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
@@ -87,6 +90,23 @@ public class NetworkListenerTest extends AbstractMetatronTest {
         this.resetToRoot();
         Machine.current().network().unlisten(SOCKET);
         Machine.current().network().unlisten(CHILD_SOCKET);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "ws://localhost:28555 % 0",
+            "ws://localhost:28556 % 3"
+    })
+    void testPackedOperandTransfersThroughOwnListener(final String columnOrigin, final int transferred) {
+        final Machine coordinator = Machine.current();
+        Network.Helper.listen(coordinator.network(), new Recorder(SOCKET, coordinator.network()), rec());
+        final PartitionReport row = new PartitionReport(SOCKET.extend("row").q(HOP, 0))
+                .logicalRef(f("/A/0/+")).size(rec("item_count", jnt(3)));
+        final PartitionReport column = new PartitionReport(f(columnOrigin).extend("column").q(HOP, 0))
+                .logicalRef(f("/B/+/0")).size(rec("item_count", jnt(3)));
+        final var report = MatrixProduct.decide(row, column, coordinator.compiler().decider());
+        checkEquality(LOG, report.selection().atDirect("mode"), uri("local"), true);
+        checkEquality(LOG, report.selection().atDirect("cost/transferred_items"), jnt(transferred), true);
     }
 
     @Test

@@ -19,12 +19,14 @@
 package studio.phaseshift.metatron.isa.m.db.vec;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import studio.phaseshift.metatron.algebra.rewrite.plan.Env;
 import studio.phaseshift.metatron.algebra.rewrite.plan.Placement;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Decider;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.PartitionReport;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler;
@@ -67,15 +69,17 @@ public final class MatrixProduct {
         final PartitionReport cell = new PartitionReport(null).category("dot");
         cell.add(uri("row"), row).add(uri("column"), column);
         final Rec candidates = rec();
-        final int reads = (left.hasHost() ? 1 : 0) + (right.hasHost() ? 1 : 0);
+        final int reads = (left.hasHost() && !Network.Helper.reachesSelf(left) ? 1 : 0)
+                + (right.hasHost() && !Network.Helper.reachesSelf(right) ? 1 : 0);
         final long fetched = Math.multiplyExact(length, reads);
         candidates.jvm().put(uri("local"), candidate("local", f("~"), refs, cell, dot(left, right), reads, fetched));
         // An executable observation names machines on which the same dot instruction is available.
         // The two complete vectors can be consumed there without another transport read.
-        if (left.hasHost() && left.origin().equals(right.origin()) &&
+        if (reads == 2 &&
                 uri(DOT_TID).equals(row.atDirect("operation")) && uri(DOT_TID).equals(column.atDirect("operation"))) {
-            final fURI owner = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Shape.TREE.inst()).apply(left.origin());
-            if (owner != null && owner.hasHost()) {
+            final UnaryOperator<fURI> resolve = StructureCompiler.Helper.executableOwner(Env.snapshot(), Placement.Shape.TREE.inst());
+            final fURI owner = resolve.apply(left.origin());
+            if (owner != null && owner.hasHost() && owner.equals(resolve.apply(right.origin()))) {
                 final Code body = dot(left.localize(), right.localize());
                 final Code remote = code(List.of(instB(CUT_INST_TID, lst(uri(owner.q(HOP, 0)), body))));
                 candidates.jvm().put(uri(owner), candidate("single_owner", owner, refs, cell, remote, 1, 1));

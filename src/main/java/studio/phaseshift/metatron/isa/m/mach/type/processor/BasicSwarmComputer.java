@@ -306,8 +306,8 @@ public class BasicSwarmComputer extends VirtualThread implements Computer, Analy
             Analyzer.PROFILE.set(this.profile);
         this.runs.incrementAndGet();
         try {
-            final String probe = this.code().tid().q(ReplicaHistory.PROBE);
-            final Analyzer history = probe == null ? null : Machine.current().compiler().activeAnalyzer();
+            final String probe = ReplicaHistory.probe(this.code().tid());
+            final Analyzer history = probe == null ? null : ReplicaHistory.analyzer();
             final long start = Analyzer.Helper.start(history);
             final Obj result = this.runMonads(statistics);
             if (history != null && result.isInt())

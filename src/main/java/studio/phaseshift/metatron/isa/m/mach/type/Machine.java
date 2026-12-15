@@ -384,7 +384,7 @@ public interface Machine extends Rec, AutoCloseable {
     public static Obj evaluate(final Obj lhs, final Code code) {
         final Machine machine = Machine.current();
         // Collapsing a one-instruction CUT would lose the selected program's caller-side timer.
-        final String probe = code.tid().q(ReplicaHistory.PROBE);
+        final String probe = ReplicaHistory.probe(code.tid());
         if (probe != null) {
             final Code started = Code.wrapStart(lhs, code);
             final Code measured = started == code ? code : started.tid(started.tid().q(ReplicaHistory.PROBE, probe));
