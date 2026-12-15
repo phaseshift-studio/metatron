@@ -30,8 +30,10 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -197,6 +199,29 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
             portal.disconnect(first, client);
             portal.disconnect(second, client);
             Machine.write(feed, noobj());
+        }
+    }
+
+    /**
+     * A SESSION NAMES THE PAGE IT OPENED ON: the portal's default page is copied into the session as its page, and the
+     * session keeps the address it was copied from, which the browser offers when the page is saved, so it never
+     * guesses a page's address from a scheme.
+     */
+    @Test
+    void testASessionNamesThePageItOpenedOn() {
+        Machine.write(f("/pages/home"), rec("title", str("home"), "layout", lst()));
+        final PortalSpace portal = Machine.evaluate("portal::[pattern=></opened/#>,default_page=></pages/home>]@~::mem/space/opened").as();
+        final PortalSpace.Client client = new PortalSpace.Client() {
+            public void changed() { }
+            public void close() { }
+        };
+        final fURI session = portal.connect(f("/opened"), client);
+        try {
+            checkEquality(LOG, uri(Machine.read(session.extend("default_page")).uriValue()), uri(f("/pages/home")), true);
+            checkEquality(LOG, Machine.read(session.extend("page")).asRec().<Obj>at(uri("title")), str("home"), true);
+        } finally {
+            portal.disconnect(session, client);
+            Machine.write(f("~::mem/space/opened"), noobj());
         }
     }
 

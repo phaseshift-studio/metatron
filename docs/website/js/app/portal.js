@@ -4,7 +4,7 @@ import { f } from '../sdk/furi.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { ICONS } from '../ui/mtron-dom.js';
 import { typesetMath } from '../ui/mathjax.js';
-import { cardKey, openSession, useBrowserLayout } from './portal-session.js';
+import { cardKey, openSession } from './portal-session.js';
 import { write as writeObj } from '../sdk/obj_mtron_serializer.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
@@ -18,34 +18,10 @@ const metaContent = (name) => {
 const host = location.hostname || "localhost";
 const secure = location.protocol === "https:";
 
-/* the page object is the APP's, never the instance's: a deployment names it in
-   metatron:page, else it sits beside the app (the served directory), else the
-   shipped path. an instance only ever supplies the machine's objects. */
-function defaultPage() {
-    const declared = metaContent("metatron:page");
-    if (declared) return declared;
-    const at = location.pathname || "/";
-    const mfs = at.match(/^\/mfs\/(.*)$/);
-    if (mfs) return "mfs:" + mfs[1] + "default.mtron";
-    return "mfs:boot/space/web/default.mtron";
-}
-
 /* this page's own machine: the roster is read here, and it is the machine the
    "local" link returns to. everything else — the page object, the data, the
    console — belongs to the instance a tab stands for. */
 const localBase = f().scheme(secure ? "wss" : "ws").host(host).port(8555).path(["mtron"]).toString();
-
-/* the console obj the page reads its banner from: the drstynx boot writes it here, and the
-   shipped page (default.mtron) names the same address on its console card */
-const CONSOLE = {tid: "/m/sys/ui/console", vid: "/usr/marko/console"};
-
-// A linked machine may supply card values. Executable panels come from the page's
-// own machine or an origin explicitly named by the application serving this page.
-function canLoadRenderers(instance) {
-    const origin = new URL(instance.wsBase).origin;
-    return origin === new URL(localBase).origin
-        || metaContent("metatron:renderer-origins").split(/\s+/).includes(origin);
-}
 
 /* the machine the page boots on: ?ws= (or the meta tag), else this machine.
    activating a tab rewrites ?ws=, so a reload reopens the same machine. */
@@ -465,13 +441,20 @@ function createConsole(instance) {
         }
     });
 
+    /* a newer preamble supersedes one still reading: only the latest prints */
+    let preamble = 0;
     async function header() {
         /* the console's whole preamble: its banner (the console object's own header),
-           then what goes in and what comes out. it is read on the instance's readers,
-           never the console's session, whose answers are printed as results */
+           what goes in and what comes out, and the portal session the page lives in. it
+           is read on the instance's readers, never the console's session, whose answers
+           are printed as results */
+        const ticket = ++preamble;
         out.textContent = "";
-        try {
-            const text = String((await evalMtronOn(instance, deref(f(CONSOLE.vid).extend("header")))) || "").trim();
+        /* the console obj is the one the page's console card names; before a page arrives there is none yet */
+        const consoleVid = instance.page ? instance.page.consoleVid() : null;
+        if (consoleVid) try {
+            const text = String((await evalMtronOn(instance, deref(f(consoleVid).extend("header")))) || "").trim();
+            if (ticket !== preamble) return;
             const value = parseValue(text);
             const banner = value && value.isStr && value.isStr() ? value.js : "";
             String(banner).split("\n").forEach((row) => {
@@ -482,6 +465,7 @@ function createConsole(instance) {
         }
         try {
             const text = String((await evalMtronOn(instance, "*boot/file")) || "").trim();
+            if (ticket !== preamble) return;
             const value = parseValue(text);
             const uri = value && value.isUri && value.isUri() ? value.js : null;
             const path = uri ? String(uri) : "";
@@ -494,16 +478,19 @@ function createConsole(instance) {
         } catch (ignored) {
             /* a server that answers no boot file keeps the placeholder */
         }
+        if (ticket !== preamble) return;
         line("sys", "in " + instance.inMime + "  ·  out " + instance.outMime);
+        if (instance.main.dataset.session) line("sys", "portal session " + angleQuoted(instance.main.dataset.session));
     }
 
     function framePrefix() {
         /* TWO DOTS, NOT ONE: a move quotes the frame and the next expression continues
            with `..` — `move(</a>).ws_client::[…]` is a parse error, `move(</a>)..…` is
            the code it names (Marko's rule: the parser's move seam is `..`).
-           ALWAYS FRAMED, `::` INCLUDED: a session that was moved to a machine stays
-           there — returning the console to the root has to move the session back, or
-           every `~::…` expression at the root runs at the machine it was last moved to. */
+           ALWAYS FRAMED, `::` INCLUDED: a session keeps the machine its last frame ended
+           in (the server adopts each frame's landing), so returning the console to the
+           root moves the session back, and every read the page makes states the tab's
+           place the same way (framed()). */
         return "move(" + angleQuoted(REPL.frame || "::") + ")..";
     }
 
@@ -670,38 +657,42 @@ function jsonOrText(text) {
     }
 }
 
-function readVia(mime, vid, base, pool) {
-    const reader = readerFor(pool, base, mime);
-    if (reader.cache.has(vid)) return Promise.resolve(reader.cache.get(vid));
-    return reader.session.request(deref(vid)).then((text) => {
-        const value = jsonOrText(text);
-        reader.cache.set(vid, value);
-        return value;
-    });
+/* EVERY READ STANDS WHERE THE TAB STANDS. a session keeps the machine its last frame ended in, so a read states the
+   tab's place (the console's frame, the root while it has none) rather than trusting where its reader was left */
+function framed(instance, expr) {
+    return (instance.console ? instance.console.framePrefix() : "move(" + angleQuoted("::") + ")..") + String(expr);
 }
 
-/* the console's framing over the lossless JSON out codec: the session a panel reads machine
-   data from. the frame prefix is the console's (the bound frame), so a `~` read follows the
-   page's machine; the answer is JSON, parsed by the JS serializer's fromJSON. */
+/* the console's framing over the lossless JSON out codec: the session a panel reads machine data from. the answer
+   is JSON, parsed by the JS serializer's fromJSON. */
 function evaluateDataOn(instance, expr) {
     if (!instance.dataReader) {
         instance.dataReader = new Session(codecUrl(instance.wsBase, "application/x-mtron", "application/x-mtron+json"));
     }
-    /* the console's frame prefix: the console owns the frame (REPL.frame lives in its closure) */
-    const prefix = instance.console && typeof instance.console.framePrefix === "function"
-        ? instance.console.framePrefix()
-        : "move(" + angleQuoted("::") + ")..";
-    return instance.dataReader.request(prefix + String(expr));
+    return instance.dataReader.request(framed(instance, expr));
 }
 
-/* one instance's data */
+/* one instance's data, read as a mime and cached per place: a `~` address reads differently at another frame */
 function readAsOn(instance, mime, vid) {
-    return readVia(mime, vid, instance.wsBase, instance.readers);
+    const reader = readerFor(instance.readers, instance.wsBase, mime);
+    const request = framed(instance, deref(vid));
+    if (reader.cache.has(request)) return Promise.resolve(reader.cache.get(request));
+    return reader.session.request(request).then((text) => {
+        const value = jsonOrText(text);
+        reader.cache.set(request, value);
+        return value;
+    });
 }
 
-/* the app's own page object */
+/* the same read, never answered from the cache: for a value that changes (the session's page) */
+function readFreshOn(instance, mime, vid) {
+    return readerFor(instance.readers, instance.wsBase, mime).session.request(framed(instance, deref(vid))).then(jsonOrText);
+}
+
+/* the page's own machine, which the roster is read from: an absolute read, asked again every time (a cached roster
+   never showed a machine that joined after the first read) */
 function localRead(mime, vid) {
-    return readVia(mime, vid, localBase, localReaders);
+    return readerFor(localReaders, localBase, mime).session.request(deref(vid)).then(jsonOrText);
 }
 
 function readJsonOn(instance, vid) {
@@ -716,7 +707,7 @@ function readPrettyOn(instance, vid) {
 /* evaluate an arbitrary expression on the JSON socket — a panel that needs a
    projection (a tree, a count) instead of one object's value. */
 function evalJsonOn(instance, expr) {
-    return readerFor(instance.readers, instance.wsBase, "application/json").session.request(String(expr)).then(jsonOrText);
+    return readerFor(instance.readers, instance.wsBase, "application/json").session.request(framed(instance, expr)).then(jsonOrText);
 }
 
 /* ── the object card ──────────────────────────────────────────────────────
@@ -935,7 +926,6 @@ function mountObjPanel(objCard, host, env) {
         /* aborts when the card lets this panel go: its polls and listeners end with it */
         signal: objCard.life.signal,
         consoleElement: owner.consoleElement,
-        allowModule: vid => canLoadRenderers(owner) && /^\/(?:portal\/js\/cards|fs\/boot\/space\/web\/cards)\/[A-Za-z0-9_-]+\.js$/.test(vid),
         json: () => env.value ? Promise.resolve(plain(env.value)) : env.vid ? readJsonOn(owner, env.vid) : Promise.resolve(null),
         pretty: () => env.vid && !env.value ? readPrettyOn(owner, env.vid) : Promise.resolve(env.raw),
         /* a panel that acts on the machine does it over that machine's mtron socket */
@@ -1843,7 +1833,7 @@ async function loadFsspaces(instance) {
    behind it. */
 function evalMtronOn(instance, expr, pool, timeoutMs) {
     const reader = readerFor(pool || instance.readers, instance.wsBase, "application/x-mtron");
-    return reader.session.request(String(expr), timeoutMs).catch(() => "");
+    return reader.session.request(framed(instance, expr), timeoutMs).catch(() => "");
 }
 
 /* sys_stat() on the ACTIVE machine: its numbers, read over its own socket. a machine
@@ -2181,11 +2171,8 @@ async function activateServer(name, endpoint) {
     }
     const instance = createInstance(name, endpoint);
     activate(instance);
-    try {
-        await instance.page.loadPage(instance.page.PAGE);
-    } catch (error) {
-        instance.console.line("err", "page load: " + (error && error.message ? error.message : error));
-    }
+    /* the machine's page arrives with its portal session */
+    instance.page.connect();
     restyleTabs();
     return instance;
 }
@@ -2418,21 +2405,10 @@ if (actionExpr) showPending(actionExpr, actionAt);
 
 loadHighlighter();
 
-const homeSource = params.get("page") || params.get("vid");
-if (homeSource) {
-    home.page.loadPage(homeSource, true).catch((error) => {
-        line("err", "page load: " + (error && error.message ? error.message : error));
-    });
-} else {
-    /* no source in the url: load the saved default page, falling back to the static page.
-       a failure MUST be said out loud: an empty grid with no message is indistinguishable
-       from a page still loading, and it hid a real one (a grouped card that failed the
-       obj_card type check, so the default page parsed nowhere on a machine whose typer
-       checks type predicates) */
-    home.page.loadPage(home.page.PAGE).catch((error) => {
-        line("err", "page load: " + (error && error.message ? error.message : error));
-    });
-}
+/* the page arrives with the machine's portal session: the page its portal names, unless the url (?page=) or the
+   deployment (metatron:page) asks for another one, which the session then holds. a machine that answers no portal
+   session says so in the console instead of leaving an empty grid */
+home.page.connect(params.get("page") || params.get("vid") || metaContent("metatron:page") || null);
 
 refresh();
 loadServers();
@@ -2609,10 +2585,12 @@ document.addEventListener("click", (ev) => {
 })();
 
 /* ── the page object: one per instance ────────────────────────────────────
-   each machine wears its own portal_page, so the layout and its save follow the
-   instance a tab stands for. the chrome (the topbar view tabs, the save button,
-   the save dialog, the mtron/json view) is the shell's, and always describes the
-   ACTIVE instance. ?vid=<vid> or ?page=<url with ?vid=> loads a named page. */
+   each machine wears its own portal_page, and the page lives in the machine: the portal session (one record per
+   open /portal socket, PortalSpace) holds it, the grid mounts what the session holds and sends every edit back, and
+   save as… writes it to an address the person chooses. the browser never names a page by a scheme it guesses: a
+   session opens on the page its portal names (default_page), and the session says which page that was. the chrome
+   (the topbar view tabs, the save button, the save dialog, the mtron/json view) is the shell's, and always
+   describes the ACTIVE instance. ?page=<vid> (or metatron:page) opens a page in place of the session's. */
 function createPage(instance) {
     const tabs = $$(".page-tabs .popup-tab");
     const pagePanel = PAGE_PANEL;
@@ -2625,10 +2603,9 @@ function createPage(instance) {
     const saveVid = $("#save-as-vid");
     const saveError = $("#save-as-error");
     const page = {
-        PAGE: defaultPage(),
-        /* "instance": the layout came from the machine itself; "local": it was
-           inherited from the local machine and is the machine's to adopt */
-        origin: "local",
+        /* the address the page came from (the session's default_page), or was last opened from or saved to: what
+           save as… offers. null while the machine has named none */
+        source: null,
         title: "metatron",
         docTitle: "metatron",
         view: "panel",
@@ -2637,76 +2614,31 @@ function createPage(instance) {
         pinned: pinned
     };
 
-    /* the instance's own page object — the local machine is only a fallback */
-    function pageRead(mime, vid) {
-        return readAsOn(instance, mime, vid);
-    }
-
     function pageEval(expr) {
         return evalMtronOn(instance, expr);
     }
 
-    const BEFORE = [
-        {tid: "/m/web/http/http_server", label: "http server", col: 1, row: 1, vid: "/network/web/http"},
-        {tid: "/m/web/ws/ws_server", label: "ws server", col: 1, row: 1, vid: "/network/web/ws"},
-        {tid: "/m/iot/mqtt/mqtt_server", label: "mqtt server", col: 1, row: 1, vid: "/network/web/mqtt"},
-        {tid: CONSOLE.tid, label: "console", col: 4, row: 2, vid: CONSOLE.vid}
-    ];
-    const KNOWN = {
-        http_server: ["/m/web/http/http_server", "/network/web/http"],
-        ws_server: ["/m/web/ws/ws_server", "/network/web/ws"],
-        mqtt_server: ["/m/iot/mqtt/mqtt_server", "/network/web/mqtt"],
-        console: [CONSOLE.tid, CONSOLE.vid]
-    };
-    const AFTER = [
-        {tid: "mcp_client", label: "mcp tools", col: 2, row: 1}
-    ];
-
-    /* the shipped page is read-only: saving it asks where the copy should live.
-       a machine that INHERITED the local layout has no page of its own yet, so
-       there "save" writes it its own default.mtron — the inherited layout becomes
-       that machine's own. */
-    function isDefaultPage(vid) {
-        const value = String(vid == null ? "" : vid).trim().replace(/^</, "").replace(/>$/, "");
-        return value === "mfs:boot/space/web/default.mtron" ||
-            value === "/mfs/boot/space/web/default.mtron";
+    /* the session that holds this machine's page, while one is open */
+    function session() {
+        return instance.main.dataset.session || null;
     }
 
-    function readOnly() {
-        return isDefaultPage(page.PAGE) && !(page.origin === "local" && !instanceIsLocal(instance));
-    }
-
-    function saveLabel() {
-        return readOnly() ? "save as…" : "save";
-    }
-
-    function updateSaveButton() {
-        if (!pageSave || instance !== active) return;
-        pageSave.textContent = saveLabel();
-        pageSave.title = readOnly()
-            ? "the default page is read-only — save this page somewhere else"
-            : "write this page to " + page.PAGE;
-    }
-
-    /* the shell's page chrome — the bar's vid and the save button, active only */
+    /* the shell's page chrome — the bar's address and the save button, active only. the bar marks an EDIT made
+       here since the page arrived: that is knowable. save as… is what writes it to the machine. */
     function sync() {
         if (instance !== active) return;
         const barVid = $(".page-vid");
         if (barVid) {
-            /* the bar marks an EDIT made here since the page loaded: that is knowable.
-               whether a restored copy differs from the machine's page is not, so the bar
-               stays quiet about it. save as… is what writes edits to a machine. */
-            barVid.textContent = page.PAGE + (page.localEdit ? "  ·  edited here · unsaved" : "");
-            barVid.title = page.localEdit
-                ? "edited in this browser · " + new Date(page.localEdit).toLocaleString() + " · save as… writes it to a machine"
-                : "";
+            const at = session();
+            barVid.textContent = (page.source || (at ? "session " + f(at).name() : "no portal session"))
+                + (page.localEdit ? "  ·  edited here · unsaved" : (page.restored ? "  ·  restored from this browser" : ""));
+            barVid.title = [
+                at ? "the page lives in the portal session " + at : instance.name + " opened no portal session",
+                page.source ? "opened from " + page.source : null,
+                page.localEdit ? "edited in this browser · " + new Date(page.localEdit).toLocaleString() : null
+            ].filter(Boolean).join("\n");
         }
-        updateSaveButton();
-    }
-
-    function suggestPage() {
-        const at = f(String(page.PAGE == null ? "" : page.PAGE).replace(/^<|>$/g, ""));
-        return (at.segmentLength() > 1 ? at.retract(1) : f("mfs:boot")).extend("my_portal_page.mtron").toString();
+        if (pageSave) pageSave.title = "write this page to an address on " + instance.name;
     }
 
     function saveFail(message) {
@@ -2715,9 +2647,10 @@ function createPage(instance) {
         saveError.hidden = !message;
     }
 
+    /* save as… asks where: the page's own address is offered, and the person decides */
     function openSaveAs() {
         if (!saveDialog) return;
-        saveVid.value = suggestPage();
+        saveVid.value = page.source || "";
         saveFail("");
         if (!saveDialog.open) saveDialog.showModal();
         saveVid.focus();
@@ -2733,9 +2666,9 @@ function createPage(instance) {
         annotateObjects(out, text, (obj) => openNested(obj));
     }
 
-    /* the page view: [panel][mtron][json]. the tabs and the encoding panel are the
-       shell's, so only the active instance paints them; a hidden instance just
-       records the view it stands on, which activate() re-applies. */
+    /* the page view: [panel][mtron][json] — the session's page as the machine writes it. the tabs and the encoding
+       panel are the shell's, so only the active instance paints them; a hidden instance just records the view it
+       stands on, which activate() re-applies. */
     function show(view) {
         page.view = view;
         const isPanel = view === "panel";
@@ -2748,10 +2681,14 @@ function createPage(instance) {
             paintPage(page.cache.get(view), view);
             return;
         }
-        out.textContent = "reading " + page.PAGE + "…";
-        const read = view === "json"
-            ? pageRead("application/json", page.PAGE).then((value) => typeof value === "string" ? value : JSON.stringify(value, null, 2))
-            : pageRead("application/x-mtron-ui", page.PAGE).then((value) => typeof value === "string" ? value : String(value));
+        const at = session();
+        if (!at) {
+            out.textContent = instance.name + " opened no portal session";
+            return;
+        }
+        out.textContent = "reading " + at + "/page…";
+        const read = readFreshOn(instance, view === "json" ? "application/json" : "application/x-mtron-ui", at + "/page")
+            .then((value) => typeof value === "string" ? value : JSON.stringify(value, null, 2));
         read.then((text) => {
             page.cache.set(view, text);
             if (instance === active && page.view === view) paintPage(text, view);
@@ -2838,8 +2775,43 @@ function createPage(instance) {
         return cards ? cards.length : 0;
     }
 
+    /* the page's console: the console card the layout holds names the console obj, whose header is the banner */
+    function consoleVid() {
+        const card = loadedGrid && loadedGrid.querySelector('.obj-card[data-tid="/m/sys/ui/console"]');
+        return card && card.dataset.vid ? card.dataset.vid : null;
+    }
+
+    /* A MOUNT THE PAGE MAKES IS THE PAGE ARRIVING, never an edit made here: while it settles, the grid's observer
+       does not take its changes for one (a session's page, an opened page, a restored copy) */
+    function arriving(mount) {
+        page.loading = true;
+        clearTimeout(page.loadTimer);
+        try {
+            mount();
+        } finally {
+            page.loadTimer = setTimeout(() => {
+                page.loading = false;
+            }, 800);
+        }
+    }
+
+    /* a page rec's cards become the grid: the page's own console card hosts the terminal, so the shell's static
+       sections step aside */
+    function mountPage(config) {
+        page.title = String(config.title || "metatron");
+        page.docTitle = page.title;
+        for (const el of instance.main.children) el.hidden = el !== loadedGrid;
+        loadedGrid.replaceChildren();
+        (Array.isArray(config.layout) ? config.layout : []).forEach((rec) => mountLayoutCard(rec, loadedGrid));
+        page.cache.clear();
+        if (page.view !== "panel") show(page.view);
+        sync();
+    }
+
     let connection;
-    let explicitPage = false;
+    /* a page the person asked for (?page=, metatron:page, open…) before the session answered: it opens in place of
+       the session's page */
+    let pendingOpen = null;
     let retry;
     let lastPage;
     let sentLayout;
@@ -2856,27 +2828,41 @@ function createPage(instance) {
             if (/^fail::/.test(String(reply))) throw new Error(reply);
         }).catch(error => { sentLayout = null; instance.console.line("err", String(error)); });
     }
+
+    /* each card on the grid takes its record in the session (its value, for a ?subq card) */
+    function bindCards(snapshot, address) {
+        for (const el of loadedGrid.querySelectorAll(".obj-card[data-vid]")) {
+            const key = cardKey(el.dataset.vid);
+            const record = snapshot.at("card").at(key);
+            const cardAddress = address + "/card/" + key;
+            el.dataset.sessionCard = cardAddress;
+            const label = el.querySelector(".obj-card-vid");
+            if (label) label.title = cardAddress;
+            CARDS.get(el)?.sessionCard(record, cardAddress);
+        }
+    }
+
     function connectPortal() {
         if (connection && connection.socket.readyState < 2) {
-            if (instance.main.dataset.session) sendLayout();
+            if (session()) sendLayout();
             return;
         }
         let initialized = false;
         connection = openSession(instance.wsBase, pageEval, async (snapshot, address) => {
             const first = !initialized;
+            const state = snapshot.at("page");
             if (first) {
                 initialized = true;
                 instance.renderers = new Map();
                 instance.panelLibrary = null;
                 const library = snapshot.at("library").at("js");
-                const localRenderers = canLoadRenderers(instance);
-                if (localRenderers && library.isStr()) {
+                if (library.isStr()) {
                     try {
                         instance.panelLibrary = await MtronObjPanels.loadLibrary(library.js);
                     } catch (error) { instance.console.line("err", "portal panel library: " + error.message); }
                 }
                 const renderers = snapshot.at("renderer");
-                if (localRenderers && renderers.isRec()) for (const [tid, implementations] of renderers.js) {
+                if (renderers.isRec()) for (const [tid, implementations] of renderers.js) {
                     const js = implementations.at("js");
                     if (!js.isStr() && !js.isBytes()) continue;
                     const source = js.isStr() ? js.js : new TextDecoder().decode(js.js);
@@ -2885,13 +2871,33 @@ function createPage(instance) {
                     } catch (error) { instance.console.line("err", String(tid) + ": " + error.message); }
                 }
                 instance.main.dataset.session = address;
-                instance.console.line("sys", "portal session " + angleQuoted(address));
-            }
-            const state = snapshot.at("page");
-            if (first && useBrowserLayout(state.isRec(), explicitPage, params.get("snapshot"))) {
-                const layout = pageCards();
-                applyCards(layout);
-                sendLayout();
+                const opened = snapshot.at("default_page");
+                page.source = opened.isUri() ? String(opened.js) : null;
+                if (pendingOpen) {
+                    const source = pendingOpen;
+                    pendingOpen = null;
+                    try {
+                        await openPage(source);
+                    } catch (error) {
+                        instance.console.line("err", "page open: " + (error && error.message ? error.message : error));
+                    }
+                    return;
+                }
+                if (state.isRec()) {
+                    const spelling = writeObj(state);
+                    arriving(() => mountPage(plain(state)));
+                    lastPage = spelling;
+                    sentLayout = pageText();
+                    page.sourceHash = hashText(spelling);
+                    page.fileLayout = readCards(loadedGrid);
+                    page.fileCards = JSON.stringify(page.fileLayout);
+                }
+                instance.console.header();
+                /* a named snapshot owns its layout; otherwise this browser's copy of an edit made here comes back,
+                   said after the preamble so the preamble never wipes it */
+                if (state.isRec() && !params.get("snapshot") && await restoreBrowser()) sendLayout();
+                page.ready = true;
+                bindCards(snapshot, address);
                 return;
             }
             if (!state.isRec()) return;
@@ -2899,23 +2905,12 @@ function createPage(instance) {
             if (spelling !== lastPage) {
                 const config = plain(state);
                 if (!Array.isArray(config.layout)) return;
-                page.title = String(config.title || "metatron");
-                for (const el of instance.main.children) el.hidden = el !== loadedGrid;
-                loadedGrid.replaceChildren();
+                arriving(() => mountPage(config));
                 page.ready = true;
-                config.layout.forEach(item => mountLayoutCard(item, loadedGrid));
                 lastPage = spelling;
                 sentLayout = pageText();
             }
-            for (const el of loadedGrid.querySelectorAll(".obj-card[data-vid]")) {
-                const key = cardKey(el.dataset.vid);
-                const record = snapshot.at("card").at(key);
-                const cardAddress = address + "/card/" + key;
-                el.dataset.sessionCard = cardAddress;
-                const label = el.querySelector(".obj-card-vid");
-                if (label) label.title = cardAddress;
-                CARDS.get(el)?.sessionCard(record, cardAddress);
-            }
+            bindCards(snapshot, address);
         }, error => instance.console.line("err", String(error)), params.get("snapshot"));
         connection.socket.addEventListener("close", event => {
             initialized = false;
@@ -2923,27 +2918,51 @@ function createPage(instance) {
             lastPage = sentLayout = null;
             clearTimeout(retry);
             if (event.code !== 4004 && event.code !== 3000) retry = setTimeout(connectPortal, 4000);
+            else instance.console.line("sys", "no portal session on " + instance.name + " (" + event.code + ")");
+            sync();
         });
     }
 
-    function pageCards() {
-        if (loadedGrid && !loadedGrid.hidden) {
-            return readCards(loadedGrid);
+    /* open the page at an address: it replaces the session's page, and the session holds it from then on */
+    async function openPage(source) {
+        let vid = String(source == null ? "" : source).trim();
+        try {
+            const named = new URL(vid, location.href).searchParams.get("vid");
+            if (named) vid = named;
+        } catch (ignored) {
+            /* an address, not a url */
         }
-        const cards = BEFORE.map((entry) => ({...entry}));
-        $$(".obj-card", pinned).forEach((root) => {
-            if (!root.dataset.tid) return;
-            cards.push({
-                tid: root.dataset.tid,
-                vid: root.dataset.vid || null,
-                label: root.dataset.label || null,
-                view: root.dataset.view || "panel",
-                col: Number(root.dataset.col) || 1,
-                row: root.dataset.row != null ? (Number(root.dataset.row) || 1) : null
-            });
-        });
-        AFTER.forEach((entry) => cards.push({...entry}));
-        return cards;
+        vid = vid.replace(/^</, "").replace(/>$/, "");
+        if (!vid) return;
+        if (!session()) {
+            pendingOpen = vid;
+            connectPortal();
+            return;
+        }
+        const text = String((await pageEval(deref(vid))) || "").trim();
+        if (!text || text === "noobj" || /^fail::/.test(text)) throw new Error(text || "no page at " + vid);
+        const config = plain(parseValue(text));
+        if (!config || !Array.isArray(config.layout)) throw new Error("no portal_page at " + vid);
+        arriving(() => mountPage(config));
+        page.source = vid;
+        page.sourceHash = null;
+        page.fileLayout = readCards(loadedGrid);
+        page.fileCards = JSON.stringify(page.fileLayout);
+        page.ready = true;
+        sendLayout();
+        instance.console.header();
+        sync();
+    }
+
+    /* the session's page as the machine holds it, mounted again: what forget shows */
+    function reload() {
+        lastPage = null;
+        if (connection && connection.socket.readyState === 1) connection.refresh();
+        else connectPortal();
+    }
+
+    function pageCards() {
+        return readCards(loadedGrid && !loadedGrid.hidden ? loadedGrid : pinned);
     }
 
     /* a layout entry: a leaf obj_card (tid/vid) or a group (card => [cards]) */
@@ -2951,16 +2970,13 @@ function createPage(instance) {
         if (!rec) return null;
         if (Array.isArray(rec.card)) return mountMultiCard(rec, parent);
         const tid = rec.tid ? String(rec.tid) : null;
-        const cvid = rec.vid ? String(rec.vid) : null;
+        const cardVid = rec.vid ? String(rec.vid) : null;
         if (!tid) return null;
-        const known = KNOWN[tid];
-        const cardTid = known ? known[0] : tid;
-        const cardVid = cvid || (known ? known[1] : null);
         const span = spanOf(rec.span);
         const view = wordOf(rec.view) || "panel";
         if (cardVid) {
-            return mountPinnedObjCard({tid: cardTid, vid: cardVid, card: rec,
-                address: instance.main.dataset.session ? instance.main.dataset.session + "/card/" + cardKey(cardVid) : null, raw: ""}, {
+            return mountPinnedObjCard({tid: tid, vid: cardVid, card: rec,
+                address: session() ? session() + "/card/" + cardKey(cardVid) : null, raw: ""}, {
                 label: rec.label ? String(rec.label) : tid,
                 view: view,
                 col: span.col,
@@ -2969,7 +2985,8 @@ function createPage(instance) {
                 parent: parent
             });
         }
-        const objCard = $$("[data-tid]", instance.main).find((el) => el.dataset.tid === cardTid);
+        /* a card with no address can only be a section the shell itself carries (the console's) */
+        const objCard = $$("[data-tid]", instance.main).find((el) => el.dataset.tid === tid);
         if (!objCard) return null;
         const label = rec.label ? String(rec.label) : (objCard.dataset.label || tid);
         const heading = objCard.querySelector("header h2");
@@ -3019,106 +3036,6 @@ function createPage(instance) {
         return root;
     }
 
-    async function loadPage(source, explicit = false) {
-        /* a load mounts and restores: while it runs (and briefly after) a grid change is
-           the page arriving, not the user editing it */
-        page.ready = false;
-        page.loading = true;
-        clearTimeout(page.loadTimer);
-        let vid = String(source == null ? "" : source).trim();
-        if (vid.charAt(0) === "<" && vid.charAt(vid.length - 1) === ">") vid = vid.slice(1, -1);
-        try {
-            const url = new URL(source, location.href);
-            const named = url.searchParams.get("vid");
-            if (named) vid = named;
-            if (vid.charAt(0) === "<" && vid.charAt(vid.length - 1) === ">") vid = vid.slice(1, -1);
-        } catch (ignored) {
-        }
-        /* the vid is used exactly as given: mfs:boot/... is the mfs scheme, not the /mfs space path.
-           the INSTANCE is asked for the page object first — an older deployment names its
-           source tree fs: where the current one says mfs:, so both spellings are tried — and
-           when the machine has no page of its own the LOCAL machine's page is inherited (a
-           layout the machine can then adopt by saving). when nothing answers, the app's
-           built-in layout (the static page) carries the page. */
-        const swapped = /^mfs:/.test(vid) ? "fs:" + vid.slice(4)
-            : /^fs:/.test(vid) ? "mfs:" + vid.slice(3) : null;
-        const spellings = swapped ? [vid, swapped] : [vid];
-        const attempts = [];
-        spellings.forEach((spelling) => attempts.push({origin: "instance", vid: spelling}));
-        spellings.forEach((spelling) => attempts.push({origin: "local", vid: spelling}));
-        let last = null;
-        let config = null;
-        let loaded = null;
-        let sourceText = null;
-        for (const attempt of attempts) {
-            try {
-                const raw = attempt.origin === "local"
-                    ? await localRead("application/x-mtron", attempt.vid)
-                    : await pageRead("application/x-mtron", attempt.vid);
-                sourceText = String(raw == null ? "" : raw).trim();
-                if (!sourceText || sourceText === "noobj" || /^fail::/.test(sourceText))
-                    throw new Error(sourceText || "noobj");
-                const value = plain(parseValue(sourceText));
-                if (!value || !value.layout) throw new Error("no portal_page object at " + attempt.vid);
-                config = value;
-                loaded = attempt;
-                break;
-            } catch (error) {
-                last = error;
-            }
-        }
-        if (!config) {
-            if (!explicit && !connection) connectPortal();
-            throw last || new Error("no page at " + vid);
-        }
-        explicitPage = explicit;
-        const layout = Array.isArray(config.layout) ? config.layout : [];
-        loadedGrid.textContent = "";
-        layout.forEach((rec) => mountLayoutCard(rec, loadedGrid));
-        Array.from(instance.main.children).forEach((el) => {
-            if (el !== loadedGrid) el.hidden = true;
-        });
-        loadedGrid.hidden = false;
-        /* the machine's page as it mounts: what a browser copy is compared to */
-        page.fileLayout = readCards(loadedGrid);
-        page.fileCards = JSON.stringify(page.fileLayout);
-        page.PAGE = loaded.origin === "local" ? vid : loaded.vid;
-        page.origin = loaded.origin;
-        page.sourceText = sourceText;
-        page.sourceHash = hashText(sourceText);
-        /* the page mounted against THIS instance: make it the active one so the
-           shell's chrome (and the console panel's #console-card) are this machine's */
-        activate(instance);
-        sync();
-        if (config.title) {
-            page.title = String(config.title);
-            page.docTitle = page.title;
-            if (instance === active) document.title = page.docTitle;
-            /* the machine's hostname prefixes the page title: "booger - metatron" */
-            readJsonOn(instance, "::net/host").then((hostName) => {
-                const name = String(hostName == null ? "" : hostName).trim();
-                if (name && name !== "noobj" && !/^fail::/.test(name)) {
-                    page.docTitle = name + " - " + page.title;
-                    /* the title is the tab's PLACE (host/frame), never the old
-                       "host - page" banner: hand it back to refreshPlace, which
-                       knows the frame as well as the name */
-                    if (instance === active) refreshPlace();
-                }
-            }).catch(() => {});
-        }
-        page.cache.clear();
-        if (page.view !== "panel") show(page.view);
-        /* the browser may hold this page's edited layout: it comes back here */
-        restoreBrowser().then(() => {
-            page.ready = true;
-            connectPortal();
-            clearTimeout(page.loadTimer);
-            page.loadTimer = setTimeout(() => {
-                page.loading = false;
-            }, 800);
-        });
-    }
-
     /* a leaf card or a group back to its obj_card::[…] spelling */
     function serializeCard(card) {
         if (card.card) {
@@ -3146,8 +3063,9 @@ function createPage(instance) {
         return "obj_card::[" + parts.join(",") + "]";
     }
 
+    /* write the page to an address on the machine: the grid as it stands, as a portal_page */
     async function savePage(destination) {
-        const vid = String(destination == null ? page.PAGE : destination);
+        const vid = String(destination == null ? "" : destination).trim().replace(/^</, "").replace(/>$/, "");
         if (pageSave && instance === active) {
             pageSave.disabled = true;
             pageSave.textContent = "saving…";
@@ -3155,14 +3073,15 @@ function createPage(instance) {
         try {
             const layout = pageCards().map(serializeCard);
             const value = "[title=>" + quote(String(page.title)) + ",layout=>[" + layout.join(",") + "]]";
-            const expr = angleQuoted(vid) + " -> portal_page::" + value;
-            const result = await pageEval(expr);
-            const text = String(result == null ? "" : result);
+            const text = String((await pageEval(angleQuoted(vid) + " -> portal_page::" + value)) ?? "");
             if (/^fail::/.test(text)) throw new Error(text);
-            page.origin = "instance";   // the machine holds its own page now
+            page.source = vid;
+            page.localEdit = 0;
+            page.restored = 0;
             page.cache.clear();
             if (pageSave && instance === active) pageSave.textContent = "saved";
             if (page.view !== "panel") show(page.view);
+            sync();
             return true;
         } catch (error) {
             if (pageSave && instance === active) pageSave.textContent = "save failed";
@@ -3171,44 +3090,38 @@ function createPage(instance) {
         } finally {
             if (pageSave && instance === active) {
                 pageSave.disabled = false;
-                setTimeout(updateSaveButton, 1500);
+                setTimeout(() => {
+                    pageSave.textContent = "save as…";
+                }, 1500);
             }
         }
     }
 
-    /* the save-as dialog is the shell's: it opens for the active instance and
-       writes through that instance's own socket */
+    /* the save-as dialog is the shell's: it opens for the active instance and writes through that instance's own
+       socket */
     function submitSaveAs(value) {
         const vid = String(value == null ? "" : value).trim().replace(/^</, "").replace(/>$/, "");
         if (!vid) {
             saveFail("a save location is required");
             return Promise.resolve(false);
         }
-        if (isDefaultPage(vid)) {
-            saveFail("that is the default page — choose another location");
-            return Promise.resolve(false);
-        }
         saveFail("");
         return savePage(vid).then((ok) => {
-            if (!ok) return false;
-            page.PAGE = vid;
-            sync();
-            if (page.view !== "panel") show(page.view);
-            if (saveDialog) saveDialog.close();
-            return true;
+            if (ok && saveDialog) saveDialog.close();
+            return ok;
         });
     }
 
     /* ── the browser's copy of this page ───────────────────────────────────
-       the grid IS the page, so every change to it (add, remove, drag, resize) is the
-       layout: it is written to IndexedDB, debounced, and the next visit restores it.
-       a copy records the machine page's source hash, so a page that CHANGED on the
-       machine wins over the copy (and the copy becomes that page's layout). */
-    const browserKey = () => String(instance.wsBase) + " " + String(page.PAGE || "");
+       the grid IS the page, so every change to it (add, remove, drag, resize) is the layout: it goes to the
+       session, and it is written to IndexedDB, debounced, so a reload brings an edit back. a copy records the
+       hash of the session page it was made on, so a page that CHANGED on the machine wins over the copy (and the
+       copy becomes that page's layout). */
+    const browserKey = () => String(instance.wsBase) + " " + String(page.source || "");
     let saveTimer = null;
     function saveBrowser() {
-        /* an edit is a change AFTER the page settled: the mount and the restore are the
-           page arriving, and they must not mark the layout as edited here */
+        /* an edit is a change AFTER the page settled: a mount and a restore are the page arriving, and they must
+           not mark the layout as edited here */
         const fromLoad = page.loading || !page.ready;
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
@@ -3217,7 +3130,7 @@ function createPage(instance) {
             if (!cards.length) return;
             writePage(browserKey(), {
                 cards: cards,
-                page: page.PAGE || null,
+                page: page.source || null,
                 machine: instance.name,
                 sourceHash: page.sourceHash || null,
                 saved: Date.now()
@@ -3243,8 +3156,8 @@ function createPage(instance) {
             saveBrowser();
             return false;
         }
-        /* the copy may simply BE the machine's page (written from it): then there is
-           nothing to restore, and the bar must not claim the layout came from here */
+        /* the copy may simply BE the session's page (written from it): then there is nothing to restore, and the
+           bar must not claim the layout came from here */
         if (page.fileCards && JSON.stringify(saved.cards) === page.fileCards) return false;
         /* A COPY FROM A SHRUNKEN RENDER IS DISCARDED. a restore used to mount read cards
            into the page's rec shape, which lost every LEAF span; a GROUP kept col 4 anyway
@@ -3259,12 +3172,28 @@ function createPage(instance) {
             saveBrowser();
             return false;
         }
-        loadedGrid.textContent = "";
-        saved.cards.map(asLayout).filter(Boolean).forEach((card) => mountLayoutCard(card, loadedGrid));
+        arriving(() => {
+            loadedGrid.textContent = "";
+            saved.cards.map(asLayout).filter(Boolean).forEach((card) => mountLayoutCard(card, loadedGrid));
+        });
         page.restored = saved.saved || Date.now();
         sync();
         line("sys", "layout restored from this browser · " + new Date(page.restored).toLocaleString());
         return true;
+    }
+
+    /* drop this browser's copy and show the machine's page: the page at the address the session knows (the one it
+       opened on, or the last one opened or saved), which replaces whatever the copy had sent the session; the
+       session's own page when the machine named none */
+    async function forget() {
+        try {
+            await forgetPage(browserKey());
+        } catch (ignored) {
+        }
+        page.localEdit = 0;
+        page.restored = 0;
+        if (page.source) await openPage(page.source);
+        else reload();
     }
 
     /* THE LAYOUT IS WHICH CARDS SIT WHERE: a card added, removed or moved (a child of the grid or of a group's
@@ -3284,21 +3213,26 @@ function createPage(instance) {
     }
 
     Object.assign(page, {
-        loadPage: loadPage,
+        /* open this machine's portal session, and the page asked for (?page=) in place of the session's */
+        connect: (source) => {
+            if (source) pendingOpen = String(source);
+            connectPortal();
+        },
+        openPage: openPage,
+        reload: reload,
+        forget: forget,
         show: show,
         sync: sync,
         savePage: savePage,
         openSaveAs: openSaveAs,
         submitSaveAs: submitSaveAs,
-        readOnly: readOnly,
+        consoleVid: consoleVid,
         /* the layout is the grid: the sidepanel reads it, adds to it and removes from it */
         cards: () => pageCards(),
         layout: () => pageLayout(),
         mountCard: mountCard,
         removeCard: removeCard,
-        applyCards: applyCards,
-        /* the boot's fallback page has no machine page to hash against: still offer the copy */
-        restoreBrowser: restoreBrowser
+        applyCards: applyCards
     });
     return page;
 }
@@ -3312,9 +3246,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
 (function wirePageChrome() {
     const pageSave = $("#page-save");
     if (pageSave) pageSave.addEventListener("click", () => {
-        if (!active) return;
-        if (active.page.readOnly()) active.page.openSaveAs();
-        else active.page.savePage(active.page.PAGE);
+        if (active) active.page.openSaveAs();
     });
     const saveForm = $("#save-as-form");
     if (saveForm) saveForm.addEventListener("submit", (ev) => {
@@ -3354,7 +3286,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         reset();
         if (!dialog.open) dialog.showModal();
         const factory = MtronObjPanels.resolve("/m/sys/space/fsspace");
-        const page = String(active.page.PAGE || "");
+        const page = String(active.page.source || "");
         const at = f(page);
         const dir = at.segmentLength() > 1 ? at.retract(1).toString() : ".";
         const panel = await factory({
@@ -3387,8 +3319,8 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         if (!uri || !active) return;
         dialog.close();
         reset();
-        active.page.loadPage(uri, true).catch((error) => {
-            line("err", "page load: " + (error && error.message ? error.message : error));
+        active.page.openPage(uri).catch((error) => {
+            line("err", "page open: " + (error && error.message ? error.message : error));
         });
     });
 })();
@@ -3641,7 +3573,7 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
         const doc = {layout: "metatron-cluster-page", saved: new Date().toISOString(), machines: {}};
         INSTANCES.forEach((instance, name) => {
             doc.machines[name] = {
-                page: instance.page.PAGE || null,
+                page: instance.page.source || null,
                 cards: instance.page.cards ? instance.page.cards() : []
             };
         });
@@ -3690,15 +3622,8 @@ $$(".page-tabs .popup-tab").forEach((button) => button.addEventListener("click",
     /* the browser copy is the one thing the user cannot see: let them drop it */
     if (forgetBtn) forgetBtn.addEventListener("click", async () => {
         if (!active) return;
-        const page = active.page;
-        try {
-            await forgetPage(String(active.wsBase) + " " + String(page.PAGE || ""));
-        } catch (ignored) {
-        }
-        page.localEdit = 0;
-        page.restored = 0;
+        await active.page.forget();
         render();
-        if (page.loadPage) page.loadPage(page.PAGE);
         line("sys", "browser copy dropped · the machine's page is shown");
     });
     const cancel = $("#cluster-cancel");

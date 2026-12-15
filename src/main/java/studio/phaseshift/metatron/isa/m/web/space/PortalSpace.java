@@ -94,6 +94,9 @@ public final class PortalSpace extends memSpace {
             if (page.isUri()) {
                 final Obj layout = Machine.read(page.uriValue());
                 if (layout.isRec()) catalog.jvm().put(uri("page"), copy(layout));
+                // WHERE THE PAGE CAME FROM: the portal saves a page where its person chooses, and this is the address
+                // it offers, so the browser never guesses a page's address from a scheme
+                catalog.jvm().put(uri(DEFAULT_PAGE), page);
             }
             initial = catalog;
         }

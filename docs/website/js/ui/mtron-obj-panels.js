@@ -6,9 +6,13 @@
  * `[panel][mtron][json]`. The mapping is type -> panel, walked from the exact tid
  * through its parents, so a panel for `/m/instset` also serves `/m/instset/foo`.
  *
- * A panel factory is `(env, api) -> HTMLElement | Promise<HTMLElement>`, where
- * `env` is `{tid, vid, raw}` and `api` is `{json(), pretty()}`. A panel must not
- * own sockets or dialogs; it renders the object and stops there.
+ * A panel factory is `(env, api) -> HTMLElement | Promise<HTMLElement>`, where `env` is
+ * `{tid, vid, raw}` (and `value` when the card's session record holds one) and `api` is the
+ * card's machine (app/portal.js mountObjPanel): reads of its value (`json`, `pretty`, `read`,
+ * `readAs`), evaluations (`mtron` and `data`, both standing where the tab stands; `mtronApart`
+ * for a long call on its own lane; `eval` on the console's session), navigation (`open`,
+ * `view`, `frame`) and `signal`, which aborts when the card lets the panel go. A panel must
+ * not own sockets or dialogs; it renders the object and stops there.
  *
  * ES module: a panel touches the DOM only when its factory runs, so node imports
  * this file for tests.
@@ -2653,19 +2657,24 @@ const { from_, move_ } = StartLess;
         return null;
     }
 
-    /* THE ENDPOINT A ROUTE IS REACHED AT: the machine's host, the transport's scheme, the
-       port the listener itself names (a broker may bind 1885, not the 1883 default), then
-       the route. null while the card has no host to join. */
-    function transportEndpoint(hostUri, transport, path, origin) {
-        if (!hostUri) return null;
-        const spec = SERVER_TRANSPORTS[transport] || SERVER_TRANSPORTS.http;
-        let port = spec.port;
+    /* THE PORT A LISTENER IS BOUND TO, as its origin names it (a broker may bind 1885, not
+       the 1883 default); the transport's default only when the origin names none */
+    function listenerPort(origin, spec) {
         if (typeof origin === "string") {
             try {
                 const declared = f(origin.replace(/^</, "").replace(/>$/, "")).port();
-                if (declared >= 0) port = declared;
+                if (declared >= 0) return declared;
             } catch (ignored) { /* an unspellable origin leaves the transport's default */ }
         }
+        return spec.port;
+    }
+
+    /* THE ENDPOINT A ROUTE IS REACHED AT: the machine's host, the transport's scheme, the
+       listener's own port, then the route. null while the card has no host to join. */
+    function transportEndpoint(hostUri, transport, path, origin) {
+        if (!hostUri) return null;
+        const spec = SERVER_TRANSPORTS[transport] || SERVER_TRANSPORTS.http;
+        const port = listenerPort(origin, spec);
         /* ::net/host answers a HOST LABEL, not a url — only the origin fallback arrives
            with an authority already */
         const base = hostUri.host() ? hostUri.origin() : f("").scheme(spec.scheme).host(hostUri.toString());
@@ -2746,8 +2755,9 @@ const { from_, move_ } = StartLess;
             /* the mcp_client is built ON this machine (api.mtron) and dials this machine's
                own mcp listener, so the host is the loopback — never the browser's location
                (an alias like `local`) nor the machine's own name, which the listener may
-               not be reachable at. the port is the transport's own (8777 http, 8555 ws). */
-            return "mcp_client::[host=><" + spec.scheme + "://localhost:" + spec.port + path + ">]";
+               not be reachable at. the port is the listener's own: a server bound to 9777
+               is dialed at 9777, never at the transport's default. */
+            return "mcp_client::[host=><" + spec.scheme + "://localhost:" + listenerPort(origin, spec) + path + ">]";
         };
 
         /* AN MTRON HANDLER OPENS THE REPL, NOT THE HANDLER'S OWN ADDRESS: the value of a
@@ -5324,95 +5334,11 @@ register("/m/report/explain_report", explanationPanel, "explain_report");
 
 register("/m/mach/component/compiler", compilerPanel, "compiler");
 
-/* ── a JS card — the card's CODE lives on the machine ─────────────────────
-   THE MODULE IS THE CARD: the card's vid names a value in the machine's space holding the
-   module's source (a str, read over x-mtron like any other value). the page compiles that
-   source in the browser and calls it with the same (env, api) a panel gets, so a card can
-   render whatever it likes and answer its own buttons by calling back into the machine.
-   nothing here is a second security boundary: the code is the machine's own, exactly as a
-   served module is — the difference is that it arrives as a VALUE, so it can be read,
-   edited, versioned and mounted from the console. */
-async function jsCardPanel(env, api) {
-    const box = node("div", "mpanel js-card-panel");
-    const vid = env && env.vid ? String(env.vid) : "";
-    const head = node("div", "mpanel-head");
-    head.appendChild(node("span", "mpanel-k", "js card"));
-    head.appendChild(node("span", "mpanel-pattern", vid || "no source"));
-    box.appendChild(head);
-    if (!vid) {
-        box.appendChild(node("div", "mpanel-empty", "no module address"));
-        return box;
-    }
-    if (api?.allowModule && !api.allowModule(vid)) {
-        box.appendChild(node("div", "mpanel-empty", "module address outside the portal card catalog"));
-        return box;
-    }
-    if (!api || typeof api.mtron !== "function") {
-        box.appendChild(node("div", "mpanel-empty", "no machine to read the module from"));
-        return box;
-    }
-    /* ONE NORMALIZER FOR EVERY SHAPE THE SOURCE COMES BACK IN: the mime read hands over raw
-       JavaScript, the value read an mtron str (quoted), and a machine without the mime answers
-       a session opened for it with its default codec — so the same read arrives quoted. take
-       the str's text when it parses as one; anything else is the source itself. */
-    const asSource = (text) => {
-        const trimmed = String(text == null ? "" : text).trim();
-        if (!trimmed || trimmed === "noobj" || /^fail::/.test(trimmed)) return "";
-        let value = null;
-        try {
-            value = parse(trimmed);
-        } catch (ignored) {
-            /* not an mtron value: the source itself */
-        }
-        return value && value.isStr && value.isStr() ? String(value.js) : trimmed;
-    };
-
-    let source = "";
-    try {
-        /* THE CODE AS ITS OWN MIME first: api.readAs opens the machine's socket with
-           out=application/x-mtron+js, so a module value is answered as the JavaScript it carries */
-        if (typeof api.readAs === "function") {
-            try {
-                const code = await api.readAs("application/x-mtron+js", vid);
-                source = asSource(typeof code === "string" ? code : (code == null ? "" : JSON.stringify(code)));
-            } catch (ignored) {
-                /* the machine has no such mime: read the value below */
-            }
-        }
-        if (!source) {
-            const text = String((await api.mtron(deref(vid))) || "").trim();
-            if (!text || text === "noobj") throw new Error("no module at " + vid);
-            if (/^fail::/.test(text)) throw new Error(text);
-            source = asSource(text);
-            if (!source) throw new Error("the value at " + vid + " is not source");
-        }
-    } catch (problem) {
-        box.appendChild(node("div", "mpanel-empty",
-            "cannot read the module: " + (problem && problem.message ? problem.message : problem)));
-        return box;
-    }
-    try {
-        /* the module is a function of (env, api) returning the card's node; it may be async.
-           a file ends its expression with `;` (and a newline) — that terminator belongs to
-           the file's statement, not inside the call */
-        const factory = sourcePanel(source);
-        const mounted = await factory(env, api);
-        if (mounted) box.appendChild(mounted);
-        else box.appendChild(node("div", "mpanel-empty", "the module returned no node"));
-    } catch (problem) {
-        box.appendChild(node("div", "mpanel-empty",
-            "the module failed: " + (problem && problem.message ? problem.message : problem)));
-        /* WHAT IT TRIED TO RUN: the source's head, escaped — the quickest way to tell whether
-           the read handed over code, a quoted value, or something else entirely */
-        const excerpt = node("pre", "js-card-source");
-        excerpt.textContent = source.length > 600 ? source.slice(0, 600) + "…" : source;
-        box.appendChild(excerpt);
-    }
-    return box;
-}
-
-register("/m/web/portal_page/js_card", jsCardPanel, "js_card");
-
+/* ── a card's code from the machine ───────────────────────────────────────
+   the portal space keeps card code by type (/portal/card/<tid> => [js => <source address>]), and a session pins
+   each source when it opens: the page compiles the source into a factory that is called with the same (env, api) a
+   panel gets. a source is a function expression; a file ends its statement with `;`, which is not the
+   expression's. */
 function sourcePanel(source) {
     const body = source.replace(/[\s;]+$/, "");
     return new Function("env", "api", "return (" + body + ")(env, api);");

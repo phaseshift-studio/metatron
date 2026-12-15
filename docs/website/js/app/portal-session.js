@@ -18,11 +18,6 @@
 import { parse, deref, angleQuoted } from '../sdk/obj_mtron_serializer.js';
 import { codecUrl, frameText } from '../sdk/mtron-session.js';
 
-// An explicitly opened page wins on a fresh connection. A named snapshot owns its layout.
-export function useBrowserLayout(hasServerPage, explicit, snapshot) {
-    return !snapshot && (explicit || !hasServerPage);
-}
-
 export function cardKey(vid) {
     if (/^[A-Za-z0-9_-]+$/.test(vid) && !vid.startsWith("v_")) return vid;
     return "v_" + Array.from(new TextEncoder().encode(vid), (b) => b.toString(16).padStart(2, "0")).join("");

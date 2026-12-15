@@ -8,11 +8,11 @@ import tempfile
 import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-# Serve the real portal and exercise both mounts. Delay the session announcement
-# until the initial card owns the terminal, just as on a slower connection.
+# Serve the real portal and exercise both mounts: the session's page mounts a card that takes the terminal, then
+# the machine changes the page (a session notification) and the replacement card must take the same terminal.
 FIXTURE = """<script>
 Object.defineProperty(window, "indexedDB", {value: undefined});
-const page = "[title=>'console',layout=>[[tid=></m/sys/ui/console>,vid=></usr/marko/console>,view=>panel]]]";
+const page = (title) => "[title=>'" + title + "',layout=>[[tid=></m/sys/ui/console>,vid=></sys/console>,view=>panel]]]";
 const selector = "#page-loaded .obj-card #console-card";
 let terminal, firstCard;
 class FixtureSocket extends EventTarget {
@@ -24,23 +24,28 @@ class FixtureSocket extends EventTarget {
         setTimeout(() => {
             this.readyState = 1;
             this.dispatchEvent(new Event("open"));
-            if (this.url.pathname === "/portal") {
-                const announce = () => {
-                    terminal = document.querySelector(selector);
-                    if (!terminal) return setTimeout(announce, 10);
-                    firstCard = terminal.closest(".obj-card");
-                    this.reply("</portal/session/123ab>");
-                };
-                announce();
-            }
+            if (this.url.pathname === "/portal") this.reply("</portal/session/123ab>");
         });
     }
     reply(data) {
         setTimeout(() => this.dispatchEvent(new MessageEvent("message", {data})));
     }
     send(text) {
-        if (this.url.pathname === "/portal") this.reply("[page=>" + page + ",renderer=>[=>],card=>[=>]]");
-        else this.reply(String(text).includes("default.mtron") ? page : "noobj");
+        text = String(text);
+        if (this.url.pathname === "/portal") {
+            if (text.startsWith("true@")) return;
+            this.reply("[page=>" + page("first") + ",renderer=>[=>],card=>[=>]]");
+            /* once the session's page has a card that owns the terminal, the machine changes the page */
+            const announce = () => {
+                terminal = document.querySelector(selector);
+                if (!terminal) return setTimeout(announce, 10);
+                firstCard = terminal.closest(".obj-card");
+                this.reply("reply(start(true).to(</session>),<0xab>)");
+            };
+            announce();
+            return;
+        }
+        this.reply(text.includes("-<[page=>") ? "[page=>" + page("second") + ",card=>[=>]]" : "noobj");
     }
     close() { this.readyState = 3; }
 }

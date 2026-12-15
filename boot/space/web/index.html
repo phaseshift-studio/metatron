@@ -14,15 +14,18 @@
   ~    code is js/app/portal.js over js/sdk (no DOM) and js/ui, the design is
   ~    css/portal.css. no framework, no build step.
   ~  · every machine the page opens wears its own copy of <main>: its console, its
-  ~    sockets, its page object (a portal_page — default.mtron here). only the active
-  ~    machine's <main> is in the document.
+  ~    sockets, its page object (a portal_page). only the active machine's <main> is
+  ~    in the document.
   ~  · a card is an obj (tid + vid). a panel registered for its tid renders it
   ~    (js/ui/mtron-obj-panels.js); the mtron and json views come with every card.
   ~  · every read and evaluation rides ws_server's /mtron route: the console's own
-  ~    socket, and one reader socket per output codec.
-  ~  · the machine holds the page: save as… writes the portal_page there. the browser
-  ~    keeps only its copy of a layout edited here (IndexedDB, js/app/browser-pages.js)
-  ~    and its histories (localStorage).
+  ~    socket, and one reader socket per output codec. every one of them states the
+  ~    tab's place (move(<frame>)..), since a session keeps where its last frame ended.
+  ~  · the machine holds the page: the portal session (ws_server's /portal route) opens
+  ~    on the page its portal names, holds every edit made here, and says which page
+  ~    it opened on; save as… writes the page to an address the person chooses. the
+  ~    browser keeps only its copy of a layout edited here (IndexedDB,
+  ~    js/app/browser-pages.js) and its histories (localStorage).
   ~
   ~ PROTOCOL — the web console is bin/wsplus's protocol in a browser:
   ~   one text frame = one mtron expression; one reply frame = its answer;
@@ -47,11 +50,10 @@
   ~
   ~ KNOBS (override in the <meta> tags below, or per-visit with ?ws=, ?page=, ?css=, ?hl=):
   ~    metatron:ws         the mtron REPL endpoint      default ws://<host>:8555/mtron
-  ~    metatron:page       the page object to load      default fs:boot/space/web/default.mtron
+  ~    metatron:page       a page to open in place of the one the portal session opens on
   ~    metatron:boot       the boot file named in the top bar
   ~    metatron:highlight  where highlight.min.js + languages/mtron.min.js live (/highlight/)
-  ~    metatron:renderer-origins   additional trusted websocket origins serving executable card renderers
-    metatron:style      where portal.css lives (/css/portal.css)
+  ~    metatron:style      where portal.css lives (/css/portal.css)
   ~
   ~ beyond its own origin the page fetches only MathJax (cdn.jsdelivr.net), and only
   ~ when a panel shows LaTeX (js/ui/mathjax.js). the syntax colour is an optional
@@ -129,7 +131,7 @@
         <div class="topbar-right">
             <div class="status-line">
                 <span class="page-name">portal_page</span>
-                <span class="page-vid">fs:boot/space/web/default.mtron</span>
+                <span class="page-vid">…</span>
                 <button type="button" class="page-save" id="page-open"
                         title="open a page from this machine's file systems">open…
                 </button>
