@@ -152,6 +152,21 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
         assertEquals("[source,mtron]\n----\nmtron> " + statement + "\n==>" + result + "\n----", process(statement));
     }
 
+    /// A statement runs once, as the console runs a line: an answer that is itself applicable, a type or an instruction,
+    /// is shown as it is, never applied again (applied on noobj, it showed nothing). A bare instruction is a program, so
+    /// it runs, and on noobj it answers nothing.
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*/m/int                        % ==>int::T",
+            "|plus(1)                       % ==>plus(1)",
+            "*/m/theory/monoid_theory.tid() % ==>/m/theory/magma_theory",
+            "plus(1)                        % ''"
+    })
+    void testStatementRunsOnce(final String statement, final String result) {
+        assertEquals("[source,mtron]\n----\nmtron> " + statement + "\n" + (result.isEmpty() ? "" : result + "\n") + "----",
+                     process(statement));
+    }
+
     /// [HIDDEN] hides the entire multi-line statement (input and output).
     @Test
     public void testHiddenDirectiveMultiLineStatement() {

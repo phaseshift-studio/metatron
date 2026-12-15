@@ -22,6 +22,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
 import java.util.ArrayList;
@@ -520,7 +521,10 @@ public final class MtronPreprocessor {
             try {
                 Typer.Helper.set(Typer.CODE_RESOLVE, false);
                 Typer.Helper.set(Typer.INST_RNG, false);
-                final Obj input = SER.read(expr);
+                // ONE RUN, AS THE CONSOLE RUNS A LINE (Executor.submit): the statement is parsed, then applied once.
+                // SER.read evaluates what it reads, and applying that answer again ran an applicable answer (a type, an
+                // instruction) on noobj, so *monoid_theory and *$op showed nothing
+                final Obj input = ObjmtronSerializer.parse(expr);
                 final Obj result = input.apply();
                 if (result.isFail() && !error) {
                     LOG.error("no [ERROR] modifier in code block (docs are buggy): %s\n\t[{{r}}bad expression{{X}}]: %s\n", result, expr);
