@@ -228,6 +228,11 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                     // time
                     final Inst resolvedInst =
                             bound.hasf() ? FiberedRec.Helper.resolve(token.asType(), bound, inst) : bound;
+                    // A LIFT IS TYPED BY THE BUNDLE IT LIFTS ON (Marko, 2026-12-15): its instruction takes any obj, so
+                    // the type it answers on this bundle's type is the compiler's alone, and the call after it resolves
+                    // against that. A {?} answer drops its 0 wing for the next step as a filter's does
+                    final Type lifted = resolvedInst != bound && resolvedInst.hasf()
+                            ? FiberedRec.Helper.range(token.asType(), inst) : null;
                     // so a base domain's overload picked against it is a guess, left to run time and its objects. A step
                     // whose domain is # or generic binds as before, and so does a reducer, which gathers its stream here or
                     // never
@@ -301,7 +306,9 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                         // can never reach the map — a filter that emits ∅ short-circuits the chain. So drop
                         // the 0 wing ({0,n} → {n,n}) for compile-time typing only, leaving rng() itself maybe
                         // so isFilter()/isPredicate()/gather-classification still read the filter cardinality.
-                        token = resolvedInst.isFilter()
+                        token = null != lifted
+                                ? (lifted.c().isMaybe() ? lifted.c(lifted.c().max()) : lifted)
+                                : resolvedInst.isFilter()
                                 ? resolvedInst.rng().c(resolvedInst.tid().p().max())
                                 : resolvedInst.rng();
                         if (resolvedInst.isInitial()

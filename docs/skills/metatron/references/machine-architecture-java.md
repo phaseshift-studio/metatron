@@ -347,7 +347,13 @@ write nothing back. A range written on a call that reaches the bundle unbound de
 other projects, its answers held to that range; a call bound before it reached the bundle carries its overload's
 range, which decides nothing. `FiberedRec.Helper.lift` puts the call's point on the lift, which copies the whole
 bundle, and the fibers take the call without it; a spanned call stays unbound when it compiles, so `Inst#apply` walks
-its runs and each run resolves to a lift of its own.
+its runs and each run resolves to a lift of its own. A lift's instruction takes any obj (`#` to `#{*}`), so a stream
+the compiler typed by its first member still lifts member by member. What it answers on a bundle's type is
+`FiberedRec.Helper.range`, asked of each fiber's type as the lift asks each fiber's value: the bundle's type counted by
+the product of the counts the fibers' overloads answer, or, for a projection, the written range, else the answers'
+common type, counted by their sum. `Resolver.Helper.resolveCode` types the call after a lift by it. It is null, and
+the next call meets the lift's `#{*}`, where only the run time knows: an overload that declares no range, one whose
+range is wider than its fiber's type of the same form, a fiber that may be absent (`Type.Helper.optional`).
 `MFiberedRec.fiberedRec(rec)` wraps a bundle's fields without a copy, a check or a write.
 
 The default processor is **`SwarmProcessor`** (extends `VirtualThread`, implements `MonadProcessor`), a monadic step

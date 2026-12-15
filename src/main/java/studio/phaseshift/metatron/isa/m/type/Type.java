@@ -316,6 +316,14 @@ public interface Type extends Obj {
     }
 
     /**
+     * The fibers a fibered type names, in order: the keys (or paths) its bracket names ({@code rec[role]::T[…]@person}
+     * names {@code role}, {@code rec[geo/+]} the values below {@code geo}), each with the coefficient written on it.
+     */
+    default List<fURI> fibers() {
+        return this.tid().poly().stream().map(fiber -> f(fiber.trim())).toList();
+    }
+
+    /**
      * The types an instance's bracket gives its fibers ({@code person[ninja]} gives {@code role} a ninja), at the
      * instance's multiplicity ({@code person[ninja]{*}} holds {@code ninja{*}}). Empty unless the vid instantiates
      * the declaration: an anonymous rec bracket names fields, not types.
@@ -801,9 +809,17 @@ public interface Type extends Obj {
          * or the declaration types it so ({@code role=>?rec::T}); a field nothing types is required.
          */
         public static boolean testFibration(final Rec rec, final Type fiberedRec) {
-            return fiberedRec.tid().poly().stream().map(entry -> f(entry.trim())).allMatch(field ->
-                    field.c().isZeroable() || rec.has(field.basePath())
-                            || noobj().test(Optional.ofNullable(declaredField(fiberedRec, field.basePath())).orElse(ALL_TYPE)));
+            return fiberedRec.fibers().stream()
+                    .allMatch(field -> rec.has(field.basePath()) || optional(fiberedRec, field));
+        }
+
+        /**
+         * MAY THIS FIBER BE ABSENT? Where its entry admits zero ({@code rec[{?}k,j]}) or the declaration types it so
+         * ({@code role=>?rec::T}); a field nothing types is required.
+         */
+        public static boolean optional(final Type fiberedRec, final fURI field) {
+            return field.c().isZeroable()
+                    || noobj().test(Optional.ofNullable(declaredField(fiberedRec, field.basePath())).orElse(ALL_TYPE));
         }
 
         /**

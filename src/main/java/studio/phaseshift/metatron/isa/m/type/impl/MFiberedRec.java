@@ -31,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.RNG;
-import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFail.fail;
 import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
@@ -57,7 +56,7 @@ public class MFiberedRec extends MRec implements FiberedRec {
 
     @Override
     public List<fURI> fibers() {
-        return this.type().tid().poly().stream().map(fiber -> f(fiber.trim())).toList();
+        return this.type().fibers();
     }
 
     @Override
@@ -67,9 +66,8 @@ public class MFiberedRec extends MRec implements FiberedRec {
         // a written call does: a call the compiler bound ahead of the bundle (a stream's member, typed #) carries its
         // overload's own range, which decides nothing, so start(*kai,*jin).hurt(2) lifts. The fibers take a written
         // range's call without it
-        final fURI named = !inst.hasf() && inst.hasRng() ? Obj.Helper.specificTypeId(inst.rng()) : null;
-        final boolean written = null != named && !named.isGeneric() && !named.hasPattern();
-        final Inst step = written ? inst.tid(inst.tid().removeQ(RNG)) : inst;
+        final Type written = FiberedRec.Helper.written(inst);
+        final Inst step = null != written ? inst.tid(inst.tid().removeQ(RNG)) : inst;
         final List<fURI> reached = new ArrayList<>();
         final List<Obj> held = new ArrayList<>();
         final List<Obj> answers = new ArrayList<>();
@@ -95,7 +93,7 @@ public class MFiberedRec extends MRec implements FiberedRec {
             // A NAMESPACE-QUALIFIED FIBER IS NEVER HELD: it belongs to the wild fiber (`rec[geo:+]`), and the rec it
             // wraps is a feature whose geometry ANSWERS — the result surfaces rather than being written back
             final Obj type = Type.Helper.unit(value.type());
-            keeps = keeps && !fiber.hasPattern() && !fiber.hasScheme()
+            keeps = keeps && FiberedRec.Helper.writtenBack(fiber)
                     && rhs.stream().allMatch(answer -> Type.Helper.unit(answer).test(type));
             reached.add(fiber);
             held.add(value);
@@ -103,14 +101,14 @@ public class MFiberedRec extends MRec implements FiberedRec {
         }
         if (reached.isEmpty())
             return noobj();
-        final boolean lifts = written ? this.testByID(Type.Helper.unit(inst.rng())) : keeps;
+        final boolean lifts = null != written ? this.testByID(Type.Helper.unit(written)) : keeps;
         if (lifts && !keeps)
             return fail("%s asks for the bundle, but a fiber's answer is no longer its type or the fiber is never"
                     + " written back", inst);
         if (!lifts) {
             // the results of the instruction, summed (fight: ninja => str answers the str), of the written range if any
             final Obj projected = objs(answers.stream().filter(answer -> !answer.isNoObj()).iterator());
-            final Obj range = written ? Type.Helper.unit(inst.rng()) : null;
+            final Obj range = null != written ? Type.Helper.unit(written) : null;
             return null != range && projected.stream().anyMatch(answer -> !Type.Helper.unit(answer).test(range))
                     ? fail("%s projects to %s, which is not of its written range", inst, projected)
                     : projected;

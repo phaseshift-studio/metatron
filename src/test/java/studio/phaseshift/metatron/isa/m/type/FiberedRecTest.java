@@ -23,6 +23,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.type.impl.MType;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * {@link FiberedRec}: a call about a fiber's value answers the bundle with that fiber moved (the LIFT), a call that
@@ -654,8 +660,179 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "start(*kai,*jin).hurt(2)>>name                            % {'kai','jin'}",
             "start(*kai,*jin).hurt?ninja<=(2)>>hp                      % {98,88}",
             "start(*kai,*jin).hurt?ninja<=(2)>>name                    % noobj",
+            // along a chain, a written range decides at the step that writes it
+            "*team.hurt(2).hurt?ninja<=(2)                             % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt?ninja<=(2)   % {ninja::[hp=>96,weapon=>uzi],ninja::[hp=>46,weapon=>sai]}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAWrittenRangeDecides(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * THE LIFT IS TYPED (Marko, 2026-12-15: "it forces the compiler to type hurt as hurt?human<=human()"). What a lift
+     * answers on a bundle's type is asked of each fiber's type as the lift asks each fiber's value: the bundle, counted
+     * by the product of the counts its fibers answer ({@code hurt} answers one ninja at each, so one duo; the filter
+     * {@code slay} none or one at each, so a duo or none; {@code spar} any number, so any number of duos), or, when a
+     * fiber changes type or the call writes another range, the projection, counted by the sum of its fibers' answers
+     * ({@code vigor} reads two ints off a duo and one off a human, whose horse it is not about; {@code size} an int and
+     * a real off a tagged, typed by what the two share). Only what the run time is bound to do is typed: an overload
+     * that declares no range ({@code bump}), a range wider than the fiber's type of the same form ({@code heal}
+     * answers a rec, which a healed ninja still is) and a fiber that may be absent (an optional value in the bracket,
+     * {@code scout}'s {@code {?}role}, or an optional type in the shape, {@code ranger}'s {@code role=>rec{?}::T})
+     * leave it to the run time.
+     */
+    @Training.SkipTraining(reason = "asserts the compiler's type for a lift, not what the code evaluates to")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "scout -> noobj",
+            "scout -> rec[{?}role]::T[?[name=>str::T]]@scout",
+            "ranger -> noobj",
+            "ranger -> rec[role]::T[?[name=>str::T,role=>rec{?}::T]]@ranger",
+            "tagged -> noobj",
+            "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
+            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
+            "|inst?int<=ninja(){ >>hp }@vigor",
+            "|inst?rec<=ninja(){ >>= [hp=> + 1] }@heal",
+            "bump?dom=int -> |inst?<=int(){ plus(1) }",
+            "bump?dom=str -> |inst?<=str(){ plus('!') }",
+            "size?dom=int -> |inst?int<=int(){ plus(0) }",
+            "size?dom=str -> |inst?real<=str(){ 1.5 }",
+    })
+    @CsvSource(value = {
+            // bundle type         % call               % what the lift answers on it
+            "duo[ninja,ninja]      % hurt(2)            % duo[ninja,ninja]",
+            "duo[ninja,ninja]      % slay()             % duo[ninja,ninja]{?}",
+            "duo[ninja,ninja]      % spar()             % duo[ninja,ninja]{*}",
+            "duo[ninja,ninja]      % vigor()            % /m/int{2}",
+            "duo[ninja,ninja]      % hurt?ninja<=(2)    % ninja{2}",
+            "duo[ninja,ninja]      % hurt?duo<=(2)      % duo[ninja,ninja]",
+            "human[ninja,horse]    % hurt(2)            % human[ninja,horse]",
+            "human[ninja,horse]    % slay()             % human[ninja,horse]{?}",
+            "human[ninja,horse]    % vigor()            % /m/int",
+            "tagged[int,str]       % size()             % #{2}",
+            "tagged[int,str]       % bump()             % null",
+            "duo[ninja,ninja]      % heal()             % null",
+            "scout[ninja]          % hurt(2)            % null",
+            "ranger[ninja]         % hurt(2)            % null",
+    }, delimiter = '%')
+    public void testTheLiftIsTyped(final String bundle, final String call, final String range) {
+        final Obj parsed = ObjmtronSerializer.parse(call);
+        final Inst inst = parsed.isCode() ? parsed.asCode().insts().getFirst() : (Inst) parsed;
+        final Type lifted = FiberedRec.Helper.range(MType.T(fURI.Singleton.f(bundle)), inst);
+        assertEquals(range, null == lifted ? "null" : Obj.Helper.specificTypeId(lifted).c(lifted.c()).toString(),
+                bundle + "." + call);
+    }
+
+    /**
+     * THE CALL AFTER A LIFT RESOLVES AGAINST THE BUNDLE. The compiler types the call after a lift by what the lift
+     * answers, so on a duo {@code hurt(2).slay()} compiles {@code slay} to its own lift (any obj in, {@code #}), never
+     * to the one ninja's overload; a filter's {@code {?}} drops its 0 wing as it does after any filter, so
+     * {@code slay().hurt(2)} lifts too. After a projection the call meets what the projection answered: the ninjas
+     * {@code hurt?ninja<=} answers take their own {@code hurt}, the ints {@code vigor} answers their own {@code plus}.
+     */
+    @Training.SkipTraining(reason = "asserts the domain of the compiled call, not what the code evaluates to")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "scout -> noobj",
+            "scout -> rec[{?}role]::T[?[name=>str::T]]@scout",
+            "ranger -> noobj",
+            "ranger -> rec[role]::T[?[name=>str::T,role=>rec{?}::T]]@ranger",
+            "tagged -> noobj",
+            "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
+            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
+            "|inst?int<=ninja(){ >>hp }@vigor",
+            "|inst?rec<=ninja(){ >>= [hp=> + 1] }@heal",
+            "bump?dom=int -> |inst?<=int(){ plus(1) }",
+            "bump?dom=str -> |inst?<=str(){ plus('!') }",
+            "size?dom=int -> |inst?int<=int(){ plus(0) }",
+            "size?dom=str -> |inst?real<=str(){ 1.5 }",
+    })
+    @CsvSource(value = {
+            // code                                                         % the last call's compiled domain
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).slay()          % #",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].slay().hurt(2)          % #",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(2).hurt(2).hurt(2) % #",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt?ninja<=(2).hurt(2) % ninja",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].vigor().plus(1)         % /m/int",
+    }, delimiter = '%')
+    public void testTheCallAfterALiftResolvesAgainstTheBundle(final String code, final String domain) {
+        final Code compiled = Machine.current().compiler().process().apply(ObjmtronSerializer.parse(code)).asCode();
+        assertEquals(domain, String.valueOf(compiled.insts().getLast().tid().dom()), code + " compiled to " + compiled);
+    }
+
+    /**
+     * THE LIFT TAKES ANY OBJ. The type the compiler gives a lift is its own knowledge, never a contract the lift is held
+     * to: a stream the compiler typed by its first member ({@code start} binds its type to the first argument) lifts
+     * member by member, a ninja among humans taking its own {@code hurt} and a duo among humans lifting as a duo. What
+     * the run time decides stays the run time's: a {@code heal} that keeps its ninja lifts, a fiber that is absent
+     * leaves nothing to lift ({@code noobj}, a miss and no failure), a projection reads what is there, and a filter's
+     * survivors and a fan-out's bundles lift on.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T,weapon=>uri::T]]@ninja",
+            "horse -> noobj",
+            "horse -> rec::T[?[stamina=>int::T]]@horse",
+            "human -> noobj",
+            "human -> rec[role,mount]::T[?[name=>str::T,age=>int::T]]@human",
+            "duo -> noobj",
+            "duo -> rec[a,b]::T@duo",
+            "scout -> noobj",
+            "scout -> rec[{?}role]::T[?[name=>str::T]]@scout",
+            "ranger -> noobj",
+            "ranger -> rec[role]::T[?[name=>str::T,role=>rec{?}::T]]@ranger",
+            "tagged -> noobj",
+            "tagged -> rec[hits,label]::T[?[hits=>int::T,label=>str::T]]@tagged",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
+            "|inst?ninja{?}<=ninja(){ is(>>hp.gt(60)) }@slay",
+            "|inst?ninja{*}<=ninja(){ {0,1}hurt(10) }@spar",
+            "|inst?int<=ninja(){ >>hp }@vigor",
+            "|inst?rec<=ninja(){ >>= [hp=> + 1] }@heal",
+            "bump?dom=int -> |inst?<=int(){ plus(1) }",
+            "bump?dom=str -> |inst?<=str(){ plus('!') }",
+            "size?dom=int -> |inst?int<=int(){ plus(0) }",
+            "size?dom=str -> |inst?real<=str(){ 1.5 }",
+            "pairing -> noobj",
+            "pairing -> rec[{?}a,{?}b]::T@pairing",
+    })
+    @CsvSource(value = {
+            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2)>>hp     % 8",
+            "start(human[ninja,horse]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]]).hurt(2)>>a>>hp                          % 98",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].heal()>>b>>hp                                        % 51",
+            "scout[ninja]::[name=>'ezra'].hurt(2)                     % noobj",
+            "scout[ninja]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp  % 98",
+            "ranger[ninja]::[name=>'ezra'].hurt(2)                    % noobj",
+            "ranger[ninja]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi]].hurt(2)>>role>>hp % 98",
+            "pairing[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi]].vigor()  % 100",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].hurt(-20).slay().hurt(2)>>b>>hp                      % 68",
+            "duo[ninja,ninja]::[a=>ninja::[hp=>100,weapon=>uzi],b=>ninja::[hp=>50,weapon=>sai]].spar().count()                                       % 4",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testTheLiftTakesAnyObj(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 

@@ -18,20 +18,24 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
+import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec.fiberedRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 
 /**
  * fibered rec — a {@code rec::T} of a named FIBERED declaration, realized as a BUNDLE (the outer rec) and the FIBERS
@@ -60,6 +64,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
  * for the fibers' answers instead, a projection whose answers must be of that range. A lift writes back what its
  * fibers held, so asking for the bundle when a fiber changes type fails. A call the compiler bound before it reached
  * the bundle carries its overload's own range, which decides nothing.
+ * <p>
+ * THE LIFT IS TYPED (Marko, 2026-12-15: "it forces the compiler to type hurt as hurt?human<=human()"): the compiler
+ * types what a lift answers on a bundle's type ({@link Helper#range}), so {@code hurt} on a human answers the human
+ * and the call after it resolves against the human and lifts as it compiles too.
  * <p>
  * An instruction about the bundle ITSELF — a typer, a generic domain, the rec form, or the bundle's own name — is the
  * bundle's, applied to it alone as any instruction is applied to any rec, and the fibers are not asked.
@@ -145,10 +153,26 @@ public interface FiberedRec extends Rec {
         }
 
         /**
+         * THE RANGE THE CALLER WROTE ({@code hurt?ninja<=(2)}), as a call that reaches the bundle unbound carries it. A
+         * call the compiler bound before it reached the bundle carries its overload's own range, which decides nothing.
+         *
+         * @return the written range, or null when the call is bound, writes none, or writes a generic or pattern range
+         */
+        public static Type written(final Inst inst) {
+            if (inst.hasf() || !inst.hasRng())
+                return null;
+            final fURI named = Obj.Helper.specificTypeId(inst.rng());
+            return named.isGeneric() || named.hasPattern() ? null : inst.rng();
+        }
+
+        /**
          * The LIFT of a call: it carries the CALL, unbound, so every fiber resolves its own overload of it (the
          * parallel fibers) — an instruction bound for one subject would be offered to fibers it is not about. It takes
-         * one obj and answers any (the bundle when it lifts, the results when it projects), and shipped without its
-         * function it re-resolves to the same lift.
+         * any obj and answers any number (the bundle when it lifts, the results when it projects, a value that is no
+         * bundle the call's own answer), so a stream the compiler typed by its first member lifts member by member.
+         * That signature is no contract a lane writes onto the call it ships ({@code Rewriter.Helper}), so the call
+         * travels as written and the machine it reaches lifts it again. What the lift answers on a bundle's type is
+         * {@link #range}, which types the call after it when code compiles.
          * <p>
          * THE CALL'S POINT IS THE LIFT'S (Marko, 2026-12-15): a point copies the whole lifted call, so the lift carries
          * it and every fiber takes the call without it: {@code hurt{3}(2)} on a duo is three duos each hurt once, not
@@ -161,6 +185,70 @@ public interface FiberedRec extends Rec {
             final Inst step = inst.tid(called.cLess());
             return instC(called.basePath().dom(ALL).rng(ALL_STAR).p(called.p()), lst(), (lhs, lifted) ->
                     isBundle(lhs) ? fiberedRec(lhs.asRec()).lift(step) : Processor.Helper.apply(lhs, step));
+        }
+
+        /**
+         * WHAT A LIFT ANSWERS ON A BUNDLE'S TYPE (Marko, 2026-12-15: "it forces the compiler to type hurt as
+         * hurt?human<=human()"), asked of each fiber's TYPE as {@link FiberedRec#lift} asks each fiber's value: the
+         * compiler types the call after a lift by it, so that call resolves against the bundle and lifts as it compiles
+         * too. A lift answers the bundle, counted by the PRODUCT of the counts its fibers answer, one bundle for each
+         * combination ({@code slay}'s {@code {?}} on each of two ninjas leaves a duo or none). A projection answers the
+         * SUM of its fibers' answers, of the range the caller wrote, else of the answers' common type. It is the
+         * compiler's knowledge, never the lift's contract: the lift takes any obj ({@link #lift}).
+         * <p>
+         * Only what the run time is bound to do is typed. A fiber that may be absent ({@link Type.Helper#optional}) may
+         * leave nothing to lift. An overload that declares no range answers a type nobody knows, and one whose range is
+         * wider than its fiber's type but of the same form ({@code heal: ninja => rec}) may or may not keep the fiber.
+         *
+         * @param bundle the bundle's type the call is resolved against
+         * @param call   the call as written
+         * @return the range, or null when the run time decides it: the type gives its fibers no types, the call is
+         * about none of them, a fiber it is about may be absent, or an answer's type is unknown or may or may not be
+         * the fiber's
+         */
+        public static Type range(final Type bundle, final Inst call) {
+            final List<fURI> names = bundle.fibers();
+            final List<Type> fibers = bundle.recFibers();
+            if (names.size() != fibers.size())
+                return null;
+            final Type written = written(call);
+            final Inst step = null == written ? call : call.tid(call.tid().removeQ(RNG));
+            final List<Type> answers = new ArrayList<>();
+            cInt product = cInt.ONE();
+            cInt sum = cInt.ZERO();
+            boolean keeps = true;
+            for (int i = 0; i < fibers.size(); i++) {
+                final Type fiber = Type.Helper.unit(fibers.get(i)).asType();
+                final Inst cinst = step.resolve(fiber);
+                if (!applicable(false, fiber, cinst, step))
+                    continue;
+                final Type answer = cinst.rng();
+                final Type unit = Type.Helper.unit(answer).asType();
+                final boolean kept = unit.test(fiber);
+                if (Type.Helper.optional(bundle, names.get(i)) || answer.isRootType()
+                        || Obj.Helper.specificTypeId(answer).isGeneric()
+                        || (!kept && unit.baseTypeID().basePath().equals(fiber.baseTypeID().basePath())))
+                    return null;
+                keeps = keeps && writtenBack(names.get(i)) && kept;
+                answers.add(unit);
+                product = product.mult(answer.c());
+                sum = sum.plus(answer.c());
+            }
+            if (answers.isEmpty())
+                return null;
+            if (null != written ? bundle.testByID(Type.Helper.unit(written)) : keeps)
+                return T(Obj.Helper.specificTypeId(bundle).cLess().s(null).c(product));
+            final Type projected = null != written ? written : Type.Helper.findLCD(answers);
+            return T(Obj.Helper.specificTypeId(projected).cLess().s(null).c(sum));
+        }
+
+        /**
+         * IS A FIBER'S ANSWER WRITTEN BACK? A fiber whose path has a pattern ({@code rec[geo/+]}) or a scheme
+         * ({@code rec[geo:+]}) reads several values, a feature whose geometry ANSWERS, so its results surface rather
+         * than going back into the bundle.
+         */
+        public static boolean writtenBack(final fURI fiber) {
+            return !fiber.hasPattern() && !fiber.hasScheme();
         }
 
         /**

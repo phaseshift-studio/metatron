@@ -782,6 +782,13 @@ The rest of the rules:
   projects to the ninja, whose answers must be of that range. A lift writes back what its fibers held, so asking for
   the bundle when a fiber changes type fails. A call bound before it reached the bundle (a stream's member) carries
   its overload's own range, which decides nothing.
+- **the lift is typed** (Marko, 2026-12-15): the compiler types what a lift answers on a bundle's type, so `hurt` on
+  a duo of ninjas answers a duo, and the call after it resolves against the duo, compiling to its own lift when it is
+  about the fibers. The count is the product of the counts the fibers answer: a filter on ninjas types `duo{?}`, a
+  call that answers any number of ninjas `duo{*}`. A projection's count is their sum: an int read off each ninja types
+  `int{2}`. The type is the compiler's alone, never the lift's contract: the lift takes any obj, so a stream the
+  compiler typed by its first member still lifts member by member. What only the run time knows stays untyped: an
+  overload that declares no range, a range wider than its fiber's type, a fiber that may be absent.
 - a `fail::` from a fiber the call DID apply to is not the identity — it PROPAGATES — or a call that broke on one
   fiber would read as a success.
 - a lift is **one level deep**: each fiber resolves the call against the object it holds, so a fiber that is itself a

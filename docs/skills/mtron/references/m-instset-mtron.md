@@ -192,7 +192,8 @@ mounted, and a rewrite is *code*.
 A declaration's bracket names fields as **fibers**. A call about a fiber's type runs on every fiber it is about and
 answers the bundle with those fibers moved (the lift). A call that changes a fiber's type answers the fibers' results
 instead (the projection). A call about the bundle itself, such as `>>`, a typer or the bundle's own name, runs on the
-bundle alone. The rules are in [type-system-mtron.md](type-system-mtron.md), under "lifting".
+bundle alone. The compiler types what a lift answers on a bundle (`hurt` on a duo answers a duo), so the call after
+it resolves against the duo. The rules are in [type-system-mtron.md](type-system-mtron.md), under "lifting".
 
 ```mtron_pre
 [HEADER] a duo of ninjas: the bracket names the fibers a and b
