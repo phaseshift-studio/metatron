@@ -101,13 +101,15 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"review/unrelated", "decider/sum/bG9jYWw", "decider/sum/+/bG9jYWw", "decider/sum/YQ/Y"})
+    @CsvSource(delimiter = '%', value = {"review/unrelated", "decider/sum/bG9jYWw", "decider/sum/+/bG9jYWw", "decider/sum/YQ/Y"})
     void testUnrelatedProbeDoesNotMeasureExecution(final String key) {
         final Machine machine = Machine.current();
         final Analyzer analyzer = machine.compiler().analyzer();
         final Code code = machine.compiler().apply(Machine.parse("start(2).plus(3)"));
         final Code tagged = code.tid(code.tid().q("latency_probe", key));
+        final long before = analyzer.analysis().atDirect(ProcessCompiler.CODE_COUNT).intValue();
         checkEquality(LOG, Machine.evaluate(tagged), jnt(5), true);
+        checkEquality(LOG, analyzer.analysis().atDirect(ProcessCompiler.CODE_COUNT), jnt(before + 1), true);
         checkEquality(LOG, machine.processor().apply(tagged).apply(noobj()), jnt(5), true);
         checkEquality(LOG, analyzer.analysis().atDirect(f(key)), noobj(), true);
     }
