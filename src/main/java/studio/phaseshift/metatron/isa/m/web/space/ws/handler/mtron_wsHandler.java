@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.web.space.ws.handler;
 
 import org.java_websocket.WebSocket;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mach.machInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Parser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
@@ -33,6 +34,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.TypeBuilder;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
@@ -133,6 +135,14 @@ public class mtron_wsHandler extends WebSocketRec {
             }), MUTABLE);
     }
 
+    /**
+     * WHERE THE SESSION STANDS (Marko, 2026-12-15: "if a session is persisted ... move() is persisted on the server
+     * side"): the location of the machine its last frame ended in, null while that is the machine its route serves.
+     * A frame runs on whichever pooled thread takes it, so the session, not a thread, holds its place, as the console's
+     * prompt holds a worker's landing ({@code AbstractThread#landedPerspective}).
+     */
+    private final AtomicReference<fURI> stands = new AtomicReference<>();
+
     public mtron_wsHandler(final Map<Obj, Obj> jvm, final fURI vid) {
         super(jvm, WS_MTRON_HANDLER_TID, vid);
         install(this);
@@ -165,7 +175,7 @@ public class mtron_wsHandler extends WebSocketRec {
             return;
         }
         try {
-            final Obj answer = mtron_wsHandler.evaluate(message);
+            final Obj answer = this.evaluate(message);
             // the guard the serializer read applies: an uncaught fail would skip on_message's function, and the client
             // would wait out its deadline for a reply that is never sent
             this.onMessage(conn, answer.isFail() ? answer.asFail().caughtTransient() : answer);
@@ -204,11 +214,32 @@ public class mtron_wsHandler extends WebSocketRec {
         return input.isMtron() || input.isMtronUI();
     }
 
-    private static Obj evaluate(final String frame) {
+    /**
+     * One frame, where the session stands. The thread comes in at the machine the session's route serves; a frame
+     * starts in the machine the last one ended in (read as a move reads its address, so a machine popped since leaves
+     * the session at its route's) and the session adopts where this one ends BEFORE it is answered: a client sends its
+     * next frame once it has the answer, and that frame must find the session where this one left it.
+     */
+    private Obj evaluate(final String frame) {
+        final Machine route = Machine.current();
+        final fURI location = this.stands.get();
+        if (null != location) {
+            try {
+                Machine.current(machInstSet.Helper.machineAt(route, location, "move"));
+            } catch (final RuntimeException e) {
+                LOG.debug("session machine %s is gone, back to the route's", location);
+                this.stands.compareAndSet(location, null);
+            }
+        }
         try {
             return Machine.evaluate(Parser.Helper.toCode(Machine.parse(frame)));
         } catch (final Exception e) {
             return fail(e);
+        } finally {
+            final Machine landed = Machine.current();
+            this.stands.set(machInstSet.Helper.sameFrame(landed, route) ? null : landed.vid());
+            // the answer leaves from the route's machine, as every frame's always has
+            Machine.current(route);
         }
     }
 

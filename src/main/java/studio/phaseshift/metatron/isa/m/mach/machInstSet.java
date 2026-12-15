@@ -2802,10 +2802,16 @@ public class machInstSet extends AbstractInstSet {
                                                             // value to the lhs would
                                                             // compress that coefficient away ({3}34 came back
                                                             // as 34 that way)
+                                                            // A SHIPPED PROGRAM ENDS WHERE IT STARTED: the
+                                                            // session it arrived on keeps its own place
+                                                            // (wsServer adopts a frame's landing), and a
+                                                            // round trip's move must not re-home the next
+                                                            // program the peer sends
                                                             Obj payload;
                                                             try {
-                                                                payload = inst.arg(0)
-                                                                        .apply(noobj());
+                                                                payload = Machine.Helper.evalAt(
+                                                                        Machine.current(),
+                                                                        () -> inst.arg(0).apply(noobj()));
                                                             } catch (final Exception e) {
                                                                 payload = fail(e);
                                                             }

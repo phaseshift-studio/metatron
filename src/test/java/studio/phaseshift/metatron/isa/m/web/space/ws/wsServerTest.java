@@ -680,4 +680,118 @@ public class wsServerTest extends AbstractMetatronTest {
             child.pop();
         }
     }
+
+    /**
+     * A SESSION KEEPS WHERE IT STANDS (Marko, 2026-12-15: "if a session is persisted, it should maintain the same thread
+     * on the server and thus, move() is persisted on the server side"). One connection's frames, each answered before
+     * the next is sent: a bare move stands for the session's next frame, a move that heads its frame's chain lands
+     * where its chain ends, and a second connection on the same route stands where its own route put it.
+     */
+    @Test
+    void testAMoveStandsForItsSessionsNextFrame() throws Exception {
+        final Machine child = this.whereProbe("~::ws_move_child::");
+        final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> others = new LinkedBlockingQueue<>();
+        final WebSocketClient session = this.client("/mtron", replies);
+        final WebSocketClient other = this.client("/mtron", others);
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        assertTrue(other.connectBlocking(2, TimeUnit.SECONDS), "the other session dials the route");
+        try {
+            final List<String> seen = new ArrayList<>();
+            for (final String frame : List.of(
+                    "*<~/probe/where>",
+                    "move(<::ws_move_child::>)",
+                    "*<~/probe/where>",
+                    "move(<::>)..*<~/probe/where>",
+                    "move(<::ws_move_child::>)..*<~/probe/where>",
+                    "*<~/probe/where>"))
+                seen.add(frame + " => " + ask(session, replies, frame));
+            seen.add("(other) *<~/probe/where> => " + ask(other, others, "*<~/probe/where>"));
+            assertEquals(List.of("root", "?", "child", "root", "child", "child", "root"), stood(seen),
+                    "where each frame stood:\n  " + String.join("\n  ", seen));
+        } finally {
+            session.closeBlocking();
+            other.closeBlocking();
+            Machine.current(child);
+            child.pop();
+        }
+    }
+
+    /**
+     * A SESSION WHOSE MACHINE IS GONE STANDS AT ITS ROUTE'S AGAIN: the place is a location, read as a move reads it, so
+     * a frame after the pop starts at the route's machine instead of in a closed one.
+     */
+    @Test
+    void testAPoppedMachineReturnsItsSessionToItsRoute() throws Exception {
+        final Machine child = this.whereProbe("~::ws_popped_child::");
+        final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
+        final WebSocketClient session = this.client("/mtron", replies);
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        try {
+            final List<String> seen = new ArrayList<>();
+            seen.add("move(<::ws_popped_child::>) => " + ask(session, replies, "move(<::ws_popped_child::>)"));
+            seen.add("*<~/probe/where> => " + ask(session, replies, "*<~/probe/where>"));
+            Machine.current(child);
+            child.pop();
+            seen.add("(popped) *<~/probe/where> => " + ask(session, replies, "*<~/probe/where>"));
+            assertEquals(List.of("?", "child", "root"), stood(seen), "where each frame stood:\n  " + String.join("\n  ", seen));
+        } finally {
+            session.closeBlocking();
+        }
+    }
+
+    /**
+     * A SHIPPED PROGRAM NEVER MOVES ITS SESSION: a round trip's payload ({@code reply(<payload>, <tag>)}) is evaluated
+     * where the session stands and ends there, so a peer's next program starts where its last one did.
+     */
+    @Test
+    void testAShippedProgramNeverMovesItsSession() throws Exception {
+        final Machine child = this.whereProbe("~::ws_reply_child::");
+        final BlockingQueue<String> replies = new LinkedBlockingQueue<>();
+        final WebSocketClient session = this.client("/mtron", replies);
+        assertTrue(session.connectBlocking(2, TimeUnit.SECONDS), "the session dials the route");
+        try {
+            final List<String> seen = new ArrayList<>();
+            final String trip = "reply(move(<::ws_reply_child::>)..*<~/probe/where>, <0xa1f30b7c>)";
+            seen.add(trip + " => " + ask(session, replies, trip));
+            seen.add("*<~/probe/where> => " + ask(session, replies, "*<~/probe/where>"));
+            assertEquals(List.of("child", "root"), stood(seen), "where each frame stood:\n  " + String.join("\n  ", seen));
+        } finally {
+            session.closeBlocking();
+            Machine.current(child);
+            child.pop();
+        }
+    }
+
+    /**
+     * the socket serves /mtron from the root, and {@code ~/probe/where} answers 'root' at the root and 'child' in the
+     * child pushed at {@code label}; the thread stands at the root again
+     */
+    private Machine whereProbe(final String label) {
+        final Machine root = Machine.current();
+        wsServer.serve(this.socket, mtron("/mtron"));
+        Machine.write(f("/probe/where"), str("root"));
+        final Machine child = root.push(f(label));
+        Machine.write(f("~/probe/where"), str("child"));
+        Machine.current(root);
+        return child;
+    }
+
+    /**
+     * one frame, answered before the next is sent: a session's frames may otherwise run side by side
+     */
+    private static String ask(final WebSocketClient session, final BlockingQueue<String> replies, final String frame)
+            throws InterruptedException {
+        session.send(frame);
+        return replies.poll(5, TimeUnit.SECONDS);
+    }
+
+    /**
+     * where each frame stood, by the probe it read: 'child', 'root', or ? for a frame that read no probe
+     */
+    private static List<String> stood(final List<String> seen) {
+        return seen.stream()
+                .map(line -> line.contains("'child'") ? "child" : line.contains("'root'") ? "root" : "?")
+                .toList();
+    }
 }
