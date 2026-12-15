@@ -37,29 +37,18 @@ import(/m/db/tble);
                   q   => [mintq::[=>],docq::[=>],subq::[=>],incrq::[=>]]]@~::mem/space/usr;       
  fsspace::[pattern    => local:#,
             route     => [local:=><~/>]]@~::mem/space/fs/home;
- http_server::[origin => !*boot/args/web/http/origin,
-               route  => [/portal    => <metatronfs:boot/space/web>,
-                          /css       => <metatronfs:docs/website/css>,
-                          /js        => <metatronfs:docs/website/js>,
-                          /highlight => <metatronfs:docs/website/highlight>,
-                          /images    => <metatronfs:docs/website/images>,
-                          /docs      => <metatronfs:docs/website>,
-                          /          => <metatronfs:boot/space/home>]];
+[== the installation's files: bin/metatron runs from the installation's root ==]
+ fsspace::[pattern    => fs:#,
+            q         => [mimeq::[=>]],
+            route     => [fs: => <.>]]@~::mem/space/fs/root;
+[== the web presence: the portal page and its sessions, mcp and the mtron repl ==]
+*boot/args/web/http/origin.<fs:boot/space/web/http.mtron>();
+*boot/args/web/ws/origin.<fs:boot/space/web/ws.mtron>();
+<fs:boot/space/web/default.mtron>.<fs:boot/space/web/portal.space.mtron>();
  http_client::[host   => <http://#>];
  http_client::[host   => <https://#>];
- portal::[pattern => </portal/#>,
-         library => [js => </portal/js/cards/panels.js>],
-         default_page => <metatronfs:boot/space/web/default.mtron>,
-         q => [subq::[=>]],
-         route => [</portal/js/cards/panels.js> => <metatronfs:docs/website/js/ui/mtron-obj-panels.js>,
-                   </portal/js/cards> => <metatronfs:boot/space/web/cards>]]@~::mem/space/portal;
-[</m/web/portal_page/hello> => [js => </portal/js/cards/hello.js>]]@</portal/card>;
-ws_server::[origin   => !*boot/args/web/ws/origin,
-             route    => [/portal => <~::mem/space/portal>,
-                           /mtron    => mtron_ws,
-                          /mcp      => mcp_mtron]];
 mdns_discovery::[=>];
-console::[=>]@/usr/ui/console;
+console::[=>]@/sys/console;
 *boot/args.print(_,'\n');
 print('\n{{y}}mounting {{b}}boot/usr/# {{y}}to {{b}}/usr/# {{g}}(count:{{y}}${*x}{{g}}){{X}}\n');
  

@@ -19,14 +19,17 @@
 package studio.phaseshift.metatron;
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
@@ -65,6 +68,7 @@ public class BootHelperTest extends AbstractMetatronTest {
     @CsvSource(value = {
             "boot/space/web/ws.mtron",
             "boot/space/web/http.mtron",
+            "boot/space/web/portal.space.mtron",
             "boot/space/mem/home.mtron",
             "boot/space/tble/sqlite.mtron",
             "boot/space/tble/mariadb.mtron",
@@ -112,6 +116,28 @@ public class BootHelperTest extends AbstractMetatronTest {
     }
 
     /**
+     * THE PORTAL HELPER MOUNTS THE PORTAL: applied to the page a new session opens on, portal.space.mtron constructs the
+     * portal space where ws.mtron's /portal route reads it (~::mem/space/portal), that page its default, and writes the
+     * card catalog into it, so every boot that serves the portal serves the same space from one definition.
+     */
+    @Test
+    void testThePortalHelperMountsThePortalAndItsCards() throws IOException {
+        final List<Obj> evaluated = Machine.Helper.evaluate(Path.of("boot/space/web/portal.space.mtron").toFile(), error -> {}).toList();
+        assertFalse(evaluated.isEmpty(), "the portal helper evaluates to its instruction");
+        final fURI page = f("fs:boot/space/web/default.mtron");
+        final Obj portal = evaluated.getFirst().asInst().apply(uri(page));
+        try {
+            assertInstanceOf(PortalSpace.class, portal, "the helper constructs the portal: " + portal);
+            assertInstanceOf(PortalSpace.class, Machine.read(f("~::mem/space/portal")), "mounted where the /portal route reads it");
+            checkEquality(LOG, portal.asRec().<Obj>at(uri("default_page")), uri(page), true);
+            checkEquality(LOG, Space.Helper.strip(Machine.read(f("/portal/card"))),
+                    ObjmtronSerializer.parse("[</m/web/portal_page/hello> => [js => </portal/js/cards/hello.js>]]"), true);
+        } finally {
+            Machine.write(f("~::mem/space/portal"), noobj());
+        }
+    }
+
+    /**
      * a boot calls a helper by the names of the parameters the helper declares, and passes every one the helper
      * requires. a name the helper does not declare is kept in the bound args, where no parameter reads it, and a
      * required parameter the call leaves out binds noobj, or fails when its spec is a conversion: spaces.boot.mtron
@@ -127,6 +153,7 @@ public class BootHelperTest extends AbstractMetatronTest {
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
+            "boot/boot.mtron",
             "boot/spaces.boot.mtron",
             "boot/docker.boot.mtron",
             "boot/agent-ide.boot.mtron",

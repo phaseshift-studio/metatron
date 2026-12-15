@@ -100,7 +100,7 @@ metatron:welcome -> [note=>'metatron docker boot', n=>1];
 print("g:          |V|=", *g:V.count(), " |E|=", *g:E.count(), "\n");
 embed:notes/welcome -> [msg=>'metatron docker boot', n=>1];
 [== console ==]
-console::[header=>!*boot/args/header]@/usr/avatar/console;
+console::[header=>!*boot/args/header]@/sys/console;
 ["",
  "*~::mem/space/+/+/.dom()",
  "*g:V.count()",

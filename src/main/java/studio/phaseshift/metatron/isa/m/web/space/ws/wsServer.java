@@ -181,8 +181,8 @@ public final class wsServer extends Listener {
             .tid(LISTENER_TID)
             .vid(WS_SERVER_TID)
             .isaPredicate(rec(
-                    // the socket to serve, scheme://host:port; origin, routes and status are the listener's own fields
-                    uri(HOST).maybe().asUri(), URI_TYPE))
+                    // the socket to serve, scheme://host:port; routes and status are the listener's own fields
+                    uri(ORIGIN), URI_TYPE))
             .constructor(instC(INST_CTOR_TID.dom(ALL.maybe()).rng(WS_SERVER_TID),
                                lst(T(REC_TID)), (_, inst) -> wsServer.of(inst.arg(0).asRec()))).create();
 

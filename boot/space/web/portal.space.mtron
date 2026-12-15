@@ -1,0 +1,9 @@
+[-- portal — this machine's portal space: the code its cards run and one record per open portal session. Applied to the page a new session opens on; the code is routed to the files that hold it. --]
+|inst?portal<=uri(){
+  -<[pattern      => </portal/#>,
+     library      => [js => </portal/js/cards/panels.js>],
+     default_page => _,
+     q            => [subq::[=>]],
+     route        => [</portal/js/cards/panels.js> => <fs:docs/website/js/ui/mtron-obj-panels.js>,
+                      </portal/js/cards>           => <fs:boot/space/web/cards>]]@<~::mem/space/portal>.as(portal::T).
+    side(-<[</m/web/portal_page/hello> => [js => </portal/js/cards/hello.js>]].to(</portal/card>)) }

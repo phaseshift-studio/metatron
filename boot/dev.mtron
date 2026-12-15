@@ -47,7 +47,11 @@ fsspace::[
   pattern => local:#,
         q => [subq::[=>],
               mimeq::[=>]],
-    route => [local: => <~>]]@~::mem/space/local; 
+    route => [local: => <~>]]@~::mem/space/local;
+fsspace::[
+  pattern => fs:#,
+        q => [mimeq::[=>]],
+    route => [fs: => <.>]]@~::mem/space/fs/root;
         [== =============== ==]  
         [== ===== WEB ===== ==]
         [== =============== ==]   
@@ -55,7 +59,7 @@ http_server::[origin   => !*boot/args/web/http/origin,
               route    => [/          => <>,
                            /emulator  => mcp_emulator_http,
                            /mcp       => mcp_mtron,
-                           /docs      => <metatronfs:docs/website>]];
+                           /docs      => <fs:docs/website>]];
 http_client::[host     => <http://#>];
 http_client::[host     => <https://#>];
 ws_server::[origin  => !*boot/args/web/ws/origin,
@@ -68,6 +72,6 @@ mqttspace::[pattern  => <z2m:#>,
             route    => [z2m:=><>]]@~::mem/space/mqtt;   
 [== ============================================================================================= ==]
 [== ============================================================================================= ==]
-console::[header=>!*boot/args/header]@/usr/ui/console;
+console::[header=>!*boot/args/header]@/sys/console;
 print(*boot/args,'\n');
  

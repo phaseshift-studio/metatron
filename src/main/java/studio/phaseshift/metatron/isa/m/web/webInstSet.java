@@ -585,8 +585,8 @@ public class webInstSet extends AbstractInstSet {
                                                 the server is furi aware: a route onto a space serves the nested addresses of its navigable objs (recs, lsts).
                                                 an https:// host serves tls with the certificate in its keystore (a pkcs12 path or bytes), opened with its pass; neither is kept in the listener entry.
                                                 """,
-                                        "http_server::[host=><http://0.0.0.0:8777>,route=>[/=><metatronfs:docs/website>,/mcp=>mcp_mtron]]           [-- serve the site and mcp on 8777 --]",
-                                        "http_server::[host=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[/=><metatronfs:docs/website>]] [-- the site over tls --]"),
+                                        "http_server::[origin=><http://0.0.0.0:8777>,route=>[/=><fs:docs/website>,/mcp=>mcp_mtron]]           [-- serve the site and mcp on 8777 --]",
+                                        "http_server::[origin=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[/=><fs:docs/website>]] [-- the site over tls --]"),
                                 /////////////////////////////////////////////////////////////////////////////////////////////////////
                                 docWrap(TypeBuilder.build().tid(SPACE_TID).vid(PORTAL_TID)
                                                 .constructor(config -> PortalSpace.of(config.asRec())).create(),
@@ -601,7 +601,7 @@ public class webInstSet extends AbstractInstSet {
                                                 a socket a machine above already holds is joined (this machine adds its own routes); otherwise it is bound here, and this machine's pop releases it.
                                                 a connection takes the most specific route of every machine sharing the socket: that machine evaluates the session and holds its peer.
                                                 """,
-                                        "ws_server::[host=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]] [-- serve mtron and mcp on 8555 --]"),
+                                        "ws_server::[origin=><ws://0.0.0.0:8555>,route=>[/mtron=>mtron_ws,/mcp=>mcp_mtron]] [-- serve mtron and mcp on 8555 --]"),
                                 docWrap(WS_MCP_HANDLER_TYPE, "an abstract mcp websocket handler providing necessary json-rpc infrastructure for mcp servers to leverage"),
                                 docWrap(WS_MCP_EMULTATOR_TYPE, "a websocket mcp emulator server that provides an agent a stateful environment of mcp server access"),
                                 docWrap(WS_MTRON_HANDLER_TYPE, "a simple websocket handler accepting mtron expressions and return mtron results", "mtron_ws::[=>]"),

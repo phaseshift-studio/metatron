@@ -76,8 +76,8 @@ import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
  * HTTP_SERVER — an http(s) server as a machine's PRESENCE: a {@link Listener} on an {@code http://host:port} (or
  * {@code https://host:port}) socket, serving the routes of every machine that shares it.
  * <pre>
- *   http_server::[host=><http://0.0.0.0:8777>,route=>[/=><metatronfs:docs/website>,/mcp=>mcp_mtron]]
- *   http_server::[host=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[...]]
+ *   http_server::[origin=><http://0.0.0.0:8777>,route=>[/=><fs:docs/website>,/mcp=>mcp_mtron]]
+ *   http_server::[origin=><https://0.0.0.0:8443>,keystore=><conf/server.p12>,pass=>'changeit',route=>[...]]
  * </pre>
  * THE CONSTRUCTOR SERVES, as {@code ws_server}'s does. A socket no machine at or above this one holds is bound here, and
  * this machine's network owns it (its pop releases the port); a socket already held above is JOINED — this machine adds

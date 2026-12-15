@@ -15,7 +15,7 @@ http_server::[origin     => http://localhost:8777,                      /
               pattern  => <http://#>,                                   /
               route    => [/mcp     => mcp_mtron_http,                  /
                             /       => <>]]
-ws_server::[host     => ws://localhost:8555,                            /
+ws_server::[origin   => ws://localhost:8555,                            /
             pattern  => <ws://#>,                                       /
             q        => [docq::[=>],subq::[=>]],                        /
             route    => [/mtron  => mtron_ws,                           /

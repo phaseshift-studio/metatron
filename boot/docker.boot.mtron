@@ -44,6 +44,7 @@ fsspace::[pattern => fs:#,
 *boot/args/user.<fs:boot/space/mem/home.mtron>();
 *boot/args/web/http.<fs:boot/space/web/http.mtron>();
 *boot/args/web/ws.<fs:boot/space/web/ws.mtron>();
+<fs:boot/space/web/default.mtron>.<fs:boot/space/web/portal.space.mtron>();
 [== the web gateway: a peer for every http(s) authority, so *<http://...> reads the web ==]
 http_client::[host => <http://#>];
 http_client::[host => <https://#>];

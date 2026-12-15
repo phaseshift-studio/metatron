@@ -1,5 +1,6 @@
-[-- ws_server — the ws presence of this machine: mcp + mtron routes, plus user-supplied mcp servers. --]
+[-- ws_server — the ws presence of this machine: the portal's sessions, mcp and the mtron repl. /portal serves the space portal.space.mtron mounts. --]
 |inst?ws_server<=uri() {
   -<([origin  => _,
-      route   => [/mcp   => mcp_mtron,
-                  /mtron => mtron_ws]]).as(ws_server::T) }
+      route   => [/portal => <~::mem/space/portal>,
+                  /mcp    => mcp_mtron,
+                  /mtron  => mtron_ws]]).as(ws_server::T) }

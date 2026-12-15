@@ -53,23 +53,23 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
 /**
- * Characterization of {@code wsServer}'s route dispatch — the ws twin of
- * {@code httpRouteLadderTest}, pinned *before* the ladder is replaced by protocol projections (P1).
+ * {@code wsServer}'s route dispatch, the ws twin of {@code httpRouteLadderTest}.
  * <p>
- * The ws ladder is separate code with its own semantics: it matches route keys by <em>prefix</em>
- * ({@code routePath.qLess().hasPrefix(key)}), takes the <em>first</em> match in map-iteration order (so {@code /}
- * can shadow a longer key), resolves the value through {@code Space.Helper.resolveApply} →
- * {@code Machine.read}, materializes an {@code mcp_server} type, and throws
- * {@code "websocket handler type required"} for any value that is neither a {@code Type} nor an
- * {@code mcpServer} instance.
+ * A connection takes the most specific route of every machine sharing the socket ({@code Listener#route}: whole
+ * segments, {@code +} and {@code #} wildcards) and is served as the machine whose route it took. The route's value
+ * is resolved through {@code webHelper.align} → {@code Machine.read}; an {@code mcp_server} type is materialized,
+ * and a value that is neither a portal, an mcp server nor a handler {@code Type} is refused with
+ * {@code "websocket handler type required"}.
  * <p>
- * Two lanes are characterized, being the ones P1 must preserve:
+ * The lanes characterized here:
  * <ul>
  *   <li>{@code /mcp} — an {@code mcp_server} type is materialized and wrapped in {@code mcp_wsHandler}, so a
  *   json-rpc request over the socket gets a json-rpc reply;</li>
  *   <li>{@code /mtron} — a handler {@code Type} with a constructor is built per connection, so an mtron
  *   expression sent over the socket evaluates and returns. This lane exists only on ws, and it also re-verifies
- *   that {@code WS_MTRON_HANDLER_TYPE}'s re-parenting onto {@code mtron::T} left it constructible.</li>
+ *   that {@code WS_MTRON_HANDLER_TYPE}'s re-parenting onto {@code mtron::T} left it constructible;</li>
+ *   <li>{@code /portal} — a {@code PortalSpace} serves one session record per connection, its renderers pinned,
+ *   its cards bound to their subscriptions, and its snapshots restored by name.</li>
  * </ul>
  * Runs on the standard ws integration scaffolding (ephemeral port, settled server, latched client), so it never
  * collides with a running server.
