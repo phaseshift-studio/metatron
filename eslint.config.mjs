@@ -29,7 +29,9 @@ export default [
         languageOptions: {ecmaVersion: 2025, sourceType: "module", globals: {...browser, ...node}},
         rules: {
             "no-undef": "error",
-            "no-unused-vars": ["error", {args: "none", caughtErrors: "none"}]
+            "no-unused-vars": ["error", {args: "none", caughtErrors: "none"}],
+            /* a module's state is assigned by its own module: an import is a live view of it */
+            "no-import-assign": "error"
         }
     }
 ];
