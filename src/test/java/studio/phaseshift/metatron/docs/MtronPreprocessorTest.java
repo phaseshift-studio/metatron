@@ -167,6 +167,18 @@ public class MtronPreprocessorTest extends AbstractMetatronTest {
                      process(statement));
     }
 
+    /// A listing clips where the console clips: ten entries of a lst, then the count of the rest, and a str at sixty
+    /// characters.
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '~', value = {
+            "[1,2,3,4,5,6,7,8,9]                                     % [1,2,3,4,5,6,7,8,9]",
+            "[1,2,3,4,5,6,7,8,9,10,11]                               % [1,2,3,4,5,6,7,8,9,10,...(1 more)]",
+            "'abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz'  % 'abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz'"
+    })
+    void testListingClipsWhereTheConsoleClips(final String statement, final String result) {
+        assertEquals("[source,mtron]\n----\nmtron> " + statement + "\n==>" + result + "\n----", process(statement));
+    }
+
     /// [HIDDEN] hides the entire multi-line statement (input and output).
     @Test
     public void testHiddenDirectiveMultiLineStatement() {

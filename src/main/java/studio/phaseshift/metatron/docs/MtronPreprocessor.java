@@ -34,11 +34,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
-import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
-
 /**
  * Pre-processes text containing mtron code blocks, evaluating each block's
  * expressions and replacing the block content with the mtron input/output
@@ -174,12 +169,11 @@ public final class MtronPreprocessor {
      */
     private static final String CELL = "¦";
 
-    private static final ObjmtronUISerializer SER;
-
-    static {
-        SER = ObjmtronUISerializer.blackWhite();
-        SER.at(uri("clip"), rec("str", jnt(35), "rec", jnt(7), "lst", jnt(7)), MUTABLE);
-    }
+    /**
+     * The console's serializer without color: a listing prints what the console prints and clips where the console clips
+     * (Marko, 2026-12-14). Its own clip, a rec or lst at 7 and a str at 35, cut the theory hierarchy at 7 of its 9 arrows.
+     */
+    private static final ObjmtronUISerializer SER = ObjmtronUISerializer.blackWhite();
 
     private static final GraphittyLogger LOG = Graphitty.log(MtronPreprocessor.class);
 
