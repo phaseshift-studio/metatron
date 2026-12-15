@@ -172,7 +172,7 @@ public interface FiberedRec extends Rec {
          * The LIFT of a call: it carries the CALL, unbound, so every fiber resolves its own overload of it (the
          * parallel fibers) — an instruction bound for one subject would be offered to fibers it is not about. It takes
          * any obj and answers any number (the bundle when it lifts, the results when it projects, a value that is no
-         * bundle the call's own answer), so a stream the compiler typed by its first member lifts member by member.
+         * bundle the call's own answer), so a stream of several types lifts member by member.
          * That signature is no contract a lane writes onto the call it ships ({@code Rewriter.Helper}), so the call
          * travels as written and the machine it reaches lifts it again. What the lift answers on a bundle's type is
          * {@link #range}, which types the call after it when code compiles.

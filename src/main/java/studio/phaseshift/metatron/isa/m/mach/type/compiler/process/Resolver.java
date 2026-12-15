@@ -322,6 +322,15 @@ public interface Resolver extends Component, Compiler.Stage<Code> {
                         // can never reach the map — a filter that emits ∅ short-circuits the chain. So drop
                         // the 0 wing ({0,n} → {n,n}) for compile-time typing only, leaving rng() itself maybe
                         // so isFilter()/isPredicate()/gather-classification still read the filter cardinality.
+                        // LANDMINE, MIXED STREAMS (2026-12-15): a call bound on a guess hands its overload's range on.
+                        // A stream of several types is typed # (start(<human>,<ninja>) is #{*}), the fallback in
+                        // Inst#resolve binds a call against # to a definition it cannot check (hurt's only one, the
+                        // ninja's), and this rng then types the call after it as if every member answered it. A bundle
+                        // lifts that guess and answers itself, so greet binds the ninja's overload too, and the human,
+                        // lifted again, answers its ninja's 'hai' rather than its own 'hello'
+                        // (FiberedRecTest.testWhereTheLiftDoesNotReachYet). A lane ships that stated range, where
+                        // FiberedRec.Helper.written reads it as written. The cure, a step bound on a guess typing
+                        // nothing after it (as a step left unbound does), defers every call that follows # to run time
                         token = null != lifted
                                 ? (lifted.c().isMaybe() ? lifted.c(lifted.c().max()) : lifted)
                                 : resolvedInst.isFilter()

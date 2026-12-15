@@ -446,8 +446,17 @@ public interface Inst extends Call {
         final cInt grain = 1 == uniqueDomains.size() ? uniqueDomains.getFirst() :
                 uniqueDomains.stream().allMatch(Helper::oneAtATime) ? cInt.ONE() : null;
         final cInt count = lhs.tid().c();
-        final Inst domainInst = null == grain ? this : grain.equals(count) ? this.dom(lhs.type()) :
-                !this.hasDom() && !count.isZero() && grain.contains(count) ? this.dom(lhs.type().c(grain).asType()) :
+        // AN UNSEEN LHS NEVER RE-TYPES A DECLARED DOMAIN (2026-12-15): # is a type the compiler could not see, and
+        // stated as the dom it re-typed one definition's named domain to any obj, so a bundle met at run time took the
+        // call as its own (*kai.as(person[mount]::T).feed() ran feed's body on the person, never on its horse). There
+        // the definition's own domain is stated, its grain with it (a fold's real{*} still gathers)
+        final boolean kept = resolved2.isObjInst() && resolved2.asInst().tid().hasDom()
+                && !resolved2.asInst().dom().isGeneric()
+                && !ALL.equals(Obj.Helper.specificTypeId(resolved2.asInst().dom()).basePath())
+                && ALL.equals(Obj.Helper.specificTypeId(lhs).basePath());
+        final Type stated = kept ? resolved2.asInst().dom() : lhs.type();
+        final Inst domainInst = null == grain ? this : grain.equals(count) ? this.dom(stated) :
+                !this.hasDom() && !count.isZero() && grain.contains(count) ? this.dom(stated.c(grain).asType()) :
                         this;
         this.logger().trace("performing runtime resolution of %s => %s", lhs, domainInst);
         resolved2 = domainInst.hasDomOrRng() ? resolved2.tid(domainInst.tid()) : resolved2;

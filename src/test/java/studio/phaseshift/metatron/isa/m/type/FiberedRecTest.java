@@ -675,9 +675,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * fibers. value creation specifies which slots will be fibered"). {@code person} declares {@code role} and
      * {@code mount} fiberable: a person written without a bracket fibers both, {@code person[role]} the role alone, so
      * the horse takes no {@code feed} and the call answers {@code noobj}, and {@code person[,]} none, a rec of no
-     * fibers, so {@code hurt} meets nothing it is about. Retyping switches them: {@code as(person[mount]::T)} is a
-     * person whose mount is its fiber (a call right after the retype is a known gap, {@link
-     * #testWhereTheLiftDoesNotReachYet}). A slot
+     * fibers, so {@code hurt} meets nothing it is about. Retyping switches them: after {@code as(person[mount]::T)}
+     * the horse takes {@code feed} and the ninja no {@code hurt}, and {@code as(person::T)} fibers both again. A slot
      * may be a path below one the declaration names ({@code role/weapon}), its type read off the shapes on the way down
      * (a ninja's weapon is a str). A bracket names slots, never types: {@code person[ninja]} and a slot the declaration
      * does not name are unable to determine their type.
@@ -712,6 +711,9 @@ public class FiberedRecTest extends AbstractMetatronTest {
             // retyping switches them
             "*kai.feed()                                   % noobj",
             "*kai.as(person[mount]::T)                     % person[mount]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]]",
+            "*kai.as(person[mount]::T).feed()>>mount>>stamina  % 6",
+            "*kai.as(person[mount]::T).hurt(2)             % noobj",
+            "*kai.as(person::T).hurt(2)>>role>>hp          % 98",
             "person[mount]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].feed()>>mount>>stamina     % 6",
             // a path below a slot, typed by the shapes on the way down
             "person[role/weapon]::[name=>'kai',role=>ninja::[hp=>100,weapon=>'sai'],mount=>horse::[stamina=>5]].sharpen()>>role>>weapon  % 'sai!'",
@@ -838,8 +840,8 @@ public class FiberedRecTest extends AbstractMetatronTest {
 
     /**
      * THE LIFT TAKES ANY OBJ. The type the compiler gives a lift is its own knowledge, never a contract the lift is held
-     * to: a stream the compiler typed by its first member ({@code start} binds its type to the first argument) lifts
-     * member by member, a ninja among humans taking its own {@code hurt} and a duo among humans lifting as a duo, and
+     * to: a stream of several types lifts member by member, a ninja among humans taking its own {@code hurt} and a
+     * duo among humans lifting as a duo, and
      * every member takes its own {@code greet}. A bundle's own overload goes before a fiber's ({@code greet} on a human
      * is the human's, after a lift too), and a bundle with none lifts the call to its fibers. What
      * the run time decides stays the run time's: a {@code heal} that keeps its ninja lifts, a fiber that is absent
@@ -918,9 +920,7 @@ public class FiberedRecTest extends AbstractMetatronTest {
      *       range: on a human beside a ninja, {@code hurt} binds the ninja's, so {@code greet} binds the ninja's too,
      *       and the human, lifted, answers its ninja's {@code 'hai'} rather than its own {@code 'hello'}. The same
      *       stated range is what a lane ships, where it reads as written ({@link FiberedRec.Helper#written}).</li>
-     *   <li>A call RIGHT AFTER A RETYPE does not lift. The typer ({@code as}) runs at run time, the call after it is
-     *       bound there against any obj, its domain becomes {@code #}, and the bundle takes it as its own, so
-     *       {@code as(rider::T).hurt(2)} leaves the hp where it was (before slots were named, too).</li>
+
      * </ul>
      */
     @Training.SkipTraining(reason = "the rows pin open gaps, not the answers mtron should give")
@@ -947,10 +947,6 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "greet?dom=human -> |inst?str<=human(){ 'hello' }",
             "greet?dom=ninja -> |inst?str<=ninja(){ 'hai' }",
-            "|inst?horse<=horse(){ >>= [stamina=> + 1] }@feed",
-            "rider -> noobj",
-            "rider -> rec[role,mount]::T[?[name=>str::T,role=>ninja::T,mount=>horse::T]]@rider",
-            "ezra -> rider[role]::[name=>'ezra',role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]]@ezra",
     })
     @CsvSource(value = {
             "5.plus(*marko)                                   % <ERROR>",   // TODO: 34
@@ -958,8 +954,6 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "*rambler.plus(1.0)                               % noobj",     // TODO: hiker[geo/+]::[name=>'marko',geo=>trail::[3.0,4.5]]
             "counted[count]::[count=>1].plus(1)                 % <ERROR>",   // TODO: counted[count]::[count=>2]
             "start(human[role,mount]::[name=>'kai',age=>30,role=>ninja::[hp=>100,weapon=>uzi],mount=>horse::[stamina=>5]],ninja::[hp=>10,weapon=>uzi]).hurt(2).greet()  % {2}'hai'",   // TODO: {'hello','hai'}
-            "*ezra.as(rider::T).hurt(2)>>role>>hp              % 100",     // TODO: 98
-            "*ezra.as(rider[mount]::T).feed()>>mount>>stamina  % 5",       // TODO: 6
     }, delimiter = '%', quoteCharacter = '~')
     public void testWhereTheLiftDoesNotReachYet(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);

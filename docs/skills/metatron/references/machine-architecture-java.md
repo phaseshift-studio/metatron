@@ -351,7 +351,7 @@ other projects, its answers held to that range; a call bound before it reached t
 range, which decides nothing. `FiberedRec.Helper.lift` puts the call's point on the lift, which copies the whole
 bundle, and the fibers take the call without it; a spanned call stays unbound when it compiles, so `Inst#apply` walks
 its runs and each run resolves to a lift of its own. A lift's instruction takes any obj (`#` to `#{*}`), so a stream
-the compiler typed by its first member still lifts member by member. What it answers on a bundle's type is
+of several types still lifts member by member. What it answers on a bundle's type is
 `FiberedRec.Helper.range`, asked of each fiber's type as the lift asks each fiber's value: the bundle's type counted by
 the product of the counts the fibers' overloads answer, or, for a projection, the written range, else the answers'
 common type, counted by their sum. `Resolver.Helper.resolveCode` types the call after a lift by it. It is null, and
