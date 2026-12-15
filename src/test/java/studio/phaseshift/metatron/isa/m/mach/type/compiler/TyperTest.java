@@ -15,11 +15,13 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_TYPER_TYPE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -99,6 +101,8 @@ public class TyperTest extends AbstractMetatronTest {
      * A CHECK CHECKS, IT DOES NOT COUNT (Marko, 2026-11-13; 2026-11-11: "as it is with the typer's dom check off"): the
      * processor carries a lhs's count with the dom check on or off, so turning it off changes no answer. With it off,
      * >> answered the field as stored and {2}[name=>5]>>name was 5; the others already agreed, and must not count twice.
+     * Nor does the check refuse a type value an instruction whose generic dom it bound to the type the value refines: a
+     * theory reflected on failed every theory with the check on, and the read of all of them failed into a fail-loop.
      */
     @ParameterizedTest
     @CsvSource(
@@ -109,7 +113,10 @@ public class TyperTest extends AbstractMetatronTest {
                     "{2}5.plus(1)                           % {2}6",
                     "{3}5{3}.plus(1)                        % {3}6{3}",
                     "{3}5.count()                           % 3",
-                    "{1,1,2}.plus(1)                        % {{2}2,3}"
+                    "{1,1,2}.plus(1)                        % {{2}2,3}",
+                    "*/m/theory/monoid_theory.vid()                                     % /m/theory/monoid_theory",
+                    "*/m/theory/group_theory.-<[tid().name() => vid().name()]           % [monoid_theory=>group_theory]",
+                    "*/m/theory/+.-<[tid().name() => vid().name()].sum()>>group_theory  % commutative_group_theory"
             })
     public void testTheDomCheckChangesNoAnswer(final String code, final String expected) {
         try {
@@ -120,6 +127,29 @@ public class TyperTest extends AbstractMetatronTest {
         } finally {
             Machine.current().compiler().process().typer().at("check/inst_dom", BOOL_TRUE, Poly.MUTABLE);
         }
+    }
+
+    /**
+     * A TYPE VALUE INHABITS EACH TYPE ON ITS PATH, and no other: the dom check admits the type monoid_theory where the dom
+     * is the type itself or a type it refines, at any depth, and refuses its sibling, its refinement and an unrelated
+     * type. Each row: the type read % the dom % whether the check admits it.
+     */
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '%',
+            value = {
+                    "/m/theory/monoid_theory % /m/theory/monoid_theory       % true",
+                    "/m/theory/monoid_theory % /m/theory/magma_theory        % true",
+                    "/m/theory/monoid_theory % /m/theory                     % true",
+                    "/m/theory/monoid_theory % /m/rec                        % true",
+                    "/m/theory/monoid_theory % /m/theory/semilattice_theory  % false",
+                    "/m/theory/monoid_theory % /m/theory/group_theory        % false",
+                    "/m/theory/monoid_theory % /m/int                        % false",
+                    "/m/theory/magma_theory  % /m/theory/monoid_theory       % false"
+            })
+    public void testATypeValueInhabitsEachTypeOnItsPath(final String value, final String dom, final boolean admits) {
+        assertEquals(admits, Typer.Helper.domRngMatch(ObjmtronSerializer.parse("*" + value).apply(), T(f(dom))),
+                     value + " in " + dom);
     }
 
     /**

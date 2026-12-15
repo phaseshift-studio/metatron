@@ -564,7 +564,13 @@ public interface Typer extends Component {
                     // identity, not a claim: erasure is explicit here
                     && Type.Helper.testByIdentity(Obj.Helper.specificTypeId(obj), Obj.Helper.specificTypeId(type))
                     && obj.c().within(type.c())) return true;
-            return obj.test(type);
+            if (obj.test(type)) return true;
+            // A TYPE VALUE INHABITS EACH TYPE ON ITS PATH, as dispatch admits it on the dom axis (Type.pathIncludes): the
+            // binder types it by the type it refines (Type.type()), and Obj.test reads a type lhs as a type, predicate for
+            // predicate, which no refinement passes, so under the dom check the type /m/theory/monoid_theory failed vid()'s
+            // dom magma_theory
+            return obj.isType() && type.tid().poly().isEmpty() && obj.c().within(type.c())
+                    && obj.asType().pathIncludes(type);
         }
     }
 }
