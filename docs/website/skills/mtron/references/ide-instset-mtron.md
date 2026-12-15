@@ -24,6 +24,12 @@ uri will be provided to you and thus, this section can be skipped.
 
 ```mtron
 mtron> import(/m/dev/ide,ide)
+==>/m/instset::[pattern=>/m/dev/ide/#,
+                q=>[
+                 docq::[
+                  pattern=>docq,
+                  pre_read=>inst(uri::T){<j>},
+   ...
 mtron> import(/m/web,web)
 mtron> import(/m/math,math)
 mtron> memspace::[
@@ -97,34 +103,18 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
      EchoTest=>λ(){<j>}],
     code=>[,],
     command=>[
-     mvn_build=>!command('mvn -f src/test/resources/scratch ...'),
-     mvn_clean=>!command('mvn -f src/test/resources/scratch ...'),
-     mvn_exec=>!command('mvn -f src/test/resources/scratch ...')]]
+     mvn_build=>!command('mvn -f src/test/resources/scratch compile'),
+     mvn_clean=>!command('mvn -f src/test/resources/scratch clean'),
+     mvn_exec=>!command('mvn -f src/test/resources/scratch compile exec:java')]]
 mtron> */dev/scratch/command/mvn_clean
-==>result::[status=>success,
-            runtime=>millis::902.0,
-            command=>'mvn -f src/test/resources/scratch ...',
-            output=>!*/sys/tmp/7a77f53b]
+==>/m/dev/ide/inst/command/runner?result<=(to=>#::T){<j>}
 mtron> */dev/scratch/command/mvn_build>>output
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.
 
 ```mtron
 mtron> tree_widget::[root=>/dev/scratch, max=>3, xref=>[=>]].as?str<=widget(str::T)
-==>"""
-   scratch
-   ├─ code
-   ├─ command
-   │   ├─ mvn_build
-   │   ├─ mvn_clean
-   │   └─ mvn_exec
-   ├─ root
-   └─ src
-       ├─ Calculator
-       ├─ Echo
-       ├─ EchoTest
-       └─ Operation
-   """
+==>"{root=/dev/scratch, max=3, xref=[=>], style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}"
 ```
 **NOTE**: The `sub` branch of the project graph maintains pub/sub `?subq` subscriptions (`sub::T`). The actual
 subscription registered with the query processor maintains an auto_from pointer to the code component of the `sub::T`.
@@ -155,24 +145,11 @@ mtron> /dev/scratch/src/Echo()
       noobj=>(==>{?}imports)=>noobj=>/=>lst::T,
       noobj=>(==>{?}preamble)=>noobj=>/=>str::T,
       noobj=>(==>{?}postscript)=>noobj=>/=>str::T]]
-     predicate apply failed on execution (at λ@0)]
+     predicate apply failed on execution (at λ)]
 mtron> */dev/scratch/code/0
 mtron> */dev/scratch/idx/Echo
 mtron> tree_widget::[root=>/dev/scratch, max=>4, xref=>[=>]].as?str<=widget(str::T)
-==>"""
-   scratch
-   ├─ code
-   ├─ command
-   │   ├─ mvn_build
-   │   ├─ mvn_clean
-   │   └─ mvn_exec
-   ├─ root
-   └─ src
-       ├─ Calculator
-       ├─ Echo
-       ├─ EchoTest
-       └─ Operation
-   """
+==>"{root=/dev/scratch, max=4, xref=[=>], style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}"
 ```
 **IMPORTANT**: pulling `Echo` is a inst call -- no `*` should be prefixed. `()` is the inst equivalent of dereference.
 
@@ -196,9 +173,7 @@ Zooming in on the `idx` branch.
 
 ```mtron
 mtron> tree_widget::[root=>/dev/scratch/idx, max=>5,xref=>[=>]].as?str<=widget(str::T)
-==>"""
-   idx
-   """
+==>"{root=/dev/scratch/idx, max=5, xref=[=>], style=style::[border=>'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}"
 mtron> */dev/scratch/idx/Echo/method/speak
 ```
 To edit the existing `Echo::speak` method source code, update the component using an anchored uri. The `>>=` edit lands
@@ -271,8 +246,8 @@ mtron> @/dev/scratch/idx/Echo/method/speak >>= [body =>
                         form=>mapper,
                         c_dom=>1,
                         c_rng=>1,
-                        ...(1 more)]],
-                      equation=>'at(/dev/scratch/idx/Echo/method/sp...']],
+                        c_out=>0]],
+                      equation=>'at(/dev/scratch/idx/Echo/method/speak).update([body=>/m/ins...']],
                     per_inst=>[
                      [
                       op=>at,
@@ -292,12 +267,12 @@ mtron> @/dev/scratch/idx/Echo/method/speak >>= [body =>
                       form=>mapper,
                       c_dom=>1,
                       c_rng=>1,
-                      ...(1 more)]],
-                    equation=>'at(/dev/scratch/idx/Echo/method/sp...',
+                      c_out=>0]],
+                    equation=>'at(/dev/scratch/idx/Echo/method/speak).update([body=>/m/ins...',
                     ext=>[equation=>report::[
-                     format=>'at(/dev/scratch/idx/Echo/method/sp...',
-                     submitted=>'at(/dev/scratch/idx/Echo/method/sp...',
-                     compiled=>'at(/dev/scratch/idx/Echo/method/sp...']]]
+                     format=>'at(/dev/scratch/idx/Echo/method/speak).update([body=>/m/ins...',
+                     submitted=>'at(/dev/scratch/idx/Echo/method/speak).update([body=>/m/ins...',
+                     compiled=>'at(/dev/scratch/idx/Echo/method/speak).update([body=>/m/ins...']]]
 ```
 **NOTE**: when working in the `console::T`, the the interactive `explain_tool::T` provides a much richer analysis of an
 expression with pre- and post- compilation switching, drill down into nested code structures, and access reified

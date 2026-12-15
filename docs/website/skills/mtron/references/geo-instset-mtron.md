@@ -154,6 +154,7 @@ mtron> person::[name=>'marko',geo:location=>geo:point::[-123.0,44.5]]@marko
 ==>person::[name=>'marko',
             geo:location=>point::[-123.0,44.5]]@marko
 mtron> *marko.type()                                         [-- the point type: the geometry at the fiber answers --]
+==>rec[/m/math/geo/location]::T[?[name=>str::T]]@person
 mtron> *marko.inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])  [-- the point itself, since the filter answers the contained --]
 mtron> *marko>>geo:location                                   [-- the point itself --]
 ==>point::[-123.0,44.5]
@@ -183,6 +184,7 @@ The two shape reductions are **casts**, not instructions, because construction a
 
 ```mtron
 mtron> geo:point::[-123.13,44.47].type()                            [-- the point type --]
+==>geometry::T[?[real::T,real::T,real{?}::T]][ctor?point<=(#{*}::T){<j>}]@/m/math/geo/point
 mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]].as(bbox2d::T)    [-- geo:bbox2d::[-123.13,44.47,-121.18,45.61] --]
 ==>bbox2d::[-123.13,44.47,-121.18,45.61]
 mtron> geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter::198845.05… — Portland to The Dalles --]

@@ -41,7 +41,7 @@ mtron> !*dckrspace?docq
 ==>docs::[obj=>/m/space::T[?[{?}host=>uri::T,{?}progress=>rec::T]][ctor?dckrspace<=(dckrspace::T){<j>}]@/m/dev/dckr/space/dckrspace,
           desc=>'[structural] a docker daemon space',
           example=>[
-           'docker:compose/my-stack -> [servic...',
+           'docker:compose/my-stack -> [services=>[web=>[image=>"nginx"...',
            '*docker:container/+',
            '*docker:image/nginx/<nginx:latest>']]
 ```
@@ -434,8 +434,8 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
                         form=>mapper,
                         c_dom=>1,
                         c_rng=>1,
-                        ...(1 more)]],
-                      equation=>'((+).isa([role=>developer])).selec...']],
+                        c_out=>0]],
+                      equation=>'((+).isa([role=>developer])).select([name=>/m/inst/id()])']],
                     per_inst=>[
                      [
                       op=>sql_where,
@@ -453,12 +453,12 @@ mtron> *mydb:people/+.?[role=>developer]==[name=>_].explain() [-- sql rewrite us
                       form=>mapper,
                       c_dom=>1,
                       c_rng=>1,
-                      ...(1 more)]],
-                    equation=>'((+).isa([role=>developer])).selec...',
+                      c_out=>0]],
+                    equation=>'((+).isa([role=>developer])).select([name=>/m/inst/id()]) =...',
                     ext=>[equation=>report::[
-                     format=>'((+).isa([role=>developer])).selec...',
-                     submitted=>'((+).isa([role=>developer])).selec...',
-                     compiled=>"""(sql_where(mydb:people/+,"role = '..."""]]]
+                     format=>'((+).isa([role=>developer])).select([name=>/m/inst/id()]) =...',
+                     submitted=>'((+).isa([role=>developer])).select([name=>/m/inst/id()])',
+                     compiled=>"""(sql_where(mydb:people/+,"role = 'developer'")).select([nam..."""]]]
 mtron> *mydb:people/+.count()                                   [-- number of rows        --]
 ==>3
 mtron> *mydb:people/+.count().explain()                         [-- sql rewrite usage     --]
@@ -476,7 +476,7 @@ mtron> *mydb:people/+.count().explain()                         [-- sql rewrite 
                                   form=>initial,
                                   c_dom=>0,
                                   c_rng=>1,
-                                  ...(1 more)]],
+                                  c_out=>1]],
                       equation=>'(+).count()']],
                     per_inst=>[[op=>sql_count,
                                 rng=>int,
@@ -485,7 +485,7 @@ mtron> *mydb:people/+.count().explain()                         [-- sql rewrite 
                                 form=>initial,
                                 c_dom=>0,
                                 c_rng=>1,
-                                ...(1 more)]],
+                                c_out=>1]],
                     equation=>'(+).count()',
                     ext=>[equation=>report::[
                      format=>'(+).count()',

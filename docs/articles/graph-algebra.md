@@ -8,13 +8,18 @@ author: |
 
 [legend]
 
+**DRAFT**: This article is currently being developed. As of December 14, 2026, the algebraic subsumption hierarchy has
+been specified in mtron and the introspection and validation of instances of the algebraic theories has been made
+accessible to mtron.
+
 # Algebraic Theories
 
 Algebra does not study things. It studies what can be done with things, and what must then be true. An algebraic
 theory names a few operations and states the equations they satisfy, and it says nothing else: not what its elements
 are, not how its operations are computed, not what they mean. Anything that interprets the operations so that the
-equations hold is a *model* of the theory, whether its elements are integers, strings, relations, streams or programs,
-and whatever the theory proves, every model obeys.
+equations hold is a *model* of the theory, whether its elements are integers, strings, relations, streams or programs.
+It is the case that whatever the theory proves, whatever entailments can be deduced from its axioms, every model
+obeys.
 
 **Definition (algebraic theory).** A *signature* $\Sigma$ is a set of operation symbols, each with an arity
 $n \in \mathbb{N}$; a symbol of arity $0$ is a *constant*. An *algebraic theory* $\mathbb{T} = (\Sigma, E)$ is a
@@ -40,16 +45,16 @@ and the finely graded theories record exactly which.
 
 Read for what a system that obeys it may do, each law is a license:
 
-| law                                       | equation                                                                    | what a system that obeys it may do                                            |
-|-------------------------------------------|-----------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| `magmadic`                                | $a \cdot b \in A$                                                           | combine any two values without leaving the carrier                            |
-| `monoidic`                                | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$                                 | cut a fold anywhere and combine the parts: reduce as a tree, on many machines |
-| `unit`                                    | $e \cdot a = a = a \cdot e$                                                 | give an empty part a value, $e$                                               |
-| `commutative`                             | $a \cdot b = b \cdot a$                                                     | combine partial results in the order they arrive                              |
-| `idempotent`                              | $a \cdot a = a$                                                             | let a value delivered twice count once                                        |
-| `inverse`                                 | $a \cdot a^{-1} = e = a^{-1} \cdot a$                                       | retract a contribution, take a difference, solve $a \cdot x = b$              |
-| `left_distributive`, `right_distributive` | $a \cdot (b + c) = a \cdot b + a \cdot c$, $(a + b) \cdot c = a \cdot c + b \cdot c$ | push a product through a sum: run a step in every branch             |
-| `absorbing`                               | $0 \cdot a = 0 = a \cdot 0$                                                 | stop early: a zero factor decides the product                                 |
+| law                                       | equation                                                                             | what a system that obeys it may do                                            |
+|-------------------------------------------|--------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| `magmadic`                                | $a \cdot b \in A$                                                                    | combine any two values without leaving the carrier                            |
+| `monoidic`                                | $(a \cdot b) \cdot c = a \cdot (b \cdot c)$                                          | cut a fold anywhere and combine the parts: reduce as a tree, on many machines |
+| `unit`                                    | $e \cdot a = a = a \cdot e$                                                          | give an empty part a value, $e$                                               |
+| `commutative`                             | $a \cdot b = b \cdot a$                                                              | combine partial results in the order they arrive                              |
+| `idempotent`                              | $a \cdot a = a$                                                                      | let a value delivered twice count once                                        |
+| `inverse`                                 | $a \cdot a^{-1} = e = a^{-1} \cdot a$                                                | retract a contribution, take a difference, solve $a \cdot x = b$              |
+| `left_distributive`, `right_distributive` | $a \cdot (b + c) = a \cdot b + a \cdot c$, $(a + b) \cdot c = a \cdot c + b \cdot c$ | push a product through a sum: run a step in every branch                      |
+| `absorbing`                               | $0 \cdot a = 0 = a \cdot 0$                                                          | stop early: a zero factor decides the product                                 |
 
 The laws compound. Associativity and a unit make a monoid, whose folds may be cut wherever convenient, the license on
 which every parallel reduction rests. Inverses make the monoid a group, in which every equation $a \cdot x = b$ has
@@ -315,7 +320,9 @@ $2 + (3 + 4)$. Each answers `true`. `verify` asks the same questions of every as
 
 # Graph Theories
 
-[To be written.]
+```
+ⴳ ⴻ ⴼ ⵄ ⵅ ⵋ ⵒ ⵛ ⵖ ⵤ
+```
 
 ## From Integers to Relations
 

@@ -131,6 +131,7 @@ mtron> *uri?decq
            action=>action_theory::[
             action=>!*</m/inst/select?rng=/m/uri{?}&dom=/m/uri&args=[/m/lst]>,
             add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
+            scalar_add=>!*</m/inst/plus?rng=/m/lst&dom=/m/lst>,
             zero=><noobj>,
             one=>[{*}id()]],
            shuffle_rig=>rig_theory::[
@@ -138,7 +139,22 @@ mtron> *uri?decq
             mul=>!*</m/inst/shuffle?rng=/m/uri&dom=/m/uri>,
             zero=><noobj>,
             one=><>],
-           ...(4 more)]]
+           shuffle_commutative_monoid=>commutative_monoid_theory::[
+            op=>!*</m/inst/shuffle?rng=/m/uri&dom=/m/uri>,
+            id=><>],
+           monoid_action=>monoid_action_theory::[
+            action=>!*</m/inst/rot?rng=/m/uri{?}&dom=/m/uri&args=[/m/int]>,
+            add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
+            zero=><noobj>,
+            one=>id(),
+            monoid=>add_monoid],
+           monoid_action_b=>monoid_action_theory::[
+            action=>!*</m/inst/deriv?rng=/m/uri&dom=/m/uri&args=[/m/lst[{*}/m/uri{**}]]>,
+            add=>!*</m/inst/plus?rng=/m/uri&dom=/m/uri>,
+            zero=><noobj>,
+            one=>id(),
+            monoid=>mul_monoid],
+           ...(1 more)]]
 ```
 The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:
@@ -568,23 +584,25 @@ mtron> *g:V/4.both(knows)>>name
 mtron> [s=>josh].mult(*knows.plus(*knows.conv()))
 ==>[s=>josh=>marko]
 mtron> *g:V/1.outE(knows)
-==>knows::[weight=>0.5]@g:E/7
-==>knows::[weight=>1.0]@g:E/8
+==>knows::[_id=>7,weight=>0.5]@g:E/7
+==>knows::[_id=>8,weight=>1.0]@g:E/8
 mtron> (marko=>marko) * *knowsR
 ==>marko=>vadas
 ==>marko=>josh
 mtron> *g:V/4.inE(knows)
-==>knows::[weight=>1.0]@g:E/8
+==>knows::[_id=>8,weight=>1.0]@g:E/8
 mtron> *knowsR * (josh=>josh)
 ==>marko=>josh
 mtron> *g:V/4.bothE(knows)
-==>knows::[weight=>1.0]@g:E/8
+==>knows::[_id=>8,weight=>1.0]@g:E/8
 mtron> start((josh=>josh) * *knowsR, *knowsR * (josh=>josh))
 ==>marko=>josh
 mtron> *g:V/1.out(knows).out(created).path()
-==>software::[lang=>'java',
+==>software::[_id=>5,
+              lang=>'java',
               name=>'ripple']@g:V/5
 ==>software::[lang=>'java',
+              _id=>3,
               name=>'lop']@g:V/3
 mtron> [s=>marko] * *knows * *created
 ==>[s=>marko=>josh=>{ripple,lop}]
@@ -798,9 +816,7 @@ when the graph is kept whole, so no sum is written:
 
 ```mtron
 mtron> g -> |!*/data/g
-==>[josh=>{lop,ripple},
-    peter=>lop,
-    marko=>{lop,josh,vadas}]
+==>!*/data/g
 mtron> *g * *g
 ==>[marko=>josh=>{lop,ripple}]
 mtron> *g * *g.explain()>>format
@@ -925,7 +941,7 @@ mtron> */data/g * */data/a.explain()>>format
     g·a = Σₚ (Δₚg)·a
    """
 mtron> */data/g * */data/a.to(/data/g2);
-==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/3
+==>fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/5
 mtron> *//1/data/g2
 mtron> */data/g2
 mtron> *modern * *modern

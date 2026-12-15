@@ -306,16 +306,16 @@ and the coordinator combines the two replies.
 
 ```mtron
 mtron> {0,10}random(10000)-<[_,hash(<//{0,1}/data/weather>)]
-==>[6336,//1/data/weather]
-==>[771,//1/data/weather]
-==>[3092,//0/data/weather]
-==>[3155,//1/data/weather]
-==>[2183,//1/data/weather]
-==>[5713,//1/data/weather]
-==>[6512,//0/data/weather]
-==>[5984,//1/data/weather]
-==>[7078,//0/data/weather]
-==>[5285,//1/data/weather]
+==>[2364,//0/data/weather]
+==>[7176,//0/data/weather]
+==>[7384,//0/data/weather]
+==>[7622,//0/data/weather]
+==>[1109,//0/data/weather]
+==>[8382,//1/data/weather]
+==>[4312,//0/data/weather]
+==>[1826,//1/data/weather]
+==>[4738,//0/data/weather]
+==>[243,//0/data/weather]
 ```
 </aside>
 
@@ -506,7 +506,9 @@ mtron> *</data/weather/+/>.(station=>rel::T){
     23=>taos,
     30=>nvidia_blackwell,
     31=>nvidia_blackwell,
-    ...(3 more)]
+    32=>nvidia_blackwell,
+    21=>taos,
+    15=>santa_fe]
 mtron> [santa_fe=>'Santa Fe'].to(by_station)
 ==>[santa_fe=>'Santa Fe']
 mtron> *by_reading.mult(*by_station).to(named_readings)

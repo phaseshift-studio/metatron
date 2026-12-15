@@ -78,6 +78,13 @@ mtron> int::T.as(object::T)
 
 ```mtron
 mtron> int::T.as(object::T).morphed_to()
+==>morphism::[name=>test,
+              form=>mapper,
+              src=>!λint(){<j>},
+              trgt=>!λbool(){<j>},
+              analysis=>!λ(){<j>},
+              obj=>test?bool<=int(#{*}::T){<j>},
+              law=>[pure]]
 ==>morphism::[name=>zero,
               form=>mapper,
               class=>[endo],
@@ -85,19 +92,12 @@ mtron> int::T.as(object::T).morphed_to()
               trgt=>!λint(){<j>},
               analysis=>!λ(){<j>},
               obj=>zero?int<=int(){<j>},
-              ...(1 more)]
+              law=>[unit,absorbing,idempotent,pure]]
 ==>morphism::[name=>one,
               form=>mapper,
               class=>[endo],
               src=>!λint(){<j>},
               trgt=>!λint(){<j>},
-              analysis=>!λ(){<j>},
-              obj=>one?int<=int(){<j>},
-              ...(1 more)]
-==>morphism::[name=>neg,
-              form=>mapper,
-              class=>[
-               endo,
    ...
 ```
 ### the algebraic theories
@@ -121,19 +121,22 @@ instance carries: the roles are its fields, the rules what to do with them. The 
 |----------------------|------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `ring_theory`        | `add`, `mul`, `zero`, `one`        | $\langle R, +, \cdot, 0, 1 \rangle$: $+$ an abelian group, $\cdot$ a monoid, distributive on both sides: $a \cdot (b + c) = a \cdot b + a \cdot c$ and $(a + b) \cdot c = a \cdot c + b \cdot c$ |
 | `field_theory`       | `add`, `mul`, `zero`, `one`, `inv` | $\langle F, +, \cdot, 0, 1, {}^{-1} \rangle$: a commutative ring where every non-$0$ element has a multiplicative inverse, $x \cdot x^{-1} = 1$                                                  |
-| `rig_theory`         | `add`, `mul`, `zero`, `one`        | $\langle S, +, \cdot, 0, 1 \rangle$: additive and multiplicative monoids, $\cdot$ distributive over $+$, no additive inverses                                                                    |
+| `rig_theory`         | `add`, `mul`, `zero`, `one`        | $\langle S, +, \cdot, 0, 1 \rangle$: a commutative additive monoid and a multiplicative monoid, $\cdot$ distributive over $+$, $0$ absorbing ($0 \cdot a = a \cdot 0 = 0$), additive inverses not required                                                                 |
 | `group_theory`       | `op`, `id`, `inv`                  | $\langle G, \cdot, 1, {}^{-1} \rangle$: $g \cdot g^{-1} = g^{-1} \cdot g = 1$                                                                                                                    |
 | `monoid_theory`      | `op`, `id`                         | $\langle M, \cdot, 1 \rangle$: $m \cdot 1 = 1 \cdot m = m$ and $(m \cdot n) \cdot p = m \cdot (n \cdot p)$                                                                                       |
+| `commutative_group_theory` | `op`, `id`, `inv` | Refines `group_theory` by adding the law $a \cdot b = b \cdot a$. |
 | `commutative_monoid_theory` | `op`, `id`                         | $\langle M, \cdot, 1 \rangle$: a monoid whose operation commutes, $m \cdot n = n \cdot m$ (rec's `add_commutative_monoid`) |
 | `boolean_theory`     | `or`, `and`, `not`, `zero`, `one`  | $\langle B, \lor, \land, \lnot, 0, 1 \rangle$: a complemented distributive lattice, $b \lor \lnot b = 1$ and $b \land \lnot b = 0$                                                               |
 | `lattice_theory`     | `meet`, `join`, `bottom`?, `top`?  | $\langle L, \sqcap, \sqcup \rangle$: every pair of elements has a meet and a join; $\bot$ (the join's identity) and $\top$ (the meet's) when the carrier has them: bool both, rec only $\bot$ (the empty rec), uri neither (a point may be negative, and none is greatest; its meet and join bound each walk's point, a pattern's walks read through `+` and `#`) |
-| `semilattice_theory` | `op`, `id`                         | $\langle S, \sqcup, 0 \rangle$: an idempotent commutative monoid (one side of a lattice)                                                                                                         |
+| `bounded_lattice_theory` | `meet`, `join`, `bottom`, `top` | Refines `lattice_theory`. The general lattice checks both absorption identities. Each supplied bound gives a semilattice instance, with `meet/top` or `join/bottom` bound to `op/id`. Both are required in the bounded refinement. |
+| `semilattice_theory` | `op`, optional `id` | An associative, commutative, idempotent magma. A supplied identity also realizes a monoid. |
 | `near_ring_theory`   | `add`, `mul`, `zero`               | $\langle N, +, \cdot, 0 \rangle$: $+$ a group, $\cdot$ a semigroup, one-sided distributivity, no multiplicative $1$                                                                              |
-| `poset_theory`       | `order`                            | $\langle P, \leq \rangle$ stated by a projection the comparator orders, $x \leq y \Leftrightarrow \mathrm{order}(x) \leq \mathrm{order}(y)$: `id()` for int, real, str and bool, `as(int::T)` for datetime. The role holds the projection itself, not a `!*` pointer |
-| `property_graph_theory` | `add`, `mul`, `zero`, `one`, `converse`, `proj` | refines `rig_theory`: a graph as its labeled arrows, $+$ the union, $\cdot$ the composition of relations, which keeps a walk's ends and counts the walks between them, $1$ the diagonal, ${}^{\top}$ the converse, which runs a label backward (`created::(marko=>lop)` to `{-1}created::(lop=>marko)`), and `proj` an arrow's end (`>>`). grph's `element::T` declares it under `graph` |
-| `multi_graph_theory` | `add`, `mul`, `zero`, `one`, `converse`, `proj` | refines `property_graph_theory`: edges with no label and no property, the adjacency matrices over $\mathbb{N}$, $+$ the union, $\cdot$ the composition of walks, $1$ the diagonal, ${}^{\top}$ the converse ($G^{\top\top} = G$, $(G \cdot H)^{\top} = H^{\top} \cdot G^{\top}$). A vertex is the point `[v=>v]`: its out-neighbors are `[v=>v]·G` |
-| `binary_graph_theory` | `add`, `mul`, `meet`, `zero`, `one`, `converse`, `proj` | refines `multi_graph_theory`: the adjacency matrices over the Booleans, an edge present or absent, so the union and the intersection are idempotent, and the composition is modular (the Dedekind law, the semijoin pushdown) |
-| `tensor_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: walks that keep the vertices they compose, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$, where a property graph's product keeps only a walk's ends, under the laws of an involutive rig. rec declares it under `tensor` |
+| `poset_theory` | `leq`, `geq`, `order` | Bind a binary partial-order predicate in either direction. With both, $a \leq b \iff b \geq a$. A unary `order` projection supplies a comparator key. |
+| `graph_theory` | `outI`, `inI`, `outA`, `inA` | Each incidence is its own converse. Outgoing and incoming adjacency are converses with multiplicity. |
+| `binary_graph_theory` | the four graph roles and `isa_edge` | Refines `graph_theory`. The predicate `isa_edge` returns one Boolean for each object, true for an edge and false for a vertex. Each edge has one tail and one head. On a vertex, outgoing adjacency composes `outI` then `inI`. On an edge, it composes `inI` then `outI`. Incoming adjacency reverses each order. |
+| `labeled_binary_graph_theory` | the binary graph roles plus `outIL`, `inIL`, `outAL`, and `inAL` | Each added role takes an edge label. Vertex adjacency follows matching edges. From an edge, labeled incidence selects its endpoint when its label matches, and adjacency filters the next edge. Verification takes an element carrier and a label carrier, each with its own sample list. |
+| `boolean_graph_theory` | the five binary graph roles | Refines `binary_graph_theory`. Each ordered pair of vertices has at most one edge. |
+| `tensor_theory` | `add`, `mul`, `zero`, `one`, `converse` | refines `rig_theory`: walks that keep the vertices they compose, $[a \Rightarrow b] \cdot [b \Rightarrow c] = [a \Rightarrow b \Rightarrow c]$, where a relation's product keeps only a walk's ends, under the laws of an involutive rig: its converse is an involution, $T^{\top\top} = T$, that reverses a product, $(S \cdot T)^{\top} = T^{\top} \cdot S^{\top}$. rec declares it under `tensor` |
 | `action_theory` | `action`, `add`, `zero`, `one` | two-sorted, $\langle X, S, \cdot, +, 0, 1 \rangle$: scalars $S$, a monoid with a sum of its own, acting on $X$ by additive maps (a semimodule), $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (st)$, $(x + y) \cdot s = x \cdot s + y \cdot s$, $x \cdot (s + t) = x \cdot s + x \cdot t$ and $0 \cdot s = 0$. uri declares it under `action`: its masks act on its data (`a/b/c ==[_,<>,_]` is `a/c`), `+` its sum, `<noobj>` its zero and `[{*}_]` the one |
 | `monoid_action_theory` | `action`, `add`, `zero`, `one`, `monoid` | two-sorted, $\langle X, S, \cdot, +, \circ, 0, 1 \rangle$ with no sum of scalars: a monoid $(S, \circ, 1)$ acting on $X$ by additive maps, $x \cdot 1 = x$, $(x \cdot s) \cdot t = x \cdot (s \circ t)$, $(x + y) \cdot s = x \cdot s + y \cdot s$ and $0 \cdot s = 0$. The `monoid` role names the acting monoid by its form, and $\circ$ is that monoid's `op`, read from the scalars' own algebra. uri declares it under `monoid_action`: the integers rotate its data through their `add_monoid` (`<a/b/c>.rot(1)` is `<c/a/b>`), `+` its sum, `<noobj>` its zero, and its one the identity function `id()`, a role of the carrier: the identity shift, `0`, is the named monoid's own `id`, and the unit law reads $x \cdot 0 = \mathrm{id}(x)$ |
 
@@ -161,7 +164,11 @@ mtron> |plus?int<=int(int::T).as(morphism::T)
     trgt=>!λint(){<j>},
     analysis=>!λ(){<j>},
     obj=>plus?int<=int(int::T),
-    ...(1 more)]
+    law=>[
+     commutative,
+     right_distributive,
+     action,
+     pure]]
 ```
 The `|` in that expression is a `block` inst; it keeps the instruction from being evaluated, so that the raw inst is
 lifted rather than its result.
@@ -298,7 +305,8 @@ mtron> |plus?int<=int(int::T).as(morphism::T)>>law
 | `unit`                    | an identity element — $e \cdot x = x \cdot e = x$                                                                                                                                                                                                                                                                                                                                        |
 | `absorbing`               | an annihilator — $a \cdot x = a$ for every $x$                                                                                                                                                                                                                                                                                                                                           |
 | `action`                  | a monoid/group acting on a carrier — $f(gh)x = f(g)f(h)x$                                                                                                                                                                                                                                                                                                                                |
-| `involution`              | self-inverse — $f(f(x)) = x$ (period two)                                                                                                                                                                                                                                                                                                                                                |
+| `inverse`                 | the inverse element — $a \cdot a^{-1} = a^{-1} \cdot a = e$, a group operation's law                                                                                                                                                                                                                                                                                                     |
+| `involution`              | self-inverse — $f(f(x)) = x$ (period two): an instruction's own law                                                                                                                                                                                                                                                                                                                      |
 | `idempotent`              | $f(f(x)) = f(x)$                                                                                                                                                                                                                                                                                                                                                                         |
 | `nilpotent`               | some power is zero — $f^n = 0$                                                                                                                                                                                                                                                                                                                                                           |
 | `floatable`               | the coefficient commutes through the stream ring's parallel/serial structure                                                                                                                                                                                                                                                                                                             |
@@ -476,7 +484,7 @@ Only two instructions remain in the explain table: the seed and the one operatio
 instructions were rewritten away:
 
 * `plus(0)` and `mult(1)` are int's monoid units (`theory_unit_removal`),
-* `neg().neg()` is the additive group's involution (`law_involution`),
+* `neg().neg()` cancels: neg, the additive group's inverse, is an involution (`law_involution`),
 * `plus(3.neg())` folds to `minus(3)` (`derivation_contraction`), and
 * `mult(2).div(2)` is a declared inverse pair (`inverse_cancellation`).
 
@@ -667,7 +675,11 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T
                     trgt=>!λint(){<j>},
                     analysis=>!λ(){<j>},
                     obj=>plus(0),
-                    ...(1 more)],
+                    law=>[
+                     commutative,
+                     right_distributive,
+                     action,
+                     pure]],
                    morphism[neg?rng=int&dom=int&args]::[
                     name=>neg,
                     form=>mapper,
@@ -683,14 +695,10 @@ mtron> [start(5).plus(0).neg().neg()]==[as(cat:path::T)]==[as(cat:abstraction::T
                     trgt=>!λint(){<j>},
                     analysis=>!λ(){<j>},
                     obj=>neg(),
-                    ...(1 more)],
+                    law=>[involution,pure]],
                    morphism[neg?rng=int&dom=int&args]::[
                     name=>neg,
                     form=>mapper,
-                    class=>[
-                     endo,
-                     iso,
-                     auto,
    ...
 ```
 ### `plan::T` — a rewrite rule as a value
@@ -747,8 +755,20 @@ turns nothing live:
 
 ```mtron
 mtron> 0.spawn(<//localhost/peer>,<//peer>).-<[host=>_].as(ws_client::T)>>host
-==>ws://localhost:34457/mtron
+==>ws://localhost:41135/mtron
 mtron> *::net
+==>network::[pattern=>::net/#,
+             analyzer=>analyzer::[
+              state=>!λ(#{*}::T){<j>},
+              format=>!λ(#{*}::T){<j>},
+              analysis=>!λ(#{*}::T){<j>},
+              mute=>!λ(#{*}::T){<j>}],
+             q=>[subq::[pattern=>subq,
+                        pre_read=>inst(uri::T){<j>},
+                        pre_write=>inst(uri::T,#::T){<j>},
+                        qless_write=>inst(uri::T,#::T){<j>},
+                        obj=>[,]]],
+             topology=>!λ(){<j>}]
 ```
 `*~::net` reads back the current machine's network block — the dialed `peer::T` at the spawned node's address.
 With the `machine::T` now holding that `peer::T`, the `path::T` lists `law_shard` among its out-edges.
@@ -780,18 +800,18 @@ form a tree. Every rewrite of the machine's pool is an edge, so the rewrite tabl
 
 ```mtron
 mtron> [start({1,2,3,4,5}).plus(10).sum()]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:34457?hop=0>,
+==>[path::[obj=>branch?int{*}<={0}(cut(<ws://localhost:41135?hop=0>,
                           start({1,2,3,4,5}).plus?int<=int(10).sum?int<=int{*}())).sum(),
-           where=>[[span=>at]=>[//localhost:34457=>1]]]]
+           where=>[[span=>at]=>[//localhost:41135=>1]]]]
 ```
 A keyed fold distributes the same way, its master recombining pointwise: the `sum()` after the branch deep-merges the
 partial recs and `select([_=>sum()])` folds each key (see *the deep merge*).
 
 ```mtron
 mtron> [start({1,2,3,4,5,6}).group([mod(3)=>sum()])]==[as(cat:path::T)]==[>>law_shard>>result]
-==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:34457?hop=0>,
+==>[path::[obj=>branch?rec{*}<={0}(cut(<ws://localhost:41135?hop=0>,
                           start({1,2,3,4,5,6}).group?rec<=int{*}([mod(3)=>sum()]))).sum?rec<=rec{*}().select([id()=>sum()]),
-           where=>[[span=>at]=>[//localhost:34457=>1]]]]
+           where=>[[span=>at]=>[//localhost:41135=>1]]]]
 ```
 ### may / must — the fiber modality
 
@@ -828,7 +848,7 @@ map** (who is dialed) — and is not a rewrite projection at all: a place is a m
 ```mtron
 mtron> <//localhost>.as(place::T)
 ==>place::[obj=>//localhost,
-           authority=>[ws://localhost:34457],
+           authority=>[ws://localhost:41135],
            linked_to=>!λ(){<j>},
            linked_from=>!λ(){<j>},
            status=>!λ(){<j>}]

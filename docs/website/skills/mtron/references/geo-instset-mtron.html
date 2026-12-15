@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -692,6 +701,7 @@ mtron&gt; person::[name=&gt;'marko',geo:location=&gt;geo:point::[-123.0,44.5]]@m
 ==&gt;person::[name=&gt;'marko',
             geo:location=&gt;point::[-123.0,44.5]]@marko
 mtron&gt; *marko.type()                                         [-- the point type: the geometry at the fiber answers --]
+==&gt;rec[/m/math/geo/location]::T[?[name=&gt;str::T]]@person
 mtron&gt; *marko.inside(geo:bbox2d::[-123.2,44.4,-122.9,44.6])  [-- the point itself, since the filter answers the contained --]
 mtron&gt; *marko&gt;&gt;geo:location                                   [-- the point itself --]
 ==&gt;point::[-123.0,44.5]
@@ -725,6 +735,7 @@ and on the way back in the properties are flattened into the rec again. No featu
 </tbody>
 </table>
 <pre><code class="language-mtron">mtron&gt; geo:point::[-123.13,44.47].type()                            [-- the point type --]
+==&gt;geometry::T[?[real::T,real::T,real{?}::T]][ctor?point&lt;=(#{*}::T){&lt;j&gt;}]@/m/math/geo/point
 mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]].as(bbox2d::T)    [-- geo:bbox2d::[-123.13,44.47,-121.18,45.61] --]
 ==&gt;bbox2d::[-123.13,44.47,-121.18,45.61]
 mtron&gt; geo:line::[[-123.13,44.47],[-121.18,45.61]].geo:length()     [-- meter::198845.05… — Portland to The Dalles --]

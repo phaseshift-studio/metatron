@@ -1946,6 +1946,8 @@ type, and so is a Saturn with one moon of unknown size: the type holds every moo
 mtron> rec::T[?[radius=>nat::T,
                 {?}moons=>[{*}uri::T=>rec::T[?[radius=>nat::T]]@moon]]]@planet
 mtron> solar:planets?typeq -> {2}planet{*}::T
+==>{2}rec{*}::T[?[radius=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+                  {?}moons=>[{*}uri::T=>rec::T[?[radius=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat]]@moon]]]@planet
 [== mtron writes three rows ==]
 mtron> solar:planets/earth -> [radius=>6371,moons=>[moon=>[radius=>1737]]]
 ==>[radius=>6371,

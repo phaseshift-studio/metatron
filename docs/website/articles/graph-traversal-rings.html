@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -705,6 +714,7 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
            action=&gt;action_theory::[
             action=&gt;!*&lt;/m/inst/select?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/lst]&gt;,
             add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+            scalar_add=&gt;!*&lt;/m/inst/plus?rng=/m/lst&amp;dom=/m/lst&gt;,
             zero=&gt;&lt;noobj&gt;,
             one=&gt;[{*}id()]],
            shuffle_rig=&gt;rig_theory::[
@@ -712,7 +722,22 @@ converse is the transpose \(\mathbf{A}^{\top}\) of <a href="#references">[8]</a>
             mul=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
             zero=&gt;&lt;noobj&gt;,
             one=&gt;&lt;&gt;],
-           ...(4 more)]]
+           shuffle_commutative_monoid=&gt;commutative_monoid_theory::[
+            op=&gt;!*&lt;/m/inst/shuffle?rng=/m/uri&amp;dom=/m/uri&gt;,
+            id=&gt;&lt;&gt;],
+           monoid_action=&gt;monoid_action_theory::[
+            action=&gt;!*&lt;/m/inst/rot?rng=/m/uri{?}&amp;dom=/m/uri&amp;args=[/m/int]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+            zero=&gt;&lt;noobj&gt;,
+            one=&gt;id(),
+            monoid=&gt;add_monoid],
+           monoid_action_b=&gt;monoid_action_theory::[
+            action=&gt;!*&lt;/m/inst/deriv?rng=/m/uri&amp;dom=/m/uri&amp;args=[/m/lst[{*}/m/uri{**}]]&gt;,
+            add=&gt;!*&lt;/m/inst/plus?rng=/m/uri&amp;dom=/m/uri&gt;,
+            zero=&gt;&lt;noobj&gt;,
+            one=&gt;id(),
+            monoid=&gt;mul_monoid],
+           ...(1 more)]]
 </code></pre>
 <p>The product of two paths is their concatenation. The sum of two paths that share a prefix and a suffix factors into one
 linear path that branches only where they differ:</p>
@@ -1100,23 +1125,25 @@ mtron&gt; *g:V/4.both(knows)&gt;&gt;name
 mtron&gt; [s=&gt;josh].mult(*knows.plus(*knows.conv()))
 ==&gt;[s=&gt;josh=&gt;marko]
 mtron&gt; *g:V/1.outE(knows)
-==&gt;knows::[weight=&gt;0.5]@g:E/7
-==&gt;knows::[weight=&gt;1.0]@g:E/8
+==&gt;knows::[_id=&gt;7,weight=&gt;0.5]@g:E/7
+==&gt;knows::[_id=&gt;8,weight=&gt;1.0]@g:E/8
 mtron&gt; (marko=&gt;marko) * *knowsR
 ==&gt;marko=&gt;vadas
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.inE(knows)
-==&gt;knows::[weight=&gt;1.0]@g:E/8
+==&gt;knows::[_id=&gt;8,weight=&gt;1.0]@g:E/8
 mtron&gt; *knowsR * (josh=&gt;josh)
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/4.bothE(knows)
-==&gt;knows::[weight=&gt;1.0]@g:E/8
+==&gt;knows::[_id=&gt;8,weight=&gt;1.0]@g:E/8
 mtron&gt; start((josh=&gt;josh) * *knowsR, *knowsR * (josh=&gt;josh))
 ==&gt;marko=&gt;josh
 mtron&gt; *g:V/1.out(knows).out(created).path()
-==&gt;software::[lang=&gt;'java',
+==&gt;software::[_id=&gt;5,
+              lang=&gt;'java',
               name=&gt;'ripple']@g:V/5
 ==&gt;software::[lang=&gt;'java',
+              _id=&gt;3,
               name=&gt;'lop']@g:V/3
 mtron&gt; [s=&gt;marko] * *knows * *created
 ==&gt;[s=&gt;marko=&gt;josh=&gt;{ripple,lop}]
@@ -1294,9 +1321,7 @@ Each place answers its rows of the square, and the rows join at home into one re
 when the graph is kept whole, so no sum is written:</p>
 <p><img src="images/graph-traversal-rings/fig-02.svg" alt="figure 2" /></p>
 <pre><code class="language-mtron">mtron&gt; g -&gt; |!*/data/g
-==&gt;[josh=&gt;{lop,ripple},
-    peter=&gt;lop,
-    marko=&gt;{lop,josh,vadas}]
+==&gt;!*/data/g
 mtron&gt; *g * *g
 ==&gt;[marko=&gt;josh=&gt;{lop,ripple}]
 mtron&gt; *g * *g.explain()&gt;&gt;format
@@ -1410,7 +1435,7 @@ read of a copy at every place names no place, so each lane reads <code>/data/a</
     g·a = Σₚ (Δₚg)·a
    &quot;&quot;&quot;
 mtron&gt; */data/g * */data/a.to(/data/g2);
-==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/3
+==&gt;fail{2}::[inst apply failure: pure_from reads an address that names its machine, a scheme and a host: /data/a (at /m/inst/pure_from)]@::proc/fail/5
 mtron&gt; *//1/data/g2
 mtron&gt; */data/g2
 mtron&gt; *modern * *modern

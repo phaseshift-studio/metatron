@@ -1361,10 +1361,11 @@ mtron> {1,2}.isa?int{*}<=int{*}(int{2}::T)
 ==>1
 ==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{2}::T)
+==>1
+==>2
 mtron> {1,2,3}.isa?int{*}<=int{*}(int{2,5}::T)
 ==>1
 ==>2
-==>3
 mtron> {1,2,3,4}.isa?int{*}<=int{*}(int{2,5}::T)
 ==>1
 ==>2

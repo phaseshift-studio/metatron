@@ -54,7 +54,7 @@ documentation at its address before you use it:
 ```mtron
 mtron> */m/math/nat?docq
 ==>docs::[obj=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-          desc=>'[structural] a positive integer gr...']
+          desc=>'[structural] a positive integer greater than 0 \(\mathbb{N}...']
 ```
 ### names
 
@@ -416,9 +416,9 @@ Read an instruction's contract and documentation before you call it:
 mtron> *reduce?docq
 ==>docs::[obj=>reduce?A<=A{*}(#{?}::T){<j>},
           dom=>'any objs',
-          rng=>'the result of applying the arg ins...',
+          rng=>'the result of applying the arg inst to each obj',
           args=>['the inst to apply to each obj'],
-          desc=>'a reduce function \(f(X) \mapsto x...']
+          desc=>'a reduce function \(f(X) \mapsto x\)']
 ```
 `reduce?A<=A{*}(#{?}::T)` reads: from maybe some of a type `A`, one `A`. `A` is a **generic**, bound per call to the
 type of what arrives, and the `{*}` on the dom is a barrier that gathers the stream before the instruction runs.
@@ -429,7 +429,18 @@ initial. With no `<=`, a coefficient alone is the dom, so `inst?{*}(…)` is a b
 
 ```mtron
 mtron> {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==>{3}1
+==>fail::[unable to determine inst function:
+   	1           => /m/inst()@<1>   | [inst]
+   	int::T      => <#>::T   |  \_dom
+   	int::T     ==> [,]   |  \_args]
+==>fail::[unable to determine inst function:
+   	2           => /m/inst()@<1>   | [inst]
+   	int::T      => <#>::T   |  \_dom
+   	int::T     ==> [,]   |  \_args]
+==>fail::[unable to determine inst function:
+   	3           => /m/inst()@<1>   | [inst]
+   	int::T      => <#>::T   |  \_dom
+   	int::T     ==> [,]   |  \_args]
 mtron> {1,2,3}.inst?<={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==>3
 mtron> {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -441,6 +452,7 @@ An instruction you declare on your own type dispatches by that type's admission 
 
 ```mtron
 mtron> elder -> |inst?bool<=/farm/hen(){ >>age.gt(5) }
+==>inst?bool<=/farm/hen(){rshift(age).gt(5)}
 mtron> /farm/hen::[name=>'snowbutt',age=>7].elder()        [-- true --]
 ==>true
 mtron> [name=>'punky',age=>3].elder()                      [-- false: an unnamed rec that fits a hen --]
@@ -449,6 +461,7 @@ mtron> human::[name=>'lady mam',age=>30].elder()           [-- true: by structur
 ==>true
 mtron> real::T@/farm/grams
 mtron> heavy -> |inst?bool<=/farm/grams(){ gt(60.0) }
+==>inst?bool<=/farm/grams(){gt(60.0)}
 mtron> /farm/grams::61.5.heavy()                           [-- true --]
 ==>true
 mtron> 61.5.heavy()                                        [-- true: an unnamed real of grams' base --]
@@ -496,7 +509,7 @@ itself).
 
 The theories are mtron's own types under `/m/theory`: `ring_theory`, `field_theory`, `rig_theory`, `group_theory`,
 `monoid_theory`, `commutative_monoid_theory`, `boolean_theory`, `lattice_theory`, `semilattice_theory`,
-`near_ring_theory`, `poset_theory`, the graph theories `property_graph_theory` (a refinement of `rig_theory`),
+`near_ring_theory`, `poset_theory`, the graph theories
 `graph_theory` with its incidence and adjacency roles, `binary_graph_theory` (`isa_edge` classifies objects, with one tail and head per edge),
 and `boolean_graph_theory` (at most one edge per ordered vertex pair), `tensor_theory` (a refinement of `rig_theory` whose walks keep their paths), `action_theory`
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
@@ -541,7 +554,7 @@ root, unchanged, so the declaration's `obj` names the type that made it. Grams a
 mtron> */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==>true
 mtron> {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==>[/farm/grams::57.25,/farm/grams::61.5]
+==>fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
 mtron> /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==>/farm/grams::118.75
 mtron> /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -560,7 +573,7 @@ An age is a `nat` under 120. It sorts by nat's order, and its `plus` can leave i
 
 ```mtron
 mtron> {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==>[/farm/age::7,/farm/age::29]
+==>fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
 mtron> /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==>fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 ```
@@ -605,14 +618,12 @@ age:
 
 ```mtron
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7]}.order()   [-- a hen declares no order --]
-==>fail::[inst apply failure: rec::T[?[name=>str::T,age=>int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
 mtron> /farm/hen?decq -> decs::[obj=>/farm/hen::T,theory=>[poset=>poset_theory::[order=>>>age]]]
 ==>decs::[obj=>rec::T[?[name=>str::T,age=>int::T]]@/farm/hen,
           theory=>[poset=>poset_theory::[order=>rshift(age)]]]
 mtron> {/farm/hen::[name=>'punky',age=>3],/farm/hen::[name=>'snowbutt',age=>7],/farm/hen::[name=>'fuzzy feet',age=>2]}.order()
-==>[/farm/hen::[name=>'fuzzy feet',age=>2],
-    /farm/hen::[name=>'punky',age=>3],
-    /farm/hen::[name=>'snowbutt',age=>7]]
+==>fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
 mtron> /farm/hen::[name=>'punky',age=>3].lt(/farm/hen::[name=>'snowbutt',age=>7])      [-- true --]
 ==>true
 ```
@@ -632,7 +643,7 @@ mtron> {hour::26.0,minute::90.0}.order()                   [-- [minute::90.0,hou
 mtron> hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==>true
 mtron> {datetime::<//2026.12:2/8/00/00/000?tz=+0000>,'punky'}.order()   [-- a datetime and a str share no order --]
-==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]
+==>fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/32
 ```
 Which casts exist between two types, and the families they form, is read from the as-graph in the
 [category graph](cat-instset-mtron.md).
@@ -676,6 +687,7 @@ rule still runs.
 ```mtron
 mtron> push(~::sandbox::)
 mtron> *~::instset/rewrite/inverse_cancellation.inactive().to(~::instset/rewrite/inverse_cancellation)
+==>/m/inst/rewrite/inverse_cancellation?code{?}<=code([inactive=>/m/inst/rewrite/inverse_cancellation?code{?}<=code(){<j>}]){<j>}
 mtron> /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
 ==>fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron> pop()
@@ -781,6 +793,7 @@ two people (`1=>{bob,marko}`, two people at that vertex), and `rel[int,person{2}
 ```mtron
 a bracket entry's prefix coefficient is the multiplicity of the value AT that position / vertex
 mtron> wayfarer -> rec::T@wayfarer
+==>rec::T@wayfarer
 mtron> lst[{2}int,str]::[{1,2},'a']              [-- position 0 holds two ints: one position, mass two --]
 ==>lst[{2}int,str]::[{1,2},'a']
 mtron> lst[int{2},str]::[1,2,'a']                [-- int{2} is a run: two int positions, then a str --]
@@ -961,7 +974,9 @@ A shaped nominal trait asks the value at the fiber, not the bundle:
 ```mtron
 acceptance is asked of the fiber's value, not the bundle's declaration
 mtron> kestrel -> rec[role]::T[?[role=>rec::T]]@kestrel
+==>rec[role]::T[?[role=>rec::T]]@kestrel
 mtron> falconer -> rec::T[?[name=>str::T]]@falconer
+==>rec::T[?[name=>str::T]]@falconer
 mtron> jarl -> kestrel[falconer]::[role=>falconer::[name=>'sigrid']]@jarl
 ==>kestrel[falconer]::[role=>falconer::[name=>'sigrid']]@jarl
 mtron> *jarl.isa(falconer::T)
@@ -990,8 +1005,14 @@ purpose — a trait declared *with* a shape asks the bundle's declaration to pas
 ```mtron
 a fibered type: the declaration names the fibers, the instance types them
 mtron> person -> rec[role,position]::T[?[name=>str::T,age=>nat::T,role=>rec::T,position=>rec::T]]@person
+==>rec[role,position]::T[?[name=>str::T,
+                           age=>int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+                           role=>rec::T,
+                           position=>rec::T]]@person
 mtron> ninja -> rec::T@ninja
+==>rec::T@ninja
 mtron> position -> rec::T@position
+==>rec::T@position
 mtron> marko -> person[ninja,position]::[name=>'marko',age=>29,role=>ninja::[name=>'dark_assassin'],position=>position::[title=>'sniper',rank=>5]]@marko
 ==>person[ninja,position]::[
     name=>'marko',
@@ -1014,7 +1035,9 @@ merely borrows them. A body that reads a key its own fiber does not carry has no
 ```mtron
 dispatch is identity: a named domain reaches the fiber whose own type is that name
 mtron> aim -> |inst?<=position(){ >>title }
+==>inst?<=position(){rshift(title)}
 mtron> shadow -> |inst?<=ninja(){ >>name }
+==>inst?<=ninja(){rshift(name)}
 mtron> *marko.aim()                    [-- dom=position: the position fiber's title --]
 ==>'sniper'
 mtron> *marko.aim?<=position()         [-- the same call with its type named at the call site --]
@@ -1028,7 +1051,9 @@ a typer stays on the bundle alone:
 ```mtron
 untyped fans out, ?<=T selects, a typer does not lift
 mtron> describe?dom=ninja -> |inst?<=ninja(){ 'a shadow' }
+==>inst?<=ninja(){'a shadow'}
 mtron> describe?dom=position -> |inst?<=position(){ 'sniper report' }
+==>inst?<=position(){'sniper report'}
 mtron> *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
 ==>'a shadow'
 ==>'sniper report'

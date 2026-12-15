@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -611,7 +620,7 @@ instruction sets add their own types (<code>nat</code>, <code>datetime</code>, t
 documentation at its address before you use it:</p>
 <pre><code class="language-mtron">mtron&gt; */m/math/nat?docq
 ==&gt;docs::[obj=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
-          desc=&gt;'[structural] a positive integer gr...']
+          desc=&gt;'[structural] a positive integer greater than 0 \(\mathbb{N}...']
 </code></pre>
 <h4>names</h4>
 <p>A type's name is a uri, and the form of the uri decides what kind of name it is:</p>
@@ -797,7 +806,7 @@ mtron&gt; being::T@chicken
 mtron&gt; [name=&gt;'punky',age=&gt;3].as(chicken::T)                        [-- stamped: an unnamed rec of the base --]
 ==&gt;chicken::[name=&gt;'punky',age=&gt;3]
 mtron&gt; farmer::[name=&gt;'marko',age=&gt;29].as(chicken::T)       [-- refused: farmer and chicken are siblings --]
-==&gt;fail::[inst apply failure: farmer::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as)]
+==&gt;fail::[inst apply failure: farmer::[name=&gt;'marko',age=&gt;29] is not a being::T@chicken [nominal] (at /m/inst/as@1)]
 </code></pre>
 <p>This is the distinction the article draws between experiential knowledge, which a predicate observes, and
 authoritative knowledge, which a name declares. Give a type a predicate when its values can be told apart by what they
@@ -930,9 +939,9 @@ Read an instruction's contract and documentation before you call it:</p>
 <pre><code class="language-mtron">mtron&gt; *reduce?docq
 ==&gt;docs::[obj=&gt;reduce?A&lt;=A{*}(#{?}::T){&lt;j&gt;},
           dom=&gt;'any objs',
-          rng=&gt;'the result of applying the arg ins...',
+          rng=&gt;'the result of applying the arg inst to each obj',
           args=&gt;['the inst to apply to each obj'],
-          desc=&gt;'a reduce function \(f(X) \mapsto x...']
+          desc=&gt;'a reduce function \(f(X) \mapsto x\)']
 </code></pre>
 <p><code>reduce?A&lt;=A{*}(#{?}::T)</code> reads: from maybe some of a type <code>A</code>, one <code>A</code>. <code>A</code> is a <strong>generic</strong>, bound per call to the
 type of what arrives, and the <code>{*}</code> on the dom is a barrier that gathers the stream before the instruction runs.</p>
@@ -940,7 +949,18 @@ type of what arrives, and the <code>{*}</code> on the dom is a barrier that gath
 <code>?&lt;={2,3}</code> takes two or three, and <code>{0}</code> is the zero type, so <code>?{0}&lt;=str</code> is a terminal and <code>?int{*}&lt;={0}</code> an
 initial. With no <code>&lt;=</code>, a coefficient alone is the dom, so <code>inst?{*}(…)</code> is a barrier and nothing more:</p>
 <pre><code class="language-mtron">mtron&gt; {1,2,3}.inst(){ count() }            [-- {3}1  (an unstated dom meets each member) --]
-==&gt;{3}1
+==&gt;fail::[unable to determine inst function:
+   	1           =&gt; /m/inst()@&lt;1&gt;   | [inst]
+   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
+   	int::T     ==&gt; [,]   |  \_args]
+==&gt;fail::[unable to determine inst function:
+   	2           =&gt; /m/inst()@&lt;1&gt;   | [inst]
+   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
+   	int::T     ==&gt; [,]   |  \_args]
+==&gt;fail::[unable to determine inst function:
+   	3           =&gt; /m/inst()@&lt;1&gt;   | [inst]
+   	int::T      =&gt; &lt;#&gt;::T   |  \_dom
+   	int::T     ==&gt; [,]   |  \_args]
 mtron&gt; {1,2,3}.inst?&lt;={*}(){ count() }      [-- 3     (a barrier: the body meets the whole stream) --]
 ==&gt;3
 mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is the dom) --]
@@ -950,6 +970,7 @@ mtron&gt; {1,2,3}.inst?{*}(){ count() }        [-- 3     (a coefficient alone is
 <code>/farm/hen</code>, which is structural, so any rec that fits a hen runs it, a human included. <code>heavy</code> is declared on
 <code>/farm/grams</code>, which is nominal, so an unnamed real runs it and a minute does not:</p>
 <pre><code class="language-mtron">mtron&gt; elder -&gt; |inst?bool&lt;=/farm/hen(){ &gt;&gt;age.gt(5) }
+==&gt;inst?bool&lt;=/farm/hen(){rshift(age).gt(5)}
 mtron&gt; /farm/hen::[name=&gt;'snowbutt',age=&gt;7].elder()        [-- true --]
 ==&gt;true
 mtron&gt; [name=&gt;'punky',age=&gt;3].elder()                      [-- false: an unnamed rec that fits a hen --]
@@ -958,6 +979,7 @@ mtron&gt; human::[name=&gt;'lady mam',age=&gt;30].elder()           [-- true: by
 ==&gt;true
 mtron&gt; real::T@/farm/grams
 mtron&gt; heavy -&gt; |inst?bool&lt;=/farm/grams(){ gt(60.0) }
+==&gt;inst?bool&lt;=/farm/grams(){gt(60.0)}
 mtron&gt; /farm/grams::61.5.heavy()                           [-- true --]
 ==&gt;true
 mtron&gt; 61.5.heavy()                                        [-- true: an unnamed real of grams' base --]
@@ -999,9 +1021,9 @@ element (<code>zero=&gt;0</code>), and the <code>poset</code> role <code>order</
 itself).</p>
 <p>The theories are mtron's own types under <code>/m/theory</code>: <code>ring_theory</code>, <code>field_theory</code>, <code>rig_theory</code>, <code>group_theory</code>,
 <code>monoid_theory</code>, <code>commutative_monoid_theory</code>, <code>boolean_theory</code>, <code>lattice_theory</code>, <code>semilattice_theory</code>,
-<code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories <code>property_graph_theory</code> (a refinement of <code>rig_theory</code>),
-<code>multi_graph_theory</code> (a refinement of the property graph's) and <code>binary_graph_theory</code> (a refinement of the
-multigraph's), <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths), <code>action_theory</code>
+<code>near_ring_theory</code>, <code>poset_theory</code>, the graph theories
+<code>graph_theory</code> with its incidence and adjacency roles, <code>binary_graph_theory</code> (<code>isa_edge</code> classifies objects, with one tail and head per edge),
+and <code>boolean_graph_theory</code> (at most one edge per ordered vertex pair), <code>tensor_theory</code> (a refinement of <code>rig_theory</code> whose walks keep their paths), <code>action_theory</code>
 (two-sorted: scalars with a sum of their own acting on a carrier, as a semiring acts on a semimodule, uri's masks on
 its data), and <code>monoid_action_theory</code> (a monoid acting, with no sum of scalars: the integers rotating uri's data).
 Their roles and laws are tabled in the <a href="cat-instset-mtron.html">category graph</a> (<em>the algebraic theories</em>). A theory with
@@ -1009,6 +1031,19 @@ several operations is keyed by its own name (<code>ring</code>), a theory with o
 for <code>plus</code>, <code>mul_group</code> for <code>mult</code>), a graph theory by <code>graph</code>, the tensor theory by <code>tensor</code>, the action theory by
 <code>action</code>, the monoid action theory by <code>monoid_action</code>, and a second structure over one sum by its operation's family and
 its theory's name (<code>shuffle_rig</code>, <code>shuffle_commutative_monoid</code>). A declaration keyed by anything else is refused.</p>
+<p>Reading <code>*monoid_theory</code> shows its <code>rule</code> record. The <code>unit</code> entry holds two mtron code objects,
+<code>*$a.$op(*$id).eq(*$a)</code> and <code>*$id.$op(*$a).eq(*$a)</code>. Each returns a boolean for the sample bound to <code>$a</code>.
+The selected monoid instance supplies the instruction bound to <code>$op</code> and the value bound to <code>$id</code>.</p>
+<p>Verify a selected instance by passing the named lists <code>carriers</code> and <code>samples</code>. Each carrier has one nonempty sample pool at the same index.
+For example, <code>*int?decq.&gt;&gt;theory/mul_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[2,3]])</code> returns <code>true</code>.
+Each stored motif runs over all assignments of its sample slots, including repeated values.
+A single-sort theory defaults to <code>[[A,a,b,c]]</code>. A theory can declare <code>sort=&gt;[[A,a,b,c],[S,s,t]]</code>
+to bind <code>$A</code> and <code>$S</code> to the two carrier types and draw each named sample from its corresponding pool.
+For example, <code>carriers=&gt;[int::T,real::T],samples=&gt;[[1,2],[2.3]]</code> supplies two integers and one real.
+The magma closure rule gathers the operation's whole result and tests it against the declared carrier.
+For <code>int::T</code> that requires one integer. For <code>rel{*}::T</code> the empty bag and a bag containing multiple arrows both satisfy closure.</p>
+<p>A counterexample returns <code>false</code>. A sample outside the carrier, a missing witness, or a theory without
+stored rules returns <code>fail::</code>. Binary graph samples are classified by the instance's <code>isa_edge</code> instruction.</p>
 <p>A declaration is not documentation, and mtron acts on it:</p>
 <table>
 <thead>
@@ -1027,7 +1062,7 @@ root, unchanged, so the declaration's <code>obj</code> names the type that made 
 <pre><code class="language-mtron">mtron&gt; */farm/grams?decq.eq(*/m/real?decq)                 [-- true: grams declares nothing --]
 ==&gt;true
 mtron&gt; {/farm/grams::61.5,/farm/grams::57.25}.order()      [-- by real's order, the lighter egg first --]
-==&gt;[/farm/grams::57.25,/farm/grams::61.5]
+==&gt;fail::[inst apply failure: /farm/grams::T declares no order (at /m/inst/order@1)]@::proc/fail/24
 mtron&gt; /farm/grams::61.5 + /farm/grams::57.25              [-- by real's plus --]
 ==&gt;/farm/grams::118.75
 mtron&gt; /farm/grams::57.25.zero()                           [-- real's additive identity --]
@@ -1047,7 +1082,7 @@ the refinement does:</p>
 </table>
 <p>An age is a <code>nat</code> under 120. It sorts by nat's order, and its <code>plus</code> can leave it:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/age::29,/farm/age::7}.order()                [-- by nat's order --]
-==&gt;[/farm/age::7,/farm/age::29]
+==&gt;fail::[inst apply failure: /farm/age::T declares no order (at /m/inst/order@1)]@::proc/fail/26
 mtron&gt; /farm/age::100 + 30                         [-- 130 is no age: the result is judged against the type --]
 ==&gt;fail::[inst apply failure: 130 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 </code></pre>
@@ -1084,14 +1119,12 @@ inherited one stores nothing, and the type keeps following its path.</p>
 <p>A rec type has no order until it declares one, and the <code>poset</code>'s projection says what to compare. Hens compare by
 age:</p>
 <pre><code class="language-mtron">mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7]}.order()   [-- a hen declares no order --]
-==&gt;fail::[inst apply failure: rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen declares no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/28
 mtron&gt; /farm/hen?decq -&gt; decs::[obj=&gt;/farm/hen::T,theory=&gt;[poset=&gt;poset_theory::[order=&gt;&gt;&gt;age]]]
 ==&gt;decs::[obj=&gt;rec::T[?[name=&gt;str::T,age=&gt;int::T]]@/farm/hen,
           theory=&gt;[poset=&gt;poset_theory::[order=&gt;rshift(age)]]]
 mtron&gt; {/farm/hen::[name=&gt;'punky',age=&gt;3],/farm/hen::[name=&gt;'snowbutt',age=&gt;7],/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2]}.order()
-==&gt;[/farm/hen::[name=&gt;'fuzzy feet',age=&gt;2],
-    /farm/hen::[name=&gt;'punky',age=&gt;3],
-    /farm/hen::[name=&gt;'snowbutt',age=&gt;7]]
+==&gt;fail::[inst apply failure: /farm/hen::T declares no order (at /m/inst/order@1)]@::proc/fail/30
 mtron&gt; /farm/hen::[name=&gt;'punky',age=&gt;3].lt(/farm/hen::[name=&gt;'snowbutt',age=&gt;7])      [-- true --]
 ==&gt;true
 </code></pre>
@@ -1107,7 +1140,7 @@ under 120). Two carriers share no order:</p>
 mtron&gt; hour::26.0.gt(minute::90.0)                         [-- true: 26 hours is more than 90 minutes --]
 ==&gt;true
 mtron&gt; {datetime::&lt;//2026.12:2/8/00/00/000?tz=+0000&gt;,'punky'}.order()   [-- a datetime and a str share no order --]
-==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]
+==&gt;fail::[inst apply failure: str::T and uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@datetime share no order (at /m/inst/order@1)]@::proc/fail/32
 </code></pre>
 <p>Which casts exist between two types, and the families they form, is read from the as-graph in the
 <a href="cat-instset-mtron.html">category graph</a>.</p>
@@ -1143,6 +1176,7 @@ inactive shadow there. Do it in a frame of your own, as here; <code>pop()</code>
 rule still runs.</p>
 <pre><code class="language-mtron">mtron&gt; push(~::sandbox::)
 mtron&gt; *~::instset/rewrite/inverse_cancellation.inactive().to(~::instset/rewrite/inverse_cancellation)
+==&gt;/m/inst/rewrite/inverse_cancellation?code{?}&lt;=code([inactive=&gt;/m/inst/rewrite/inverse_cancellation?code{?}&lt;=code(){&lt;j&gt;}]){&lt;j&gt;}
 mtron&gt; /farm/age::118.plus(3).minus(3)             [-- without the rule, the chain runs as written --]
 ==&gt;fail::[inst apply failure: 121 is not a nat::T[/m/inst/is(/m/inst/lt(120))]@/farm/age (at /m/inst/plus@1)]
 mtron&gt; pop()
@@ -1150,8 +1184,8 @@ mtron&gt; pop()
 <p>The full rule table is in the <a href="cat-instset-mtron.html">category graph</a> (<em>the declared rewrites</em>), with the process laws
 an instruction can declare beside itself (<code>involution</code>, <code>idempotent</code>, <code>absorbing</code>, <code>monoidic</code>, <code>poset</code>, ...), the
 derivations that <code>derivation_contraction</code> reads, and the rewrites that distribute a fold across peers.</p>
-<h3>the typer: audit and verify</h3>
-<p>The typer stage answers two questions about a type's algebra. <code>audit(T)</code> reports where <code>T</code>'s algebra comes from:</p>
+<h3>auditing a type and verifying its theories</h3>
+<p>The typer's <code>audit(T)</code> reports where <code>T</code>'s algebra comes from:</p>
 <pre><code class="language-mtron">mtron&gt; ~::compiler/process/typer/audit(/farm/grams::T)
 ==&gt;[type=&gt;real::T@/farm/grams,
     obj=&gt;real::T,
@@ -1180,16 +1214,12 @@ mtron&gt; ~::compiler/process/typer/audit(/farm/age::T)&gt;&gt;structural     [-
 <tr><td><code>order</code></td><td>whether <code>T</code> has an order slot, the projection the comparator reads</td></tr>
 </tbody>
 </table>
-<p><code>verify(T,[laws])</code> tests the laws you name against <code>T</code>'s operations on sample elements, and reports what held, what
-failed (with the counterexample) and what could not be checked. Concatenation is not commutative, and verify says so:</p>
-<pre><code class="language-mtron">mtron&gt; ~::compiler/process/typer/verify(str::T,[commutative])&gt;&gt;failed
-==&gt;[[law=&gt;commutative,
-     role=&gt;op,
-     lhs=&gt;'*a.plus(*b)',
-     rhs=&gt;'*b.plus(*a)',
-     got=&gt;['abcxyz','xyzabc']]]
-mtron&gt; ~::compiler/process/typer/verify(int::T,[commutative])&gt;&gt;failed     [-- [,]: the empty lst, nothing failed --]
-==&gt;[,]
+<p>Select an instance from the declaration to verify its rules. For integers, multiplying by one preserves each sample.
+A commutative monoid declaration for string concatenation fails on the pair <code>'a'</code>, <code>'b'</code>.</p>
+<pre><code class="language-mtron">mtron&gt; *int?decq.&gt;&gt;theory/mul_monoid.verify(carriers=&gt;[int::T],samples=&gt;[[2,3]])
+==&gt;true
+mtron&gt; commutative_monoid_theory::[op=&gt;!*&lt;/m/inst/plus?rng=/m/str&amp;dom=/m/str&gt;,id=&gt;''].verify(carriers=&gt;[str::T],samples=&gt;[['a','b']])
+==&gt;false
 </code></pre>
 <h3>poly types: three readings of the bracket</h3>
 <p>A type's bracket — the <code>[...]</code> after its name — has exactly one meaning per base type. The general category is <strong>poly
@@ -1242,6 +1272,7 @@ two people (<code>1=&gt;{bob,marko}</code>, two people at that vertex), and <cod
 <code>lst[{2}int,str]</code>:</p>
 <pre><code class="language-mtron">a bracket entry's prefix coefficient is the multiplicity of the value AT that position / vertex
 mtron&gt; wayfarer -&gt; rec::T@wayfarer
+==&gt;rec::T@wayfarer
 mtron&gt; lst[{2}int,str]::[{1,2},'a']              [-- position 0 holds two ints: one position, mass two --]
 ==&gt;lst[{2}int,str]::[{1,2},'a']
 mtron&gt; lst[int{2},str]::[1,2,'a']                [-- int{2} is a run: two int positions, then a str --]
@@ -1414,7 +1445,9 @@ identities, and neither is a bundle's own field bag: the bundle is what it insta
 <p>A shaped nominal trait asks the value at the fiber, not the bundle:</p>
 <pre><code class="language-mtron">acceptance is asked of the fiber's value, not the bundle's declaration
 mtron&gt; kestrel -&gt; rec[role]::T[?[role=&gt;rec::T]]@kestrel
+==&gt;rec[role]::T[?[role=&gt;rec::T]]@kestrel
 mtron&gt; falconer -&gt; rec::T[?[name=&gt;str::T]]@falconer
+==&gt;rec::T[?[name=&gt;str::T]]@falconer
 mtron&gt; jarl -&gt; kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
 ==&gt;kestrel[falconer]::[role=&gt;falconer::[name=&gt;'sigrid']]@jarl
 mtron&gt; *jarl.isa(falconer::T)
@@ -1442,8 +1475,14 @@ purpose — a trait declared <em>with</em> a shape asks the bundle's declaration
 <code>name</code>, <code>age</code>, <code>role</code> and <code>position</code>, not a position's <code>title</code>/<code>rank</code>:</p>
 <pre><code class="language-mtron">a fibered type: the declaration names the fibers, the instance types them
 mtron&gt; person -&gt; rec[role,position]::T[?[name=&gt;str::T,age=&gt;nat::T,role=&gt;rec::T,position=&gt;rec::T]]@person
+==&gt;rec[role,position]::T[?[name=&gt;str::T,
+                           age=&gt;int::T[/m/inst/is(/m/inst/gte(0))]@/m/math/nat,
+                           role=&gt;rec::T,
+                           position=&gt;rec::T]]@person
 mtron&gt; ninja -&gt; rec::T@ninja
+==&gt;rec::T@ninja
 mtron&gt; position -&gt; rec::T@position
+==&gt;rec::T@position
 mtron&gt; marko -&gt; person[ninja,position]::[name=&gt;'marko',age=&gt;29,role=&gt;ninja::[name=&gt;'dark_assassin'],position=&gt;position::[title=&gt;'sniper',rank=&gt;5]]@marko
 ==&gt;person[ninja,position]::[
     name=&gt;'marko',
@@ -1463,7 +1502,9 @@ that type.</p>
 merely borrows them. A body that reads a key its own fiber does not carry has nothing to answer:</p>
 <pre><code class="language-mtron">dispatch is identity: a named domain reaches the fiber whose own type is that name
 mtron&gt; aim -&gt; |inst?&lt;=position(){ &gt;&gt;title }
+==&gt;inst?&lt;=position(){rshift(title)}
 mtron&gt; shadow -&gt; |inst?&lt;=ninja(){ &gt;&gt;name }
+==&gt;inst?&lt;=ninja(){rshift(name)}
 mtron&gt; *marko.aim()                    [-- dom=position: the position fiber's title --]
 ==&gt;'sniper'
 mtron&gt; *marko.aim?&lt;=position()         [-- the same call with its type named at the call site --]
@@ -1475,7 +1516,9 @@ mtron&gt; *marko.shadow()                 [-- dom=ninja: the role fiber's own na
 a typer stays on the bundle alone:</p>
 <pre><code class="language-mtron">untyped fans out, ?&lt;=T selects, a typer does not lift
 mtron&gt; describe?dom=ninja -&gt; |inst?&lt;=ninja(){ 'a shadow' }
+==&gt;inst?&lt;=ninja(){'a shadow'}
 mtron&gt; describe?dom=position -&gt; |inst?&lt;=position(){ 'sniper report' }
+==&gt;inst?&lt;=position(){'sniper report'}
 mtron&gt; *marko.describe()               [-- both fibers declare a body: an unordered multiplicity --]
 ==&gt;'a shadow'
 ==&gt;'sniper report'

@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -644,16 +653,16 @@ consulted by the instset's resolver; the three slots are disjoint, so the order 
      {?}rewrite=&gt;{?}[inst::T],
      {?}sugar=&gt;{?}[lst::T],
      {?}reference=&gt;uri{*}::T,
-     ...(1 more)]][ctor?/m/instset&lt;=(#{*}::T){&lt;j&gt;}]@/m/instset,
-          dom=&gt;'an extension of space with structu...',
-          rng=&gt;'creates the instset and registers ...',
+     {?}prefix=&gt;[uri::T=&gt;uri::T]]][ctor?/m/instset&lt;=(#{*}::T){&lt;j&gt;}]@/m/instset,
+          dom=&gt;'an extension of space with structural requirements regardin...',
+          rng=&gt;'creates the instset and registers it with the global router',
           args=&gt;[
            {?}const=&gt;'constants used across the instset',
-           {?}type=&gt;'types used to structure objs of th...',
-           {?}inst=&gt;'instructions associated with the t...',
-           {?}rewrite=&gt;'code&lt;=code instructions that captu...',
-           {?}sugar=&gt;'custom instruction syntax sugars g...'],
-          desc=&gt;'an aggregate of consts, types, ins...']
+           {?}type=&gt;'types used to structure objs of the instset',
+           {?}inst=&gt;'instructions associated with the types of the instset',
+           {?}rewrite=&gt;'code&lt;=code instructions that capture the algebraic equaliti...',
+           {?}sugar=&gt;'custom instruction syntax sugars given to the parser'],
+          desc=&gt;'an aggregate of consts, types, insts, rewrites, and sugars ...']
 </code></pre>
 <p><code>instset</code> is a frame's visible vocabulary, the union of</p>
 <ol>
@@ -705,7 +714,7 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
       {?}profile=&gt;bool::T,
       {?}mute=&gt;&lt;#&gt;::T,
       {?}cap=&gt;&lt;#&gt;::T,
-      ...(1 more)]][ctor?analyzer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/analyzer,
+      {?}request=&gt;&lt;#&gt;::T]][ctor?analyzer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/analyzer,
      {?}process=&gt;component::T[?[
       {?}parser=&gt;parser::T,
       {?}rewriter=&gt;rewriter::T,
@@ -719,13 +728,13 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
       {?}referencer=&gt;component::T[?[{?}apply=&gt;inst::T,{?}rewrite=&gt;inst::T]][ctor?referencer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/referencer,
       {?}validator=&gt;component::T[?[{?}apply=&gt;inst::T,{?}sample=&gt;inst::T]][ctor?validator&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure/validator]][ctor?structure&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/structure]][ctor?compiler&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/compiler,
           args=&gt;[
-           {?}analyzer=&gt;'lifetime process and structure sta...',
+           {?}analyzer=&gt;'lifetime process and structure statistics at ~::compiler/an...',
            {?}process=&gt;'compiles source to code',
            {?}structure=&gt;'arranges reads and lowers writes'],
-          desc=&gt;&quot;the machine's process and structur...&quot;,
+          desc=&gt;&quot;the machine's process and structure compilers&quot;,
           example=&gt;[
            'compiler::[=&gt;]',
-           'compiler::[process=&gt;process::[rewr...']]
+           'compiler::[process=&gt;process::[rewriter=&gt;identity_rewriter::...']]
 </code></pre>
 <p><code>compiler::T</code> holds a <code>process::T</code> and a <code>structure::T</code>. The process compiler composes four optional stages, each a rec entry with a default, each handed the whole output of the last:</p>
 <p>\[\mathrm{compile} = \mathrm{type} \circ \mathrm{resolve} \circ \mathrm{rewrite} \circ \mathrm{parse}\]</p>
@@ -745,7 +754,9 @@ reads every family, and a ranking is one family's, so it is answered whole. A sh
 <p><code>compiler::[=&gt;]</code> is the default compiler; naming an entry replaces that stage. Only the parser accepts input other than
 code; every later stage maps <code>code::T</code> to <code>code::T</code>.</p>
 <pre><code class="language-mtron">mtron&gt; compiler::[process=&gt;process::[parser=&gt;mtron_parser::[=&gt;]]]
+==&gt;noobj
 mtron&gt; compiler::[process=&gt;process::[rewriter=&gt;fixpoint_rewriter::[max=&gt;3]]]
+==&gt;noobj
 </code></pre>
 <p>The typer also answers two questions about a type's algebra, as calls to its entries.
 <code>~::compiler/process/typer/verify(T,[laws])</code> judges the laws <code>T</code> claims over its elements, and <code>~::compiler/process/typer/audit(T)</code>
@@ -838,7 +849,9 @@ three shapes:</p>
 </table>
 <p>A rewrite is switched off per frame through its door (<em>the table doors</em>).</p>
 <pre><code class="language-mtron">mtron&gt; fixpoint_rewriter::[=&gt;]
+==&gt;noobj
 mtron&gt; fixpoint_rewriter::[max=&gt;3]
+==&gt;noobj
 </code></pre>
 <h4>resolve</h4>
 <p>Resolution threads each instruction's range into the next instruction's domain and, per instruction, consults two
@@ -855,8 +868,11 @@ collaborators:</p>
 <p>Binding gates selection (it runs inside the selector's candidate walk), so the pair are two entries of one stage, and
 any selector composes with any binder:</p>
 <pre><code class="language-mtron">mtron&gt; firstfind_resolver::[=&gt;]
+==&gt;noobj
 mtron&gt; scoring_resolver::[selector=&gt;firstfind_selector::[=&gt;]]
+==&gt;noobj
 mtron&gt; identity_resolver::[=&gt;]
+==&gt;noobj
 </code></pre>
 <table>
 <thead>
@@ -919,11 +935,11 @@ mtron&gt; [a=&gt;b,b=&gt;c]{+}
      {?}tracer=&gt;tracer::T,
      {?}analyzer=&gt;analyzer::T]]@/m/mach/component/processor,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the processor's statistics (analyz...&quot;,
-           {?}tracer=&gt;&quot;the processor's diagnostics (trace...&quot;,
-           comp=&gt;'the computers this processor minte...',
-           fail=&gt;&quot;the machine's fail stack: an uncau...&quot;],
-          desc=&gt;'the processor contract of machine:...']
+           {?}tracer=&gt;&quot;the processor's diagnostics (tracer::T), as the compiler's ...&quot;,
+           {?}analyzer=&gt;&quot;the processor's statistics (analyzer::T), the machine's eva...&quot;,
+           comp=&gt;'the computers this processor minted, one per evaluation, by...',
+           fail=&gt;&quot;the machine's fail stack: an uncaught fail raised outside a...&quot;],
+          desc=&gt;&quot;the processor contract of machine::T — a machine's executio...&quot;]
 </code></pre>
 <p>The processor executes what the compiler produces; the two are siblings, since what a program means and how it runs are
 separate axes of a machine.</p>
@@ -1013,10 +1029,10 @@ analysis, pulled on demand (the mtron form of a recording rule):</p>
      {?}loop=&gt;real::T@/m/math/time,
      {?}rhs=&gt;&lt;#{*}&gt;::T]]@/m/mach/thread,
           args=&gt;[
-           {?}time=&gt;'the datetime::T when the thread wa...',
-           {?}loop=&gt;'delay to repeat code evaluation (d...',
-           {?}rhs=&gt;'the right-hand side: the last resu...',
-           code=&gt;&quot;the thread's executing code&quot;],
+           {?}time=&gt;'the datetime::T when the thread was started',
+           code=&gt;&quot;the thread's executing code&quot;,
+           {?}rhs=&gt;'the right-hand side: the last result the thread produced, p...',
+           {?}loop=&gt;'delay to repeat code evaluation (default is evaluate once)'],
           desc=&gt;'the thread base type']
 </code></pre>
 <table>
@@ -1042,9 +1058,9 @@ dropped from it is deleted at its vid, its doc with it.</p>
 <pre><code class="language-mtron">mtron&gt; */m/mach/component/memory?docq
 ==&gt;docs::[obj=&gt;component::T[][ctor?memory&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/memory,
           args=&gt;[
-           space=&gt;'the absolute spaces mounted at thi...',
-           redirect=&gt;'the redirect table: a short name t...'],
-          desc=&gt;'the memory contract of machine::T ...']
+           space=&gt;'the absolute spaces mounted at this level, by vid; an instr...',
+           redirect=&gt;'the redirect table: a short name to its home path, resolved...'],
+          desc=&gt;&quot;the memory contract of machine::T — a machine's data memory...&quot;]
 </code></pre>
 <p><code>memory::T</code> is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its <code>space</code> entry. A child reads through to its parent's memory. Its name table is the redirect table, which
@@ -1073,23 +1089,34 @@ dom/rng types) is a data read, so instruction memory is not re-entered.</p>
       {?}client=&gt;&lt;#&gt;::T]]@/m/mach/peer],
      {?}listener=&gt;[uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/path_encoding=&gt;rec::T[?[
       origin=&gt;uri::T[/m/inst/pred?#{?}&lt;=(&lt;#{*}&gt;::T)]@/m/uri/origin,
-      {?}route=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
+      {?}route=&gt;[uri::T=&gt;&lt;#&gt;::T],
+      {?}machine=&gt;[uri::T=&gt;[uri::T=&gt;&lt;#&gt;::T]],
       {?}status=&gt;bool::T]]@/m/mach/listener],
      {?}supervisor=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
      {?}prefix=&gt;{?}[uri::T=&gt;uri::T],
-     ...(3 more)]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
+     {?}status=&gt;inst::T,
+     {?}topology=&gt;inst::T,
+     {?}analyzer=&gt;component::T[?[
+      {?}state=&gt;uri::T,
+      {?}format=&gt;&lt;#&gt;::T,
+      {?}analysis=&gt;&lt;#&gt;::T,
+      {?}step=&gt;int::T,
+      {?}profile=&gt;bool::T,
+      {?}mute=&gt;&lt;#&gt;::T,
+      {?}cap=&gt;&lt;#&gt;::T,
+      {?}request=&gt;&lt;#&gt;::T]][ctor?analyzer&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/analyzer]][ctor?network&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/component/network,
           args=&gt;[
-           {?}analyzer=&gt;&quot;the network's statistics (analyzer...&quot;,
-           {?}listener=&gt;'the sockets this machine serves th...',
-           {?}peer=&gt;&quot;machine's own connections, one per...&quot;,
-           {?}topology=&gt;'the directed topology visible from...',
-           {?}roster=&gt;'what the system knows, connectionl...',
-           {?}status=&gt;'the health method — an auto inst c...',
-           {?}pattern=&gt;'the branch this network answers as...'],
-          desc=&gt;&quot;a machine's network: the endpoints...&quot;,
+           {?}analyzer=&gt;&quot;the network's statistics (analyzer::T): wire/sent and wire/...&quot;,
+           {?}pattern=&gt;'the branch this network answers as a space: &lt;location&gt;net/#...',
+           {?}status=&gt;'the health method — an auto inst closing over this network,...',
+           {?}roster=&gt;'what the system knows, connectionless, one listing at the r...',
+           {?}topology=&gt;'the directed topology visible from this frame, read at ~::n...',
+           {?}peer=&gt;&quot;machine's own connections, one per surface: &lt;dial as a path...&quot;,
+           {?}listener=&gt;'the sockets this machine serves through, one per authority:...'],
+          desc=&gt;&quot;a machine's network: the endpoints the system knows about, ...&quot;,
           example=&gt;[
-           'network::[roster=&gt;[machine=&gt;[lab=&gt;...',
-           'network::[peer=&gt;[&lt;ws/localhost/391...']]
+           'network::[roster=&gt;[machine=&gt;[lab=&gt;[mtron=&gt;[ws=&gt;&lt;ws://192.16...',
+           'network::[peer=&gt;[&lt;ws/localhost/39111/worker&gt;=&gt;[origin=&gt;&lt;ws:...']]
 </code></pre>
 <table>
 <thead>
@@ -1210,17 +1237,17 @@ nearer level serves is refused to a later level, and dropping a non-owner's key 
 <p>There is no connect instruction: constructing a protocol client is the dial, and the client indexes itself into the
 network as <code>memspace::[pattern=&gt;xyz/#]</code> indexes into memory.</p>
 <pre><code class="language-mtron">mtron&gt; ws_client::[pattern=&gt;&lt;ws://localhost:8555/mtron&gt;]
-==&gt;[pattern=&gt;ws://localhost:8555/mtron,
-    host=&gt;ws://localhost:8555/mtron,
-    send=&gt;λ(){&lt;j&gt;},
-    send_recv=&gt;λ(){&lt;j&gt;},
-    inst=&gt;[
-     /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
-     /m/inst/from=&gt;*uri::T,
-     /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
-    status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
-    close=&gt;λ(){&lt;j&gt;},
-    ...(1 more)]
+==&gt;ws_client::[pattern=&gt;ws://localhost:8555/mtron,
+               host=&gt;ws://localhost:8555/mtron,
+               send=&gt;λ(){&lt;j&gt;},
+               send_recv=&gt;λ(){&lt;j&gt;},
+               inst=&gt;[
+                /m/inst/eval=&gt;eval?A{*}&lt;=code(uri::T){&lt;j&gt;},
+                /m/inst/from=&gt;*uri::T,
+                /m/inst/to=&gt;to?A{*}&lt;=A{?}(uri::T){&lt;j&gt;}],
+               status=&gt;!λstatus?bool&lt;=(){&lt;j&gt;},
+               close=&gt;λ(){&lt;j&gt;},
+               on_message=&gt;print('received ${_}')]
 </code></pre>
 <p>A client's <code>inst</code> is a mini-instset of overrides with the native signatures: <code>from(&lt;uri&gt;)</code> reads, <code>obj.to(&lt;uri&gt;)</code> writes
 its lhs, and <code>eval(code)</code> ships a program for the far side to run. A <code>ws_client</code> declares all three, and so does an
@@ -1239,9 +1266,9 @@ while its dispatch answers a ping, a server while its socket is bound. <code>*~:
 <h4>supervision</h4>
 <pre><code class="language-mtron">mtron&gt; */m/mach/network_supervisor?docq
 ==&gt;docs::[obj=&gt;rec::T[?[status=&gt;union(supervising,closed)]][ctor?network_supervisor&lt;=(#{*}::T){&lt;j&gt;}]@/m/mach/network_supervisor,
-          args=&gt;[status=&gt;'supervising / closed — the livenes...'],
-          desc=&gt;'the per-level reconciler that keep...',
-          example=&gt;['network_supervisor::[=&gt;] [-- start...']]
+          args=&gt;[status=&gt;'supervising / closed — the liveness marker, updated on close'],
+          desc=&gt;&quot;the per-level reconciler that keeps a network's index true:...&quot;,
+          example=&gt;['network_supervisor::[=&gt;] [-- start supervising the current ...']]
 </code></pre>
 <p>The network supervises each peer whose client holds a live connection (a link: <code>ws_client</code>):</p>
 <table>

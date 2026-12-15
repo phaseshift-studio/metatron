@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -839,16 +848,16 @@ The network prefix table resolves <code>//1</code> to its WebSocket address. A r
 records takes both branches of <code>//{0,1}/data/weather</code>. Each peer serves its local partition,
 and the coordinator combines the two replies.</p>
 <pre><code class="language-mtron">mtron&gt; {0,10}random(10000)-&lt;[_,hash(&lt;//{0,1}/data/weather&gt;)]
-==&gt;[6336,//1/data/weather]
-==&gt;[771,//1/data/weather]
-==&gt;[3092,//0/data/weather]
-==&gt;[3155,//1/data/weather]
-==&gt;[2183,//1/data/weather]
-==&gt;[5713,//1/data/weather]
-==&gt;[6512,//0/data/weather]
-==&gt;[5984,//1/data/weather]
-==&gt;[7078,//0/data/weather]
-==&gt;[5285,//1/data/weather]
+==&gt;[2364,//0/data/weather]
+==&gt;[7176,//0/data/weather]
+==&gt;[7384,//0/data/weather]
+==&gt;[7622,//0/data/weather]
+==&gt;[1109,//0/data/weather]
+==&gt;[8382,//1/data/weather]
+==&gt;[4312,//0/data/weather]
+==&gt;[1826,//1/data/weather]
+==&gt;[4738,//0/data/weather]
+==&gt;[243,//0/data/weather]
 </code></pre>
 </aside>
 <h3 id="sec-path-bindings">Path bindings</h3>
@@ -1002,7 +1011,9 @@ while it emits one arrow per reading. The one-row name table continues from <cod
     23=&gt;taos,
     30=&gt;nvidia_blackwell,
     31=&gt;nvidia_blackwell,
-    ...(3 more)]
+    32=&gt;nvidia_blackwell,
+    21=&gt;taos,
+    15=&gt;santa_fe]
 mtron&gt; [santa_fe=&gt;'Santa Fe'].to(by_station)
 ==&gt;[santa_fe=&gt;'Santa Fe']
 mtron&gt; *by_reading.mult(*by_station).to(named_readings)

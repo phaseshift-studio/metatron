@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -623,6 +632,7 @@ mtron&gt; /a/x/y/z -&gt; 3
 mtron&gt; /a/b     -&gt; [q=&gt;r]
 ==&gt;[q=&gt;r]
 mtron&gt; /a/b/c   -&gt; |plus(2)
+==&gt;plus(2)
 mtron&gt; /a/b/d   -&gt; 'm'
 ==&gt;'m'
 mtron&gt; /a/b/d/e -&gt; [1.0,0xa5,true]
@@ -639,6 +649,7 @@ mtron&gt; */a/b
     c=&gt;plus(2),
     d=&gt;[e=&gt;[1.0,0xa5,true]]]
 mtron&gt; */a/b/c
+==&gt;plus(2)
 mtron&gt; */a/b/d
 ==&gt;[e=&gt;[1.0,0xa5,true]]
 </code></pre>
@@ -959,26 +970,30 @@ the default values are <code>#{?}</code> and <code>#{*}</code>, respectively.</p
           dom=&gt;'/m/math/time',
           rng=&gt;'/m/math/time',
           args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;'[mapper] add two durations of the ...',
-          example=&gt;['millis::1500.0 + millis::500.0   [...']]
+          desc=&gt;&quot;&quot;&quot;[mapper] add two durations of the same time unit
+   one-to-one...&quot;&quot;&quot;,
+          example=&gt;['millis::1500.0 + millis::500.0   [-- millis::2000.0 --]']]
 ==&gt;docs::[obj=&gt;plus?metric&lt;=metric(metric::T){&lt;j&gt;},
           dom=&gt;'/m/math/metric',
           rng=&gt;'/m/math/metric',
           args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;'[mapper] add two distances of the ...',
-          example=&gt;['meter::1500.0 + meter::500.0   [--...']]
+          desc=&gt;&quot;&quot;&quot;[mapper] add two distances of the same metric unit
+   one-to-o...&quot;&quot;&quot;,
+          example=&gt;['meter::1500.0 + meter::500.0   [-- meter::2000.0 --]']]
 ==&gt;docs::[obj=&gt;plus?imperial&lt;=imperial(imperial::T){&lt;j&gt;},
           dom=&gt;'/m/math/imperial',
           rng=&gt;'/m/math/imperial',
           args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;'[mapper] add two distances of the ...',
-          example=&gt;['foot::12.0 + foot::36.0   [-- foot...']]
+          desc=&gt;&quot;&quot;&quot;[mapper] add two distances of the same imperial unit
+   one-to...&quot;&quot;&quot;,
+          example=&gt;['foot::12.0 + foot::36.0   [-- foot::48.0 --]']]
 ==&gt;docs::[obj=&gt;plus?datetime&lt;=datetime(time::T){&lt;j&gt;},
           dom=&gt;'/m/math/datetime',
           rng=&gt;'/m/math/datetime',
           args=&gt;[0=&gt;'/m/real'],
-          desc=&gt;'[mapper] shift a datetime forward ...',
-          example=&gt;['datetime::&lt;//2026.08:9/14/30/00/00...']]
+          desc=&gt;&quot;&quot;&quot;[mapper] shift a datetime forward by a duration
+   one-to-one ...&quot;&quot;&quot;,
+          example=&gt;['datetime::&lt;//2026.08:9/14/30/00/000?tz=+0000&gt; + second::30....']]
 mtron&gt; *plus?str&lt;=str&amp;docq
 ==&gt;docs::[desc=&gt;'no documentation available',
           obj=&gt;plus?str&lt;=str(str::T){&lt;j&gt;}]

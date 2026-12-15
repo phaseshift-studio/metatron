@@ -72,6 +72,7 @@ mtron> /a/x/y/z -> 3
 mtron> /a/b     -> [q=>r]
 ==>[q=>r]
 mtron> /a/b/c   -> |plus(2)
+==>plus(2)
 mtron> /a/b/d   -> 'm'
 ==>'m'
 mtron> /a/b/d/e -> [1.0,0xa5,true]
@@ -90,6 +91,7 @@ mtron> */a/b
     c=>plus(2),
     d=>[e=>[1.0,0xa5,true]]]
 mtron> */a/b/c
+==>plus(2)
 mtron> */a/b/d
 ==>[e=>[1.0,0xa5,true]]
 ```
@@ -439,26 +441,30 @@ mtron> *plus?docq
           dom=>'/m/math/time',
           rng=>'/m/math/time',
           args=>[0=>'/m/real'],
-          desc=>'[mapper] add two durations of the ...',
-          example=>['millis::1500.0 + millis::500.0   [...']]
+          desc=>"""[mapper] add two durations of the same time unit
+   one-to-one...""",
+          example=>['millis::1500.0 + millis::500.0   [-- millis::2000.0 --]']]
 ==>docs::[obj=>plus?metric<=metric(metric::T){<j>},
           dom=>'/m/math/metric',
           rng=>'/m/math/metric',
           args=>[0=>'/m/real'],
-          desc=>'[mapper] add two distances of the ...',
-          example=>['meter::1500.0 + meter::500.0   [--...']]
+          desc=>"""[mapper] add two distances of the same metric unit
+   one-to-o...""",
+          example=>['meter::1500.0 + meter::500.0   [-- meter::2000.0 --]']]
 ==>docs::[obj=>plus?imperial<=imperial(imperial::T){<j>},
           dom=>'/m/math/imperial',
           rng=>'/m/math/imperial',
           args=>[0=>'/m/real'],
-          desc=>'[mapper] add two distances of the ...',
-          example=>['foot::12.0 + foot::36.0   [-- foot...']]
+          desc=>"""[mapper] add two distances of the same imperial unit
+   one-to...""",
+          example=>['foot::12.0 + foot::36.0   [-- foot::48.0 --]']]
 ==>docs::[obj=>plus?datetime<=datetime(time::T){<j>},
           dom=>'/m/math/datetime',
           rng=>'/m/math/datetime',
           args=>[0=>'/m/real'],
-          desc=>'[mapper] shift a datetime forward ...',
-          example=>['datetime::<//2026.08:9/14/30/00/00...']]
+          desc=>"""[mapper] shift a datetime forward by a duration
+   one-to-one ...""",
+          example=>['datetime::<//2026.08:9/14/30/00/000?tz=+0000> + second::30....']]
 mtron> *plus?str<=str&docq
 ==>docs::[desc=>'no documentation available',
           obj=>plus?str<=str(str::T){<j>}]

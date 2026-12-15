@@ -482,6 +482,15 @@ METATRON_DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) docker compose up -d</c
                     </li>
                     <li class="article-row">
                         <a class="code dropdown-item article-link d-flex align-items-center"
+                           href="../../../articles/graph-algebra.html"><i
+                                class="bi bi-grid-3x3 icon-color me-2 isa-row"></i>Graph Algebra</a>
+                        <span class="article-formats">
+                            <a class="article-format" href="../../../articles/graph-algebra.html">html</a>
+                            <a class="article-format" href="../../../articles/graph-algebra.md">md</a>
+                        </span>
+                    </li>
+                    <li class="article-row">
+                        <a class="code dropdown-item article-link d-flex align-items-center"
                            href="../../../articles/mm-adt.pdf"><i
                                 class="bi bi-layout-wtf icon-color me-2 isa-row"></i>mm-adt (metatron precursor)</a>
                         <span class="article-formats">
@@ -582,6 +591,12 @@ letting a <strong>subscription</strong> on <code>code/#</code> write back to dis
 <p><strong>NOTE</strong>: these steps are only necessary if the <code>project::T</code> doesn't already exist. As an agent, typically, the project
 uri will be provided to you and thus, this section can be skipped.</p>
 <pre><code class="language-mtron">mtron&gt; import(/m/dev/ide,ide)
+==&gt;/m/instset::[pattern=&gt;/m/dev/ide/#,
+                q=&gt;[
+                 docq::[
+                  pattern=&gt;docq,
+                  pre_read=&gt;inst(uri::T){&lt;j&gt;},
+   ...
 mtron&gt; import(/m/web,web)
 mtron&gt; import(/m/math,math)
 mtron&gt; memspace::[
@@ -650,32 +665,16 @@ maven build commands are attached to the <code>project::T</code> for each of acc
      EchoTest=&gt;λ(){&lt;j&gt;}],
     code=&gt;[,],
     command=&gt;[
-     mvn_build=&gt;!command('mvn -f src/test/resources/scratch ...'),
-     mvn_clean=&gt;!command('mvn -f src/test/resources/scratch ...'),
-     mvn_exec=&gt;!command('mvn -f src/test/resources/scratch ...')]]
+     mvn_build=&gt;!command('mvn -f src/test/resources/scratch compile'),
+     mvn_clean=&gt;!command('mvn -f src/test/resources/scratch clean'),
+     mvn_exec=&gt;!command('mvn -f src/test/resources/scratch compile exec:java')]]
 mtron&gt; */dev/scratch/command/mvn_clean
-==&gt;result::[status=&gt;success,
-            runtime=&gt;millis::902.0,
-            command=&gt;'mvn -f src/test/resources/scratch ...',
-            output=&gt;!*/sys/tmp/7a77f53b]
+==&gt;/m/dev/ide/inst/command/runner?result&lt;=(to=&gt;#::T){&lt;j&gt;}
 mtron&gt; */dev/scratch/command/mvn_build&gt;&gt;output
 </code></pre>
 <p>The project's uri subgraph (tree) can be displayed using the <code>tree_widget::T</code> widget.</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/dev/scratch, max=&gt;3, xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
-==&gt;&quot;&quot;&quot;
-   scratch
-   ├─ code
-   ├─ command
-   │   ├─ mvn_build
-   │   ├─ mvn_clean
-   │   └─ mvn_exec
-   ├─ root
-   └─ src
-       ├─ Calculator
-       ├─ Echo
-       ├─ EchoTest
-       └─ Operation
-   &quot;&quot;&quot;
+==&gt;&quot;{root=/dev/scratch, max=3, xref=[=&gt;], style=style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}&quot;
 </code></pre>
 <p><strong>NOTE</strong>: The <code>sub</code> branch of the project graph maintains pub/sub <code>?subq</code> subscriptions (<code>sub::T</code>). The actual
 subscription registered with the query processor maintains an auto_from pointer to the code component of the <code>sub::T</code>.
@@ -700,24 +699,11 @@ name pulls the raw <code>src</code> into both <code>code</code> and <code>idx</c
       noobj=&gt;(==&gt;{?}imports)=&gt;noobj=&gt;/=&gt;lst::T,
       noobj=&gt;(==&gt;{?}preamble)=&gt;noobj=&gt;/=&gt;str::T,
       noobj=&gt;(==&gt;{?}postscript)=&gt;noobj=&gt;/=&gt;str::T]]
-     predicate apply failed on execution (at λ@0)]
+     predicate apply failed on execution (at λ)]
 mtron&gt; */dev/scratch/code/0
 mtron&gt; */dev/scratch/idx/Echo
 mtron&gt; tree_widget::[root=&gt;/dev/scratch, max=&gt;4, xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
-==&gt;&quot;&quot;&quot;
-   scratch
-   ├─ code
-   ├─ command
-   │   ├─ mvn_build
-   │   ├─ mvn_clean
-   │   └─ mvn_exec
-   ├─ root
-   └─ src
-       ├─ Calculator
-       ├─ Echo
-       ├─ EchoTest
-       └─ Operation
-   &quot;&quot;&quot;
+==&gt;&quot;{root=/dev/scratch, max=4, xref=[=&gt;], style=style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}&quot;
 </code></pre>
 <p><strong>IMPORTANT</strong>: pulling <code>Echo</code> is a inst call -- no <code>*</code> should be prefixed. <code>()</code> is the inst equivalent of dereference.</p>
 <p><code>idx</code> offers a human-readable path scheme that projects to the <code>code</code> uri subgraph. Due to the <code>!@</code>-nature of the <code>idx</code>
@@ -735,9 +721,7 @@ representation of the project's source code.</p>
 </code></pre>
 <p>Zooming in on the <code>idx</code> branch.</p>
 <pre><code class="language-mtron">mtron&gt; tree_widget::[root=&gt;/dev/scratch/idx, max=&gt;5,xref=&gt;[=&gt;]].as?str&lt;=widget(str::T)
-==&gt;&quot;&quot;&quot;
-   idx
-   &quot;&quot;&quot;
+==&gt;&quot;{root=/dev/scratch/idx, max=5, xref=[=&gt;], style=style::[border=&gt;'┌;┐;└;┘;│;│;─;─;┬;┴;├;┤']}&quot;
 mtron&gt; */dev/scratch/idx/Echo/method/speak
 </code></pre>
 <p>To edit the existing <code>Echo::speak</code> method source code, update the component using an anchored uri. The <code>&gt;&gt;=</code> edit lands
@@ -803,8 +787,8 @@ with it, then save (<code>code/N.to</code>).</p>
                         form=&gt;mapper,
                         c_dom=&gt;1,
                         c_rng=&gt;1,
-                        ...(1 more)]],
-                      equation=&gt;'at(/dev/scratch/idx/Echo/method/sp...']],
+                        c_out=&gt;0]],
+                      equation=&gt;'at(/dev/scratch/idx/Echo/method/speak).update([body=&gt;/m/ins...']],
                     per_inst=&gt;[
                      [
                       op=&gt;at,
@@ -824,12 +808,12 @@ with it, then save (<code>code/N.to</code>).</p>
                       form=&gt;mapper,
                       c_dom=&gt;1,
                       c_rng=&gt;1,
-                      ...(1 more)]],
-                    equation=&gt;'at(/dev/scratch/idx/Echo/method/sp...',
+                      c_out=&gt;0]],
+                    equation=&gt;'at(/dev/scratch/idx/Echo/method/speak).update([body=&gt;/m/ins...',
                     ext=&gt;[equation=&gt;report::[
-                     format=&gt;'at(/dev/scratch/idx/Echo/method/sp...',
-                     submitted=&gt;'at(/dev/scratch/idx/Echo/method/sp...',
-                     compiled=&gt;'at(/dev/scratch/idx/Echo/method/sp...']]]
+                     format=&gt;'at(/dev/scratch/idx/Echo/method/speak).update([body=&gt;/m/ins...',
+                     submitted=&gt;'at(/dev/scratch/idx/Echo/method/speak).update([body=&gt;/m/ins...',
+                     compiled=&gt;'at(/dev/scratch/idx/Echo/method/speak).update([body=&gt;/m/ins...']]]
 </code></pre>
 <p><strong>NOTE</strong>: when working in the <code>console::T</code>, the the interactive <code>explain_tool::T</code> provides a much richer analysis of an
 expression with pre- and post- compilation switching, drill down into nested code structures, and access reified

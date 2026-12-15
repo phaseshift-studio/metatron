@@ -82,16 +82,16 @@ mtron> */m/instset?docq
      {?}rewrite=>{?}[inst::T],
      {?}sugar=>{?}[lst::T],
      {?}reference=>uri{*}::T,
-     ...(1 more)]][ctor?/m/instset<=(#{*}::T){<j>}]@/m/instset,
-          dom=>'an extension of space with structu...',
-          rng=>'creates the instset and registers ...',
+     {?}prefix=>[uri::T=>uri::T]]][ctor?/m/instset<=(#{*}::T){<j>}]@/m/instset,
+          dom=>'an extension of space with structural requirements regardin...',
+          rng=>'creates the instset and registers it with the global router',
           args=>[
            {?}const=>'constants used across the instset',
-           {?}type=>'types used to structure objs of th...',
-           {?}inst=>'instructions associated with the t...',
-           {?}rewrite=>'code<=code instructions that captu...',
-           {?}sugar=>'custom instruction syntax sugars g...'],
-          desc=>'an aggregate of consts, types, ins...']
+           {?}type=>'types used to structure objs of the instset',
+           {?}inst=>'instructions associated with the types of the instset',
+           {?}rewrite=>'code<=code instructions that capture the algebraic equaliti...',
+           {?}sugar=>'custom instruction syntax sugars given to the parser'],
+          desc=>'an aggregate of consts, types, insts, rewrites, and sugars ...']
 ```
 `instset` is a frame's visible vocabulary, the union of
 
@@ -156,7 +156,7 @@ mtron> */m/mach/component/compiler?docq
       {?}profile=>bool::T,
       {?}mute=><#>::T,
       {?}cap=><#>::T,
-      ...(1 more)]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer,
+      {?}request=><#>::T]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer,
      {?}process=>component::T[?[
       {?}parser=>parser::T,
       {?}rewriter=>rewriter::T,
@@ -170,13 +170,13 @@ mtron> */m/mach/component/compiler?docq
       {?}referencer=>component::T[?[{?}apply=>inst::T,{?}rewrite=>inst::T]][ctor?referencer<=(#{*}::T){<j>}]@/m/mach/component/structure/referencer,
       {?}validator=>component::T[?[{?}apply=>inst::T,{?}sample=>inst::T]][ctor?validator<=(#{*}::T){<j>}]@/m/mach/component/structure/validator]][ctor?structure<=(#{*}::T){<j>}]@/m/mach/component/structure]][ctor?compiler<=(#{*}::T){<j>}]@/m/mach/component/compiler,
           args=>[
-           {?}analyzer=>'lifetime process and structure sta...',
+           {?}analyzer=>'lifetime process and structure statistics at ~::compiler/an...',
            {?}process=>'compiles source to code',
            {?}structure=>'arranges reads and lowers writes'],
-          desc=>"the machine's process and structur...",
+          desc=>"the machine's process and structure compilers",
           example=>[
            'compiler::[=>]',
-           'compiler::[process=>process::[rewr...']]
+           'compiler::[process=>process::[rewriter=>identity_rewriter::...']]
 ```
 `compiler::T` holds a `process::T` and a `structure::T`. The process compiler composes four optional stages, each a rec entry with a default, each handed the whole output of the last:
 
@@ -197,7 +197,9 @@ code; every later stage maps `code::T` to `code::T`.
 
 ```mtron
 mtron> compiler::[process=>process::[parser=>mtron_parser::[=>]]]
+==>noobj
 mtron> compiler::[process=>process::[rewriter=>fixpoint_rewriter::[max=>3]]]
+==>noobj
 ```
 The typer also answers two questions about a type's algebra, as calls to its entries.
 `~::compiler/process/typer/verify(T,[laws])` judges the laws `T` claims over its elements, and `~::compiler/process/typer/audit(T)`
@@ -298,7 +300,9 @@ A rewrite is switched off per frame through its door (*the table doors*).
 
 ```mtron
 mtron> fixpoint_rewriter::[=>]
+==>noobj
 mtron> fixpoint_rewriter::[max=>3]
+==>noobj
 ```
 ### resolve
 
@@ -315,8 +319,11 @@ any selector composes with any binder:
 
 ```mtron
 mtron> firstfind_resolver::[=>]
+==>noobj
 mtron> scoring_resolver::[selector=>firstfind_selector::[=>]]
+==>noobj
 mtron> identity_resolver::[=>]
+==>noobj
 ```
 | strategy                  | rule                                                                      |
 |---------------------------|---------------------------------------------------------------------------|
@@ -384,11 +391,11 @@ mtron> */m/mach/component/processor?docq
      {?}tracer=>tracer::T,
      {?}analyzer=>analyzer::T]]@/m/mach/component/processor,
           args=>[
-           {?}analyzer=>"the processor's statistics (analyz...",
-           {?}tracer=>"the processor's diagnostics (trace...",
-           comp=>'the computers this processor minte...',
-           fail=>"the machine's fail stack: an uncau..."],
-          desc=>'the processor contract of machine:...']
+           {?}tracer=>"the processor's diagnostics (tracer::T), as the compiler's ...",
+           {?}analyzer=>"the processor's statistics (analyzer::T), the machine's eva...",
+           comp=>'the computers this processor minted, one per evaluation, by...',
+           fail=>"the machine's fail stack: an uncaught fail raised outside a..."],
+          desc=>"the processor contract of machine::T — a machine's executio..."]
 ```
 The processor executes what the compiler produces; the two are siblings, since what a program means and how it runs are
 separate axes of a machine.
@@ -491,10 +498,10 @@ mtron> */m/mach/thread?docq
      {?}loop=>real::T@/m/math/time,
      {?}rhs=><#{*}>::T]]@/m/mach/thread,
           args=>[
-           {?}time=>'the datetime::T when the thread wa...',
-           {?}loop=>'delay to repeat code evaluation (d...',
-           {?}rhs=>'the right-hand side: the last resu...',
-           code=>"the thread's executing code"],
+           {?}time=>'the datetime::T when the thread was started',
+           code=>"the thread's executing code",
+           {?}rhs=>'the right-hand side: the last result the thread produced, p...',
+           {?}loop=>'delay to repeat code evaluation (default is evaluate once)'],
           desc=>'the thread base type']
 ```
 | key    | value                                                            |
@@ -520,9 +527,9 @@ dropped from it is deleted at its vid, its doc with it.
 mtron> */m/mach/component/memory?docq
 ==>docs::[obj=>component::T[][ctor?memory<=(#{*}::T){<j>}]@/m/mach/component/memory,
           args=>[
-           space=>'the absolute spaces mounted at thi...',
-           redirect=>'the redirect table: a short name t...'],
-          desc=>'the memory contract of machine::T ...']
+           space=>'the absolute spaces mounted at this level, by vid; an instr...',
+           redirect=>'the redirect table: a short name to its home path, resolved...'],
+          desc=>"the memory contract of machine::T — a machine's data memory..."]
 ```
 `memory::T` is the address space of instances. Its relative bindings are the rec itself, and the index of absolute
 spaces is its `space` entry. A child reads through to its parent's memory. Its name table is the redirect table, which
@@ -556,23 +563,34 @@ mtron> */m/mach/component/network?docq
       {?}client=><#>::T]]@/m/mach/peer],
      {?}listener=>[uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/path_encoding=>rec::T[?[
       origin=>uri::T[/m/inst/pred?#{?}<=(<#{*}>::T)]@/m/uri/origin,
-      {?}route=>[uri::T=>[uri::T=><#>::T]],
+      {?}route=>[uri::T=><#>::T],
+      {?}machine=>[uri::T=>[uri::T=><#>::T]],
       {?}status=>bool::T]]@/m/mach/listener],
      {?}supervisor=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
      {?}prefix=>{?}[uri::T=>uri::T],
-     ...(3 more)]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
+     {?}status=>inst::T,
+     {?}topology=>inst::T,
+     {?}analyzer=>component::T[?[
+      {?}state=>uri::T,
+      {?}format=><#>::T,
+      {?}analysis=><#>::T,
+      {?}step=>int::T,
+      {?}profile=>bool::T,
+      {?}mute=><#>::T,
+      {?}cap=><#>::T,
+      {?}request=><#>::T]][ctor?analyzer<=(#{*}::T){<j>}]@/m/mach/component/analyzer]][ctor?network<=(#{*}::T){<j>}]@/m/mach/component/network,
           args=>[
-           {?}analyzer=>"the network's statistics (analyzer...",
-           {?}listener=>'the sockets this machine serves th...',
-           {?}peer=>"machine's own connections, one per...",
-           {?}topology=>'the directed topology visible from...',
-           {?}roster=>'what the system knows, connectionl...',
-           {?}status=>'the health method — an auto inst c...',
-           {?}pattern=>'the branch this network answers as...'],
-          desc=>"a machine's network: the endpoints...",
+           {?}analyzer=>"the network's statistics (analyzer::T): wire/sent and wire/...",
+           {?}pattern=>'the branch this network answers as a space: <location>net/#...',
+           {?}status=>'the health method — an auto inst closing over this network,...',
+           {?}roster=>'what the system knows, connectionless, one listing at the r...',
+           {?}topology=>'the directed topology visible from this frame, read at ~::n...',
+           {?}peer=>"machine's own connections, one per surface: <dial as a path...",
+           {?}listener=>'the sockets this machine serves through, one per authority:...'],
+          desc=>"a machine's network: the endpoints the system knows about, ...",
           example=>[
-           'network::[roster=>[machine=>[lab=>...',
-           'network::[peer=>[<ws/localhost/391...']]
+           'network::[roster=>[machine=>[lab=>[mtron=>[ws=><ws://192.16...',
+           'network::[peer=>[<ws/localhost/39111/worker>=>[origin=><ws:...']]
 ```
 | index      | holds                                                             | scope                                         |
 |------------|-------------------------------------------------------------------|-----------------------------------------------|
@@ -686,17 +704,17 @@ network as `memspace::[pattern=>xyz/#]` indexes into memory.
 
 ```mtron
 mtron> ws_client::[pattern=><ws://localhost:8555/mtron>]
-==>[pattern=>ws://localhost:8555/mtron,
-    host=>ws://localhost:8555/mtron,
-    send=>λ(){<j>},
-    send_recv=>λ(){<j>},
-    inst=>[
-     /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
-     /m/inst/from=>*uri::T,
-     /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
-    status=>!λstatus?bool<=(){<j>},
-    close=>λ(){<j>},
-    ...(1 more)]
+==>ws_client::[pattern=>ws://localhost:8555/mtron,
+               host=>ws://localhost:8555/mtron,
+               send=>λ(){<j>},
+               send_recv=>λ(){<j>},
+               inst=>[
+                /m/inst/eval=>eval?A{*}<=code(uri::T){<j>},
+                /m/inst/from=>*uri::T,
+                /m/inst/to=>to?A{*}<=A{?}(uri::T){<j>}],
+               status=>!λstatus?bool<=(){<j>},
+               close=>λ(){<j>},
+               on_message=>print('received ${_}')]
 ```
 A client's `inst` is a mini-instset of overrides with the native signatures: `from(<uri>)` reads, `obj.to(<uri>)` writes
 its lhs, and `eval(code)` ships a program for the far side to run. A `ws_client` declares all three, and so does an
@@ -721,9 +739,9 @@ while its dispatch answers a ping, a server while its socket is bound. `*~::net/
 ```mtron
 mtron> */m/mach/network_supervisor?docq
 ==>docs::[obj=>rec::T[?[status=>union(supervising,closed)]][ctor?network_supervisor<=(#{*}::T){<j>}]@/m/mach/network_supervisor,
-          args=>[status=>'supervising / closed — the livenes...'],
-          desc=>'the per-level reconciler that keep...',
-          example=>['network_supervisor::[=>] [-- start...']]
+          args=>[status=>'supervising / closed — the liveness marker, updated on close'],
+          desc=>"the per-level reconciler that keeps a network's index true:...",
+          example=>['network_supervisor::[=>] [-- start supervising the current ...']]
 ```
 The network supervises each peer whose client holds a live connection (a link: `ws_client`):
 
