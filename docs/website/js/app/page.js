@@ -13,7 +13,7 @@ import { openNested } from './modal.js';
 import { CARDS, annotateObjects } from './obj-card.js';
 import { mountPinnedObjCard } from './pinned.js';
 import { cardKey, openSession } from './portal-session.js';
-import { evalMtronOn, readFreshOn } from './readers.js';
+import { decodeOn, evalMtronOn, readFreshOn } from './readers.js';
 import { active } from './state.js';
 
 /* a card READ from the grid carries col/row; a page REC carries span => [col,row].
@@ -376,7 +376,7 @@ export function createPage(instance) {
                 sentLayout = pageText();
             }
             bindCards(snapshot, address);
-        }, error => instance.console.line("err", String(error)), params.get("snapshot"));
+        }, error => instance.console.line("err", String(error)), params.get("snapshot"), (text) => decodeOn(instance, text));
         connection.socket.addEventListener("close", event => {
             initialized = false;
             delete instance.main.dataset.session;

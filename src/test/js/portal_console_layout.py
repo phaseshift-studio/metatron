@@ -34,6 +34,8 @@ Object.defineProperty(window, "indexedDB", {value: {open: () => answer({}, {
 const page = (title) => "[title=>'" + title + "',layout=>[[tid=></m/sys/ui/console>,vid=></sys/console>,view=>panel]]]";
 const selector = "#page-loaded .obj-card #console-card";
 let terminal, firstCard;
+const sdk = Promise.all([import("/js/sdk/obj_mtron_serializer.js"), import("/js/sdk/mtron-obj.js")]);
+const asJson = (text) => sdk.then(([{parse}, {toJSON}]) => JSON.stringify(toJSON(parse(text))));
 class FixtureSocket extends EventTarget {
     static OPEN = 1;
     constructor(url) {
@@ -43,30 +45,35 @@ class FixtureSocket extends EventTarget {
         setTimeout(() => {
             this.readyState = 1;
             this.dispatchEvent(new Event("open"));
-            if (this.url.pathname === "/portal") this.reply("</portal/session/123ab>");
+            if (this.url.pathname === "/portal") this.replyJson("</portal/session/123ab>");
         });
     }
     reply(data) {
         setTimeout(() => this.dispatchEvent(new MessageEvent("message", {data})));
     }
+    /* a data session answers application/x-mtron+json, the one format the portal reads: the answer is spelled in
+       mtron here and sent as the machine would send it */
+    replyJson(text) {
+        asJson(text).then((data) => this.reply(data));
+    }
     send(text) {
         text = String(text);
         if (this.url.pathname === "/portal") {
             if (text.startsWith("true@")) return;
-            this.reply("[page=>" + page("first") + ",renderer=>[=>],card=>[=>]]");
+            this.replyJson("[page=>" + page("first") + ",renderer=>[=>],card=>[=>]]");
             /* once the session's page has a card that owns the terminal, the machine changes the page */
             const announce = () => {
                 terminal = document.querySelector(selector);
                 if (!terminal) return setTimeout(announce, 10);
                 firstCard = terminal.closest(".obj-card");
                 /* after the first mount's arrival has passed, so the remount alone decides whether it reads as an edit */
-                setTimeout(() => this.reply("reply(start(true).to(</session>),<0xab>)"), 1500);
+                setTimeout(() => this.replyJson("reply(start(true).to(</session>),<0xab>)"), 1500);
             };
             announce();
             return;
         }
-        if (text.endsWith("*</sys/console/header>")) return this.reply("'the console banner'");
-        this.reply(text.includes("-<[page=>") ? "[page=>" + page("second") + ",card=>[=>]]" : "noobj");
+        if (text.endsWith("*</sys/console/header>")) return this.replyJson("'the console banner'");
+        this.replyJson(text.includes("-<[page=>") ? "[page=>" + page("second") + ",card=>[=>]]" : "noobj");
     }
     close() { this.readyState = 3; }
 }

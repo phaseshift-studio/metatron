@@ -1,7 +1,16 @@
-/* the sessions a machine's data is read over, one per output codec; every read states the tab's place */
+/* THE ONE FORMAT (Marko, 2026-12-15): a machine's data is read over one session that answers
+   application/x-mtron+json, decoded into the objs the parser builds and named as the machine names them (its
+   ::mem/redirect). A read that wants another format asks the machine for it at the address (?mimeq=). Every read
+   states the tab's place. */
+import { f } from '../sdk/furi.js';
 import { Session, codecUrl } from '../sdk/mtron-session.js';
-import { angleQuoted, deref } from '../sdk/obj_mtron_serializer.js';
+import { fromJSON, noobj, redirectOf } from '../sdk/mtron-obj.js';
+import { angleQuoted, deref, plain, write } from '../sdk/obj_mtron_serializer.js';
 import { localBase } from './config.js';
+
+const MTRON = "application/x-mtron";
+const MTRON_JSON = "application/x-mtron+json";
+const JSON_MIME = "application/json";
 
 /* the reader pool a panel's background probes use: one per instance, so their reads
    run beside the page's rather than in front of them */
@@ -10,27 +19,17 @@ export function apartReaders(instance, lane) {
     return instance.readersApart[Number(lane || 0) % instance.readersApart.length];
 }
 
-/* readers: one session per output codec. x-mtron is the machine form, x-mtron-ui the
-   human form (clipped), json the structure. each keeps its own queue and cache —
-   per instance, so one cache per machine; the local pool serves only the roster. */
+/* the local pool serves only the roster */
 export const localReaders = new Map();
 
-export function readerFor(pool, base, mime) {
-    let reader = pool.get(mime);
+/* a pool's session and its cache: one session, answering x-mtron+json, dialed on first use */
+export function readerFor(pool, base) {
+    let reader = pool.get(MTRON_JSON);
     if (!reader) {
-        reader = {session: new Session(codecUrl(base, "application/x-mtron", mime)), cache: new Map()};
-        pool.set(mime, reader);
+        reader = {session: new Session(codecUrl(base, MTRON, MTRON_JSON)), cache: new Map()};
+        pool.set(MTRON_JSON, reader);
     }
     return reader;
-}
-
-/* a json answer is structure; anything else (noobj, a fail, a ui rendering) stays text */
-export function jsonOrText(text) {
-    try {
-        return JSON.parse(text);
-    } catch (ignored) {
-        return text;
-    }
 }
 
 /* EVERY READ STANDS WHERE THE TAB STANDS. a session keeps the machine its last frame ended in, so a read states the
@@ -39,63 +38,99 @@ export function framed(instance, expr) {
     return (instance.console ? instance.console.framePrefix() : "move(" + angleQuoted("::") + ")..") + String(expr);
 }
 
-/* the console's framing over the lossless JSON out codec: the session a panel reads machine data from. the answer
-   is JSON, parsed by the JS serializer's fromJSON. */
-export function evaluateDataOn(instance, expr) {
-    if (!instance.dataReader) {
-        instance.dataReader = new Session(codecUrl(instance.wsBase, "application/x-mtron", "application/x-mtron+json"));
+/* an answer's text, decoded: the obj it is, named as the machine names it; an answer that is no JSON (a dropped
+   socket's) is noobj */
+function decoded(text, redirect) {
+    try {
+        return fromJSON(JSON.parse(text), redirect);
+    } catch (ignored) {
+        return noobj;
     }
-    return instance.dataReader.request(framed(instance, expr));
 }
 
-/* one instance's data, read as a mime and cached per place: a `~` address reads differently at another frame */
+/* THE MACHINE'S NAMES, read once per machine: its *<::mem/redirect> (name => home), as the function that names an id
+   the way the machine writes it (redirectOf). A machine that answers none names nothing: an id is written as it is */
+export function namesOn(instance) {
+    if (!instance.names)
+        instance.names = readerFor(instance.readers, instance.wsBase).session.request(deref("::mem/redirect"))
+            .then((text) => redirectOf(decoded(text)), () => (id) => id);
+    return instance.names;
+}
+
+/* a frame the machine sent in x-mtron+json, read as the obj it is and named as the machine names it */
+export function decodeOn(instance, text) {
+    return namesOn(instance).then((redirect) => decoded(text, redirect));
+}
+
+/* ONE EXPRESSION on a pool's session, framed at the tab's place, answered as the obj */
+export async function answerOn(instance, expr, pool, timeoutMs) {
+    const redirect = await namesOn(instance);
+    const text = await readerFor(pool || instance.readers, instance.wsBase).session.request(framed(instance, expr), timeoutMs);
+    return decoded(text, redirect);
+}
+
+/* an address read as a format: the obj itself (application/x-mtron+json), its JSON shapes (application/json), or the
+   text the machine renders it as at the address (?mimeq=, any other format) */
+function readOf(mime, vid) {
+    return mime === MTRON_JSON || mime === JSON_MIME ? deref(vid) : deref(f(String(vid)).q("mimeq", mime));
+}
+
+function valueAs(mime, obj) {
+    if (mime === MTRON_JSON) return obj;
+    if (mime === JSON_MIME) return plain(obj);
+    return obj.isStr() ? obj.js : write(obj);
+}
+
+/* one instance's data, read as a format and cached per place: a `~` address reads differently at another frame */
 export function readAsOn(instance, mime, vid) {
-    const reader = readerFor(instance.readers, instance.wsBase, mime);
-    const request = framed(instance, deref(vid));
-    if (reader.cache.has(request)) return Promise.resolve(reader.cache.get(request));
-    return reader.session.request(request).then((text) => {
-        const value = jsonOrText(text);
-        reader.cache.set(request, value);
+    const reader = readerFor(instance.readers, instance.wsBase);
+    const request = readOf(mime, vid);
+    const key = mime + " " + framed(instance, request);
+    if (reader.cache.has(key)) return Promise.resolve(reader.cache.get(key));
+    return answerOn(instance, request).then((obj) => {
+        const value = valueAs(mime, obj);
+        reader.cache.set(key, value);
         return value;
     });
 }
 
 /* the same read, never answered from the cache: for a value that changes (the session's page) */
 export function readFreshOn(instance, mime, vid) {
-    return readerFor(instance.readers, instance.wsBase, mime).session.request(framed(instance, deref(vid))).then(jsonOrText);
+    return answerOn(instance, readOf(mime, vid)).then((obj) => valueAs(mime, obj));
 }
 
 /* the page's own machine, which the roster is read from: an absolute read, asked again every time (a cached roster
    never showed a machine that joined after the first read) */
 export function localRead(mime, vid) {
-    return readerFor(localReaders, localBase, mime).session.request(deref(vid)).then(jsonOrText);
+    return readerFor(localReaders, localBase).session.request(readOf(mime, vid)).then((text) => valueAs(mime, decoded(text)));
 }
 
 export function readJsonOn(instance, vid) {
-    return readAsOn(instance, "application/json", vid);
+    return readAsOn(instance, JSON_MIME, vid);
 }
 
+/* the text a person reads: the machine's own rendering, asked for at the address until the page renders it */
 export function readPrettyOn(instance, vid) {
-    return readAsOn(instance, "application/x-mtron-ui", vid)
-        .then((value) => typeof value === "string" ? value : String(value));
+    return readAsOn(instance, "application/x-mtron-ui", vid);
 }
 
-/* evaluate an arbitrary expression on the JSON socket — a panel that needs a
-   projection (a tree, a count) instead of one object's value. */
+/* evaluate an arbitrary expression, answered as JSON shapes — a panel that needs a projection (a tree, a count)
+   instead of one object's value */
 export function evalJsonOn(instance, expr) {
-    return readerFor(instance.readers, instance.wsBase, "application/json").session.request(framed(instance, expr)).then(jsonOrText);
+    return answerOn(instance, expr).then(plain);
 }
 
-/* evaluate one expression on the x-mtron (structural) socket — unit- and
-   vid-preserving; the json codec drops tids/vids, so the stats strip and
-   the panels that need the raw machine form read through here. a BACKGROUND read
-   passes its own pool: its queue is separate, so a panel's probes (several reads deep)
-   never hold the page's polls behind them. A CALL THAT RUNS FOR MINUTES ASKS FOR ITS OWN
-   WAIT — a chat answers when the model is done, and 0 means no timer at all; every other
-   read keeps the 15 s ceiling. a machine that does not answer (a timeout, a dropped
-   socket) answers "" at once, so one aborted sys_stat() never stalls the reads queued
-   behind it. */
+/* the console's framing over the data session, answered as the x-mtron+json text the panels decode themselves */
+export function evaluateDataOn(instance, expr) {
+    return readerFor(instance.readers, instance.wsBase).session.request(framed(instance, expr));
+}
+
+/* evaluate one expression, answered as its x-mtron text — the machine's spelling of the obj, units and vids kept,
+   which the stats strip and the panels parse. a BACKGROUND read passes its own pool: its queue is separate, so a
+   panel's probes (several reads deep) never hold the page's polls behind them. A CALL THAT RUNS FOR MINUTES ASKS FOR
+   ITS OWN WAIT — a chat answers when the model is done, and 0 means no timer at all; every other read keeps the 15 s
+   ceiling. a machine that does not answer (a timeout, a dropped socket) answers "" at once, so one aborted sys_stat()
+   never stalls the reads queued behind it. */
 export function evalMtronOn(instance, expr, pool, timeoutMs) {
-    const reader = readerFor(pool || instance.readers, instance.wsBase, "application/x-mtron");
-    return reader.session.request(framed(instance, expr), timeoutMs).catch(() => "");
+    return answerOn(instance, expr, pool, timeoutMs).then((obj) => write(obj)).catch(() => "");
 }

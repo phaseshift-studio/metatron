@@ -15,18 +15,28 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+import { fromJSON, noobj } from '../sdk/mtron-obj.js';
 import { parse, deref, angleQuoted } from '../sdk/obj_mtron_serializer.js';
 import { codecUrl, frameText } from '../sdk/mtron-session.js';
+
+/* a frame of the portal's socket as the obj it is: the socket answers application/x-mtron+json, the one format the
+   portal reads (Marko, 2026-12-15); a frame that is no JSON is noobj */
+export function decodeFrame(text) {
+    try {
+        return fromJSON(JSON.parse(text));
+    } catch (ignored) {
+        return noobj;
+    }
+}
 
 export function cardKey(vid) {
     if (/^[A-Za-z0-9_-]+$/.test(vid) && !vid.startsWith("v_")) return vid;
     return "v_" + Array.from(new TextEncoder().encode(vid), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// The delivery connection receives ordinary correlated to() instructions. Only the session
+// The delivery connection receives ordinary correlated to() instructions, decoded. Only the session
 // notification is accepted here. All state travels as objs on the ordinary metatron reader.
-export function notification(text) {
-    const reply = parse(text);
+export function notification(reply) {
     if (!reply.isInst() || reply.name().name() !== "reply") return null;
     const tag = reply.arg(1);
     if (!tag.isUri() || !/^0x[0-9a-f]+$/i.test(String(tag.js))) return null;
@@ -38,8 +48,10 @@ export function notification(text) {
     return { changed, answer: String(changed) + "@" + angleQuoted(String(tag.js)) };
 }
 
-export function openSession(endpoint, evaluate, receive, report, snapshot) {
-    const url = new URL(codecUrl(endpoint, "application/x-mtron", "application/x-mtron"));
+/* `evaluate` answers an expression's x-mtron text (the data session's), and `decode` reads a frame of this socket:
+   the page names it as the machine does (readers.js decodeOn), so its first snapshot and every later one read alike */
+export function openSession(endpoint, evaluate, receive, report, snapshot, decode = (text) => Promise.resolve(decodeFrame(text))) {
+    const url = new URL(codecUrl(endpoint, "application/x-mtron", "application/x-mtron+json"));
     url.pathname = url.pathname.replace(/[^/]*$/, "portal");
     if (snapshot) url.search += "&snapshot=" + encodeURIComponent(snapshot);
     let address;
@@ -66,9 +78,9 @@ export function openSession(endpoint, evaluate, receive, report, snapshot) {
     socket.addEventListener("message", async event => {
         try {
             const text = await frameText(event.data);
-            const message = notification(text);
+            const state = await decode(text);
+            const message = notification(state);
             if (opening && !message) {
-                const state = parse(text);
                 if (!address) {
                     if (!state.isUri() || !/^\/(?:[^/?#<>]+\/)*session\/[0-9a-f]{5}$/.test(String(state.js)))
                         throw new Error("invalid portal session address");

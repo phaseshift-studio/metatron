@@ -24,14 +24,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { parse, plain, write } from '../sdk/obj_mtron_serializer.js';
-import { framed, readAsOn, readFreshOn, localRead, evalMtronOn } from '../app/readers.js';
+import { framed, readAsOn, readFreshOn, localRead, evalMtronOn, evalJsonOn } from '../app/readers.js';
 import { asLayout, pageSpelling } from '../app/page.js';
 import { authorityOf, cleanFrame, cleanName, resolveEndpoint } from '../app/instances.js';
 import { spanOf, wordOf } from '../app/layout.js';
 import { humanBytes } from '../app/stats.js';
 import { localBase } from '../app/config.js';
 
-/* a machine on the other end of a socket: it opens at once, records what it is sent and answers what `answer` says */
+/* a machine on the other end of a socket: it opens at once, records what it is sent and answers what `answer` says,
+   in application/x-mtron+json, the one format the portal reads */
 class Wire extends EventTarget {
     constructor(url) {
         super();
@@ -66,11 +67,15 @@ class Wire extends EventTarget {
     }
 }
 
+const envelope = (bid, value) => ({_bid: bid, _tid: {uri: bid}, _value: value});
+const NAMES = '*<::mem/redirect>';
+
 function machine(frame) {
     Wire.dialed = [];
     Wire.sent = [];
     Wire.hangUp = false;
-    Wire.answer = (text) => "'" + text.length + "'";
+    /* the names read once per machine are none; every other frame is answered with its length, as a str */
+    Wire.answer = (text) => JSON.stringify(text === NAMES ? null : envelope('/m/str', String(text.length)));
     globalThis.WebSocket = Wire;
     return {
         wsBase: 'ws://ginger.local:8555/mtron',
@@ -89,17 +94,21 @@ test('portal readers — a read is cached per place: the same address at another
     const instance = machine(frame);
     await readAsOn(instance, 'application/json', '~::net');
     await readAsOn(instance, 'application/json', '~::net');
-    assert.deepEqual(Wire.sent, ['move(<::>)..*<~::net>'], 'one read at the root');
+    assert.deepEqual(Wire.sent, [NAMES, 'move(<::>)..*<~::net>'], 'the machine\'s names, then one read at the root');
     frame.at = '::a::';
     await readAsOn(instance, 'application/json', '~::net');
-    assert.deepEqual(Wire.sent, ['move(<::>)..*<~::net>', 'move(<::a::>)..*<~::net>'], 'and one more where the tab moved to');
+    assert.deepEqual(Wire.sent, [NAMES, 'move(<::>)..*<~::net>', 'move(<::a::>)..*<~::net>'], 'and one more where the tab moved to');
+    assert.equal(Wire.dialed.length, 1, 'over one session: x-mtron+json is the one format');
+    assert.match(Wire.dialed[0].url, /out=application\/x-mtron\+json/);
 });
 
 test('portal readers — a fresh read and the roster are never answered from the cache', async () => {
     const instance = machine({at: '::'});
+    const text = await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
     await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
-    await readFreshOn(instance, 'application/x-mtron-ui', '/portal/session/ab12c/page');
-    assert.equal(Wire.sent.length, 2, 'the session\'s page is read each time it is shown');
+    assert.equal(text, String(Wire.sent[1].length), 'the rendered text the machine answered, as the str it is');
+    assert.deepEqual(Wire.sent.slice(1), Array(2).fill('move(<::>)..*</portal/session/ab12c/page?mimeq=application/x-mtron-ui>'),
+        'the session\'s page is read each time it is shown, in the format asked for at its address');
     Wire.sent = [];
     await localRead('application/json', '::net/roster');
     await localRead('application/json', '::net/roster');
@@ -111,7 +120,22 @@ test('portal readers — an evaluation the machine never answers comes back empt
     const instance = machine({at: '::'});
     Wire.hangUp = true;
     assert.equal(await evalMtronOn(instance, 'sys_stat()'), '');
-    assert.deepEqual(Wire.sent, ['move(<::>)..sys_stat()'], 'the evaluation was framed like every read');
+    assert.deepEqual(Wire.sent, [NAMES, 'move(<::>)..sys_stat()'], 'the evaluation was framed like every read');
+});
+
+test('portal readers — an answer is the machine\'s obj, named as the machine names it, in the shape each reader asks for', async () => {
+    const instance = machine({at: '::'});
+    const page = (rows) => envelope('/m/rec', rows);
+    const name = (text) => envelope('/m/uri', text);
+    Wire.answer = (text) => JSON.stringify(text === NAMES
+        ? page([[name('portal_page'), name('/m/web/portal_page')]])
+        : text.endsWith('*</usr/marko/portal/page>')
+            ? {_bid: '/m/rec', _tid: {uri: '/m/web/portal_page'}, _value: [[name('title'), 'home'], [name('n'), {_bid: '/m/int', _tid: {uri: '/m/int', p: [3, 3]}, _value: 5}]]}
+            : envelope('/m/objs', [1, 2]));
+    assert.equal(await evalMtronOn(instance, '*</usr/marko/portal/page>'), "portal_page::[title=>'home',n=>{3}5]",
+        'x-mtron text, the type named as the machine writes it, the coefficient kept');
+    assert.deepEqual(await readAsOn(instance, 'application/json', '/usr/marko/portal/page'), {title: 'home', n: 5}, 'json shapes');
+    assert.deepEqual(await evalJsonOn(instance, '*/a/+'), [1, 2], 'a stream is an array, as application/json writes one');
 });
 
 test('portal page — the shipped general page comes back through the save path as it was written', () => {

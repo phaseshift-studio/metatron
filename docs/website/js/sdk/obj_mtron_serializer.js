@@ -472,7 +472,8 @@ function plain(obj) {
     if (obj.isNoObj()) return null;
     if (obj.isUri()) return obj.js.toString();
     if (obj.isStr() || obj.isInt() || obj.isReal() || obj.isBool() || obj.isBytes() || obj.isFail()) return obj.js;
-    if (obj.isLst()) return obj.js.map(plain);
+    /* a stream is its members, as application/json writes one (ObjJSONSerializer.web): a pattern read's answer */
+    if (obj.isLst() || obj.isObjs()) return obj.js.map(plain);
     if (obj.isRel()) return [plain(obj.js[0]), plain(obj.js[1])];
     if (obj.isRec()) return Object.fromEntries([...obj.js].map(([k, v]) => [k.toString(), plain(v)]));
     return write(obj);

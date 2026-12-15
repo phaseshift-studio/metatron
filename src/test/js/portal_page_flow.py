@@ -37,6 +37,8 @@ const sessions = ["123ab", "456cd"];
 const sent = [];
 let portal = null;
 const verdict = (text) => { if (!document.body.dataset.pageFlow) document.body.dataset.pageFlow = text; };
+const sdk = Promise.all([import("/js/sdk/obj_mtron_serializer.js"), import("/js/sdk/mtron-obj.js")]);
+const asJson = (text) => sdk.then(([{parse}, {toJSON}]) => JSON.stringify(toJSON(parse(text))));
 class FixtureSocket extends EventTarget {
     static OPEN = 1;
     constructor(url) {
@@ -53,21 +55,26 @@ class FixtureSocket extends EventTarget {
         setTimeout(() => {
             this.readyState = 1;
             this.dispatchEvent(new Event("open"));
-            if (this.session) this.reply("<" + this.session + ">");
+            if (this.session) this.replyJson("<" + this.session + ">");
         });
     }
     reply(data) {
         setTimeout(() => this.dispatchEvent(new MessageEvent("message", {data})));
+    }
+    /* a data session answers application/x-mtron+json, the one format the portal reads: the answer is spelled in
+       mtron here and sent as the machine would send it */
+    replyJson(text) {
+        asJson(text).then((data) => this.reply(data));
     }
     send(text) {
         text = String(text);
         sent.push(text);
         if (this.session) {
             if (!text.startsWith("true@"))
-                this.reply("[page=>" + this.page + ",renderer=>[=>],card=>[=>],default_page=></pages/home>]");
+                this.replyJson("[page=>" + this.page + ",renderer=>[=>],card=>[=>],default_page=></pages/home>]");
             return;
         }
-        this.reply(text.endsWith("*</pages/other>") ? other : "noobj");
+        this.replyJson(text.endsWith("*</pages/other>") ? other : "noobj");
     }
     /* the machine hangs up: no close frame, as when it stops */
     drop() {
