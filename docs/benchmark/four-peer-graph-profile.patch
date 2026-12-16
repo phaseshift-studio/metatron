@@ -1,0 +1,169 @@
+diff --git a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/BranchInst.java b/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/BranchInst.java
+index af3cd7505..2c3d0e74f 100644
+--- a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/BranchInst.java
++++ b/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/BranchInst.java
+@@ -84,6 +84,8 @@ public class BranchInst extends MInst {
+         super(jvm, tid, vid);
+     }
+
++    public static final ThreadLocal<long[]> GRAPH_PAGE_TIMES = new ThreadLocal<>();
++
+     /**
+      * The keyed routes, {@code place => program}, as each lane sees them: the args of a keyed call, each key carrying the branch's own query as its default.
+      * {@code branch?timeout=24(...)} times every lane, while a key's own query overrides the branch's (Marko,
+@@ -283,6 +285,8 @@ public class BranchInst extends MInst {
+                     ? home.processor().apply(home.compiler().process().typer().apply(o.asCode())).apply(lhs)
+                     : o.apply(lhs)).c(c -> lhs.c().mult(c)))));
+         }
++        final long[] marks = GRAPH_PAGE_TIMES.get();
++        if (marks != null && marks[0] == 0L) marks[0] = System.nanoTime();
+         return await(lanes(this).stream().map(lane -> lane(lane, lhs)).toList());
+     }
+
+diff --git a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java b/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java
+index 26adf70f0..2a11395a5 100644
+--- a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java
++++ b/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java
+@@ -120,6 +120,11 @@ public class PartitionInst extends MInst {
+      * walk names, and run each lane on its bucket, every lane submitted before any is awaited ({@link BranchInst#await}).
+      */
+     public Obj route(final Obj lhs) {
++        final long[] marks = BranchInst.GRAPH_PAGE_TIMES.get();
++        if (marks != null) {
++            if (marks[1] != 0L) throw new AssertionError("second partition for one input page");
++            marks[1] = System.nanoTime();
++        }
+         final List<Rel> relations = relations(this);
+         // THE LANES, one per route and place a member's walk reaches, in the order members first reach them: a lane is its
+         // route, so routes that run the same code fold their shares apart
+diff --git a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
+index a6cd71018..615708cac 100644
+--- a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
++++ b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
+@@ -31,6 +31,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+ import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
+ import studio.phaseshift.metatron.isa.m.type.Obj;
+
++import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
++
+ import java.io.IOException;
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+@@ -150,32 +152,58 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
+         final String java = run + "/java";
+         final String mtron = run + "/mtron";
+         try {
+-            validate(java, javaWorkflow(java, domWeight, rngWeight, lookups), domWeight, rngWeight, lookups);
++            final PhaseTimes times = new PhaseTimes();
++            final long start = System.nanoTime();
++            final var result = javaWorkflow(java, domWeight, rngWeight, lookups, times);
++            final long elapsed = System.nanoTime() - start;
++            validate(java, result, domWeight, rngWeight, lookups);
++            times.report("java", layout, elapsed);
+         } finally {
+             clear(java);
+         }
+         try {
+-            validate(mtron, mtronWorkflow(mtron, layout, lookups), domWeight, rngWeight, lookups);
++            final PhaseTimes times = new PhaseTimes();
++            final long start = System.nanoTime();
++            final var result = mtronWorkflow(mtron, layout, lookups, times);
++            final long elapsed = System.nanoTime() - start;
++            validate(mtron, result, domWeight, rngWeight, lookups);
++            times.report("mtron", layout, elapsed);
+         } finally {
+             clear(mtron);
+         }
+     }
+
++    private static final class PhaseTimes {
++        long read, place, query;
++
++        void report(final String implementation, final String layout, final long total) {
++            final long other = total - read - place - query;
++            if (other < 0) throw new AssertionError("overlapping phases");
++            System.out.printf(java.util.Locale.ROOT,
++                    "GRAPH_PHASE edges=%d layout=%s impl=%s read_ns=%d place_ns=%d query_ns=%d other_ns=%d total_ns=%d%n",
++                    EDGE_LIMIT, layout, implementation, read, place, query, other, total);
++        }
++    }
++
+     private void clear(final String root) {
+         for (final var peer : peers.nodes()) checkEquality(LOG, noobj(), peer.script("<" + root + "/#> -> noobj"), true);
+     }
+
+-    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups) {
++    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups, final PhaseTimes times) {
+         final Map<Lookup, List<Long>> neighbors = new HashMap<>();
+         lookups.forEach(lookup -> neighbors.put(lookup, new ArrayList<>()));
+         for (int page = 0; page < pages; page++) {
++            final long readStart = System.nanoTime();
+             final var leftFile = f("graph:left" + page + ".mtron");
+             final var rightFile = f("graph:right" + page + ".mtron");
+             final var left = CompletableFuture.supplyAsync(() -> peers.node(1).eval(from_(leftFile)));
+             final var right = CompletableFuture.supplyAsync(() -> peers.node(2).eval(from_(rightFile)));
+             final List<List<Obj>> groups = new ArrayList<>();
+             for (int i = 0; i < PEERS; i++) groups.add(new ArrayList<>());
+-            for (final Obj input : List.of(left.join(), right.join())) {
++            final var inputs = List.of(left.join(), right.join());
++            long placeStart = System.nanoTime();
++            times.read += placeStart - readStart;
++            for (final Obj input : inputs) {
+                 input.stream().forEach(value -> {
+                     final var arrow = value.asRel();
+                     final long dom = arrow.first().intValue();
+@@ -188,20 +216,28 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
+             for (int i = 0; i < PEERS; i++) {
+                 final var peer = peers.node(i + 1);
+                 peer.to(lst(groups.get(i)), address);
++                final long queryStart = System.nanoTime();
++                times.place += queryStart - placeStart;
+                 for (final Lookup lookup : lookups) {
+                     final Obj answer = peer.eval(from_(address).merge_().is_(rshift_(jnt(lookup.end)).eq_(jnt(lookup.vertex)))
+                             .rshift_(jnt(1 - lookup.end)).merge_(lst()));
+                     answer.lstValue().forEach(value -> neighbors.get(lookup).add(value.intValue()));
+                 }
++                placeStart = System.nanoTime();
++                times.query += placeStart - queryStart;
+             }
+         }
+         return neighbors;
+     }
+
+-    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups) {
++    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final PhaseTimes times) {
+         // Submit a page at a time. The reader fan-out, partition, writes and owner-local lookups all run in mtron.
+         for (int page = 0; page < pages; page++) {
+-            final Obj written = Machine.evaluate("""
++            final long[] marks = new long[2];
++            BranchInst.GRAPH_PAGE_TIMES.set(marks);
++            final Obj written;
++            try {
++                written = Machine.evaluate("""
+                     branch?<={0}(
+                       //0 => from(<graph:left%1$d.mtron>), //1 => from(<graph:right%1$d.mtron>)
+                     ).partition?hop=0(%2$s => {
+@@ -211,13 +247,23 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
+                       ?3 => -<[dom(),rng()].merge?hop=0([,]).to(<//3%3$s/p%1$d>)
+                     }).count()
+                     """.formatted(page, layout, root));
++            } finally {
++                BranchInst.GRAPH_PAGE_TIMES.remove();
++            }
++            final long finished = System.nanoTime();
++            if (marks[0] == 0L || marks[1] <= marks[0] || finished <= marks[1])
++                throw new AssertionError("missing or unordered branch and partition timing marks for page " + page);
++            times.read += marks[1] - marks[0];
++            times.place += finished - marks[1];
+             if (written.isFail()) throw written.asFail().asException();
+         }
+         final Map<Lookup, List<Long>> neighbors = new HashMap<>();
+         for (final Lookup lookup : lookups) {
++            final long queryStart = System.nanoTime();
+             final String query = "from(<%s/+>)>-.is(rshift(%d).eq(%d)).rshift(%d)".formatted(root, lookup.end, lookup.vertex, 1 - lookup.end);
+             final Obj answer = Machine.evaluate("branch?<={0}(//0 => %1$s, //1 => %1$s, //2 => %1$s, //3 => %1$s).merge?hop=0([,])".formatted(query));
+             neighbors.put(lookup, answer.lstValue().stream().map(Obj::intValue).toList());
++            times.query += System.nanoTime() - queryStart;
+         }
+         return neighbors;
+     }

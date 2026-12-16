@@ -1,0 +1,81 @@
+diff --git a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java b/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java
+--- a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java
++++ b/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java
+@@ -21,6 +21,7 @@
+ import studio.phaseshift.metatron.furi.c.cInt;
+ import studio.phaseshift.metatron.furi.fURI;
+ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
++import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
+ import studio.phaseshift.metatron.isa.m.type.Inst;
+ import studio.phaseshift.metatron.isa.m.type.Obj;
+ import studio.phaseshift.metatron.isa.m.type.Poly;
+@@ -129,6 +130,9 @@
+         // THE LANES, one per route and place a member's walk reaches, in the order members first reach them: a lane is its
+         // route, so routes that run the same code fold their shares apart
+         final Map<List<Obj>, List<Obj>> shares = new LinkedHashMap<>();
++        final var history = marks == null ? null : Machine.current().compiler().analyzer();
++        final var before = history == null ? null : history.analysis();
++        final long loopStart = System.nanoTime();
+         for (final Obj member : lhs.stream().toList()) {
+             // each selector's key for the member, as its walk computed it: a selector runs once per member
+             final Obj[] keys = new Obj[relations.size()];
+@@ -142,6 +146,20 @@
+             shares.computeIfAbsent(List.of(jnt(walk.relation()), jnt(walk.route()), null == place ? noobj() : uri(place), walk.steps().getLast()),
+                     lane -> new ArrayList<>()).add(member);
+         }
++        if (before != null) {
++            final long loopTime = System.nanoTime() - loopStart;
++            final var after = history.analysis();
++            System.out.printf("GRAPH_SELECTION selector_calls=%d selector_ns=%d loop_ns=%d codes=%d instructions=%d passes=%d%n",
++                    marks[2], marks[3], loopTime, delta(before, after, "process/code/count"),
++                    delta(before, after, "process/inst/count"), delta(before, after, "process/rewrite/passes"));
++            for (final Obj rule : after.at("process/rewrite/rules").asRec().jvm().keySet()) {
++                final String name = rule.uriValue().toString();
++                final String path = "process/rewrite/rules/" + name;
++                System.out.printf("GRAPH_RULE rule=%s calls=%d changed=%d ns=%d%n", name,
++                        delta(before, after, path + "/time/count"), delta(before, after, path + "/count"),
++                        delta(before, after, path + "/time/total"));
++            }
++        }
+         return BranchInst.await(shares.entrySet().stream().map(share -> BranchInst.lane(lane(
+                 share.getKey().get(2).isNoObj() ? null : share.getKey().get(2).uriValue(), share.getKey().get(3)), objs(share.getValue()))).toList());
+     }
+@@ -150,6 +168,12 @@
+      * ONE WALK a member takes: the relation and the route it took (-1 for a relation with no table) and the objects it
+      * steps through, its last the code its lane runs.
+      */
++    private static long delta(final Analysis before, final Analysis after, final String path) {
++        final Obj old = before.at(path);
++        final Obj now = after.at(path);
++        return (now.isNoObj() ? 0L : now.intValue()) - (old.isNoObj() ? 0L : old.intValue());
++    }
++
+     private record Walk(int relation, int route, List<Obj> steps) {
+     }
+
+@@ -188,7 +212,13 @@
+             if (selects(relation.first())) {
+                 // THE KEY IS WHAT THE SELECTOR ANSWERS, applied to the member once as written (Marko, 2026-11-27): never
+                 // unwrapped, never applied again, so |mod(2) keys by the code it blocks. A key of noobj forms no relation.
++                final long[] clock = BranchInst.GRAPH_PAGE_TIMES.get();
++                final long started = clock != null ? System.nanoTime() : 0;
+                 final Obj key = keys[r] = relation.first().apply(member);
++                if (clock != null) {
++                    clock[3] += System.nanoTime() - started;
++                    clock[2]++;
++                }
+                 return key.isNoObj() ? Stream.empty() : IntStream.range(0, table.size())
+                         .filter(t -> admits(table.get(t).first(), key))
+                         // A HOSTED ROUTE KEY IS THE LANE'S PLACE, so the walk starts from it and not from the selector's
+diff --git a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
+--- a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
++++ b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
+@@ -233,7 +233,7 @@
+     private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final PhaseTimes times) {
+         // Submit a page at a time. The reader fan-out, partition, writes and owner-local lookups all run in mtron.
+         for (int page = 0; page < pages; page++) {
+-            final long[] marks = new long[2];
++            final long[] marks = new long[4];
+             BranchInst.GRAPH_PAGE_TIMES.set(marks);
+             final Obj written;
+             try {

@@ -1,0 +1,94 @@
+# Four-peer graph workflow profile
+
+Measured December 16, 2026, on the first 1,000, 5,000, and 10,000 edges of the committed `bio-HS-CX.mtron` fixture. Each workflow placed the edges and answered outgoing and incoming neighbor lookups on the storage peers. **At 10,000 edges, querying took 97.1% and 97.5% of Java workflow time on the source and destination layouts. Placement took 76.3% and 76.8% of mtron time on the same layouts.**
+
+## Wall time by phase
+
+Seconds per workflow on four peer JVMs. Each row includes one graph layout and both lookup directions. Each size used a fresh coordinator and peer cluster. Within a size, the source layout ran first, followed by the destination layout. Java ran before mtron for each layout. Values are one observation per row, rounded independently to milliseconds.
+
+| Edges | Layout key | Workflow | Read (s) | Place (s) | Query (s) | Other (s) | Total (s) |
+| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | `dom().mod(4)` | Java | 0.847 | 0.376 | 16.773 | 0.000 | 17.997 |
+| 1,000 | `dom().mod(4)` | mtron | 0.317 | 15.642 | 4.627 | 0.083 | 20.670 |
+| 1,000 | `rng().mod(4)` | Java | 0.101 | 0.238 | 14.287 | 0.000 | 14.627 |
+| 1,000 | `rng().mod(4)` | mtron | 0.255 | 15.257 | 4.272 | 0.037 | 19.821 |
+| 5,000 | `dom().mod(4)` | Java | 1.185 | 1.348 | 70.649 | 0.000 | 73.183 |
+| 5,000 | `dom().mod(4)` | mtron | 1.316 | 72.200 | 20.628 | 0.245 | 94.389 |
+| 5,000 | `rng().mod(4)` | Java | 0.532 | 1.175 | 66.989 | 0.000 | 68.696 |
+| 5,000 | `rng().mod(4)` | mtron | 1.152 | 70.085 | 19.335 | 0.167 | 90.738 |
+| 10,000 | `dom().mod(4)` | Java | 1.584 | 2.590 | 139.135 | 0.000 | 143.310 |
+| 10,000 | `dom().mod(4)` | mtron | 2.500 | 149.608 | 43.509 | 0.412 | 196.029 |
+| 10,000 | `rng().mod(4)` | Java | 1.101 | 2.412 | 138.638 | 0.000 | 142.151 |
+| 10,000 | `rng().mod(4)` | mtron | 2.481 | 150.748 | 42.720 | 0.359 | 196.308 |
+
+For the source layout, mtron spent 147.0 s more in placement and saved 95.6 s in querying, for a net 52.7 s longer end to end. For the destination layout, mtron spent 148.3 s more in placement and saved 95.9 s in querying, for a net 54.2 s longer end to end.
+
+## What the compiler Analyzer recorded
+
+A separate 1,000-edge run sampled the coordinator’s `*::compiler/analyzer/analysis` immediately before and after the loop that assigns members to partition buckets, before any bucket was submitted to a writer. The diagnostic read snapshots through the Java accessor and subtracted the cumulative counters. It also timed the selector call itself within that loop. Each layout occupied a single page and passed the same end-to-end validation.
+
+| Layout key | Selector calls | Compiled code objects | Input instructions counted | Rewrite passes | Selector (s) | Bucket loop (s) | Whole placement (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `dom().mod(4)` | 1,000 | 1,000 | 3,000 | 2,000 | 16.096 | 17.156 | 17.696 |
+| `rng().mod(4)` | 1,000 | 1,000 | 3,000 | 2,000 | 16.164 | 17.259 | 17.595 |
+
+The selector, bucket loop and placement times are nested measurements of the same diagnostic run. For the source layout, the selector alone took 16.1 s of the 17.7 s spent placing. The first phase table uses the lighter timing probes.
+
+| Rewrite rule | Calls per layout | Recorded changes per layout | Source layout (s) | Destination layout (s) |
+| --- | ---: | ---: | ---: | ---: |
+| `law_shard` | 2,000 | 0 | 7.114 | 7.075 |
+| `branch_factor` | 2,000 | 0 | 3.192 | 3.191 |
+
+Use `process/code/count`, `process/inst/count` and `process/rewrite/passes` for the counts above. Under `process/rewrite/rules/<rule>/`, `time/count` counts invocations, `time/total` accumulates nanoseconds, and `count` counts changes to the instruction list. A change-counter delta of zero can accompany substantial execution time.
+
+## Where to investigate
+
+- **Java query.** The harness sends two sequential peer evaluations after writing each peer’s page. That makes 8, 40, and 80 query requests at 1k, 5k, and 10k. mtron submits two queries per layout, each fanning out to all four peers. A Java comparison that keeps placement fixed and batches lookups over a peer’s whole branch would test how much the current schedule costs.
+- **mtron placement.** Test reusing a resolved owner selector for a page in `PartitionInst.walks`, where `relation.first().apply(member)` currently applies the same selector to successive edges. `BranchInst.route` offers a precedent for executing resolved, numbered code. Compare the 1k compiler-counter deltas and placement time first, preserving per-input types, coefficients and machine context. Then run the lighter phase probes at all three sizes and require the original placement and neighbor assertions to pass. [PartitionInst](../../src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionInst.java) · [BranchInst](../../src/main/java/studio/phaseshift/metatron/isa/m/type/impl/BranchInst.java)
+
+## Measurement boundaries
+
+| Phase | Java | mtron |
+| --- | --- | --- |
+| Read | For each page, start before constructing the input addresses and stop once both asynchronous reads have joined. Includes allocating the empty buckets while the reads are outstanding. | Start at dispatch of the reader branch on the coordinator. Stop at entry to the coordinator’s partition instruction, once the branch has returned its input. |
+| Place | Convert relations to endpoint pairs, compute owner modulo four, group pairs, and synchronously write each peer’s page. Accumulate the placement intervals on either side of the interleaved lookups. | From partition entry through the end of the page expression. Includes the selector, pair conversion, gathers, writes, and the final `count()`. The original read-and-partition expression runs intact. |
+| Query | For each stored page on each peer, evaluate the two directional lookups and collect the neighbors. | After all pages have been placed, evaluate each four-peer lookup over the layout’s entire branch and collect the neighbors. |
+| Other | Workflow elapsed time outside the three intervals. | Includes construction and initial compilation of each page expression before reader dispatch. Any compilation inside a measured phase is charged to that phase. |
+
+All measurements use the coordinator’s monotonic clock (`System.nanoTime()`). A parallel read or lookup contributes elapsed wall time once. Fixture splitting, peer startup/shutdown, post-workflow assertions and cleanup run outside the workflow timer.
+
+## Workload and checks
+
+The page size was 1,024 edges, giving 1, 5, and 10 pages. Each page was split between two reader peers. All four peers were available for placement. The source layout uses `dom().mod(4)` and the destination layout uses `rng().mod(4)`. The saved relations already have integer endpoints. mtron builds the stored pair with `-<[dom(),rng()]`. The original text-to-integer conversion with `as(int::T)` occurred during dataset preparation. Each workflow queried outgoing neighbors of vertex `0` and incoming neighbors of vertex `515`.
+
+| Input prefix | Pages | Outgoing neighbors of 0 | Incoming neighbors of 515 |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 1 | 46 | 3 |
+| 5,000 | 5 | 46 | 4 |
+| 10,000 | 10 | 46 | 4 |
+
+Both CSV cases passed at each size. The shared validator checked the exact multiset of stored edges, each edge’s physical owner, the owners holding matches, and the two neighbor lists against the original fixture. The instrumentation emits a row after that validation succeeds.
+
+## Reproduce
+
+The baseline used commit `a09e65680f1522c0a55730e4bb06dee6c50d0ca3`, Linux amd64 and OpenJDK `25.0.4.1+1-LTS` on `ginger.local` (AMD Ryzen 9 9900X, 12 cores, 24 logical CPUs). The fixture’s SHA-256 was `547412d952a36673e9d929238a10fde9eccec3403cc5f52477cdc23828043316`. Sizes ran sequentially through the isolated Docker test build. JVM warm-up and host load can affect these single-run timings.
+
+Apply the accompanying timing patch in a disposable worktree containing the benchmark. It adds timer boundaries to the existing workflows and asserts that each mtron page reaches the reader and partition boundaries in order. [Timing patch](four-peer-graph-profile.patch) · [Workflow and validator](../../src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java)
+
+```bash
+set -e
+git -C "$PWD" apply --check docs/benchmark/four-peer-graph-profile.patch
+git -C "$PWD" apply docs/benchmark/four-peer-graph-profile.patch
+for edges in 1000 5000 10000; do
+    bin/metatron-remote status
+    bin/metatron-docker --harness codex --desc "Profile four-peer graph workflows at $edges edges" \
+        build test -Dtest=DistributedRelationLayoutTest \
+        "-Dmetatron.graph.edges=$edges" -Dmetatron.graph.pageSize=1024
+    grep '^GRAPH_PHASE ' .docker-target/surefire-reports/*DistributedRelationLayoutTest-output.txt
+done
+git -C "$PWD" apply --reverse docs/benchmark/four-peer-graph-profile.patch
+```
+
+Each size emits four `GRAPH_PHASE` lines with integer nanoseconds. Save those lines before the next build replaces the Surefire report. For an optimization comparison, repeat the baseline and candidate with the same fixture, page size, phase boundaries and run order.
+
+For the separate Analyzer diagnostic, apply the timing patch and then the [selector diagnostic patch](four-peer-graph-selector.patch) in that order. Run the 1,000-edge command and capture the `GRAPH_SELECTION`, `GRAPH_RULE` and `GRAPH_PHASE` lines. Reverse the selector patch first when finished. Keep these more heavily instrumented results separate when comparing end-to-end times.
