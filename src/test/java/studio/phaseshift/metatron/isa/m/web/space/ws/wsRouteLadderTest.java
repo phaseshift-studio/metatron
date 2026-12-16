@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.Listener;
+import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.web.space.PortalSpace;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
@@ -45,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static studio.phaseshift.metatron.furi.q.QCollection.SUBQ_PUB_TID;
+import static studio.phaseshift.metatron.Tokens.ID;
 import static studio.phaseshift.metatron.Tokens.ORIGIN;
 import static studio.phaseshift.metatron.Tokens.ROUTE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
@@ -273,24 +275,31 @@ class wsRouteLadderTest extends AbstractWebSocketServerIntegrationTest {
                         return null;
                     }
                 }).join();
+        final String id;
         try {
             final String root = ObjmtronSerializer.parse(opened.get(10, TimeUnit.SECONDS)).uriValue().toString();
             Machine.write(f(root + "/page"), rec("title", str("operations"), "layout",
-                    lst(rec("tid", uri("/m/int"), "vid", uri("counter")))));
+                    lst(rec("tid", uri("/m/int"), "vid", uri("counter")), rec("tid", uri("/m/int"), "vid", uri("counter")))));
             final String frame = frames.poll(10, TimeUnit.SECONDS);
             assertNotNull(frame, "the existing to() override must reach the browser");
             assertTrue(frame.contains("/session"), frame);
-            assertEquals("counter", Machine.read(f(root + "/card/counter/vid")).uriValue().toString());
-            Machine.write(f(root + "/card/counter/value"), str("42"));
-            assertEquals("42", Machine.read(f(root + "/card/counter/value")).strValue());
+            // A CARD'S RECORD IS NAMED BY THE ID ITS SESSION MINTED INTO THE PAGE, a short uri: two cards on one vid
+            // are two records
+            final List<String> ids = Machine.read(f(root + "/page/layout")).lstValue().stream()
+                    .map(card -> card.asRec().<Obj>atDirect(ID)).map(card -> card.isUri() ? card.uriValue().toString() : "no id").toList();
+            assertEquals(2, ids.stream().filter(name -> name.matches("[0-9a-f]{5}")).distinct().count(), "two minted ids: " + ids);
+            id = ids.getFirst();
+            assertEquals("counter", Machine.read(f(root + "/card/" + id + "/vid")).uriValue().toString());
+            Machine.write(f(root + "/card/" + id + "/value"), str("42"));
+            assertEquals("42", Machine.read(f(root + "/card/" + id + "/value")).strValue());
             Machine.write(f("/portal/snapshot/operations"), Machine.read(f(root)));
         } finally {
             socket.sendClose(1000, "done").join();
         }
         connectToServer("/portal?snapshot=operations");
         final String next = ObjmtronSerializer.parse(awaitResponse()).uriValue().toString();
-        final String restored = sendAndReceive("*<" + next + "/card/counter/value>");
-        assertTrue(restored.contains("42"), restored);
+        final String restored = sendAndReceive("*<" + next + "/card/" + id + "/value>");
+        assertTrue(restored.contains("42"), "a snapshot keeps the page's ids, so a card keeps its record: " + restored);
     }
 
     @Test

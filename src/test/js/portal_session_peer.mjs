@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import assert from "node:assert/strict";
-import { openSession, cardKey } from "../../../docs/website/js/app/portal-session.js";
+import { openSession } from "../../../docs/website/js/app/portal-session.js";
 import { Session, codecUrl } from "../../../docs/website/js/sdk/mtron-session.js";
 import { fromJSON } from "../../../docs/website/js/sdk/mtron-obj.js";
 
@@ -25,6 +25,12 @@ let phase = 0;
 let complete, fail;
 const done = new Promise((resolve, reject) => { complete = resolve; fail = reject; });
 const timer = setTimeout(() => fail(new Error("portal session timed out at phase " + phase)), 15000);
+/* a card's record is named by the id its session minted into the page (card/<id>): the id of the card with a vid */
+const idOf = (snapshot, vid) => {
+    const card = (snapshot.at("page").at("layout").js || []).find((item) => String(item.at("vid").js) === vid);
+    return card && card.at("id").isUri() ? String(card.at("id").js) : null;
+};
+let cardId = null;
 const portal = openSession(process.argv[2], expr => control.request(expr), async (snapshot, root) => {
     if (phase === 0) {
         assert.match(root, /^\/portal\/session\/[a-f0-9]{5}$/);
@@ -36,12 +42,14 @@ const portal = openSession(process.argv[2], expr => control.request(expr), async
         phase++;
         await control.request("42.to(</events/value>)");
     } else if (phase === 2) {
-        const pub = snapshot.at("card").at(cardKey("/events/value?subq")).at("value");
+        cardId = idOf(snapshot, "/events/value?subq");
+        assert.match(String(cardId), /^[0-9a-f]{5}$/, "the session minted the card an id");
+        const pub = snapshot.at("card").at(cardId).at("value");
         if (!pub.isLst()) return;
         assert.equal(pub.js[1].js, 42);
         phase++;
         await control.request("portal_page::[title=>'empty',layout=>[,]].to(<" + root + "/page>)");
-    } else if (phase === 3 && snapshot.at("card").at(cardKey("/events/value?subq")).isNoObj()) {
+    } else if (phase === 3 && snapshot.at("card").at(cardId).isNoObj()) {
         const subscriptions = await control.request("*</events/value?subq>");
         assert.doesNotMatch(subscriptions, /portal_[0-9a-f]{32}/);
         complete();

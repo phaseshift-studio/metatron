@@ -17,17 +17,11 @@
  */
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cardKey, notification} from "../app/portal-session.js";
+import {notification} from "../app/portal-session.js";
 import {fromJSON, noobj} from "../sdk/mtron-obj.js";
 import {parse} from "../sdk/obj_mtron_serializer.js";
 import {sharedRows} from "./shared_rows.js";
 
-test("card keys distinguish complete source addresses", () => {
-    assert.equal(cardKey("dr"), "dr");
-    assert.equal(cardKey("/a"), "v_2f61");
-    const vids = ["/a", "v_2f61", "a", "/a?subq", "fs:a", "α"];
-    assert.equal(new Set(vids.map(cardKey)).size, vids.length);
-});
 test("only the session write invalidates the displayed snapshot", () => {
     assert.deepEqual(notification(parse("reply(start(true).to(</session>),<0x1234>)")),
         {changed:true, answer:"true@<0x1234>"});

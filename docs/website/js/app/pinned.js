@@ -16,6 +16,7 @@ export function mountPinnedObjCard(env, options) {
     root.className = "obj-card";
     root.dataset.tid = env.tid || "";
     root.dataset.vid = env.vid || "";
+    if (env.card && env.card.id) root.dataset.cardId = String(env.card.id);
     root.dataset.label = opts.label || env.shortTid || "value";
     root.dataset.view = opts.view || "panel";
     applySpan(root, opts.col, opts.row);

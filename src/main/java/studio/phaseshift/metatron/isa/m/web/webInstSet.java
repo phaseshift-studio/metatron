@@ -559,7 +559,10 @@ public class webInstSet extends AbstractInstSet {
                                         // parse and
                                         // the page renders no cards. both shapes are accepted; a card carries
                                         // one of them.
+                                        // A CARD'S ID is the uri its portal session minted, which names its record
+                                        // (card/<id>); a saved page keeps it (Marko, 2026-12-16)
                                         .isaPredicate(rec(
+                                                uri(ID).maybe().asUri(), URI_TYPE,
                                                 uri(TID).maybe().asUri(), URI_TYPE,
                                                 uri(CARD).maybe(), T(LST_TID.poly(OBJ_CARD_TID.maybeSome())),
                                                 uri(VID).maybe(), URI_TYPE, uri(LABEL).maybe(), STR_TYPE,

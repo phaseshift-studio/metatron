@@ -1,6 +1,6 @@
 /* the page object (one per machine, held by its portal session), its chrome and open… */
 import { f } from '../sdk/furi.js';
-import { angleQuoted, deref, parse as parseValue, plain, quote, write as writeObj } from '../sdk/obj_mtron_serializer.js';
+import { angleQuoted, deref, parse as parseValue, plain, quote, wrapUri, write as writeObj } from '../sdk/obj_mtron_serializer.js';
 import * as MtronObjPanels from '../ui/mtron-obj-panels.js';
 import { forgetPage, hash as hashText, readPage, writePage } from './browser-pages.js';
 import { params, urlOf } from './config.js';
@@ -12,18 +12,20 @@ import { applySpan, spanOf, wordOf } from './layout.js';
 import { openNested } from './modal.js';
 import { CARDS, annotateObjects } from './obj-card.js';
 import { mountPinnedObjCard } from './pinned.js';
-import { cardKey, openSession } from './portal-session.js';
+import { openSession } from './portal-session.js';
 import { decodeOn, evalMtronOn, readFreshOn, readPrettyOn } from './readers.js';
 import { active } from './state.js';
 
 /* a card READ from the grid carries col/row; a page REC carries span => [col,row].
    a restore, an import and the sidepanel's [+] all mount the former, so it is
-   converted here — without this a spanned card came back one column wide. */
+   converted here — without this a spanned card came back one column wide. A card keeps the id its session minted
+   (the name of its record, card/<id>), so an edit never re-mints it. */
 export function asLayout(card) {
     if (!card) return null;
     const span = {col: Number(card.col) || 1, row: card.row == null ? null : Number(card.row) || 1};
     if (Array.isArray(card.card)) {
         return {
+            id: card.id || null,
             label: card.label || null,
             span: span,
             card: card.card.map(asLayout).filter(Boolean)
@@ -31,6 +33,7 @@ export function asLayout(card) {
     }
     if (!card.tid) return null;
     return {
+        id: card.id || null,
         tid: card.tid,
         vid: card.vid || null,
         label: card.label || null,
@@ -39,10 +42,11 @@ export function asLayout(card) {
     };
 }
 
-/* a leaf card or a group back to its obj_card::[…] spelling */
+/* a leaf card or a group back to its obj_card::[…] spelling; its id is a uri (Marko, 2026-12-16: "uri, not str") */
 export function serializeCard(card) {
+    const id = card.id ? ["id=>" + wrapUri(f(String(card.id)))] : [];
     if (card.card) {
-        const parts = [];
+        const parts = [...id];
         if (card.label) parts.push("label=>" + quote(String(card.label)));
         if (card.col > 1 || card.row != null) {
             const sp = [];
@@ -53,7 +57,7 @@ export function serializeCard(card) {
         parts.push("card=>[" + card.card.map(serializeCard).join(",") + "]");
         return "obj_card::[" + parts.join(",") + "]";
     }
-    const parts = ["tid=>" + angleQuoted(card.tid)];
+    const parts = [...id, "tid=>" + angleQuoted(card.tid)];
     if (card.vid) parts.push("vid=>" + angleQuoted(card.vid));
     if (card.label) parts.push("label=>" + quote(String(card.label)));
     if (card.view && card.view !== "panel") parts.push("view=>" + card.view);
@@ -193,6 +197,7 @@ export function createPage(instance) {
         if (el.classList.contains("multi-card")) {
             const body = el.querySelector(".multi-card-body");
             return {
+                id: el.dataset.cardId || null,
                 label: el.dataset.label || null,
                 col: Number(el.dataset.col) || 1,
                 row: el.dataset.row != null ? (Number(el.dataset.row) || 1) : null,
@@ -201,6 +206,7 @@ export function createPage(instance) {
         }
         if (!(el.dataset && el.dataset.tid)) return null;
         return {
+            id: el.dataset.cardId || null,
             tid: el.dataset.tid,
             vid: el.dataset.vid || null,
             label: el.dataset.label || null,
@@ -295,10 +301,10 @@ export function createPage(instance) {
         }).catch(error => { sentLayout = null; instance.console.line("err", String(error)); });
     }
 
-    /* each card on the grid takes its record in the session (its value, for a ?subq card) */
+    /* each card on the grid takes its record in the session (its value, for a ?subq card), named by the card's id */
     function bindCards(snapshot, address) {
-        for (const el of loadedGrid.querySelectorAll(".obj-card[data-vid]")) {
-            const key = cardKey(el.dataset.vid);
+        for (const el of loadedGrid.querySelectorAll("[data-card-id]")) {
+            const key = el.dataset.cardId;
             const record = snapshot.at("card").at(key);
             const cardAddress = String(f(address).extend("card").extend(key));
             el.dataset.sessionCard = cardAddress;
@@ -463,7 +469,7 @@ export function createPage(instance) {
         const view = wordOf(rec.view) || "panel";
         if (cardVid) {
             return mountPinnedObjCard({tid: tid, vid: cardVid, card: rec,
-                address: session() ? String(f(session()).extend("card").extend(cardKey(cardVid))) : null, raw: ""}, {
+                address: session() && rec.id ? String(f(session()).extend("card").extend(String(rec.id))) : null, raw: ""}, {
                 label: rec.label ? String(rec.label) : tid,
                 view: view,
                 col: span.col,
@@ -478,6 +484,7 @@ export function createPage(instance) {
         const label = rec.label ? String(rec.label) : (objCard.dataset.label || tid);
         const heading = objCard.querySelector("header h2");
         if (heading) heading.textContent = label;
+        if (rec.id) objCard.dataset.cardId = String(rec.id);
         objCard.dataset.label = label;
         applySpan(objCard, span.col, span.row);
         parent.appendChild(objCard);
@@ -489,6 +496,7 @@ export function createPage(instance) {
     function mountMultiCard(rec, parent) {
         const root = document.createElement("section");
         root.className = "multi-card";
+        if (rec.id) root.dataset.cardId = String(rec.id);
         const span = spanOf(rec.span || {col: 4});
         applySpan(root, span.col, span.row);
         root.dataset.label = rec.label ? String(rec.label) : "";

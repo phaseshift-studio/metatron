@@ -235,6 +235,24 @@ test('portal page — the shipped general page comes back through the save path 
     assert.equal(String(page.layout[0].vid), '/sys/console', 'at the address every boot puts it');
 });
 
+test('portal page — a card keeps the id its session minted, a uri, through the grid and the page\'s writing', () => {
+    /* the cards as the grid reads them back: each carries its id */
+    const read = [
+        {id: 'a3f9c', tid: '/m/sys/ui/console', vid: '/sys/console', label: 'console', view: 'panel', col: 4, row: 2},
+        {id: '12345', label: 'core', col: 4, row: null, card: [{id: 'b81e0', tid: '/m/mach/machine', vid: '::', label: 'machine', view: 'panel', col: 4, row: null}]}
+    ];
+    const spelling = pageSpelling('home', read);
+    assert.ok(spelling.includes('obj_card::[id=>a3f9c,tid=></m/sys/ui/console>'), 'an id is written as the uri it is: ' + spelling);
+    assert.ok(spelling.includes('obj_card::[id=><12345>,label=>'), 'one that reads as a number is quoted, as the machine writes it');
+    const back = parse(spelling);
+    const layout = back.at('layout').js;
+    assert.deepEqual([layout[0].at('id'), layout[1].at('id'), layout[1].at('card').js[0].at('id')].map((id) => [id.isUri(), String(id.js)]),
+        [[true, 'a3f9c'], [true, '12345'], [true, 'b81e0']], 'and read back as a uri');
+    const config = plain(back);
+    assert.deepEqual([asLayout(config.layout[0]).id, asLayout(config.layout[1]).id, asLayout(config.layout[1]).card[0].id],
+        ['a3f9c', '12345', 'b81e0'], 'a card mounted from the page keeps its id');
+});
+
 test('portal app — every module but the entry imports without a DOM', async () => {
     const app = new URL('../app/', import.meta.url);
     const modules = readdirSync(app).filter((name) => name.endsWith('.js') && name !== 'portal.js');
@@ -244,10 +262,10 @@ test('portal app — every module but the entry imports without a DOM', async ()
 
 test('portal page — a card read from the grid takes the page\'s rec shape, a group keeps its cards', () => {
     assert.deepEqual(asLayout({tid: '/m/x', vid: '/a', label: 'a', view: 'json', col: 2, row: null}),
-        {tid: '/m/x', vid: '/a', label: 'a', view: 'json', span: {col: 2, row: null}});
-    assert.deepEqual(asLayout({label: 'g', col: 4, row: 1, card: [{tid: '/m/y', col: 1, row: null}, {col: 1}]}),
-        {label: 'g', span: {col: 4, row: 1}, card: [{tid: '/m/y', vid: null, label: null, view: 'panel', span: {col: 1, row: null}}]},
-        'a group drops a member that names no type');
+        {id: null, tid: '/m/x', vid: '/a', label: 'a', view: 'json', span: {col: 2, row: null}});
+    assert.deepEqual(asLayout({id: 'c0d1e', label: 'g', col: 4, row: 1, card: [{id: 'a3f9c', tid: '/m/y', col: 1, row: null}, {col: 1}]}),
+        {id: 'c0d1e', label: 'g', span: {col: 4, row: 1}, card: [{id: 'a3f9c', tid: '/m/y', vid: null, label: null, view: 'panel', span: {col: 1, row: null}}]},
+        'a group drops a member that names no type, and each keeps its id');
     assert.equal(asLayout(null), null);
 });
 

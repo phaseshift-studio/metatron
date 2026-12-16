@@ -18,10 +18,11 @@
 
 package studio.phaseshift.metatron.isa.m.web.space;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -43,6 +44,7 @@ import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.web.webInstSet.PORTAL_TID;
@@ -194,25 +196,45 @@ public final class PortalSpace extends memSpace {
         });
     }
 
-    private static void collect(final Obj layout, final Map<String, Obj> cards) {
-        if (!layout.isLst()) return;
+    /**
+     * THE CARDS OF A LAYOUT BY THEIR IDS (Marko, 2026-12-16): a card, a leaf or a group, carries an id, a uri the
+     * session minted, and its record is card/&lt;id&gt;. The layout comes back as a copy in which every card is a rec of
+     * its own; a card with no id, or with one an earlier card took, is left to {@code unassigned}.
+     */
+    private static Obj collect(final Obj layout, final Map<String, Rec> cards, final List<Rec> unassigned) {
+        if (!layout.isLst()) return layout;
+        final List<Obj> items = new ArrayList<>();
         for (final Obj item : layout.lstValue()) {
-            if (!item.isRec()) continue;
-            final Obj children = item.asRec().at(CARD);
-            if (children.isLst()) collect(children, cards);
-            final Obj vid = item.asRec().at(VID);
-            if (!vid.isUri()) continue;
-            final String name = vid.uriValue().toString();
-            final String key = name.matches("[a-zA-Z0-9_-]+") && !name.startsWith("v_") ? name :
-                    "v_" + HexFormat.of().formatHex(name.getBytes(StandardCharsets.UTF_8));
-            cards.putIfAbsent(key, item);
+            if (!item.isRec()) {
+                items.add(item);
+                continue;
+            }
+            final Rec card = rec(mutableMap(item.asRec().jvm()), item.tid(), null);
+            items.add(card);
+            final Obj children = card.atDirect(CARD);
+            if (children.isLst()) card.jvm().put(uri(CARD), collect(children, cards, unassigned));
+            final Obj id = card.atDirect(ID);
+            if (!id.isUri() || null != cards.putIfAbsent(id.uriValue().toString(), card)) unassigned.add(card);
         }
+        return lst(items, layout.tid(), null);
     }
 
     private void bindCards(final fURI root) {
-        final Map<String, Obj> cards = new LinkedHashMap<>();
+        final Map<String, Rec> cards = new LinkedHashMap<>();
+        final List<Rec> unassigned = new ArrayList<>();
         final fURI cardRoot = root.extend(CARD);
-        collect(super.read(root.extend("page").extend(LAYOUT)), cards);
+        final fURI layoutAddress = root.extend("page").extend(LAYOUT);
+        final Obj layout = collect(super.read(layoutAddress), cards, unassigned);
+        // A CARD WITHOUT AN ID IS GIVEN ONE, a short uuid no record and no other card of the layout holds, written back
+        // into the session's page, so the page binds each card to its record by the id it reads there. A saved page
+        // keeps its ids (Marko, 2026-12-16: "keep the ids")
+        for (final Rec card : unassigned) {
+            fURI id;
+            do id = mintShortUUID(cardRoot, true, false, 5); while (cards.containsKey(id.name()));
+            card.jvm().put(uri(ID), uri(id.name()));
+            cards.put(id.name(), card);
+        }
+        if (!unassigned.isEmpty()) super.write(layoutAddress, layout);
         final Obj previous = super.read(cardRoot);
         if (previous.isRec()) previous.asRec().elements().forEach(entry -> {
             final String key = entry.first().uriValue().toString();
@@ -224,10 +246,12 @@ public final class PortalSpace extends memSpace {
         cards.forEach((key, item) -> {
             final fURI address = cardRoot.extend(key);
             final Obj held = super.read(address);
-            final Rec card = rec(mutableMap(item.asRec().jvm()), item.tid(), null);
+            final Rec card = rec(mutableMap(item.jvm()), item.tid(), null);
             if (held.isRec()) held.asRec().jvm().forEach(card.jvm()::putIfAbsent);
             super.write(address, card);
-            final fURI vid = item.asRec().at(VID).uriValue();
+            final Obj at = item.atDirect(VID);
+            if (!at.isUri()) return;
+            final fURI vid = at.uriValue();
             if (!vid.hasQ(SUBQ) || this.subscriptions.containsKey(address)) return;
             final fURI source = vid.removeQ(SUBQ);
             if (!QCollection.subscribable(source)) return;

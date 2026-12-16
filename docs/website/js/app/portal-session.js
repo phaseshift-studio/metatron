@@ -18,11 +18,6 @@
 import { parse, deref, angleQuoted } from '../sdk/obj_mtron_serializer.js';
 import { codecUrl, frameText } from '../sdk/mtron-session.js';
 
-export function cardKey(vid) {
-    if (/^[A-Za-z0-9_-]+$/.test(vid) && !vid.startsWith("v_")) return vid;
-    return "v_" + Array.from(new TextEncoder().encode(vid), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 // The delivery connection receives ordinary correlated to() instructions, decoded. Only the session
 // notification is accepted here. All state travels as objs on the ordinary metatron reader.
 export function notification(reply) {
