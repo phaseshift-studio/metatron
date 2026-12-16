@@ -167,7 +167,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
     /**
      * the probes a processor that profiles nothing keeps: the machine's evaluations, counted and timed
      */
-    private static final Set<Obj> EVALUATED = Set.of(uri(Processor.EVAL_PROBE), uri(Processor.TIME_PROBE));
+    private static final Set<Obj> PROCESSOR_TOTALS = Set.of(uri(COMPUTER), uri(Processor.EVAL_PROBE), uri(Processor.TIME_PROBE));
 
     /**
      * the computers of {@code machine}'s processor that hold a profile, in the order they were minted — what
@@ -751,8 +751,8 @@ public class AnalyzerTest extends AbstractMetatronTest {
     // ======================== the profile ========================
 
     /**
-     * A PROFILE MEASURES EXACTLY THE RUNS IT SCOPES: a processor whose profile is off profiles nothing (it counts the
-     * evaluation, and that is all), a scoped run measures its stages and its flow into the scope's analyzer alone, and
+     * A PROFILE MEASURES EXACTLY THE RUNS IT SCOPES: a processor whose profile is off keeps its aggregate
+     * evaluation and computer totals, and a scoped run measures its stages and its flow into the scope's analyzer alone, and
      * nothing of it leaks into the processor's.
      */
     @Test
@@ -761,8 +761,8 @@ public class AnalyzerTest extends AbstractMetatronTest {
         try {
             final Analyzer processor = machine.processor().analyzer();
             Machine.parse("{1,2,3}.plus(1).sum()").apply(noobj());
-            assertEquals(EVALUATED, processor.analysis().jvm().keySet(),
-                    "a processor whose profile is off counts the evaluation and profiles nothing: " + processor.analysis());
+            assertEquals(PROCESSOR_TOTALS, processor.analysis().jvm().keySet(),
+                    "a processor whose profile is off keeps the evaluation and computer totals: " + processor.analysis());
             final Analyzer profile = new BasicAnalyzer();
             Analyzer.PROFILE.set(profile);
             try {
@@ -778,7 +778,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             assertTrue(read(measured, "cache/hits") + read(measured, "cache/misses") > 0,
                     "its type lookups counted: " + measured);
             assertFalse(measured.at(uri(PER_INST)).isNoObj(), "and each instruction's flow kept: " + measured);
-            assertEquals(EVALUATED, processor.analysis().jvm().keySet(),
+            assertEquals(PROCESSOR_TOTALS, processor.analysis().jvm().keySet(),
                     "nothing of the profile leaked into the processor's own analyzer: " + processor.analysis());
             final long monads = read(measured, "flow/monads");
             Machine.parse("{1,2,3}.plus(1).sum()").apply(noobj());
@@ -812,7 +812,7 @@ public class AnalyzerTest extends AbstractMetatronTest {
             final Analysis profile = Machine.read(at).as();
             assertTrue(read(profile, "cache/hits") + read(profile, "cache/misses") > 0,
                     "with the type lookups its computers made: " + profile);
-            assertEquals(EVALUATED, processor.analysis().jvm().keySet(),
+            assertEquals(PROCESSOR_TOTALS, processor.analysis().jvm().keySet(),
                     "while the processor's own analyzer keeps the totals alone: " + processor.analysis());
             Machine.parse("{1,2,3}.plus(1)").apply(noobj());
             final List<BasicSwarmComputer> second = profiled(machine);
