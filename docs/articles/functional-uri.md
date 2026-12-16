@@ -20,12 +20,17 @@ Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, 
 
 [legend]
 
-> **Draft, 2026-12-10.** This article is currently in development. This note will be removed when the final version is
-> published.
+[RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) specifies how to write a Uniform Resource
+Identifier (URI) and how to resolve one URI against another. It says nothing about how to compute with one. The RFC
+doesn't provide an arithmetic for adding two URIs, nor a means by which the path of a URI can be factored. Neither is it
+apparent how a family of addresses can be losslessly compressed into a single address. The URI specification, as it
+stands, renders the URI inert, waiting for something to resolve it. The **functional URI** (fURI) extends the URI with
+new structural components as well as a multi-theory algebra aimed at their construction, manipulation, and use in
+deductive processes. This article explores preliminary realizations of the entailments of the fURI and its axioms.
 
-The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A dereference unending in
-a web where loops abound. In search of ever more interesting
-ways to refer to this or that, the mind basks. In service of that (never)end, the fURI...
+```mtron_pre
+*uri?decq>>theory/+.-<[tid(),>>+]
+```
 
 # The Running Example
 
@@ -84,15 +89,11 @@ resonance -> [io=>{europa},europa=>{io,ganymede},ganymede=>{europa}]
 
 # Introduction
 
-[RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) [[6]](#sec-references) specifies how to write a uniform resource
-identifier and how to resolve one reference against another. It says nothing about how to compute with one. Two URLs
-cannot be added. A path cannot be factored. A family of addresses has no spelling of its own, and a reference waits,
-inert, until something resolves it.
-
-**Referential compression.** In metatron a reference is a value. A functional URI (fURI) is a polynomial over three
+**Referential compression.** A functional URI (fURI) is a polynomial over three
 dimensions: the network, written `//`, which names places; the machine, written `::`, which names the machines a place
 runs; and the data, written `/`, which names addresses in a machine's spaces. Its sum is a branch, its product an
-extension, its coefficients count, and its dots step back. A fURI can be computed with before it names anything.
+extension, its coefficients count, and its dots step back. A fURI can be computed with prior to its referent being
+accessed.
 
 ```mtron_pre
 [NO_PROMPT] [== sums factor ==]

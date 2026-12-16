@@ -610,13 +610,37 @@ shows what the machine prints today and no annotation waits on a fix.
 
 Running theme: the solar system as a cluster (Marko, 2026-12-10). Not Santa Fe, not the TinkerPop modern graph.
 -->
-<blockquote>
-<p><strong>Draft, 2026-12-10.</strong> This article is currently in development. This note will be removed when the final version is
-published.</p>
-</blockquote>
-<p>The human mind is a peculiar thing, indeed. Always with the reference, never at the referent. A dereference unending in
-a web where loops abound. In search of ever more interesting
-ways to refer to this or that, the mind basks. In service of that (never)end, the fURI...</p>
+<p><a href="https://www.rfc-editor.org/rfc/rfc3986">RFC 3986</a> <a href="#sec-references">[6]</a> specifies how to write a Uniform Resource
+Identifier (URI) and how to resolve one URI against another. It says nothing about how to compute with one. The RFC
+doesn't provide an arithmetic for adding two URIs, nor a means by which the path of a URI can be factored. Neither is it
+apparent how a family of addresses can be losslessly compressed into a single address. The URI specification, as it
+stands, renders the URI inert, waiting for something to resolve it. The <strong>functional URI</strong> (fURI) extends the URI with
+new structural components as well as a multi-theory algebra aimed at their construction, manipulation, and use in
+deductive processes. This article explores preliminary realizations of the entailments of the fURI and its axioms.</p>
+<pre><code class="language-mtron">mtron&gt; *uri?decq&gt;&gt;theory/+.-&lt;[tid(),&gt;&gt;+]
+==&gt;[/m/theory/rig_theory,
+    {plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,&lt;&gt;}]
+==&gt;[/m/theory/group_theory,
+    {plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},&lt;noobj&gt;,neg?uri&lt;=uri(){&lt;j&gt;}}]
+==&gt;[/m/theory/monoid_theory,
+    {plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},&lt;noobj&gt;}]
+==&gt;[/m/theory/commutative_monoid_theory,
+    {plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},&lt;noobj&gt;}]
+==&gt;[/m/theory/monoid_theory,
+    {mult?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;&gt;}]
+==&gt;[/m/theory/action_theory,
+    {select?uri&lt;=uri(rec::T){&lt;j&gt;},select?uri{?}&lt;=uri(lst::T){&lt;j&gt;},plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},plus?lst&lt;=lst(lst{**}::T){&lt;j&gt;},&lt;noobj&gt;,[{*}id()]}]
+==&gt;[/m/theory/rig_theory,
+    {plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},shuffle?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;noobj&gt;,&lt;&gt;}]
+==&gt;[/m/theory/commutative_monoid_theory,
+    {shuffle?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},&lt;&gt;}]
+==&gt;[/m/theory/monoid_action_theory,
+    {rot?uri{?}&lt;=uri(int::T){&lt;j&gt;},plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},&lt;noobj&gt;,id(),add_monoid}]
+==&gt;[/m/theory/monoid_action_theory,
+    {deriv?uri&lt;=uri(lst[{*}uri{**}]::T){&lt;j&gt;},plus?uri{?}&lt;=uri(uri{?}::T){&lt;j&gt;},&lt;noobj&gt;,id(),mul_monoid}]
+==&gt;[/m/theory/lattice_theory,
+    {meet?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;},join?uri{?}&lt;=uri(uri{**}::T){&lt;j&gt;}}]
+</code></pre>
 <h2 id="sec-the-running-example">The Running Example</h2>
 <p>The planets are places referred to by name (<code>//mercury</code> … <code>//neptune</code>). Each planet names its own
 moons, so a moon is a hop from its planet (<code>//mars//phobos</code>, <code>//jupiter//io</code>). Earth names its three Deep Space Network
@@ -671,14 +695,11 @@ mtron&gt; resonance -&gt; [io=&gt;{europa},europa=&gt;{io,ganymede},ganymede=&gt
 table, two languages, as a read runs on whatever space owns its address.</p>
 </blockquote>
 <h2 id="sec-introduction">Introduction</h2>
-<p><a href="https://www.rfc-editor.org/rfc/rfc3986">RFC 3986</a> <a href="#sec-references">[6]</a> specifies how to write a uniform resource
-identifier and how to resolve one reference against another. It says nothing about how to compute with one. Two URLs
-cannot be added. A path cannot be factored. A family of addresses has no spelling of its own, and a reference waits,
-inert, until something resolves it.</p>
-<p><strong>Referential compression.</strong> In metatron a reference is a value. A functional URI (fURI) is a polynomial over three
+<p><strong>Referential compression.</strong> A functional URI (fURI) is a polynomial over three
 dimensions: the network, written <code>//</code>, which names places; the machine, written <code>::</code>, which names the machines a place
 runs; and the data, written <code>/</code>, which names addresses in a machine's spaces. Its sum is a branch, its product an
-extension, its coefficients count, and its dots step back. A fURI can be computed with before it names anything.</p>
+extension, its coefficients count, and its dots step back. A fURI can be computed with prior to its referent being
+accessed.</p>
 <pre><code class="language-mtron">[== sums factor ==]
 mtron&gt; &lt;/bodies/jupiter/moons/io&gt; + &lt;/bodies/jupiter/moons/europa&gt;
 ==&gt;&lt;/bodies/jupiter/moons/{europa,io}&gt;
