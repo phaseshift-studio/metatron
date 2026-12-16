@@ -61,9 +61,12 @@ public class UriTest extends AbstractObjTest {
     @CsvSource(delimiter = '%', value = {
             "*paths.plus({-1}</a/b/d>) % </a/{b,c}/d>",
             "*paths.plus({-2}</a/b/d>) % </a/c/d>",
-            "*paths.plus({2}</a/c/d>)  % </a/{{2}b,{3}c}/d>"
+            "*paths.plus({2}</a/c/d>)  % </a/{{2}b,{3}c}/d>",
+            "*paths.minus({2}</a/b/d>) % </a/c/d>",
+            "*paths.plus({2}</a/c/d>).{-1}plus({2}</a/c/d>)     % </a/{{2}b,c}/d>",
+            "*paths.minus({-1}</a/b/d>).{-1}minus({-1}</a/b/d>) % </a/{{2}b,c}/d>"
     })
-    void testStoredUriAddsCountedTerms(final String code, final String expected) {
+    void testStoredUriAddsAndSubtractsCountedTerms(final String code, final String expected) {
         checkCodeParseApply(LOG, code, expected);
     }
 

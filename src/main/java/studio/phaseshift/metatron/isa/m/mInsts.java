@@ -1218,10 +1218,10 @@ public final class mInsts {
                         .tid(MINUS_INST_TID, "subtract the argument uri from the lhs uri")
                         .dom(URI_TID, "the lhs uri")
                         .rng(URI_TID, "the lhs plus the negated argument")
-                        .argLst(T(URI_TID), "the uri to subtract from the lhs")
+                        .argLst(T(URI_TID.any()), "the uri to subtract from the lhs, counted by its point")
                         .body((lhs, inst) ->
                                       lhs.asUri().plus(inst.arg(0).asUri().neg()))
-                        .converse(PLUS_INST_TID.dom(URI_TID).rng(URI_TID).args(URI_TID))
+                        .converse(PLUS_INST_TID.dom(URI_TID).rng(URI_TID.maybe()).args(URI_TID.any()))
                         .derivation(
                                 minus_(T(ALL, f("b"), null, null)),
                                 plus_(map_(T(ALL, f("b"), null, null)).neg_()))
@@ -1233,7 +1233,7 @@ public final class mInsts {
                         .rng(URI_TID.maybe(), "the branch union")
                         .argLst(T(URI_TID.any()), "the rhs uri, counted by its point")
                         .body((lhs, inst) -> lhs.asUri().plus(inst.arg(0).asUri()))
-                        .converse(MINUS_INST_TID.dom(URI_TID).rng(URI_TID).args(URI_TID))
+                        .converse(MINUS_INST_TID.dom(URI_TID).rng(URI_TID).args(URI_TID.any()))
                         .desc(
                                 "a branch function \\(f(x, y) \\mapsto x \\sqcup y\\): the union of the lhs and rhs uri paths")
                         .law(Law.monoidic, Law.commutative, Law.pure)
