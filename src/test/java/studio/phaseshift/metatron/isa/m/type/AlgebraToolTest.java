@@ -144,10 +144,36 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertEquals(List.of(bool(false), bool(true)), report.failed().lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*rel?decq.>>theory/lattice.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),{-1}(b=>c),{a=>b,b=>c}]]) % true",
+            "*rel?decq.>>theory/lattice.verify(carriers=>[rel{**}::T],samples=>[[(a=>{b,c}),(a=>{2}b),{a=>b,a=>c}]]) % true"
+    })
+    void verifyRelLattice(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*$a.dom().eq('${_}') % true",
+            "*$a.{2}eq(*$a) % false"
+    })
+    void verifyGraphRule(final String motif, final String expected) {
+        final fURI theory = f("/m/algebratool/graph_rule");
+        TypeBuilder.build().tid(THEORY_TID).vid(theory)
+                .isaPredicate(rec(uri(OP), INST_TYPE, uri(RULE).maybe(),
+                                  rec(uri(Law.idempotent.name()), lst(ObjmtronSerializer.<Obj>parse(motif))))).create();
+        PendingWrites.drainUnder(f("/m/algebratool"));
+        final Rec bounds = TheoryHelper.instance(REL_TYPE, LATTICE_FORM);
+        Machine.write(f("graph_rule"), rec(mutableMap(uri(OP), bounds.at(uri(MEET))), theory, null));
+        AbstractMetatronTest.checkCodeParseApply(LOG, "*graph_rule.verify(carriers=>[rel{**}::T],samples=>[[('a'=>b)]])", expected);
+    }
+
     @Test
-    void verifyRelLattice() {
-        AbstractMetatronTest.checkCodeParseApply(LOG,
-                "*rel?decq.>>theory/lattice.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),{-1}(b=>c),{a=>b,b=>c}]])", "true");
+    void readSignedGraphSlot() {
+        final Obj arrow = rel(uri("a"), uri("b")).p(-1);
+        Machine.write(f("signed_arrow"), arrow);
+        AbstractMetatronTest.checkCodeParseApply(LOG, "from?rel{**}<=(signed_arrow)", "{-1}(a=>b)");
     }
 
     @Test

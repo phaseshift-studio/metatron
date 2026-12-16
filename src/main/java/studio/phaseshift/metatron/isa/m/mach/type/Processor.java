@@ -154,13 +154,16 @@ public interface Processor extends Component {
             return inst.args(cargs);
         }
 
-        /** A gather computes an argument starting from its own graph or address once for the entire lhs. */
+        /** A gather computes a closed argument once for the entire lhs. Templates still read their input. */
         private static Obj applyArg(final Obj lhs, final Inst inst, final Obj arg) {
             if (inst.isGather() && arg.isObjCall() && !arg.asCall().insts().isEmpty()) {
                 final Inst first = arg.asCall().insts().getFirst();
                 final fURI op = first.tid().basePath();
-                if (((START_INST_TID.equals(op) || MAP_INST_TID.equals(op)) && (first.arg(0).isRel() || first.arg(0).isObjs()))
-                        || (FROM_INST_TID.equals(op) && first.arg(0).isUri() && !first.arg(0).asUri().hasTemplates()))
+                if (!START_INST_TID.equals(op) && !MAP_INST_TID.equals(op) && !FROM_INST_TID.equals(op))
+                    return arg.apply(lhs);
+                final Obj seed = first.arg(0);
+                if (seed.isValue() && (!FROM_INST_TID.equals(op) || seed.isUri())
+                        && !(seed.isUri() && seed.asUri().hasTemplates()) && !(seed.isStr() && seed.asStr().hasTemplates()))
                     return arg.apply();
             }
             return arg.apply(lhs);

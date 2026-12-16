@@ -765,6 +765,7 @@ public class RelTest extends AbstractObjTest {
             "{{-1}(a=>b)}.join({a=>b})                             % a=>b",
             "{{-2}(a=>b)}.join({c=>d})                             % c=>d",
             "{{-2}(a=>b)}.meet({c=>d})                             % {-2}(a=>b)",
+            "{a=>b,b=>c}.join(1.map((x=>y)))                         % {a=>b,b=>c,x=>y}",
             "{a=>{2}b,a=>b}.meet({{4}(a=>b)})                      % {3}(a=>b)",
             "{a=>b,a=>c}.mult({b=>d}.join({c=>d}))                 % {2}(a=>d)",
             "{a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) % a=>d",

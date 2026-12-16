@@ -807,7 +807,9 @@ public class mInstSet extends AbstractInstSet {
             return instLambda(carrier, BOOL_TID, lst(T(carrier)), (lhs, call) -> {
                 final Obj rhs = call.arg(0);
                 final Obj product = op.args(lst(rhs)).apply(lhs);
-                return product.isFail() ? product : bool(product.equals(equalsLeft ? lhs : rhs));
+                final Obj bound = equalsLeft ? lhs : rhs;
+                return product.isFail() ? product : bool(product.equals(bound)
+                        || (REL_TID.equals(carrier.basePath()) && Rel.Helper.equalGraphs(product, bound)));
             });
         });
     }
@@ -893,7 +895,7 @@ public class mInstSet extends AbstractInstSet {
     private static Lst magmaMotifs() {
         final Call a = from_(f("$a")).tryToInst(), b = from_(f("$b")).tryToInst();
         // Gather the result for one membership test. The carrier supplies its own cardinality.
-        return lst(ruleTerm(ruleTerm(a, f("$op"), b), TEST_INST_TID.dom(ALL.maybeSome()).rng(BOOL_TID), from_(f("$A"))));
+        return lst(ruleTerm(ruleTerm(a, f("$op"), b), TEST_INST_TID.dom(ALL.any()).rng(BOOL_TID), from_(f("$A"))));
     }
 
     private static Map<Obj, Obj> monoidRules() {

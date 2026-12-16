@@ -368,6 +368,7 @@ public final class AlgebraTool {
         try {
             final Map<String, List<Obj>> pools = new LinkedHashMap<>();
             final Set<String> carrierSlots = new LinkedHashSet<>();
+            final Map<fURI, fURI> signedSlots = new HashMap<>();
             for (int i = 0; i < carriers.size(); i++) {
                 final Type type = carriers.get(i);
                 final List<Obj> pool = samplePools.get(i);
@@ -384,7 +385,11 @@ public final class AlgebraTool {
                     if (name == names.getFirst()) {
                         carrierSlots.add(key);
                         slot("$" + key, type);
-                    } else pools.put(key, pool);
+                    } else {
+                        pools.put(key, pool);
+                        if (type.c().min() == null || type.c().min() < 0)
+                            signedSlots.put(f("$" + key), type.vid().c(type.c()));
+                    }
                 }
             }
             final Type carrier = carriers.getFirst();
@@ -437,13 +442,42 @@ public final class AlgebraTool {
                         } else if (!carrierSlots.contains(name) && !theoryInstance.jvm().containsKey(uri(name)))
                             throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
                     }
-                    if (!verifyAssignments(motif, variables, pools, 0, witness, streamEquality)) return false;
+                    final Obj bound = signedSlots.isEmpty() ? motif : qualifyReads(motif, signedSlots, theoryInstance);
+                    if (!verifyAssignments(bound, variables, pools, 0, witness, streamEquality)) return false;
                 }
             }
             return true;
         } finally {
             frame.pop();
         }
+    }
+
+    /** Carry the signed sample range through its slot reads and the operations bound by the theory. */
+    private static Obj qualifyReads(final Obj term, final Map<fURI, fURI> ranges, final Rec instance) {
+        if (term.isNoObj()) return term;
+        if (term.isObjInst()) {
+            final Inst step = term.asInst();
+            final fURI name = step.tid().basePath();
+            if (mInstSet.FROM_INST_TID.equals(name) && !step.tid().hasRng() && step.arg(0).isUri()) {
+                final fURI range = ranges.get(step.arg(0).uriValue());
+                if (range != null) return step.tid(step.tid().rng(range));
+            }
+            final Poly<?, ?> args = qualifyReads(step.args(), ranges, instance).asPoly();
+            if (name.toString().startsWith("$") && name.equals(step.tid().removeQ(f(ARGS)))) {
+                final Obj role = instance.at(uri(name.toString().substring(1)));
+                if (role.isObjInst()) return role.asInst().args(args);
+            }
+            return step.args(args);
+        }
+        if (term.isObjCall())
+            return term.jvm(term.asCall().insts().stream().map(step -> qualifyReads(step, ranges, instance).asInst()).toList());
+        if (term.isLst()) return term.jvm(term.lstValue().stream().map(arg -> qualifyReads(arg, ranges, instance)).toList());
+        if (term.isRec()) {
+            final Map<Obj, Obj> args = new LinkedHashMap<>();
+            term.recValue().forEach((key, arg) -> args.put(qualifyReads(key, ranges, instance), qualifyReads(arg, ranges, instance)));
+            return term.jvm(args);
+        }
+        return term;
     }
 
     private static void verifySlots(final Obj expression, final Set<String> slots) {
@@ -498,18 +532,20 @@ public final class AlgebraTool {
     }
 
     private static boolean closedEquality(final Inst step) {
-        if (!mInstSet.EQ_INST_TID.equals(step.tid().basePath())) return false;
+        if (!mInstSet.EQ_INST_TID.equals(step.tid().basePath()) || step.hasf()
+                || !mInstSet.EQ_INST_TID.equals(step.tid().removeQ(f(ARGS)))) return false;
         final Obj rhs = step.arg(0);
-        if (!rhs.isObjCall()) return true;
+        if (!rhs.isObjCall()) return rhs.isBool() || rhs.isRel() || rhs.isObjs() || rhs.isNoObj();
         final List<Inst> steps = rhs.asCall().insts();
-        return !steps.isEmpty() && mInstSet.FROM_INST_TID.equals(steps.getFirst().tid().basePath())
+        if (steps.isEmpty()) return false;
+        return mInstSet.FROM_INST_TID.equals(steps.getFirst().tid().basePath())
                 && steps.getFirst().arg(0).isUri() && !steps.getFirst().arg(0).asUri().hasTemplates();
     }
 
     private static Obj equalTerms(final Obj left, final Obj right) {
         if (left.isFail()) return left;
         if (right.isFail()) return right;
-        return bool(left.equals(right));
+        return bool(left.equals(right) || Rel.Helper.equalGraphs(left, right));
     }
 
     /** Samples for one graph instance. The sample binding identifies which objects play each role. */

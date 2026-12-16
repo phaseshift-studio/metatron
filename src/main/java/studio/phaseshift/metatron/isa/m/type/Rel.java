@@ -425,6 +425,12 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             }).filter(arrow -> !arrow.tid().p().isZero()));
         }
 
+        /** Compare sums of arrows by their signed points, including factored stream ends. */
+        public static boolean equalGraphs(final Obj left, final Obj right) {
+            return left.stream().allMatch(Obj::isRel) && right.stream().allMatch(Obj::isRel)
+                    && points(left).equals(points(right));
+        }
+
         /** Expand stream ends in place, keeping the type and bracketing of every nested arrow. */
         private static Map<Obj, Long> points(final Obj end) {
             final Map<Obj, Long> points = new LinkedHashMap<>();
@@ -441,6 +447,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                 } else
                     points.merge(unit, point.min(), Math::addExact);
             });
+            points.values().removeIf(mass -> mass == 0);
             return points;
         }
 
