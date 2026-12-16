@@ -22,13 +22,12 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 
 import static studio.phaseshift.metatron.Tokens.DOM;
-import static studio.phaseshift.metatron.Tokens.MONAD_IN;
 import static studio.phaseshift.metatron.Tokens.MONAD_OUT;
 import static studio.phaseshift.metatron.Tokens.RNG;
 
 /**
- * The execution model proved by resolved code. Gathers need shared input. Local scatter is
- * depth-first in a single computer, and a state-free chain of scalar steps can carry raw values.
+ * The execution model proved by resolved code. Gathers need shared input. Local scatter
+ * can continue in a single computer, and a state-free chain of scalar steps can carry raw values.
  * A last instruction's range describes one invocation, so a filter after scatter does not
  * imply that the chain as a whole produces at most one result.
  */
@@ -38,7 +37,6 @@ public enum ComputerPlan {
     public static ComputerPlan select(final Code code) {
         if (!plain(code)) return SWARM;
         boolean needsMonad = false;
-        boolean scattered = false;
         final var steps = code.codeValue();
         for (int index = 0; index < steps.size(); index++) {
             final Inst step = steps.get(index);
@@ -46,21 +44,24 @@ public enum ComputerPlan {
                 return SWARM;
             final Inst.Form form = step.form();
             final var domain = step.dom().c();
-            if (step.isGather() || form == Inst.Form.fork || form == Inst.Form.join || form == Inst.Form.catcher
-                    || !(domain.isOne() || domain.isMaybe() || (index == 0 && form == Inst.Form.initial))
-                    || !(scalarRange(step) || step.isScatter() || step.isFlatMap() || form == Inst.Form.flatmapper))
+            if (step.isGather() || step.isBatching()
+                    || !(domain.isOne() || domain.isMaybe() || (index == 0 && form == Inst.Form.initial)))
                 return SWARM;
-            // Depth-first traversal may interleave siblings differently from the swarm's queue.
-            if (scattered && !step.isPure()) return SWARM;
-            scattered |= !scalarRange(step);
-            if (step.tid().hasQ(MONAD_IN)) {
-                final String lens = step.tid().q(MONAD_IN);
-                if ("+".equals(lens)) return SWARM;
-                needsMonad = true;
+            switch (form) {
+                case reducer, gather, fork, join, standard -> { return SWARM; }
+                case initial -> {
+                    if (index != 0) return SWARM;
+                    needsMonad |= !scalarRange(step);
+                }
+                case scatter, flatmapper, catcher -> needsMonad = true;
+                case mapper, filter, typer, terminal -> {
+                    if (!scalarRange(step)) needsMonad = true;
+                }
             }
+            needsMonad |= Inst.Form.isMonadInspecting(step);
         }
         if (!code.isResolved(true) || !Resolver.Helper.isNumbered(code)) return SWARM;
-        return needsMonad || scattered ? SINGLE : RAW;
+        return needsMonad ? SINGLE : RAW;
     }
 
     private static boolean plain(final Code code) {

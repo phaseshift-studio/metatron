@@ -49,7 +49,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
-/** Advances one monad at a time, saving local scatter continuations on a stack. */
+/** Advances one monad at a time, keeping local scatter continuations in encounter order. */
 public class SingleComputer extends AbstractComputer {
     private final ComputerPlan plan;
     private final Code plannedCode;
@@ -143,29 +143,34 @@ public class SingleComputer extends AbstractComputer {
             // A scalar with multiple copies feeds a unit input one copy at a time.
             if (!monad.obj().isNoObj() && !monad.obj().unique()) {
                 final var parts = monad.obj().take(cInt.ONE());
-                if (!parts.get1().isNoObj()) pending.push(List.of(monad.obj(parts.get1())).iterator());
+                if (!parts.get1().isNoObj()) pending.addLast(List.of(monad.obj(parts.get1())).iterator());
                 monad = monad.obj(parts.get0());
             }
             monad.countPropagation();
             final StatefulMonad continuation = monad.apply().as();
             final Obj result = continuation.obj();
             if (result.isNoObj()) {
-                monad = continuation.zombie() && continuation.inst().dom().c().isZeroable()
-                        ? continuation : next(pending);
-            } else if (!continuation.halted() && result.isObjs()) {
-                pending.push(result.stream().map(continuation::obj).iterator());
-                monad = next(pending);
-            } else {
+                if (continuation.zombie() && continuation.inst().dom().c().isZeroable())
+                    pending.addLast(List.of(continuation).iterator());
+            } else if (continuation.halted()) {
+                result.iterator().forEachRemaining(answers::add);
+            } else if (result.isObjs()) {
+                pending.addLast(result.stream().map(continuation::obj).iterator());
+            } else if (pending.isEmpty()) {
                 monad = continuation;
+                continue;
+            } else {
+                pending.addLast(List.of(continuation).iterator());
             }
+            monad = next(pending);
         }
         return objs(answers);
     }
 
     private static StatefulMonad next(final Deque<Iterator<StatefulMonad>> pending) {
         while (!pending.isEmpty()) {
-            if (pending.peek().hasNext()) return pending.peek().next();
-            pending.pop();
+            if (pending.getFirst().hasNext()) return pending.getFirst().next();
+            pending.removeFirst();
         }
         return null;
     }

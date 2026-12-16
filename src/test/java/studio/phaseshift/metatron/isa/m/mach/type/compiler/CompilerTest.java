@@ -161,17 +161,6 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testProjectionNarrowingDoesNotDependOnTheFollowingOperation() {
-        final var compiler = Machine.current().compiler().process();
-        final Obj input = lst(jnt(1), jnt(2), jnt(3));
-        final Code source = MCode.code("rshift(2).plus(10)");
-        final Code typed = compiler.prepareArgument(source, input);
-        assertTrue(typed.codeValue().getFirst().rng().c().isOne());
-        assertEquals(ComputerPlan.RAW, compiler.plan(typed));
-        checkEquality(LOG, jnt(13), RawComputer.apply(typed, input), true);
-    }
-
-    @Test
     void testResolvedScalarArgumentUsesTheRawComputerLoop() {
         final Machine machine = Machine.current();
         final var compiler = machine.compiler().process();

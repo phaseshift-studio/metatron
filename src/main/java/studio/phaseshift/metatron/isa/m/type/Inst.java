@@ -115,6 +115,11 @@ public interface Inst extends Call {
             return standard;
         }
 
+        /** Whether execution needs the monad rather than just its current obj. */
+        public static boolean isMonadInspecting(final Inst inst) {
+            return inst.tid().hasQ(MONAD_IN) || inst.tid().hasQ(MONAD_OUT);
+        }
+
         /**
          * Project this form onto the stream-ring's function subrings — the article's five sets
          * {@code F_m ∪ F_f ∪ F_fm ∪ F_r ∪ F_b}, the smaller set the rewrite algebra operates on. A form

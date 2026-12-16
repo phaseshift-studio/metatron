@@ -117,7 +117,7 @@ public interface Processor extends Component {
             }
         }
 
-        private record ArgumentKey(Code code, fURI input, List<fURI> slots) { }
+        private record ArgumentKey(Code code, fURI input) { }
 
         private static final ScopedValue<Map<Machine, Map<ArgumentKey, Optional<PreparedArgument>>>> PREPARED_ARGUMENTS = ScopedValue.newInstance();
 
@@ -203,8 +203,7 @@ public interface Processor extends Component {
                         && code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) {
                     final Machine machine = Machine.current();
                     final var arguments = PREPARED_ARGUMENTS.get().computeIfAbsent(machine, ignored -> new HashMap<>());
-                    final var key = new ArgumentKey(code, lhs.tid(),
-                            list ? lhs.lstValue().stream().map(Obj::tid).toList() : List.of());
+                    final var key = new ArgumentKey(code, lhs.tid());
                     Optional<PreparedArgument> prepared = arguments.get(key);
                     if (null == prepared) {
                         arguments.put(key, Optional.empty());

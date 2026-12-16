@@ -1421,17 +1421,6 @@ public interface Obj
             else return noobj();
         };
 
-        /** Refine a native indexed projection against a concrete list shape, without evaluating its body. */
-        public static Inst refineProjectionRange(final Inst inst, final Lst input) {
-            if (!inst.hasf() || inst.f().func() != RSHIFT || !inst.tid().s().isOne() || !inst.tid().p().isOne())
-                return inst;
-            final Obj index = inst.arg(0);
-            if (!INT_TID.equals(index.tid()) || index.intValue() < 0 || index.intValue() >= input.lstValue().size())
-                return inst;
-            final Obj slot = input.lstValue().get(index.intValue().intValue());
-            return slot.isValue() && !slot.isObjs() && slot.c().isOne() ? inst.rng(slot.type()) : inst;
-        }
-
         private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
         private static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
 

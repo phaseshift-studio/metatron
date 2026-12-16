@@ -97,22 +97,9 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
         return ComputerPlan.select(compiled);
     }
 
-    /**
-     * Prepare an open argument for the input shape supplied by its caller. A list projection
-     * can use the type of its indexed slot before resolving the rest of the chain.
-     */
+    /** Compile an open argument against the type its caller supplies. */
     default Code prepareArgument(final Code source, final Obj input) {
         final Code rewritten = this.rewriter().apply(MCode.code(new ArrayList<>(source.codeValue())));
-        if (input.isLst() && !rewritten.codeValue().isEmpty()) {
-            final var steps = new ArrayList<>(rewritten.codeValue());
-            final Inst head = steps.getFirst();
-            final Inst bound = head.resolve(input.type(), this.resolver().selector(), this.resolver().binder());
-            final Inst refined = Obj.ObjType.refineProjectionRange(bound, input.asLst());
-            if (refined != bound) {
-                steps.set(0, refined);
-                return this.typer().apply(this.resolver().apply(input.type(), MCode.of(steps, rewritten.tid(), rewritten.vid())));
-            }
-        }
         return this.typer().apply(this.resolver().apply(input.type(), rewritten));
     }
 
