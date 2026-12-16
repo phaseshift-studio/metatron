@@ -1403,13 +1403,6 @@ public interface Obj
     }
 
     final class ObjType {
-        private static final BiFunction<Obj, Inst, Obj> MONAD_VALUE = (lhs, inst) -> lhs;
-
-        /** Whether the body just returns the value supplied by its monad lens. */
-        public static boolean isMonadReader(final Inst inst) {
-            return inst.hasf() && inst.f().func() == MONAD_VALUE;
-        }
-
         private static final BiFunction<Obj, Inst, Obj> RSHIFT = (lhs, inst) -> {
             // DATETIME_TYPE is registry-driven (set during math instset setup)
             // and is null in a VM where the math set is not registered
@@ -1428,9 +1421,15 @@ public interface Obj
             else return noobj();
         };
 
-        /** Whether the instruction uses the built-in right shift. */
-        public static boolean isNativeRightShift(final Inst inst) {
-            return inst.hasf() && inst.f().func() == RSHIFT;
+        /** Refine a native indexed projection against a concrete list shape, without evaluating its body. */
+        public static Inst refineProjectionRange(final Inst inst, final Lst input) {
+            if (!inst.hasf() || inst.f().func() != RSHIFT || !inst.tid().s().isOne() || !inst.tid().p().isOne())
+                return inst;
+            final Obj index = inst.arg(0);
+            if (!INT_TID.equals(index.tid()) || index.intValue() < 0 || index.intValue() >= input.lstValue().size())
+                return inst;
+            final Obj slot = input.lstValue().get(index.intValue().intValue());
+            return slot.isValue() && !slot.isObjs() && slot.c().isOne() ? inst.rng(slot.type()) : inst;
         }
 
         private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
@@ -1543,11 +1542,11 @@ public interface Obj
                                                InstBuilder.build().tid(LOOP_INST_TID.q(MONAD_IN, "state/loop")).dom(A, "any obj")
                                                        .rng(INT_TID, "the unchanged lhs obj").argLst()
                                                        .desc("a loop state function \\(f(x) \\mapsto x\\): the loop frame marker over the monad")
-                                                       .body(MONAD_VALUE).create(),
+                                                       .body((lhs, inst) -> lhs).create(),
                                                InstBuilder.build().tid(PATH_INST_TID.q(MONAD_IN, "state/path")).dom(A, "any obj")
                                                        .rng(LST_TID, "the unchanged lhs obj").argLst()
                                                        .desc("a path state function \\(f(x) \\mapsto x\\): the path frame marker over the monad")
-                                                       .body(MONAD_VALUE).create(),
+                                                       .body((lhs, inst) -> lhs).create(),
                                                InstBuilder.build().tid(AUTO_INST_TID).dom(ALL.maybe(), "any obj")
                                                        .rng(ALL.maybeSome(), "the result of applying the arg to the lhs")
                                                        .argLst(T(ALL.maybe()), "the inst to apply to the lhs")

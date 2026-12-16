@@ -64,10 +64,13 @@ public final class RawComputer extends SingleComputer {
 
     private static Obj apply(final Code code, final Obj input, final BooleanSupplier advance) {
         Obj value = input;
-        for (final Inst step : code.codeValue()) {
+        final var steps = code.codeValue();
+        for (int index = 0; index < steps.size(); index++) {
             if (!advance.getAsBoolean()) return interrupted();
+            final Inst step = steps.get(index);
+            if (index > 0 && value.isNoObj() && !step.dom().c().isZeroable()) return value;
             value = step.apply(value);
-            if (value.isNoObj() || value.isFail()) return value;
+            if (value.isFail()) return value;
         }
         return value;
     }

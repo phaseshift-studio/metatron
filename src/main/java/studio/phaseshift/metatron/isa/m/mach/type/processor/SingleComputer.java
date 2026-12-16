@@ -150,7 +150,8 @@ public class SingleComputer extends AbstractComputer {
             final StatefulMonad continuation = monad.apply().as();
             final Obj result = continuation.obj();
             if (result.isNoObj()) {
-                monad = next(pending);
+                monad = continuation.zombie() && continuation.inst().dom().c().isZeroable()
+                        ? continuation : next(pending);
             } else if (!continuation.halted() && result.isObjs()) {
                 pending.push(result.stream().map(continuation::obj).iterator());
                 monad = next(pending);

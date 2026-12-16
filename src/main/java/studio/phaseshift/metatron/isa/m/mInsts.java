@@ -116,7 +116,7 @@ public final class mInsts {
             .map(MBool::bool)
             .orElse(BOOL_TRUE);
 
-    public static boolean equalityComparison(final Inst contract) {
+    static boolean equalityComparison(final Inst contract) {
         return null != contract && contract.hasf() && (contract.f().func() == EQ_PREDICATE || contract.f().func() == NEQ_PREDICATE);
     }
 

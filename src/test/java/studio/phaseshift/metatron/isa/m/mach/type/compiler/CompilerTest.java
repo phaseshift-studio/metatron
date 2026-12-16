@@ -149,7 +149,8 @@ public class CompilerTest extends AbstractMetatronTest {
         final Code code = compiler.typer().apply(compiler.resolver().apply(input.type(), MCode.code("rshift().is(eq(2))")));
         assertTrue(code.codeValue().getFirst().isScatter());
         final ComputerPlan plan = compiler.plan(code);
-        assertEquals(ComputerPlan.SINGLE, plan);
+        assertEquals(ComputerPlan.SINGLE, plan, () -> code.codeValue().stream()
+                .map(step -> step.tid() + " " + step.form() + " " + step.isPure() + " " + step.hasf()).toList().toString());
         final var computer = assertInstanceOf(SingleComputer.class, machine.processor().apply(code, plan));
         checkEquality(LOG, jnt(2), computer.apply(input), true);
         checkEquality(LOG, jnt(2), machine.processor().apply(code).apply(input), true);
@@ -157,6 +158,17 @@ public class CompilerTest extends AbstractMetatronTest {
         final Code gathered = compiler.typer().apply(compiler.resolver().apply(input.type(), MCode.code("rshift().count()")));
         assertTrue(gathered.codeValue().getLast().isGather());
         assertEquals(ComputerPlan.SWARM, compiler.plan(gathered));
+    }
+
+    @Test
+    void testProjectionNarrowingDoesNotDependOnTheFollowingOperation() {
+        final var compiler = Machine.current().compiler().process();
+        final Obj input = lst(jnt(1), jnt(2), jnt(3));
+        final Code source = MCode.code("rshift(2).plus(10)");
+        final Code typed = compiler.prepareArgument(source, input);
+        assertTrue(typed.codeValue().getFirst().rng().c().isOne());
+        assertEquals(ComputerPlan.RAW, compiler.plan(typed));
+        checkEquality(LOG, jnt(13), RawComputer.apply(typed, input), true);
     }
 
     @Test

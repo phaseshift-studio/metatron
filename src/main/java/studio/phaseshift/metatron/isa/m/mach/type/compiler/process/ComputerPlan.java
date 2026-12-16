@@ -18,16 +18,13 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
-import studio.phaseshift.metatron.isa.m.mInsts;
 import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
-import studio.phaseshift.metatron.isa.m.type.Obj;
 
-import java.util.List;
-
-import static studio.phaseshift.metatron.Tokens.*;
-import static studio.phaseshift.metatron.isa.m.mInstSet.*;
-import static studio.phaseshift.metatron.isa.m.type.impl.MCode.of;
+import static studio.phaseshift.metatron.Tokens.DOM;
+import static studio.phaseshift.metatron.Tokens.MONAD_IN;
+import static studio.phaseshift.metatron.Tokens.MONAD_OUT;
+import static studio.phaseshift.metatron.Tokens.RNG;
 
 /**
  * The execution model proved by resolved code. Gathers need shared input. Local scatter is
@@ -41,46 +38,29 @@ public enum ComputerPlan {
     public static ComputerPlan select(final Code code) {
         if (!plain(code)) return SWARM;
         boolean needsMonad = false;
+        boolean scattered = false;
         final var steps = code.codeValue();
         for (int index = 0; index < steps.size(); index++) {
             final Inst step = steps.get(index);
-            if (!step.hasf() || !step.f().isLambda() || !unit(step) || step.isCatch()
-                    || step.isBranching() || step.isGather() || step.tid().hasQ(MONAD_OUT)
-                    || !(scalarRange(step) || step.isScatter() || step.isFlatMap())
-                    || !(step.dom().c().isOne() || (index == 0 && literalStart(step))))
+            if (!step.hasf() || !step.f().isLambda() || !unit(step) || step.tid().hasQ(MONAD_OUT))
                 return SWARM;
-            if (step.isScatter() || step.isFlatMap()) needsMonad = true;
-            // These lenses only read from the current monad. A body receiving the whole
-            // monad can return a changed continuation and requires the full execution loop.
+            final Inst.Form form = step.form();
+            final var domain = step.dom().c();
+            if (step.isGather() || form == Inst.Form.fork || form == Inst.Form.join || form == Inst.Form.catcher
+                    || !(domain.isOne() || domain.isMaybe() || (index == 0 && form == Inst.Form.initial))
+                    || !(scalarRange(step) || step.isScatter() || step.isFlatMap() || form == Inst.Form.flatmapper))
+                return SWARM;
+            // Depth-first traversal may interleave siblings differently from the swarm's queue.
+            if (scattered && !step.isPure()) return SWARM;
+            scattered |= !scalarRange(step);
             if (step.tid().hasQ(MONAD_IN)) {
                 final String lens = step.tid().q(MONAD_IN);
-                if (!"obj".equals(lens) && !"state/loop".equals(lens) && !"state/path".equals(lens))
-                    return SWARM;
+                if ("+".equals(lens)) return SWARM;
                 needsMonad = true;
             }
-            if (!literalStart(step) && !Obj.ObjType.isMonadReader(step)
-                    && !(Obj.ObjType.isNativeRightShift(step) && step.args().elements().allMatch(Inst.Helper::isPure))
-                    && !step.isPure()) return SWARM;
         }
         if (!code.isResolved(true) || !Resolver.Helper.isNumbered(code)) return SWARM;
-        return needsMonad ? SINGLE : RAW;
-    }
-
-    /** Refine the broad range of the native shift when the caller supplies one integer pair. */
-    public static Code refineIntegerPairProjection(final Code code) {
-        final var steps = code.codeValue();
-        if (plain(code) && steps.size() == 2) {
-            final Inst shift = steps.getFirst();
-            final Inst eq = steps.getLast();
-            if (RSHIFT_INST_TID.equals(shift.tid().basePath()) && Obj.ObjType.isNativeRightShift(shift)
-                    && EQ_INST_TID.equals(eq.tid().basePath()) && mInsts.equalityComparison(eq)
-                    && INT_TID.equals(shift.arg(0).tid()) && (shift.arg(0).intValue() == 0 || shift.arg(0).intValue() == 1)
-                    && INT_TID.equals(eq.arg(0).tid()) && scalarRange(eq)
-                    && steps.stream().allMatch(step -> unit(step) && step.dom().c().isOne()
-                    && !step.tid().hasQ(MONAD_IN) && !step.tid().hasQ(MONAD_OUT)))
-                return of(List.of(shift.rng(INT_TYPE), eq), code.tid(), code.vid());
-        }
-        return code;
+        return needsMonad || scattered ? SINGLE : RAW;
     }
 
     private static boolean plain(final Code code) {
@@ -96,8 +76,4 @@ public enum ComputerPlan {
         return step.rng().c().isOne() || step.rng().c().isMaybe() || step.rng().c().isZero();
     }
 
-    private static boolean literalStart(final Inst step) {
-        return step.isInitial() && START_INST_TID.equals(step.tid().basePath())
-                && step.arg(0).isValue() && step.arg(0).c().isOne();
-    }
 }

@@ -18,6 +18,7 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
+import java.util.ArrayList;
 import java.util.List;
 import studio.phaseshift.metatron.algebra.rewrite.plan.SumExecution;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.ReplicaHistory;
@@ -31,6 +32,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.type.impl.MCode;
 
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -93,6 +95,25 @@ public interface ProcessCompiler extends Compiler.Branch, Compiler.Stage<Code> {
     /** Select the execution model after the code has been resolved and typed. */
     default ComputerPlan plan(final Code compiled) {
         return ComputerPlan.select(compiled);
+    }
+
+    /**
+     * Prepare an open argument for the input shape supplied by its caller. A list projection
+     * can use the type of its indexed slot before resolving the rest of the chain.
+     */
+    default Code prepareArgument(final Code source, final Obj input) {
+        final Code rewritten = this.rewriter().apply(MCode.code(new ArrayList<>(source.codeValue())));
+        if (input.isLst() && !rewritten.codeValue().isEmpty()) {
+            final var steps = new ArrayList<>(rewritten.codeValue());
+            final Inst head = steps.getFirst();
+            final Inst bound = head.resolve(input.type(), this.resolver().selector(), this.resolver().binder());
+            final Inst refined = Obj.ObjType.refineProjectionRange(bound, input.asLst());
+            if (refined != bound) {
+                steps.set(0, refined);
+                return this.typer().apply(this.resolver().apply(input.type(), MCode.of(steps, rewritten.tid(), rewritten.vid())));
+            }
+        }
+        return this.typer().apply(this.resolver().apply(input.type(), rewritten));
     }
 
     private Code compile(final Code parsed, final Report report, final Analyzer analyzer) {
