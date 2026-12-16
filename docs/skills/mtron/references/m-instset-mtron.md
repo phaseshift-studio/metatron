@@ -25,6 +25,7 @@ false       [-- bool --]
 a           [-- uri (bare name — no angle brackets if alphanumeric) --]
 <a/b/c>{2}  [-- uri (a span after the brackets is a power: the path repeated) --]
 <a/b/c>{-1} [-- uri (a negative span is the converse: the path reversed) --]
+<a>{1,3}    [-- uri (a span range is the sum of its powers: a + a/a + a/a/a) --]
 0x0F        [-- bytes (hex literal) --]
 noobj       [-- "no obj" (empty, none) --]
 ```

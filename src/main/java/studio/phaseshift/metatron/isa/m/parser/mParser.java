@@ -74,7 +74,6 @@ import studio.phaseshift.metatron.isa.Sugar;
 import studio.phaseshift.metatron.isa.m.mInstSet;
 import studio.phaseshift.metatron.isa.m.mach.type.Component;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
-import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.math.cat.catInstSet;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
@@ -1471,8 +1470,9 @@ public class mParser {
      * lst of its copies, and 5{3}@xyz is 5 at xyz/0, xyz/1 and xyz/2. A span is an exact count, {n}: a ranged or negative
      * brace ({?}, {*}, {-1}) is no span, so the value parser leaves it unread: 3{?} reads as 3 and stops at the brace.
      * A uri is the exception (Marko, 2026-11-24): its span is its power, realized when the uri is made (m_uri, MUri), so
-     * it never stays curled, and a quoted uri reads a negative span as well, its converse ({@code <a/b/c>{-1}}). So is a
-     * rec, whose span is its power under the walk join ({@code [a=>b]{-1}}, {@code [a=>b,b=>c]{+}}; Rec.Helper.power).
+     * it never stays curled, and a quoted uri reads a negative span as well, its converse ({@code <a/b/c>{-1}}), and a
+     * span range, the sum of its powers ({@code <left>{3,5}}, Marko 2026-12-15; Uri.Helper.power). So is a rec, whose
+     * span is its power under the walk join ({@code [a=>b]{-1}}, {@code [a=>b,b=>c]{+}}; Rec.Helper.power).
      */
     private static Parser m_value_span() {
         return seq(of('{'), digit().plus().flatten(), of('}')).map(
@@ -1790,17 +1790,16 @@ public class mParser {
     }
 
     public static Parser m_uri() {
-        // A SPAN AFTER THE BRACKETS IS A POWER (Marko, 2026-11-24): <w>{n} is the path concatenated n times, and a
-        // negative span its converse (fURI.Helper.power), realized here, before the uri is made, so a vid stores the
-        // power (a span a uri takes later is realized by MUri). It reads only after a quoted uri, the brackets marking
-        // the locus: inside them a trailing {n} is the path's own point, as a bare a/b{n}'s is. A quoted uri is read
-        // once, its span optional
-        final Parser span = seq(of('{'), seq(opt(of('-'), ""), digit().plus()).flatten(), of('}')).map(
-                t -> Long.parseLong(mParser.<String>pick(t, 1)));
+        // A SPAN AFTER THE BRACKETS IS A POWER (Marko, 2026-11-24): <w>{n} is the path concatenated n times, a negative
+        // span its converse, and a span range the sum of its powers (Marko, 2026-12-15: <left>{3,5} is left/left/left +
+        // left/left/left/left + left/left/left/left/left, the zeroth power the unit <>, an open range refused), realized
+        // here by Uri.Helper.power, before the uri is made, so a vid stores the power (a span a uri takes later is
+        // realized by MUri). It reads only after a quoted uri, the brackets marking the locus: inside them a trailing {n}
+        // is the path's own point, as a bare a/b{n}'s is. A quoted uri is read once, its span optional
         return seq(m_type_prefix(Tokens.URI_TID),
-                   choice(seq(of('<').and(), FuriRules.VALUE, opt(span, 1L)).map(
-                                  t -> fURI.Helper.power(pick(t, 1),
-                                                         Typer.Helper.unfolds(Typer.UNFOLD_URI, mParser.<Long>pick(t, 2)))),
+                   choice(seq(of('<').and(), FuriRules.VALUE, opt(m_furi_coefficient(), null)).map(
+                                  t -> null == pick(t, 2) ? pick(t, 1) :
+                                       Uri.Helper.power(pick(t, 1), cInt.of(mParser.<String>pick(t, 2)))),
                           FuriRules.VALUE), FuriRules.VID_POSTFIX).map(
                 t -> mParser.<fURI>pick(t, 0).isZero() ? noobj() : new MUri(pick(t, 1), pick(t, 0), pick(t, 2)));
     }

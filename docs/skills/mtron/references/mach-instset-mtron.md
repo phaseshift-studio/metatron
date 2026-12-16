@@ -301,7 +301,8 @@ a
 write (`objWrite`), a predicate test (`typePred`), and the selector before a dynamic resolution (`codeResolve`).
 
 Beside `check`, `~::compiler/process/typer/unfold` bounds how many copies a span may unfold into, one `int::T` each, 100 by
-default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs), `lst` for the copies laid
+default: `uri` for a uri's path (`<a>{n}`, `pow(n)`, a span a uri takes from its lhs) and a range's powers, their
+farthest, their copies together and the words their sum expands into (`<{a,b}>{1,6}`; an open range is refused), `lst` for the copies laid
 along a lst axis (`[5{n}]`, an argument list), a lst's power (`[1,2]{n}`, `pow(n)`, `{n}[a].prod()`) and the
 copies of a lst's own letters it holds that the words a sum or `as(uri::T)` expands it into come to, a range's powers
 together (`[{a,b}]{1,6}`), and `rec` for the powers a rec's span joins and the copies of its walks

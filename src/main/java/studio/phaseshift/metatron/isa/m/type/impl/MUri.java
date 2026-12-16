@@ -132,8 +132,10 @@ public class MUri extends MObj implements Uri {
             // is: an answer that takes its lhs's span, 'a.b'{3}.as(uri::T) or 5{3}.tid(), is the path's power, written as
             // it reads. Not in self(), which a clone calls twice with the same tid (objCheckAndSave, then selfTID), so the
             // path would be raised twice; and not in the constructor, where a uri made with a span on its tid fails its
-            // type check first ({2}a/b is not a {2}uri::T). A range ({*}) is no power and stays on the tid. The test reads
-            // the span's fields, as this runs on every uri cloned and isOne() would build a cInt each time
+            // type check first ({2}a/b is not a {2}uri::T). A range stays on the tid: a quoted uri's range is the sum of its
+            // powers, realized as it is parsed (Uri.Helper.power), and no value carries one onto a uri, a value's span
+            // being exact (mParser.m_value_span). The test reads the span's fields, as this runs on every uri cloned and
+            // isOne() would build a cInt each time
             clone.jvm = fURI.Helper.power(clone.jvm(), Typer.Helper.unfolds(Typer.UNFOLD_URI, span.min()));
             clone.tid = clone.tid.s(cInt.ONE());
             clone.parsedTemplatesCache = null;

@@ -794,6 +794,66 @@ public class UriTest extends AbstractObjTest {
     }
 
     /**
+     * A SPAN RANGE AFTER THE BRACKETS IS THE SUM OF ITS POWERS (Marko, 2026-12-15; span-and-point Definition 3):
+     * {@code <w>{m,n}} is {@code w^m + ... + w^n}, a branched uri, the sum plus computes, so it splits into its words and
+     * each power carries its own power of the point (Corollary 6). The zeroth power is the unit {@code <>}, the sum's empty
+     * member, so {@code <rev>{0,2}} is the fURI article's box {@code 1 + rev + rev^2}, and a negative power is the
+     * converse's, so a range across zero walks both ways (Corollary 10). An open range has no finite sum and is refused at
+     * the typer's unfold bound for uris, as a lst's is, but for the hole, whose every power but the unit is the hole. A
+     * range is bounded by its farthest power, its copies together and its words together, in copies of the uri's own.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // the sum of the powers, which -< splits into its words
+            "<left>{3,5}                                              % <left/left/left{,/left,/left/left}>",
+            "<left>{3,5}.eq(<left>{3}.plus(<left>{4}).plus(<left>{5})) % true",
+            "<left>{3,5}.-<                                           % {left/left/left,left/left/left/left,left/left/left/left/left}",
+            "<{left,right}>{1,2}                                      % <{left,right}{,/left,/right}>",
+            "<{left,right}>{1,2}.-<                                   % {left,left/left,left/right,right,right/left,right/right}",
+            "<a>{2,2}                                                 % a/a",
+            // each power carries its own power of the point, and the obj's point before the brackets is on the sum
+            "<a/b{2}>{1,2}                                            % <a/b{{2},{4}/a/b}>",
+            "<a/b{2}>{1,2}.eq(<a/b{2}>.plus(<a/b{2}>{2}))             % true",
+            "{2}<a>{1,2}                                              % {2}<a{,/a}>",
+            // the zeroth power is the unit, the sum's empty member: the box, and two boxes convolve to the trapezoid
+            "<a>{0,0}                                                 % <>",
+            "<a>{?}                                                   % <{,a}>",
+            "<rev>{0,2}                                               % <{,rev,rev/rev}>",
+            "<rev>{0,2}.eq(<>.{0,2}mult(rev).sum())                   % true",
+            "<rev>{0,2}.mult(<rev>{0,3}).eq(<>.{0,2}mult(rev).sum().mult(<>.{0,3}mult(rev).sum())) % true",
+            "<http://m.com/a>{0,1}                                    % <{,http://m.com/a}>",
+            // a negative power is the converse's, so a range across zero walks both ways
+            "<a/b>{-1,1}                                              % <{,a/b,b/a}>",
+            "<a/b>{??}                                                % <{,a/b,b/a}>",
+            "<a/b>{-?}                                                % <{,b/a}>",
+            "<a/b>{-2,-1}.eq(<b/a>.plus(<b/a/b/a>))                   % true",
+            "<a/b>{-2,1}.eq(<a/b>{-2}.plus(<a/b>{-1}).plus(<>).plus(<a/b>)) % true",
+            "<../a>{0,1}                                              % <{,../a}>",
+            "<../a>{-1,1}                                             % <ERROR>",
+            // an open range has no finite sum, but for the hole's
+            "<a>{+}                                                   % <ERROR>",
+            "<a>{*}                                                   % <ERROR>",
+            "<a>{2,}                                                  % <ERROR>",
+            "<a>{,2}                                                  % <ERROR>",
+            "<a>{-}                                                   % <ERROR>",
+            "<a>{**}                                                  % <ERROR>",
+            "<noobj>{1,3}                                             % <noobj>",
+            "<noobj>{0,3}                                             % <>",
+            "<noobj>{+}                                               % <noobj>",
+            "<noobj>{*}                                               % <>",
+            // a range is bounded by its farthest power, its copies together and its words together
+            "<a>{0,101}                                               % <ERROR>",
+            "<a>{1,13}.-<.count()                                     % 13",
+            "<a>{1,14}                                                % <ERROR>",
+            "<{a,b}>{1,6}.-<.count()                                  % 126",
+            "<{a,b}>{1,7}                                             % <ERROR>",
+            "<a>{5,3}                                                 % <ERROR>",
+    }, delimiter = '%')
+    public void testASpanRangeAfterTheBracketsIsTheSumOfItsPowers(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A URI RETYPED ONTO A SPAN HOLDS ITS POWER (Marko, 2026-11-24): retyped onto an exact span, as an answer is when
      * it takes its lhs's, a uri holds its path's power and its tid no span, so the span is raised once though a clone
      * sets its fields twice, and a negative span, which no value literal can carry onto a uri, is its converse.

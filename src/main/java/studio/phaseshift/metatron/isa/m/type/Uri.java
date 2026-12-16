@@ -18,10 +18,12 @@
 
 package studio.phaseshift.metatron.isa.m.type;
 
+import com.google.common.math.LongMath;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.type.impl.MStr;
 import studio.phaseshift.metatron.isa.m.type.impl.MUri;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
@@ -35,6 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -482,6 +485,39 @@ public interface Uri extends Mono, Comparable<Uri> {
         public static fURI sum(final Stream<fURI> uris) {
             final fURI sum = fURI.Helper.sum(uris.flatMap(fURI::branches).filter(term -> !isHole(term)));
             return sum.p().isZero() ? ZERO.uriValue() : sum;
+        }
+
+        /**
+         * A URI'S SPAN IS ITS POWER (Marko, 2026-11-24), AND A SPAN RANGE IS THE SUM OF ITS POWERS (Marko, 2026-12-15;
+         * span-and-point Definition 3), realized as a quoted uri is parsed ({@code mParser.m_uri}): an exact span is the
+         * path's power ({@link fURI.Helper#power}), and a range [m,n] the {@link #sum} of the powers k = m to n, as plus
+         * adds them, so {@code <left>{3,5}} is {@code left/left/left + left/left/left/left + left/left/left/left/left},
+         * which the sum spells {@code <left/left/left{,/left,/left/left}>}. A negative power is the converse's, so a range
+         * across zero walks both ways ({@code <a/b>{-1,1}} is {@code <{,a/b,b/a}>}, Corollary 10), and the zeroth is the
+         * unit, the sum's empty member ({@code <rev>{0,2}} is {@code <{,rev,rev/rev}>}). Every power of a uri that holds
+         * no word, the hole, is the hole but the unit, so only the uri itself is read for one, and every power of a uri
+         * that holds a word holds one, so an open side never ends and is refused at the bound, as a lst's is
+         * (Lst.Helper.power). A range is bounded before any of its powers is built, by the typer's unfold for uris: its
+         * farthest power, then the copies of the path all of them hold, both sides of zero together, then the words their
+         * sum expands into, counted in copies of the uri's own words, since a branch multiplies the words at every power:
+         * {@code <{a,b}>{1,7}}, 254 words, 127 copies of {a,b}'s two, is refused, as {@code [{a,b}]{1,7}} is, while each
+         * of its powers alone is raised.
+         */
+        public static fURI power(final fURI uri, final cInt span) {
+            final Long low = span.min();
+            final Long high = span.max();
+            if (null != low && low.equals(high))
+                return fURI.Helper.power(uri, Typer.Helper.unfolds(Typer.UNFOLD_URI, low));
+            if (isHole(sum(Stream.of(uri))))
+                return (null == low || low <= 0L) && (null == high || high >= 0L) ? f("") : ZERO.uriValue();
+            Typer.Helper.unfolds(Typer.UNFOLD_URI, null == low || null == high ? Long.MAX_VALUE :
+                                                   Math.max(Math.abs(Math.max(low, -Long.MAX_VALUE)), Math.abs(high)));
+            Typer.Helper.unfolds(Typer.UNFOLD_URI, LongStream.rangeClosed(low, high).map(Math::abs).sum());
+            final long words = uri.branches().count();
+            Typer.Helper.unfolds(Typer.UNFOLD_URI, LongStream.rangeClosed(low, high)
+                    .map(k -> 0L == k ? 1L : LongMath.saturatedPow(words, (int) Math.min(Integer.MAX_VALUE, Math.abs(k) - 1L)))
+                    .reduce(0L, LongMath::saturatedAdd));
+            return sum(LongStream.rangeClosed(low, high).mapToObj(k -> fURI.Helper.power(uri, k)));
         }
 
         /**

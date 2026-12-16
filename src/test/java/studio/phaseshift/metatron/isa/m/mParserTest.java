@@ -609,6 +609,19 @@ public class mParserTest extends AbstractMetatronTest {
             "2{0}                                     % noobj",
             "2{?}                                     % <ERROR>",
             "2{-1}                                    % <ERROR>",
+            "2{2,3}                                   % <ERROR>",
+            // ... but a quoted uri's span is its power (Marko, 2026-11-24), so it reads a range, the sum of its powers
+            // (Marko, 2026-12-15), the zeroth the unit <>, while an open range has no finite sum and is refused
+            "<left>{3}                                % left/left/left",
+            "<left>{3,5}                              % <left/left/left{,/left,/left/left}>",
+            "<left>{3,5}.-<                           % {left/left/left,left/left/left/left,left/left/left/left/left}",
+            "<{left,right}>{2}.-<                     % {left/left,left/right,right/left,right/right}",
+            "<{left,right}>{1,2}.-<.count()           % 6",
+            "<left>{0,1}                              % <{,left}>",
+            "<a/b>{-1,1}                              % <{,a/b,b/a}>",
+            "<left>{+}                                % <ERROR>",
+            "<left>{3,}                               % <ERROR>",
+            "<left>{5,3}                              % <ERROR>",
             // a span is a run, computed when it applies (Marko, 2026-11-10): 1.{2,3}plus(1) runs as its unrolls,
             // plus(1).plus(1) and plus(1).plus(1).plus(1), which merge at noobj; the zero-step run is the lhs, each kept
             // run takes the point once (Marko, 2026-11-17), and a monad's multiplicity counts once, never once a step

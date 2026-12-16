@@ -108,7 +108,9 @@ public interface Typer extends Component, Compiler.Stage<Code> {
     fURI UNFOLD = f("unfold");
     /**
      * the most copies a uri's span unfolds its path into: {@code <a/b>{n}}, {@code pow(n)}, and a span a uri takes
-     * from its lhs ({@code 'a'{n}.as(uri::T)}).
+     * from its lhs ({@code 'a'{n}.as(uri::T)}). A span range ({@code <a/b>{m,n}}) is bounded by its farthest power, the
+     * copies its powers hold together and the words their sum expands into, counted in copies of the uri's own words
+     * ({@code Uri.Helper.power}), so an open range is refused.
      */
     fURI UNFOLD_URI = f(URI);
     /**
