@@ -38,7 +38,7 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst0;
-import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MType.T;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_MONAD_TID;
@@ -120,7 +120,6 @@ public interface StatefulMonad extends Monad<Lst> {
      * accrete the walked path — append the applied inst and its result obj to the path accumulator
      */
     default Rec accruePath(final Obj obj) {
-        //return rec();
         return this.state().at(uri(PATH), this.path().add(this.inst()).add(obj)).as();
     }
 
@@ -169,7 +168,7 @@ public interface StatefulMonad extends Monad<Lst> {
 
     default Rec state() {
         // a zero (absent) state reads as the empty one
-        return this.jvm().asLst().jvm().get(2).orElse(rec());
+        return this.jvm().asLst().jvm().get(2).orElse(rec0());
     }
 
     default Inst inst() {
@@ -231,7 +230,7 @@ public interface StatefulMonad extends Monad<Lst> {
         return BasicStatefulMonad.statefulMonad(
                 jvm.jvm().getFirst(),
                 jvm.jvm().get(1).as(),
-                jvm.jvm().get(2).orElse(rec()),
+                jvm.jvm().get(2).orElse(rec0()),
                 jvm.jvm().get(3).orElse(MCode.code(List.of(noobj()))));
     }
 

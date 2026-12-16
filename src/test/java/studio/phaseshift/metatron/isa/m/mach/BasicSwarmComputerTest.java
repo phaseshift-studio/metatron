@@ -42,6 +42,8 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_THREAD_TYPE
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MReal.real;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.noobjRec;
+import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec0;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
@@ -80,6 +82,18 @@ public class BasicSwarmComputerTest extends AbstractMetatronTest {
     }
 
     // ======================== Opt-in path tracking ========================
+
+    @Test
+    public void testAbsentMonadStateUsesTheSharedEmptyRecord() {
+        final BasicSwarmComputer computer = BasicSwarmComputer.of(ObjmtronSerializer.parse("1.plus(2)").as());
+        computer.resolve(noobj());
+        final StatefulMonad monad = computer.running().elements().findFirst().orElseThrow().as();
+        final StatefulMonad absent = monad.state(noobjRec());
+        assertSame(rec0(), absent.state());
+        assertSame(rec0(), StatefulMonad.of(absent.jvm()).state());
+        assertEquals(jnt(2), absent.incrLoop(2).loop());
+        assertEquals(jnt(0), absent.loop(), "updating the monad leaves the empty state untouched");
+    }
 
     @Test
     public void testPathAccrualIsOptIn() {
