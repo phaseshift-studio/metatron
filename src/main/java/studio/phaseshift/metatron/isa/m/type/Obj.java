@@ -1403,6 +1403,29 @@ public interface Obj
     }
 
     final class ObjType {
+        private static final BiFunction<Obj, Inst, Obj> RSHIFT = (lhs, inst) -> {
+            // DATETIME_TYPE is registry-driven (set during math instset setup)
+            // and is null in a VM where the math set is not registered
+            if (null != DATETIME_TYPE && lhs.isUri() && lhs.asUri().testNominally(DATETIME_TYPE))
+                return datetimeRshift(lhs.asUri(), inst.arg(0));
+            else if (lhs.isRec())
+                return Rec.Helper.rshiftRec(lhs.asRec(), inst.arg(0));
+            else if (lhs.isLst())
+                return Lst.Helper.rshiftLst(lhs.asLst(), inst.arg(0));
+            else if (lhs.isUri())
+                return Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0));
+            else if (lhs.isRel())
+                return Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0));
+            else if (lhs.isObjs())
+                return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
+            else return noobj();
+        };
+
+        /** Whether the instruction uses the built-in right shift. */
+        public static boolean isNativeRightShift(final Inst inst) {
+            return inst.hasf() && inst.f().func() == RSHIFT;
+        }
+
         private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
         private static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
 
@@ -1839,23 +1862,7 @@ public interface Obj
                                                        .rng(B.maybeSome(), "the obj descended into from the lhs")
                                                        .argLst(T(C.maybeSome()), "the depth or path to descend by (default 1)")
                                                        .desc("a shift function \\(f(x) \\mapsto x'\\): descends into the lhs obj (sugar'd >>); a step into an anchored poly is anchored at its own address, so @x>>a is @x/a")
-                                                       .body((lhs, inst) -> {
-                                                           // DATETIME_TYPE is registry-driven (set during math instset setup)
-                                                           // and is null in a VM where the math set is not registered
-                                                           if (null != DATETIME_TYPE && lhs.isUri() && lhs.asUri().testNominally(DATETIME_TYPE))
-                                                               return datetimeRshift(lhs.asUri(), inst.arg(0));
-                                                           else if (lhs.isRec())
-                                                               return Rec.Helper.rshiftRec(lhs.asRec(), inst.arg(0));
-                                                           else if (lhs.isLst())
-                                                               return Lst.Helper.rshiftLst(lhs.asLst(), inst.arg(0));
-                                                           else if (lhs.isUri())
-                                                               return Uri.Helper.rshiftUri(lhs.asUri(), inst.arg(0));
-                                                           else if (lhs.isRel())
-                                                               return Rel.Helper.rshiftRel(lhs.asRel(), inst.arg(0));
-                                                           else if (lhs.isObjs())
-                                                               return objs(lhs.asObjs().stream().flatMap(o -> inst.apply(o).stream()));
-                                                           else return noobj();
-                                                       }).create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
+                                                       .body(RSHIFT).create(), InstBuilder.build().tid(LSHIFT_INST_TID).dom(A, "any obj")
                                                        .rng(B.maybeSome(), "the keys selected from a rec, or the shortened uri")
                                                        .argLst(T(C.maybeSome()),
                                                                "the values to look up on a rec, or the count of segments to drop from a uri, or the divisor whose paths come off its terms")

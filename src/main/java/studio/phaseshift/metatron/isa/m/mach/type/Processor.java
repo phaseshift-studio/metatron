@@ -20,6 +20,8 @@ package studio.phaseshift.metatron.isa.m.mach.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.m.mInsts;
+import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Resolver;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
@@ -105,9 +107,21 @@ public interface Processor extends Component {
 
     class Helper {
 
+        private record PreparedPredicate(Code code, boolean inline) {
+            Obj apply(final Machine machine, final Obj lhs) {
+                if (this.inline && null == Analyzer.PROFILE.get()) {
+                    // These two native steps each consume one value. The caller keeps its monad
+                    // and uses this boolean as the argument to is().
+                    final Obj projected = this.code.codeValue().getFirst().apply(lhs);
+                    return projected.isNoObj() || projected.isFail() ? projected : this.code.codeValue().getLast().apply(projected);
+                }
+                return machine.processor().apply(this.code).apply(lhs);
+            }
+        }
+
         private record PredicateKey(Code code, fURI input) { }
 
-        private static final ScopedValue<Map<Machine, Map<PredicateKey, Optional<Code>>>> PREPARED_PREDICATES = ScopedValue.newInstance();
+        private static final ScopedValue<Map<Machine, Map<PredicateKey, Optional<PreparedPredicate>>>> PREPARED_PREDICATES = ScopedValue.newInstance();
 
         /** Share prepared predicates among the inputs of one evaluation. */
         public static Obj withPreparedPredicates(final Supplier<Obj> run) {
@@ -192,12 +206,12 @@ public interface Processor extends Component {
                     final Machine machine = Machine.current();
                     final var predicates = PREPARED_PREDICATES.get().computeIfAbsent(machine, ignored -> new HashMap<>());
                     final var key = new PredicateKey(code, lhs.tid());
-                    Optional<Code> prepared = predicates.get(key);
+                    Optional<PreparedPredicate> prepared = predicates.get(key);
                     if (null == prepared) {
                         prepared = preparePredicate(machine, code, lhs.type());
                         predicates.put(key, prepared);
                     }
-                    if (prepared.isPresent()) return machine.processor().apply(prepared.get()).apply(lhs);
+                    if (prepared.isPresent()) return prepared.get().apply(machine, lhs);
                 }
             }
             return arg.apply(lhs);
@@ -208,13 +222,30 @@ public interface Processor extends Component {
                     && inst.args().isLst() && inst.args().count() == 1 && INT_TID.equals(inst.arg(0).tid());
         }
 
-        private static Optional<Code> preparePredicate(final Machine machine, final Code code, final Type input) {
+        private static Optional<PreparedPredicate> preparePredicate(final Machine machine, final Code code, final Type input) {
             final var compiler = machine.compiler().process();
             // Rewrite a copy of the open predicate. Its input is supplied by the computer, as for a compiled branch member.
             final Code rewritten = compiler.rewriter().apply(MCode.code(new ArrayList<>(code.insts())));
             final Code resolved = compiler.resolver().apply(input, rewritten);
-            return !resolved.insts().isEmpty() && resolved.isResolved(true) && Resolver.Helper.isNumbered(resolved)
-                    ? Optional.of(compiler.typer().apply(resolved)) : Optional.empty();
+            if (resolved.insts().isEmpty() || !resolved.isResolved(true) || !Resolver.Helper.isNumbered(resolved))
+                return Optional.empty();
+            final Code typed = compiler.typer().apply(resolved);
+            return Optional.of(new PreparedPredicate(typed, canInlinePredicate(typed)));
+        }
+
+        private static boolean canInlinePredicate(final Code code) {
+            final List<Inst> insts = code.insts();
+            if (insts.size() != 2 || !code.c().isOne()
+                    || !code.tid().qMap().keySet().stream().allMatch(key -> DOM.equals(key) || RNG.equals(key))) return false;
+            final Inst shift = insts.getFirst();
+            final Inst eq = insts.getLast();
+            return RSHIFT_INST_TID.equals(shift.tid().basePath()) && Obj.ObjType.isNativeRightShift(shift)
+                    && EQ_INST_TID.equals(eq.tid().basePath()) && mInsts.equalityComparison(eq)
+                    && INT_TID.equals(shift.arg(0).tid()) && (shift.arg(0).intValue() == 0 || shift.arg(0).intValue() == 1)
+                    && INT_TID.equals(eq.arg(0).tid())
+                    && insts.stream().allMatch(step -> step.tid().s().isOne() && step.tid().p().isOne()
+                    && (step.dom().c().isOne() || step.dom().c().isAny()) && !step.isGather()
+                    && !step.tid().hasQ(MONAD_IN) && !step.tid().hasQ(MONAD_OUT));
         }
 
         /**

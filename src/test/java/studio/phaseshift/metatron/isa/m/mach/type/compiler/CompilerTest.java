@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Network;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
@@ -103,7 +104,7 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
-    void testIntegerPairPredicateCompilesOncePerEvaluation() {
+    void testIntegerPairPredicateRunsInline() {
         final String mount = "~::mem/space/compiler_predicate";
         Machine.evaluate("memspace::[pattern=></compiler_predicate/#>]@" + mount);
         try {
@@ -111,10 +112,14 @@ public class CompilerTest extends AbstractMetatronTest {
             final Analyzer analyzer = Machine.current().compiler().analyzer();
             final fURI counter = ProcessCompiler.CODE_COUNT;
             final long before = analyzer.analysis().atDirect(counter).intValue();
+            final Analyzer processor = Machine.current().processor().analyzer();
+            final long runs = processor.analysis().atDirect(Processor.EVAL_PROBE).intValue();
             final Obj result = Machine.evaluate("from(</compiler_predicate/+>)>-.is(rshift(0).eq(0)).rshift(1).merge?hop=0([,])");
             final long compilations = analyzer.analysis().atDirect(counter).intValue() - before;
             checkEquality(LOG, lst(jnt(1), jnt(2), jnt(3)), result, true);
             assertEquals(1L, compilations, "compiler calls for the outer expression");
+            assertEquals(1L, processor.analysis().atDirect(Processor.EVAL_PROBE).intValue() - runs,
+                    "processor runs for the outer expression");
         } finally {
             Machine.write(mount, noobj());
         }
