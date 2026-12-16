@@ -520,10 +520,9 @@ class UiWriter {
         }
     }
 
-    /* a value in a collection: a str in a language takes the syntax block around the one its own writer gives it */
     renderValue(depth, anchor, v) {
         if (v == null) this.writeClip(noobj);
-        else if (v.isStr()) this.sb += isLanguage(v) ? '\n' + this.writeStr(v) + '\n\n' : this.writeStr(v);
+        else if (v.isStr()) this.sb += this.writeStr(v);
         else if (v.isRec()) this.generateRec(v, depth, anchor);
         else if (v.isObjs()) this.generateObjs(v, depth, anchor);
         else if (v.isLst()) this.generateLst(v, depth, anchor);

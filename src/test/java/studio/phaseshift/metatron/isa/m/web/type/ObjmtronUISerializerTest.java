@@ -41,6 +41,7 @@ import studio.phaseshift.metatron.isa.m.type.impl.*;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 public class ObjmtronUISerializerTest extends AbstractMetatronTest {
 
@@ -207,6 +208,21 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         Assertions.assertFalse(lstForm.contains("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), monoForm);
         Assertions.assertFalse(monoForm.contains("..."), String.format("the reader should see the clip: %s", monoForm));
         Assertions.assertTrue(monoForm.contains("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), monoForm);
+    }
+
+    /**
+     * A STR IN A LANGUAGE IS SET IN ONE SYNTAX BLOCK, alone or in a collection, whole or clipped: the console highlights
+     * each {{syntax:lang}} block, and a str nested in a rec was set in a block inside another, which drew as blank lines.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
+            "application/json::'{\"title\":\"home\"}'",
+            "[card=>application/json::'{\"title\":\"home\"}',col=>4]",
+            "[application/json::'{\"title\":\"home\"}',4]",
+            "[card=>application/json::'{\"title\":\"the console card the page opens with, its layout, its label and its view\"}']"})
+    public void testAStrInALanguageIsSetInOneSyntaxBlock(final String spelling) {
+        final String written = ObjmtronUISerializer.single().write(ObjmtronSerializer.parse(spelling));
+        Assertions.assertEquals(1L, Pattern.compile(Pattern.quote("{{syntax:json}}")).matcher(written).results().count(), written);
     }
 
     @Test

@@ -504,21 +504,21 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         return postWrite(this.handleIds(real, ds2.endsWith(".") ? ds2 + "0" : ds2));
     }
 
+    /**
+     * A str as a person reads it, clipped when {@code clip} and too long. A str whose type names a language is set in
+     * ONE syntax block, whole or clipped: the clipped text is a plain str, so the block is the original's language.
+     */
     private String generateString(final Str str, boolean clip) {
-        if (clip) {
-            final String text = str.strValue();
-            final int max = this.clipStr();
-            if (null != text && text.length() > max)
+        final String text = str.strValue();
+        final String written = clip && null != text && text.length() > this.clipStr()
                 // a clip width of 0 (or a negative one from a user's clip rec) still has room for
                 // the three columns of the ellipsis, and max - 1 would index at -1
-                return super.writeStr(str(text.substring(0, Math.max(0, max - 1)) + "..."));
-        }
+                ? super.writeStr(str(text.substring(0, Math.max(0, this.clipStr() - 1)) + "..."))
+                : super.writeStr(str);
         final String language = str.tid().basePath().name();
         if (!NanorcUtil.supportedLanguages().contains(language))
-            return super.writeStr(str);
-        return "{{syntax:" + language + "}}\n" +
-                super.writeStr(str) +
-                "\n{{/syntax:" + language + "}}\n";
+            return written;
+        return "{{syntax:" + language + "}}\n" + written + "\n{{/syntax:" + language + "}}\n";
     }
 
     @Override
@@ -1247,14 +1247,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         if (null == v) {
             this.writeClip(sb, noobj());
         } else if (v.isStr()) {
-            final String language = v.tid().basePath().name();
-            if (NanorcUtil.supportedLanguages().contains(language)) {
-                v.logger().warn("LANGUAGE FOUND: " + language);
-                sb.append("{{syntax:").append(language).append("}}\n");
-            }
             sb.append(this.generateString(v.asStr(), true));
-            if (NanorcUtil.supportedLanguages().contains(language))
-                sb.append("\n{{/syntax:").append(language).append("}}\n");
         } else if (v.isRec()) {
             this.generateRec(sb, v.as(), depth, anchor);
         } else if (v.isLst()) {
