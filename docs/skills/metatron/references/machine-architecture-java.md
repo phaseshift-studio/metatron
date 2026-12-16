@@ -380,7 +380,10 @@ drops a slot named at `{0}`, and a bracket that names no slot at a nonzero point
 `Type.Helper.testFibration` holds a slot's point as the mass it carries (`Obj.Helper.copies`), and takes a spanned or
 branched slot as a walk. `FiberedRec.Helper.places` names a slot's places: its one path, or for a span or a branch the
 walk of `fURI#branches`' words from power 0 (the bundle) one step past each place it reached, each step at a rec's own
-level, halting where no rec holds a further step. `read` reads the key at every place; `reach` lists what a slot
+level, halting where no rec holds a further step. A negative power is the converse: `holder` retracts the value's
+address (the vid an anchored read keeps, `@`, where `*` answers an anonymous copy) by a word of the slot and reads it
+with `Machine.read`, so it halts where the address ends in no word or there is none; a holder is read and never
+written. `read` reads the key at every place; `reach` lists what a slot
 reaches for routing, and `moved` gathers the places of all the slots a write or an update takes into one tree of paths
 (`Paths`) and rebuilds the fields along it once, a rec at its own level and a lst at its index. The lift and its
 compile-time type (`FiberedRec.Helper.range`) leave a spanned or branched slot out for now.

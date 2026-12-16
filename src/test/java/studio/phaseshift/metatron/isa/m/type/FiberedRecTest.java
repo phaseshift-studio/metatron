@@ -929,6 +929,50 @@ public class FiberedRecTest extends AbstractMetatronTest {
     }
 
     /**
+     * A NEGATIVE SPAN IS THE CONVERSE (Marko, 2026-12-15: "you'd get the human by dereferencing the retraction of the
+     * uri you used to access the ninja"). A steed anchored at {@code @arthur/mount} is held by arthur, so a steed whose
+     * declaration names {@code mount{-1}} reads arthur's fields as its own: the arrow of the fiber flipped, the knight
+     * a fiber of the steed. The address is the anchor's: {@code *} answers an anonymous copy, and a steed reached by a
+     * step of a chain ({@code *arthur>>mount}) or written as a literal has no address either, so nothing holds it. A
+     * range across zero walks both ways, the parent, the node and its children ({@code child{-1,1}}, the node read twice
+     * as the identity counts it again), and {@code child{-2,-1}} climbs two holders. A holder is read and never written:
+     * it is another value, at its own address.
+     */
+    @Training.SkipTraining(reason = "reads stored values by address, seeded by @TestData, so the row input is not self-contained")
+    @ParameterizedTest
+    @TestData(value = {
+            "knight -> noobj",
+            "knight -> rec::T@knight",
+            "steed -> noobj",
+            "steed -> rec[mount{-1}]::T@steed",
+            "arthur -> knight::[name=>'arthur',mount=>steed::[name=>'llamrei',speed=>9]]@arthur",
+            "kin -> noobj",
+            "kin -> rec[child{-1,1}]::T@kin",
+            "tk -> [name=>'root',child=>kin::[name=>'a',child=>kin::[name=>'b']]]@tk",
+            "up -> noobj",
+            "up -> rec[child{-2,-1}]::T@up",
+            "tu -> [name=>'root',child=>[name=>'a',child=>up::[name=>'b']]]@tu",
+    })
+    @CsvSource(value = {
+            // the holder through the converse: arthur's name is the steed's too
+            "*arthur/mount>>speed                       % 9",
+            "@arthur/mount>>name                        % {'llamrei','arthur'}",
+            // no address, no holder: an anonymous copy, a step of a chain, a literal
+            "*arthur/mount>>name                        % 'llamrei'",
+            "*arthur>>mount>>name                       % 'llamrei'",
+            "steed::[name=>'x',speed=>1]>>name           % 'x'",
+            // both ways: the parent, the node again (the identity) and its child
+            "@tk/child>>name                            % {{2}'a','root','b'}",
+            // two holders up
+            "@tu/child/child>>name                      % {'b','a','root'}",
+            // a holder is read and never written: the update moves the steed alone
+            "*arthur/mount >>= [speed=>plus(1)]         % steed::[name=>'llamrei',speed=>10]",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testANegativeSpanIsTheConverse(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
      * A VALUE NAMES THE SLOTS IT FIBERS (Marko, 2026-12-15: "a type definition specifies which slots of a rec can be
      * fibers. value creation specifies which slots will be fibered"). {@code person} declares {@code role} and
      * {@code mount} fiberable: a person written without a bracket fibers both, {@code person[role]} the role alone, so

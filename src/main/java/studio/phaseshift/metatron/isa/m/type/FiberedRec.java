@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Selector;
@@ -40,6 +41,7 @@ import static studio.phaseshift.metatron.Tokens.RNG;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ALL_TYPE;
 import static studio.phaseshift.metatron.isa.m.mInstSet.AS_INST_TID;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MFiberedRec.fiberedRec;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -141,7 +143,7 @@ public interface FiberedRec extends Rec {
                                     held -> held.isRec() ? Rec.Helper.<Obj>atToggle(held.asRec(), key, auto)
                                             : auto ? held.<Obj>at(key) : held.<Obj>atDirect(key))
                             .stream().flatMap(Obj::stream)
-                            .map(answer -> whole && answer.isRel() && writtenBack(fiber) && null != place.path()
+                            .map(answer -> whole && answer.isRel() && writtenBack(fiber) && 0L < place.power()
                                     ? rel(uri(place.path().extend(answer.asRel().first().uriValue())),
                                           answer.asRel().second()).c(answer.c())
                                     : answer)
@@ -177,7 +179,7 @@ public interface FiberedRec extends Rec {
          * A PLACE A FIBER'S SLOT NAMES: its path from the bundle, null for the bundle itself, and what the bundle holds
          * there.
          */
-        record Place(fURI path, Obj value) {
+        record Place(fURI path, Obj value, long power) {
         }
 
         /**
@@ -190,17 +192,25 @@ public interface FiberedRec extends Rec {
          * place holds a further step (Corollary 8): a list's last node has no next. Power 0 is the bundle itself. A slot
          * with no span is its one place, read as the lift reads a fiber. The walk follows what the recs hold, not what
          * they read through a reference.
+         * <p>
+         * A NEGATIVE POWER IS THE CONVERSE (Definition 5), the holder the bundle was read from (Marko, 2026-12-15: "you'd
+         * get the human by dereferencing the retraction of the uri you used to access the ninja"): the bundle's address
+         * retracted by a word of the slot, read, and so on down the span, so {@code child{-1,1}} is the parent, the node
+         * and its children (Corollary 10). A value that has no address (a literal, or one read past a step of a chain,
+         * as a vid is a space write) has no holder, nor has one whose address does not end in a word of the slot: it was
+         * not reached through it.
          */
         static List<Place> places(final Rec bundle, final fURI slot, final boolean auto) {
             // a slot with neither a span nor a branch is its one place; a branch with no span is its words, once. A
             // place is read at its path, the slot's coefficients aside: its point is the mass a type requires there
             if (slot.p().isOne() && !slot.basePath().hasBranches())
-                return List.of(new Place(slot.basePath(), Rec.Helper.atToggle(bundle, uri(slot.basePath()), auto)));
+                return List.of(new Place(slot.basePath(), Rec.Helper.atToggle(bundle, uri(slot.basePath()), auto), 1L));
             final List<fURI> words = slot.basePath().branches().toList();
-            final long from = null == slot.p().min() ? 0L : Math.max(0L, slot.p().min());
+            final Long least = slot.p().min();
+            final long from = null == least ? 0L : Math.max(0L, least);
             final Long to = slot.p().max();
             final List<Place> places = new ArrayList<>();
-            List<Place> level = List.of(new Place(null, bundle));
+            List<Place> level = List.of(new Place(null, bundle, 0L));
             for (long power = 0; !level.isEmpty() && (null == to || power <= to); power++) {
                 if (power >= from)
                     places.addAll(level);
@@ -209,18 +219,48 @@ public interface FiberedRec extends Rec {
                     for (final fURI word : words) {
                         final Obj held = ownAt(place.value(), word);
                         if (!held.isNoObj())
-                            next.add(new Place(null == place.path() ? word : place.path().extend(word), held));
+                            next.add(new Place(null == place.path() ? word : place.path().extend(word), held, power + 1));
                     }
                 level = next;
+            }
+            Obj below = bundle;
+            for (long power = -1; null == least || power >= least; power--) {
+                below = holder(below, words);
+                if (below.isNoObj())
+                    break;
+                if (null == to || power <= to)
+                    places.add(new Place(null, below, power));
             }
             return places;
         }
 
         /**
-         * WHAT A SLOT REACHES: each obj at a place it names past the bundle itself, as the recs hold it.
+         * THE HOLDER A VALUE WAS READ FROM THROUGH ONE OF THE WORDS: its address, ending in the word, retracted by the
+         * word, read and anchored there; nothing where the value has no address or its address ends in no word.
+         */
+        private static Obj holder(final Obj value, final List<fURI> words) {
+            final fURI address = value.vid();
+            if (null == address)
+                return noobj();
+            final List<String> segments = address.segments();
+            for (final fURI word : words) {
+                final List<String> steps = word.segments();
+                if (segments.size() > steps.size()
+                        && segments.subList(segments.size() - steps.size(), segments.size()).equals(steps)) {
+                    // the holder is anchored where it was read, as @ anchors, so the converse climbs on from it
+                    final fURI above = address.retract(steps.size());
+                    return Space.Helper.anchor(Machine.read(above), above);
+                }
+            }
+            return noobj();
+        }
+
+        /**
+         * WHAT A SLOT REACHES: each obj at a place it names past the bundle itself, as the recs hold it. A holder the
+         * converse reaches is read and never written: it is another value, at its own address.
          */
         static List<Obj> reach(final Rec bundle, final fURI slot) {
-            return places(bundle, slot, false).stream().filter(place -> null != place.path())
+            return places(bundle, slot, false).stream().filter(place -> 0L < place.power())
                     .flatMap(place -> place.value().stream()).toList();
         }
 
@@ -234,7 +274,7 @@ public interface FiberedRec extends Rec {
             final Paths paths = new Paths();
             for (final fURI slot : slots)
                 for (final Place place : places(bundle, slot, false))
-                    if (null != place.path())
+                    if (0L < place.power())
                         paths.place(place.path().segments());
             Rec result = written;
             for (final Map.Entry<String, Paths> step : paths.below.entrySet()) {

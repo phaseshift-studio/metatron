@@ -773,6 +773,12 @@ algebra).
   however long. A branch's words walk together: `tree[<{left,right}{+}>]` reaches every node of a binary tree (a
   branch slot is written quoted for now). Power 0 is the bundle itself, so `next{0,1}` reads the bundle's own fields a
   second time (Marko, 2026-12-15: "There is something to be said about caputring the reverberation").
+- A **negative span** is the converse: the holder the bundle was read from (Marko, 2026-12-15: "you'd get the human by
+  dereferencing the retraction of the uri you used to access the ninja"). A steed anchored at `@arthur/mount` whose
+  declaration names `mount{-1}` reads arthur's fields as its own, the knight now a fiber of the steed, and a range
+  across zero walks both ways, `child{-1,1}` the parent, the node and its children. The address is the anchor's: `*`
+  answers an anonymous copy, so `*arthur/mount` has no holder, nor has a literal or a value read past a step of a chain.
+  A holder is read, never written: it is another value.
 - A read counts every way to a place, and a write or an update moves each place once, however many slots reach it. A
   call does not yet lift along a span or a branch: it reaches the slots that name one place.
 
@@ -785,6 +791,10 @@ node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val                 [-
 node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]] >>= [val=>plus(10)]  [-- each node moved once --]
 tree -> rec[<{left,right}{+}>]::T@tree
 tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]]>>val             [-- every node of a binary tree --]
+knight -> rec::T@knight
+steed -> rec[mount{-1}]::T@steed
+arthur -> knight::[name=>'arthur',mount=>steed::[name=>'llamrei',speed=>9]]@arthur
+@arthur/mount>>name                                                           [-- the steed's name and its holder's --]
 ```
 
 ### lifting (dispatch into a fiber)
