@@ -36,6 +36,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analysis;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.Analyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.analyzer.BasicAnalyzer;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Rewriter;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.Typer;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MDoc;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MPckg;
 import studio.phaseshift.metatron.isa.m.mach.type.instset.MTest;
@@ -1568,6 +1569,8 @@ public class mInstSet extends AbstractInstSet {
                                                         (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
                                                                                             (scanned, start, length) -> true)),
                                 "count is total, so an else after it is dead code: \\(\\mathrm{count} \\cdot \\mathrm{else}(x) \\leadsto \\mathrm{count}\\)"),
+                        docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("filter_float"), mInstSet::filterFloat),
+                                "For pure filters on one carrier, \\(P_1 \\cdots P_k \\cdot L \\leadsto L \\cdot P_1 \\cdots P_k\\), where each \\(P_i\\) is a total computed test and \\(L\\) is a literal test. For \\(W_n \\in \\{\\mathrm{take}(n),\\mathrm{skip}(n)\\}\\) with literal integer \\(n\\), \\(f_1 \\cdots f_k \\cdot W_n \\leadsto W_n \\cdot f_1 \\cdots f_k\\) across pure, total, injective pointwise maps with fixed arguments that preserve order and coefficients. Each run is maximal."),
                         docWrap(InstSet.Helper.rewriter(M_ISA_REWRITE_TID.extend("range_skip_take"), RANGE_SKIP_TAKE,
                                                         (code, rules) -> Law.Helper.rewrite(code, List.of(rules),
                                                                                             (scanned, start, length) -> true)),
@@ -2600,6 +2603,141 @@ public class mInstSet extends AbstractInstSet {
      */
     private static final fURI INT_CMP_TID =
             GT_INST_TID.plus(LT_INST_TID).plus(GTE_INST_TID).plus(LTE_INST_TID).plus(EQ_INST_TID).plus(NEQ_INST_TID);
+
+    /**
+     * Orient filter commutativity by the cost of the test: literals precede computed predicates, ties stay in
+     * source order. A take or skip observes positions in the stream of copies. Crossing an injective pointwise
+     * map with fixed arguments preserves those positions even where the processor bulks equal values.
+     */
+    private static Code filterFloat(final Code code) {
+        final List<Inst> steps = code.insts();
+        for (int i = 1; i < steps.size(); i++) {
+            final Inst selector = steps.get(i);
+            final fURI op = selector.tid().basePath();
+            final boolean window = op.equals(TAKE_INST_TID) || op.equals(SKIP_INST_TID);
+            if (!plainStep(selector) || 1 != selector.args().count())
+                continue;
+            // A literal can pass only a computed filter. This cheap check avoids probing the carrier of
+            // ordinary literal calls on chains that have no filter run.
+            if (!window && steps.get(i - 1).args().elements().noneMatch(Obj::isObjCall))
+                continue;
+            final Obj arg = selector.arg(0);
+            if (window ? arg.isType() || !arg.isInt() || !arg.c().isOne() : !literalFilterArg(arg))
+                continue;
+            final List<Inst> contracts = Rewriter.Helper.contracts(code);
+            final List<Type> carriers = Rewriter.Helper.carriers(code);
+            final Inst selected = contracts.get(i);
+            if (null == selected || (window ? !coefficientWindow(selected, carriers.get(i)) : !pureFilter(selector, carriers.get(i), selected)))
+                continue;
+            int start = i;
+            while (start > 0) {
+                final int prior = start - 1;
+                final Inst step = steps.get(prior);
+                if (!plainStep(step) || null == contracts.get(prior))
+                    break;
+                if (window ? !preservesCopies(step, carriers.get(prior), contracts.get(prior)) :
+                        !carriers.get(i).equals(carriers.get(prior)) || !computedFilter(step, carriers.get(prior), contracts.get(prior)))
+                    break;
+                start--;
+            }
+            if (start < i) {
+                final List<Inst> moved = new ArrayList<>(steps);
+                moved.add(start, moved.remove(i));
+                final Code candidate = MCode.of(moved, code.tid(), code.vid());
+                final List<Inst> after = Rewriter.Helper.contracts(candidate);
+                // A move can change dispatch. Every call in the rotated run must still bind the same body.
+                if ((!window || coefficientWindow(after.get(start), Rewriter.Helper.carriers(candidate).get(start)))
+                        && sameBody(selected, after.get(start)) && IntStream.range(start, i)
+                        .allMatch(k -> sameBody(contracts.get(k), after.get(k + 1))))
+                    return candidate;
+            }
+        }
+        return code;
+    }
+
+    private static boolean coefficientWindow(final Inst selected, final Type carrier) {
+        // The chain probe and the current machine's overload for this carrier must agree.
+        return null != selected && Obj.ObjType.isWindow(selected)
+                && sameBody(selected, Typer.Helper.deduceTypeInst(carrier, selected.tid().basePath()));
+    }
+
+    private static boolean plainStep(final Inst step) {
+        return !step.hasf() && step.args().isLst() && !step.hasVID() && step.tid().s().isOne() && step.tid().p().isOne()
+                && !step.tid().removeQ(ARGS).hasQ();
+    }
+
+    private static boolean literalFilterArg(final Obj arg) {
+        // A poly or a refinement can carry executable code of its own.
+        if (arg.isType())
+            return arg.asType().isBaseType() && !arg.asType().hasPredicate();
+        return arg.isInt() || arg.isBool() || arg.isStr() && !arg.asStr().hasTemplates() || arg.isReal() || arg.isBytes()
+                || arg.isUri() && !arg.isAuto() && !arg.asUri().hasTemplates();
+    }
+
+    private static boolean pureFilter(final Inst step, final Type carrier, final Inst selected) {
+        final Inst typed = Law.Helper.keyed(step, carrier);
+        if (IS_INST_TID.equals(step.tid().basePath()) && !step.arg(0).isCall() && !step.arg(0).isBool())
+            return false;
+        return Inst.Form.filter == Inst.Form.of(typed) && claimedBody(typed, selected) && typed.isPure()
+                && Law.Helper.declares(typed.tid(), Law.partial);
+    }
+
+    private static boolean computedFilter(final Inst step, final Type carrier, final Inst selected) {
+        if (1 != step.args().count() || !step.arg(0).isObjCall() || !pureFilter(step, carrier, selected))
+            return false;
+        // A predicate that fails on a rejected value would make the order observable. Prove the
+        // pointwise maps in its body and its final comparison at the carrier each one receives.
+        final List<Inst> predicate = step.arg(0).asCall().insts();
+        final List<Inst> contracts = Rewriter.Helper.contracts(carrier, step.arg(0).asCall().asCode());
+        Type operand = carrier;
+        for (int i = 0; i < predicate.size(); i++) {
+            final Inst test = predicate.get(i);
+            if (!plainStep(test))
+                return false;
+            final Inst typed = Law.Helper.keyed(test, operand);
+            if (i + 1 == predicate.size()) {
+                if (1 != test.args().count() || test.arg(0).isType() || !literalFilterArg(test.arg(0))
+                        || !operand.typeId().basePath().equals(test.arg(0).typeId().basePath()))
+                    return false;
+                return claimedBody(typed, contracts.get(i)) && typed.isPure() && (mInsts.equalityComparison(contracts.get(i))
+                        || typed.dom().typeId().basePath().equals(operand.typeId().basePath())
+                        && Law.Helper.declares(typed.tid(), Law.poset));
+            }
+            if (!preservesCopies(test, operand, contracts.get(i)))
+                return false;
+            operand = typed.rng();
+        }
+        return false;
+    }
+
+    private static boolean preservesCopies(final Inst step, final Type carrier, final Inst selected) {
+        final Inst typed = Law.Helper.keyed(step, carrier);
+        return Inst.Form.mapper == Inst.Form.of(typed) && typed.dom().c().isOne() && typed.rng().c().isOne()
+                && typed.dom().typeId().basePath().equals(carrier.typeId().basePath())
+                && claimedBody(typed, selected) && typed.isPure() && Law.Helper.declares(typed.tid(), Law.injective)
+                && fixedArguments(step, typed);
+    }
+
+    private static boolean sameBody(final Inst first, final Inst second) {
+        return null != first && null != second && first.hasf() && second.hasf() && first.f().func() == second.f().func();
+    }
+
+    private static boolean claimedBody(final Inst typed, final Inst selected) {
+        final Obj claimant = Law.Helper.lawsOf(typed.tid()).atDirect(OBJ);
+        return claimant.isObjInst() && sameBody(claimant.asInst(), selected);
+    }
+
+    private static boolean fixedArguments(final Inst step, final Inst typed) {
+        final List<fURI> expected = typed.tid().args();
+        if (!step.args().isLst() || step.args().count() != expected.size())
+            return false;
+        for (int i = 0; i < expected.size(); i++) {
+            final Obj arg = step.arg(i);
+            if (arg.isType() || !literalFilterArg(arg) || !arg.c().isOne() || !arg.typeId().basePath().equals(expected.get(i).basePath()))
+                return false;
+        }
+        return true;
+    }
 
     /**
      * Every database instset's rewrites, {@code /m/db/+/inst/rewrite}: the distribution rules run after them all, so

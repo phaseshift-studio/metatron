@@ -107,6 +107,19 @@ public final class mInsts {
     private static final fURI REPEAT_UNTIL_PROBE = f(REPEAT).extend(UNTIL);
     private static final fURI REPEAT_CODE_PROBE = f(REPEAT).extend(CODE);
 
+    private static final BiFunction<Obj, Inst, Obj> EQ_PREDICATE = (lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0))
+            .map(l -> Objects.equals(l, inst.arg(0)))
+            .map(MBool::bool)
+            .orElse(BOOL_FALSE);
+    private static final BiFunction<Obj, Inst, Obj> NEQ_PREDICATE = (lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0))
+            .map(l -> !Objects.equals(l, inst.arg(0)))
+            .map(MBool::bool)
+            .orElse(BOOL_TRUE);
+
+    static boolean equalityComparison(final Inst contract) {
+        return null != contract && contract.hasf() && (contract.f().func() == EQ_PREDICATE || contract.f().func() == NEQ_PREDICATE);
+    }
+
     private mInsts() {
     }
 
@@ -138,7 +151,7 @@ public final class mInsts {
                         .argLst()
                         .body((lhs, inst) -> lhs.asInt().neg())
                         .converse(NEG_INST_TID.dom(INT_TID).rng(INT_TID))
-                        .law(Law.involution, Law.pure)
+                        .law(Law.involution, Law.pure, Law.injective)
                         .create(),
                 // NOT mult's inverse. Truncating division is not injective (7.div(2).mult(2) is 6, not 7), so no
                 // left inverse exists; the declared relation is PARTIAL (undefined at 0) and the honest law is
@@ -287,7 +300,7 @@ public final class mInsts {
                         .derivation(
                                 minus_(T(ALL, f("b"), null, null)),
                                 plus_(map_(T(ALL, f("b"), null, null)).neg_()))
-                        .law(Law.action, Law.pure)
+                        .law(Law.action, Law.pure, Law.injective)
                         .create(),
                 // THE as PAIR, DECLARED BESIDE ITS INSTRUCTIONS (the human's ruling): int->str is the SOUND
                 // direction -- print an int, read the printed str back, and the value returns (42 -> "42" -> 42) --
@@ -319,7 +332,7 @@ public final class mInsts {
                                 "1+2                [-- 3 sugar'd form       --]",
                                 "1.plus(plus(1))    [-- 3 nested application --]",
                                 "1+(+1)             [-- 3 sugar nested form  --]")
-                        .law(Law.commutative, Law.right_distributive, Law.action, Law.pure)
+                        .law(Law.commutative, Law.right_distributive, Law.action, Law.pure, Law.injective)
                         .form(Inst.Form.mapper)
                         // .inverse(MINUS_INST_TID.dom(INT_TID).rng(INT_TID))
                         .create(),
@@ -911,7 +924,7 @@ public final class mInsts {
                         .body((lhs, inst) ->
                                       lhs.jvm(lhs.strValue() + inst.arg(0).strValue()))
                         .example("\"a\" + \"b\" [-- \"ab\" --]")
-                        .law(Law.monoidic, Law.pure)
+                        .law(Law.monoidic, Law.pure, Law.injective)
                         .create(),
                 InstBuilder.build()
                         .tid(SUM_INST_TID, "concatenate a str stream into a single str")
@@ -3206,10 +3219,7 @@ public final class mInsts {
                                         .argLst(T(A), "the rhs obj")
                                         .desc(
                                                 "an equality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} = \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
-                                        .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0))
-                                                .map(l -> Objects.equals(l, inst.arg(0)))
-                                                .map(MBool::bool)
-                                                .orElse(BOOL_FALSE))
+                                        .body(EQ_PREDICATE)
                                         .law(Law.pure)
                                         .create(),
                                 InstBuilder.build()
@@ -3219,10 +3229,7 @@ public final class mInsts {
                                         .argLst(T(A), "the rhs obj")
                                         .desc(
                                                 "an inequality function \\[ f(\\mathtt{lhs}) = \\left\\{ \\begin{aligned} \\mathtt{true} & \\quad \\text{if } \\mathtt{lhs} \\neq \\mathtt{arg}_0 \\\\ \\mathtt{false} & \\quad \\text{otherwise.} \\end{aligned} \\right. \\]")
-                                        .body((lhs, inst) -> Inst.Helper.alignLHSType(lhs, inst.arg(0))
-                                                .map(l -> !Objects.equals(l, inst.arg(0)))
-                                                .map(MBool::bool)
-                                                .orElse(BOOL_TRUE))
+                                        .body(NEQ_PREDICATE)
                                         .law(Law.pure)
                                         .create(),
                                 // THE ORDER A TYPE DECLARES (Marko, 2026-12-02): one comparison of each kind for every

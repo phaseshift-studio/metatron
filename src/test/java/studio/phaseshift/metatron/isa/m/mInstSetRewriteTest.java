@@ -140,6 +140,29 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
      */
     @ParameterizedTest
     @CsvSource(value = {
+            "filter_float % {1,2,3}.plus(1).minus(2).take(2).plus(4) % start({1,2,3}).take(2).plus(1).minus(2).plus(4)",
+            "filter_float % {1,2,3}.sum().plus(1).minus(2).skip(-1) % start({1,2,3}).sum().skip(-1).plus(1).minus(2)",
+            "filter_float % {1,2,3}.is(gt(1)).plus(1).take(0) % start({1,2,3}).is(gt(1)).take(0).plus(1)",
+            "filter_float % {1,2,3}.plus{2}(1).take(2) % start({1,2,3}).plus{2}(1).take(2)",
+            "filter_float % {1,2,3}.plus(1).skip(1).take(1) % start({1,2,3}).skip(1).plus(1).take(1)",
+            "filter_float % {1,2,3}.is(gt(1)).isa(2) % start({1,2,3}).isa(2).is(gt(1))",
+            "filter_float % {1,2,3}.is(gt(1)).plus(1).isa(2) % start({1,2,3}).is(gt(1)).plus(1).isa(2)",
+            "filter_float % {1,2,3}.isa(1).isa(2) % start({1,2,3}).isa(1).isa(2)",
+            "filter_float % {1,2,3}.is(gt(1)).is(lt(3)) % start({1,2,3}).is(gt(1)).is(lt(3))",
+            "filter_float % {1,2,3}.plus(1).take(count()) % start({1,2,3}).plus(1).take(count())",
+            "filter_float % {1,2,3}.div(0).skip(2) % start({1,2,3}).div(0).skip(2)",
+            "filter_float % {1,2,3}.plus('x').take(1) % start({1,2,3}).plus('x').take(1)",
+            "filter_float % {1,2,3}.is(gt(1)).isa(int::T) % start({1,2,3}).isa(int::T).is(gt(1))",
+            "filter_float % {1,2,3}.is(print(_).gt(1)).isa(2) % start({1,2,3}).is(print(_).gt(1)).isa(2)",
+            "filter_float % {1,2,3}.gt(1).skip(1) % start({1,2,3}).gt(1).skip(1)",
+            "filter_float % {'a','b','c'}.plus('!').skip(1) % start({'a','b','c'}).skip(1).plus('!')",
+            "filter_float % {1,2,3}.is(plus(1).gt(1)).is(eq(2)).isa(2) % start({1,2,3}).isa(2).is(plus(1).gt(1)).is(eq(2))",
+            "filter_float % {1,2,3}.is(mod(0).gt(1)).isa(2) % start({1,2,3}).is(mod(0).gt(1)).isa(2)",
+            "filter_float % {1,2,3}.neg().take(1) % start({1,2,3}).take(1).neg()",
+            "filter_float % {'a','b'}.plus('${print(_)}').take(1) % start({'a','b'}).plus('${print(_)}').take(1)",
+            "filter_float % {1,2,3}.plus(int::T).take(0) % start({1,2,3}).plus(int::T).take(0)",
+            "filter_float % {1,2,3}.is(gt(int::T)).isa(99) % start({1,2,3}).is(gt(int::T)).isa(99)",
+            "filter_float % {1,2,3}.plus(1).take(n=>2) % start({1,2,3}).plus(1).take(n=>2)",
             // PlanBuilderTest's snapshot, one row per rule
             "theory_unit_removal     % 5.plus(0)                          % start(5)",
             "law_involution          % 5.neg().neg()                       % start(5)",
@@ -272,6 +295,11 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
     @CsvSource(value = {
             "5.plus(0)                        % start(5)                          % 5",
             "5.plus(0).mult(3)                % start(5).mult(3)                  % 15",
+            "{1,2,3}.plus(1).plus(3).take(2).plus(1) % start({1,2,3}).take(2).plus(1).plus(3).plus(1) % {6,7}",
+            "{{3}1,5}.plus(2).skip(2) % start({{3}1,5}).skip(2).plus(2) % {3,7}",
+            "{1,2,3}.plus(2).take(-2) % start({1,2,3}).take(-2).plus(2) % {5,4}",
+            "{1,2,3}.plus(2).skip(-2) % start({1,2,3}).skip(-2).plus(2) % 3",
+            "{1,2,3}.is(gt(1)).isa(2) % start({1,2,3}).isa(2).is(gt(1)) % 2",
             "5.id()                           % start(5)                          % 5",
             "5.neg().neg().plus(2)            % start(5).plus(2)                  % 7",
             "2.zero().zero()                  % start(2).zero()                   % 0",
@@ -298,6 +326,46 @@ public class mInstSetRewriteTest extends AbstractInstSetTest {
         final Code normal = ObjmtronSerializer.<Code>parse(chain).rewrite();
         checkEquality(LOG, ObjmtronSerializer.parse(rewritten), normal.tryToInst(), true);
         checkEquality(LOG, ObjmtronSerializer.parse(value), normal.apply(noobj()), true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"take", "skip"})
+    void testFilterFloatHonorsWindowOverrides(final String name) {
+        final Machine child = Machine.current().push(f("~::window_override::"));
+        try {
+            final fURI address = "take".equals(name) ? mInstSet.TAKE_INST_TID : mInstSet.SKIP_INST_TID;
+            final Inst original = child.instset().read(address).asInst();
+            final Inst replacement = original.f(Inst.f.of((lhs, inst) -> inst.arg(0)));
+            child.instset().write(address, replacement);
+            assertSame(replacement.f().func(), child.instset().read(address).asInst().f().func());
+            final Code chain = ObjmtronSerializer.parse("{1,2,3}.plus(1)." + name + "(2)");
+            checkEquality(LOG, chain, rewrite("filter_float", chain), true);
+        } finally {
+            child.pop();
+        }
+    }
+
+    // Compare both executions in a child so the rule's shadow cannot change another test's compiler.
+    @ParameterizedTest
+    @CsvSource(value = {
+            "{{3}1,5}.plus(2).skip(2)",
+            "{1,2,3}.minus(2).take(-2)",
+            "{1,2,3}.sum().plus(1).skip(1)",
+            "{1,2,3}.is(plus(1).gt(1)).isa(2)",
+    }, delimiter = '%')
+    void testFilterFloatPreservesCopies(final String chain) {
+        final Machine child = Machine.current().push(f("~::filter_float_test::"));
+        try {
+            final Obj enabled = ObjmtronSerializer.<Code>parse(chain).rewrite().apply(noobj());
+            Machine.evaluate(ObjmtronSerializer.<Code>parse(
+                    "*~::instset/rewrite/filter_float.inactive().to(~::instset/rewrite/filter_float)"));
+            final Obj disabled = ObjmtronSerializer.<Code>parse(chain).rewrite().apply(noobj());
+            assertFalse(enabled.isFail(), enabled::toString);
+            checkEquality(LOG, disabled, enabled, true);
+            assertEquals(disabled.stream().toList(), enabled.stream().toList());
+        } finally {
+            child.pop();
+        }
     }
 
     /**

@@ -185,6 +185,8 @@ public enum Law {
      * select that keeps them into every lane of a cut whose combiner is causal (menu entry K, top-k)
      */
     causal,
+    /** With its arguments fixed, the map sends distinct inputs to distinct outputs. */
+    injective,
     /**
      * the carrier is partially ordered, and these insts are its comparisons
      */
@@ -348,6 +350,7 @@ public enum Law {
                             + "monoidic is a monoid). mean is the witness: commutative, but neither associative nor unital";
             case monoidic -> "an associative binary op with an identity element";
             case commutative -> "a·b = b·a";
+            case injective -> "with fixed arguments, equal outputs imply equal inputs";
             case causal -> "the first n of the output depend only on the first n of each input — f(x₁,…,xₘ)↾n = "
                     + "f(x₁↾n,…,xₘ↾n)↾n for every n, a causal (non-anticipative) stream function. A sorted merge is causal "
                     + "but not monotone in the prefix order, so no poset law states it. It is what lets law_shard keep a "
@@ -399,6 +402,7 @@ public enum Law {
             // an OPERATION on the carrier, either arity the instsets witness: a binary op or a fold. The arity is a
             // real claim here -- a commutative unary neg is a category error, and so is a monoidic element.
             case causal, commutative, magmadic, monoidic -> OPERATION;
+            case injective -> List.of(f("inst?rng=B&dom=A"));
             // the laws of an action read two sorts, scalars acting on a carrier (A × S → A), as well as the carrier's
             // own operations: x·(st) = (x·s)·t, and the action distributes over either sum
             case action -> List.of(BINARY_ENDO, FOLD, TWO_SORTED);

@@ -40,6 +40,7 @@ import studio.phaseshift.metatron.util.*;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -1402,6 +1403,14 @@ public interface Obj
     }
 
     final class ObjType {
+        private static final BiFunction<Obj, Inst, Obj> TAKE = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0();
+        private static final BiFunction<Obj, Inst, Obj> SKIP = (lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1();
+
+        /** Whether dispatch selected one of the built-in coefficient windows, including in a child machine. */
+        public static boolean isWindow(final Inst contract) {
+            return contract.hasf() && (contract.f().func() == TAKE || contract.f().func() == SKIP);
+        }
+
         public static Set<Inst> insts() {
             // THE TYPERS — as, type(), vid() and tid() have the OBJECT'S TYPE/IDENTITY as their subject, not its
             // value: each retypes the ONE obj, so they are opaque to a wrapper's {self} ∪ components fan-out, and the
@@ -1743,12 +1752,12 @@ public interface Obj
                                                        .rng(A.maybeSome(), "the objs after skipping")
                                                        .argLst(INT_TYPE, "the number of objs to skip")
                                                        .desc("skips up to n objs: the first n, or the last -n when n is negative")
-                                                       .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get1()) // tail
+                                                       .body(SKIP)
                                                        .create(), InstBuilder.build().tid(TAKE_INST_TID).dom(A.maybeSome(), "any objs")
                                                        .rng(A.maybeSome(), "the objs before skipping")
                                                        .argLst(INT_TYPE, "the number of objs to take")
                                                        .desc("takes up to n objs: the first n, or the last -n when n is negative")
-                                                       .body((lhs, inst) -> lhs.take(cInt.of(inst.arg(0).intValue())).get0()) // head
+                                                       .body(TAKE)
                                                        .create(),
                                                // Mutation box: detach the anchor (no auto-write during compute),
                                                // compute in-memory (IMMUTABLE), then atomically write the result.

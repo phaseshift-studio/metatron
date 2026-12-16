@@ -61,6 +61,7 @@ public class LawTest extends AbstractMetatronTest {
             // a category error, not a witness.
             // an action reads two sorts too, scalars acting on a carrier (A × S → A, Marko 2026-12-10)
             "action                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*} | inst?rng=A&dom=A&args=[S]",
+            "injective              % inst?rng=B&dom=A",
             "causal                 % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             "commutative            % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
             "magmadic               % inst?rng=A&dom=A&args=[A] | inst?rng=A&dom=A{*}",
