@@ -354,7 +354,7 @@ public interface Machine extends Rec, AutoCloseable {
     public static Obj evaluate(final String source) {
         final Obj compiled = Machine.current().compiler().process().apply(str(source));
         // a fail leaves the inst chain; it is returned as itself, never run
-        return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode());
+        return compiled.isFail() ? compiled : evaluate(noobj(), compiled.asCode(), true);
     }
 
     /**
@@ -382,6 +382,10 @@ public interface Machine extends Rec, AutoCloseable {
      * A code that is a single inst dispatches by that inst's own monad flag instead of going through the processor.
      */
     public static Obj evaluate(final Obj lhs, final Code code) {
+        return evaluate(lhs, code, false);
+    }
+
+    private static Obj evaluate(final Obj lhs, final Code code, final boolean alreadyCompiled) {
         final Machine machine = Machine.current();
         // Collapsing a one-instruction CUT would lose the selected program's caller-side timer.
         final String probe = ReplicaHistory.probe(code.tid());
@@ -394,7 +398,7 @@ public interface Machine extends Rec, AutoCloseable {
         if (call.isCode()) {
             // wrapStart prepends start(value) for a value lhs; a monadic lhs passes through unchanged and rides
             // START so the monad's loop/state context survives into the processor.
-            final Code compiled = machine.compiler().process().apply(Code.wrapStart(lhs, call.as())).asCode();
+            final Code compiled = alreadyCompiled ? code : machine.compiler().process().apply(Code.wrapStart(lhs, call.as())).asCode();
             return machine.processor().apply(compiled).apply(lhs.isMonad() ? lhs : noobj());
         }
         // single inst: dispatch by the inst's own monad flag. A monadic inst (loop()) receives the monad; a value

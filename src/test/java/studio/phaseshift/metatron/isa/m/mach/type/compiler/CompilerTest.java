@@ -114,7 +114,7 @@ public class CompilerTest extends AbstractMetatronTest {
             final Obj result = Machine.evaluate("from(</compiler_predicate/+>)>-.is(rshift(0).eq(0)).rshift(1).merge?hop=0([,])");
             final long compilations = analyzer.analysis().atDirect(counter).intValue() - before;
             checkEquality(LOG, lst(jnt(1), jnt(2), jnt(3)), result, true);
-            assertEquals(2L, compilations, "compiler calls for the outer expression");
+            assertEquals(1L, compilations, "compiler calls for the outer expression");
         } finally {
             Machine.write(mount, noobj());
         }
