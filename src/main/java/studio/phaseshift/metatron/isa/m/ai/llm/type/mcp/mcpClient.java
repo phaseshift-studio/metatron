@@ -22,7 +22,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
+import dev.langchain4j.mcp.client.McpBlobResourceContents;
 import dev.langchain4j.mcp.client.McpClient;
+import dev.langchain4j.mcp.client.McpReadResourceResult;
+import dev.langchain4j.mcp.client.McpTextResourceContents;
 import dev.langchain4j.mcp.client.transport.McpTransport;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport;
@@ -194,6 +197,16 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         }
         if (!resources.isEmpty())
             this.jvm().put(uri(RESOURCE), resources);
+        // MCP's resources/read, answerable by the resource's uri: a resource's content is read when
+        // wanted, never when the catalog is listed.
+        final Rec methods = rec();
+        methods.jvm().put(uri("read"), instC(M_ISA_INST_TID.dom(ALL.maybe()).rng(ALL.maybeSome()),
+                rec(uri(URI), str("the resource's uri")), (lhs, inst) -> {
+                    final Obj address = inst.arg(URI, 0);
+                    return address.isUri() ? this.readResource(address.uriValue().toString())
+                            : fail("resources/read takes the resource's uri");
+                }));
+        this.jvm().put(uri("resources"), methods);
         // THE IMPLEMENTER'S DECLARATION: which of this server's tools ARE the primitive instructions. `inst_map` is
         // { instruction_tid => tool_name }, filled by the specific client — never inferred from a name suffix. After
         // tool discovery, each entry also registers the named tool's body under the primitive tid, so the server's
@@ -293,6 +306,30 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
                 ? answer.getAsString()
                 : result.resultText();
         return ScopedValue.where(Obj.Helper.SELF_VID, true).call(() -> ObjmtronSerializer.single().read(rendering));
+    }
+
+    /**
+     * The resource's record with its content, read from the server by its uri (MCP
+     * {@code resources/read}). A text content is its text; a blob is its base64 text.
+     */
+    private Obj readResource(final String uriText) {
+        try {
+            final McpReadResourceResult result = this.client.readResource(uriText);
+            final Rec entry = this.at(uri(RESOURCE)).orElse(rec()).at(uri(uriText)).orElse(rec()).asRec();
+            final Map<Obj, Obj> content = new LinkedHashMap<>(entry.jvm());
+            content.remove(uri(INST));
+            if (null != result.contents() && !result.contents().isEmpty()) {
+                final var item = result.contents().getFirst();
+                if (item instanceof McpTextResourceContents text)
+                    content.put(uri(TEXT), str(text.text()));
+                else if (item instanceof McpBlobResourceContents blob)
+                    content.put(uri(TEXT), str(blob.blob()));
+            }
+            content.put(uri(URI), uri(uriText));
+            return rec(content);
+        } catch (final Exception e) {
+            return fail(e);
+        }
     }
 
     @Override

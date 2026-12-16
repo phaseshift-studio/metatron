@@ -682,6 +682,8 @@ health check.</p>
 */usr/ai/mcp/a&gt;&gt;tool                          [-- one tool::T per tool --]
 */usr/ai/mcp/a&gt;&gt;resource                      [-- the server's resources --]
 </code></pre>
+<p>A resource's content is read when wanted: the client answers <code>resources/read</code> by the resource's uri
+(<code>*/usr/ai/mcp/a/resources/read(uri=&gt;&lt;...&gt;)</code>) and answers the resource rec with its <code>text</code> (a blob's base64 text).</p>
 <p>Invoking a tool is applying the <code>inst</code> it carries. The client is only a transport, so there is no call
 vocabulary to learn:</p>
 <pre><code class="language-mtron">[-- the tool is applied through the inst it carries; the client is only a transport --]

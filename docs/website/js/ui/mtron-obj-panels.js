@@ -3834,19 +3834,32 @@ const { from_, move_ } = StartLess;
             const name = field(spec, "name");
             const desc = field(spec, "desc");
             const uriText = field(spec, "uri");
-            const mime = field(spec, "mimeType");
-            const row = document.createElement("details");
-            row.className = "mcp-tool mcp-resource";
-            const summary = document.createElement("summary");
-            summary.className = "mcp-tool-row";
-            summary.appendChild(node("span", "mcp-tool-name",
-                name && String(name).trim() ? String(name) : String(key)));
-            if (desc) summary.appendChild(node("span", "mcp-tool-desc", String(desc)));
-            row.appendChild(summary);
-            const body = node("div", "mcp-tool-body");
-            if (uriText) body.appendChild(node("div", "mcp-resource-uri", String(uriText)));
-            if (mime) body.appendChild(node("div", "mcp-resource-mime", String(mime)));
-            row.appendChild(body);
+            const label = name && String(name).trim() ? String(name) : String(key);
+            const uri = uriText ? String(uriText) : String(key);
+            const row = node("div", "mcp-tool mcp-resource");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "mcp-resource-row";
+            button.title = "open " + uri;
+            button.appendChild(node("span", "mcp-tool-name", label));
+            if (desc) button.appendChild(node("span", "mcp-tool-desc", String(desc)));
+            button.addEventListener("click", async () => {
+                button.disabled = true;
+                try {
+                    /* the client answers MCP resources/read by the resource's uri; the modal card
+                       lays the resource rec out with its content in the [mtron] tab */
+                    const where = await connect();
+                    const expr = where + "/resources/read(uri=>" + angleQuoted(uri) + ")";
+                    const text = String((await api.mtron(expr)) || "").trim();
+                    api.open({raw: text || "no content", shortTid: label, expr, view: "mtron"});
+                } catch (problem) {
+                    api.open({raw: "fail: " + (problem && problem.message ? problem.message : problem),
+                        shortTid: label, view: "mtron"});
+                } finally {
+                    button.disabled = false;
+                }
+            });
+            row.appendChild(button);
             resourcesBox.appendChild(row);
         });
         box.appendChild(resourcesBox);

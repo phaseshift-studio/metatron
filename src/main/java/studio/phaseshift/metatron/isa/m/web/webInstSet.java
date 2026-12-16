@@ -752,6 +752,7 @@ public class webInstSet extends AbstractInstSet {
                                                 uri(ENV).maybe(), rec(URI_TYPE, ALL_TYPE),
                                                 uri(TOOL).maybe(), rec(URI_TYPE, T(LLM_TOOL_TID)),
                                                 uri(RESOURCE).maybe(), T(ALL),
+                                                uri("resources").maybe(), T(ALL),
                                                 uri(STATUS).maybe(), BOOL_TYPE))
                                         .constructor(instC(
                                                 INST_CTOR_TID
@@ -785,6 +786,8 @@ public class webInstSet extends AbstractInstSet {
                                                         "the tools/functions available for use on the mcp server",
                                                         uri(RESOURCE).maybe(),
                                                         "the resources the mcp server exposes (listed beside its tools)",
+                                                        uri("resources").maybe(),
+                                                        "the MCP methods the client answers (resources/read)",
                                                         uri(STATUS).maybe(),
                                                         "the current status of the mcp client/server connection"))
                                         .desc(

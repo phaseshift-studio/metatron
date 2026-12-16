@@ -18,6 +18,9 @@
 
 package studio.phaseshift.metatron.isa.m.web.space;
 
+import dev.langchain4j.mcp.client.McpBlobResourceContents;
+import dev.langchain4j.mcp.client.McpReadResourceResult;
+import dev.langchain4j.mcp.client.McpTextResourceContents;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -581,6 +584,36 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     }
 
     /**
+     * A RESOURCE'S CONTENT IS READ WHEN WANTED (MCP {@code resources/read}): the catalog holds only
+     * metadata, and the client's {@code resources/read} — called by the resource's uri, as the portal
+     * card does — answers the resource record with its text.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"http", "ws"}, delimiter = '%')
+    public void testClientResourceReadsItsContent(final String transport) {
+        final fURI host = "http".equals(transport)
+                ? f(baseUrl()).extend(f("/mcp"))
+                : f("").scheme("ws").host(this.wsHost).port(this.wsPort).extend(f("/mcp-mtron"));
+        try (final mcpClient client = new mcpClient(CommonUtil.mutableMap(uri(HOST), uri(host)), MCP_CLIENT_TID, null)) {
+            final var first = client.client().listResources().getFirst();
+            final McpReadResourceResult expected = client.client().readResource(first.uri());
+            final String content = expected.contents().getFirst() instanceof McpTextResourceContents text
+                    ? text.text() : ((McpBlobResourceContents) expected.contents().getFirst()).blob();
+
+            final fURI where = f("/test/portal/client");
+            try {
+                Machine.write(where, client);
+                final Rec read = Machine.evaluate(
+                        where + "/resources/read(uri=><" + first.uri() + ">)").asRec();
+                checkEquality(LOG, str(content), read.at(uri(TEXT)), true);
+                checkEquality(LOG, uri(first.uri()), read.at(uri(URI)), true);
+            } finally {
+                Machine.write(where, noobj());
+            }
+        }
+    }
+
+    /**
      * THE CLIENT TYPE DECLARES ITS RESOURCE FIELD: the client's `resource` rec is populated on
      * construction, so the type's isa predicate must accept the field (else a typed client would
      * no longer answer mcp_client::T).
@@ -589,6 +622,7 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
     public void testClientTypeDeclaresResource() {
         final Rec predicate = MCP_CLIENT_TYPE.predicate().asInst().arg(0).asRec();
         checkEquality(LOG, predicate.at(uri(RESOURCE)), noobj(), false);
+        checkEquality(LOG, predicate.at(uri("resources")), noobj(), false);
     }
 
     /**

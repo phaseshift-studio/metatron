@@ -130,6 +130,9 @@ mcp_client::[host=>http://localhost:8777/mcp]@/usr/ai/mcp/a
 */usr/ai/mcp/a>>resource                      [-- the server's resources --]
 ```
 
+A resource's content is read when wanted: the client answers `resources/read` by the resource's uri
+(`*/usr/ai/mcp/a/resources/read(uri=><...>)`) and answers the resource rec with its `text` (a blob's base64 text).
+
 Invoking a tool is applying the `inst` it carries. The client is only a transport, so there is no call
 vocabulary to learn:
 

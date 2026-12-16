@@ -502,13 +502,23 @@ test('mcp_server panel — a card on the handler address falls back to the name 
     }
 });
 
-test('mcp_client panel — the client\'s resources are listed beside its tools', async () => {
+test('mcp_client panel — a resource row opens its content in the obj modal', async () => {
     withFakeDocument();
+    const opened = [];
+    const seen = [];
     try {
+        const clientText = "mcp_client::[tool=>[echo=>[desc=>'say hi']],"
+            + "resource=>[<SKILL.md>=>[name=>'metatron skill',desc=>'how to work',uri=><SKILL.md>,"
+            + "mimeType=>'text/markdown'],<other.md>=>[uri=><other.md>,desc=>'no name on this one']]]";
         const panel = await resolve('/m/web/mcp/mcp_client')({tid: '/m/web/mcp/mcp_client', vid: '/usr/ai/mcp/mtron'}, {
-            mtron: () => Promise.resolve("mcp_client::[tool=>[echo=>[desc=>'say hi']],"
-                + "resource=>[<SKILL.md>=>[name=>'metatron skill',desc=>'how to work',uri=><SKILL.md>,"
-                + "mimeType=>'text/markdown'],<other.md>=>[uri=><other.md>,desc=>'no name on this one']]]")
+            mtron: (expr) => {
+                seen.push(expr);
+                if (expr === '*</usr/ai/mcp/mtron>') return Promise.resolve(clientText);
+                if (expr === '/usr/ai/mcp/mtron/resources/read(uri=><SKILL.md>)')
+                    return Promise.resolve("[uri=><SKILL.md>,name=>'metatron skill',text=>\"\"\"one\ntwo\"\"\"]");
+                return Promise.resolve("");
+            },
+            open: (env) => opened.push(env)
         });
         const parts = elementsIn(panel);
         assert.ok(parts.some((el) => el.className === 'mcp-sec' && el.textContent === 'resources · 2'),
@@ -517,8 +527,17 @@ test('mcp_client panel — the client\'s resources are listed beside its tools',
             'a resource is a row named by the server');
         assert.ok(parts.some((el) => el.className === 'mcp-tool-name' && el.textContent === 'other.md'),
             'a resource with no name falls back to its key');
-        assert.ok(parts.some((el) => el.className === 'mcp-resource-uri' && el.textContent === 'SKILL.md'),
-            'a resource carries its address');
+        const row = parts.find((el) => el.className === 'mcp-resource-row'
+            && el.children.some((child) => child.textContent === 'metatron skill'));
+        assert.ok(row, 'a resource is a clickable row');
+        row.click();
+        await pause(20);
+        assert.ok(seen.includes('/usr/ai/mcp/mtron/resources/read(uri=><SKILL.md>)'),
+            'the resource is read through the client\'s resources/read');
+        assert.equal(opened.length, 1, 'the click opens one modal card');
+        assert.equal(opened[0].view, 'mtron', 'the card opens on the content view');
+        assert.equal(opened[0].shortTid, 'metatron skill', 'the card is named by the resource');
+        assert.ok(/one\ntwo/.test(opened[0].raw), 'the card carries the resource content');
     } finally {
         globalThis.document = savedDocument;
     }

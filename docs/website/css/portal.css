@@ -4717,12 +4717,19 @@ dialog.save-as.cluster textarea {
     border-left: 1px solid var(--line);
 }
 
-.mcp-tool > summary {
+.mcp-tool > summary,
+.mcp-resource-row {
     display: flex;
     align-items: baseline;
     gap: .45rem;
+    width: 100%;
     padding: .12rem .2rem;
+    border: 0;
     border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
     list-style: none;
     cursor: pointer;
 }
@@ -4742,16 +4749,33 @@ dialog.save-as.cluster textarea {
     content: "\25BE";
 }
 
-.mcp-tool > summary:hover {
+.mcp-resource-row::before {
+    content: "\2197";
+    width: .7rem;
+    color: var(--faint);
+    font-size: 9px;
+}
+
+.mcp-tool > summary:hover,
+.mcp-resource-row:hover {
     background: var(--panel-hi);
 }
 
+.mcp-resource-row:disabled {
+    cursor: progress;
+    opacity: .6;
+}
+
 .mcp-tool-name {
+    flex: none;
     color: var(--mred);
     font: 11px/1.5 var(--mono);
+    white-space: nowrap;
 }
 
 .mcp-tool-desc {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     color: var(--faint);
     font: 10.5px/1.4 var(--mono);
