@@ -102,6 +102,9 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     private static final String PACKED_LOCAL = "[</data/new/#>=>[[" + PACKED_ROWS + ",/data/new/bc/1=>[8,10,12]],[=>]]]";
     private static final String PACKED_SPLIT = "[</data/new/#>=>[[" + PACKED_ROWS + "],[/data/new/bc/1=>[8,10,12]]]]";
 
+    private static final String JOIN_LAYOUT = "[</data/new/#>=>[[/data/new/temps=>[mesa_ridge=>18,taos=>23,santa_fe=>18]],"
+            + "[/data/new/bands=>[18=>cool,32=>hot],/data/new/warm=>[?>18=>warm]]]]";
+
     private static final String TAOS_LAYOUT = "[</data/new/#>=>[[/data/new/taos=>[temp=>23,wind_kph=>4.5]],"
             + "[/data/new=>[taos=>[temp=>23,wind_kph=>4.5]]]]]";
     private static final String STATION_PATHS = "*<//0/data/new/paths>";
@@ -112,7 +115,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     protected static void startPeers(final PeerCluster.Builder peers) {
         final String boot = "src/test/resources/boot/space/weather/peer.boot.mtron";
-        cluster = peers.bootAll(boot).prefixes(f("//0"), f("//1")).create();
+        // A join at one owner can read its other operand from the other owner.
+        cluster = peers.bootAll(boot).interconnect().prefixes(f("//0"), f("//1")).create();
         // A wildcard read asks each peer for its own share, so the peers must recognize their names too.
         final Rec names = rec(uri("//0"), uri(cluster.node(1).authority().origin()),
                               uri("//1"), uri(cluster.node(2).authority().origin()));
@@ -127,7 +131,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @AfterEach
     void clearNewData() {
         // Row-wise layouts store descendants separately. Expand # at each peer so it stays out of MQTT publish topics.
-        cluster.nodes().forEach(peer -> peer.eval(Machine.parse("/data/new/# -> noobj")));
+        cluster.nodes().forEach(peer -> checkEquality(LOG, noobj(), peer.eval(Machine.parse("/data/new/# -> noobj")), true));
         Machine.evaluate("@::mem/space/data/route >>= [/data/new=>none,/data/new/+=>none,/data/new/+/name=>none,/data/new/+/temp=>none]");
         // With the fixture routes removed, clear the coordinator's separately stored entries too.
         Machine.evaluate("/data/new/# -> noobj");
@@ -474,9 +478,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Multiply two records whose values and keys partially match. Each match must retain its middle
      * vertex in the resulting walk. A predicate key must admit exactly the values it accepts.
      */
-    @Disabled("menu row G awaits test cases")
-    @Test
-    void test_G_equi_join_and_where() {
+    @TestData({
+            "//0/data/new/temps -> [mesa_ridge=>18,taos=>23,santa_fe=>18]",
+            "//1/data/new/bands -> [18=>cool,32=>hot]",
+            "//1/data/new/warm -> [?>18=>warm]"
+    })
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*<//0/data/new/temps> * *<//1/data/new/bands> % [mesa_ridge=>(18=>cool),santa_fe=>(18=>cool)] % " + JOIN_LAYOUT,
+            "*<//0/data/new/temps> * *<//1/data/new/warm>  % [taos=>(23=>warm)]                             % " + JOIN_LAYOUT
+    })
+    void test_G_equi_join_and_where(final String code, final String expected, final String layout) {
+        checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     /**
@@ -813,9 +827,18 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Follow a pure walk to a stored poly slot, transform its value, and commit through its resolved
      * vid. A fresh read at the original address must see the update and a neighboring slot must retain its value.
      */
-    @Disabled("menu row R awaits test cases")
-    @Test
-    void test_R_in_place_anchored_mutation() {
+    @TestData({
+            "//0/data/new/taos -> [temp=>23,wind_kph=>4.5]",
+            "//1/data/new -> [taos=>[temp=>23,wind_kph=>4.5]]"
+    })
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "@<//0/data/new/taos> >> temp + 2 % *<//0/data/new/taos/temp> % 25 % [</data/new/#>=>[[/data/new/taos=>[temp=>25,wind_kph=>4.5]],[/data/new=>[taos=>[temp=>23,wind_kph=>4.5]]]]]",
+            "@<//1/data/new> >> taos >> temp + 2 % *<//1/data/new/taos/temp> % 25 % [</data/new/#>=>[[/data/new/taos=>[temp=>23,wind_kph=>4.5]],[/data/new=>[taos=>[temp=>25,wind_kph=>4.5]]]]]"
+    })
+    void test_R_in_place_anchored_mutation(final String update, final String read, final String expected, final String layout) {
+        checkCodeEvaluate(LOG, update, read, expected);
+        checkLayout(cluster, layout);
     }
 
     /**
