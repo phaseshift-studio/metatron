@@ -23,6 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.GraphQueryReport;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.sys.space.fsSpace;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -80,6 +81,7 @@ public class LocalRelationLoadTest extends AbstractMetatronTest {
             final memSpace store = assertInstanceOf(memSpace.class, Machine.read(STORE_MOUNT));
             checkEquality(LOG, noobj(), store.read(f(ROOT + "/+")), true);
             final boolean java = implementation.equals("java");
+            final var queries = new GraphQueryReport();
             final long start = System.nanoTime();
             for (int page = 0; page < pages; page++) {
                 final String input = "graphinput:p" + page + ".mtron";
@@ -97,23 +99,24 @@ public class LocalRelationLoadTest extends AbstractMetatronTest {
                 }
             }
             final long loaded = System.nanoTime();
-            final var outgoing = neighbors(java, 0, 0);
-            final var incoming = neighbors(java, 1, 515);
-            final long queried = System.nanoTime();
+            final var outgoing = neighbors(queries, java, 0, 0);
+            final var incoming = neighbors(queries, java, 1, 515);
+            final long queryNanos = System.nanoTime() - loaded - queries.explainNanos();
             validate(store, outgoing, incoming);
             System.out.printf(Locale.ROOT, "LOCAL_GRAPH edges=%d pages=%d impl=%s load_ns=%d query_ns=%d total_ns=%d%n",
-                    rows.size(), pages, implementation, loaded - start, queried - loaded, queried - start);
+                    rows.size(), pages, implementation, loaded - start, queryNanos, loaded - start + queryNanos);
+            queries.print(implementation + " local");
         } finally {
             Machine.write(STORE_MOUNT, noobj());
             Machine.write(INPUT_MOUNT, noobj());
         }
     }
 
-    private static List<Long> neighbors(final boolean java, final int end, final long vertex) {
+    private static List<Long> neighbors(final GraphQueryReport queries, final boolean java, final int end, final long vertex) {
+        final String label = (end == 0 ? "outgoing vertex=" : "incoming vertex=") + vertex;
         final Obj answer = java
-                ? Machine.evaluate(from_(f(ROOT + "/+")).merge_().is_(rshift_(jnt(end)).eq_(jnt(vertex))).rshift_(jnt(1 - end)).merge_(lst()))
-                : Machine.evaluate("from(<" + ROOT + "/+>)>-.is(rshift(" + end + ").eq(" + vertex + ")).rshift(" + (1 - end) + ").merge?hop=0([,])");
-        if (answer.isFail()) throw answer.asFail().asException();
+                ? queries.evaluate(label, Machine::evaluate, from_(f(ROOT + "/+")).merge_().is_(rshift_(jnt(end)).eq_(jnt(vertex))).rshift_(jnt(1 - end)).merge_(lst()))
+                : queries.evaluate(label, "from(<" + ROOT + "/+>)>-.is(rshift(" + end + ").eq(" + vertex + ")).rshift(" + (1 - end) + ").merge?hop=0([,])");
         return answer.lstValue().stream().map(Obj::intValue).toList();
     }
 

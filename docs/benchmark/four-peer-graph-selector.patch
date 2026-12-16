@@ -70,8 +70,8 @@ diff --git a/src/main/java/studio/phaseshift/metatron/isa/m/type/impl/PartitionI
 diff --git a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
 --- a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
 +++ b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
-@@ -233,7 +233,7 @@
-     private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final PhaseTimes times) {
+@@ -247,7 +247,7 @@
+     private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final GraphQueryReport queries, final PhaseTimes times) {
          // Submit a page at a time. The reader fan-out, partition, writes and owner-local lookups all run in mtron.
          for (int page = 0; page < pages; page++) {
 -            final long[] marks = new long[2];

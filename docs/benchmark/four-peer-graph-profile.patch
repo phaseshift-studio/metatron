@@ -37,10 +37,9 @@ index 26adf70f0..2a11395a5 100644
          // THE LANES, one per route and place a member's walk reaches, in the order members first reach them: a lane is its
          // route, so routes that run the same code fold their shares apart
 diff --git a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
-index a6cd71018..615708cac 100644
 --- a/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
 +++ b/src/test/java/studio/phaseshift/metatron/isa/m/mach/network/DistributedRelationLayoutTest.java
-@@ -31,6 +31,8 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+@@ -32,6 +32,8 @@
  import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
  import studio.phaseshift.metatron.isa.m.type.Obj;
 
@@ -49,28 +48,34 @@ index a6cd71018..615708cac 100644
  import java.io.IOException;
  import java.nio.file.Files;
  import java.nio.file.Path;
-@@ -150,32 +152,58 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
-         final String java = run + "/java";
+@@ -157,38 +159,64 @@
+         final var mtronQueries = new GraphQueryReport();
          final String mtron = run + "/mtron";
          try {
--            validate(java, javaWorkflow(java, domWeight, rngWeight, lookups), domWeight, rngWeight, lookups);
+-            final var result = javaWorkflow(java, domWeight, rngWeight, lookups, javaQueries);
 +            final PhaseTimes times = new PhaseTimes();
 +            final long start = System.nanoTime();
-+            final var result = javaWorkflow(java, domWeight, rngWeight, lookups, times);
++            final var result = javaWorkflow(java, domWeight, rngWeight, lookups, javaQueries, times);
 +            final long elapsed = System.nanoTime() - start;
-+            validate(java, result, domWeight, rngWeight, lookups);
-+            times.report("java", layout, elapsed);
+             validate(java, result, domWeight, rngWeight, lookups);
+             javaQueries.print("java layout=" + layout);
+             lookups.forEach(lookup -> System.out.println("GRAPH_RESULT java layout=" + layout + " " + lookup.label() + " " + result.get(lookup)));
++            times.query -= javaQueries.explainNanos();
++            times.report("java", layout, elapsed - javaQueries.explainNanos());
          } finally {
              clear(java);
          }
          try {
--            validate(mtron, mtronWorkflow(mtron, layout, lookups), domWeight, rngWeight, lookups);
+-            final var result = mtronWorkflow(mtron, layout, lookups, mtronQueries);
 +            final PhaseTimes times = new PhaseTimes();
 +            final long start = System.nanoTime();
-+            final var result = mtronWorkflow(mtron, layout, lookups, times);
++            final var result = mtronWorkflow(mtron, layout, lookups, mtronQueries, times);
 +            final long elapsed = System.nanoTime() - start;
-+            validate(mtron, result, domWeight, rngWeight, lookups);
-+            times.report("mtron", layout, elapsed);
+             validate(mtron, result, domWeight, rngWeight, lookups);
+             mtronQueries.print("mtron layout=" + layout);
+             lookups.forEach(lookup -> System.out.println("GRAPH_RESULT mtron layout=" + layout + " " + lookup.label() + " " + result.get(lookup)));
++            times.query -= mtronQueries.explainNanos();
++            times.report("mtron", layout, elapsed - mtronQueries.explainNanos());
          } finally {
              clear(mtron);
          }
@@ -92,8 +97,8 @@ index a6cd71018..615708cac 100644
          for (final var peer : peers.nodes()) checkEquality(LOG, noobj(), peer.script("<" + root + "/#> -> noobj"), true);
      }
 
--    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups) {
-+    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups, final PhaseTimes times) {
+-    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups, final GraphQueryReport queries) {
++    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups, final GraphQueryReport queries, final PhaseTimes times) {
          final Map<Lookup, List<Long>> neighbors = new HashMap<>();
          lookups.forEach(lookup -> neighbors.put(lookup, new ArrayList<>()));
          for (int page = 0; page < pages; page++) {
@@ -112,14 +117,15 @@ index a6cd71018..615708cac 100644
                  input.stream().forEach(value -> {
                      final var arrow = value.asRel();
                      final long dom = arrow.first().intValue();
-@@ -188,20 +216,28 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
+@@ -201,21 +229,29 @@
              for (int i = 0; i < PEERS; i++) {
                  final var peer = peers.node(i + 1);
                  peer.to(lst(groups.get(i)), address);
 +                final long queryStart = System.nanoTime();
 +                times.place += queryStart - placeStart;
                  for (final Lookup lookup : lookups) {
-                     final Obj answer = peer.eval(from_(address).merge_().is_(rshift_(jnt(lookup.end)).eq_(jnt(lookup.vertex)))
+                     final Obj answer = queries.evaluate(lookup.label() + " peer=//" + i + " page=" + page, peer::eval,
+                             from_(address).merge_().is_(rshift_(jnt(lookup.end)).eq_(jnt(lookup.vertex)))
                              .rshift_(jnt(1 - lookup.end)).merge_(lst()));
                      answer.lstValue().forEach(value -> neighbors.get(lookup).add(value.intValue()));
                  }
@@ -130,8 +136,8 @@ index a6cd71018..615708cac 100644
          return neighbors;
      }
 
--    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups) {
-+    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final PhaseTimes times) {
+-    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final GraphQueryReport queries) {
++    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final GraphQueryReport queries, final PhaseTimes times) {
          // Submit a page at a time. The reader fan-out, partition, writes and owner-local lookups all run in mtron.
          for (int page = 0; page < pages; page++) {
 -            final Obj written = Machine.evaluate("""
@@ -143,7 +149,7 @@ index a6cd71018..615708cac 100644
                      branch?<={0}(
                        //0 => from(<graph:left%1$d.mtron>), //1 => from(<graph:right%1$d.mtron>)
                      ).partition?hop=0(%2$s => {
-@@ -211,13 +247,23 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
+@@ -225,14 +261,24 @@
                        ?3 => -<[dom(),rng()].merge?hop=0([,]).to(<//3%3$s/p%1$d>)
                      }).count()
                      """.formatted(page, layout, root));
@@ -161,7 +167,8 @@ index a6cd71018..615708cac 100644
          for (final Lookup lookup : lookups) {
 +            final long queryStart = System.nanoTime();
              final String query = "from(<%s/+>)>-.is(rshift(%d).eq(%d)).rshift(%d)".formatted(root, lookup.end, lookup.vertex, 1 - lookup.end);
-             final Obj answer = Machine.evaluate("branch?<={0}(//0 => %1$s, //1 => %1$s, //2 => %1$s, //3 => %1$s).merge?hop=0([,])".formatted(query));
+             final Obj answer = queries.evaluate(lookup.label(),
+                     "branch?<={0}(//0 => %1$s, //1 => %1$s, //2 => %1$s, //3 => %1$s).merge?hop=0([,])".formatted(query));
              neighbors.put(lookup, answer.lstValue().stream().map(Obj::intValue).toList());
 +            times.query += System.nanoTime() - queryStart;
          }

@@ -133,6 +133,12 @@ The page size was 1,024 edges, giving 1, 5, and 10 pages. Each page was split be
 
 Both CSV cases passed at each size. The shared validator checked the exact multiset of stored edges, each edge’s physical owner, the owners holding matches, and the two neighbor lists against the original fixture. The instrumentation emits a row after that validation succeeds.
 
+### Inspect the compiled neighbor queries
+
+Each lookup now runs `explain()>>format` on the machine that will execute it. After validation, the Surefire output for `LocalRelationLoadTest` and `DistributedRelationLayoutTest` prints a `GRAPH_QUERY` block with the compiler’s table, any topology it emits, and the returned neighbor list. In the four-peer Java workflow each block identifies the peer and page. The four-peer mtron workflow explains the complete branch and gather on the coordinator. The `GRAPH_RESULT` lines give the combined neighbors for each distributed lookup.
+
+The timings above predate plan capture. Current timers exclude time spent explaining the query and print the reports after timing ends. Explaining first can warm the compiler, so repeat both sides of a timing comparison with the same diagnostics enabled.
+
 ## Reproduce
 
 The baseline used commit `a09e65680f1522c0a55730e4bb06dee6c50d0ca3`, Linux amd64 and OpenJDK `25.0.4.1+1-LTS` on `ginger.local` (AMD Ryzen 9 9900X, 12 cores, 24 logical CPUs). The fixture’s SHA-256 was `547412d952a36673e9d929238a10fde9eccec3403cc5f52477cdc23828043316`. Sizes ran sequentially through the isolated Docker test build. JVM warm-up and host load can affect these single-run timings.

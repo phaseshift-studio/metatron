@@ -27,6 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.GraphQueryReport;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.mach.type.network.PeerCluster;
 import studio.phaseshift.metatron.isa.m.type.Obj;
@@ -131,6 +132,10 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
     }
 
     private record Lookup(int end, long vertex, int owners) {
+        String label() {
+            return (end == 0 ? "outgoing vertex=" : "incoming vertex=") + vertex;
+        }
+
         boolean matches(final Edge edge) {
             return edge.end(end) == vertex;
         }
@@ -147,15 +152,23 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
                      final long dom, final int domOwners, final long rng, final int rngOwners) throws IOException {
         final var lookups = List.of(new Lookup(0, dom, domOwners), new Lookup(1, rng, rngOwners));
         final String run = "/n/run-" + UUID.randomUUID();
+        final var javaQueries = new GraphQueryReport();
         final String java = run + "/java";
+        final var mtronQueries = new GraphQueryReport();
         final String mtron = run + "/mtron";
         try {
-            validate(java, javaWorkflow(java, domWeight, rngWeight, lookups), domWeight, rngWeight, lookups);
+            final var result = javaWorkflow(java, domWeight, rngWeight, lookups, javaQueries);
+            validate(java, result, domWeight, rngWeight, lookups);
+            javaQueries.print("java layout=" + layout);
+            lookups.forEach(lookup -> System.out.println("GRAPH_RESULT java layout=" + layout + " " + lookup.label() + " " + result.get(lookup)));
         } finally {
             clear(java);
         }
         try {
-            validate(mtron, mtronWorkflow(mtron, layout, lookups), domWeight, rngWeight, lookups);
+            final var result = mtronWorkflow(mtron, layout, lookups, mtronQueries);
+            validate(mtron, result, domWeight, rngWeight, lookups);
+            mtronQueries.print("mtron layout=" + layout);
+            lookups.forEach(lookup -> System.out.println("GRAPH_RESULT mtron layout=" + layout + " " + lookup.label() + " " + result.get(lookup)));
         } finally {
             clear(mtron);
         }
@@ -165,7 +178,7 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
         for (final var peer : peers.nodes()) checkEquality(LOG, noobj(), peer.script("<" + root + "/#> -> noobj"), true);
     }
 
-    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups) {
+    private static Map<Lookup, List<Long>> javaWorkflow(final String root, final int domWeight, final int rngWeight, final List<Lookup> lookups, final GraphQueryReport queries) {
         final Map<Lookup, List<Long>> neighbors = new HashMap<>();
         lookups.forEach(lookup -> neighbors.put(lookup, new ArrayList<>()));
         for (int page = 0; page < pages; page++) {
@@ -189,7 +202,8 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
                 final var peer = peers.node(i + 1);
                 peer.to(lst(groups.get(i)), address);
                 for (final Lookup lookup : lookups) {
-                    final Obj answer = peer.eval(from_(address).merge_().is_(rshift_(jnt(lookup.end)).eq_(jnt(lookup.vertex)))
+                    final Obj answer = queries.evaluate(lookup.label() + " peer=//" + i + " page=" + page, peer::eval,
+                            from_(address).merge_().is_(rshift_(jnt(lookup.end)).eq_(jnt(lookup.vertex)))
                             .rshift_(jnt(1 - lookup.end)).merge_(lst()));
                     answer.lstValue().forEach(value -> neighbors.get(lookup).add(value.intValue()));
                 }
@@ -198,7 +212,7 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
         return neighbors;
     }
 
-    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups) {
+    private static Map<Lookup, List<Long>> mtronWorkflow(final String root, final String layout, final List<Lookup> lookups, final GraphQueryReport queries) {
         // Submit a page at a time. The reader fan-out, partition, writes and owner-local lookups all run in mtron.
         for (int page = 0; page < pages; page++) {
             final Obj written = Machine.evaluate("""
@@ -216,7 +230,8 @@ public class DistributedRelationLayoutTest extends AbstractMetatronTest {
         final Map<Lookup, List<Long>> neighbors = new HashMap<>();
         for (final Lookup lookup : lookups) {
             final String query = "from(<%s/+>)>-.is(rshift(%d).eq(%d)).rshift(%d)".formatted(root, lookup.end, lookup.vertex, 1 - lookup.end);
-            final Obj answer = Machine.evaluate("branch?<={0}(//0 => %1$s, //1 => %1$s, //2 => %1$s, //3 => %1$s).merge?hop=0([,])".formatted(query));
+            final Obj answer = queries.evaluate(lookup.label(),
+                    "branch?<={0}(//0 => %1$s, //1 => %1$s, //2 => %1$s, //3 => %1$s).merge?hop=0([,])".formatted(query));
             neighbors.put(lookup, answer.lstValue().stream().map(Obj::intValue).toList());
         }
         return neighbors;
