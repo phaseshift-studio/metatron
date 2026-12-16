@@ -42,6 +42,7 @@ import static com.google.common.math.LongMath.saturatedMultiply;
 import static studio.phaseshift.metatron.Tokens.LST_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.Helper.autoToggle;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
@@ -309,6 +310,43 @@ public interface Lst extends Poly<Lst, List<Obj>> {
                             Stream.generate(() -> TypeHelper.span(entry, null)).limit(Typer.Helper.unfolds(Typer.UNFOLD_LST, Math.max(0L, entry.tid().s().min()))) :
                             Stream.of(entry))
                     .collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        /**
+         * A WORD'S SLOTS LAID OVER A TERM'S POSITIONS (Marko, 2026-12-10): a span on the keep slot {@code _} is a run of
+         * positions, {@code {n}_} keeping n and a range as many as the slots after it leave, so {@code [{*}_,x]} keeps
+         * every segment but the last, which x meets. Any other slot takes one position, its span its power, as a lst's
+         * slots read an instruction's ({@link Lst.Helper#laid}). No more are laid than the term has positions.
+         */
+        static List<Obj> lay(final List<Obj> slots, final int positions) {
+            long spare = positions - slots.stream().mapToLong(Helper::least).sum();
+            final List<Obj> laid = new ArrayList<>();
+            for (final Obj slot : slots) {
+                long copies = least(slot);
+                final cInt span = slot.tid().s();
+                if (isKeep(slot) && !span.isExact() && 0L < spare) {
+                    final long more = null == span.max() ? spare : Math.max(0L, Math.min(spare, span.max() - copies));
+                    copies += more;
+                    spare -= more;
+                }
+                for (long copy = 0L; copy < copies && laid.size() < positions; copy++)
+                    laid.add(slot);
+            }
+            return laid;
+        }
+
+        /**
+         * The positions a slot takes at least: one, or the least of a keep slot's span.
+         */
+        private static long least(final Obj slot) {
+            return !isKeep(slot) ? 1L : Math.max(0L, null == slot.tid().s().min() ? 0L : slot.tid().s().min());
+        }
+
+        /**
+         * The keep slot, {@code _}: the identity, which hands its segment on as it is written.
+         */
+        static boolean isKeep(final Obj slot) {
+            return !slot.isNoObj() && slot.isInst() && ID_INST_TID.equals(slot.tid().basePath());
         }
 
         /**

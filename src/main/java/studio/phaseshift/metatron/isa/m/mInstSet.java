@@ -226,6 +226,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI PURE_FROM_INST_TID = M_ISA_INST_TID.extend("pure_from");
     public static final fURI HASH_INST_TID = M_ISA_INST_TID.extend(HASH);
     public static final fURI REF_INST_TID = M_ISA_INST_TID.extend("ref");
+    public static final fURI REL_PREFIX_STEPS_TID = LST_TID.poly(REL_TID.any().s(cInt.MAYBESOME()));
     public static final fURI URI_PREFIX_STEPS_TID = LST_TID.poly(URI_TID.any().s(cInt.MAYBESOME()));
     public static final fURI DERIV_INST_TID = M_ISA_INST_TID.extend("deriv");
     public static final fURI LOCALIZE_INST_TID = M_ISA_INST_TID.extend("localize"); // -<

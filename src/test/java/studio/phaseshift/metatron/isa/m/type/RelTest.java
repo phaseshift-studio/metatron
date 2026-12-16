@@ -37,12 +37,15 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.ACTION;
 import static studio.phaseshift.metatron.Tokens.ID;
 import static studio.phaseshift.metatron.Tokens.OP;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
+import static studio.phaseshift.metatron.isa.m.mInstSet.ACTION_FORM;
+import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REASSOC_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.SHUFFLE_MONOID_FORM;
@@ -53,6 +56,7 @@ import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -747,6 +751,51 @@ public class RelTest extends AbstractObjTest {
     @ParameterizedTest
     @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
     @CsvSource(value = {
+            "created::(a=>knows::(b=>c)).select([_,<>,_])    % a=>c",
+            "created::(a=>knows::(b=>c)).select([<>,_,_])    % knows::(b=>c)",
+            "(p=>q=>r).select([_,<>,_])                      % p=>r",
+            "(p=>q=>r).select([_,_])                         % p=>q",
+            "(p=>q=>r).select([_])                           % noobj",
+            "(p=>q=>r).select([,])                           % noobj",
+            "(p=>q=>r).select([<>,_,<>])                     % noobj",
+            "((p=>q)=>r).select([{*}_])                      % ((p=>q)=>r)",
+            "{a=>b,a=>c}.select([_,z])                       % {2}(a=>z)",
+            "({-2}(a=>b)).select([_,z])                      % {-2}(a=>z)",
+            "(a=>b=>c).select([_,map({<>,x}),_])            % {a=>c,a=>x=>c}",
+            "(a=>{b,c}).select([_,z])                        % {2}(a=>z)",
+            "(1=>2=>3).select([{*}_,plus(1)])                % 1=>2=>4"
+    }, delimiter = '%')
+    void testRelSelectMask(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
+    @CsvSource(value = {
+            "(p=>q=>r).deriv((p=>q))                          % q=>r",
+            "(p=>q).deriv((p=>q))                             % (p=>q).one()",
+            "(p=>q).deriv((x=>q))                             % noobj",
+            "(p=>q).deriv((p=>q=>r))                          % noobj",
+            "(p=>q=>r).deriv([,])                             % p=>q=>r",
+            "(p=>q=>r=>s).deriv([(p=>q),(q=>r)])             % r=>s",
+            "(p=>q=>r).deriv([(p=>q),(q=>r)])                % (p=>q).one()",
+            "(p=>q=>r).deriv([(q=>r),(p=>q)])                % noobj",
+            "(p=>q).deriv([(p=>q),(q=>q)])                    % noobj",
+            "(p=>q).deriv((p=>q).one())                       % p=>q",
+            "({2}(p=>q=>r)).deriv({{3}(p=>q)})               % {6}(q=>r)",
+            "({-2}(p=>q=>r)).deriv({{3}(p=>q)})              % {-6}(q=>r)",
+            "{p=>q=>r,p=>s=>t}.deriv({p=>q,p=>s})           % {q=>r,s=>t}",
+            "(p=>q=>{r,s}).deriv((p=>q))                     % {q=>r,q=>s}",
+            "created::(p=>knows::(q=>r)).deriv((p=>q))        % noobj",
+            "created::(p=>knows::(q=>r)).deriv(created::(p=>q)) % knows::(q=>r)"
+    }, delimiter = '%')
+    void testRelDerivative(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
+    @CsvSource(value = {
             "{a=>b,b=>c}.join({b=>c,c=>d})                         % {a=>b,b=>c,c=>d}",
             "{a=>b,b=>c}.meet({b=>c,c=>d})                         % b=>c",
             "{{2}(a=>b)}.join({a=>b})                               % {2}(a=>b)",
@@ -772,6 +821,19 @@ public class RelTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testRelLattice(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    void testRelWalkActions() {
+        final Rel head = rel(uri("p"), uri("q")), tail = rel(uri("q"), uri("r"));
+        final Rel walk = rel(uri("p"), tail);
+        final Inst select = instB(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, ACTION_FORM), ACTION), lst());
+        final Obj mask = TheoryHelper.instance(REL_TYPE, ACTION_FORM).atDirect(uri("one"));
+        assertEquals(walk, select.args(lst(mask)).apply(walk));
+        final Inst deriv = instB(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, MONOID_ACTION_FORM_B), ACTION), lst());
+        assertEquals(walk, deriv.args(lst(lst())).apply(walk));
+        assertEquals(tail, deriv.args(lst(lst(head))).apply(walk));
+        assertEquals(walk.one(), deriv.args(lst(lst(head, tail))).apply(walk));
     }
 
     @Test

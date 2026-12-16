@@ -797,11 +797,11 @@ public interface Uri extends Mono, Comparable<Uri> {
          */
         private static Stream<fURI> act(final fURI term, final List<Obj> word, final cInt coefficient) {
             final List<String> data = fURI.Helper.positions(term);
-            final List<Obj> slots = lay(Lst.Helper.laid(word), data.size());
+            final List<Obj> slots = Lst.Helper.lay(Lst.Helper.laid(word), data.size());
             List<Spelled> spelled = List.of(new Spelled(List.of(), cInt.ONE(), Map.of()));
             for (int i = 0; i < slots.size(); i++) {
                 final String segment = data.get(i);
-                if (isKeep(slots.get(i))) {
+                if (Lst.Helper.isKeep(slots.get(i))) {
                     spelled = spelled.stream().map(prefix -> prefix.then(List.of(segment), cInt.ONE(), Map.of()))
                             .toList();
                     continue;
@@ -829,43 +829,6 @@ public interface Uri extends Mono, Comparable<Uri> {
                 query.putAll(carried);
                 return new Spelled(longer, this.point.mult(times), query);
             }
-        }
-
-        /**
-         * A WORD'S SLOTS LAID OVER A TERM'S POSITIONS (Marko, 2026-12-10): a span on the keep slot {@code _} is a run of
-         * positions, {@code {n}_} keeping n and a range as many as the slots after it leave, so {@code [{*}_,x]} keeps
-         * every segment but the last, which x meets. Any other slot takes one position, its span its power, as a lst's
-         * slots read an instruction's ({@link Lst.Helper#laid}). No more are laid than the term has positions.
-         */
-        private static List<Obj> lay(final List<Obj> slots, final int positions) {
-            long spare = positions - slots.stream().mapToLong(Helper::least).sum();
-            final List<Obj> laid = new ArrayList<>();
-            for (final Obj slot : slots) {
-                long copies = least(slot);
-                final cInt span = slot.tid().s();
-                if (isKeep(slot) && !span.isExact() && 0L < spare) {
-                    final long more = null == span.max() ? spare : Math.max(0L, Math.min(spare, span.max() - copies));
-                    copies += more;
-                    spare -= more;
-                }
-                for (long copy = 0L; copy < copies && laid.size() < positions; copy++)
-                    laid.add(slot);
-            }
-            return laid;
-        }
-
-        /**
-         * The positions a slot takes at least: one, or the least of a keep slot's span.
-         */
-        private static long least(final Obj slot) {
-            return !isKeep(slot) ? 1L : Math.max(0L, null == slot.tid().s().min() ? 0L : slot.tid().s().min());
-        }
-
-        /**
-         * The keep slot, {@code _}: the identity, which hands its segment on as it is written.
-         */
-        private static boolean isKeep(final Obj slot) {
-            return !slot.isNoObj() && slot.isInst() && ID_INST_TID.equals(slot.tid().basePath());
         }
 
         /**

@@ -579,6 +579,19 @@ public final class mTypes {
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
+                uri(ACTION_FORM), rec(mutableMap(
+                                uri(ACTION), auto_from_(SELECT_INST_TID.dom(REL_TID.any()).rng(REL_TID.any()).args(LST_TID)).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri("scalar_add"), auto_from_(PLUS_INST_TID.dom(LST_TID).rng(LST_TID)).tryToInst(),
+                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ONE), lst(instB(ID_INST_TID.s(cInt.MAYBESOME()), lst()))), ACTION_THEORY_TID, null),
+                uri(MONOID_ACTION_FORM_B), rec(mutableMap(
+                                uri(ACTION), auto_from_(DERIV_INST_TID.dom(REL_TID.any()).rng(REL_TID.any())
+                                        .args(REL_PREFIX_STEPS_TID)).tryToInst(),
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ONE), id_().tryToInst(), uri(MONOID), uri(MUL_MONOID_FORM)),
+                        MONOID_ACTION_THEORY_TID, null),
                 uri(SHUFFLE_RIG_FORM), rec(mutableMap(
                                 uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
                                 uri(MUL), auto_from_(SHUFFLE_INST_TID.dom(REL_TID.maybeSome()).rng(REL_TID.maybeSome())).tryToInst(),

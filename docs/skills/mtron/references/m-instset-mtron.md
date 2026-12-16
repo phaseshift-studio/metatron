@@ -371,6 +371,18 @@ A list of URI prefixes acts on the URI from left to right. The empty list is the
 The second monoid action in `*uri?decq` names the list multiplication monoid, whose product
 concatenates the steps. Thus `P.deriv(S.mult(T))` equals `P.deriv(S).deriv(T)`.
 
+On rel walks, `deriv` consumes matching vertices and arrow types from the start of each walk. The last
+vertex of the prefix starts the residual walk. A full match contributes the path ring's unit
+`id()=>id()`. A miss contributes rel zero. Prefix points multiply the walk's point, and a list of
+prefixes acts from left to right.
+
+```mtron_pre
+(p=>q=>r).deriv((p=>q))                    [-- q=>r --]
+(p=>q).deriv((p=>q))                       [-- the rel unit --]
+(p=>q).deriv((x=>q))                       [-- rel zero --]
+(p=>q=>r=>s).deriv([(p=>q),(q=>r)])       [-- r=>s --]
+```
+
 On `lst::T`, the same action consumes leading letters under list concatenation.
 For relative data words made of ordinary segments, differentiation commutes with conversion. Differentiating `a/b/c` by `a/b`
 and converting to a list gives `[c]`, just as `[a,b,c].deriv([a,b])` does.
@@ -555,6 +567,17 @@ a/b/c ==[1,_,3]                                        [-- <1/b/3> (a value repl
 </bodies/+/moons/+> ==[_,?(jupiter),_,_]               [-- /bodies/jupiter/moons/+ (what both share) --]
 /bodies/jupiter/moons/io ==[{*}_,mult(radius)]         [-- {*}_ keeps every segment but the last --]
 /flybys/1 ==[_,plus(1)]                                [-- /flybys/2 (plus(1) reads its segment as an int) --]
+```
+
+A list mask on a rel walks its vertices in order. A keep slot preserves the vertex, a value
+replaces it, and code runs on the vertex. The empty URI `<>` deletes a position. A surviving
+edge keeps its type. A shortcut across deleted vertices is a plain rel. Fewer than two surviving
+vertices contribute rel zero. Each walk in a sum contributes at its point.
+
+```mtron_pre
+(p=>q=>r).select([_,<>,_])                 [-- p=>r --]
+(p=>q=>r).select([_])                      [-- rel zero --]
+(1=>2=>3).select([{*}_,plus(1)])           [-- 1=>2=>4 --]
 ```
 
 ### filtering (`?` and `is()`)

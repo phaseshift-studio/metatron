@@ -1777,6 +1777,30 @@ public final class mInsts {
                                 lhs.asRel(), inst.arg(0).asRel(), false))
                         .law(Law.pure)
                         .create(),
+                InstBuilder.build()
+                        .tid(SELECT_INST_TID, "select the vertices of each rel walk through the argument list of slots")
+                        .dom(REL_TID.any(), "the walks")
+                        .rng(REL_TID.any(), "the selected walks with at least two vertices")
+                        .argLst(LST_TYPE, "the positional mask")
+                        .body((lhs, inst) -> Rel.Helper.select(lhs, inst.arg(0).asLst()))
+                        .law(Law.pure, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
+                        .tid(DERIV_INST_TID, "consume a matching prefix of each rel walk and sum the residual walks")
+                        .dom(REL_TID.any(), "the walks")
+                        .rng(REL_TID.any(), "the residuals, with the rel unit for a complete match")
+                        .argLst(T(REL_TID.any()), "the sum of walk prefixes")
+                        .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
+                        .law(Law.pure, Law.left_distributive, Law.right_distributive)
+                        .create(),
+                InstBuilder.build()
+                        .tid(DERIV_INST_TID, "consume a list of rel walk prefixes from left to right")
+                        .dom(REL_TID.any(), "the walks")
+                        .rng(REL_TID.any(), "the residual walks")
+                        .argLst(T(REL_PREFIX_STEPS_TID), "the ordered walk prefixes")
+                        .body((lhs, inst) -> Rel.Helper.derivative(lhs, inst.arg(0)))
+                        .law(Law.pure, Law.action, Law.unit, Law.absorbing, Law.right_distributive)
+                        .create(),
                 // A RELATION IS A STREAM OF RELS, ITS HEADS COUPLED (Marko, 2026-11-28 and 2026-12-04): the sum joins
                 // the
                 // heads by rec's merge and unwraps the rec back into rels (Rel.Helper.sum), so rels of one head are one

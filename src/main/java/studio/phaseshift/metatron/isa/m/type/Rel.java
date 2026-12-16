@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -437,7 +438,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             end.stream().forEach(member -> {
                 final cInt point = member.tid().p();
                 if (!point.isExact() || null == point.min())
-                    throw MTronException.of("a meet and a join compare points, and %s holds a range", member);
+                    throw MTronException.of("expected an exact arrow point, but %s holds a range", member);
                 final Obj unit = member.p(cInt.ONE());
                 if (member.isRel()) {
                     final var ends = member.asRel().jvm();
@@ -449,6 +450,122 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             });
             points.values().removeIf(mass -> mass == 0);
             return points;
+        }
+
+        /** A walk in vertex order. Each boundary between adjacent vertices carries the type of its arrow. */
+        private record Walk(Obj tree, List<Obj> vertices, List<fURI> arrows) {
+            Walk(final Obj tree) {
+                this(tree, new ArrayList<>(), new ArrayList<>());
+                read(tree);
+            }
+
+            private void read(final Obj node) {
+                if (node.isRel()) {
+                    read(node.asRel().first());
+                    arrows.add(node.tid());
+                    read(node.asRel().second());
+                } else vertices.add(node);
+            }
+
+            Obj project(final List<Obj> selected) {
+                final List<Part> leaves = new ArrayList<>(selected.size());
+                for (int i = 0; i < selected.size(); i++)
+                    leaves.add(new Part(selected.get(i), i, i));
+                final Part part = rebuild(tree, leaves.iterator());
+                return part.first == part.last ? rel_noobj().zero() : part.value;
+            }
+
+            private static Part rebuild(final Obj node, final Iterator<Part> leaves) {
+                if (!node.isRel()) return leaves.next();
+                final Part left = rebuild(node.asRel().first(), leaves);
+                final Part right = rebuild(node.asRel().second(), leaves);
+                if (left.value.isNoObj()) return right;
+                if (right.value.isNoObj()) return left;
+                final fURI type = left.last + 1 == right.first ? node.tid() : REL_TID;
+                return new Part(rel(left.value, right.value, type, null), left.first, right.last);
+            }
+        }
+
+        private record Part(Obj value, int first, int last) { }
+
+        /** Each word of the mask acts on the vertices of each walk, at the product of their points. */
+        public static Obj select(final Obj graph, final Lst mask) {
+            final var masks = Lst.Helper.words(mask.lstValue(), mask.tid().p());
+            final List<Obj> result = new ArrayList<>();
+            points(graph).forEach((tree, point) -> {
+                final Walk walk = new Walk(tree);
+                masks.forEach((word, weight) -> {
+                    final List<Obj> slots = Lst.Helper.lay(Lst.Helper.laid(word), walk.vertices.size());
+                    final List<Obj> selected = new ArrayList<>(Collections.nCopies(walk.vertices.size(), noobj()));
+                    select(walk, slots, 0, selected, cInt.of(point).mult(weight), result);
+                });
+            });
+            return objs(result.stream());
+        }
+
+        private static void select(final Walk walk, final List<Obj> slots, final int index,
+                                   final List<Obj> selected, final cInt weight, final List<Obj> result) {
+            if (index == slots.size()) {
+                points(walk.project(selected)).forEach((arrow, mass) -> result.add(arrow.p(weight.mult(cInt.of(mass)))));
+                return;
+            }
+            final Obj slot = slots.get(index);
+            final Obj vertex = walk.vertices.get(index);
+            if (Lst.Helper.isKeep(slot)) {
+                selected.set(index, vertex);
+                select(walk, slots, index + 1, selected, weight, result);
+                return;
+            }
+            slot.apply(vertex).stream().forEach(answer -> {
+                if (answer.isFail()) {
+                    result.add(answer);
+                    return;
+                }
+                final Obj value = answer.p(cInt.ONE());
+                final boolean omit = value.equals(Uri.ONE) || value.isStr() && value.strValue().isEmpty();
+                selected.set(index, omit ? noobj() : value);
+                select(walk, slots, index + 1, selected, weight.mult(answer.tid().p()), result);
+            });
+        }
+
+        /** Consume each prefix in order, multiplying points and retaining the vertex at the join. */
+        public static Obj derivative(final Obj graph, final Obj prefix) {
+            if (!prefix.isLst()) return consume(graph, prefix);
+            final Lst steps = prefix.asLst();
+            final List<Obj> result = new ArrayList<>();
+            Lst.Helper.words(steps.lstValue(), steps.tid().p()).forEach((word, weight) -> {
+                Obj suffix = graph;
+                for (final Obj step : word) {
+                    if (!step.isRel()) throw MTronException.of("rel deriv expects a rel prefix, got %s", step);
+                    suffix = consume(suffix, step);
+                }
+                suffix.stream().map(term -> term.p(term.tid().p().mult(weight))).forEach(result::add);
+            });
+            return objs(result.stream());
+        }
+
+        private static Obj consume(final Obj graph, final Obj prefixes) {
+            final var terms = points(graph);
+            final List<Obj> result = new ArrayList<>();
+            points(prefixes).forEach((prefix, coefficient) -> {
+                final Walk head = new Walk(prefix);
+                terms.forEach((tree, mass) -> {
+                    final Walk walk = new Walk(tree);
+                    final Obj residual;
+                    if (prefix.asRel().isOne()) residual = tree;
+                    else if (head.vertices.size() > walk.vertices.size()
+                            || !walk.vertices.subList(0, head.vertices.size()).equals(head.vertices)
+                            || !walk.arrows.subList(0, head.arrows.size()).equals(head.arrows)) return;
+                    else if (head.vertices.size() == walk.vertices.size()) residual = rel_noobj().one();
+                    else {
+                        final List<Obj> suffix = new ArrayList<>(walk.vertices);
+                        Collections.fill(suffix.subList(0, head.arrows.size()), noobj());
+                        residual = walk.project(suffix);
+                    }
+                    result.add(residual.p(Math.multiplyExact(mass, coefficient)));
+                });
+            });
+            return objs(result.stream());
         }
 
         /** The walks in the box product, one coordinate moving at each step. */
