@@ -361,15 +361,19 @@ range is wider than its fiber's type of the same form, a fiber that may be absen
 
 A fiber's keys are the bundle's (Marko, 2026-12-15), and the rule lives at the `at()` boundary, never in an
 instruction: `MRec` overrides `at`, `atDirect` and the write `at(key, value, operation)`, and on a rec whose type is a
-bundle (`FiberedRec.Helper.isBundle`, cached per tid, since a space read reassembles a bundle as a plain `MRec`) they
-go to `FiberedRec.Helper.read` and `write`. It is one level: a read asks a relative key at the bundle's own level
-and of each fiber's value at that value's own level (`Rec.Helper.atToggle`, as the lift reads a fiber), so a fiber
-that is a bundle answers its own fields, and sums the answers; past the key's first step a value answers as itself. A
-write lands in each fiber whose value holds the key, at the value's own level, and at the bundle's own key when the
-bundle holds it or no level does. `Poly.Helper.updatePolyRecursion` sends a bundle to `updateBundleRecursion`, which
-gives each rule to the fibers whose values hold its key and to the bundle's own fields, and runs the plain update at
-each level; a path key is written below its first key. A type judges the bundle's own fields: `Type.Helper.own` is a
-plain `REC` view with no vid, since an obj built at an address is written there.
+bundle they go to `FiberedRec.Helper.read` and `write`. The type decides, since a space read reassembles a bundle as a
+plain `MRec`: each instance keeps its last answer of `FiberedRec.Helper.isBundle` for its tid and the type graph's
+generation, so a redeclared type is asked again, and a type that cannot be determined is no bundle's. It is one
+level, and every key is asked: a read asks the key at the bundle's own level and of each poly a fiber holds at that
+poly's own level (`Rec.Helper.atToggle`, as the lift reads a fiber), so a fiber that is a bundle answers its own fields,
+and sums the answers; past the key's first step a value answers as itself. A write lands in each rec a fiber holds that
+holds the key, written anew at its own level, and at the bundle's own key when the bundle holds it or no fiber takes
+it; a fiber the lift never writes back (`FiberedRec.Helper.writtenBack`: a pattern or a namespace) takes no write.
+`Poly.Helper.updatePolyRecursion` sends a bundle to `updateBundleRecursion`, which gives each rec a fiber holds the
+rules for the keys it holds and the bundle's own fields the rest, running the plain update at each level, and
+`updateRecRecursion` reads a path rule as the nested rule it spells (`nestedRules`). A type, and a rec pattern in
+`Rec.test`, judge the bundle's own fields: `FiberedRec.Helper.own` is a plain `REC` view with no vid, since an obj
+built at an address is written there.
 
 The default processor is **`SwarmProcessor`** (extends `VirtualThread`, implements `MonadProcessor`), a monadic step
 loop over three queues stored in its rec:

@@ -735,8 +735,12 @@ Modifies a value at a uri address (or on stack if not addressed):
 @xyz/c/d>>=10                           [-- write 10 to path --]
 [1,2]@a >>= [_,+4]                      [-- [1,6]@a  (second element +4) --]
 [a=>1,b=>2] >>= [b=>none]               [-- [a=>1]  (remove field b) --]
+[q=>[tz=>1]] >>= [q/tz=>plus(1)]        [-- [q=>[tz=>2]]  (a path rule is the nested rule [q=>[tz=>plus(1)]]) --]
 @<people/+>.>>= [name=>"Micky Mouse"]   [-- wildcard update --]
 ```
+
+A rule at a path updates below its first key, as the nested rule it spells does. Where the first key holds no poly, the
+path is added as a key of its own: `[a=>5] >>= [a/b=>6]` is `[a=>5,a/b=>6]`.
 
 `@` means "anchor the write-back to the VID" (persist).  `*` means "anonymous copy" (no write-back):
 

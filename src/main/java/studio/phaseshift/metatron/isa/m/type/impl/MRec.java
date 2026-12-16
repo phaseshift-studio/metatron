@@ -39,9 +39,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
 public class MRec extends MObj implements Rec {
 
-    // the tid this rec last found a bundle's type, and the one it last found none (bundled())
-    private transient fURI bundleTid;
-    private transient fURI plainTid;
+    // the last answer of bundled(), whole in one reference
+    private transient Bundled bundled;
 
     public MRec(final Map<Obj, Obj> value, final fURI tid, final fURI vid) {
         super(Rec.Helper.cleanMap(value), null == tid ? REC_TID : tid, vid);
@@ -147,23 +146,27 @@ public class MRec extends MObj implements Rec {
     }
 
     /**
-     * IS THIS REC A BUNDLE? A plain rec never is; any other asks its type once for each tid it has, once the machine
-     * is up. Each answer is one reference, so a thread that sees another's write half done asks again.
+     * IS THIS REC A BUNDLE? A plain rec never is; any other asks its type once for each tid it has and each generation
+     * of the type graph, so a type declared, cleared or redeclared after the rec was made is the one asked, once the
+     * machine is up.
      */
     private boolean bundled() {
         final fURI tid = this.tid();
-        if (null == tid || REC_TID == tid || tid == this.plainTid)
+        if (null == tid || REC_TID == tid || !Machine.loaded())
             return false;
-        if (tid == this.bundleTid)
-            return true;
-        if (!Machine.loaded())
-            return false;
-        final boolean bundled = FiberedRec.Helper.isBundle(tid);
-        if (bundled)
-            this.bundleTid = tid;
-        else
-            this.plainTid = tid;
-        return bundled;
+        final long generation = Machine.current().memory().typeGraph().generation();
+        final Bundled last = this.bundled;
+        if (null != last && tid == last.tid() && generation == last.generation())
+            return last.bundle();
+        final boolean bundle = FiberedRec.Helper.isBundle(tid);
+        this.bundled = new Bundled(tid, generation, bundle);
+        return bundle;
+    }
+
+    /**
+     * What {@link #bundled()} answered, for which tid and at which generation of the type graph.
+     */
+    private record Bundled(fURI tid, long generation, boolean bundle) {
     }
 
     @Override

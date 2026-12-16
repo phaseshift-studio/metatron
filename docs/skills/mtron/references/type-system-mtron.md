@@ -736,10 +736,14 @@ KEY asked of registered fibers. And there is no need to shadow as we can return 
 key through `Rec.at` asks each fiber too, so `>>name` reads `>>{name,role/name}` and answers every value it finds. It
 is one level (Marko, 2026-12-15: "we are asking for the fibers of x, not the fibers of x's fibers"): a fiber that is
 itself a bundle answers its own fields, and depth is written, as a path through the slots (`fiber2/a`, the fiber's own
-fiber2) or a path slot in the bracket. A write takes the same keys: `>>=` updates a key at every level that holds it,
-and adds a key none holds at the bundle's own. A branch uri (a trailing `/`) answers the relation that yielded each
-value, and the converse answers the path it walked, as on any rec. The bundle's TYPE is judged on its own fields: a
-fiber's keys answer reads, never a shape check.
+fiber2) or a path slot in the bracket. Every key is asked, an int or a str too, and a fiber that holds a bag answers
+with each rec in it. A write takes the same keys: `>>=`, and a write at an address into a stored bundle (`bx/obj ->
+99`), update a key at every level that holds it, and add a key none holds at the bundle's own; an address read
+(`*bx/obj`) reads as `>>` does. A fiber the bundle never writes back, a pattern's matches (`rec[stops/+]`) or a
+namespace's (`rec[geo:location]`), is read as the lift reads it and takes no write. A branch uri (a trailing `/`)
+answers the relation that yielded each value, and the converse answers the path it walked, as on any rec. The bundle's
+TYPE is judged on its own fields, and so is a rec pattern it is tested against: a fiber's keys answer reads, never a
+shape check.
 
 ```mtron_pre
 [HEADER] a fiber's keys are the bundle's: one level, and nothing shadows

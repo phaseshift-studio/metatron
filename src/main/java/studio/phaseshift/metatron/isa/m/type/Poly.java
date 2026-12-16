@@ -431,39 +431,80 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
         }
 
         /**
-         * AN UPDATE RUNS WHERE A READ READS (Marko, 2026-12-15: writes take the same rewrite as reads), one level, as
-         * {@link FiberedRec.Helper#read} reads: a fiber whose value holds a rule's key takes the rule at that value's own
-         * level, and the bundle's own fields take the rules for the keys they hold and for the keys no level holds,
-         * which the update adds to the bundle. A rule that names a fiber's slot goes there, and the value answers as
+         * AN UPDATE RUNS WHERE A READ READS (Marko, 2026-12-15: "writes take the same obj"), one level, as
+         * {@link FiberedRec.Helper#read} reads: each rec a fiber holds takes the rules for the keys it holds, at its own
+         * level, and the bundle's own fields take the rules for the keys they hold and for the keys no fiber takes,
+         * which the update adds to the bundle. Only a fiber the bundle writes back takes rules
+         * ({@link FiberedRec.Helper#writtenBack}). A rule that names a fiber's slot goes there, and the value answers as
          * itself.
          */
         private static Obj updateBundleRecursion(final Rec bundle, final Rec rhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-            final List<fURI> fibers = bundle.type().fibers();
+            final Map<fURI, Obj> fibers = new LinkedHashMap<>();
+            for (final fURI fiber : bundle.type().fibers())
+                if (FiberedRec.Helper.writtenBack(fiber))
+                    fibers.put(fiber, Rec.Helper.atToggle(bundle, uri(fiber), false));
             final Map<Obj, Obj> own = new LinkedHashMap<>();
-            final Map<fURI, Map<Obj, Obj>> fibered = new LinkedHashMap<>();
+            final Set<fURI> taking = new LinkedHashSet<>();
             for (final Map.Entry<Obj, Obj> rule : rhs.jvm().entrySet()) {
-                boolean held = false;
-                if (rule.getKey().isUri() && rule.getKey().uriValue().isRelative())
-                    for (final fURI fiber : fibers) {
-                        final Obj at = Rec.Helper.atToggle(bundle, uri(fiber), false);
-                        if (at.isRec() && !Rec.Helper.atToggle(at.asRec(), rule.getKey(), false).isNoObj()) {
-                            fibered.computeIfAbsent(fiber, f -> new LinkedHashMap<>()).put(rule.getKey(), rule.getValue());
-                            held = true;
-                        }
+                boolean taken = false;
+                for (final Map.Entry<fURI, Obj> fiber : fibers.entrySet())
+                    if (fiber.getValue().stream().anyMatch(member -> FiberedRec.Helper.holds(member, rule.getKey()))) {
+                        taking.add(fiber.getKey());
+                        taken = true;
                     }
-                if (!held || !Rec.Helper.atToggle(bundle, rule.getKey(), false).isNoObj())
+                if (!taken || FiberedRec.Helper.holds(bundle, rule.getKey()))
                     own.put(rule.getKey(), rule.getValue());
             }
-            // each fiber's value takes its rules as the rec it is, then the bundle's own fields take theirs, under the
-            // bundle's type and address
+            // each rec a fiber holds takes the rules for the keys it holds, as the rec it is; then the bundle's own
+            // fields take theirs, under the bundle's type and address
             Rec moved = rec(new LinkedHashMap<>(bundle.jvm()));
-            for (final Map.Entry<fURI, Map<Obj, Obj>> entry : fibered.entrySet())
-                moved = moved.at(uri(entry.getKey()), updateRecRecursion(Rec.Helper.<Obj>atToggle(bundle, uri(entry.getKey()), false).asRec(),
-                        rec(entry.getValue()), operation), REPLACE_VALUE);
-            return updateRecRecursion(moved.<Rec>self(moved.jvm(), bundle.tid(), bundle.vid()), fibered.isEmpty() ? rhs : rec(own), operation);
+            for (final fURI fiber : taking)
+                moved = moved.at(uri(fiber), objs(fibers.get(fiber).stream().map(member -> {
+                    final Map<Obj, Obj> rules = new LinkedHashMap<>();
+                    rhs.jvm().forEach((key, rule) -> {
+                        if (FiberedRec.Helper.holds(member, key))
+                            rules.put(key, rule);
+                    });
+                    return rules.isEmpty() ? member : updateRecRecursion(member.asRec(), rec(rules), operation);
+                }).toList()), REPLACE_VALUE);
+            return updateRecRecursion(moved.<Rec>self(moved.jvm(), bundle.tid(), bundle.vid()), taking.isEmpty() ? rhs : rec(own), operation);
         }
 
-        private static Obj updateRecRecursion(final Rec lhs, final Rec rhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+        /**
+         * A PATH RULE IS THE NESTED RULE IT SPELLS, as flat, path-keyed and nested recs are one term (Marko, 2026-11-24:
+         * [a/b=>35]>>a is [b=>35]): {@code q/tz=>'+0000'} is {@code q=>[tz=>'+0000']}, so it updates what q holds as
+         * q's own update does, a lst or a bundle at q too, and the rules below one key gather into one. A rule stays as
+         * written where its path is a key of the rec, where its first key holds no poly ({@code [a=>5] >>= [a/b=>6]}
+         * keeps a's 5 beside the a/b it adds), or where that key's own rule is no rec to gather into.
+         */
+        private static Rec nestedRules(final Rec lhs, final Rec rhs) {
+            final Map<Obj, Obj> rules = new LinkedHashMap<>();
+            final Map<Obj, Obj> paths = new LinkedHashMap<>();
+            rhs.jvm().forEach((key, rule) -> {
+                final fURI path = key.isUri() ? key.uriValue() : null;
+                if (null != path && path.isRelative() && 1 < path.segmentLength() && !path.hasPattern() && !path.isBranch()
+                        && key.c().isOne() && !lhs.jvm().containsKey(key)
+                        && Rec.Helper.atToggle(lhs, uri(path.head(1)), false).isPoly())
+                    paths.put(key, rule);
+                else
+                    rules.put(key, rule);
+            });
+            paths.forEach((key, rule) -> {
+                final Obj head = uri(key.uriValue().head(1));
+                final Obj gathered = rules.get(head);
+                if (null != gathered && !gathered.isRec()) {
+                    rules.put(key, rule);
+                    return;
+                }
+                final Map<Obj, Obj> below = null == gathered ? new LinkedHashMap<>() : new LinkedHashMap<>(gathered.asRec().jvm());
+                below.put(uri(key.uriValue().pretract(1)), rule);
+                rules.put(head, rec(below));
+            });
+            return rec(rules);
+        }
+
+        private static Obj updateRecRecursion(final Rec lhs, final Rec pathRhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
+            final Rec rhs = nestedRules(lhs, pathRhs);
             final Rec lhsClone = lhs.jvm().entrySet().stream().map(kv -> rel(kv.getKey().clone(), kv.getValue().clone())).collect(new CommonUtil.RecCollector());
             final Map<Obj, Obj> rhsApplied = Poly.Helper.selectRecRecursionRaw(lhsClone, rhs, (a, b) -> updatePolyRecursion(a.as(), b.as(), operation), false);
             lhsClone.jvm().forEach((lhsKey, lhsValue) -> rhsApplied.compute(lhsKey.c(cInt::one), (rhsKey, rhsValue) -> {
@@ -489,16 +530,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 if (!added.isNoObj() && (!added.isRec() || !added.asRec().isEmpty()))
                     rhsApplied.put(key, added);
             });
-            // A PATH KEY IS WRITTEN WHERE IT WAS READ: below its first key, never as a key of its own (q/tz=>'+0000' moves
-            // the tz in q, as >>q/tz reads it), unless the rec holds that path as a key
-            final List<Obj> paths = rhsApplied.keySet().stream().filter(key -> key.isUri() && key.uriValue().isRelative()
-                    && 1 < key.uriValue().segmentLength() && !key.uriValue().hasPattern() && !lhs.jvm().containsKey(key)).toList();
-            Rec nested = rec(new LinkedHashMap<>(rhsApplied));
-            for (final Obj path : paths) {
-                final Obj value = nested.jvm().remove(path);
-                nested = nested.at(path, value, IMMUTABLE);
-            }
-            final Obj result = operation.apply(lhsClone, nested.jvm());
+            final Obj result = operation.apply(lhsClone, rhsApplied);
             return CommonUtil.orderIntRec(result, lhs).vid(lhs.vid()).tid(lhs.tid());
         }
 

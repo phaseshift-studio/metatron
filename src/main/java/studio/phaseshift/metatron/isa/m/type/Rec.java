@@ -148,9 +148,11 @@ public interface Rec extends Poly<Rec, Map<Obj, Obj>> {
         if (Obj.Helper.isAuto(rhs))
             return true;
         if (rhs.isRec()) {
+            // a shape is judged on a bundle's own fields: a fiber's keys answer reads, never a shape check
+            final Rec judged = FiberedRec.Helper.own(this).asRec();
             // a run is no single witness: Helper.runs counts the entries that fill its slots
-            return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.witness(this, r.jvm().get0(), r.jvm().get1()).holds())
-                    && Helper.runs(this, rhs.asRec());
+            return rhs.asRec().elements().allMatch(r -> Helper.isRun(r.jvm().get0()) || Helper.witness(judged, r.jvm().get0(), r.jvm().get1()).holds())
+                    && Helper.runs(judged, rhs.asRec());
         } else {
             return Poly.super.test(rhs);
         }

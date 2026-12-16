@@ -684,7 +684,14 @@ public class FiberedRecTest extends AbstractMetatronTest {
      * ONE LEVEL (Marko, 2026-12-15: "we are asking for the fibers of x, not the fibers of x's fibers"): a fiber that is
      * itself a bundle answers its own fields, so the {@code a} in its fiber2 is not the outer bundle's. Depth is
      * written: fiber2 is one of the fiber's own keys, so {@code fiber2/a} reaches it, and {@code >>fiber} makes the
-     * inner bundle the one asked. An update reaches the same places a read does.
+     * inner bundle the one asked. An update reaches the same places a read does, and a path rule is the nested rule it
+     * spells, so {@code fiber/a} asks the inner bundle as {@code >>fiber>>a} does.
+     * <p>
+     * Every key is asked, an int too, and a pattern reads each level's matches. A fiber holding a bag answers with
+     * each rec in it, and each takes the update of the keys it holds. A fiber the bundle never writes back, a pattern's
+     * matches ({@code trail[stops/+]}) or a namespace's ({@code loc[geo:location]}), is read as the lift reads it and
+     * takes no write, so a key only it holds is added to the bundle's own fields. An address into a stored bundle
+     * ({@code *bx/obj}) reads as {@code >>} does.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -700,6 +707,18 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "person -> rec[role]::T[?[name=>str::T,role=>ninja::T]]@person",
             "nest -> noobj",
             "nest -> rec[fiber2]::T@nest",
+            "trail -> noobj",
+            "trail -> rec[stops/+]::T@trail",
+            "loc -> noobj",
+            "loc -> rec[geo:location]::T@loc",
+            "opt -> noobj",
+            "opt -> rec[{?}role]::T@opt",
+            "pairbox -> noobj",
+            "pairbox -> rec[a,b]::T@pairbox",
+            "rider -> noobj",
+            "rider -> rec[role,mount]::T@rider",
+            "hurt -> noobj",
+            "|inst?ninja<=ninja(x=>int::T){ >>= [hp=> - *x] }@hurt",
             "bx -> box::[obj=>32,fiber=>[obj=>22]]@bx",
     })
     @CsvSource(value = {
@@ -729,6 +748,34 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>a/                         % {a=>1,fiber/a=>2}",
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [a=>plus(10)]           % box::[a=>11,fiber=>nest::[a=>12,fiber2=>[a=>3]]]",
             "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [fiber2/a=>plus(10)]    % box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>13]]]",
+            // a path rule is the nested rule it spells: through a fiber the fiber is asked, as >> asks it; a bag at the
+            // path is replaced, not appended to, and a first key that holds no poly keeps its value
+            "box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]] >>= [fiber/a=>plus(10)]     % box::[a=>1,fiber=>nest::[a=>12,fiber2=>[a=>13]]]",
+            "[x=>box::[obj=>32,fiber=>[obj=>22]]] >>= [x/obj=>plus(1)]                  % [x=>box::[obj=>33,fiber=>[obj=>23]]]",
+            "[q=>[tz=>{1,2}]] >>= [q/tz=>3]                                             % [q=>[tz=>3]]",
+            "[a=>5] >>= [a/b=>6]                                                        % [a=>5,a/b=>6]",
+            // every key is asked, an int too, and a pattern reads each level's matches
+            "box::[0=>a,fiber=>[0=>b]]>>0                                               % {a,b}",
+            "box::[obj=>32,fiber=>[obj=>22]]>><+>                                       % {32,[obj=>22],22}",
+            "box::[obj=>32,fiber=>[obj=>22]]>><+/>                                      % {obj=>32,fiber=>[obj=>22],obj=>22}",
+            // an address into a stored bundle reads as >> does
+            "*bx/obj                                                                    % {32,22}",
+            // a fiber that holds a bag: each rec in it answers, and takes the update of the keys it holds
+            "box::[obj=>32,fiber=>{[obj=>1,n=>1],[obj=>2,n=>2]}]>>obj                   % {32,1,2}",
+            "box::[obj=>32,fiber=>{[obj=>1,n=>1],[obj=>2,n=>2]}] >>= [obj=>plus(1)]     % box::[obj=>33,fiber=>{[obj=>2,n=>1],[obj=>3,n=>2]}]",
+            // a pattern's matches and a namespace's fiber are read, and take no write: a key only they hold is added
+            "trail::[stops=>[[obj=>1],[obj=>2]]]>>obj                                    % {1,2}",
+            "trail::[stops=>[[obj=>1],[obj=>2]]]>>obj/                                   % obj=>{1,2}",
+            "trail::[stops=>[[obj=>1],[obj=>2]]] >>= [obj=>9]                            % trail::[stops=>[[obj=>1],[obj=>2]],obj=>9]",
+            "loc::[name=>'k',geo:location=>[lat=>1,lng=>2]]>>lat                         % 1",
+            "loc::[name=>'k',geo:location=>[lat=>1,lng=>2]] >>= [lat=>9]                 % loc::[name=>'k',geo:location=>[lat=>1,lng=>2],lat=>9]",
+            // an absent optional fiber is not asked
+            "opt::[name=>'x']>>name                                                     % 'x'",
+            "opt::[name=>'x'] >>= [name=>'y']                                           % opt::[name=>'y']",
+            // a fiber named at coefficient one is the bundle's own field: a sibling fiber's key does not stand in for it
+            "pairbox::[a=>[b=>1]]                                                       % <ERROR>",
+            // the lift reads a fiber's value at the bundle's own level: the role the mount holds is no second role
+            "rider::[role=>ninja::[name=>'a',hp=>10],mount=>[role=>ninja::[name=>'b',hp=>20]]].hurt(1)   % rider::[role=>ninja::[name=>'a',hp=>9],mount=>[role=>ninja::[name=>'b',hp=>20]]]",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAFibersKeysAreTheBundles(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -745,17 +792,81 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "box -> rec[fiber]::T@box",
             "nest -> noobj",
             "nest -> rec[fiber2]::T@nest",
+            "opt -> noobj",
+            "opt -> rec[{?}role]::T@opt",
             "bx -> box::[obj=>32,fiber=>[obj=>22]]@bx",
+            "cp -> *bx",
             "nx -> box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]@nx",
+            "bm -> box::[obj=>32,fiber=>{[obj=>1,n=>1],[obj=>2,n=>2]}]@bm",
+            "ox -> opt::[name=>'x']@ox",
     })
     @CsvSource(value = {
-            // write            % read back     % stored
-            "bx/obj -> 99       % *bx           % box::[obj=>99,fiber=>[obj=>99]]",
-            "bx/c -> 7          % *bx           % box::[obj=>32,fiber=>[obj=>22],c=>7]",
-            "nx/a -> 9          % *nx           % box::[a=>9,fiber=>nest::[a=>9,fiber2=>[a=>3]]]",
+            // write            % read back         % stored
+            "bx/obj -> 99       % *bx               % box::[obj=>99,fiber=>[obj=>99]]",
+            "bx/c -> 7          % *bx               % box::[obj=>32,fiber=>[obj=>22],c=>7]",
+            "nx/a -> 9          % *nx               % box::[a=>9,fiber=>nest::[a=>9,fiber2=>[a=>3]]]",
+            "bm/obj -> 9        % *bm               % box::[obj=>9,fiber=>{[obj=>9,n=>1],[obj=>9,n=>2]}]",
+            "ox/name -> 'y'     % *ox               % opt::[name=>'y']",
+            // a copy of the bundle keeps its fiber: the write makes new values, it changes none in place
+            "bx/obj -> 99       % *cp>>fiber>>obj   % 22",
     }, delimiter = '%', quoteCharacter = '~')
     public void testAWriteGoesWhereTheKeyLives(final String evaluate, final String fetch, final String stored) {
         AbstractMetatronTest.checkCodeEvaluate(LOG, evaluate, fetch, stored);
+    }
+
+    /**
+     * A RAW READ IS FLAT TOO ({@link Rec#atDirect}): a bundle's fibers answer it as they answer {@link Rec#at}, and a
+     * value that resolves on read ({@code !*<../x>}) stays unresolved in it, a fiber's too.
+     */
+    @Training.SkipTraining(reason = "asserts the raw read of a parsed bundle, not what an expression evaluates to")
+    @ParameterizedTest
+    @TestData(value = {
+            "box -> noobj",
+            "box -> rec[fiber]::T@box",
+    })
+    @CsvSource(value = {
+            // bundle                                       % key  % read     % raw answers % one raw answer resolves on read
+            "box::[obj=>32,fiber=>[obj=>22]]                % obj  % {32,22}  % 2           % false",
+            "box::[obj=>32,fiber=>[x=>5,obj=>!*<../x>]]     % obj  % {32,5}   % 2           % true",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testARawReadIsFlat(final String bundle, final String key, final String read, final long raw, final boolean auto) {
+        final Rec value = ObjmtronSerializer.parse(bundle).asRec();
+        final Obj at = ObjmtronSerializer.parse(key);
+        assertEquals(ObjmtronSerializer.parse(read), value.<Obj>at(at), bundle + ">>" + key);
+        assertEquals(raw, value.<Obj>atDirect(at).stream().count(), bundle + " read raw at " + key);
+        assertEquals(auto, value.<Obj>atDirect(at).stream().anyMatch(answer -> Obj.Helper.isAuto(answer) || Obj.Helper.isAutoPointer(answer)),
+                bundle + " read raw at " + key);
+    }
+
+    /**
+     * A BUNDLE IS JUDGED ON ITS OWN FIELDS: a fiber's keys answer reads, never a shape check. A soldier whose own age
+     * and whose role's weapon would together fill {@code mixed}'s shape is no {@code mixed}, and one that holds both
+     * itself is. A rider is a ninja by its own role, and not by the role its mount holds.
+     */
+    @Training(
+            instruction = "given the definitions in the test data, does {{{value}}} match {{{type}}}?",
+            input = "{{{@TestData}}}; {{{value}}}.isa({{{type}}}).count().gt(0)",
+            output = "{{{matches}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "ninja -> noobj",
+            "ninja -> rec::T[?[hp=>int::T]]@ninja",
+            "mixed -> noobj",
+            "mixed -> rec::T[?[age=>int::T,weapon=>str::T]]@mixed",
+            "soldier -> noobj",
+            "soldier -> rec[role]::T@soldier",
+            "rider -> noobj",
+            "rider -> rec[role,mount]::T@rider",
+    })
+    @CsvSource(value = {
+            // value                                                          % type       % matches
+            "soldier::[age=>30,role=>[weapon=>'uzi']]                         % mixed::T   % false",
+            "soldier::[age=>30,weapon=>'uzi',role=>[name=>'kai']]             % mixed::T   % true",
+            "rider::[role=>ninja::[hp=>1],mount=>[role=>[hp=>2]]]             % ninja::T   % true",
+            "rider::[role=>[name=>'x'],mount=>[role=>ninja::[hp=>2]]]         % ninja::T   % false",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testABundleIsJudgedOnItsOwnFields(final String value, final String type, final boolean matches) {
+        checkMatches(LOG, value, type, matches);
     }
 
     /**
