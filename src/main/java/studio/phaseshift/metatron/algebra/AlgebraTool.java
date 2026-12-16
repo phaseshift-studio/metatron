@@ -170,6 +170,7 @@ public final class AlgebraTool {
      * ({@link #probe}).
      */
     private static final Map<Pair<fURI, fURI>, Pair<Obj, Obj>> SCALARS = Map.of(
+            Pair.with(REL_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(rel(uri("a"), jnt(1))), lst(rel(jnt(1), uri("a")))),
             Pair.with(LST_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(jnt(1)), lst(jnt(2))),
             Pair.with(URI_TID.basePath(), mInstSet.DERIV_INST_TID), Pair.with(lst(uri("a")), lst(uri("b"))),
             Pair.with(URI_TID.basePath(), mInstSet.SELECT_INST_TID), Pair.with(
@@ -1205,7 +1206,7 @@ public final class AlgebraTool {
         final boolean declared = stated.isRec() && stated.asRec().has(key);
         final Rec rules = declared ? stated.asRec() : TheoryHelper.rules(theory);
         final Rec bindings = declared ? op.block() : roles;
-        final EquationWitness witness = new EquationWitness(law, op.role(), side -> {
+        final EquationWitness witness = new EquationWitness(law, op.role(), op.inst().isGather(), side -> {
             String expression = side.toString();
             for (final String var : List.of("a", "b", "c")) {
                 if (expression.contains("*$" + var))
@@ -1238,15 +1239,17 @@ public final class AlgebraTool {
     private static final class EquationWitness {
         private final Law law;
         private final String role;
+        private final boolean gather;
         private final Function<Obj, String> display;
         private Obj motif;
         private Call observed;
         private Obj lhs, rhs, left, right;
         private Result result;
 
-        EquationWitness(final Law law, final String role, final Function<Obj, String> display) {
+        EquationWitness(final Law law, final String role, final boolean gather, final Function<Obj, String> display) {
             this.law = law;
             this.role = role;
+            this.gather = gather;
             this.display = display;
         }
 
@@ -1272,7 +1275,7 @@ public final class AlgebraTool {
                 }
             }
             final Obj verdict;
-            if (streamEquality && this.lhs != motif && closedEquality(motif.asCall().insts().getLast())) {
+            if ((streamEquality || this.gather) && this.lhs != motif && closedEquality(motif.asCall().insts().getLast())) {
                 this.left = streamTerm(this.lhs);
                 this.right = streamTerm(this.rhs);
                 verdict = equalTerms(this.left, this.right);
@@ -1649,7 +1652,7 @@ public final class AlgebraTool {
             return List.of(new Result(Law.poset, ORDER, Verdict.failed, "order(" + A + ")", "order(" + B + ")", null, null,
                                       "the declared order cannot compare the carrier's values: " + message(e)));
         }
-        final Operands inputs = new Operands(type, operands, null);
+        final Operands inputs = new Operands(type, operands, null, false);
         final String lt = mInstSet.LT_INST_TID.name();
         final String lte = mInstSet.LTE_INST_TID.name();
         final String gt = mInstSet.GT_INST_TID.name();
@@ -1730,9 +1733,9 @@ public final class AlgebraTool {
         return null;
     }
 
-    private record Operands(Type type, Pair<Obj, Obj> samples, Obj third, Map<String, Obj> slots) {
-        Operands(final Type type, final Pair<Obj, Obj> samples, final Obj third) {
-            this(type, samples, third, new LinkedHashMap<>());
+    private record Operands(Type type, Pair<Obj, Obj> samples, Obj third, boolean gather, Map<String, Obj> slots) {
+        Operands(final Type type, final Pair<Obj, Obj> samples, final Obj third, final boolean gather) {
+            this(type, samples, third, gather, new LinkedHashMap<>());
             this.slots.put("a", samples.get0());
             this.slots.put("b", samples.get1());
         }
@@ -1756,7 +1759,7 @@ public final class AlgebraTool {
                 return Matcher.quoteReplacement("*$" + name);
             });
             final Call motif = ObjmtronSerializer.parse(equation).asCall();
-            final EquationWitness witness = new EquationWitness(law, role, Obj::toString);
+            final EquationWitness witness = new EquationWitness(law, role, operands.gather(), Obj::toString);
             verify(MRec.rec(bindings), operands.type(), List.of(pair.get0(), pair.get1()),
                    MRec.rec(uri(law.name()), lst(motif)), witness, false);
             return new Result(law, role, witness.result.verdict(), lhs, rhs, witness.left, witness.right, null);
@@ -1841,7 +1844,7 @@ public final class AlgebraTool {
         }
         final Obj probe = operands.get0();
         final Obj partner = operands.get1();
-        final Operands inputs = new Operands(type, operands, third);
+        final Operands inputs = new Operands(type, operands, third, op.inst().isGather());
         final Roles roles = roles(type);
         for (final Law law : claimed) {
             final String probeReason = degenerate(type, probe, partner);

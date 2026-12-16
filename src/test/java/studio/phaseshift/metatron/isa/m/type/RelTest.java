@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
+import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
@@ -56,8 +57,9 @@ import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.Poly.IMMUTABLE;
 import static studio.phaseshift.metatron.isa.m.type.Poly.MUTABLE;
-import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instA;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
+import static studio.phaseshift.metatron.isa.m.type.impl.MObjs.objs;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRel.rel;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 
@@ -79,8 +81,8 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 // or a neg's negative point, (a=>b).neg().plus((a=>b)) is {-2}(a=>b) under neg's old REL_TID.any() range as under {-1},
 // as testRelRingWithCoefficients' {5}(a=>b).plus((c=>d)) weights a literal argument by 5. (3) A bag on the left of a
 // sum adds the argument once per rel. (2) and (3) close with the bag carrier and the gather-args rule, commented out in
-// mInsts and Processor; the derived contract fails on both (monoidic, right_distributive), and mInstSetTest's algebra
-// registration of rel names the same gaps for its declared claims and the templates
+// mInsts and Processor. The shared algebra sweep exercises right distributivity and still defers monoidic
+// and the individual templates listed in the rel registration.
 @SkipRegexTest({
         @SkipRegexTest.Skip(method = "testRelSumAndComposition", params = {"\\.plus\\(\\(c=>d\\)\\)\\.plus\\(", "^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus\\("}),
         @SkipRegexTest.Skip(method = "testRelSumOfAComputedArgument", params = {"^\\{\\(a=>b\\),\\(c=>d\\)\\}\\.plus", "^\\{2\\}\\(a=>b\\)\\.plus", "\\.neg\\(\\)\\.plus\\(\\*x\\)"}),
@@ -749,11 +751,13 @@ public class RelTest extends AbstractObjTest {
     }
 
     @ParameterizedTest
-    @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
+    @TestData({"visits -> rel::T@visits", "follows -> rel::T@follows"})
     @CsvSource(value = {
-            "created::(a=>knows::(b=>c)).select([_,<>,_])    % a=>c",
-            "created::(a=>knows::(b=>c)).select([<>,_,_])    % knows::(b=>c)",
+            "visits::(a=>follows::(b=>c)).select([_,<>,_])    % a=>c",
+            "visits::(a=>follows::(b=>c)).select([<>,_,_])    % follows::(b=>c)",
             "(p=>q=>r).select([_,<>,_])                      % p=>r",
+            "(p=>q).select([_,''])                           % p=>''",
+            "({2,5}(a=>b)).select([{*}_])                    % {2,5}(a=>b)",
             "(p=>q=>r).select([_,_])                         % p=>q",
             "(p=>q=>r).select([_])                           % noobj",
             "(p=>q=>r).select([,])                           % noobj",
@@ -770,10 +774,12 @@ public class RelTest extends AbstractObjTest {
     }
 
     @ParameterizedTest
-    @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
+    @TestData({"visits -> rel::T@visits", "follows -> rel::T@follows"})
     @CsvSource(value = {
             "(p=>q=>r).deriv((p=>q))                          % q=>r",
             "(p=>q).deriv((p=>q))                             % (p=>q).one()",
+            "({2,5}(a=>b)).deriv((a=>b).one())               % {2,5}(a=>b)",
+            "(p=>q).deriv(visits::(id()=>id()))               % noobj",
             "(p=>q).deriv((x=>q))                             % noobj",
             "(p=>q).deriv((p=>q=>r))                          % noobj",
             "(p=>q=>r).deriv([,])                             % p=>q=>r",
@@ -786,8 +792,8 @@ public class RelTest extends AbstractObjTest {
             "({-2}(p=>q=>r)).deriv({{3}(p=>q)})              % {-6}(q=>r)",
             "{p=>q=>r,p=>s=>t}.deriv({p=>q,p=>s})           % {q=>r,s=>t}",
             "(p=>q=>{r,s}).deriv((p=>q))                     % {q=>r,q=>s}",
-            "created::(p=>knows::(q=>r)).deriv((p=>q))        % noobj",
-            "created::(p=>knows::(q=>r)).deriv(created::(p=>q)) % knows::(q=>r)"
+            "visits::(p=>follows::(q=>r)).deriv((p=>q))        % noobj",
+            "visits::(p=>follows::(q=>r)).deriv(visits::(p=>q)) % follows::(q=>r)"
     }, delimiter = '%')
     void testRelDerivative(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
@@ -827,13 +833,42 @@ public class RelTest extends AbstractObjTest {
     void testRelWalkActions() {
         final Rel head = rel(uri("p"), uri("q")), tail = rel(uri("q"), uri("r"));
         final Rel walk = rel(uri("p"), tail);
-        final Inst select = instB(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, ACTION_FORM), ACTION), lst());
+        final Inst select = instA(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, ACTION_FORM), ACTION));
         final Obj mask = TheoryHelper.instance(REL_TYPE, ACTION_FORM).atDirect(uri("one"));
         assertEquals(walk, select.args(lst(mask)).apply(walk));
-        final Inst deriv = instB(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, MONOID_ACTION_FORM_B), ACTION), lst());
+        final Inst deriv = instA(TheoryHelper.roleAddress(TheoryHelper.instance(REL_TYPE, MONOID_ACTION_FORM_B), ACTION));
         assertEquals(walk, deriv.args(lst(lst())).apply(walk));
         assertEquals(tail, deriv.args(lst(lst(head))).apply(walk));
         assertEquals(walk.one(), deriv.args(lst(lst(head, tail))).apply(walk));
+    }
+
+    @Test
+    void testRelSelectPreservesFactoredRange() {
+        final Obj graph = rel(uri("a"), objs(uri("b"), uri("c"))).p(cInt.of(2, 5));
+        final Rec form = TheoryHelper.instance(REL_TYPE, ACTION_FORM);
+        final Inst select = instA(TheoryHelper.roleAddress(form, ACTION));
+        final Obj mask = form.atDirect(uri("one"));
+        final Obj selected = select.args(lst(mask)).apply(graph);
+        assertTrue(Rel.Helper.equalGraphs(graph, selected));
+        assertFalse(Rel.Helper.equalGraphs(graph, rel(uri("a"), objs(uri("b"), uri("c")))));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "action         % unit",
+            "action         % absorbing",
+            "action         % left_distributive",
+            "action         % right_distributive",
+            "monoid_action_b % action",
+            "monoid_action_b % unit",
+            "monoid_action_b % absorbing",
+            "monoid_action_b % right_distributive"
+    }, delimiter = '%')
+    void testRelWalkActionLaw(final String form, final String law) {
+        final Rec instance = TheoryHelper.instance(REL_TYPE, f(form));
+        final Inst action = instA(TheoryHelper.roleAddress(instance, ACTION));
+        final AlgebraTool.Report report = AlgebraTool.analyzeTypeInst(REL_TYPE, action, List.of(Law.valueOf(law)));
+        assertEquals(1, report.holds().lstValue().size(), () -> report.toRec().toString());
     }
 
     @Test

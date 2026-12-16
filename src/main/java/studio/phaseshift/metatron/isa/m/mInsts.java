@@ -1773,8 +1773,7 @@ public final class mInsts {
                         .dom(REL_TID, "a rel")
                         .rng(REL_TID.maybe(), "the selected rel, or noobj")
                         .argLst(T(REL_TID), "the rel pattern")
-                        .body((lhs, inst) -> Poly.Helper.selectRelRecursion(
-                                lhs.asRel(), inst.arg(0).asRel(), false))
+                        .body((lhs, inst) -> Rel.Helper.select(lhs, inst.arg(0)))
                         .law(Law.pure)
                         .create(),
                 InstBuilder.build()
@@ -1782,7 +1781,7 @@ public final class mInsts {
                         .dom(REL_TID.any(), "the walks")
                         .rng(REL_TID.any(), "the selected walks with at least two vertices")
                         .argLst(LST_TYPE, "the positional mask")
-                        .body((lhs, inst) -> Rel.Helper.select(lhs, inst.arg(0).asLst()))
+                        .body((lhs, inst) -> Rel.Helper.select(lhs, inst.arg(0)))
                         .law(Law.pure, Law.unit, Law.absorbing, Law.left_distributive, Law.right_distributive)
                         .create(),
                 InstBuilder.build()

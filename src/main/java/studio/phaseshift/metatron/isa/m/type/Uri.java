@@ -42,7 +42,6 @@ import java.util.stream.Stream;
 import static studio.phaseshift.metatron.Tokens.*;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.NOOBJ;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
-import static studio.phaseshift.metatron.isa.m.mInstSet.ID_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ISA_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.rec;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -524,7 +523,7 @@ public interface Uri extends Mono, Comparable<Uri> {
          * add ({@link #sum}), so a branched position is one uri that keeps its mass ({@code a/{b,d}/c ==[_,x,_]} is
          * {@code <a/x/c{2}>}), and a sum of masks selects as its words do. Dot segments fold first, as the converse reads
          * a uri's value ({@code <a/b/..> ==[x]} is {@code x}), and the hole, the zero, absorbs every mask. A word lays its
-         * slots over a term's data ({@link #lay}), and the positions present in both survive: {@code a/b/c ==[_,_]} is
+         * slots over a term's data ({@link Lst.Helper#lay}), and the positions present in both survive: {@code a/b/c ==[_,_]} is
          * {@code a/b}, and {@code a/b ==[_,_,x]} is {@code a/b}.
          */
         public static fURI select(final fURI uri, final Lst mask) {

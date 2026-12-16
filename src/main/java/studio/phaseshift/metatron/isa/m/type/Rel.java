@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.function.BinaryOperator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
@@ -429,26 +430,37 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         /** Compare sums of arrows by their signed points, including factored stream ends. */
         public static boolean equalGraphs(final Obj left, final Obj right) {
             return left.stream().allMatch(Obj::isRel) && right.stream().allMatch(Obj::isRel)
-                    && points(left).equals(points(right));
+                    && walkPoints(left).equals(walkPoints(right));
+        }
+
+        private static Map<Obj, Long> points(final Obj end) {
+            return points(end, member -> {
+                final cInt point = member.tid().p();
+                if (!point.isExact() || null == point.min())
+                    throw MTronException.of("a meet and a join compare points, and %s holds a range", member);
+                return point.min();
+            }, Math::addExact, Math::multiplyExact, 0L);
+        }
+
+        private static Map<Obj, cInt> walkPoints(final Obj end) {
+            return points(end, member -> member.tid().p(), cInt::plus, cInt::mult, cInt.ZERO());
         }
 
         /** Expand stream ends in place, keeping the type and bracketing of every nested arrow. */
-        private static Map<Obj, Long> points(final Obj end) {
-            final Map<Obj, Long> points = new LinkedHashMap<>();
+        private static <P> Map<Obj, P> points(final Obj end, final Function<Obj, P> pointOf,
+                                              final BinaryOperator<P> plus, final BinaryOperator<P> mult, final P zero) {
+            final Map<Obj, P> points = new LinkedHashMap<>();
             end.stream().forEach(member -> {
-                final cInt point = member.tid().p();
-                if (!point.isExact() || null == point.min())
-                    throw MTronException.of("expected an exact arrow point, but %s holds a range", member);
+                final P point = pointOf.apply(member);
                 final Obj unit = member.p(cInt.ONE());
                 if (member.isRel()) {
                     final var ends = member.asRel().jvm();
-                    final Map<Obj, Long> ranges = points(ends.get1());
-                    points(ends.get0()).forEach((dom, a) -> ranges.forEach((rng, b) ->
-                            points.merge(rel(dom, rng, unit.tid(), null), Math.multiplyExact(point.min(), Math.multiplyExact(a, b)), Math::addExact)));
-                } else
-                    points.merge(unit, point.min(), Math::addExact);
+                    final Map<Obj, P> ranges = points(ends.get1(), pointOf, plus, mult, zero);
+                    points(ends.get0(), pointOf, plus, mult, zero).forEach((dom, a) -> ranges.forEach((rng, b) ->
+                            points.merge(rel(dom, rng, unit.tid(), null), mult.apply(point, mult.apply(a, b)), plus)));
+                } else points.merge(unit, point, plus);
             });
-            points.values().removeIf(mass -> mass == 0);
+            points.values().removeIf(zero::equals);
             return points;
         }
 
@@ -489,15 +501,18 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         private record Part(Obj value, int first, int last) { }
 
         /** Each word of the mask acts on the vertices of each walk, at the product of their points. */
-        public static Obj select(final Obj graph, final Lst mask) {
+        public static Obj select(final Obj graph, final Obj argument) {
+            final Obj rules = argument.isCall() ? argument.apply(graph) : argument;
+            if (rules.isRel()) return Poly.Helper.selectRelRecursion(graph.asRel(), rules.asRel(), false);
+            final Lst mask = rules.asLst();
             final var masks = Lst.Helper.words(mask.lstValue(), mask.tid().p());
             final List<Obj> result = new ArrayList<>();
-            points(graph).forEach((tree, point) -> {
+            walkPoints(graph).forEach((tree, point) -> {
                 final Walk walk = new Walk(tree);
                 masks.forEach((word, weight) -> {
                     final List<Obj> slots = Lst.Helper.lay(Lst.Helper.laid(word), walk.vertices.size());
                     final List<Obj> selected = new ArrayList<>(Collections.nCopies(walk.vertices.size(), noobj()));
-                    select(walk, slots, 0, selected, cInt.of(point).mult(weight), result);
+                    select(walk, slots, 0, selected, point.mult(weight), result);
                 });
             });
             return objs(result.stream());
@@ -506,7 +521,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         private static void select(final Walk walk, final List<Obj> slots, final int index,
                                    final List<Obj> selected, final cInt weight, final List<Obj> result) {
             if (index == slots.size()) {
-                points(walk.project(selected)).forEach((arrow, mass) -> result.add(arrow.p(weight.mult(cInt.of(mass)))));
+                walkPoints(walk.project(selected)).forEach((arrow, mass) -> result.add(arrow.p(weight.mult(mass))));
                 return;
             }
             final Obj slot = slots.get(index);
@@ -522,8 +537,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                     return;
                 }
                 final Obj value = answer.p(cInt.ONE());
-                final boolean omit = value.equals(Uri.ONE) || value.isStr() && value.strValue().isEmpty();
-                selected.set(index, omit ? noobj() : value);
+                selected.set(index, value.equals(Uri.ONE) ? noobj() : value);
                 select(walk, slots, index + 1, selected, weight.mult(answer.tid().p()), result);
             });
         }
@@ -545,14 +559,14 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         }
 
         private static Obj consume(final Obj graph, final Obj prefixes) {
-            final var terms = points(graph);
+            final var terms = walkPoints(graph);
             final List<Obj> result = new ArrayList<>();
-            points(prefixes).forEach((prefix, coefficient) -> {
+            walkPoints(prefixes).forEach((prefix, coefficient) -> {
                 final Walk head = new Walk(prefix);
                 terms.forEach((tree, mass) -> {
                     final Walk walk = new Walk(tree);
                     final Obj residual;
-                    if (prefix.asRel().isOne()) residual = tree;
+                    if (prefix.tid().equals(REL_TID) && prefix.asRel().isOne()) residual = tree;
                     else if (head.vertices.size() > walk.vertices.size()
                             || !walk.vertices.subList(0, head.vertices.size()).equals(head.vertices)
                             || !walk.arrows.subList(0, head.arrows.size()).equals(head.arrows)) return;
@@ -562,7 +576,7 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                         Collections.fill(suffix.subList(0, head.arrows.size()), noobj());
                         residual = walk.project(suffix);
                     }
-                    result.add(residual.p(Math.multiplyExact(mass, coefficient)));
+                    result.add(residual.p(mass.mult(coefficient)));
                 });
             });
             return objs(result.stream());

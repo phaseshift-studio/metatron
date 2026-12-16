@@ -292,7 +292,7 @@ public class mInstSetTest extends AbstractInstSetTest {
                 .register(T(REL_TID.maybeSome()), rel(uri("a"), jnt(1)), rel(jnt(1), uri("a")),
                           "the ring is declared ahead of its sum: a zero computed at run time is an empty stream no plus is applied to, "
                                   + "and PLUS takes one rel on the left, its point weighting a computed argument",
-                          "\\?decq (monoidic|right_distributive)", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
+                          "\\?decq monoidic", "\\*a\\.zero\\(\\)\\.one\\(\\)", "\\*a\\.mult\\(\\*a\\)\\.one\\(\\)",
                           "\\*a\\.zero\\(\\)\\.(plus|minus)\\(\\*a\\)", "\\*a\\.neg\\(\\)\\.plus\\(\\*a\\)")
                 .verify();
     }
