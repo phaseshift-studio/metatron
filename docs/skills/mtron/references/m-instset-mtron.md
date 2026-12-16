@@ -820,13 +820,14 @@ branch marker are kept if either has one, and two places (two hosts, two machine
 <//0/a>.shuffle(<//1/b>)           [-- two places interleave nothing: the zero --]
 ```
 
-For rels, `shuffle` interleaves the steps of two walks. Each vertex is the uri product of the current
+For rels, `shuffle?rel{*}<=rel{*}(rel{*}::T)` interleaves each lhs walk with each rhs walk. Each vertex is the uri product of the current
 vertices, with the lhs coordinate first. Each step advances one coordinate. Stream ends contribute
 each of their walks with its point. The identity is `id()=>id()`, and the zero absorbs on either side.
 
 ```mtron_pre
 (p=>q).shuffle((x=>y))                [-- the two paths around the square --]
 (p=>q=>r).shuffle((x=>y=>z)).count()  [-- six interleavings of two steps each --]
+{a=>b,c=>d}.shuffle({y=>x,z=>w}).count()  [-- four pairs of edges, two walks per pair --]
 ```
 
 ### rot (rotation)

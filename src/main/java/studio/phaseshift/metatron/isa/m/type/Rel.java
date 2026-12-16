@@ -413,28 +413,34 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
         }
 
         /** The walks in the box product, one coordinate moving at each step. */
-        public static Obj shuffle(final Rel lhs, final Obj rhs) {
-            if (lhs.isZero() || rhs.isNoObj()) return noobj();
+        public static Obj shuffle(final Obj lhs, final Obj rhs) {
             final List<Obj> walks = new ArrayList<>();
-            final Map<List<Obj>, cInt> left = words(lhs);
-            rhs.stream().map(Obj::asRel).forEach(right -> {
-                if (lhs.isOne()) {
-                    walks.add(right.p(right.tid().p().mult(lhs.tid().p())));
-                } else if (right.isOne()) {
-                    walks.add(lhs.p(lhs.tid().p().mult(right.tid().p())));
-                } else {
-                    final Map<List<Obj>, cInt> rightWords = words(right);
-                    left.forEach((u, a) -> rightWords.forEach((v, b) -> {
-                        final cInt copies = a.mult(b);
-                        if (!copies.isZero()) {
-                            IteratorUtil.interleave(Collections.nCopies(u.size() - 1, true),
-                                    Collections.nCopies(v.size() - 1, false),
-                                    steps -> walks.add(shuffleWalk(u, v, steps).p(copies)));
-                        }
-                    }));
+            final List<Rel> rights = rhs.stream().map(Obj::asRel).toList();
+            for (final Obj member : lhs.stream().toList()) {
+                final Rel left = member.asRel();
+                final Map<List<Obj>, cInt> leftWords = words(left);
+                for (final Rel right : rights) {
+                    if (left.isOne())
+                        walks.add(right.p(right.tid().p().mult(identityPoint(left))));
+                    else if (right.isOne())
+                        walks.add(left.p(left.tid().p().mult(identityPoint(right))));
+                    else {
+                        final Map<List<Obj>, cInt> rightWords = words(right);
+                        leftWords.forEach((u, a) -> rightWords.forEach((v, b) -> {
+                            final cInt copies = a.mult(b);
+                            if (!copies.isZero())
+                                IteratorUtil.interleave(Collections.nCopies(u.size() - 1, true),
+                                        Collections.nCopies(v.size() - 1, false),
+                                        steps -> walks.add(shuffleWalk(u, v, steps).p(copies)));
+                        }));
+                    }
                 }
-            });
+            }
             return objs(walks);
+        }
+
+        private static cInt identityPoint(final Rel unit) {
+            return unit.tid().p().mult(unit.jvm().get0().tid().p()).mult(unit.jvm().get1().tid().p());
         }
 
         private static Obj shuffleWalk(final List<Obj> u, final List<Obj> v, final List<Boolean> steps) {
