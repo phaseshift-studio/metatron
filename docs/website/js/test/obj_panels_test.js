@@ -18,6 +18,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register, registered, resolve, pollPanel, transportEndpoint, SERVER_TRANSPORTS } from '../ui/mtron-obj-panels.js';
 import { f } from '../sdk/furi.js';
 import { parse as parseMtron } from '../sdk/obj_mtron_serializer.js';
@@ -541,6 +542,21 @@ test('mcp_client panel — a resource row opens its content in the obj modal', a
     } finally {
         globalThis.document = savedDocument;
     }
+});
+
+test('panels — an mcp resource title keeps its width beside its description', () => {
+    const css = readFileSync('docs/website/css/portal.css', 'utf8');
+    const rule = (selector) => {
+        const at = css.indexOf(selector);
+        assert.ok(at >= 0, selector + ' is styled');
+        return css.slice(at, css.indexOf('}', at));
+    };
+    const name = rule('.mcp-tool-name {');
+    assert.match(name, /flex:\s*none/, 'the name does not shrink');
+    assert.match(name, /white-space:\s*nowrap/, 'the name stays on one line');
+    const desc = rule('.mcp-tool-desc {');
+    assert.match(desc, /flex:\s*1\s+1\s+auto/, 'the description takes the remaining width');
+    assert.match(desc, /min-width:\s*0/, 'the description can shrink below its text');
 });
 
 test('rec panel — the same tree, its call leaves read at the address', async () => {

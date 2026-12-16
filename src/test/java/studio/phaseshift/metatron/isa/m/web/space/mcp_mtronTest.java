@@ -74,6 +74,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.TO_INST_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instC;
 import static studio.phaseshift.metatron.isa.m.mach.machInstSet.PATH_ENCODING_TID;
+import static studio.phaseshift.metatron.isa.m.type.impl.MBool.bool;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MRec.rec;
@@ -607,6 +608,14 @@ public class mcp_mtronTest extends AbstractMcpMtronHandlerTest {
                         where + "/resources/read(uri=><" + first.uri() + ">)").asRec();
                 checkEquality(LOG, str(content), read.at(uri(TEXT)), true);
                 checkEquality(LOG, uri(first.uri()), read.at(uri(URI)), true);
+                final Rec entry = client.at(uri(RESOURCE)).asRec().at(uri(first.uri())).orElse(rec()).asRec();
+                checkEquality(LOG, entry.at(uri(NAME)), read.at(uri(NAME)), true);
+                checkEquality(LOG, entry.at(uri(DESC)), read.at(uri(DESC)), true);
+                checkEquality(LOG, entry.at(uri(MIME_TYPE)), read.at(uri(MIME_TYPE)), true);
+                checkEquality(LOG, bool(true),
+                        bool(Machine.evaluate(where + "/resources/read(uri=>'not a uri')").isFail()), true);
+                checkEquality(LOG, bool(true),
+                        bool(Machine.evaluate(where + "/resources/read(uri=><no-such-resource>)").isFail()), true);
             } finally {
                 Machine.write(where, noobj());
             }

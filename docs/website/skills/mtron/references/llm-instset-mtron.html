@@ -674,6 +674,7 @@ health check.</p>
 <tr><td><code>headers</code></td><td><code>rec</code></td><td>http/ws request headers</td></tr>
 <tr><td><code>tool</code></td><td><code>rec</code></td><td><em>populated</em>: tool name → <code>tool::T</code>, each carrying the <code>inst</code> to call</td></tr>
 <tr><td><code>resource</code></td><td><code>rec</code></td><td><em>populated</em>: resource uri → rec (<code>uri</code>, <code>name</code>, <code>desc</code>, <code>mimeType</code>), as the server lists them</td></tr>
+<tr><td><code>resources</code></td><td><code>rec</code></td><td>the MCP methods the client answers; <code>read(uri=&gt;&lt;...&gt;)</code> sends <code>resources/read</code></td></tr>
 <tr><td><code>status</code></td><td><code>bool</code></td><td><em>populated</em>: applying it runs a health check and answers true/false</td></tr>
 </tbody>
 </table>

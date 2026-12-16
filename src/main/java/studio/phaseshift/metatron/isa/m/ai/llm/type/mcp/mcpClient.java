@@ -312,20 +312,28 @@ public class mcpClient extends MRec implements AutoCloseable, Client {
         try {
             final McpReadResourceResult result = this.client.readResource(uriText);
             final Rec entry = this.at(uri(RESOURCE)).orElse(rec()).at(uri(uriText)).orElse(rec()).asRec();
-            final Map<Obj, Obj> content = new LinkedHashMap<>(entry.jvm());
-            content.remove(uri(INST));
-            if (null != result.contents() && !result.contents().isEmpty()) {
-                final var item = result.contents().getFirst();
-                if (item instanceof McpTextResourceContents text)
-                    content.put(uri(TEXT), str(text.text()));
-                else if (item instanceof McpBlobResourceContents blob)
-                    content.put(uri(TEXT), str(blob.blob()));
-            }
-            content.put(uri(URI), uri(uriText));
-            return rec(content);
+            return resourceRecord(entry, uriText, result.contents());
         } catch (final Exception e) {
             return fail(e);
         }
+    }
+
+    /**
+     * The resource's record: its catalog entry (metadata) with the content read from the server, a
+     * text content as its text and a blob as its base64 text.
+     */
+    static Obj resourceRecord(final Rec entry, final String uriText, final List<McpResourceContents> contents) {
+        final Map<Obj, Obj> content = new LinkedHashMap<>(entry.jvm());
+        content.remove(uri(INST));
+        if (null != contents && !contents.isEmpty()) {
+            final var item = contents.getFirst();
+            if (item instanceof McpTextResourceContents text)
+                content.put(uri(TEXT), str(text.text()));
+            else if (item instanceof McpBlobResourceContents blob)
+                content.put(uri(TEXT), str(blob.blob()));
+        }
+        content.put(uri(URI), uri(uriText));
+        return rec(content);
     }
 
     @Override

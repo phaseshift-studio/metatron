@@ -121,6 +121,7 @@ health check.
 | `headers`   | `rec`  | http/ws request headers                                                                              |
 | `tool`      | `rec`  | *populated*: tool name → `tool::T`, each carrying the `inst` to call                                 |
 | `resource`  | `rec`  | *populated*: resource uri → rec (`uri`, `name`, `desc`, `mimeType`), as the server lists them         |
+| `resources` | `rec`  | the MCP methods the client answers; `read(uri=><...>)` sends `resources/read`                         |
 | `status`    | `bool` | *populated*: applying it runs a health check and answers true/false                                  |
 
 ```mtron
