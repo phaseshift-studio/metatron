@@ -803,7 +803,8 @@ public class mInstSet extends AbstractInstSet {
             final boolean joinOrder = bool(true).equals(instance.asRec().at(uri("join_order")));
             final boolean equalsLeft = LEQ.equals(comparison) != joinOrder;
             final Inst op = instance.asRec().at(uri(OP)).asInst();
-            return instLambda(ALL, BOOL_TID, lst(T(ALL)), (lhs, call) -> {
+            final fURI carrier = op.tid().dom();
+            return instLambda(carrier, BOOL_TID, lst(T(carrier)), (lhs, call) -> {
                 final Obj rhs = call.arg(0);
                 final Obj product = op.args(lst(rhs)).apply(lhs);
                 return product.isFail() ? product : bool(product.equals(equalsLeft ? lhs : rhs));

@@ -560,6 +560,12 @@ public final class mTypes {
                                 uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(Tokens.ONE), rel0().one()),
                         RING_THEORY_TID, null),
+                // Signed arrow points have neither a bottom nor a top. Composition counts paths through
+                // distinct middle vertices, so it distributes over join only after taking the support.
+                uri(LATTICE_FORM), rec(mutableMap(
+                                uri(MEET), auto_from_(MEET_INST_TID.dom(REL_TID.any()).rng(REL_TID.any())).tryToInst(),
+                                uri(JOIN), auto_from_(JOIN_INST_TID.dom(REL_TID.any()).rng(REL_TID.any())).tryToInst()),
+                        LATTICE_THEORY_TID, null),
                 uri(ADD_GROUP_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),

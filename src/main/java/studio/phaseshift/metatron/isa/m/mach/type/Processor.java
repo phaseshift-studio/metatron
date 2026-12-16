@@ -121,7 +121,7 @@ public interface Processor extends Component {
                                 .map(arg -> {
                                     if (blocking) return arg;
                                     else {
-                                        final Obj r = Objs.trySingleton(arg.apply(lhs));
+                                        final Obj r = Objs.trySingleton(applyArg(lhs, inst, arg));
                                         // an argument that computes to itself is itself: either answer below is this very obj,
                                         // and testing it against itself walked every entry of a rec (a rewrite's rules, each pass)
                                         if (null == r || r == arg)
@@ -146,12 +146,24 @@ public interface Processor extends Component {
                                 .map(kv -> {
                                     if (blocking)
                                         return rel(kv.getKey(), kv.getValue());
-                                    final Obj value = kv.getValue().apply(lhs);
+                                    final Obj value = applyArg(lhs, inst, kv.getValue());
                                     if (contract && kv.getValue().isType() && value.isNoObj() && !kv.getKey().c().isZeroable())
                                         throw MTronException.of("%s is not a %s (%s)", lhs, kv.getValue(), kv.getKey());
                                     return rel(kv.getKey().apply(lhs), value);
                                 }));
             return inst.args(cargs);
+        }
+
+        /** A gather computes an argument starting from its own graph or address once for the entire lhs. */
+        private static Obj applyArg(final Obj lhs, final Inst inst, final Obj arg) {
+            if (inst.isGather() && arg.isObjCall() && !arg.asCall().insts().isEmpty()) {
+                final Inst first = arg.asCall().insts().getFirst();
+                final fURI op = first.tid().basePath();
+                if (((START_INST_TID.equals(op) || MAP_INST_TID.equals(op)) && (first.arg(0).isRel() || first.arg(0).isObjs()))
+                        || (FROM_INST_TID.equals(op) && first.arg(0).isUri() && !first.arg(0).asUri().hasTemplates()))
+                    return arg.apply();
+            }
+            return arg.apply(lhs);
         }
 
         /**

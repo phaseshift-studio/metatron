@@ -145,6 +145,12 @@ public class AlgebraToolTest extends AbstractMetatronTest {
     }
 
     @Test
+    void verifyRelLattice() {
+        AbstractMetatronTest.checkCodeParseApply(LOG,
+                "*rel?decq.>>theory/lattice.verify(carriers=>[rel{**}::T],samples=>[[(a=>b),{-1}(b=>c),{a=>b,b=>c}]])", "true");
+    }
+
+    @Test
     void relationAdditionHoldsTheMagmaLawOverBags() {
         final Type carrier = T(REL_TID.maybeSome());
         final Obj arrow = rel(uri("a"), jnt(1)), converse = rel(jnt(1), uri("a"));

@@ -744,6 +744,35 @@ public class RelTest extends AbstractObjTest {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
+    @ParameterizedTest
+    @TestData({"created -> rel::T@created", "knows -> rel::T@knows"})
+    @CsvSource(value = {
+            "{a=>b,b=>c}.join({b=>c,c=>d})                         % {a=>b,b=>c,c=>d}",
+            "{a=>b,b=>c}.meet({b=>c,c=>d})                         % b=>c",
+            "{{2}(a=>b)}.join({a=>b})                               % {2}(a=>b)",
+            "{{2}(a=>b)}.meet({{3}(a=>b)})                          % {2}(a=>b)",
+            "{a=>b}.meet({c=>d})                                    % noobj",
+            "{a=>b,b=>c}.join({a=>b,b=>c})                         % {a=>b,b=>c}",
+            "{a=>b,b=>c}.join({a=>b,b=>c}.meet({b=>c,c=>d}))       % {a=>b,b=>c}",
+            "{a=>b,b=>c}.meet({a=>b,b=>c}.join({b=>c,c=>d}))       % {a=>b,b=>c}",
+            "{a=>b,b=>c}.join({b=>c,c=>d}).conv()                  % {a=>b,b=>c}.conv().join({b=>c,c=>d}.conv())",
+            "{created::(a=>b)}.meet({knows::(a=>b)})                % noobj",
+            "{a=>b=>c}.meet({a=>b=>c,a=>c})                        % a=>b=>c",
+            "{a=>b=>c}.meet(((a=>b)=>c))                           % noobj",
+            "{a=>{b,c}}.meet({a=>b})                               % a=>b",
+            "{a=>(b=>{c,d})}.join({a=>b=>d})                       % {a=>b=>c,a=>b=>d}",
+            "{{-1}(a=>b)}.meet({a=>b})                             % {-1}(a=>b)",
+            "{{-1}(a=>b)}.join({a=>b})                             % a=>b",
+            "{{-2}(a=>b)}.join({c=>d})                             % c=>d",
+            "{{-2}(a=>b)}.meet({c=>d})                             % {-2}(a=>b)",
+            "{a=>{2}b,a=>b}.meet({{4}(a=>b)})                      % {3}(a=>b)",
+            "{a=>b,a=>c}.mult({b=>d}.join({c=>d}))                 % {2}(a=>d)",
+            "{a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) % a=>d",
+    }, delimiter = '%')
+    public void testRelLattice(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
     @Test
     public void testRelShuffleDeclaredMonoid() {
         final Inst op = TheoryHelper.inst(REL_TYPE, SHUFFLE_MONOID_FORM, OP);

@@ -1853,6 +1853,22 @@ public final class mInsts {
                         .law(Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
+                        .tid(MEET_INST_TID, "take the lesser point of each arrow in the two rel streams")
+                        .dom(REL_TID.any(), "the lhs graph")
+                        .rng(REL_TID.any(), "the meet of the graphs")
+                        .argLst(T(REL_TID.any()), "the rhs graph")
+                        .body((lhs, inst) -> Rel.Helper.bound(lhs, inst.arg(0), true))
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .create(),
+                InstBuilder.build()
+                        .tid(JOIN_INST_TID, "take the greater point of each arrow in the two rel streams")
+                        .dom(REL_TID.any(), "the lhs graph")
+                        .rng(REL_TID.any(), "the join of the graphs")
+                        .argLst(T(REL_TID.any()), "the rhs graph")
+                        .body((lhs, inst) -> Rel.Helper.bound(lhs, inst.arg(0), false))
+                        .law(Law.commutative, Law.monoidic, Law.idempotent, Law.pure)
+                        .create(),
+                InstBuilder.build()
                         .tid(SHUFFLE_INST_TID, "interleave each pair of walks from the two rel streams, moving one uri coordinate at a time")
                         .dom(REL_TID.maybeSome(), "the lhs walks")
                         .rng(REL_TID.maybeSome(), "the sum of the interleaved walks")

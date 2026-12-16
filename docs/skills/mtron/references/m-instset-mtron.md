@@ -873,6 +873,19 @@ negative, and no top, as no point is greatest. The zero, `<noobj>`, is the zero 
 <a/{b,{-1}c}>.meet(<noobj>)                         [-- the negative part --]
 ```
 
+For rels, meet and join take two signed streams (`rel{**}`) and compare them arrow by arrow. An absent arrow has point zero.
+Meet takes the lesser point and join takes the greater. A stream end contributes each of its terms.
+A nested walk retains its brackets and the type of each arrow. The lattice has no bottom or top.
+
+```mtron_pre
+{a=>b,b=>c}.join({b=>c,c=>d})   [-- the common arrow occurs once --]
+{a=>b,b=>c}.meet({b=>c,c=>d})   [-- the common arrow --]
+{a=>b}.meet({c=>d})              [-- the zero --]
+{{-1}(a=>b)}.join({a=>b})        [-- the greater of minus one and one --]
+{a=>b,a=>c}.mult({b=>d}.join({c=>d}))                  [-- two paths give point two --]
+{a=>b,a=>c}.mult({b=>d}).join({a=>b,a=>c}.mult({c=>d})) [-- the greater of one and one --]
+```
+
 ---
 
 ## 18. failure & error handling

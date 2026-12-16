@@ -412,6 +412,38 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
             return words;
         }
 
+        /** The pointwise bound of two sums of arrows. An absent arrow has point zero. */
+        public static Obj bound(final Obj lhs, final Obj rhs, final boolean meet) {
+            final Map<Obj, Long> left = points(lhs);
+            final Map<Obj, Long> right = points(rhs);
+            final Set<Obj> arrows = new LinkedHashSet<>(left.keySet());
+            arrows.addAll(right.keySet());
+            return objs(arrows.stream().map(arrow -> {
+                final long a = left.getOrDefault(arrow, 0L);
+                final long b = right.getOrDefault(arrow, 0L);
+                return arrow.p(meet ? Math.min(a, b) : Math.max(a, b));
+            }).filter(arrow -> !arrow.tid().p().isZero()));
+        }
+
+        /** Expand stream ends in place, keeping the type and bracketing of every nested arrow. */
+        private static Map<Obj, Long> points(final Obj end) {
+            final Map<Obj, Long> points = new LinkedHashMap<>();
+            end.stream().forEach(member -> {
+                final cInt point = member.tid().p();
+                if (!point.isExact() || null == point.min())
+                    throw MTronException.of("a meet and a join compare points, and %s holds a range", member);
+                final Obj unit = member.p(cInt.ONE());
+                if (member.isRel()) {
+                    final var ends = member.asRel().jvm();
+                    final Map<Obj, Long> ranges = points(ends.get1());
+                    points(ends.get0()).forEach((dom, a) -> ranges.forEach((rng, b) ->
+                            points.merge(rel(dom, rng, unit.tid(), null), Math.multiplyExact(point.min(), Math.multiplyExact(a, b)), Math::addExact)));
+                } else
+                    points.merge(unit, point.min(), Math::addExact);
+            });
+            return points;
+        }
+
         /** The walks in the box product, one coordinate moving at each step. */
         public static Obj shuffle(final Obj lhs, final Obj rhs) {
             final List<Obj> walks = new ArrayList<>();

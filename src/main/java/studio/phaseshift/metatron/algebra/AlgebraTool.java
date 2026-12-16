@@ -399,8 +399,11 @@ public final class AlgebraTool {
                 Collections.rotate(partners, -1);
                 pools.put("b", partners);
             }
+            boolean streamEquality = false;
             for (final Obj key : theoryInstance.jvm().keySet()) {
                 final Obj value = theoryInstance.at(key);
+                if (null == carrier.c().max() && value.isObjInst() && value.asInst().isGather())
+                    streamEquality = true;
                 if (value.isNoObj() || value.isFail()) throw MTronException.of("unresolved verify role %s", key);
                 slot("$" + key.uriValue(), value);
             }
@@ -434,7 +437,7 @@ public final class AlgebraTool {
                         } else if (!carrierSlots.contains(name) && !theoryInstance.jvm().containsKey(uri(name)))
                             throw MTronException.of("missing verify role $%s for %s", name, law.getKey());
                     }
-                    if (!verifyAssignments(motif, variables, pools, 0, witness)) return false;
+                    if (!verifyAssignments(motif, variables, pools, 0, witness, streamEquality)) return false;
                 }
             }
             return true;
@@ -465,9 +468,10 @@ public final class AlgebraTool {
 
     private static boolean verifyAssignments(final Obj motif, final List<String> variables,
                                         final Map<String, List<Obj>> pools, final int index,
-                                             final EquationWitness witness) {
+                                             final EquationWitness witness, final boolean streamEquality) {
         if (index == variables.size()) {
-            final Obj result = witness == null ? motif.apply() : witness.apply(motif);
+            final Obj result = witness == null ? (streamEquality ? streamTerm(motif) : motif.apply())
+                    : witness.apply(motif, streamEquality);
             if (!result.isBool() || !result.c().isOne())
                 throw MTronException.of("verify expected one boolean from %s, got %s", motif, result);
             return result.boolValue();
@@ -475,9 +479,37 @@ public final class AlgebraTool {
         final String name = variables.get(index);
         for (final Obj sample : pools.get(name)) {
             slot("$" + name, sample);
-            if (!verifyAssignments(motif, variables, pools, index + 1, witness)) return false;
+            if (!verifyAssignments(motif, variables, pools, index + 1, witness, streamEquality)) return false;
         }
         return true;
+    }
+
+    /** A closed equation on streams compares both complete sides, including the empty stream. */
+    private static Obj streamTerm(final Obj term) {
+        if (term.isObjCall()) {
+            final List<Inst> steps = term.asCall().insts();
+            if (steps.size() > 1 && closedEquality(steps.getLast())) {
+                final Obj left = streamTerm(Call.from(steps.subList(0, steps.size() - 1)));
+                final Obj right = streamTerm(steps.getLast().arg(0));
+                return equalTerms(left, right);
+            }
+        }
+        return term.apply();
+    }
+
+    private static boolean closedEquality(final Inst step) {
+        if (!mInstSet.EQ_INST_TID.equals(step.tid().basePath())) return false;
+        final Obj rhs = step.arg(0);
+        if (!rhs.isObjCall()) return true;
+        final List<Inst> steps = rhs.asCall().insts();
+        return !steps.isEmpty() && mInstSet.FROM_INST_TID.equals(steps.getFirst().tid().basePath())
+                && steps.getFirst().arg(0).isUri() && !steps.getFirst().arg(0).asUri().hasTemplates();
+    }
+
+    private static Obj equalTerms(final Obj left, final Obj right) {
+        if (left.isFail()) return left;
+        if (right.isFail()) return right;
+        return bool(left.equals(right));
     }
 
     /** Samples for one graph instance. The sample binding identifies which objects play each role. */
@@ -1182,7 +1214,7 @@ public final class AlgebraTool {
             this.display = display;
         }
 
-        Obj apply(final Obj motif) {
+        Obj apply(final Obj motif, final boolean streamEquality) {
             if (this.motif != motif) {
                 this.motif = motif;
                 final List<Inst> terms = new ArrayList<>(motif.asCall().insts());
@@ -1203,7 +1235,12 @@ public final class AlgebraTool {
                     this.observed = motif.asCall();
                 }
             }
-            final Obj verdict = this.observed.apply();
+            final Obj verdict;
+            if (streamEquality && this.lhs != motif && closedEquality(motif.asCall().insts().getLast())) {
+                this.left = streamTerm(this.lhs);
+                this.right = streamTerm(this.rhs);
+                verdict = equalTerms(this.left, this.right);
+            } else verdict = this.observed.apply();
             if (verdict.isBool() && verdict.c().isOne() && (this.result == null || !verdict.boolValue())) {
                 this.result = new Result(this.law, this.role, verdict.boolValue() ? Verdict.holds : Verdict.failed,
                                          this.display.apply(this.lhs), this.display.apply(this.rhs),
