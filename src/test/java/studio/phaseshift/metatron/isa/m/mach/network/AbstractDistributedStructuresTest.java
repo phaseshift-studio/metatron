@@ -747,6 +747,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "</data/new/taos/wind_kph> << temp                       % noobj            % " + TAOS_LAYOUT,
             "<//0/data/new/taos/wind_kph>.lshift(wind_kph).*_ >> wind_kph % 4.5          % " + TAOS_LAYOUT,
             "<//1/data/new/taos/wind_kph>.lshift(wind_kph).*_ >> wind_kph % 4.5          % " + TAOS_LAYOUT,
+            "*<//0/data/new> >> taos                                 % [temp=>23,wind_kph=>4.5] % " + TAOS_LAYOUT,
+            "*<//1/data/new> >> taos                                 % [temp=>23,wind_kph=>4.5] % " + TAOS_LAYOUT,
             "*<//0/data/new/taos> >> wind_kph                        % *<//0/data/new/taos/wind_kph> % " + TAOS_LAYOUT,
             "*<//1/data/new/taos> >> wind_kph                        % *<//1/data/new/taos/wind_kph> % " + TAOS_LAYOUT,
             "*<//0/data/new/taos> >> humidity                        % noobj            % " + TAOS_LAYOUT,
@@ -776,10 +778,12 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             STATION_PATHS + " % {{2}18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{{2}mesa_ridge,taos}/temp>],[=>]]]",
             STATION_PATHS + REMOVE_MESA + " % {18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{mesa_ridge,taos}/temp>],[=>]]]",
             STATION_PATHS + REMOVE_MESA + REMOVE_MESA + " % 23 % [</data/new/#>=>[[/data/new/paths=></data/weather/taos/temp>],[=>]]]",
-            STATION_PATHS + REMOVE_MESA + REMOVE_MESA + RESTORE_MESA + " % {18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{mesa_ridge,taos}/temp>],[=>]]]"
+            STATION_PATHS + REMOVE_MESA + REMOVE_MESA + RESTORE_MESA + " % {18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{mesa_ridge,taos}/temp>],[=>]]]",
+            STATION_PATHS + REMOVE_MESA + REMOVE_MESA + RESTORE_MESA + RESTORE_MESA + " % {{2}18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{{2}mesa_ridge,taos}/temp>],[=>]]]"
     })
     void test_O_algebraic_deltas_and_refcounting(final String paths, final String expected, final String layout) {
-        Machine.evaluate(paths + ".to(//0/data/new/paths)");
+        final Obj stored = Machine.evaluate(paths + ".to(//0/data/new/paths)");
+        assertTrue(stored.isUri(), stored::toString);
         checkCodeParseApply(LOG, STATION_PATHS + ".*_", expected);
         checkLayout(cluster, layout);
         checkLayout(cluster, STATION_ROWS);

@@ -56,6 +56,17 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public class UriTest extends AbstractObjTest {
 
+    @TestData({"paths -> </a/{{2}b,c}/d>"})
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "*paths.plus({-1}</a/b/d>) % </a/{b,c}/d>",
+            "*paths.plus({-2}</a/b/d>) % </a/c/d>",
+            "*paths.plus({2}</a/c/d>)  % </a/{{2}b,{3}c}/d>"
+    })
+    void testStoredUriAddsCountedTerms(final String code, final String expected) {
+        checkCodeParseApply(LOG, code, expected);
+    }
+
     /**
      * EVERY URI THIS TEST MINTS GOES TO ITS WORD AND BACK (Marko, 2026-11-28): the lst a uri spells
      * ({@link Uri.Helper#asLst}) spells the uri again ({@link Lst.Helper#asUri}), so every value the rows build checks

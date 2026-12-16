@@ -1231,7 +1231,7 @@ public final class mInsts {
                         .tid(PLUS_INST_TID, "union the path of the lhs uri with the path of the argument uri")
                         .dom(URI_TID, "a uri")
                         .rng(URI_TID.maybe(), "the branch union")
-                        .argLst(T(URI_TID.maybe()), "the rhs uri")
+                        .argLst(T(URI_TID.any()), "the rhs uri, counted by its point")
                         .body((lhs, inst) -> lhs.asUri().plus(inst.arg(0).asUri()))
                         .converse(MINUS_INST_TID.dom(URI_TID).rng(URI_TID).args(URI_TID))
                         .desc(
