@@ -34,6 +34,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
+import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.List;
 import java.util.Map;
@@ -763,6 +764,21 @@ public class RecTest extends AbstractObjTest {
     })
     public void testRecordSpans(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A WALK THROUGH NO LETTER IS REFUSED BY NAME: an {@code <ERROR>} row passes on any failure, a parse error too, so
+     * each spelling here must meet the converse's own refusal. An absolute path is a letter only when it is spelled as
+     * its path alone (Marko, 2026-12-15): the empty path, a host, a query and a dot segment are none, nor is a pattern,
+     * a branch, a scheme before a path of two segments, or a relative path of two segments.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"<>", "<//h/m/x>", "</m/x?a=1>", "</m/./x>", "</m/+>", "</m/x/>", "<http://h/m/x>", "<test:a/b>", "<a/b>"})
+    public void testTheConverseRefusesAWalkThroughNoLetter(final String spelling) {
+        final Obj path = ObjmtronSerializer.parse(spelling);
+        final MTronException refusal = assertThrows(MTronException.class, () -> Rec.Helper.conv(rec(uri("a"), path)));
+        assertTrue(refusal.getMessage().startsWith("a walk through a path or a pattern has no converse a rec can list"),
+                refusal::getMessage);
     }
 
     /**
