@@ -140,14 +140,8 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
         checkEquality(LOG, bool(true), bool(call == leaving), true);
     }
 
-    /**
-     * A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while the roster lists this
-     * host's {@code ::net/host} as another machine's (mDNS files it from that machine's {@code host=}), what would leave
-     * named by it leaves as a fail instead, so no far side can write back to the wrong box. A vid that names another
-     * place leaves as it is.
-     */
-    @Test
-    void testANameAnotherMachineAnswersToLeavesNothing() {
+    /* another machine announcing this host's ::net/host at a port: a roster row as mDNS files it */
+    private static void announced(final String port) {
         Machine.write(
                 Network.ROOT_ROSTER,
                 rec(mutableMap(
@@ -159,18 +153,59 @@ public class NetworkNormalizeTest extends AbstractMetatronTest {
                                         rec(
                                                 uri(WS),
                                                 objs(
-                                                        uri("ws://10.0.0.2:8555/mtron"),
-                                                        uri("ws://" + host() + ":8555/mtron")))))))));
+                                                        uri("ws://10.0.0.2:" + port + "/mtron"),
+                                                        uri("ws://" + host() + ":" + port + "/mtron")))))))));
+    }
+
+    /**
+     * A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while the roster lists the
+     * name an obj would leave by as another machine's (mDNS files it from that machine's {@code host=}), what would leave
+     * named by it leaves as a fail instead, so no far side can write back to the wrong box. The name is this host at a
+     * port: the bare host, where no listener of this machine serves the transport, is any machine's at that host, and a
+     * loopback vid names its own port. A vid that names another place leaves as it is.
+     */
+    @Test
+    void testANameAnotherMachineAnswersToLeavesNothing() {
+        announced("8555");
         try {
             checkEquality(LOG, bool(true),
                     bool(Network.Helper.networkNormalize(jnt(5).selfVID(f("~/x")), f("nope:")).isFail()), true);
             checkEquality(LOG, bool(true),
-                    bool(Network.Helper.networkNormalize(jnt(5).selfVID(f("ws://localhost:1111/x")), f("nope:")).isFail()),
+                    bool(Network.Helper.networkNormalize(jnt(5).selfVID(f("ws://localhost:8555/x")), f("nope:")).isFail()),
                     true);
+            checkEquality(LOG, uri(f("ws://" + host() + ":1111/x")),
+                    uri(Network.Helper.networkNormalize(jnt(5).selfVID(f("ws://localhost:1111/x")), f("nope:")).vid()), true);
             checkEquality(LOG, uri(f("ws://peer:1/x")),
                     uri(Network.Helper.networkNormalize(jnt(5).selfVID(f("ws://peer:1/x")), f("nope:")).vid()), true);
         } finally {
             Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
+        }
+    }
+
+    /**
+     * MACHINES ON ONE BOX ARE TOLD APART BY THEIR PORTS (Marko, 2026-12-16): another machine announcing this host at a
+     * port of its own names another service, so an obj leaving by this machine's listener keeps its name; one announcing
+     * this host at the port this machine serves contests it. Each row: the port the other machine announces % the vid
+     * {@code ~/x} leaves with, {@code PORT} this machine's listener, {@code OTHER} another port, {@code fail} none.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "OTHER % ws://HOST:PORT/x",
+            "PORT  % fail",
+    })
+    void testMachinesOnOneBoxAreToldApartByTheirPorts(final String other, final String leaves) {
+        final String port = String.valueOf(generatePort());
+        final Closeable listener = wsServer.serve(f("ws://0.0.0.0:" + port), rec());
+        announced(other.trim().replace("OTHER", String.valueOf(Integer.parseInt(port) + 1)).replace("PORT", port));
+        try {
+            final Obj leaving = Network.Helper.networkNormalize(jnt(5).selfVID(f("~/x")), f("ws://localhost:" + port));
+            checkEquality(LOG,
+                    "fail".equals(leaves.trim()) ? uri("fail") : uri(f(leaves.trim().replace("HOST", host()).replace("PORT", port))),
+                    leaving.isFail() ? uri("fail") : uri(leaving.vid()),
+                    true);
+        } finally {
+            Machine.write(Network.ROOT_ROSTER, rec(mutableMap()));
+            CommonUtil.close(listener);
         }
     }
 }

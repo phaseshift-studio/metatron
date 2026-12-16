@@ -34,6 +34,10 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MStr.str;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import java.io.Closeable;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -50,6 +54,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.slf4j.LoggerFactory;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.BootLoader;
 import studio.phaseshift.metatron.furi.fURI;
@@ -877,6 +882,49 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     /**
+     * A MACHINE ON THIS BOX AT A PORT OF ITS OWN IS NO COLLISION (Marko, 2026-12-16): another machine announcing this
+     * machine's {@code ::net/host} at a port this machine serves is warned of, and at a port of its own it is another
+     * service on the same box, filed as any announced name is, with no warning. Each row: the port the announcement
+     * carries, {@code PORT} this machine's listener's and {@code OTHER} another, % the warnings it raises.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "PORT  % 1",
+            "OTHER % 0",
+    })
+    public void testOnlyAnAnnouncementAtThisMachinesPortIsACollision(final String announced, final long warnings) {
+        final int port = generatePort();
+        final int at = "PORT".equals(announced.trim()) ? port : port + 1;
+        final Closeable listener = wsServer.serve(f("ws://0.0.0.0:" + port), rec());
+        final ListAppender<ILoggingEvent> logged = new ListAppender<>();
+        logged.start();
+        final Logger root = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        root.addAppender(logged);
+        try {
+            withHost("booger", () -> {
+                final mdnsDiscovery handler = handler();
+                try {
+                    handler.admit(responder(1), resolution(
+                            "peerbox-ws-" + at + "/mtron",
+                            at,
+                            mdnsDiscovery.txt(f("").scheme(WS).host("0.0.0.0").port(at).extend(f("/mtron")), f(WS), "booger"),
+                            peer()));
+                } finally {
+                    handler.close();
+                }
+            });
+        } finally {
+            root.detachAppender(logged);
+            CommonUtil.close(listener);
+        }
+        assertEquals(warnings, logged.list.stream()
+                        .map(ILoggingEvent::getFormattedMessage)
+                        .filter(message -> message.contains("this machine's own ::net/host"))
+                        .count(),
+                "an announcement at " + at + " beside this machine's listener at " + port + ": " + logged.list);
+    }
+
+    /**
      * THE RECORD CARRIES THE NAME THIS HOST ANSWERS TO: an announced surface's TXT holds {@code host=*<::net/host>}, the
      * name a vid this machine sends is spelled by, and never the label mDNS names the box by.
      */
@@ -1215,11 +1263,20 @@ public class mdnsDiscoveryTest extends AbstractMetatronTest {
     }
 
     /**
-     * a resolution built as JmDNS builds one: a {@code ServiceInfoImpl} carrying the TXT record and the addresses
+     * a resolution built as JmDNS builds one: a {@code ServiceInfoImpl} carrying the TXT record and the addresses, at
+     * the peer's port
      */
     private static ServiceInfo resolution(
             final String name, final Map<String, String> txt, final InetAddress... addresses) {
-        return new ServiceInfoImpl(TEST_SERVICE.toString(), name, "", PEER_PORT, 0, 0, false, txt) {
+        return resolution(name, PEER_PORT, txt, addresses);
+    }
+
+    /**
+     * a resolution built as JmDNS builds one, at {@code port}
+     */
+    private static ServiceInfo resolution(
+            final String name, final int port, final Map<String, String> txt, final InetAddress... addresses) {
+        return new ServiceInfoImpl(TEST_SERVICE.toString(), name, "", port, 0, 0, false, txt) {
             @Override
             public Inet4Address[] getInet4Addresses() {
                 return Stream.of(addresses).map(Inet4Address.class::cast).toArray(Inet4Address[]::new);

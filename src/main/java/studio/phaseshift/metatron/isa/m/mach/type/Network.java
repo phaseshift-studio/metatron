@@ -1410,7 +1410,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
             private final fURI transport;
             private String host;
             private fURI name;
-            private Boolean contested;
+            private List<fURI> announced;
 
             private Shipping(final Machine here, final fURI transport) {
                 this.here = here;
@@ -1429,20 +1429,22 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                         || (!vid.hasScheme() && !vid.hasHost() && (vid.hasMachine() || vid.isAbsolute()))))
                     return obj;
                 // A NAME TWO MACHINES ANSWER TO NAMES NEITHER (Marko, 2026-12-11: "fail on shipping"): while another
-                // machine announces this one's ::net/host (contested), nothing leaves named by it, as a far side could
-                // not tell the two apart and a write back would land on whichever it reached; the fail says why
-                if (this.contested())
+                // machine announces the name an obj would leave by (contested), nothing leaves named by it, as a far
+                // side could not tell the two apart and a write back would land on whichever it reached; the fail says
+                // why. The name is this host at a port, so machines on one box, each at its own, never contest it
+                // (Marko, 2026-12-16)
+                final fURI leaving = loopback ? vid.host(this.host()) : this.name();
+                if (this.contested(leaving))
                     return fail(
                             "%s is announced by another machine too, so nothing leaves named by it: give one a distinct"
                                     + " ::net/host",
-                            this.host());
-                if (loopback) return obj.clone().selfVID(vid.host(this.host()));
-                if (null == this.name) this.name = networkName(this.here, this.transport);
+                            -1 == leaving.port() ? leaving.host() : leaving.host() + ":" + leaving.port());
+                if (loopback) return obj.clone().selfVID(leaving);
                 final fURI located = Machine.Helper.locate(
                         null == this.here.vid() ? ROOT_MACHINE_VID : this.here.vid(), Machine.Helper.align(this.here, vid));
                 return obj.clone()
                         .selfVID(Component.Prefix.Helper.substitute(
-                                this.name.machine(located.machine()), located, located.pathString()));
+                                leaving.machine(located.machine()), located, located.pathString()));
             }
 
             private String host() {
@@ -1450,20 +1452,33 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                 return this.host;
             }
 
-            private boolean contested() {
-                if (null == this.contested) this.contested = Helper.contested(this.here.network(), this.host());
-                return this.contested;
+            private fURI name() {
+                if (null == this.name) this.name = networkName(this.here, this.transport);
+                return this.name;
+            }
+
+            private boolean contested(final fURI name) {
+                if (null == this.announced)
+                    this.announced = null == this.here.network() ? List.of()
+                            : listed(this.here.network()).values().stream().flatMap(List::stream).toList();
+                return Helper.contested(this.announced, name);
             }
         }
 
         /**
-         * WHETHER ANOTHER MACHINE ANSWERS TO {@code host}, this one's {@code ::net/host}: the roster lists an address at
-         * it, which only another machine's announcement files there (mDNS's {@code host=}; a hearer never files its
-         * own, and a wildcard or loopback bind files no row of its own).
+         * WHETHER ANOTHER MACHINE ANSWERS TO {@code name}, the name an obj leaves by: this host at the port it serves the
+         * transport at, or its bare host where it serves none. The roster lists an address at that host and port, which
+         * only another machine's announcement files there (mDNS's {@code host=}; a hearer never files its own, and a
+         * wildcard or loopback bind files no row of its own), and a bare host is any other machine's at that host.
+         * Machines on one box answer at their own ports, so they never contest each other's names (Marko, 2026-12-16).
+         *
+         * @param announced the addresses other machines announce (the roster's {@link #listed})
+         * @param name      the name an obj leaves by
+         * @return whether a far side could not tell this machine from another by that name
          */
-        public static boolean contested(final Network network, final String host) {
-            return null != network
-                    && listed(network).values().stream().flatMap(List::stream).anyMatch(address -> host.equals(address.host()));
+        public static boolean contested(final Collection<fURI> announced, final fURI name) {
+            return announced.stream().anyMatch(address -> Objects.equals(name.host(), address.host())
+                    && (-1 == name.port() || name.port() == address.port()));
         }
 
         /**
