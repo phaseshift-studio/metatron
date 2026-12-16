@@ -173,7 +173,7 @@ public class catInstSetTest extends AbstractInstSetTest {
         checkCodeParseApply(LOG, "*/m/inst/gt?bool<=int&decq>>law", "[poset,pure]"); // right_distributive undeclared
         // checkCodeParseApply(LOG, "*/m/inst/minus?int<=int&decq>>analysis>>inverse",
         // "/m/inst/plus?rng=/m/int&dom=/m/int");
-        checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>law", "[involution,pure]");
+        checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>law", "[involution,pure,injective]");
         // checkCodeParseApply(LOG, "*/m/inst/neg?int<=int&decq>>analysis>>inverse",
         // "/m/inst/neg?rng=/m/int&dom=/m/int");
         checkCodeParseApply(LOG, "*/m/inst/zero?int<=int&decq>>law", "[unit,absorbing,idempotent,pure]");
