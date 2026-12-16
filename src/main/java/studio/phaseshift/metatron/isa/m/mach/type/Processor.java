@@ -33,6 +33,7 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
+import studio.phaseshift.metatron.util.Tuple.Triplet;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -147,8 +148,9 @@ public interface Processor extends Component {
             // A BARE TYPE IN A SIGNATURE WRITTEN IN MTRON IS A CONTRACT (Marko, 2026-12-03): applied to an lhs it does not
             // hold, it is a type error, where ?T filters to nothing (Inst.Helper.contract fills an empty slot with it)
             final boolean contract = inst.hasf() && !inst.f().isLambda();
-            final Poly cargs = inst.args().isLst() ?
-                    lst(inst.args().lstValue()
+            final Poly<?, ?> args = inst.args();
+            final Poly<?, ?> computedArgs = args.isLst() ?
+                    lst(args.lstValue()
                                 .stream()
                                 .map(FutureObj::<Obj>resolveFuture)
                                 .map(arg -> {
@@ -174,7 +176,7 @@ public interface Processor extends Component {
                                         return r;
                                     }
                                 }).toList()) :
-                    rec(inst.args().recValue().entrySet()
+                    rec(args.recValue().entrySet()
                                 .stream()
                                 .map(kv -> {
                                     if (blocking)
@@ -184,7 +186,12 @@ public interface Processor extends Component {
                                         throw MTronException.of("%s is not a %s (%s)", lhs, kv.getValue(), kv.getKey());
                                     return rel(kv.getKey().apply(lhs), value);
                                 }));
-            return inst.args(cargs);
+            if (args.equals(computedArgs)) return inst;
+            // Keep the call's vid visible to its body. Binding arguments is local to this invocation.
+            final Inst bound = inst.clone().asInst();
+            bound.self(Triplet.with(computedArgs, inst.f(), inst.seed()), inst.tid(), inst.vid());
+            Obj.Helper.objTypeCheck(bound);
+            return bound;
         }
 
         /** A gather computes a closed argument once for the entire lhs. Templates still read their input. */

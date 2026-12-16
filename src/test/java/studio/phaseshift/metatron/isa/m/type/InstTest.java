@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.furi.q.QCollection;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
 import studio.phaseshift.metatron.isa.m.mach.type.Machine;
+import studio.phaseshift.metatron.isa.m.mach.type.Processor;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.process.resolver.GenericBinder;
 import studio.phaseshift.metatron.isa.m.parser.mParser;
 import studio.phaseshift.metatron.isa.m.type.impl.InstBuilder;
@@ -937,6 +938,29 @@ public class InstTest extends AbstractObjTest {
         assertEquals(cInt.of(6L), MCode.of(List.of(plus.c(cInt.of(2L))), Tokens.CODE_TID.c(cInt.of(3L)), null).tryToInst().c(),
                      "and multiplies the instruction's own");
         assertEquals(cInt.ONE(), plus.c(), "the instruction inside the code is left as it was");
+    }
+
+    @Test
+    public void testArgumentBindingKeepsTheStoredInstructionIntact() {
+        final fURI address = f("/test/argument_binding");
+        final Obj arg = plus_(jnt(1));
+        final Inst inst = MInst.instLambda(Tokens.INT_TID, Tokens.INT_TID, lst(arg), (lhs, bound) -> {
+            assertEquals(address, bound.vid(), "the call body still sees the instruction's address");
+            return bound.arg(0);
+        }).selfVID(address).asInst();
+        Machine.write(address, inst);
+        try {
+            final Inst stored = Machine.read(address).asInst();
+            checkEquality(LOG, jnt(3), Processor.Helper.invoke(jnt(2), stored, stored), true);
+            checkEquality(LOG, jnt(8), Processor.Helper.invoke(jnt(7), stored, stored), true);
+            assertEquals(arg, stored.arg(0));
+            assertEquals(arg, Machine.read(address).asInst().arg(0));
+
+            final Inst constant = MInst.instLambda(lst(jnt(3)), (lhs, bound) -> bound.arg(0));
+            assertSame(constant, Processor.Helper.applyArgs(jnt(2), constant));
+        } finally {
+            Machine.write(address, noobj());
+        }
     }
 
     /**
