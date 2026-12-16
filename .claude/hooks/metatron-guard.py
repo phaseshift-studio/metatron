@@ -3,8 +3,7 @@
 
 Exit 2 blocks the tool call and shows stderr to Claude; exit 0 lets it through.
 Any other failure exits 1, which Claude Code reports without blocking, so the
-guard fails open, never shut. It sees Bash, the file-edit tools and the MCP eval
-tools (denied outright: the live server is probed with bin/wsplus): a write
+guard fails open, never shut. It sees Bash and the file-edit tools: a write
 that goes around them (a shell redirect, an mtron mfs: write, an IDE bridge) is
 not covered. It is a seatbelt, not a sandbox.
 
@@ -226,9 +225,6 @@ def run():
     data = json.load(sys.stdin)
     given = data.get("tool_input") or {}
     cwd = data.get("cwd") or os.getcwd()
-    if re.fullmatch(r"mcp__(?:mtron|metatron)__\w*eval_mtron", data.get("tool_name") or ""):
-        deny("the live server is probed with bin/wsplus under a timeout, never the MCP eval tool, whose bridge hangs: "
-             "timeout 60 bin/wsplus -e '<expr>' 'ws://192.168.1.61:8555/mtron?out=application/x-mtron-ui'")
     if data.get("tool_name") == "Bash":
         command = given.get("command", "")
         if re.search(r"-Dtest=\S*#['\"]?(?=[\s,]|$)", command, re.M):

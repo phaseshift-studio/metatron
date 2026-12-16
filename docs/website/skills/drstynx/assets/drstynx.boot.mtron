@@ -105,6 +105,7 @@ mcp_server::[tool => [
 http_server::[origin   => !*<boot/args/external/web/http>,
               q        => [analq::[=>]],
               route    => [/dsh       => mcp_dsh_mirror,
+                           /drstynx   => *dr.as(skill::T).as(mcp_server::T),
                            /mcp       => mcp_mtron,
                            /docker    => docker:,
                            /usr       => /usr,
@@ -117,12 +118,13 @@ http_server::[origin   => !*<boot/args/external/web/http>,
                            /images    => fs:docs/website/images,
                            /docs      => fs:docs/website/,
                            /message   => mcp_message,
-                           /          => fs:boot/space/home]]@~::net/listener/web/http;
+                           /          => fs:boot/space/home]];
 [== the same table over tls: an https host serves the certificate in its keystore (a pkcs12 with a private key), opened with its pass ==]
 http_server::[origin   => !*<boot/args/external/web/https>,
               keystore => *<fs:conf/server.p12>,
               pass     => 'changeit',
               route    => [/dsh       => mcp_dsh_mirror,
+                           /drstynx   => *dr.as(skill::T).as(mcp_server::T),
                            /mcp       => mcp_mtron,
                            /docker    => docker:,
                            /usr       => /usr,
@@ -135,11 +137,11 @@ http_server::[origin   => !*<boot/args/external/web/https>,
                            /images    => fs:docs/website/images,
                            /docs      => fs:docs/website/,
                            /message   => mcp_message,
-                           /          => fs:boot/space/home]]@~::net/listener/web/https;
+                           /          => fs:boot/space/home]];
 [== the web gateway: a peer for every http(s) authority, so the web tool's *<url> reads the web ==]
 http_client::[host => <http://#>];
 http_client::[host => <https://#>];
-mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]]@~::net/listener/web/mqtt;
+mqtt_server::[origin => <mqtt://0.0.0.0:1883>, q=>[analq::[=>]]];
 [==
   spawn a series of sibling jvms on current physical machine.
   make spawns ws_client::T peers.
@@ -201,19 +203,38 @@ tblespace::[pattern    => </log/metatron/#>,
             table      => [,],
             q          => [incrq::[=>],subq::[=>],mimeq::[=>]],
             route      => [/log/metatron/ => <>]]@<~::mem/space/log/metatron>;
-portal::[pattern => </portal/#>,
-         library => [js => </portal/js/cards/panels.js>],
-         default_page => <fs:boot/space/web/default.mtron>,
-         q => [subq::[=>]],
-         route => [</portal/js/cards/panels.js> => <fs:docs/website/js/ui/mtron-obj-panels.js>,
-                   </portal/js/cards> => <fs:boot/space/web/cards>]]@~::mem/space/portal;
-[</m/web/portal_page/hello> => [js => </portal/js/cards/hello.js>]]@</portal/card>;
+[== the portal: drstynx's own cards, a page in marko's home that a new portal session opens on (the general
+    page is boot/space/web/default.mtron), then the portal space that serves them ==]
+portal_page::[
+  title  => 'drstynx',
+  layout => [
+    obj_card::[tid   => </m/sys/ui/console>,               vid => </sys/console>,                   label => 'console',  view => panel, span => [col => 4, row => 2]],
+    obj_card::[label => 'core', card => [
+      obj_card::[tid => </m/mach/machine>,                 vid => <::>,                             label => 'machine',  view => panel, span => [col => 4]],
+      obj_card::[tid => </m/mach/component/network>,       vid => <~::net>,                         label => 'network',  view => panel, span => [col => 2, row => 2]],
+      obj_card::[tid => </m/mach/component/memory>,        vid => <~::mem>,                         label => 'memory',   view => panel, span => [col => 2, row => 2]],
+      obj_card::[tid => </m/mach/component/network/trace>, vid => <~::net/analyzer/analysis/trace>, label => 'wire',     view => panel, span => [col => 4, row => 2]],
+      obj_card::[tid => </m/mach/component/compiler>,      vid => <~::compiler>,                    label => 'compiler', view => panel, span => [col => 4, row => 2]],
+      obj_card::[tid => </m/report/explain_report>,        vid => <~>,                              label => 'explain',  view => panel, span => [col => 4, row => 2]]
+    ]],
+    obj_card::[label => 'server', card => [
+      obj_card::[tid => </m/web/http/http_server>,         vid => <~::net/listener/http>,           label => 'http server', view => panel, span => [col => 2, row => 1]],
+      obj_card::[tid => </m/web/ws/ws_server>,             vid => <~::net/listener/ws>,             label => 'ws server',   view => panel, span => [col => 2, row => 1]],
+      obj_card::[tid => </m/web/mcp/mcp_server>,           vid => <~::net/mcp_dsh_mirror>,          label => 'mcp server',  view => panel, span => [col => 2, row => 1]],
+      obj_card::[tid => </m/iot/mqtt/mqtt_server>,         vid => <~::net/listener/mqtt>,           label => 'mqtt server', view => panel, span => [col => 2, row => 1]]
+    ]],
+    obj_card::[label => 'agent', card => [
+      obj_card::[tid => </m/ai/llm/agent>,                 vid => <dr>,                             label => 'agent',       view => panel, span => [col => 2, row => 2]],
+      obj_card::[tid => </m/db/tble/space/tblespace>,      vid => <::mem/space/usr/dr>,             label => 'persistence', view => panel, span => [col => 4, row => 2]]
+    ]],
+    obj_card::[tid   => </m/web/portal_page/hello>,        vid => <boot/file>,                      label => 'hello',    view => panel, span => [col => 2, row => 1]]]]@</usr/marko/portal/page>;
+</usr/marko/portal/page>.<fs:boot/space/web/portal.space.mtron>();
 ws_server::[origin     => !*<boot/args/external/web/ws>,
             route      => [/portal => <~::mem/space/portal>,
                            /drstynx => *dr.as(skill::T).as(mcp_server::T),
                            /mcp     => mcp_mtron,
                            /message => mcp_message,
-                           /mtron   => mtron_ws]]@~::net/listener/web/ws;
+                           /mtron   => mtron_ws]];
 [== discovery is LAST of the listeners: it announces every surface mounted above, so it must
     come after the web servers or it publishes an incomplete set (http but not ws) ==]
 mdns_discovery::[=>];
@@ -444,10 +465,8 @@ agent::[
                                         out => usd_currency::0.870]],
   system_feature:::::[              => ]]]@<dr>;
 [-- end::asciidoc_tag[] --]
-@~::net/listener/web/http/route  >>= +[/drstynx => |*dr.as(skill::T).as(mcp_server::T)];
-@~::net/listener/web/https/route >>= +[/drstynx => |*dr.as(skill::T).as(mcp_server::T)];
-[== user console ==] 
-console::[header=>!*boot/args/header]@/usr/marko/console;
+[== user console ==]
+console::[header=>!*boot/args/header]@/sys/console;
 [==label_line_widget::[body   =>"[{{r}}m{{b}}]enu bar",
                     key    =>alt_m,
                     on_key =>@dr.chat("are you there?"),
