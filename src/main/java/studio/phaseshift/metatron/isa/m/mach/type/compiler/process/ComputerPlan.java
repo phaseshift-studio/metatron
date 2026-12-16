@@ -60,7 +60,9 @@ public enum ComputerPlan {
             }
             needsMonad |= Inst.Form.isMonadInspecting(step);
         }
-        if (!code.isResolved(true) || !Resolver.Helper.isNumbered(code)) return SWARM;
+        // The step's contract already accounts for its arguments. A nested call is
+        // planned against its own input, and cannot decide this chain's scheduling.
+        if (!Resolver.Helper.isNumbered(code)) return SWARM;
         return needsMonad ? SINGLE : RAW;
     }
 
