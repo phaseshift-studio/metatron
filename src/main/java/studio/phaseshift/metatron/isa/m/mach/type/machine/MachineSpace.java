@@ -110,6 +110,17 @@ public final class MachineSpace extends memSpace {
     private final Machine owner;
     private final LogAnalyzer logAnalyzer = new LogAnalyzer();
     private final fURI logAddress;
+    private final fURI logKey;
+
+    /**
+     * Peek at the exact local sink for a qless log policy check. A missing entry can still resolve through
+     * the ordinary read, for example from a record above it in the store.
+     */
+    public Obj storedLogSink(final fURI address) {
+        if (!this.logAddress.equals(address)) return noobj();
+        final Obj sink = this.sjvm().get(this.logKey);
+        return sink instanceof Rec && !sink.isAuto() && !sink.isInst() ? sink : noobj();
+    }
 
     public LogAnalyzer logAnalyzer(final fURI address) {
         return this.logAddress.equals(address) || (this.location.equals(f("::")) && address.equals(f("/sys/log")))
@@ -159,6 +170,7 @@ public final class MachineSpace extends memSpace {
         this.owner = machine;
         this.location = machine.vid();
         this.logAddress = Machine.Helper.locate(this.location, Machine.Helper.LOG_SINK);
+        this.logKey = Space.Helper.stored(this.logAddress).resolve();
         final List<String> closed = this.location.machine();
         this.labels = closed.subList(0, Math.max(1, closed.size() - 1));
         this.store = Space.Helper.directReaderWrapper(super.directReader(), this.location);

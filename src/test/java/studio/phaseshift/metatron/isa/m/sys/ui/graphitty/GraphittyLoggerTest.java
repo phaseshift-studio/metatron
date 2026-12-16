@@ -32,8 +32,10 @@ import ch.qos.logback.core.read.ListAppender;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -41,6 +43,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.event.Level;
 import studio.phaseshift.metatron.AbstractMetatronTest;
+import studio.phaseshift.metatron.furi.QProc;
+import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.isa.Space;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttCodec;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.MqttPacket;
 import studio.phaseshift.metatron.isa.m.iot.space.mqtt.mqttServer;
@@ -301,6 +306,43 @@ public class GraphittyLoggerTest extends AbstractMetatronTest {
             Machine.write(Machine.Helper.LOG_SINK, previous);
             Machine.write(childSender.vid(), noobj());
             Machine.write(amy.vid(), noobj());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"trace", "debug"})
+    void testLogReadsSinkOnlyWhenTheLocalPolicyAdmitsIt(final String level) {
+        final Machine machine = Machine.current();
+        final fURI address = Machine.Helper.LOG_SINK;
+        final fURI located = Machine.Helper.locate(machine.vid(), address);
+        final Space space = machine.memory().findSpace(located);
+        final Obj previous = Machine.read(address);
+        final AtomicInteger reads = new AtomicInteger();
+        final QProc observer = QProc.Helper.build(f("/test/log_read"), f("log_read"))
+                .qlessRead((vid, sink) -> {
+                    if (located.equals(vid)) reads.incrementAndGet();
+                    return noobj();
+                })
+                .create();
+        final Obj sender = str("worker", null, f("/usr/logger_read_test"));
+        GraphittyLogger.registerPaneWriter((id, msg) -> this.captured.add(Graphitty.strip(msg)));
+        space.addQ(observer);
+        try {
+            Machine.write(address, ObjmtronSerializer.parse("[level=>[info=>[/usr/#]]]"));
+            final GraphittyLogger logger = sender.logger().targetPane(0);
+            reads.set(0);
+            logger.log(level, "filtered");
+            assertEquals(0, reads.get(), "a rejected event does not read the sink through its q-procs");
+
+            Machine.write(address, ObjmtronSerializer.parse("[level=>[" + level + "=>[/usr/logger_read_test]]]"));
+            reads.set(0);
+            logger.log(level, "admitted");
+            assertEquals(1, reads.get(), "an admitted event reads the current sink through its q-procs");
+            assertEquals(List.of("[" + level.toUpperCase(Locale.ROOT) + "] [/usr/logger_read_test] admitted"), this.captured);
+        } finally {
+            space.qs().lstValue().remove(observer);
+            Machine.write(address, previous);
+            GraphittyLogger.registerPaneWriter((id, msg) -> {});
         }
     }
 

@@ -307,8 +307,14 @@ public class GraphittyLogger extends LayoutBase<ILoggingEvent> {
             // address keeps the normal memory read, including its enclosing-frame and name fallbacks.
             Obj sink = null;
             if (machine != null) {
-                if (owner != null && Machine.Helper.LOG_SINK.equals(address))
+                if (owner != null && Machine.Helper.LOG_SINK.equals(address)) {
+                    if ((Level.TRACE == level || Level.DEBUG == level) && owner instanceof MachineSpace space) {
+                        // A qless read can observe the exact local record but cannot replace it.
+                        final Obj stored = space.storedLogSink(at);
+                        if (stored instanceof Rec && !accepts(level, stored)) return this;
+                    }
                     sink = machine.memory().through(owner, at);
+                }
                 if (sink == null || sink.isNoObj()) sink = machine.memory().read(address);
             }
             if (!accepts(level, sink)) return this;

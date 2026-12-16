@@ -143,7 +143,7 @@ public interface Space extends Addressable, Rec, Closeable {
          * segment of its own: {@code ::a::/b} is {@code /::/a/::/b} (Marko, 2026-12-05, of the one that was:
          * "I wouldn't have it if you can avoid it"). An address that names no location is its own key.
          */
-        private static fURI stored(final fURI vid) {
+        public static fURI stored(final fURI vid) {
             final List<String> machine = vid.machine();
             if (machine.isEmpty())
                 return vid;
