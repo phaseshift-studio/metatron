@@ -457,7 +457,7 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
             }
             // each rec a fiber reaches takes the rules for the keys it holds, as the rec it is, once however many spans
             // reach it; then the bundle's own fields take theirs, under the bundle's type and address
-            final Rec moved = FiberedRec.Helper.moved(rec(new LinkedHashMap<>(bundle.jvm())), bundle, taking, member -> {
+            final Rec moved = FiberedRec.Helper.moved(bundle, taking, member -> {
                 final Map<Obj, Obj> rules = new LinkedHashMap<>();
                 rhs.jvm().forEach((key, rule) -> {
                     if (FiberedRec.Helper.holds(member, key))

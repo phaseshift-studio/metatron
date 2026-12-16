@@ -2595,6 +2595,28 @@ public class fURITest extends AbstractMetatronTest {
     }
 
     /**
+     * A BRACKET ENTRY MAY LEAD WITH A BRANCH ({@code rec[{left,right}{+}]}, a slot of the words left and right): the
+     * branch keeps its comma inside the entry, as any brace the entry holds does, with a point before it and a path, a
+     * branch or a span after it. A brace that holds only a coefficient's digits and signs leads an entry as its
+     * coefficient, as it always has. The entries are separated by {@code ;} here.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "rec[{left,right}{+}]       | {left,right}{+}",
+            "rec[{left,right}/val{+}]   | {left,right}/val{+}",
+            "rec[{0}{left,right}{+}]    | {0}{left,right}{+}",
+            "rec[{left,right}/{a,b}]    | {left,right}/{a,b}",
+            "rec[a,{left,right}]        | a ; {left,right}",
+            "rec[{left,right},{up}]     | {left,right} ; {up}",
+            "rec[{n}a{m}]               | {n}a{m}",
+            "rec[{?}a,b]                | {?}a ; b",
+            "lst[{2}int{3},{4}str]      | {2}int{3} ; {4}str",
+    }, delimiter = '|')
+    void testPolyEntryLeadsWithABranch(final String furi, final String entries) {
+        assertEquals(Arrays.asList(entries.split(" ; ")), f(furi).poly());
+    }
+
+    /**
      * AN EMPTY BRACKET (Marko, 2026-12-15): {@code person[,]} is a bracket of no entries, which fibers no slot, so it is
      * no bracket's absence. The string parser and the mtron fURI parser both read it as the poly {@code ","}, and it
      * round-trips through its rendered form.

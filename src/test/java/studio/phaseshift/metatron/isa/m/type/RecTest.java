@@ -2465,6 +2465,9 @@ public class RecTest extends AbstractObjTest {
             "[a=>1,b=>2,c=>3]               % rec[a,b]::T         % true",
             "[a=>1]                         % rec[a,{?}b]::T      % true",
             "[c=>1]                         % rec[{?}a,{?}b]::T   % true",
+            // a point is the mass at the field: {?} holds at most one
+            "[a=>{1,2}]                     % rec[{?}a]::T        % false",
+            "[a=>{1,2}]                     % rec[{*}a]::T        % true",
             "[x=>1,y=>2]                    % coord::T            % true",
             "[x=>1]                         % coord::T            % false",
             "[aa=>[x=>1,y=>2],bb=>3]        % pin::T              % true",

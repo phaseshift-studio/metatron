@@ -321,13 +321,14 @@ public interface Type extends Obj {
      * that may be ({@code rec[role,mount]::T[…]@person}), and a value's the ones that are: {@code person[role]} the
      * role, {@code person[,]} none, and with no bracket every slot its declaration names. A bracket names slots, never
      * types. A slot is a key or a path ({@code role/weapon}, {@code geo/+}), and one a value names as its declaration
-     * does keeps the declaration's coefficient ({@code rec[{?}role]} stays optional) unless it writes its own.
+     * does keeps each coefficient of the declaration's ({@code rec[{?}role]} stays optional, {@code rec[next{+}]}
+     * spans) that it leaves at one, and writes the other.
      * <p>
      * A SLOT IS A BRACKET ENTRY, {@code {point}slot{span}} (the span and point coefficient algebra). A ZERO POINT
      * SWITCHES IT OFF, as {@code 0a = 0} (Marko, 2026-12-15: "person[{0}mount] is a clever for switching a fiber off"):
      * a bracket that names slots at a nonzero point fibers those, one that names none so fibers every declared slot,
      * and a slot named at {@code {0}} is off either way, so {@code person[{0}mount]} fibers every declared slot but the
-     * mount.
+     * mount. A slot its declaration switches off is one a value may fiber, and naming it switches it on.
      */
     default List<fURI> fibers() {
         final List<fURI> slots = this.tid().poly().stream().map(slot -> f(slot.trim())).toList();
@@ -336,9 +337,11 @@ public interface Type extends Obj {
         final List<String> named = this.vid().poly();
         if (1 == named.size() && ",".equals(named.getFirst().trim()))
             return List.of();
-        final List<fURI> chosen = named.stream().map(entry -> f(entry.trim())).map(fiber -> !fiber.s().isOne() || !fiber.p().isOne()
-                ? fiber
-                : slots.stream().filter(slot -> slot.basePath().equals(fiber.basePath())).findFirst().orElse(fiber))
+        final List<fURI> chosen = named.stream().map(entry -> f(entry.trim())).map(fiber -> slots.stream()
+                .filter(slot -> slot.basePath().equals(fiber.basePath())).findFirst()
+                .map(slot -> fiber.s(!fiber.s().isOne() ? fiber.s() : slot.s().isZero() ? cInt.ONE() : slot.s())
+                        .p(!fiber.p().isOne() ? fiber.p() : slot.p()))
+                .orElse(fiber))
                 .toList();
         final List<fURI> on = chosen.stream().filter(fiber -> !fiber.s().isZero()).toList();
         return (on.isEmpty() ? slots : on).stream()

@@ -726,7 +726,8 @@ person[role]::[...]
 A fiber's type is the one the declaration's shape gives its slot. A slot the shape types loosely (`rec::T`) or not at
 all is typed by its value when the run time meets it; `code_resolve`, which refuses whatever reaches run time
 unresolved, turns that off. A slot is a key or a path below one: `person[role/weapon]` fibers the ninja's weapon,
-typed by the shapes on the way down, and `geo/+`, `role/#` and `role/{a,b}` read through `Rec.at` as any path does.
+typed by the shapes on the way down and read a step at a time at each rec's own level. A pattern (`geo/+`, `role/#`)
+reads through `Rec.at` as any path does, and a branch (`role/{a,b}`) is walked as a span is (below).
 A value naming a slot its declaration does not have, or a type (`person[ninja]`), is unable to determine its type.
 
 ### a fiber's keys are the bundle's
@@ -766,19 +767,23 @@ algebra).
 - The **point** is the mass at the slot. `{0}` switches the slot off, as $0a = 0$ (Marko, 2026-12-15: "person[{0}mount]
   is a clever for switching a fiber off"): a bracket that names slots at a nonzero point fibers those, one that names
   none so fibers every declared slot, and a slot named at `{0}` is off either way, so `pm[{0}mount]` fibers all but the
-  mount. A point the value does not hold fails its type: `band[{2}member]` holding one member is no such value.
+  mount. A slot its declaration switches off (`rec[role,{0}mount]`) is one a value may fiber, and naming it switches
+  it on; a value that names a slot keeps each of the declaration's coefficients it leaves at one. A point the value
+  does not hold fails its type: `band[{2}member]` holding one member is no such value, nor is `{?}role` holding two.
 - The **span** is a power of the slot's path: `next{3}` is `next/next/next`, and a range is the sum of its powers, so
   `next{1,3}` names next, next/next and next/next/next. The walk takes one step past the places it reached, each at a
   rec's own level, and halts where the recs hold no further step, so `node[next{+}]` reaches every node of a list,
-  however long. A branch's words walk together: `tree[<{left,right}{+}>]` reaches every node of a binary tree (a
-  branch slot is written quoted for now). Power 0 is the bundle itself, so `next{0,1}` reads the bundle's own fields a
-  second time (Marko, 2026-12-15: "There is something to be said about caputring the reverberation").
+  however long. A branch's words walk together: `tree[{left,right}{+}]` reaches every node of a binary tree. Power 0
+  is the bundle itself, so `next{0,1}` reads the bundle's own fields a second time (Marko, 2026-12-15: "There is
+  something to be said about caputring the reverberation"). The empty word (`{,next}`) steps nowhere, so a span over
+  it without a bound would reach each place infinitely often, and is refused.
 - A **negative span** is the converse: the holder the bundle was read from (Marko, 2026-12-15: "you'd get the human by
   dereferencing the retraction of the uri you used to access the ninja"). A steed anchored at `@arthur/mount` whose
   declaration names `mount{-1}` reads arthur's fields as its own, the knight now a fiber of the steed, and a range
   across zero walks both ways, `child{-1,1}` the parent, the node and its children. The address is the anchor's: `*`
-  answers an anonymous copy, so `*arthur/mount` has no holder, nor has a literal or a value read past a step of a chain.
-  A holder is read, never written: it is another value.
+  detaches a copy from its address, so `*arthur/mount` and `*arthur>>mount` have no holder, nor has a literal, while
+  `@arthur/mount` and the anchored chain `@arthur>>mount` keep it. A holder is read, never written: it is another
+  value.
 - A read counts every way to a place, and a write or an update moves each place once, however many slots reach it. A
   call does not yet lift along a span or a branch: it reaches the slots that name one place.
 
@@ -789,12 +794,13 @@ pm[{0}mount]::[role=>[hp=>1],mount=>[hp=>2]]>>hp                              [-
 node -> rec[next{+}]::T@node
 node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val                 [-- every node of the list --]
 node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]] >>= [val=>plus(10)]  [-- each node moved once --]
-tree -> rec[<{left,right}{+}>]::T@tree
+tree -> rec[{left,right}{+}]::T@tree
 tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]]>>val             [-- every node of a binary tree --]
 knight -> rec::T@knight
 steed -> rec[mount{-1}]::T@steed
 arthur -> knight::[name=>'arthur',mount=>steed::[name=>'llamrei',speed=>9]]@arthur
 @arthur/mount>>name                                                           [-- the steed's name and its holder's --]
+@arthur>>mount>>name                                                          [-- an anchored chain keeps the address --]
 ```
 
 ### lifting (dispatch into a fiber)

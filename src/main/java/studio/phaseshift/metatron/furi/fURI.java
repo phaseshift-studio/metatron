@@ -2506,9 +2506,11 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // any whitespace around it, so a reader trims it.
         // an entry may lead with its span, {span}type{point}: a range in either brace keeps its comma inside the entry.
         // An entry may also lead with a branch, a brace that holds more than a coefficient's digits and signs
-        // (rec[{left,right}{+}], a slot of the words left and right), whose comma stays inside the entry too
+        // (rec[{left,right}{+}], a slot of the words left and right), whose comma stays inside the entry too, as it
+        // does in any brace the entry holds: a point may come before the branch ({0}{left,right}) and a path, a
+        // branch or a span after it ({left,right}/val{+})
         public static final Pattern POLY_PATTERN =
-                Pattern.compile("(?<poly>\\{[^{}]*[^{}0-9,\\-?*+\\s][^{}]*}(\\{[^}\\]]+})?[^,{]*"
+                Pattern.compile("(?<poly>(?:\\{[^{}]*})?\\{[^{}]*[^{}0-9,\\-?*+\\s][^{}]*}(?:[^,{]|\\{[^{}]*})*"
                         + "|(\\{[^}\\]]+})?[^\\[{?&*+},]+(\\{([^}\\]]+))?}?[^,]*)");
         // OLD FURI_PATTERN (pre-branch): the path excluded `{`, so a trailing `{...}` was always the coefficient.
         // Kept for reference; replaced below by the branch-aware pattern that admits `{c,d}` segments in the path.

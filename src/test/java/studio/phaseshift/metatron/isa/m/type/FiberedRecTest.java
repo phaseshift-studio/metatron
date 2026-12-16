@@ -28,9 +28,14 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.impl.MType;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
+import java.time.Duration;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 
 /**
  * {@link FiberedRec}: a call about a fiber's value answers the bundle with that fiber moved (the LIFT), a call that
@@ -802,10 +807,26 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "node -> noobj",
             "node -> rec[next{+}]::T@node",
             "nd -> node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]@nd",
+            "nb -> node::[val=>1,next=>{node::[val=>2],node::[val=>3,next=>node::[val=>4]]}]@nb",
+            "trip -> noobj",
+            "trip -> rec[stops/0]::T@trip",
+            "tp -> trip::[name=>'t',stops=>[[x=>1],[x=>2]]]@tp",
+            "kit -> noobj",
+            "kit -> rec[gear]::T@kit",
+            "wielder -> noobj",
+            "wielder -> rec[role/weapon]::T@wielder",
+            "wd -> wielder::[role=>kit::[hp=>1,gear=>[weapon=>[dmg=>5]]]]@wd",
     })
     @CsvSource(value = {
             // write            % read back         % stored
             "nd/val -> 9        % *nd               % node::[val=>9,next=>node::[val=>9,next=>node::[val=>9]]]",
+            // a span walks into a bag a node holds, member by member
+            "nb/val -> 9        % *nb               % node::[val=>9,next=>{node::[val=>9],node::[val=>9,next=>node::[val=>9]]}]",
+            // a path slot steps into a lst at its index
+            "tp/x -> 9          % *tp               % trip::[name=>'t',stops=>[[x=>9],[x=>2]]]",
+            // a path slot steps at each rec's own level: the kit's weapon is its gear's, two levels down, so the
+            // wielder takes the key itself
+            "wd/dmg -> 9        % *wd               % wielder::[role=>kit::[hp=>1,gear=>[weapon=>[dmg=>5]]],dmg=>9]",
             "bx/obj -> 99       % *bx               % box::[obj=>99,fiber=>[obj=>99]]",
             "bx/c -> 7          % *bx               % box::[obj=>32,fiber=>[obj=>22],c=>7]",
             "nx/a -> 9          % *nx               % box::[a=>9,fiber=>nest::[a=>9,fiber2=>[a=>3]]]",
@@ -876,13 +897,17 @@ public class FiberedRecTest extends AbstractMetatronTest {
     /**
      * A SLOT IS A BRACKET ENTRY, {@code {point}slot{span}} (the span and point coefficient algebra). Its POINT is the
      * mass at the slot: {@code {0}} switches the slot off (Marko, 2026-12-15: "person[{0}mount] is a clever for
-     * switching a fiber off"), so {@code pm[{0}mount]} fibers every declared slot but the mount, and a point the value
-     * does not hold, two members where {@code {2}member} asks two, is no such value. Its SPAN is a power of its path: a
-     * range is the sum of its powers, walked a step at a time and halting where the recs hold no further step, so
+     * switching a fiber off"), so {@code pm[{0}mount]} fibers every declared slot but the mount, a slot declared off
+     * ({@code pz}'s {@code {0}mount}) is switched on by naming it, and a point the value does not hold, one member where
+     * {@code {2}member} asks two or two where {@code {?}role} asks at most one, is no such value. A value that names a
+     * slot keeps each coefficient of the declaration's it leaves at one. Its SPAN is a power of its path: a range is the
+     * sum of its powers, walked a step at a time and halting where the recs hold no further step, so
      * {@code node[next{+}]} reads every node of a list and an update moves each once, and a branch's words walk together,
      * {@code tree[{left,right}{+}]} every node of a binary tree (Marko, 2026-12-15: "that's neat"). Power 0 is the
-     * bundle itself, so {@code next{0,1}} reads the bundle's own fields a second time (Marko, 2026-12-15: "There is
-     * something to be said about caputring the reverberation").
+     * bundle itself, so {@code next{0,1}} reads the bundle's own fields a second time and {@code next{0}} is the
+     * identity (Marko, 2026-12-15: "There is something to be said about caputring the reverberation"), as a place two
+     * slots reach is read for each and moved once. The empty word steps nowhere: {@code {,next}{2}} is
+     * {@code (1+next)^2}, the bundle once, next twice and next/next once, and unbounded it is refused.
      */
     @Training(
             instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
@@ -902,6 +927,22 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "tree -> rec[{left,right}{+}]::T@tree",
             "twice -> noobj",
             "twice -> rec[next{0,1}]::T@twice",
+            "pz -> noobj",
+            "pz -> rec[role,{0}mount]::T@pz",
+            "maybe -> noobj",
+            "maybe -> rec[{?}role]::T@maybe",
+            "crowd -> noobj",
+            "crowd -> rec[{*}member]::T@crowd",
+            "ident -> noobj",
+            "ident -> rec[next{0}]::T@ident",
+            "star -> noobj",
+            "star -> rec[next{*}]::T@star",
+            "dup -> noobj",
+            "dup -> rec[next,next{1,2}]::T@dup",
+            "pair -> noobj",
+            "pair -> rec[{left,right}]::T@pair",
+            "bin -> noobj",
+            "bin -> rec[<{,next}{2}>]::T@bin",
     })
     @CsvSource(value = {
             // a zero point switches a slot off, and a bracket that names no slot at a nonzero point keeps the rest
@@ -910,10 +951,20 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "pm[role,{0}mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp           % 1",
             "pm[{0}role,{0}mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp        % noobj",
             "pm[{0}horse]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]                     % <ERROR>",
+            // a slot declared off is one a value may fiber: naming it switches it on
+            "pz::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp                          % 1",
+            "pz[mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp                   % 2",
+            "pz[role,mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp              % {1,2}",
             // a point is the mass the slot holds
             "band[{2}member]::[member=>{[n=>1],[n=>2]}]>>n                              % {1,2}",
             "band[{2,3}member]::[member=>{[n=>1],[n=>2],[n=>3]}]>>n                     % {1,2,3}",
             "band[{2}member]::[member=>[n=>1]]                                           % <ERROR>",
+            "band[{2,3}member]::[member=>{[n=>1],[n=>2],[n=>3],[n=>4]}]                  % <ERROR>",
+            "maybe::[name=>'m']>>name                                                   % 'm'",
+            "maybe::[role=>[hp=>1]]>>hp                                                 % 1",
+            "maybe::[role=>{[hp=>1],[hp=>2]}]                                           % <ERROR>",
+            "crowd::[name=>'c']>>name                                                   % 'c'",
+            "crowd::[member=>{[n=>1],[n=>2],[n=>3]}]>>n                                 % {1,2,3}",
             // a span is a power of the slot's path, and a range the sum of its powers, as far as the recs hold them
             "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val                % {1,2,3}",
             "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val/               % {val=>1,next/val=>2,next/next/val=>3}",
@@ -921,22 +972,74 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "chain::[val=>1,next=>[val=>2,next=>[val=>3,next=>[val=>4]]]]>>val           % {1,2,3}",
             "tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]]>>val           % {1,2,3,4}",
             "tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]] >>= [val=>plus(1)] % tree::[val=>2,left=>[val=>3],right=>[val=>4,left=>[val=>5]]]",
-            // power 0 is the bundle itself: its own fields are read again
+            // a branch with no span is its words once, each where the rec holds it
+            "pair::[left=>[v=>1],right=>[v=>2]]>>v                                       % {1,2}",
+            "pair::[left=>[v=>1]]>>v                                                     % 1",
+            // a value that writes a slot's point keeps its declared span, and one that writes the span keeps its own
+            "node[{1,2}next]::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val     % {1,2,3}",
+            "chain[next{2}]::[val=>1,next=>[val=>2,next=>[val=>3,next=>[val=>4]]]]>>val  % {1,3}",
+            // a path is a composition of reads: the node at next is itself a bundle, so it reads its own span again
+            "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>next/val           % {2,{2}3}",
+            // and so is a nested rule (open: whether a rule into a bundle's place reads that place's span again)
+            "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]] >>= [next=>[val=>plus(100)]] % node::[val=>1,next=>node::[val=>102,next=>node::[val=>203]]]",
+            // power 0 is the bundle itself: its own fields are read again, and span 0 is the identity alone
             "twice::[val=>1,next=>[val=>2]]>>val                                         % {{2}1,2}",
+            "ident::[val=>1,next=>[val=>2]]>>val                                         % {2}1",
+            "star::[val=>1,next=>[val=>2,next=>[val=>3]]]>>val                           % {{2}1,2,3}",
+            // a place two slots reach is read for each and moved once
+            "dup::[val=>1,next=>[val=>2,next=>[val=>3]]]>>val                            % {1,{2}2,3}",
+            "dup::[val=>1,next=>[val=>2,next=>[val=>3]]] >>= [val=>plus(10)]             % dup::[val=>11,next=>[val=>12,next=>[val=>13]]]",
+            // the empty word steps nowhere: (1+next)^2, and without a bound, refused
+            "bin::[val=>1,next=>[val=>2,next=>[val=>3]]]>>val                            % {{2}1,{2}2,3}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testASlotsCoefficients(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**
+     * THE EMPTY WORD STEPS NOWHERE ({@code {,next}}, the identity), so a span over it without a bound reaches each
+     * place infinitely often: it is refused by name before it walks, forward ({@code {+}}) and up its holders
+     * ({@code {-}}), where the walk would otherwise never end.
+     */
+    @Training.SkipTraining(reason = "asserts a refusal's message under a timeout, not an expression->value pair")
+    @ParameterizedTest
+    @TestData(value = {
+            "endless -> noobj",
+            "endless -> rec[<{,next}{+}>]::T@endless",
+            "climb -> noobj",
+            "climb -> rec[<{,mount}{-}>]::T@climb",
+            "lp -> [mount=>climb::[name=>'c']]@lp",
+    })
+    @CsvSource(value = {
+            "endless::[val=>1]>>val",
+            "@lp/mount>>name",
+    }, delimiter = '%')
+    public void testAnUnboundedEmptyWordIsRefused(final String code) {
+        final Machine machine = Machine.current();
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> Machine.Helper.evalAt(machine, () -> {
+            String answer;
+            try {
+                answer = Machine.parse(code).apply(noobj()).stream().map(String::valueOf).toList().toString();
+            } catch (final Exception e) {
+                answer = String.valueOf(e.getMessage());
+            }
+            final String refusal = answer;
+            assertTrue(refusal.contains("spans the empty word without bound"), () -> code + " => " + refusal);
+            return noobj();
+        }), code);
+    }
+
+    /**
      * A NEGATIVE SPAN IS THE CONVERSE (Marko, 2026-12-15: "you'd get the human by dereferencing the retraction of the
      * uri you used to access the ninja"). A steed anchored at {@code @arthur/mount} is held by arthur, so a steed whose
      * declaration names {@code mount{-1}} reads arthur's fields as its own: the arrow of the fiber flipped, the knight
-     * a fiber of the steed. The address is the anchor's: {@code *} answers an anonymous copy, and a steed reached by a
-     * step of a chain ({@code *arthur>>mount}) or written as a literal has no address either, so nothing holds it. A
-     * range across zero walks both ways, the parent, the node and its children ({@code child{-1,1}}, the node read twice
-     * as the identity counts it again), and {@code child{-2,-1}} climbs two holders. A holder is read and never written:
-     * it is another value, at its own address.
+     * a fiber of the steed. The address is the anchor's: {@code *} detaches a copy from its address, so neither
+     * {@code *arthur/mount} nor {@code *arthur>>mount} has a holder, nor has a literal, while the anchored chain
+     * {@code @arthur>>mount} keeps the address. A steed whose address ends in no word of its slot was not reached
+     * through it, and one stored at the word alone has no address above it. A range across zero walks both ways, the
+     * parent, the node and its children ({@code child{-1,1}}, the node read twice as the identity counts it again),
+     * {@code child{-2,-1}} climbs two holders and {@code child{-2}} reads the second alone, and a branch climbs through
+     * whichever word the address ends in, each of two where it ends in both ({@code {b,a/b}{-1}} at {@code orb/a/b}).
      */
     @Training.SkipTraining(reason = "reads stored values by address, seeded by @TestData, so the row input is not self-contained")
     @ParameterizedTest
@@ -952,24 +1055,74 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "up -> noobj",
             "up -> rec[child{-2,-1}]::T@up",
             "tu -> [name=>'root',child=>[name=>'a',child=>up::[name=>'b']]]@tu",
+            "two -> noobj",
+            "two -> rec[child{-2}]::T@two",
+            "tw -> [name=>'root',child=>[name=>'a',child=>two::[name=>'b']]]@tw",
+            "kid -> noobj",
+            "kid -> rec[{left,right}{-1}]::T@kid",
+            "tr -> [name=>'root',left=>kid::[name=>'l'],right=>kid::[name=>'r']]@tr",
+            "stable -> [name=>'barn',s1=>steed::[name=>'x',speed=>1]]@stable",
+            "perch -> noobj",
+            "perch -> rec[roost{-1}]::T@perch",
+            "roost -> perch::[name=>'solo']@roost",
+            "overlap -> noobj",
+            "overlap -> rec[{b,a/b}{-1}]::T@overlap",
+            "orb -> [name=>'r',a=>[name=>'m',b=>overlap::[name=>'x']]]@orb",
     })
     @CsvSource(value = {
             // the holder through the converse: arthur's name is the steed's too
             "*arthur/mount>>speed                       % 9",
             "@arthur/mount>>name                        % {'llamrei','arthur'}",
-            // no address, no holder: an anonymous copy, a step of a chain, a literal
+            // an anchored chain keeps the address
+            "@arthur>>mount>>name                       % {'llamrei','arthur'}",
+            // no address, no holder: a detached copy, a step of a detached chain, a literal
+            // (open: Marko's "*marko gives you the holder" reads the holder through the anchor alone)
             "*arthur/mount>>name                        % 'llamrei'",
             "*arthur>>mount>>name                       % 'llamrei'",
             "steed::[name=>'x',speed=>1]>>name           % 'x'",
+            // an address that ends in no word of the slot, or in the word alone, has no holder
+            "@stable/s1>>name.count()                   % 1",
+            "@roost>>name.count()                       % 1",
             // both ways: the parent, the node again (the identity) and its child
             "@tk/child>>name                            % {{2}'a','root','b'}",
-            // two holders up
+            // two holders up, and the second alone
             "@tu/child/child>>name                      % {'b','a','root'}",
-            // a holder is read and never written: the update moves the steed alone
-            "*arthur/mount >>= [speed=>plus(1)]         % steed::[name=>'llamrei',speed=>10]",
+            // (open) an address read through a bundle reads its span as it goes: tk/child/child is b twice, as the
+            // node and as the identity's node, and each b is held by a
+            "@tk/child/child>>name                      % {{4}'b',{2}'a'}",
+            "@tw/child/child>>name                      % {'b','root'}",
+            // a branch climbs through the word its address ends in
+            "@tr/left>>name                             % {'l','root'}",
+            "@tr/right>>name                            % {'r','root'}",
+            // an address that ends in two of the words has a holder through each, the converse of their sum
+            "@orb/a/b>>name                             % {'x','m','r'}",
     }, delimiter = '%', quoteCharacter = '~')
     public void testANegativeSpanIsTheConverse(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A HOLDER IS READ AND NEVER WRITTEN: arthur's name reads as the steed's own, but a write or an update to the steed
+     * anchored at {@code @arthur/mount} moves the steed alone, since arthur is another value at its own address.
+     */
+    @Training.SkipTraining(reason = "each row is an evaluation followed by a separate read of the stored knight, not one expression->value pair")
+    @ParameterizedTest
+    @TestData(value = {
+            "knight -> noobj",
+            "knight -> rec::T@knight",
+            "steed -> noobj",
+            "steed -> rec[mount{-1}]::T@steed",
+            "arthur -> knight::[name=>'arthur',mount=>steed::[name=>'llamrei',speed=>9]]@arthur",
+    })
+    @CsvSource(value = {
+            // evaluate                          % read back              % stored
+            "@arthur/mount >>= [name=>'x']       % *arthur>>name          % 'arthur'",
+            "@arthur/mount >>= [name=>'x']       % *arthur>>mount>>name   % 'x'",
+            "arthur/mount/name -> 'y'            % *arthur>>name          % 'arthur'",
+            "arthur/mount/name -> 'y'            % *arthur>>mount>>name   % 'y'",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testAHolderIsNeverWritten(final String evaluate, final String fetch, final String stored) {
+        AbstractMetatronTest.checkCodeEvaluate(LOG, evaluate, fetch, stored);
     }
 
     /**
