@@ -40,8 +40,10 @@ import studio.phaseshift.metatron.isa.m.type.Type;
 import studio.phaseshift.metatron.isa.m.type.impl.*;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 public class ObjmtronUISerializerTest extends AbstractMetatronTest {
 
@@ -211,18 +213,25 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
     }
 
     /**
-     * A STR IN A LANGUAGE IS SET IN ONE SYNTAX BLOCK, alone or in a collection, whole or clipped: the console highlights
-     * each {{syntax:lang}} block, and a str nested in a rec was set in a block inside another, which drew as blank lines.
+     * A STR IN A LANGUAGE IS SET IN ONE SYNTAX BLOCK, alone, in a collection or as an argument, whole or clipped: the
+     * console highlights each {{syntax:lang}} block, and a str nested in a rec was set in a block inside another, which
+     * drew as blank lines, while a clipped argument was set in none. The second column is the text a person reads.
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '`', value = {
-            "application/json::'{\"title\":\"home\"}'",
-            "[card=>application/json::'{\"title\":\"home\"}',col=>4]",
-            "[application/json::'{\"title\":\"home\"}',4]",
-            "[card=>application/json::'{\"title\":\"the console card the page opens with, its layout, its label and its view\"}']"})
-    public void testAStrInALanguageIsSetInOneSyntaxBlock(final String spelling) {
+            "application/json::'{\"title\":\"home\"}' % \\napplication/json::'{\"title\":\"home\"}'\\n\\n",
+            "[card=>application/json::'{\"title\":\"home\"}',col=>4] % [card=>\\napplication/json::'{\"title\":\"home\"}'\\n\\n,\\n col=>4]",
+            "[application/json::'{\"title\":\"home\"}',4] % [\\napplication/json::'{\"title\":\"home\"}'\\n\\n,4]",
+            "[card=>application/json::'{\"title\":\"the console card the page opens with, its layout, its label and its view\"}'] % "
+                    + "[card=>\\n'{\"title\":\"the console card the page opens with, its layout,...'\\n]",
+            "plus(application/json::'{\"title\":\"the console card the page opens with, its layout, its label and its view\"}') % "
+                    + "plus(\\n'{\"title\":\"the console card the page opens with, its layout,...'\\n\\n)",
+            "plus(application/json::'{\"title\":\"home\"}') % plus(\\napplication/json::'{\"title\":\"home\"}'\\n\\n)"})
+    public void testAStrInALanguageIsSetInOneSyntaxBlock(final String spelling, final String text) {
         final String written = ObjmtronUISerializer.single().write(ObjmtronSerializer.parse(spelling));
-        Assertions.assertEquals(1L, Pattern.compile(Pattern.quote("{{syntax:json}}")).matcher(written).results().count(), written);
+        Assertions.assertEquals(List.of(1L, 1L), Stream.of("{{syntax:json}}", "{{/syntax:json}}")
+                .map(tag -> Pattern.compile(Pattern.quote(tag)).matcher(written).results().count()).toList(), written);
+        Assertions.assertEquals(text.replace("\\n", "\n"), Graphitty.strip(written), "the text a person reads");
     }
 
     @Test

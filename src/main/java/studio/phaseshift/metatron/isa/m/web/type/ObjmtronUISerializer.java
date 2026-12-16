@@ -508,12 +508,13 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * A str as a person reads it, clipped when {@code clip} and too long. A str whose type names a language is set in
      * ONE syntax block, whole or clipped: the clipped text is a plain str, so the block is the original's language.
      */
-    private String generateString(final Str str, boolean clip) {
+    private String generateString(final Str str, final boolean clip) {
         final String text = str.strValue();
-        final String written = clip && null != text && text.length() > this.clipStr()
+        final int max = clip ? this.clipStr() : Integer.MAX_VALUE;
+        final String written = null != text && text.length() > max
                 // a clip width of 0 (or a negative one from a user's clip rec) still has room for
                 // the three columns of the ellipsis, and max - 1 would index at -1
-                ? super.writeStr(str(text.substring(0, Math.max(0, this.clipStr() - 1)) + "..."))
+                ? super.writeStr(str(text.substring(0, Math.max(0, max - 1)) + "..."))
                 : super.writeStr(str);
         final String language = str.tid().basePath().name();
         if (!NanorcUtil.supportedLanguages().contains(language))
@@ -1318,11 +1319,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         } else if (obj.isReal()) {
             sb.append(this.writeReal(obj.asReal()));
         } else if (obj.isStr()) {
-            final int max = this.clipStr();
-            if (obj.strValue().length() > max)
-                sb.append(this.write(str(obj.strValue().substring(0, Math.max(0, max - 1)) + "...")));
-            else
-                sb.append(this.writeStr(obj.asStr()));
+            sb.append(this.generateString(obj.asStr(), true));
         } else if (obj.isBytes()) {
             final int max = this.clipBytes();
             if (obj.bytesValue().capacity() > max) {
