@@ -27,6 +27,7 @@ import studio.phaseshift.metatron.SkipRegexTest;
 import studio.phaseshift.metatron.TestData;
 import studio.phaseshift.metatron.Training;
 import studio.phaseshift.metatron.algebra.Law;
+import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.q.QCollection.Docs;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
@@ -36,12 +37,17 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.Tokens.ID;
+import static studio.phaseshift.metatron.Tokens.OP;
 import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.Tokens.RHS;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.furi.q.QCollection.DOCQ;
 import static studio.phaseshift.metatron.isa.m.mInstSet.CONV_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.REASSOC_INST_TID;
+import static studio.phaseshift.metatron.isa.m.mInstSet.SHUFFLE_MONOID_FORM;
+import static studio.phaseshift.metatron.isa.m.mTypes.REL_TYPE;
+import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_FALSE;
 import static studio.phaseshift.metatron.isa.m.type.Bool.BOOL_TRUE;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -736,6 +742,19 @@ public class RelTest extends AbstractObjTest {
     }, delimiter = '%')
     public void testRelShuffle(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @Test
+    public void testRelShuffleDeclaredMonoid() {
+        final Inst op = TheoryHelper.inst(REL_TYPE, SHUFFLE_MONOID_FORM, OP);
+        final Obj unit = TheoryHelper.instances(REL_TYPE).theory(SHUFFLE_MONOID_FORM).atDirect(uri(ID));
+        final Rel a = rel(uri("p"), uri("q")), b = rel(uri("x"), uri("y")), c = rel(uri("u"), uri("v"));
+        assertEquals(a, op.args(lst(unit)).apply(a));
+        assertEquals(a, op.args(lst(a)).apply(unit));
+        final Obj left = op.args(lst(c)).apply(op.args(lst(b)).apply(a));
+        final Obj right = op.args(lst(op.args(lst(c)).apply(b))).apply(a);
+        assertEquals(6, left.stream().filter(Obj::isRel).count());
+        assertEquals(Rel.Helper.words(left), Rel.Helper.words(right));
     }
 
     @Test

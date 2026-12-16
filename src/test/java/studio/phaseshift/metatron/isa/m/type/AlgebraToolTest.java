@@ -25,7 +25,6 @@ import static studio.phaseshift.metatron.furi.q.QCollection.DECS_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.ALL;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.ADD_MONOID_FORM;
-import static studio.phaseshift.metatron.isa.m.mInstSet.SHUFFLE_MONOID_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_FORM;
 import static studio.phaseshift.metatron.isa.m.mInstSet.TENSOR_THEORY_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.BINARY_GRAPH_THEORY_TID;
@@ -143,13 +142,6 @@ public class AlgebraToolTest extends AbstractMetatronTest {
         assertFalse(AlgebraTool.verify(instance, List.of(type), List.of(List.of(a, b))));
         assertEquals(List.of("monoidic"), laws(report.failed()), () -> report.toRec().toString());
         assertEquals(List.of(bool(false), bool(true)), report.failed().lstValue().getFirst().asRec().atDirect(uri(GOT)).lstValue());
-    }
-
-    @Test
-    void relationShuffleFormsAMonoidOnUriWalks() {
-        final Rec instance = TheoryHelper.instances(REL_TYPE).theory(SHUFFLE_MONOID_FORM);
-        final Obj a = rel(uri("p"), uri("q")), b = rel(uri("x"), uri("y"));
-        assertTrue(AlgebraTool.verify(instance, List.of(T(REL_TID.maybeSome())), List.of(List.of(a, b))));
     }
 
     @Test
