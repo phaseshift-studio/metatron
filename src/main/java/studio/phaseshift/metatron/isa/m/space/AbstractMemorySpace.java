@@ -93,7 +93,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
             // deadlock looks like from outside. Serializing the shared state has to happen at a level that does not
             // span both -- or the trie's own map has to be concurrent -- but not here.
             if (pattern.hasPattern()) {
-                this.targets(pattern).forEachRemaining(kv -> this.write(kv.furi(), obj));
+                this.targets(pattern, obj.isNoObj()).forEachRemaining(kv -> this.write(kv.furi(), obj));
             } else {
                 final Obj current = this.sjvm().get(pattern);
                 if (obj.isNoObj()) {
@@ -120,6 +120,10 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
      * memSpace as its cache (mqttSpace) expands its own pattern writes with this.
      */
     public Iterator<IdObj> targets(final fURI qpattern) {
+        return this.targets(qpattern, false);
+    }
+
+    public Iterator<IdObj> targets(final fURI qpattern, final boolean deleting) {
         final fURI nodePattern = qpattern.qLessExceptDomRng().asNode();
         final List<Map.Entry<fURI, Obj>> directMatches = this.sjvm().match(nodePattern);
         Stream<Map.Entry<fURI, Obj>> polyParents = Stream.empty();
@@ -135,12 +139,13 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
             }
         }
         return Stream.concat(directMatches.stream(), polyParents)
-                .flatMap(kv -> Stream.concat(
-                        kv.getKey().test(nodePattern) ?
-                                Stream.of(IdObj.of(kv.getKey(), kv.getValue())) :
-                                Stream.empty(),
-                        kv.getValue().isPoly() ?
-                                Space.Helper.unrollPoly(kv.getKey(), kv.getValue().as(), nodePattern).stream() :
-                                Stream.empty())).iterator();
+                .flatMap(kv -> {
+                    final boolean matches = kv.getKey().test(nodePattern);
+                    final Stream<IdObj> entry = matches ? Stream.of(IdObj.of(kv.getKey(), kv.getValue())) : Stream.empty();
+                    // Deleting a stored record removes all its slots, including predicate keys with no URI spelling.
+                    if (!kv.getValue().isPoly() || (deleting && matches))
+                        return entry;
+                    return Stream.concat(entry, Space.Helper.unrollPoly(kv.getKey(), kv.getValue().as(), nodePattern).stream());
+                }).iterator();
     }
 }

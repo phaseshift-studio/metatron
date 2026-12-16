@@ -87,6 +87,16 @@ public class memSpaceTest extends AbstractSpaceTest implements SubQTest, LineQTe
         return f(this.baseURI.toString() + "/analq");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "[18=>cool,32=>hot]",
+            "[?>18=>warm]"
+    })
+    void testDeleteRecordByWildcard(final String record) {
+        checkCodeParseApply(LOG, "/t/join/keys -> " + record, record);
+        checkCodeEvaluate(LOG, "/t/join/# -> noobj", "*/t/join/keys", "noobj");
+    }
+
     @Test
     public void testPersistence() {
         File file = new File("/tmp/memspace-test.mtron");
