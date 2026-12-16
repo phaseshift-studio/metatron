@@ -43,6 +43,7 @@ import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Rec;
 import static studio.phaseshift.metatron.util.CommonUtil.mutableMap;
+import static studio.phaseshift.metatron.isa.m.mach.network.layoutInstSet.checkLayout;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -73,6 +74,25 @@ import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
  */
 public abstract class AbstractDistributedStructuresTest extends AbstractMetatronTest {
 
+    private static final String MESA = "mesa_ridge=>[name=>'Mesa Ridge',temp=>18,wind_kph=>12.5,raining=>false,readings=>{16,17,18}]";
+    private static final String TAOS = "taos=>[name=>'Taos',temp=>23,wind_kph=>4.5,raining=>true,readings=>{21,22,23}]";
+    private static final String SANTA_FE = "santa_fe=>[name=>'Santa Fe',temp=>18,wind_kph=>8.0,raining=>false,readings=>{15,16,18}]";
+    private static final String NVIDIA = "nvidia_blackwell=>[name=>'NvidiaBlackwell',temp=>32,wind_kph=>96.0,raining=>false,readings=>{30,31,32}]";
+    private static final String ROWS_AND_NESTED = "[</data/new/#>=>[[/data/new/" + MESA + ",/data/new/" + TAOS
+            + ",/data/new/" + SANTA_FE + ",/data/new/" + NVIDIA + "],[/data/new=>[" + MESA + "," + TAOS + "," + SANTA_FE + "," + NVIDIA + "]]]]";
+
+    private static final String STATION_ROWS = "[</data/weather/#>=>[[/data/weather=>[" + MESA + "]],[/data/weather=>[" + TAOS
+            + "," + SANTA_FE + "," + NVIDIA + "]]]]";
+    private static final String SPLIT_STATIONS = "[</data/new/#>=>["
+            + "[/data/new/mesa_ridge=>[name=>'Mesa Ridge',wind_kph=>12.5],/data/new/taos=>[name=>'Taos',wind_kph=>4.5],"
+            + "/data/new/santa_fe=>[name=>'Santa Fe',wind_kph=>8.0],/data/new/nvidia_blackwell=>[name=>'NvidiaBlackwell',wind_kph=>96.0]],"
+            + "[/data/new/mesa_ridge=>[temp=>18,raining=>false,readings=>{16,17,18}],/data/new/taos=>[temp=>23,raining=>true,readings=>{21,22,23}],"
+            + "/data/new/santa_fe=>[temp=>18,raining=>false,readings=>{15,16,18}],/data/new/nvidia_blackwell=>[temp=>32,raining=>false,readings=>{30,31,32}]]]]";
+    private static final String WEATHER_REFERENCES = "[</data/new/#>=>[[/data/new=>[mesa_temp=>!*<//0/data/weather/mesa_ridge/temp>]],"
+            + "[/data/new=>[taos_wind=>!*<//1/data/weather/taos/wind_kph>]]]]";
+
+    private static final String POINT_SHARES = "[</data/new/#>=>[[/data/new/station=>[temp=>{2}18]],[/data/new/station=>[temp=>{3}18]]]]";
+
     private static PeerCluster cluster;
 
     protected static void startPeers(final PeerCluster.Builder peers) {
@@ -84,6 +104,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         cluster.nodes().forEach(peer -> peer.to(names, f("::net/prefix")));
         Machine.Helper.evaluate(new File(boot));
         Machine.Helper.evaluate(new File("docs/articles/data/grph_build.mtron"));
+        Machine.evaluate("import(/test/layout)");
+        cluster.scriptAll("import(/test/layout)");
         Machine.evaluate("load_weather()");
     }
 
@@ -234,26 +256,27 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     /** Each station lives on one peer. The routed read collects the requested stations from both peers. */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
-            "*<//0/data/weather/mesa_ridge/temp>       % 18",
-            "*<//1/data/weather/mesa_ridge/temp>       % noobj",
-            "*<//1/data/weather/taos/wind_kph>         % 4.5",
-            "*<//0/data/weather/taos/wind_kph>         % noobj",
-            "*/data/weather/+/temp                   % {{2}18,23,32}",
-            "*</data/weather/+/temp:T>                % {mesa_ridge=>[T=>temp=>18],taos=>[T=>temp=>23],santa_fe=>[T=>temp=>18],nvidia_blackwell=>[T=>temp=>32]}",
-            "*</data/weather/+/{name:N,temp:T}> % {mesa_ridge=>[N=>name=>'Mesa Ridge',T=>temp=>18],taos=>[N=>name=>'Taos',T=>temp=>23],santa_fe=>[N=>name=>'Santa Fe',T=>temp=>18],nvidia_blackwell=>[N=>name=>'NvidiaBlackwell',T=>temp=>32]}",
-            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}> % {A=>data=>weather=>mesa_ridge=>temp=>18,B=>data=>weather=>taos=>wind_kph=>4.5}",
-            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}>.count() % 2",
-            "*</data/weather/+/{name:N,temp:T}>.count() % 4",
-            "*</data/weather/+:S/temp>.count()        % 4",
-            "*</data/weather/+:S/temp>.rng().rshift(S).rng()          % {{2}18,23,32}",
-            "*/data/weather/santa_fe/name            % 'Santa Fe'",
-            "*/data/weather/nvidia_blackwell/wind_kph % 96.0",
-            "*/data/weather/nvidia_blackwell/raining  % false",
-            "*</data/weather/{mesa_ridge,taos}/temp> % {18,23}",
-            "*</data/weather/{mesa_ridge,taos}/readings> % {16,17,18,21,22,23}",
+            "*<//0/data/weather/mesa_ridge/temp>       % 18 % " + STATION_ROWS,
+            "*<//1/data/weather/mesa_ridge/temp>       % noobj % " + STATION_ROWS,
+            "*<//1/data/weather/taos/wind_kph>         % 4.5 % " + STATION_ROWS,
+            "*<//0/data/weather/taos/wind_kph>         % noobj % " + STATION_ROWS,
+            "*/data/weather/+/temp                   % {{2}18,23,32} % " + STATION_ROWS,
+            "*</data/weather/+/temp:T>                % {mesa_ridge=>[T=>temp=>18],taos=>[T=>temp=>23],santa_fe=>[T=>temp=>18],nvidia_blackwell=>[T=>temp=>32]} % " + STATION_ROWS,
+            "*</data/weather/+/{name:N,temp:T}> % {mesa_ridge=>[N=>name=>'Mesa Ridge',T=>temp=>18],taos=>[N=>name=>'Taos',T=>temp=>23],santa_fe=>[N=>name=>'Santa Fe',T=>temp=>18],nvidia_blackwell=>[N=>name=>'NvidiaBlackwell',T=>temp=>32]} % " + STATION_ROWS,
+            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}> % {A=>data=>weather=>mesa_ridge=>temp=>18,B=>data=>weather=>taos=>wind_kph=>4.5} % " + STATION_ROWS,
+            "*<{//0/data/weather/mesa_ridge/temp:A,//1/data/weather/taos/wind_kph:B}>.count() % 2 % " + STATION_ROWS,
+            "*</data/weather/+/{name:N,temp:T}>.count() % 4 % " + STATION_ROWS,
+            "*</data/weather/+:S/temp>.count()        % 4 % " + STATION_ROWS,
+            "*</data/weather/+:S/temp>.rng().rshift(S).rng()          % {{2}18,23,32} % " + STATION_ROWS,
+            "*/data/weather/santa_fe/name            % 'Santa Fe' % " + STATION_ROWS,
+            "*/data/weather/nvidia_blackwell/wind_kph % 96.0 % " + STATION_ROWS,
+            "*/data/weather/nvidia_blackwell/raining  % false % " + STATION_ROWS,
+            "*</data/weather/{mesa_ridge,taos}/temp> % {18,23} % " + STATION_ROWS,
+            "*</data/weather/{mesa_ridge,taos}/readings> % {16,17,18,21,22,23} % " + STATION_ROWS,
     })
-    void testWeatherPlacement(final String code, final String expected) {
+    void testWeatherPlacement(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     @TestData({
@@ -276,15 +299,16 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     })
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "</a/b/d> + </a/c/d>                 % </a/{b,c}/d>",
-            "</a/b> + </c/d>                     % </{a/b,c/d}>",
-            "</a/{b,c}/d> + {-1}</a/c/d>         % </a/b/d>",
-            "</data/new/mesa_temp>.plus(</data/new/taos_wind>).*_                        % {18,4.5}",
-            "</data/new/{mesa_temp,taos_wind}>.plus({-1}</data/new/taos_wind>).*_       % 18",
-            "</data/new/{mesa_temp,taos_wind}>.plus({-1}</data/new/mesa_temp>).*_       % 4.5",
+            "</a/b/d> + </a/c/d>                 % </a/{b,c}/d> % " + WEATHER_REFERENCES,
+            "</a/b> + </c/d>                     % </{a/b,c/d}> % " + WEATHER_REFERENCES,
+            "</a/{b,c}/d> + {-1}</a/c/d>         % </a/b/d> % " + WEATHER_REFERENCES,
+            "</data/new/mesa_temp>.plus(</data/new/taos_wind>).*_                        % {18,4.5} % " + WEATHER_REFERENCES,
+            "</data/new/{mesa_temp,taos_wind}>.plus({-1}</data/new/taos_wind>).*_       % 18 % " + WEATHER_REFERENCES,
+            "</data/new/{mesa_temp,taos_wind}>.plus({-1}</data/new/mesa_temp>).*_       % 4.5 % " + WEATHER_REFERENCES,
     })
-    void test_A_prefix_suffix_compression(final String code, final String expected) {
+    void test_A_prefix_suffix_compression(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     /**
@@ -301,16 +325,17 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
             "*/data/weather.to(//1/data/new)"
     })
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "*<//0/data/new/mesa_ridge/temp> % *<//1/data/new/mesa_ridge/temp> % 18",
-            "*<//0/data/new/taos/wind_kph>   % *<//1/data/new/taos/wind_kph>   % 4.5",
-            "*<//0/data/new/taos/readings>   % *<//1/data/new/taos/readings>   % {21,22,23}",
-            "*<//0/data/new/+/temp>          % *<//1/data/new/+/temp>          % {{2}18,23,32}",
-            "*<//0/data/new/+/humidity>      % *<//1/data/new/+/humidity>      % noobj",
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "*<//0/data/new/mesa_ridge/temp> % *<//1/data/new/mesa_ridge/temp> % 18 % " + ROWS_AND_NESTED,
+            "*<//0/data/new/taos/wind_kph>   % *<//1/data/new/taos/wind_kph>   % 4.5 % " + ROWS_AND_NESTED,
+            "*<//0/data/new/taos/readings>   % *<//1/data/new/taos/readings>   % {21,22,23} % " + ROWS_AND_NESTED,
+            "*<//0/data/new/+/temp>          % *<//1/data/new/+/temp>          % {{2}18,23,32} % " + ROWS_AND_NESTED,
+            "*<//0/data/new/+/humidity>      % *<//1/data/new/+/humidity>      % noobj % " + ROWS_AND_NESTED,
     })
-    void test_B_layout_invariant_views(final String rows, final String nested, final String expected) {
+    void test_B_layout_invariant_views(final String rows, final String nested, final String expected, final String layout) {
         checkCodeParseApply(LOG, rows, expected);
         checkCodeParseApply(LOG, nested, expected);
+        checkLayout(cluster, layout);
     }
 
     /**
@@ -320,19 +345,20 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      */
     @ParameterizedTest
     @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
-            "from?hop=0(//1/data/weather/taos/{name,temp})     % {'Taos',23}",
-            "from?hop=0(//0/data/weather/taos/{name,temp})     % noobj",
-            "*</data/weather/taos/{name:N,temp:T}>             % taos=>[N=>name=>'Taos',T=>temp=>23]",
-            "split_weather().eq(*/data/weather)                % true",
-            "split_weather(); from?hop=0(//0/data/new/+/name)  % {'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'}",
-            "split_weather(); from?hop=0(//1/data/new/+/name)  % noobj",
-            "split_weather(); *?hop=0(//1/data/new/+/name)     % noobj",
-            "split_weather(); from?hop=0(//0/data/new/+/temp)  % noobj",
-            "split_weather(); from?hop=0(//1/data/new/+/temp)  % {{2}18,23,32}",
-            "split_weather(); *</data/new/taos/{name:N,temp:T}> % taos=>[N=>name=>'Taos',T=>temp=>23]",
+            "from?hop=0(//1/data/weather/taos/{name,temp})     % {'Taos',23} % " + STATION_ROWS,
+            "from?hop=0(//0/data/weather/taos/{name,temp})     % noobj % " + STATION_ROWS,
+            "*</data/weather/taos/{name:N,temp:T}>             % taos=>[N=>name=>'Taos',T=>temp=>23] % " + STATION_ROWS,
+            "split_weather().eq(*/data/weather)                % true % " + SPLIT_STATIONS,
+            "split_weather(); from?hop=0(//0/data/new/+/name)  % {'Mesa Ridge','Taos','Santa Fe','NvidiaBlackwell'} % " + SPLIT_STATIONS,
+            "split_weather(); from?hop=0(//1/data/new/+/name)  % noobj % " + SPLIT_STATIONS,
+            "split_weather(); *?hop=0(//1/data/new/+/name)     % noobj % " + SPLIT_STATIONS,
+            "split_weather(); from?hop=0(//0/data/new/+/temp)  % noobj % " + SPLIT_STATIONS,
+            "split_weather(); from?hop=0(//1/data/new/+/temp)  % {{2}18,23,32} % " + SPLIT_STATIONS,
+            "split_weather(); *</data/new/taos/{name:N,temp:T}> % taos=>[N=>name=>'Taos',T=>temp=>23] % " + SPLIT_STATIONS,
     })
-    void test_C_colocation_and_dislocation(final String code, final String expected) {
+    void test_C_colocation_and_dislocation(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     @Test
@@ -359,18 +385,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
 
     /** Fold each peer's local temperatures and compare the combined result with the routed sum. */
     @ParameterizedTest
-    @CsvSource(delimiter = '%', value = {
-            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum()) % 18",
-            "branch(<//1>=>from?hop=0(/data/weather/+/temp).sum()) % 73",
-            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()   % 91",
-            "*/data/weather/+/temp.sum() % 91",
-            "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum() % 91",
-            "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum()) % 0",
-            "split_weather(); branch(<//1>=>from?hop=0(/data/new/+/temp).sum()) % 91",
-            "split_weather(); */data/new/+/temp.sum() % 91",
+    @CsvSource(delimiter = '%', quoteCharacter = '"', value = {
+            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum()) % 18 % " + STATION_ROWS,
+            "branch(<//1>=>from?hop=0(/data/weather/+/temp).sum()) % 73 % " + STATION_ROWS,
+            "branch(<//0>=>from?hop=0(/data/weather/+/temp).sum(),<//1>=>from?hop=0(/data/weather/+/temp).sum()).sum()   % 91 % " + STATION_ROWS,
+            "*/data/weather/+/temp.sum() % 91 % " + STATION_ROWS,
+            "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum(),<//1>=>from?hop=0(/data/new/+/temp).sum()).sum() % 91 % " + SPLIT_STATIONS,
+            "split_weather(); branch(<//0>=>from?hop=0(/data/new/+/temp).sum()) % 0 % " + SPLIT_STATIONS,
+            "split_weather(); branch(<//1>=>from?hop=0(/data/new/+/temp).sum()) % 91 % " + SPLIT_STATIONS,
+            "split_weather(); */data/new/+/temp.sum() % 91 % " + SPLIT_STATIONS,
     })
-    void test_D_data_local_shard_and_routed_fiber(final String code, final String expected) {
+    void test_D_data_local_shard_and_routed_fiber(final String code, final String expected, final String layout) {
         checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     /** Read the physical copies before replication, with Taos present on both peers, and after removal. */
@@ -379,14 +406,17 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         final String physicalReads = "branch(<//0>=>from?hop=0(/data/new/+/temp),<//1>=>from?hop=0(/data/new/+/temp))";
         checkCodeParseApply(LOG, "split_weather(); " + physicalReads + ".sum()", "91");
         checkCodeParseApply(LOG, physicalReads + ".sup()", "32");
+        checkLayout(cluster, SPLIT_STATIONS);
 
         checkCodeParseApply(LOG, "*/data/new/taos/temp.to(//0/data/new/taos/temp)", "23");
         checkCodeParseApply(LOG, "from?hop=0(//0/data/new/taos/temp)", "23");
         checkCodeParseApply(LOG, "from?hop=0(//1/data/new/taos/temp)", "23");
+        checkLayout(cluster, "[/data/new/taos=>[[/data/new/taos=>[name=>'Taos',wind_kph=>4.5,temp=>23]],[/data/new/taos=>[temp=>23,raining=>true,readings=>{21,22,23}]]]]");
         checkCodeParseApply(LOG, physicalReads + ".sum()", "114");
         checkCodeParseApply(LOG, physicalReads + ".sup()", "32");
 
         checkCodeParseApply(LOG, "//0/data/new/taos/temp -> noobj", "noobj");
+        checkLayout(cluster, SPLIT_STATIONS);
         checkCodeParseApply(LOG, "from?hop=0(//0/data/new/taos/temp)", "noobj");
         checkCodeParseApply(LOG, physicalReads + ".sum()", "91");
         checkCodeParseApply(LOG, physicalReads + ".sup()", "32");
@@ -399,6 +429,7 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @Test
     void test_F_inverted_index() {
         Machine.evaluate("split_weather()");
+        checkLayout(cluster, SPLIT_STATIONS);
         final Rec temperatures = rec();
         for (final Obj key : Machine.evaluate("*/data/weather.dom()").stream().toList()) {
             final fURI walk = f("/data/new").extend(key.uriValue()).extend("temp:T");
@@ -455,10 +486,13 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     })
     @ParameterizedTest
     @CsvSource(delimiter = '%', value = {
-            "*/data/new/left_matrix * */data/new/right_matrix % {2}(sum=>single_owner) % //0/data/new/left = {sum=>owner_history,sum=>peer_history} | //1/data/new/right = {owner_history=>single_owner,peer_history=>single_owner} | //1/data/new/left = noobj | //0/data/new/right = noobj"
+            "*/data/new/left_matrix * */data/new/right_matrix % {2}(sum=>single_owner)"
+                    + " % //0/data/new/left = {sum=>owner_history,sum=>peer_history} | //1/data/new/right = {owner_history=>single_owner,peer_history=>single_owner} | //1/data/new/left = noobj | //0/data/new/right = noobj"
+                    + " % [</data/new/#>=>[[/data/new/left=>{sum=>owner_history,sum=>peer_history}],[/data/new/right=>{owner_history=>single_owner,peer_history=>single_owner}]]]"
     })
-    void test_J_sparse_matrix_multiplication_and_walk_counts(final String query, final String expected, final String placement) {
+    void test_J_sparse_matrix_multiplication_and_walk_counts(final String query, final String expected, final String placement, final String layout) {
         checkPlacement(LOG, placement);
+        checkLayout(cluster, layout);
         checkCodeParseApply(LOG, query, expected);
     }
 
@@ -664,10 +698,12 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         checkCodeParseApply(LOG, "*/data/new/left >> temp", "18");
         checkCodeParseApply(LOG, "*/data/new/right >> temp", "18");
 
+        checkLayout(cluster, "[</data/new/#>=>[[/data/new/station=>[temp=>18]],[/data/new/copy=>[temp=>18]]]]");
         cluster.node(1).to(jnt(23), f("/data/new/station/temp"));
         checkCodeParseApply(LOG, "*/data/new/left >> temp", "23");
         checkCodeParseApply(LOG, "*/data/new/right >> temp", "23");
         checkCodeParseApply(LOG, "*<//1/data/new/copy/temp>", "18");
+        checkLayout(cluster, "[</data/new/#>=>[[/data/new/station=>[temp=>23]],[/data/new/copy=>[temp=>18]]]]");
     }
 
     /**
@@ -753,6 +789,8 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     })
     @Test
     void test_U_minimal_automaton_and_layout_optimizer() {
+        checkLayout(cluster, "[</data/new/#>=>[[/data/new/first=>[temp=>18,unit=>celsius]],"
+                + "[/data/new/copy=>[temp=>18,unit=>celsius],/data/new/last=>[temp=>23,unit=>celsius]]]]");
         final String reference = "[a=>[temp=>18,unit=>celsius],b=>[temp=>18,unit=>celsius],c=>[temp=>23,unit=>celsius]]";
         final String walks = "[a/temp,a/unit,b/temp,b/unit,c/temp,c/unit,c/,<+/temp>]";
         final String copied = "[a=>//0/data/new/first,b=>//1/data/new/copy,c=>//1/data/new/last]";
@@ -834,14 +872,20 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Divide a single entry's multiplicity unevenly between two peers. Verify each local share
      * and that their sum restores the original entry with its full coefficient.
      */
-    @Test
-    void test_W_point_share_load_balancing() {
-        cluster.node(1).to(Machine.parse("[temp=>{2}18]"), f("/data/new/station"));
-        cluster.node(2).to(Machine.parse("[temp=>{3}18]"), f("/data/new/station"));
-        checkCodeParseApply(LOG, "from?hop=0(//0/data/new/station/temp)", "{2}18");
-        checkCodeParseApply(LOG, "from?hop=0(//1/data/new/station/temp)", "{3}18");
-        checkCodeParseApply(LOG, "*<//{0,1}/data/new/station/temp>", "{5}18");
-        checkCodeParseApply(LOG, "*<//{0,1}/data/new/station/temp>.sum()", "90");
+    @TestData({
+            "//0/data/new/station -> [temp=>{2}18]",
+            "//1/data/new/station -> [temp=>{3}18]"
+    })
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "from?hop=0(//0/data/new/station/temp)  % {2}18 % " + POINT_SHARES,
+            "from?hop=0(//1/data/new/station/temp)  % {3}18 % " + POINT_SHARES,
+            "*<//{0,1}/data/new/station/temp>       % {5}18 % " + POINT_SHARES,
+            "*<//{0,1}/data/new/station/temp>.sum() % 90    % " + POINT_SHARES
+    })
+    void test_W_point_share_load_balancing(final String code, final String expected, final String layout) {
+        checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     /**
