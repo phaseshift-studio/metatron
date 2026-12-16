@@ -2836,10 +2836,10 @@ mtron&gt; *&lt;bodies/+/{radius:R,period:Y}&gt;
 [== arms of two lengths: a planet and its moons ==]
 mtron&gt; *&lt;bodies/mars/{radius:P,moons/+/radius:M}&gt;
 ==&gt;mars=&gt;[P=&gt;radius=&gt;3390,
-    M=&gt;moons=&gt;{phobos=&gt;(radius=&gt;11),deimos=&gt;(radius=&gt;6)}]
+    M=&gt;moons=&gt;{phobos=&gt;radius=&gt;11,deimos=&gt;radius=&gt;6}]
 [== tags in series nest in walk order ==]
 mtron&gt; *&lt;bodies/mars:P/moons/+:M/radius&gt;
-==&gt;bodies=&gt;[P=&gt;mars=&gt;moons=&gt;[M=&gt;{phobos=&gt;(radius=&gt;11),deimos=&gt;(radius=&gt;6)}]]
+==&gt;bodies=&gt;[P=&gt;mars=&gt;moons=&gt;[M=&gt;{phobos=&gt;radius=&gt;11,deimos=&gt;radius=&gt;6}]]
 </code></pre>
 <p><strong>The key comes back as data.</strong> A trailing <code>/</code> returns each walk's key as a uri: Io's radius comes back on the arrow
 from <code>io/radius</code>, the part of the reference that found it. Extended by that key, the head <code>bodies/jupiter/moons</code> names
@@ -2864,7 +2864,7 @@ mtron&gt; *&lt;resonance/{io:A,ganymede:A}&gt;
 ==&gt;resonance=&gt;[A=&gt;{io=&gt;europa,ganymede=&gt;europa}]
 [== each walk keeps its own point ==]
 mtron&gt; *&lt;resonance/{{2}io:A,ganymede:A}&gt;
-==&gt;resonance=&gt;[A=&gt;{{2}io=&gt;{2}europa,ganymede=&gt;europa}]
+==&gt;resonance=&gt;[A=&gt;{{2}(io=&gt;europa),ganymede=&gt;europa}]
 [== Io and Europa share no partner ==]
 mtron&gt; *&lt;resonance/{io:A,europa:A}&gt;.count()
 ==&gt;0

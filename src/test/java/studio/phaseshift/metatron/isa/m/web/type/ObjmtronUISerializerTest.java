@@ -290,6 +290,25 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
         Assertions.assertEquals(expected, ObjmtronUISerializer.blackWhite().write(ObjmtronSerializer.parse(code).apply()));
     }
 
+    /**
+     * A REL IN A COLLECTION OR AN INSTRUCTION'S ARGUMENTS IS DRAWN BY THIS WRITER, where it sits: a domain that is
+     * itself a rel is wrapped and a range is not, as {@code =>} reads to the right, so a walk reads as the path it is;
+     * a keyed argument's value is drawn as any argument is, a type by its name and an isa as the instruction it is.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "[s=>(marko=>(josh=>lop))]                   % [s=>marko=>josh=>lop]",
+            "[k=>((col=>4)=>2)]                          % [k=>(col=>4)=>2]",
+            "[a=>5@/x,b=>true,c=>(n=>5@/y)]              % [a=>5@/x,b=>true,c=>n=>5@/y]",
+            "layout(at=>(col=>4))                        % layout(at=>col=>4)",
+            "layout(k=>((col=>4)=>2))                    % layout(k=>(col=>4)=>2)",
+            "layout(kind=>ui_card::T[?[title=>str::T]])  % layout(kind=>ui_card::T)",
+            "layout(check=>?[title=>str::T])             % layout(check=>isa([title=>str::T]))",
+    }, delimiter = '%')
+    public void testARelDrawsWhereItSits(final String code, final String expected) {
+        Assertions.assertEquals(expected, ObjmtronUISerializer.blackWhite().write(ObjmtronSerializer.parse(code)));
+    }
+
     @ParameterizedTest
     @CsvSource(
             value = {"1.23456789E7    % 1.2345E7", "1.0E-10         % 1.0E-10", "1.23456789E-7   % 1.2345E-7"},

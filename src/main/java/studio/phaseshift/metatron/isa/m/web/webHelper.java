@@ -24,6 +24,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.console.Console;
 import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRec;
 import studio.phaseshift.metatron.isa.m.web.space.ws.WebSocketRecClient;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 import studio.phaseshift.metatron.util.MTronException;
 
@@ -105,7 +106,8 @@ public class webHelper {
             return noobj();
         routes.elements().forEach(r -> {
             if (!r.first().isUri()) {
-                problems.add(str("%s: a route is keyed by the path it serves".formatted(r.first().toShortString())));
+                problems.add(str("%s: a route is keyed by the path it serves".formatted(
+                        ObjmtronUISerializer.diagnostic().write(r.first()))));
                 return;
             }
             final fURI path = r.first().uriValue();
@@ -122,7 +124,8 @@ public class webHelper {
             }
             if (value.isCode())
                 return; // a code chain's signature is resolved when it is applied, not declared
-            problems.add(str("%s: value must be a uri, a type or an instruction, got %s".formatted(path, value.toShortString())));
+            problems.add(str("%s: value must be a uri, a type or an instruction, got %s".formatted(path,
+                    ObjmtronUISerializer.diagnostic().write(value))));
         });
         return problems.isEmpty() ? noobj() : lst(problems);
     }

@@ -107,7 +107,7 @@ mtron> @/dev/scratch >>= +[command => [mvn_build => !ide:command('mvn -f src/tes
      mvn_clean=>!command('mvn -f src/test/resources/scratch clean'),
      mvn_exec=>!command('mvn -f src/test/resources/scratch compile exec:java')]]
 mtron> */dev/scratch/command/mvn_clean
-==>/m/dev/ide/inst/command/runner?result<=(to=>#::T){<j>}
+==>/m/dev/ide/inst/command/runner?result<=(to=>#?dom=str::T){<j>}
 mtron> */dev/scratch/command/mvn_build>>output
 ```
 The project's uri subgraph (tree) can be displayed using the `tree_widget::T` widget.

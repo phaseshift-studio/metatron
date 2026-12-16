@@ -241,28 +241,6 @@ public class MInst extends MObj implements Inst {
     }
 
     @Override
-    public String toShortString() {
-        if (this.tid().basePath().equals(AUTO_FROM_INST_TID))
-            return "!*" + this.arg(0).toShortString();
-        if (this.tid().basePath().equals(AUTO_AT_INST_TID) && this.arg(1).isNoObj())
-            return "!@" + this.arg(0).toShortString();
-        if (this.tid().basePath().equals(AUTO_INST_TID))
-            return "!" + this.arg(0).toShortString();
-        if (this.tid().basePath().equals(FROM_INST_TID))
-            return "*" + this.arg(0).toShortString();
-        if (this.tid().basePath().equals(ISA_INST_TID))
-            return "?" + this.arg(0).toShortString();
-        final String internal = this.args().elements()
-                .map(Obj::toShortString)
-                .reduce("", (a, b) -> a + b + ",");
-        return this.tid().qLess().small() +
-                ((!this.tid().rng().equals(ALL) && !this.tid().dom().equals(ALL)) ? "?" + this.tid().rng().small() + "<=" + this.tid.dom().small() : "") +
-                "(" + (internal.isEmpty() ? "" : internal.substring(0, internal.length() - 1)) + ")" +
-                ((null == this.f() || this.f().isLambda()) ? "" : "{" + this.f() + "}");
-    }
-
-
-    @Override
     public boolean equals(final Object other) {
         // a zero-coefficient inst is the one zero, as noobj (itself an Inst) already says from its side
         if (this.isNoObj() && other instanceof Obj otherObj && otherObj.isNoObj())

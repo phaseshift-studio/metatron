@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static studio.phaseshift.metatron.Tokens.ARGS;
+import static studio.phaseshift.metatron.Tokens.REL_TID;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
 import static studio.phaseshift.metatron.isa.m.mInstSet.END_INST_TID;
 import static studio.phaseshift.metatron.isa.m.mInstSet.FROM_INST_TID;
@@ -1121,7 +1122,7 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * unrelated values with no keys and no order to lay out, so it draws on one line; what it
      * must not do is hand its members to the plain serializer, which is what the nested path
      * did before there was a stream arm ({@link #renderValue} and {@link #writeClip} had none,
-     * so a stream inside a rec fell through to {@code toShortString()}): there a uri was never
+     * so a stream inside a rec fell through to the plain serializer's text): there a uri was never
      * tagged as a link, a wide member never measured the column it really sits at, and a
      * string member was never clipped.
      */
@@ -1257,9 +1258,56 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             this.generateObjs(sb, v.as(), depth, anchor);
         } else if (v.isType()) {
             this.generateType(sb, v.asType(), depth);
+        } else if (v.isRel()) {
+            this.generateRel(sb, v.asRel(), depth, anchor);
         } else {
             this.writeClip(sb, v);
         }
+    }
+
+    /**
+     * A rel drawn where it sits: each side through the nested renderers, so a uri side is tagged
+     * and a poly side breaks against the column it begins at, and a type side by its name, as an
+     * instruction's argument names one (a keyed argument is a rel, and the marks of a diff point at
+     * types its report has already drawn whole).  A typed rel is named and wrapped whole, as the
+     * plain writer writes it.  A domain that is itself a rel is wrapped, and a range is not:
+     * {@code =>} reads to the right ({@code a=>b=>c} is {@code a=>(b=>c)}), so a walk reads as the
+     * path it is and {@code (col=>4)=>2} as the rel it is.
+     */
+    private StringBuilder generateRel(final StringBuilder sb, final Rel rel, final int depth, final int anchor) {
+        if (!this.beginWrite(rel))
+            return sb.append(this.writeNoObj(noobj()));
+        try {
+            final boolean typed = !rel.tid().equals(REL_TID);
+            this.handleTID(sb, rel, true);
+            if (typed)
+                sb.append("(");
+            // drawing reads nothing: the pair as it is held, where first() and second() fire a !*
+            this.generateRelSide(sb, depth, anchor, rel.jvm().get0(), true);
+            sb.append("=>");
+            this.generateRelSide(sb, depth, anchor, rel.jvm().get1(), false);
+            if (typed)
+                sb.append(")");
+            return this.handleVID(sb, rel);
+        } finally {
+            this.endWrite();
+        }
+    }
+
+    /**
+     * One side of a rel.  A REL HAS NO ENTRY TO DROP: a side that closes a cycle is drawn as the
+     * absent value.
+     */
+    private void generateRelSide(final StringBuilder sb, final int depth, final int anchor, final Obj side,
+                                 final boolean domain) {
+        if (this.skipped(side))
+            sb.append(this.writeNoObj(noobj()));
+        else if (domain && side.isRel())
+            this.generateRel(sb.append("("), side.asRel(), depth, anchor).append(")");
+        else if (side.isType())
+            this.renderInstArg(sb, depth, anchor, side);
+        else
+            this.renderValue(sb, depth, anchor, side);
     }
 
     /**
@@ -1276,7 +1324,8 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * Render one instruction argument, anchored at the column the argument begins at — the same
      * shaped break a value of a rec or lst gets.  A rec argument of a broken instruction is a
      * nested collection like any other: without the depth it indented against column zero, and
-     * without the anchor off its own opening bracket.
+     * without the anchor off its own opening bracket.  A rel argument is the {@code k=>v} of a
+     * keyed argument (the elements of a rec of arguments).
      */
     protected StringBuilder renderInstArg(final StringBuilder sb, final int depth, final int anchor, final Obj arg) {
         if (arg.isRec()) {
@@ -1284,8 +1333,10 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
         } else if (arg.isLst()) {
             this.generateLst(sb, arg.asLst(), depth, anchor);
         } else if (arg.isType()) {
-            sb.append(arg.vid().small()).append("::T");
+            sb.append((null == arg.vid() ? arg.tid() : arg.vid()).small()).append("::T");
             //this.generateType(sb, arg.asType(), depth);
+        } else if (arg.isRel()) {
+            this.generateRel(sb, arg.asRel(), depth, anchor);
         } else {
             this.writeClip(sb, arg);
         }
@@ -1354,12 +1405,15 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             // the line it sits in
             sb.append(this.writeFail(obj.asFail()));
         } else if (obj.isType()) {
-            // through the type renderer, not toShortString(): a type written as a pre-rendered string
-            // is a type the serializer never "wrote", so a renderer could not tag it -- which is why
-            // a type was clickable on its own but not inside a rec or an lst
+            // through the type renderer, not a pre-rendered string: a type the serializer never
+            // "wrote" is one a renderer could not tag -- which is why a type was clickable on its own
+            // but not inside a rec or an lst
             sb.append(this.writeType(obj.asType()));
+        } else if (obj.isRel()) {
+            this.generateRel(sb, obj.asRel(), 0, this.lineIndent(sb));
         } else {
-            sb.append(obj.toShortString());
+            // every other kind -- a bool, an int, a monad -- by its own writer, as the plain form dispatches it
+            super.writeClip(sb, obj);
         }
         return sb;
     }

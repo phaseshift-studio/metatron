@@ -829,7 +829,7 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
 
     /**
      * Write a scalar leaf.  The plain form is a straight dispatch to the value's own writer —
-     * complete and legal — with the toShortString fallback for whatever has no writer here.
+     * complete and legal — with the obj's jvm view for whatever has no writer here.
      * Clipping is a display decision and belongs to the UI serializer, which overrides this.
      */
     protected StringBuilder writeClip(final StringBuilder sb, final Obj obj) {
@@ -844,9 +844,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         } else if (obj.isObjs()) {
             sb.append(this.writeObjs(obj.asObjs()));
         } else if (obj.isInst()) {
-            // through the virtual writeInst, not toShortString(): a uri or type inside the
-            // instruction is written by the serializer, and only a serializer-written uri is
-            // one a renderer can tag
+            // through the virtual writeInst: a uri or type inside the instruction is written by
+            // the serializer, and only a serializer-written uri is one a renderer can tag
             sb.append(this.writeInst(obj.asInst()));
         } else if (obj.isUri()) {
             sb.append(this.writeUri(obj.asUri()));
@@ -871,8 +870,8 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         } else if (obj.isCode()) {
             sb.append(this.writeCode(obj.asCode()));
         } else {
-            // NOTHING RE-ENTERS THE SERIALIZER FROM INSIDE IT. toShortString() answers toString(),
-            // which IS this writer: a description that fell back to it started over at depth zero,
+            // NOTHING RE-ENTERS THE SERIALIZER FROM INSIDE IT. toString() IS this writer: a
+            // description that fell back to it started over at depth zero,
             // so the self-reference a type may carry ({@code percent::T} names itself) could recurse
             // for ever and the depth bound could never see it. every kind above is written through
             // its own writer; this last resort does not serialize.

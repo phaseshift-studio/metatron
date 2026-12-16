@@ -104,7 +104,7 @@ public class ObjJavaIDESerializer extends AbstractObjSerializer<String> {
         try {
             parser = TreeSitterUtil.parser();   // MTronException when the native library did not load
         } catch (final MTronException e) {
-            throw MTronException.of(e, "%s is unavailable: %s", IDE_JAVA_TYPE.toShortString(), TreeSitterUtil.unavailability());
+            throw MTronException.of(e, "%s::T is unavailable: %s", IDE_JAVA_TYPE.vid(), TreeSitterUtil.unavailability());
         }
         try (final Tree tree = parser.parse(source)) {
             final Node root = tree.getRootNode();
@@ -153,7 +153,7 @@ public class ObjJavaIDESerializer extends AbstractObjSerializer<String> {
             throw e;
         } catch (final LinkageError e) {
             // the library loaded but a symbol did not resolve -- same story, same graceful failure
-            throw MTronException.of(e, "%s is unavailable: %s", IDE_JAVA_TYPE.toShortString(), TreeSitterUtil.unavailability());
+            throw MTronException.of(e, "%s::T is unavailable: %s", IDE_JAVA_TYPE.vid(), TreeSitterUtil.unavailability());
         } catch (final Exception e) {
             throw MTronException.of(e, "unable to parse java source into coarse schema");
         }

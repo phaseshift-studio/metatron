@@ -28,6 +28,7 @@ import studio.phaseshift.metatron.isa.m.type.Code;
 import studio.phaseshift.metatron.isa.m.type.Inst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.impl.BranchInst;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -172,7 +173,9 @@ public final class Equation {
     }
 
     private static String term(final Obj obj, final String p, final String here) {
-        return obj.isCall() && !obj.isNoObj() ? chain(obj.asCall().insts(), "", p, here) : obj.toShortString();
+        // any other term is written as mtron writes it
+        return obj.isCall() && !obj.isNoObj() ? chain(obj.asCall().insts(), "", p, here)
+                : ObjmtronSerializer.single().write(obj);
     }
 
     /**

@@ -862,13 +862,6 @@ public interface Obj
         return Str.Helper.cleanString(this, true);
     }
 
-    default String toShortString() {
-        if (this.isType() && null != this.vid())
-            return this.vid().small().name() + (this.tid().isOne() ? "" : ("{" + this.tid().c().toString() + "}")) +
-                    "::T";
-        return this.toString();
-    }
-
     Obj clone();
 
     <O extends Obj> O self(final Object jvm, final fURI tid, final fURI vid);

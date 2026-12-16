@@ -281,7 +281,7 @@ public final class WireTrace {
         if (null == obj || obj.isNoObj())
             return "";
         try {
-            final String text = obj.toShortString().replace("\n", " ").replace("\r", " ").trim();
+            final String text = obj.toString().replace("\n", " ").replace("\r", " ").trim();
             return text.length() <= MAX_RENDER_CHARS ? text : text.substring(0, MAX_RENDER_CHARS - 1) + "…";
         } catch (final Exception e) {
             // a debugging aid must never break the wire it watches

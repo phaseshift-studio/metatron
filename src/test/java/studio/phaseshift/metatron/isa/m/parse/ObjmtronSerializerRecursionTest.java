@@ -125,6 +125,14 @@ public class ObjmtronSerializerRecursionTest extends AbstractMetatronTest {
         return rel.self(Tuple.Pair.with((Obj) uri("back"), (Obj) rel), rel.tid(), rel.vid());
     }
 
+    /** A rec that holds a rel whose rng is the rel itself. */
+    private static Rec recHoldingASelfHoldingRel() {
+        final Rec rec = rec("a", jnt(1));
+        final Map<Obj, Obj> fields = rec.jvm();
+        fields.put(uri("ref"), selfHoldingRel());
+        return rec;
+    }
+
     private static Inst instHoldingItself() {
         final Inst inst = instB(START_INST_TID, lst(jnt(1)));
         final List<Obj> args = ((Lst) inst.args()).jvm();
@@ -171,10 +179,15 @@ public class ObjmtronSerializerRecursionTest extends AbstractMetatronTest {
     }
 
     @Test
-    @Training.SkipTraining(reason = "a java-built rel that holds itself; the UI draws a rel through its own string "
-            + "form (MRel.toShortString), so the base writer is the one under test")
+    @Training.SkipTraining(reason = "a java-built rel that holds itself")
     void testARelThatHoldsItselfIsReported() {
-        assertThrows(MTronException.class, () -> ObjmtronSerializer.single().write(selfHoldingRel()));
+        for (final ObjmtronSerializer serializer : serializers())
+            assertThrows(MTronException.class, () -> serializer.write(selfHoldingRel()),
+                    serializer.getClass().getSimpleName() + " must refuse a rel whose rng is itself");
+        // nested, the UI draws the rel with its own writer, not the plain one's
+        for (final ObjmtronSerializer serializer : serializers())
+            assertThrows(MTronException.class, () -> serializer.write(recHoldingASelfHoldingRel()),
+                    serializer.getClass().getSimpleName() + " must refuse a rel in a rec whose rng is itself");
     }
 
     @Test
@@ -327,18 +340,18 @@ public class ObjmtronSerializerRecursionTest extends AbstractMetatronTest {
 
     /**
      * A REL HAS NO ENTRY TO DROP: its two sides are the value, so the side that closes the cycle is
-     * written as the absent value.  On the plain writer the whole rec is written once, with the
-     * rel's rng cut; the UI draws a rel through its own string form, so only the finiteness of the
-     * answer is asserted there.
+     * written as the absent value.  The whole rec is written once, with the rel's rng cut, by the
+     * plain writer and by the UI's own rel writer alike.
      */
     @Test
     @Training.SkipTraining(reason = "the skip config applied to a java-built rel cycle")
     void testSkipRecursionEndsARelAtNoobj() {
         ObjmtronSerializer.SKIP_RECURSION = true;
-        assertEquals("[a=>1,ref=>back=>noobj]", ObjmtronSerializer.single().write(recHoldingARelToItself()));
-        final String ui = ObjmtronUISerializer.diagnostic().write(recHoldingARelToItself());
-        assertTrue(ui.contains("back=>noobj"), ui);
-        assertFalse(ui.contains("[a=>1,ref=>[a=>1,ref=>[a=>1,ref=>"), "the write must not re-descend for ever: " + ui);
+        for (final ObjmtronSerializer serializer : exactWriters())
+            assertEquals("[a=>1,ref=>back=>noobj]", serializer.write(recHoldingARelToItself()),
+                    serializer.getClass().getSimpleName() + " must end the rel at noobj");
+        // the UI's rel writer: the side that is the rel itself closes the cycle, and is drawn as the absent value
+        assertEquals("[a=>1,ref=>back=>noobj]", ObjmtronUISerializer.diagnostic().write(recHoldingASelfHoldingRel()));
     }
 
     @Test

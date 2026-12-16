@@ -25,3 +25,4 @@ union % /m/inst/union
 is % /m/inst/is
 gte % /m/inst/gte
 lte % /m/inst/lte
+isa % /m/inst/isa

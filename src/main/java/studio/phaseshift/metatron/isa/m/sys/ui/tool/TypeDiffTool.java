@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.widget.TableWidget;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.Utilities;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.WidgetCanvas;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
 import java.util.*;
 
@@ -141,7 +142,7 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
 
     private void walkComparison(final Obj inst, final Type typ, final String path) {
         if (inst.isNoObj()) {
-            this.allRows.add(new DiffRow(path, FAIL, MISSING, typ.toShortString()));
+            this.allRows.add(new DiffRow(path, FAIL, MISSING, cell(typ)));
             return;
         }
         if (inst.test(typ)) return;
@@ -152,7 +153,7 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
         } else if (typePred != null && typePred.isLst() && inst.isLst()) {
             walkLstElements(inst, typePred.asLst(), path);
         } else {
-            this.allRows.add(new DiffRow(path, FAIL, inst.toShortString(), typ.toShortString()));
+            this.allRows.add(new DiffRow(path, FAIL, cell(inst), cell(typ)));
         }
     }
 
@@ -163,7 +164,7 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
             final Type fieldType = fieldTypeObj.isType() ? fieldTypeObj.asType() : null;
             final Obj instValue = inst.asRec().at(key);
             final String childPath = path.isEmpty()
-                    ? key.toShortString() : path + "/" + key.toShortString();
+                    ? cell(key) : path + "/" + cell(key);
 
             if (instValue.isNoObj()) {
                 if (!key.c().isZeroable())
@@ -171,31 +172,31 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
                 continue;
             }
             if (fieldType != null && instValue.test(fieldType)) {
-                this.allRows.add(new DiffRow(childPath, GOOD, instValue.toShortString(), fieldType.toShortString()));
+                this.allRows.add(new DiffRow(childPath, GOOD, cell(instValue), cell(fieldType)));
                 continue;
             }
             if (instValue.isRec() && fieldTypeObj.isRec()) {
                 final int before = this.allRows.size();
                 walkRecFields(instValue, fieldTypeObj.asRec(), childPath);
                 if (this.allRows.size() == before)
-                    this.allRows.add(new DiffRow(childPath, FAIL, instValue.toShortString(), describe(fieldType, fieldTypeObj)));
+                    this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), describe(fieldType, fieldTypeObj)));
                 continue;
             }
             if (instValue.isLst() && fieldTypeObj.isLst()) {
                 final int before = this.allRows.size();
                 walkLstElements(instValue, fieldTypeObj.asLst(), childPath);
                 if (this.allRows.size() == before)
-                    this.allRows.add(new DiffRow(childPath, FAIL, instValue.toShortString(), describe(fieldType, fieldTypeObj)));
+                    this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), describe(fieldType, fieldTypeObj)));
                 continue;
             }
             if (fieldType != null && (instValue.isRec() || instValue.isLst())) {
                 final int before = this.allRows.size();
                 walkComparison(instValue, fieldType, childPath);
                 if (this.allRows.size() == before)
-                    this.allRows.add(new DiffRow(childPath, FAIL, instValue.toShortString(), fieldType.toShortString()));
+                    this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), cell(fieldType)));
                 continue;
             }
-            this.allRows.add(new DiffRow(childPath, FAIL, instValue.toShortString(), describe(fieldType, fieldTypeObj)));
+            this.allRows.add(new DiffRow(childPath, FAIL, cell(instValue), describe(fieldType, fieldTypeObj)));
         }
     }
 
@@ -213,37 +214,44 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
                 continue;
             }
             if (elemType != null && instElem.test(elemType)) {
-                this.allRows.add(new DiffRow(childPath, GOOD, instElem.toShortString(), elemType.toShortString()));
+                this.allRows.add(new DiffRow(childPath, GOOD, cell(instElem), cell(elemType)));
                 continue;
             }
             if (typeElem != null && instElem.isRec() && typeElem.isRec()) {
                 final int before = this.allRows.size();
                 walkRecFields(instElem, typeElem.asRec(), childPath);
                 if (this.allRows.size() == before)
-                    this.allRows.add(new DiffRow(childPath, FAIL, instElem.toShortString(), typeElem.toShortString()));
+                    this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), cell(typeElem)));
                 continue;
             }
             if (typeElem != null && instElem.isLst() && typeElem.isLst()) {
                 final int before = this.allRows.size();
                 walkLstElements(instElem, typeElem.asLst(), childPath);
                 if (this.allRows.size() == before)
-                    this.allRows.add(new DiffRow(childPath, FAIL, instElem.toShortString(), typeElem.toShortString()));
+                    this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), cell(typeElem)));
                 continue;
             }
             if (elemType != null && (instElem.isRec() || instElem.isLst())) {
                 final int before = this.allRows.size();
                 walkComparison(instElem, elemType, childPath);
                 if (this.allRows.size() == before)
-                    this.allRows.add(new DiffRow(childPath, FAIL, instElem.toShortString(), elemType.toShortString()));
+                    this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), cell(elemType)));
                 continue;
             }
-            this.allRows.add(new DiffRow(childPath, FAIL, instElem.toShortString(), describe(elemType, typeElem)));
+            this.allRows.add(new DiffRow(childPath, FAIL, cell(instElem), describe(elemType, typeElem)));
         }
     }
 
     private static String describe(final Type fieldType, final Obj fallback) {
-        return fieldType != null ? fieldType.toShortString()
-                : (fallback != null ? fallback.toShortString() : "?");
+        return fieldType != null ? cell(fieldType)
+                : (fallback != null ? cell(fallback) : "?");
+    }
+
+    /**
+     * A value as the console draws it for a reader, on the one line a table row has.
+     */
+    private static String cell(final Obj obj) {
+        return ObjmtronUISerializer.diagnostic().write(obj).replace("\n", " ");
     }
 
     /* ================================================================

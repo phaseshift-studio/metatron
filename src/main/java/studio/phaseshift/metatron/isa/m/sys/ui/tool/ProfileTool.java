@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.type.Lst;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Rel;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.ArrayList;
@@ -133,7 +134,7 @@ public class ProfileTool extends AbstractWidget<ProfileTool> {
     public static String summarizeArg(final Obj o) {
         return o.isCall()
                 ? o.asCall().insts().stream().map(i -> i.tid().name()).reduce((a, b) -> a + "." + b).orElse("")
-                : o.toShortString();
+                : ObjmtronUISerializer.diagnostic().write(o).replace("\n", " ").trim();
     }
 
     private static String padToWidth(final String s, final int width) {

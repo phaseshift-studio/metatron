@@ -254,7 +254,7 @@ public class mcpServer extends MRec {
                                 final Obj toolEntry = kv.second();
                                 if (!toolEntry.isObjInst())
                                     return rec(uri(NAME), str(kv.first().uriValue().toString()),
-                                            uri(DESCRIPTION), str(toolEntry.toShortString()),
+                                            uri(DESCRIPTION), str(ObjmtronSerializer.single().write(toolEntry)),
                                             uri("inputSchema"), rec(uri(TYPE), str(OBJECT), uri("properties"), rec()));
                                 final ToolSpecification spec = mTool.mtronInstToolSpecification(mTool.mtronInstToDocs(toolEntry.asInst())).get0();
                                 // advertised by KEY, not by spec.name(): the key is what tools/call resolves, and a
@@ -373,7 +373,7 @@ public class mcpServer extends MRec {
                 uri("prompts"), lst(this.at(PROMPT).orElse(rec0()).elements()
                         .map(kv -> (Obj) rec(
                                 uri(NAME), str(kv.first().uriValue().toString()),
-                                uri(DESCRIPTION), str(kv.second().toShortString())))
+                                uri(DESCRIPTION), str(ObjmtronSerializer.single().write(kv.second()))))
                         .toList())));
     }
 

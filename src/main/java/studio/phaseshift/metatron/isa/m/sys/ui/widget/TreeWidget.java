@@ -26,6 +26,7 @@ import studio.phaseshift.metatron.isa.m.type.Rec;
 import studio.phaseshift.metatron.isa.m.type.reflect.SpaceRec;
 import studio.phaseshift.metatron.isa.m.sys.ui.Border;
 import studio.phaseshift.metatron.isa.m.sys.ui.Widget;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 import studio.phaseshift.metatron.util.CommonUtil;
 
 import java.util.*;
@@ -345,7 +346,7 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
         try {
             final Obj out = xrefCode.apply(xrefArg(target));
             if (null == out || out.isNoObj()) return tail;
-            return out.isStr() ? out.strValue() : out.toShortString();
+            return out.isStr() ? out.strValue() : ObjmtronUISerializer.diagnostic().write(out).replace("\n", " ");
         } catch (final RuntimeException e) {
             return tail;
         }
@@ -448,7 +449,7 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
 
     private static String stringSuffix(final Obj obj) {
         if (obj == null || obj.isNoObj()) return "";
-        return "  " + obj.toShortString();
+        return "  " + ObjmtronUISerializer.diagnostic().write(obj).replace("\n", " ");
     }
 
     /* ================================================================

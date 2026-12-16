@@ -29,6 +29,8 @@
  *   - an instruction breaks its arguments only when the line cannot hold them (CODE_LINE_WIDTH), and an mtron body is
  *     a block that breaks between instructions, at every end();
  *   - a type's predicate breaks as a rec of its place does;
+ *   - a rel in a collection or an instruction's arguments draws where it sits, a type side by its name, a domain that
+ *     is itself a rel wrapped and a range not;
  *   - a real's fraction is capped at four digits, in Java's notation.
  * src/test/resources/lossless_json/pretty.csv and evaluated.csv hold this writer to the machine's own prettyPrint, row
  * for row.
@@ -51,7 +53,6 @@ const FROM_INST_TID = '/m/inst/from';
 const AUTO_INST_TID = '/m/inst/auto';
 const AUTO_FROM_INST_TID = '/m/inst/auto_from';
 const AUTO_AT_INST_TID = '/m/inst/auto_at';
-const ISA_INST_TID = '/m/inst/isa';
 const END_INST_TID = '/m/inst/end';
 
 /* the languages a str's type may name, whose text the machine sets on lines of its own (NanorcUtil.supportedLanguages:
@@ -245,33 +246,42 @@ class UiWriter {
             : plainWidth(arg)), 2) - 1;
     }
 
-    /* a keyed argument as it is drawn, the rel key=>value in its short spelling */
-    keyedArg([key, value], keySpellings) {
-        return writeKey(key, keySpellings) + '=>' + this.shortString(value);
+    /* A KEYED ARGUMENT, the key=>value a rec of arguments is made of: its key as the rec spells it, its value as a rel's
+       range is drawn */
+    keyedArg([key, value], keySpellings, depth, anchor) {
+        this.sb += writeKey(key, keySpellings) + '=>';
+        this.relSide(value, depth, anchor, false);
     }
 
-    /* AN OBJ'S SHORT SPELLING (Java's toShortString), which a value no other rule draws takes: a rel side by side, an
-       instruction by its short name and its typing pair, a type by its name, anything else in its plain spelling */
-    shortString(obj) {
-        if (obj.isRel()) return this.shortString(obj.js[0]) + '=>' + this.shortString(obj.js[1]);
-        if (obj.isType()) return (obj.vid || obj.tid).name() + (obj.tid.c().isOne() ? '' : '{' + obj.tid.c().toString() + '}') + '::T';
-        if (!obj.isInst() || obj.isNoObj()) return writeMtron(obj, LAYOUT_FORM);
-        const name = obj.name() ? obj.name().toString() : '';
-        const first = () => this.shortString(obj.arg(0));
-        if (name === AUTO_FROM_INST_TID) return '!*' + first();
-        if (name === AUTO_AT_INST_TID && obj.arg(1).isNoObj()) return '!@' + first();
-        if (name === AUTO_INST_TID) return '!' + first();
-        if (name === FROM_INST_TID) return '*' + first();
-        if (name === ISA_INST_TID) return '?' + first();
-        const args = obj.args();
-        const items = args == null || args.isNoObj() ? [] : args.isRec()
-            ? [...args.js].map((entry) => this.keyedArg(entry, args.keySpellings)) : args.js.map((v) => this.shortString(v));
-        const tid = obj.tid;
-        const typed = !tid.rng().equals(fURI.ALL) && !tid.dom().equals(fURI.ALL);
-        return this.redirect(tid.qLess()).toString()
-            + (typed ? '?' + this.redirect(tid.rng()).toString() + '<=' + this.redirect(tid.dom()).toString() : '')
-            + '(' + items.join(',') + ')'
-            + (obj.f() == null || obj.isLambda() ? '' : '{' + writeMtron(obj.f(), LAYOUT_FORM) + '}');
+    /* A REL DRAWN WHERE IT SITS (ObjmtronUISerializer.generateRel): its sides through the nested renderers and a type
+       side by its name, as an instruction's argument names one; a typed rel named and wrapped whole, a domain that is
+       itself a rel wrapped and a range not (=> reads to the right, so a walk reads as the path it is) */
+    generateRel(rel, depth, anchor) {
+        if (!this.beginWrite(rel)) {
+            this.sb += 'noobj';
+            return this.sb;
+        }
+        try {
+            const [first, second] = rel.js;
+            const typed = !(rel.tid != null && rel.tid.toString() === 'rel');
+            this.sb += this.tid(rel) + (typed ? '(' : '');
+            this.relSide(first, depth, anchor, true);
+            this.sb += '=>';
+            this.relSide(second, depth, anchor, false);
+            this.sb += (typed ? ')' : '') + this.vid(rel);
+            return this.sb;
+        } finally {
+            this.endWrite();
+        }
+    }
+
+    relSide(side, depth, anchor, domain) {
+        if (domain && side.isRel()) {
+            this.sb += '(';
+            this.generateRel(side, depth, anchor);
+            this.sb += ')';
+        } else if (side.isType()) this.renderInstArg(depth, anchor, side);
+        else this.renderValue(depth, anchor, side);
     }
 
     generateInst(inst, depth, drawJavaBody) {
@@ -293,7 +303,7 @@ class UiWriter {
         }
         try {
             this.sb += this.instHead(inst) + '(';
-            /* named arguments are their entries, each the key=>value rel a rec's elements() are, in its short spelling */
+            /* named arguments are their entries, each the key=>value rel a rec's elements() are */
             const named = inst.args() != null && inst.args().isRec() ? inst.args() : null;
             const args = inst.args() == null || inst.args().isNoObj() ? [] : named ? [...named.js] : inst.args().js;
             if (args.length > 0) {
@@ -301,7 +311,7 @@ class UiWriter {
                 const indent = nested ? this.lineWidth() : 0;
                 args.forEach((arg, index) => {
                     if (nested && index > 0) this.sb += '\n' + ' '.repeat(indent);
-                    if (named) this.sb += this.keyedArg(arg, named.keySpellings);
+                    if (named) this.keyedArg(arg, named.keySpellings, depth + 1, this.lineWidth());
                     else this.renderInstArg(depth + 1, this.lineWidth(), arg);
                     if (index < args.length - 1) this.sb += ',';
                 });
@@ -350,7 +360,7 @@ class UiWriter {
         const items = args == null || args.isNoObj() ? [] : args.isRec() ? [...args.js] : args.js;
         return '(' + items.map((item) => {
             const scratch = this.fresh();
-            if (Array.isArray(item)) scratch.sb += this.keyedArg(item, args.keySpellings);
+            if (Array.isArray(item)) scratch.keyedArg(item, args.keySpellings, depth + 1, 0);
             else scratch.renderInstArg(depth + 1, 0, item);
             scratch.cleanEnding();
             return args.isLst() && item.isRel() ? '(' + scratch.sb + ')' : scratch.sb;
@@ -361,6 +371,7 @@ class UiWriter {
         if (arg.isRec()) this.generateRec(arg, depth, anchor);
         else if (arg.isLst() && !arg.isObjs()) this.generateLst(arg, depth, anchor);
         else if (arg.isType()) this.sb += (arg.vid || arg.tid).toString() + '::T';
+        else if (arg.isRel()) this.generateRel(arg, depth, anchor);
         else this.writeClip(arg);
     }
 
@@ -527,6 +538,7 @@ class UiWriter {
         else if (v.isObjs()) this.generateObjs(v, depth, anchor);
         else if (v.isLst()) this.generateLst(v, depth, anchor);
         else if (v.isType()) this.generateType(v, depth);
+        else if (v.isRel()) this.generateRel(v, depth, anchor);
         else this.writeClip(v);
     }
 
@@ -593,7 +605,7 @@ class UiWriter {
         } else if (obj.isRec()) this.generateRec(obj, 0, this.lineIndent());
         else if (obj.isObjs()) this.generateObjs(obj, 0, this.lineIndent());
         else if (obj.isLst()) this.generateLst(obj, 0, this.lineIndent());
-        else if (obj.isRel()) this.sb += this.shortString(obj);
+        else if (obj.isRel()) this.generateRel(obj, 0, this.lineIndent());
         else this.sb += this.write(obj);
     }
 }

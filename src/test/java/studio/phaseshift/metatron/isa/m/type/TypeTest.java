@@ -1232,8 +1232,8 @@ public class TypeTest extends AbstractMetatronTest {
             // a tail closes the lst, and an open bracket says nothing past its last run
             "lst[int{*}]::[1,2,'x']                                      % [==>1,==>2,X=>'x']",
             "lst[int,str{2}]::['x','a','b',9]                            % [X=>'x',==>'a',==>'b',==>9]",
-            // a run short of its least with no value left is marked on the entry
-            "lst[str{3}]::['snowbutt','punky']                           % [==>'snowbutt',==>'punky',X=>str{3}::T]",
+            // a run short of its least with no value left is marked on the entry, a type whose span leads it
+            "lst[str{3}]::['snowbutt','punky']                           % [==>'snowbutt',==>'punky',X=>{3}str::T]",
     }, delimiter = '%')
     public void testLstBracketReportBlamesTheValue(final String construction, final String diff) {
         final Obj constructed = ObjmtronSerializer.parse(construction);

@@ -30,6 +30,7 @@ import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.Graphitty;
 import studio.phaseshift.metatron.isa.m.sys.ui.graphitty.GraphittyLogger;
 import studio.phaseshift.metatron.isa.m.sys.ui.widget.*;
 import studio.phaseshift.metatron.isa.m.type.*;
+import studio.phaseshift.metatron.isa.m.web.type.ObjmtronUISerializer;
 
 import java.util.*;
 
@@ -678,7 +679,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
         if (arg.isLst()) {
             return "[…" + arg.asLst().count() + " objs]";
         }
-        return arg.toShortString().replace("\n", " ").trim();
+        return ObjmtronUISerializer.diagnostic().write(arg).replace("\n", " ").trim();
     }
 
     // ── f ─────────────────────────────────────────────────────────────

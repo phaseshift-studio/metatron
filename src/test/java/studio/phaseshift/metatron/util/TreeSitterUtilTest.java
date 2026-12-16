@@ -73,7 +73,7 @@ class TreeSitterUtilTest extends AbstractMetatronTest {
         final MTronException java = assertThrows(MTronException.class,
                 () -> ObjJavaSerializer.single().read("class Metronome { int ticks = 60; }"));
         final String javaMsg = Graphitty.strip(java.getMessage());
-        // toShortString() of the type: "<vid>::T is unavailable: <why>"
+        // the type named by its address: "<vid>::T is unavailable: <why>"
         assertTrue(javaMsg.contains("::T is unavailable"), javaMsg);
         assertTrue(javaMsg.contains(TreeSitterUtil.ENABLED_PROPERTY), javaMsg);
 
