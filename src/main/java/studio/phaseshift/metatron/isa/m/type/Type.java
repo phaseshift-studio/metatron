@@ -322,17 +322,28 @@ public interface Type extends Obj {
      * role, {@code person[,]} none, and with no bracket every slot its declaration names. A bracket names slots, never
      * types. A slot is a key or a path ({@code role/weapon}, {@code geo/+}), and one a value names as its declaration
      * does keeps the declaration's coefficient ({@code rec[{?}role]} stays optional) unless it writes its own.
+     * <p>
+     * A SLOT IS A BRACKET ENTRY, {@code {point}slot{span}} (the span and point coefficient algebra). A ZERO POINT
+     * SWITCHES IT OFF, as {@code 0a = 0} (Marko, 2026-12-15: "person[{0}mount] is a clever for switching a fiber off"):
+     * a bracket that names slots at a nonzero point fibers those, one that names none so fibers every declared slot,
+     * and a slot named at {@code {0}} is off either way, so {@code person[{0}mount]} fibers every declared slot but the
+     * mount.
      */
     default List<fURI> fibers() {
         final List<fURI> slots = this.tid().poly().stream().map(slot -> f(slot.trim())).toList();
         if (null == this.vid() || !this.vid().hasPoly() || this.vid().basePath().equals(this.tid().basePath()))
-            return slots;
-        final List<String> chosen = this.vid().poly();
-        if (1 == chosen.size() && ",".equals(chosen.getFirst().trim()))
+            return slots.stream().filter(slot -> !slot.s().isZero()).toList();
+        final List<String> named = this.vid().poly();
+        if (1 == named.size() && ",".equals(named.getFirst().trim()))
             return List.of();
-        return chosen.stream().map(entry -> f(entry.trim())).map(fiber -> !fiber.s().isOne() || !fiber.p().isOne()
+        final List<fURI> chosen = named.stream().map(entry -> f(entry.trim())).map(fiber -> !fiber.s().isOne() || !fiber.p().isOne()
                 ? fiber
                 : slots.stream().filter(slot -> slot.basePath().equals(fiber.basePath())).findFirst().orElse(fiber))
+                .toList();
+        final List<fURI> on = chosen.stream().filter(fiber -> !fiber.s().isZero()).toList();
+        return (on.isEmpty() ? slots : on).stream()
+                .filter(fiber -> !fiber.s().isZero() && chosen.stream()
+                        .noneMatch(off -> off.s().isZero() && off.basePath().equals(fiber.basePath())))
                 .toList();
     }
 
@@ -830,9 +841,13 @@ public interface Type extends Obj {
          * a field nothing types is required.
          */
         public static boolean testFibration(final Rec rec, final Type fiberedRec) {
-            // the bundle's own fields carry its fibers: a sibling fiber's key does not
+            // the bundle's own fields carry its fibers: a sibling fiber's key does not. A slot's point is the mass it
+            // holds ({2,5}crew two to five, as int{2,5}::T accepts masses two through five), and a slot with a span or a
+            // branch is a walk, which halts where the rec holds no further step (a list's last node has no next)
             final Rec judged = FiberedRec.Helper.own(rec).asRec();
-            return fiberedRec.fibers().stream().allMatch(field -> judged.has(field.basePath()) || optional(fiberedRec, field));
+            return fiberedRec.fibers().stream().allMatch(field -> !field.p().isOne() || field.basePath().hasBranches()
+                    || (field.s().isOne() ? judged.has(field.basePath()) || optional(fiberedRec, field)
+                    : Obj.Helper.copies(judged.<Obj>at(field.basePath())).within(field.s())));
         }
 
         /**
@@ -1125,7 +1140,10 @@ public interface Type extends Obj {
                 if (null != type.vid() && type.vid().hasPoly() && !type.vid().basePath().equals(type.tid().basePath())) {
                     final List<fURI> slots = type.isFibered()
                             ? type.tid().poly().stream().map(slot -> f(slot.trim())).toList() : List.of();
-                    for (final fURI fiber : type.fibers())
+                    // every slot the bracket names, one it switches off at {0} as well
+                    final List<fURI> named = type.vid().poly().stream().filter(entry -> !",".equals(entry.trim()))
+                            .map(entry -> f(entry.trim())).toList();
+                    for (final fURI fiber : named)
                         if (slots.stream().noneMatch(slot -> below(fiber, slot)))
                             throw MTronException.of("unable to determine type: %s names no slot of %s, whose slots are %s",
                                     fiber, type.vid().polyLess(), slots.isEmpty() ? "none"

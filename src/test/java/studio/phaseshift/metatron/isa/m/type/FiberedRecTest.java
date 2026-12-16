@@ -799,9 +799,13 @@ public class FiberedRecTest extends AbstractMetatronTest {
             "nx -> box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]@nx",
             "bm -> box::[obj=>32,fiber=>{[obj=>1,n=>1],[obj=>2,n=>2]}]@bm",
             "ox -> opt::[name=>'x']@ox",
+            "node -> noobj",
+            "node -> rec[next{+}]::T@node",
+            "nd -> node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]@nd",
     })
     @CsvSource(value = {
             // write            % read back         % stored
+            "nd/val -> 9        % *nd               % node::[val=>9,next=>node::[val=>9,next=>node::[val=>9]]]",
             "bx/obj -> 99       % *bx               % box::[obj=>99,fiber=>[obj=>99]]",
             "bx/c -> 7          % *bx               % box::[obj=>32,fiber=>[obj=>22],c=>7]",
             "nx/a -> 9          % *nx               % box::[a=>9,fiber=>nest::[a=>9,fiber2=>[a=>3]]]",
@@ -867,6 +871,61 @@ public class FiberedRecTest extends AbstractMetatronTest {
     }, delimiter = '%', quoteCharacter = '~')
     public void testABundleIsJudgedOnItsOwnFields(final String value, final String type, final boolean matches) {
         checkMatches(LOG, value, type, matches);
+    }
+
+    /**
+     * A SLOT IS A BRACKET ENTRY, {@code {point}slot{span}} (the span and point coefficient algebra). Its POINT is the
+     * mass at the slot: {@code {0}} switches the slot off (Marko, 2026-12-15: "person[{0}mount] is a clever for
+     * switching a fiber off"), so {@code pm[{0}mount]} fibers every declared slot but the mount, and a point the value
+     * does not hold, two members where {@code {2}member} asks two, is no such value. Its SPAN is a power of its path: a
+     * range is the sum of its powers, walked a step at a time and halting where the recs hold no further step, so
+     * {@code node[next{+}]} reads every node of a list and an update moves each once, and a branch's words walk together,
+     * {@code tree[<{left,right}{+}>]} every node of a binary tree (Marko, 2026-12-15: "that's neat"). Power 0 is the
+     * bundle itself, so {@code next{0,1}} reads the bundle's own fields a second time (Marko, 2026-12-15: "There is
+     * something to be said about caputring the reverberation").
+     */
+    @Training(
+            instruction = "given the definitions in the test data, what does {{{code}}} evaluate to?",
+            input = "{{{@TestData}}}; {{{code}}}",
+            output = "{{{expected}}}")
+    @ParameterizedTest
+    @TestData(value = {
+            "pm -> noobj",
+            "pm -> rec[role,mount]::T@pm",
+            "band -> noobj",
+            "band -> rec[member]::T@band",
+            "node -> noobj",
+            "node -> rec[next{+}]::T@node",
+            "chain -> noobj",
+            "chain -> rec[next{1,2}]::T@chain",
+            "tree -> noobj",
+            "tree -> rec[<{left,right}{+}>]::T@tree",
+            "twice -> noobj",
+            "twice -> rec[next{0,1}]::T@twice",
+    })
+    @CsvSource(value = {
+            // a zero point switches a slot off, and a bracket that names no slot at a nonzero point keeps the rest
+            "pm::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp                          % {1,2}",
+            "pm[{0}mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp                % 1",
+            "pm[role,{0}mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp           % 1",
+            "pm[{0}role,{0}mount]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]>>hp        % noobj",
+            "pm[{0}horse]::[name=>'p',role=>[hp=>1],mount=>[hp=>2]]                     % <ERROR>",
+            // a point is the mass the slot holds
+            "band[{2}member]::[member=>{[n=>1],[n=>2]}]>>n                              % {1,2}",
+            "band[{2,3}member]::[member=>{[n=>1],[n=>2],[n=>3]}]>>n                     % {1,2,3}",
+            "band[{2}member]::[member=>[n=>1]]                                           % <ERROR>",
+            // a span is a power of the slot's path, and a range the sum of its powers, as far as the recs hold them
+            "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val                % {1,2,3}",
+            "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val/               % {val=>1,next/val=>2,next/next/val=>3}",
+            "node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]] >>= [val=>plus(10)] % node::[val=>11,next=>node::[val=>12,next=>node::[val=>13]]]",
+            "chain::[val=>1,next=>[val=>2,next=>[val=>3,next=>[val=>4]]]]>>val           % {1,2,3}",
+            "tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]]>>val           % {1,2,3,4}",
+            "tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]] >>= [val=>plus(1)] % tree::[val=>2,left=>[val=>3],right=>[val=>4,left=>[val=>5]]]",
+            // power 0 is the bundle itself: its own fields are read again
+            "twice::[val=>1,next=>[val=>2]]>>val                                         % {{2}1,2}",
+    }, delimiter = '%', quoteCharacter = '~')
+    public void testASlotsCoefficients(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
     }
 
     /**

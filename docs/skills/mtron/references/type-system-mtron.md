@@ -758,6 +758,35 @@ box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>a              [-- one level: th
 box::[a=>1,fiber=>nest::[a=>2,fiber2=>[a=>3]]]>>{a,fiber2/a}   [-- depth is written --]
 ```
 
+### a slot's coefficients
+
+A slot is a bracket entry, so it writes `{point}slot{span}`, as a value does (see the span and point coefficient
+algebra).
+
+- The **point** is the mass at the slot. `{0}` switches the slot off, as $0a = 0$ (Marko, 2026-12-15: "person[{0}mount]
+  is a clever for switching a fiber off"): a bracket that names slots at a nonzero point fibers those, one that names
+  none so fibers every declared slot, and a slot named at `{0}` is off either way, so `pm[{0}mount]` fibers all but the
+  mount. A point the value does not hold fails its type: `band[{2}member]` holding one member is no such value.
+- The **span** is a power of the slot's path: `next{3}` is `next/next/next`, and a range is the sum of its powers, so
+  `next{1,3}` names next, next/next and next/next/next. The walk takes one step past the places it reached, each at a
+  rec's own level, and halts where the recs hold no further step, so `node[next{+}]` reaches every node of a list,
+  however long. A branch's words walk together: `tree[<{left,right}{+}>]` reaches every node of a binary tree (a
+  branch slot is written quoted for now). Power 0 is the bundle itself, so `next{0,1}` reads the bundle's own fields a
+  second time (Marko, 2026-12-15: "There is something to be said about caputring the reverberation").
+- A read counts every way to a place, and a write or an update moves each place once, however many slots reach it. A
+  call does not yet lift along a span or a branch: it reaches the slots that name one place.
+
+```mtron_pre
+[HEADER] a slot's point is its mass, its span a power of its path
+pm -> rec[role,mount]::T@pm
+pm[{0}mount]::[role=>[hp=>1],mount=>[hp=>2]]>>hp                              [-- {0} switches the mount off --]
+node -> rec[next{+}]::T@node
+node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]]>>val                 [-- every node of the list --]
+node::[val=>1,next=>node::[val=>2,next=>node::[val=>3]]] >>= [val=>plus(10)]  [-- each node moved once --]
+tree -> rec[<{left,right}{+}>]::T@tree
+tree::[val=>1,left=>[val=>2],right=>[val=>3,left=>[val=>4]]]>>val             [-- every node of a binary tree --]
+```
+
 ### lifting (dispatch into a fiber)
 
 An instruction declared on a fiber's type applies to the fiber's VALUE as if it were top-level. When every fiber it

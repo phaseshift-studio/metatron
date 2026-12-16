@@ -75,6 +75,10 @@ public class MFiberedRec extends MRec implements FiberedRec {
         final List<Obj> answers = new ArrayList<>();
         boolean keeps = true;
         for (final fURI fiber : this.fibers()) {
+            // a slot with a span or a branch is read, written and updated at every place it reaches
+            // (FiberedRec.Helper.places); a call does not lift along it yet
+            if (!fiber.p().isOne() || fiber.basePath().hasBranches())
+                continue;
             // a fiber is read at the bundle's own level: its value, not the keys its sibling fibers share with it
             final Obj value = Rec.Helper.atToggle(this, uri(fiber), true);
             if (value.isNoObj())

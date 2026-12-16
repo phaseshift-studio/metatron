@@ -439,15 +439,15 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
          * itself.
          */
         private static Obj updateBundleRecursion(final Rec bundle, final Rec rhs, final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
-            final Map<fURI, Obj> fibers = new LinkedHashMap<>();
+            final Map<fURI, List<Obj>> fibers = new LinkedHashMap<>();
             for (final fURI fiber : bundle.type().fibers())
                 if (FiberedRec.Helper.writtenBack(fiber))
-                    fibers.put(fiber, Rec.Helper.atToggle(bundle, uri(fiber), false));
+                    fibers.put(fiber, FiberedRec.Helper.reach(bundle, fiber));
             final Map<Obj, Obj> own = new LinkedHashMap<>();
             final Set<fURI> taking = new LinkedHashSet<>();
             for (final Map.Entry<Obj, Obj> rule : rhs.jvm().entrySet()) {
                 boolean taken = false;
-                for (final Map.Entry<fURI, Obj> fiber : fibers.entrySet())
+                for (final Map.Entry<fURI, List<Obj>> fiber : fibers.entrySet())
                     if (fiber.getValue().stream().anyMatch(member -> FiberedRec.Helper.holds(member, rule.getKey()))) {
                         taking.add(fiber.getKey());
                         taken = true;
@@ -455,18 +455,16 @@ public interface Poly<P extends Poly<P, J>, J> extends Obj {
                 if (!taken || FiberedRec.Helper.holds(bundle, rule.getKey()))
                     own.put(rule.getKey(), rule.getValue());
             }
-            // each rec a fiber holds takes the rules for the keys it holds, as the rec it is; then the bundle's own
-            // fields take theirs, under the bundle's type and address
-            Rec moved = rec(new LinkedHashMap<>(bundle.jvm()));
-            for (final fURI fiber : taking)
-                moved = moved.at(uri(fiber), objs(fibers.get(fiber).stream().map(member -> {
-                    final Map<Obj, Obj> rules = new LinkedHashMap<>();
-                    rhs.jvm().forEach((key, rule) -> {
-                        if (FiberedRec.Helper.holds(member, key))
-                            rules.put(key, rule);
-                    });
-                    return rules.isEmpty() ? member : updateRecRecursion(member.asRec(), rec(rules), operation);
-                }).toList()), REPLACE_VALUE);
+            // each rec a fiber reaches takes the rules for the keys it holds, as the rec it is, once however many spans
+            // reach it; then the bundle's own fields take theirs, under the bundle's type and address
+            final Rec moved = FiberedRec.Helper.moved(rec(new LinkedHashMap<>(bundle.jvm())), bundle, taking, member -> {
+                final Map<Obj, Obj> rules = new LinkedHashMap<>();
+                rhs.jvm().forEach((key, rule) -> {
+                    if (FiberedRec.Helper.holds(member, key))
+                        rules.put(key, rule);
+                });
+                return rules.isEmpty() ? member : updateRecRecursion(member, rec(rules), operation).asRec();
+            });
             return updateRecRecursion(moved.<Rec>self(moved.jvm(), bundle.tid(), bundle.vid()), taking.isEmpty() ? rhs : rec(own), operation);
         }
 

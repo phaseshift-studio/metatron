@@ -2504,9 +2504,12 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         // One poly element: the leading run stops at `,` so the separator is never swallowed, and the trailing run is
         // optional so a ONE-CHARACTER element (`lst[A,A]`, `rec[#,#]`) is an entry like any other. The element keeps
         // any whitespace around it, so a reader trims it.
-        // an entry may lead with its span, {span}type{point}: a range in either brace keeps its comma inside the entry
+        // an entry may lead with its span, {span}type{point}: a range in either brace keeps its comma inside the entry.
+        // An entry may also lead with a branch, a brace that holds more than a coefficient's digits and signs
+        // (rec[{left,right}{+}], a slot of the words left and right), whose comma stays inside the entry too
         public static final Pattern POLY_PATTERN =
-                Pattern.compile("(?<poly>(\\{[^}\\]]+})?[^\\[{?&*+},]+(\\{([^}\\]]+))?}?[^,]*)");
+                Pattern.compile("(?<poly>\\{[^{}]*[^{}0-9,\\-?*+\\s][^{}]*}(\\{[^}\\]]+})?[^,{]*"
+                        + "|(\\{[^}\\]]+})?[^\\[{?&*+},]+(\\{([^}\\]]+))?}?[^,]*)");
         // OLD FURI_PATTERN (pre-branch): the path excluded `{`, so a trailing `{...}` was always the coefficient.
         // Kept for reference; replaced below by the branch-aware pattern that admits `{c,d}` segments in the path.
         /*public static final Pattern FURI_PATTERN = Pattern.compile(

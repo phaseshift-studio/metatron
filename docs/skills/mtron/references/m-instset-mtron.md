@@ -196,8 +196,10 @@ answers the bundle with those fibers moved (the lift). A call that changes a fib
 instead (the projection). A call about the bundle itself, such as `>>`, a typer or the bundle's own name, runs on the
 bundle alone, and a key it asks of the bundle is asked of the fibers too: `>>hp` reads `>>{hp,a/hp,b/hp}`, and `>>=`
 writes there. The compiler types what a lift answers on a bundle (`hurt` on a duo answers a duo), so the call after
-it resolves against the duo. The rules are in [type-system-mtron.md](type-system-mtron.md), under "a fiber's keys are
-the bundle's" and "lifting".
+it resolves against the duo. A slot takes coefficients, `{point}slot{span}`: `{0}` switches it off, and a span walks
+its path's powers, so `node[next{+}]` reads every node of a list. The rules are in
+[type-system-mtron.md](type-system-mtron.md), under "a fiber's keys are the bundle's", "a slot's coefficients" and
+"lifting".
 
 ```mtron_pre
 [HEADER] a duo of ninjas: the brackets name the slots a and b, the shape types them

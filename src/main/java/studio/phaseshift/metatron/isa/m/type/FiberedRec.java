@@ -27,10 +27,12 @@ import studio.phaseshift.metatron.isa.m.type.impl.MRec;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.UnaryOperator;
 
 import static studio.phaseshift.metatron.Tokens.ALL_STAR;
 import static studio.phaseshift.metatron.Tokens.REC_TID;
@@ -124,23 +126,26 @@ public interface FiberedRec extends Rec {
          * and each fiber's, summed: [obj=>32,fiber=>[obj=>22]] answers obj with {32,22}. A trailing / answers as
          * {@code fiber/obj/} does: the relation of the whole read, fiber/obj=>22, at a fiber the bundle writes back at
          * its own path ({@link #writtenBack}), and the relation at the last step through a pattern's match, as a path
-         * read through a pattern answers. Depth is written, as a path through the slots or a path slot in the bracket.
-         * "The fiber algorithm is at the at() boundary": a rec whose type is a bundle reads here, so every instruction
-         * that reads through at() reads a fiber's keys as the bundle's.
+         * read through a pattern answers. Depth is written, as a path through the slots, a path slot in the bracket, or
+         * a span on a slot ({@link #places}), each place a span reaches read as a fiber is, and a place two of them reach
+         * read for each (Marko, 2026-12-15: "There is something to be said about caputring the reverberation"). "The
+         * fiber algorithm is at the at() boundary": a rec whose type is a bundle reads here, so every instruction that
+         * reads through at() reads a fiber's keys as the bundle's.
          */
         public static <O extends Obj> O read(final Rec bundle, final Obj key, final boolean auto) {
             final boolean whole = key.isUri() && key.uriValue().isBranch() && !key.uriValue().hasPattern();
             final List<Obj> answers = new ArrayList<>(Rec.Helper.<Obj>atToggle(bundle, key, auto).stream().toList());
             for (final fURI fiber : bundle.type().fibers())
-                Poly.Helper.readsBelow(Rec.Helper.atToggle(bundle, uri(fiber), auto), auto ? bundle : null,
-                                held -> held.isRec() ? Rec.Helper.<Obj>atToggle(held.asRec(), key, auto)
-                                        : auto ? held.<Obj>at(key) : held.<Obj>atDirect(key))
-                        .stream().flatMap(Obj::stream)
-                        .map(answer -> whole && answer.isRel() && writtenBack(fiber)
-                                ? rel(uri(fiber.basePath().extend(answer.asRel().first().uriValue())),
-                                      answer.asRel().second()).c(answer.c())
-                                : answer)
-                        .forEach(answers::add);
+                for (final Place place : places(bundle, fiber, auto))
+                    Poly.Helper.readsBelow(place.value(), auto ? bundle : null,
+                                    held -> held.isRec() ? Rec.Helper.<Obj>atToggle(held.asRec(), key, auto)
+                                            : auto ? held.<Obj>at(key) : held.<Obj>atDirect(key))
+                            .stream().flatMap(Obj::stream)
+                            .map(answer -> whole && answer.isRel() && writtenBack(fiber) && null != place.path()
+                                    ? rel(uri(place.path().extend(answer.asRel().first().uriValue())),
+                                          answer.asRel().second()).c(answer.c())
+                                    : answer)
+                            .forEach(answers::add);
             return (O) objs(answers.stream().filter(answer -> !answer.isNoObj()).iterator());
         }
 
@@ -151,27 +156,140 @@ public interface FiberedRec extends Rec {
          * that lacked it. Only a fiber the bundle writes back takes a write ({@link #writtenBack}), as only such a fiber
          * takes a lift's answers: a pattern's matches and a namespace's fibers are read, and written at their own
          * addresses. A fiber's recs take the write as new values, so a copy of the bundle that shares one keeps it, and
-         * the operation then makes the bundle of the result, once.
+         * the operation then makes the bundle of the result, once. A place two spans reach is written once: a write
+         * lands at a place, where a read counts the ways to it.
          */
         public static Rec write(final Rec bundle, final Obj key, final Obj value,
                                 final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> operation) {
             // a fiber's rec is written anew: as REPLACE_VALUE when the write replaces a bag, else as a value that
             // appends to one
             final BiFunction<Poly<?, ?>, Object, Poly<?, ?>> anew = Poly.REPLACE_VALUE == operation ? Poly.REPLACE_VALUE : Poly.IMMUTABLE;
-            Rec written = MRec.rec(new LinkedHashMap<>(bundle.jvm()));
-            boolean taken = false;
-            for (final fURI fiber : bundle.type().fibers()) {
-                final Obj held = Rec.Helper.atToggle(bundle, uri(fiber), false);
-                if (!writtenBack(fiber) || held.stream().noneMatch(member -> holds(member, key)))
-                    continue;
-                written = written.at(uri(fiber), objs(held.stream().map(member -> !holds(member, key) ? member
-                        : anew.apply(member.asRec(), MRec.rec(new LinkedHashMap<>(member.asRec().jvm())).at(key, value, anew).jvm()))
-                        .toList()), Poly.REPLACE_VALUE);
-                taken = true;
-            }
-            if (!taken || holds(bundle, key))
+            final List<fURI> taking = bundle.type().fibers().stream().filter(fiber -> writtenBack(fiber)
+                    && reach(bundle, fiber).stream().anyMatch(member -> holds(member, key))).toList();
+            Rec written = moved(MRec.rec(new LinkedHashMap<>(bundle.jvm())), bundle, taking, member -> !holds(member, key) ? member
+                    : (Rec) anew.apply(member, MRec.rec(new LinkedHashMap<>(member.jvm())).at(key, value, anew).jvm()));
+            if (taking.isEmpty() || holds(bundle, key))
                 written = written.at(key, value, operation);
             return (Rec) operation.apply(bundle, written.jvm());
+        }
+
+        /**
+         * A PLACE A FIBER'S SLOT NAMES: its path from the bundle, null for the bundle itself, and what the bundle holds
+         * there.
+         */
+        record Place(fURI path, Obj value) {
+        }
+
+        /**
+         * THE PLACES A SLOT NAMES. A slot is a bracket entry, {@code {point}slot{span}}, and its span is a power of its
+         * path (Marko, 2026-12-15: "person[dojo{3}]::T means you are looking at fiber dojo/dojo/dojo"), a range the sum
+         * of its powers (Definition 3 of the span and point coefficient algebra): {@code child{1,3}} names child,
+         * child/child and child/child/child, and a branch names each of its words, {@code {left,right}{2}} the four of
+         * left/left through right/right. The walk takes the slot's words one step past the places it reached (Theorem
+         * 10), each at a rec's own level, so a node that is itself a bundle answers its own fields, and it halts where no
+         * place holds a further step (Corollary 8): a list's last node has no next. Power 0 is the bundle itself. A slot
+         * with no span is its one place, read as the lift reads a fiber. The walk follows what the recs hold, not what
+         * they read through a reference.
+         */
+        static List<Place> places(final Rec bundle, final fURI slot, final boolean auto) {
+            // a slot with neither a span nor a branch is its one place; a branch with no span is its words, once. A
+            // place is read at its path, the slot's coefficients aside: its point is the mass a type requires there
+            if (slot.p().isOne() && !slot.basePath().hasBranches())
+                return List.of(new Place(slot.basePath(), Rec.Helper.atToggle(bundle, uri(slot.basePath()), auto)));
+            final List<fURI> words = slot.basePath().branches().toList();
+            final long from = null == slot.p().min() ? 0L : Math.max(0L, slot.p().min());
+            final Long to = slot.p().max();
+            final List<Place> places = new ArrayList<>();
+            List<Place> level = List.of(new Place(null, bundle));
+            for (long power = 0; !level.isEmpty() && (null == to || power <= to); power++) {
+                if (power >= from)
+                    places.addAll(level);
+                final List<Place> next = new ArrayList<>();
+                for (final Place place : level)
+                    for (final fURI word : words) {
+                        final Obj held = ownAt(place.value(), word);
+                        if (!held.isNoObj())
+                            next.add(new Place(null == place.path() ? word : place.path().extend(word), held));
+                    }
+                level = next;
+            }
+            return places;
+        }
+
+        /**
+         * WHAT A SLOT REACHES: each obj at a place it names past the bundle itself, as the recs hold it.
+         */
+        static List<Obj> reach(final Rec bundle, final fURI slot) {
+            return places(bundle, slot, false).stream().filter(place -> null != place.path())
+                    .flatMap(place -> place.value().stream()).toList();
+        }
+
+        /**
+         * THE BUNDLE'S FIELDS WITH EACH REC THE SLOTS REACH MOVED by {@code move}, once however many of them reach it:
+         * {@code written} is the plain copy the fields are written in. The places the slots name ({@link #places}) are
+         * gathered into one tree of paths, and the fields are rebuilt along it a step at a time, each holder at its own
+         * level and taken back with what it holds moved, as a new value.
+         */
+        static Rec moved(final Rec written, final Rec bundle, final Collection<fURI> slots, final UnaryOperator<Rec> move) {
+            final Paths paths = new Paths();
+            for (final fURI slot : slots)
+                for (final Place place : places(bundle, slot, false))
+                    if (null != place.path())
+                        paths.place(place.path().segments());
+            Rec result = written;
+            for (final Map.Entry<String, Paths> step : paths.below.entrySet()) {
+                final Obj held = Rec.Helper.atToggle(result, uri(step.getKey()), false);
+                if (!held.isNoObj())
+                    result = result.at(uri(step.getKey()), moved(held, step.getValue(), move), Poly.REPLACE_VALUE);
+            }
+            return result;
+        }
+
+        private static Obj moved(final Obj holder, final Paths paths, final UnaryOperator<Rec> move) {
+            return objs(holder.stream().map(member -> {
+                if (!member.isPoly())
+                    return member;
+                // a rec is stepped into and rebuilt at its own level, a lst at its index
+                Poly<?, ?> poly = paths.place && member.isRec() ? move.apply(member.asRec()) : member.<Poly<?, ?>>as();
+                for (final Map.Entry<String, Paths> step : paths.below.entrySet()) {
+                    final Obj at = uri(step.getKey());
+                    final Obj held = poly.isRec() ? Rec.Helper.<Obj>atToggle(poly.asRec(), at, false) : poly.<Obj>atDirect(at);
+                    if (held.isNoObj())
+                        continue;
+                    final Obj next = moved(held, step.getValue(), move);
+                    poly = poly.isRec()
+                            ? Poly.IMMUTABLE.apply(poly, MRec.rec(new LinkedHashMap<>(poly.asRec().jvm())).at(at, next, Poly.REPLACE_VALUE).jvm())
+                            : poly.at(at, next, Poly.REPLACE_VALUE);
+                }
+                return poly;
+            }).toList());
+        }
+
+        /**
+         * A tree of paths, a step at a time, each node marked where a slot names a place.
+         */
+        private static final class Paths {
+            private boolean place;
+            private final Map<String, Paths> below = new LinkedHashMap<>();
+
+            private void place(final List<String> segments) {
+                Paths node = this;
+                for (final String segment : segments)
+                    node = node.below.computeIfAbsent(segment, step -> new Paths());
+                node.place = true;
+            }
+        }
+
+        /**
+         * What the recs {@code holder} holds hold at {@code path}, each step at a rec's own level, its fields and not its
+         * fibers', as the recs hold it.
+         */
+        private static Obj ownAt(final Obj holder, final fURI path) {
+            Obj at = holder;
+            for (final String segment : path.segments())
+                at = objs(at.stream().filter(Obj::isRec)
+                        .flatMap(member -> Rec.Helper.<Obj>atToggle(member.asRec(), uri(segment), false).stream()));
+            return at;
         }
 
         /**
@@ -311,7 +429,9 @@ public interface FiberedRec extends Rec {
         public static Type range(final Type bundle, final Inst call) {
             final List<fURI> names = bundle.fibers();
             final List<Type> fibers = bundle.recFibers();
-            if (names.size() != fibers.size())
+            // a slot with a span or a branch reaches as many places as the value holds, which only the run time knows
+            if (names.size() != fibers.size()
+                    || names.stream().anyMatch(name -> !name.p().isOne() || name.basePath().hasBranches()))
                 return null;
             final Type written = written(call);
             final Inst step = null == written ? call : call.tid(call.tid().removeQ(RNG));
