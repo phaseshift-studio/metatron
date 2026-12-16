@@ -1853,6 +1853,14 @@ public final class mInsts {
                         .law(Law.absorbing, Law.pure)
                         .create(),
                 InstBuilder.build()
+                        .tid(SHUFFLE_INST_TID, "interleave the steps of two walks, moving one uri coordinate at a time")
+                        .dom(REL_TID, "the lhs walk")
+                        .rng(REL_TID.any(), "the sum of the interleaved walks")
+                        .argLst(T(REL_TID.any()), "the rhs walk or sum of walks")
+                        .body((lhs, inst) -> Rel.Helper.shuffle(lhs.asRel(), inst.arg(0)))
+                        .law(Law.monoidic, Law.left_distributive, Law.right_distributive, Law.absorbing, Law.pure)
+                        .create(),
+                InstBuilder.build()
                         .tid(PROD_INST_TID, "compose a rel stream in order: (a=>b)·(b=>c)·(c=>d) is a=>d")
                         .dom(REL_TID.any(), "a rel stream whose member points count positive copies")
                         .rng(REL_TID.any(), "the composite, one arrow per object the joins yield")

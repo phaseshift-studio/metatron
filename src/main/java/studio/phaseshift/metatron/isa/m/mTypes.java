@@ -573,6 +573,16 @@ public final class mTypes {
                                 uri(OP), auto_from_(PLUS_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst()),
                         COMMUTATIVE_MONOID_THEORY_TID, null),
+                uri(SHUFFLE_RIG_FORM), rec(mutableMap(
+                                uri(ADD), auto_from_(PLUS_INST_TID.dom(REL_TID.maybe()).rng(REL_TID.maybeSome())).tryToInst(),
+                                uri(MUL), auto_from_(SHUFFLE_INST_TID.dom(REL_TID).rng(REL_TID.any())).tryToInst(),
+                                uri(Tokens.ZERO), auto_from_(ZERO_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
+                                uri(Tokens.ONE), rel0().one()),
+                        RIG_THEORY_TID, null),
+                uri(SHUFFLE_MONOID_FORM), rec(mutableMap(
+                                uri(OP), auto_from_(SHUFFLE_INST_TID.dom(REL_TID).rng(REL_TID.any())).tryToInst(),
+                                uri(ID), rel0().one()),
+                        MONOID_THEORY_TID, null),
                 uri(MUL_MONOID_FORM), rec(mutableMap(
                                 uri(OP), auto_from_(MULT_INST_TID.dom(REL_TID).rng(REL_TID)).tryToInst(),
                                 uri(ID), rel0().one()),

@@ -25,6 +25,7 @@ import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.type.Obj;
 import studio.phaseshift.metatron.isa.m.type.Poly;
 import studio.phaseshift.metatron.isa.m.type.Uri;
+import studio.phaseshift.metatron.util.IteratorUtil;
 import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
@@ -1538,12 +1539,6 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
         }
 
         /**
-         * THE MOST WORDS A SHUFFLE SPELLS: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
-         * would spell about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
-         */
-        private static final long MOST_INTERLEAVINGS = 1L << 20;
-
-        /**
          * TWO TERMS SHUFFLED (Marko, 2026-12-11): every interleaving of their data, each keeping the order of its own
          * segments, at ONE PLACE ({@link #place}): a term whose place is bare, the empty uri's, takes the other's, and two
          * places interleave nothing. The root, which is no part of a place, is kept if either term has one, and so is the
@@ -1571,15 +1566,8 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
             final cInt point = first.p().mult(second.p());
             final List<String> u = positions(first);
             final List<String> v = positions(second);
-            long count = 1L;
-            for (int i = 1; i <= u.size(); i++) {
-                count = count * (v.size() + i) / i;
-                if (count > MOST_INTERLEAVINGS)
-                    throw MTronException.of("a shuffle of %s and %s segments spells more than %s words", u.size(),
-                                            v.size(), MOST_INTERLEAVINGS);
-            }
             final List<List<String>> words = new ArrayList<>();
-            interleave(u, v, new ArrayList<>(), words);
+            IteratorUtil.interleave(u, v, words::add);
             return words.stream().map(word -> {
                 final List<String> spelled = new ArrayList<>(location);
                 spelled.addAll(word);
@@ -1605,25 +1593,6 @@ public interface fURI extends Cloneable, Comparable<fURI>, Predicate<fURI> {
          */
         private static boolean isMarked(final List<String> path) {
             return path.size() > hopsEnd(path) && path.getLast().isEmpty();
-        }
-
-        /**
-         * Every word that keeps the order of u's segments and of v's, after the prefix: C(|u|+|v|, |u|) of them.
-         */
-        private static void interleave(final List<String> u, final List<String> v, final List<String> prefix,
-                                       final List<List<String>> words) {
-            if (u.isEmpty() || v.isEmpty()) {
-                final List<String> word = new ArrayList<>(prefix);
-                word.addAll(u);
-                word.addAll(v);
-                words.add(word);
-                return;
-            }
-            prefix.add(u.getFirst());
-            interleave(u.subList(1, u.size()), v, prefix, words);
-            prefix.set(prefix.size() - 1, v.getFirst());
-            interleave(u, v.subList(1, v.size()), prefix, words);
-            prefix.removeLast();
         }
 
         /**

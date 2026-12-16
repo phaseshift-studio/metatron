@@ -707,6 +707,41 @@ public class RelTest extends AbstractObjTest {
         assertEquals(Rel.rel_noobj().one(), prod.f().apply(noobj(), prod));
     }
 
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(p=>q).shuffle((x=>y))                       % {(p/x=>q/x=>q/y),(p/x=>p/y=>q/y)}",
+            "(p=>q=>r).shuffle((x=>y))                    % {(p/x=>q/x=>r/x=>r/y),(p/x=>q/x=>q/y=>r/y),(p/x=>p/y=>q/y=>r/y)}",
+            "(p=>q=>r).shuffle((x=>y)).count()            % 3",
+            "(p=>q=>r).shuffle((x=>y=>z)).count()         % 6",
+            "(x=>y).shuffle((p=>q))                       % {(x/p=>y/p=>y/q),(x/p=>x/q=>y/q)}",
+            "(p=>q).shuffle((x=>y)).shuffle((a=>b))         % (p=>q).shuffle((x=>y).shuffle((a=>b)))",
+            "(p=>q).shuffle((x=>y)).shuffle((a=>b)).count() % 6",
+            "(p=>q=>r).shuffle((x=>y)).-<(dom()=>rng().rng().rng()) % {3}(p/x=>r/y)",
+            "(p=>q).shuffle((id()=>id()))                 % p=>q",
+            "(id()=>id()).shuffle((p=>q))                 % p=>q",
+            "(p=>q).shuffle((noobj=>noobj))               % noobj",
+            "(noobj=>noobj).shuffle((p=>q))               % noobj",
+            "(p=>{q,r}).shuffle((x=>y)).count()           % 4",
+            "(p=>q).shuffle({(x=>y),(u=>v)}).count()    % 4",
+            "{2}(p=>q).shuffle({3}(x=>y))               % {{6}(p/x=>q/x=>q/y),{6}(p/x=>p/y=>q/y)}",
+            "(p=>{2}q).shuffle((x=>{3}y))              % {{6}(p/x=>q/x=>q/y),{6}(p/x=>p/y=>q/y)}",
+            "(p=>q).shuffle((x=>{-1}y))                % {{-1}(p/x=>q/x=>q/y),{-1}(p/x=>p/y=>q/y)}",
+            "(p=>p).shuffle((x=>x))                       % {2}(p/x=>p/x=>p/x)",
+    }, delimiter = '%')
+    public void testRelShuffle(final String code, final String expected) {
+        AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+            "(1=>q).shuffle((x=>y)) % 1",
+            "(p=>q).shuffle((x=>2)) % 2",
+    }, delimiter = '%')
+    public void testRelShuffleNamesInvalidVertex(final String code, final String vertex) {
+        final String message = assertInstanceOf(Fail.class, Machine.parse(code).apply()).message();
+        assertTrue(message.contains("rel shuffle requires a uri vertex, got " + vertex), message);
+    }
+
 ///////////////////////////////////////////////////////////////////////////
 // RING STRUCTURE - NEGATION (INVERSE/SWAP)
 

@@ -143,6 +143,7 @@ public class mInstSet extends AbstractInstSet {
     public static final fURI MONOID_ACTION_FORM = f("monoid_action");
     public static final fURI MONOID_ACTION_FORM_B = f("monoid_action_b");
     public static final fURI SHUFFLE_RIG_FORM = f("shuffle_rig");
+    public static final fURI SHUFFLE_MONOID_FORM = f("shuffle_monoid");
     public static final fURI SHUFFLE_COMMUTATIVE_MONOID_FORM = f("shuffle_commutative_monoid");
 
     public static final Type INT_TYPE = mTypes.INT_TYPE;
@@ -946,7 +947,7 @@ public class mInstSet extends AbstractInstSet {
                              ADD_GROUP_FORM, MUL_GROUP_FORM, ADD_MONOID_FORM, MUL_MONOID_FORM, ADD_COMMUTATIVE_MONOID_FORM,
                              MUL_COMMUTATIVE_MONOID_FORM, ADD_SEMILATTICE_FORM, MUL_SEMILATTICE_FORM, FREE_GROUPOID_FORM,
                              GRAPH_FORM, TENSOR_FORM, ACTION_FORM, MONOID_ACTION_FORM, MONOID_ACTION_FORM_B, SHUFFLE_RIG_FORM,
-                             SHUFFLE_COMMUTATIVE_MONOID_FORM)
+                             SHUFFLE_MONOID_FORM, SHUFFLE_COMMUTATIVE_MONOID_FORM)
                            .map(form -> (Obj) uri(form)).toList()).tryToInst()).create();
 
     // THE MONOID ACTION THEORY (2026-12-11; the name the article session chose, Marko delegating) is the action theory

@@ -20,9 +20,12 @@ package studio.phaseshift.metatron.isa.m.type;
 
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
+import studio.phaseshift.metatron.util.IteratorUtil;
+import studio.phaseshift.metatron.util.MTronException;
 import studio.phaseshift.metatron.util.Tuple;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -407,6 +410,49 @@ public interface Rel extends Poly<Rel, Tuple.Pair<Obj, Obj>> {
                             words.merge(Stream.concat(first.stream(), second.stream()).toList(), member.tid().p().mult(before).mult(after), cInt::plus)));
             });
             return words;
+        }
+
+        /** The walks in the box product, one coordinate moving at each step. */
+        public static Obj shuffle(final Rel lhs, final Obj rhs) {
+            if (lhs.isZero() || rhs.isNoObj()) return noobj();
+            final List<Obj> walks = new ArrayList<>();
+            final Map<List<Obj>, cInt> left = words(lhs);
+            rhs.stream().map(Obj::asRel).forEach(right -> {
+                if (lhs.isOne()) {
+                    walks.add(right.p(right.tid().p().mult(lhs.tid().p())));
+                } else if (right.isOne()) {
+                    walks.add(lhs.p(lhs.tid().p().mult(right.tid().p())));
+                } else {
+                    final Map<List<Obj>, cInt> rightWords = words(right);
+                    left.forEach((u, a) -> rightWords.forEach((v, b) -> {
+                        final cInt copies = a.mult(b);
+                        if (!copies.isZero()) {
+                            IteratorUtil.interleave(Collections.nCopies(u.size() - 1, true),
+                                    Collections.nCopies(v.size() - 1, false),
+                                    steps -> walks.add(shuffleWalk(u, v, steps).p(copies)));
+                        }
+                    }));
+                }
+            });
+            return objs(walks);
+        }
+
+        private static Obj shuffleWalk(final List<Obj> u, final List<Obj> v, final List<Boolean> steps) {
+            int i = u.size() - 1;
+            int j = v.size() - 1;
+            Obj walk = pairVertex(u.get(i), v.get(j));
+            for (final boolean first : steps.reversed()) {
+                if (first) i--;
+                else j--;
+                walk = rel(pairVertex(u.get(i), v.get(j)), walk);
+            }
+            return walk;
+        }
+
+        private static Uri pairVertex(final Obj a, final Obj b) {
+            if (!a.isUri() || !b.isUri())
+                throw MTronException.of("rel shuffle requires a uri vertex, got %s", a.isUri() ? b : a);
+            return a.asUri().mult(b.asUri());
         }
 
         /**

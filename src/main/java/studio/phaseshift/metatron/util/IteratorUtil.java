@@ -28,6 +28,43 @@ public final class IteratorUtil {
     private IteratorUtil() {
     }
 
+    /**
+     * THE MOST WORDS A SHUFFLE SPELLS: two terms of m and n segments interleave C(m+n, m) ways, so two of twenty
+     * would spell about 1.4e11 words, more than a heap holds. A shuffle past this many is refused.
+     */
+    private static final long MOST_INTERLEAVINGS = 1L << 20;
+
+    /** Visit each interleaving once, preserving the order of each input. */
+    public static <T> void interleave(final List<T> u, final List<T> v, final Consumer<List<T>> visit) {
+        long count = 1L;
+        for (int i = 1; i <= u.size(); i++) {
+            count = count * (v.size() + i) / i;
+            if (count > MOST_INTERLEAVINGS)
+                throw MTronException.of("a shuffle of %s and %s segments spells more than %s words", u.size(),
+                                        v.size(), MOST_INTERLEAVINGS);
+        }
+        interleave(u, v, new ArrayList<>(), visit);
+    }
+
+    /**
+     * Every word that keeps the order of u's segments and of v's, after the prefix: C(|u|+|v|, |u|) of them.
+     */
+    private static <T> void interleave(final List<T> u, final List<T> v, final List<T> prefix,
+                                       final Consumer<List<T>> visit) {
+        if (u.isEmpty() || v.isEmpty()) {
+            final List<T> word = new ArrayList<>(prefix);
+            word.addAll(u);
+            word.addAll(v);
+            visit.accept(word);
+            return;
+        }
+        prefix.add(u.getFirst());
+        interleave(u.subList(1, u.size()), v, prefix, visit);
+        prefix.set(prefix.size() - 1, v.getFirst());
+        interleave(u, v.subList(1, v.size()), prefix, visit);
+        prefix.removeLast();
+    }
+
     public static <S> Iterator<S> of() {
         return Collections.emptyIterator();
     }
