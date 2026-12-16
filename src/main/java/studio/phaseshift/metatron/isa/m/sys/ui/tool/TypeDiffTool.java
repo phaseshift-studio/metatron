@@ -251,7 +251,7 @@ public class TypeDiffTool extends AbstractTool<TypeDiffTool, TypeDiffTool.Action
      * A value as the console draws it for a reader, on the one line a table row has.
      */
     private static String cell(final Obj obj) {
-        return ObjmtronUISerializer.diagnostic().write(obj).replace("\n", " ");
+        return ObjmtronUISerializer.diagnostic().writeInline(obj);
     }
 
     /* ================================================================

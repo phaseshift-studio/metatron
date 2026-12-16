@@ -74,7 +74,7 @@ class wsRouteResolutionTest extends AbstractMetatronTest {
     void testResolveRouteAgainstConnection(final String value, final String requestUri, final String expectedKind,
                                            final String desc) {
         final wsServer.RouteLane lane = wsServer.RouteLane.resolve(ObjmtronSerializer.parse(value), f(requestUri));
-        LOG.info("resolveRoute(%s, %s) => %s [target=%s]", value, requestUri, lane.kind(), lane.target().toString());
+        LOG.info("resolveRoute(%s, %s) => %s [target=%s]", value, requestUri, lane.kind(), lane.target());
         assertEquals(expectedKind, lane.kind().name(), desc);
     }
 }

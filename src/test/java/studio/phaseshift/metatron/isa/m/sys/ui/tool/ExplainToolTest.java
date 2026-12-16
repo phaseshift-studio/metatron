@@ -107,6 +107,20 @@ public class ExplainToolTest extends AbstractMetatronTest {
         assertEquals(" 1, 2", summary.substring(0, 5));   // leading pointer slot + "1, 2"
     }
 
+    /**
+     * AN ARGUMENT'S CELL IS ONE LINE, drawn as the console draws an instruction's argument: a type by its name, not its
+     * predicate, and a wide rec without the breaks of its layout.
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '`', delimiter = '%', value = {
+            "5                                                                  % 5",
+            "rec::T[?[name=>str::T]]@ui_person                                  % ui_person::T",
+            "[name=>'a long value number one',role=>'a long value number two'] % [name=>'a long value number one', role=>'a long value number two']",
+    })
+    public void testAnArgumentCellIsOneLine(final String code, final String expected) {
+        assertEquals(expected, ProfileTool.summarizeArg(parse(code)));
+    }
+
     @Test
     public void testRenderPolyPlacesSelectorOnBracketAndComma() {
         // element 0 → the selector replaces the opening bracket; element 1 → it replaces the comma

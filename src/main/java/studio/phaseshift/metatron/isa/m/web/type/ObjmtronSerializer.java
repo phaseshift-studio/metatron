@@ -187,15 +187,20 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
         if (obj.isObjInst()) {
             this.generateInstHead(sb, obj.asInst()).append(objString);
         } else {
-            this.handleTID(sb, obj, !obj.isObjInst()).append(objString);
-            // A VALUE IS {point}value{span} (Marko, 2026-11-10): handleTID leads a base-typed value with its point, and
-            // its span trails it, so {3}5{3} writes as itself and reads back as itself (a named type writes both in its
-            // tid)
-            if (!obj.tid().s().isOne() && !obj.tid().hasPoly() && Tokens.BASE_TYPES.contains(obj.tid().basePath()))
-                sb.append('{').append(obj.tid().s()).append('}');
+            this.handleSpan(this.handleTID(sb, obj, !obj.isObjInst()).append(objString), obj);
         }
         this.handleVID(sb, obj);
         return sb.toString();
+    }
+
+    /**
+     * A VALUE IS {point}value{span} (Marko, 2026-11-10): handleTID leads a base-typed value with its point, and its span
+     * trails it, so {3}5{3} writes as itself and reads back as itself (a named type writes both in its tid).
+     */
+    protected StringBuilder handleSpan(final StringBuilder sb, final Obj obj) {
+        if (!obj.tid().s().isOne() && !obj.tid().hasPoly() && Tokens.BASE_TYPES.contains(obj.tid().basePath()))
+            sb.append('{').append(obj.tid().s()).append('}');
+        return sb;
     }
 
     // ── Scalar writers ───────────────────────────────────────────
@@ -425,6 +430,14 @@ public class ObjmtronSerializer extends AbstractObjSerializer<String> {
     protected void endWrite() {
         final ArrayList<Obj> chain = this.chain();
         chain.remove(chain.size() - 1);
+    }
+
+    /**
+     * Whether this instance is inside a write on this thread: a value written from within another (a rec's key, a
+     * monad's side) is a part of that write, not a write of its own.
+     */
+    protected boolean isWriting() {
+        return !this.chain().isEmpty();
     }
 
     /**

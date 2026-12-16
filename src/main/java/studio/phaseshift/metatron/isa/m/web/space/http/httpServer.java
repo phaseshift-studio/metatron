@@ -270,7 +270,7 @@ public final class httpServer extends Listener {
     private void serve(final HttpExchange exchange, final Route route, final fURI request) {
         final RouteLane lane = this.lane(route, request, exchange.getRequestMethod());
         if (RouteLane.Kind.NONE == lane.kind()) {
-            LOG.warn("no lane for %s => %s", request, route.target().toString());
+            LOG.warn("no lane for %s => %s", request, route.target());
             respond(exchange, 500, "no handler for " + route.key());
             return;
         }

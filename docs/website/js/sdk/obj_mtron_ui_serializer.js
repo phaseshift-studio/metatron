@@ -125,11 +125,15 @@ class UiWriter {
         return obj.vid == null ? '' : '@' + wrapUri(this.big(obj.vid));
     }
 
+    /* the span a base-typed value trails (handleSpan) */
+    span(obj) {
+        return obj.tid != null && !obj.tid.s().isOne() && !obj.tid.hasPoly() && baseName(obj.tid) != null
+            ? '{' + obj.tid.s().toString() + '}' : '';
+    }
+
     /* handleIds: {point}value{span}@vid, as every scalar is written */
     ids(obj, text) {
-        const span = obj.tid != null && !obj.tid.s().isOne() && !obj.tid.hasPoly() && baseName(obj.tid) != null
-            ? '{' + obj.tid.s().toString() + '}' : '';
-        return this.tid(obj) + text + span + this.vid(obj);
+        return this.tid(obj) + text + this.span(obj) + this.vid(obj);
     }
 
     // ── the top level: one writer per kind, as ObjmtronSerializer.write dispatches ──
@@ -254,8 +258,9 @@ class UiWriter {
     }
 
     /* A REL DRAWN WHERE IT SITS (ObjmtronUISerializer.generateRel): its sides through the nested renderers and a type
-       side by its name, as an instruction's argument names one; a typed rel named and wrapped whole, a domain that is
-       itself a rel wrapped and a range not (=> reads to the right, so a walk reads as the path it is) */
+       side by its name, as an instruction's argument names one; a domain that is itself a rel wrapped and a range not
+       (=> reads to the right, so a walk reads as the path it is); a typed, pointed or addressed rel wrapped whole, its
+       name and point before it and its span and address after it */
     generateRel(rel, depth, anchor) {
         if (!this.beginWrite(rel)) {
             this.sb += 'noobj';
@@ -263,12 +268,12 @@ class UiWriter {
         }
         try {
             const [first, second] = rel.js;
-            const typed = !(rel.tid != null && rel.tid.toString() === 'rel');
-            this.sb += this.tid(rel) + (typed ? '(' : '');
+            const wrapped = !(rel.tid != null && rel.tid.toString() === 'rel') || rel.vid != null;
+            this.sb += this.tid(rel) + (wrapped ? '(' : '');
             this.relSide(first, depth, anchor, true);
             this.sb += '=>';
             this.relSide(second, depth, anchor, false);
-            this.sb += (typed ? ')' : '') + this.vid(rel);
+            this.sb += (wrapped ? ')' : '') + this.span(rel) + this.vid(rel);
             return this.sb;
         } finally {
             this.endWrite();
@@ -312,7 +317,12 @@ class UiWriter {
                 args.forEach((arg, index) => {
                     if (nested && index > 0) this.sb += '\n' + ' '.repeat(indent);
                     if (named) this.keyedArg(arg, named.keySpellings, depth + 1, this.lineWidth());
-                    else this.renderInstArg(depth + 1, this.lineWidth(), arg);
+                    else if (arg.isRel()) {
+                        /* a positional rel is wrapped, as instArguments wraps it: bare, start(a=>b) reads as a keyed call */
+                        this.sb += '(';
+                        this.renderInstArg(depth + 1, this.lineWidth(), arg);
+                        this.sb += ')';
+                    } else this.renderInstArg(depth + 1, this.lineWidth(), arg);
                     if (index < args.length - 1) this.sb += ',';
                 });
             }
@@ -605,7 +615,6 @@ class UiWriter {
         } else if (obj.isRec()) this.generateRec(obj, 0, this.lineIndent());
         else if (obj.isObjs()) this.generateObjs(obj, 0, this.lineIndent());
         else if (obj.isLst()) this.generateLst(obj, 0, this.lineIndent());
-        else if (obj.isRel()) this.generateRel(obj, 0, this.lineIndent());
         else this.sb += this.write(obj);
     }
 }

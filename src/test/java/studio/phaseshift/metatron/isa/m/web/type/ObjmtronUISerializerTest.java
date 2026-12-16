@@ -293,20 +293,58 @@ public class ObjmtronUISerializerTest extends AbstractMetatronTest {
     /**
      * A REL IN A COLLECTION OR AN INSTRUCTION'S ARGUMENTS IS DRAWN BY THIS WRITER, where it sits: a domain that is
      * itself a rel is wrapped and a range is not, as {@code =>} reads to the right, so a walk reads as the path it is;
-     * a keyed argument's value is drawn as any argument is, a type by its name and an isa as the instruction it is.
+     * a typed, pointed or spanned rel is wrapped whole, its name and point before it and its span after it; a side that
+     * breaks breaks against the column the rel sits at; a type side is named, a keyed argument's value is drawn as a
+     * rel's range is, and a positional rel is wrapped, or it would read as a keyed one.
      */
     @ParameterizedTest
     @CsvSource(value = {
             "[s=>(marko=>(josh=>lop))]                   % [s=>marko=>josh=>lop]",
             "[k=>((col=>4)=>2)]                          % [k=>(col=>4)=>2]",
             "[a=>5@/x,b=>true,c=>(n=>5@/y)]              % [a=>5@/x,b=>true,c=>n=>5@/y]",
+            "[e=>created::(lop=>marko)]                  % [e=>created::(lop=>marko)]",
+            "{{2}(io=>europa),ganymede=>europa}          % {{2}(io=>europa),ganymede=>europa}",
+            "[s=>(({2}(a=>b))=>c)]                       % [s=>({2}(a=>b))=>c]",
+            "[k=>{3}rel::(a=>b)]                         % [k=>(a=>b){3}]",
+            "[a=>(x=>[name=>'a long value number one',role=>'a long value number two']),b=>1] % "
+                    + "[a=>x=>[\\n  name=>'a long value number one',\\n  role=>'a long value number two'],\\n b=>1]",
             "layout(at=>(col=>4))                        % layout(at=>col=>4)",
             "layout(k=>((col=>4)=>2))                    % layout(k=>(col=>4)=>2)",
+            "layout((a=>b),c)                            % layout((a=>b),c)",
             "layout(kind=>ui_card::T[?[title=>str::T]])  % layout(kind=>ui_card::T)",
             "layout(check=>?[title=>str::T])             % layout(check=>isa([title=>str::T]))",
     }, delimiter = '%')
     public void testARelDrawsWhereItSits(final String code, final String expected) {
-        Assertions.assertEquals(expected, ObjmtronUISerializer.blackWhite().write(ObjmtronSerializer.parse(code)));
+        Assertions.assertEquals(expected.replace("\\n", "\n"),
+                ObjmtronUISerializer.blackWhite().write(ObjmtronSerializer.parse(code)));
+    }
+
+    /**
+     * AN ADDRESSED REL IS WRAPPED WHOLE, its address after it: bare, {@code a=>b@/x} is {@code b}'s address.  Built in
+     * Java, as mtron reads {@code (a=>b)@/x} as an {@code at}.
+     */
+    @Test
+    public void testAnAddressedRelIsWrapped() {
+        final Obj addressed = MRel.rel(MUri.uri("a"), MUri.uri("b")).selfVID(Singleton.f("/x"));
+        Assertions.assertEquals("[k=>(a=>b)@/x]", ObjmtronUISerializer.blackWhite().write(MRec.rec(MUri.uri("k"), addressed)));
+    }
+
+    /**
+     * A CONSOLE TOOL'S CELL IS ONE LINE ({@link ObjmtronUISerializer#writeInline}): a value drawn as an instruction's
+     * argument is, a type by its name, the breaks of a wide value's layout fallen away, and a long str clipped.
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '`', delimiter = '%', value = {
+            "5                                                                   % 5",
+            "rec::T[?[name=>str::T]]@ui_person                                   % ui_person::T",
+            "[name=>'a long value number one',role=>'a long value number two']  % [name=>'a long value number one', role=>'a long value number two']",
+            "layout(k=>[name=>'a long value number one',role=>'a long value number two'],c=>'x') % "
+                    + "layout(k=>[name=>'a long value number one', role=>'a long value number two'],c=>'x')",
+            "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' % "
+                    + "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...'",
+    })
+    public void testACellIsOneLine(final String code, final String expected) {
+        Assertions.assertEquals(expected, ObjmtronUISerializer.diagnostic().writeInline(ObjmtronSerializer.parse(code)));
     }
 
     @ParameterizedTest

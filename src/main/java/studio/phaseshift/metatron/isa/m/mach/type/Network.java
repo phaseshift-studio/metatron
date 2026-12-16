@@ -1880,7 +1880,7 @@ public interface Network extends Addressable, Component.Prefix, Closeable {
                     "dial %s dialer=%s resolved=%s isType=%s hasCtor=%s",
                     uri,
                     dialer,
-                    resolved.toString(),
+                    resolved,
                     resolved.isType(),
                     resolved.isType() && resolved.asType().hasConstructor());
             if (resolved.isType() && resolved.asType().hasConstructor())

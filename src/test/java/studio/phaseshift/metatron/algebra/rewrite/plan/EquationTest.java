@@ -70,6 +70,20 @@ public class EquationTest extends AbstractMetatronTest {
     }
 
     /**
+     * A keyed argument is its key and its term, so a call in it is written as the equation writes any call, and a type
+     * is named. Each row: the expression % its equation.
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '"', delimiter = '%', value = {
+            "{1,2,3}.repeat(code=>plus(1),until=>loop()?>3)    % {1,2,3}.repeat(code=>+1,until=>loop().is(gt(3)))",
+            "5.as(rec::T[?[name=>str::T]]@eq_person)          % 5.as(eq_person::T)",
+            "5.as(int::T)                                     % 5.as(int::T)",
+    })
+    void the_equation_writes_a_keyed_argument_and_names_a_type(final String expression, final String expected) {
+        assertEquals(expected, Equation.of(code(expression)));
+    }
+
+    /**
      * A read counts as its uri counts (Processor.Helper.read), and its equation says so: a term by its point, the whole
      * by the uri's copies. Each row: the expression % its equation.
      */

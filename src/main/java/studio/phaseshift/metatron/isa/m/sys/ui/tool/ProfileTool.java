@@ -134,7 +134,7 @@ public class ProfileTool extends AbstractWidget<ProfileTool> {
     public static String summarizeArg(final Obj o) {
         return o.isCall()
                 ? o.asCall().insts().stream().map(i -> i.tid().name()).reduce((a, b) -> a + "." + b).orElse("")
-                : ObjmtronUISerializer.diagnostic().write(o).replace("\n", " ").trim();
+                : ObjmtronUISerializer.diagnostic().writeInline(o);
     }
 
     private static String padToWidth(final String s, final int width) {

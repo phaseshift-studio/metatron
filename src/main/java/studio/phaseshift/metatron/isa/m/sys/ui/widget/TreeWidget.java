@@ -346,7 +346,7 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
         try {
             final Obj out = xrefCode.apply(xrefArg(target));
             if (null == out || out.isNoObj()) return tail;
-            return out.isStr() ? out.strValue() : ObjmtronUISerializer.diagnostic().write(out).replace("\n", " ");
+            return out.isStr() ? out.strValue() : ObjmtronUISerializer.diagnostic().writeInline(out);
         } catch (final RuntimeException e) {
             return tail;
         }
@@ -449,7 +449,7 @@ public class TreeWidget extends SpaceRec<TreeWidget> implements Widget<TreeWidge
 
     private static String stringSuffix(final Obj obj) {
         if (obj == null || obj.isNoObj()) return "";
-        return "  " + ObjmtronUISerializer.diagnostic().write(obj).replace("\n", " ");
+        return "  " + ObjmtronUISerializer.diagnostic().writeInline(obj);
     }
 
     /* ================================================================

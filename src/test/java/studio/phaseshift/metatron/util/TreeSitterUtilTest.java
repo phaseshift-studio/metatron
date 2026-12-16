@@ -28,6 +28,8 @@ import studio.phaseshift.metatron.isa.m.web.type.ObjJavaSerializer;
 import studio.phaseshift.metatron.isa.m.web.type.MIME;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static studio.phaseshift.metatron.isa.m.dev.ide.ideInstSet.IDE_JAVA_TID;
+import static studio.phaseshift.metatron.isa.m.web.webInstSet.JAVA_TID;
 
 /**
  * The UNAVAILABLE path of the tree-sitter probe. A host whose native library cannot load must lose java::T, not
@@ -74,13 +76,13 @@ class TreeSitterUtilTest extends AbstractMetatronTest {
                 () -> ObjJavaSerializer.single().read("class Metronome { int ticks = 60; }"));
         final String javaMsg = Graphitty.strip(java.getMessage());
         // the type named by its address: "<vid>::T is unavailable: <why>"
-        assertTrue(javaMsg.contains("::T is unavailable"), javaMsg);
+        assertTrue(javaMsg.contains(JAVA_TID + "::T is unavailable"), javaMsg);
         assertTrue(javaMsg.contains(TreeSitterUtil.ENABLED_PROPERTY), javaMsg);
 
         final MTronException ide = assertThrows(MTronException.class,
                 () -> ObjJavaIDESerializer.parse("class Metronome { int ticks = 60; }"));
         final String ideMsg = Graphitty.strip(ide.getMessage());
-        assertTrue(ideMsg.contains("::T is unavailable"), ideMsg);
+        assertTrue(ideMsg.contains(IDE_JAVA_TID + "::T is unavailable"), ideMsg);
         assertTrue(ideMsg.contains(TreeSitterUtil.ENABLED_PROPERTY), ideMsg);
     }
 

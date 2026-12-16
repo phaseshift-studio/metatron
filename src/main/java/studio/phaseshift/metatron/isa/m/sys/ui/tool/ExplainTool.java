@@ -679,7 +679,7 @@ public class ExplainTool extends AbstractTool<ExplainTool, ExplainTool.Action> {
         if (arg.isLst()) {
             return "[…" + arg.asLst().count() + " objs]";
         }
-        return ObjmtronUISerializer.diagnostic().write(arg).replace("\n", " ").trim();
+        return ObjmtronUISerializer.diagnostic().writeInline(arg);
     }
 
     // ── f ─────────────────────────────────────────────────────────────

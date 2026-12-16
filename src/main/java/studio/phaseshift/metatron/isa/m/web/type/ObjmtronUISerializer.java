@@ -431,9 +431,23 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
 
     @Override
     public String write(final Obj obj) {
+        // a value written from inside another write (a rec's key, a monad's side) is a part of that write: only the
+        // outermost one is cut to its lines and paged, or a tall part opened the pager in the middle of a render
+        if (this.isWriting())
+            return this.postWrite(super.write(obj));
         final String written = this.limitLines(super.write(obj));
         final String output = this.pagerOn() ? this.page(written) : written;
         return postWrite(output);
+    }
+
+    /**
+     * An obj on the one line a console tool's cell or row has, drawn as an instruction's argument is (a type by its
+     * name): the line breaks a layout puts in a wide value fall away, its indentation with them, to nothing after an
+     * opening bracket and to a single space anywhere else.
+     */
+    public String writeInline(final Obj obj) {
+        return this.postWrite(this.renderInstArg(new StringBuilder(), 0, 0, obj).toString())
+                .replaceAll("(?<=[\\[({])\\s*\\n\\s*", "").replaceAll("\\s*\\n\\s*", " ").trim();
     }
 
     /**
@@ -621,7 +635,18 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
                     // the column the argument itself begins at: the arg column for every argument
                     // after the first, and the position just past the '(' for the first — which a
                     // rec argument breaks one level in from
-                    this.renderInstArg(sb, depth + 1, this.lineWidth(sb), o);
+                    final int column = this.lineWidth(sb);
+                    if (o.isRel() && inst.args().isRec()) {
+                        // A KEYED ARGUMENT IS AN ENTRY OF THE REC OF ARGUMENTS: its key drawn as a rec's key is,
+                        // and its value as a rel's range is (a type by its name)
+                        sb.append(this.write(o.asRel().jvm().get0())).append("=>");
+                        this.generateRelSide(sb, depth + 1, column, o.asRel().jvm().get1(), false);
+                    } else if (o.isRel()) {
+                        // A POSITIONAL REL IS WRAPPED, as ObjmtronSerializer.instArguments writes it: bare,
+                        // start(a=>b) reads as a keyed call
+                        this.renderInstArg(sb.append("("), depth + 1, column + 1, o).append(")");
+                    } else
+                        this.renderInstArg(sb, depth + 1, column, o);
                     if (index < args.size() - 1)
                         sb.append(",");
                 });
@@ -1268,27 +1293,28 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
     /**
      * A rel drawn where it sits: each side through the nested renderers, so a uri side is tagged
      * and a poly side breaks against the column it begins at, and a type side by its name, as an
-     * instruction's argument names one (a keyed argument is a rel, and the marks of a diff point at
-     * types its report has already drawn whole).  A typed rel is named and wrapped whole, as the
-     * plain writer writes it.  A domain that is itself a rel is wrapped, and a range is not:
-     * {@code =>} reads to the right ({@code a=>b=>c} is {@code a=>(b=>c)}), so a walk reads as the
-     * path it is and {@code (col=>4)=>2} as the rel it is.
+     * instruction's argument names one (the marks of a diff point at types its report has already
+     * drawn whole).  A domain that is itself a rel is wrapped, and a range is not: {@code =>}
+     * reads to the right ({@code a=>b=>c} is {@code a=>(b=>c)}), so a walk reads as the path it is
+     * and {@code (col=>4)=>2} as the rel it is.  A typed, pointed or addressed rel is wrapped
+     * whole, its name and point before it and its span and address after it: bare, the name would
+     * read as its domain's and the address as its range's ({@code a=>b@/x} is {@code b}'s).
      */
     private StringBuilder generateRel(final StringBuilder sb, final Rel rel, final int depth, final int anchor) {
         if (!this.beginWrite(rel))
             return sb.append(this.writeNoObj(noobj()));
         try {
-            final boolean typed = !rel.tid().equals(REL_TID);
+            final boolean wrapped = !rel.tid().equals(REL_TID) || rel.hasVID();
             this.handleTID(sb, rel, true);
-            if (typed)
+            if (wrapped)
                 sb.append("(");
             // drawing reads nothing: the pair as it is held, where first() and second() fire a !*
             this.generateRelSide(sb, depth, anchor, rel.jvm().get0(), true);
             sb.append("=>");
             this.generateRelSide(sb, depth, anchor, rel.jvm().get1(), false);
-            if (typed)
+            if (wrapped)
                 sb.append(")");
-            return this.handleVID(sb, rel);
+            return this.handleVID(this.handleSpan(sb, rel), rel);
         } finally {
             this.endWrite();
         }
@@ -1324,8 +1350,9 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
      * Render one instruction argument, anchored at the column the argument begins at — the same
      * shaped break a value of a rec or lst gets.  A rec argument of a broken instruction is a
      * nested collection like any other: without the depth it indented against column zero, and
-     * without the anchor off its own opening bracket.  A rel argument is the {@code k=>v} of a
-     * keyed argument (the elements of a rec of arguments).
+     * without the anchor off its own opening bracket.  A rel argument is a rel drawn where it sits:
+     * the plain writer hands over the {@code k=>v} entries of a rec of arguments this way, and wraps
+     * a positional rel itself.
      */
     protected StringBuilder renderInstArg(final StringBuilder sb, final int depth, final int anchor, final Obj arg) {
         if (arg.isRec()) {
@@ -1409,8 +1436,6 @@ public class ObjmtronUISerializer extends ObjmtronSerializer {
             // "wrote" is one a renderer could not tag -- which is why a type was clickable on its own
             // but not inside a rec or an lst
             sb.append(this.writeType(obj.asType()));
-        } else if (obj.isRel()) {
-            this.generateRel(sb, obj.asRel(), 0, this.lineIndent(sb));
         } else {
             // every other kind -- a bool, an int, a monad -- by its own writer, as the plain form dispatches it
             super.writeClip(sb, obj);

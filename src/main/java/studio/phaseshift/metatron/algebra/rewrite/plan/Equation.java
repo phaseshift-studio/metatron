@@ -173,9 +173,19 @@ public final class Equation {
     }
 
     private static String term(final Obj obj, final String p, final String here) {
+        if (obj.isCall() && !obj.isNoObj())
+            return chain(obj.asCall().insts(), "", p, here);
+        // a keyed argument is its key and its term, a domain that is itself a rel wrapped, as => reads to the right
+        if (obj.isRel()) {
+            final Obj domain = obj.asRel().jvm().get0();
+            return (domain.isRel() ? "(" + term(domain, p, here) + ")" : term(domain, p, here)) + "=>"
+                    + term(obj.asRel().jvm().get1(), p, here);
+        }
+        // a type is named, as the console names an argument's type
+        if (obj.isType())
+            return (null == obj.vid() ? obj.tid() : obj.vid()).small() + "::T";
         // any other term is written as mtron writes it
-        return obj.isCall() && !obj.isNoObj() ? chain(obj.asCall().insts(), "", p, here)
-                : ObjmtronSerializer.single().write(obj);
+        return ObjmtronSerializer.single().write(obj);
     }
 
     /**
