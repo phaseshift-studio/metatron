@@ -84,6 +84,20 @@ function transportOf(endpoint) {
 }
 
 /**
+ * The hostname:port an endpoint reaches, as the small line under a machine's name reads:
+ * ws://localhost:1111/mtron → localhost:1111, a uri with no port → its host. null for no endpoint.
+ */
+function hostPortOf(endpoint) {
+    if (!endpoint) return null;
+    let at;
+    try { at = f(endpoint); } catch (ignored) { return null; }
+    const host = at.host();
+    if (!host) return null;
+    const port = at.port();
+    return String(host) + (port != null && port > 0 ? ':' + port : '');
+}
+
+/**
  * A machine's endpoint as the answering machine's prefix table gives it (//0 => ws://localhost:1111/mtron).
  * A machine the door names by its origin (ws://localhost:1112) is its own endpoint; one with neither (::,
  * the frame's own address) has none.
@@ -98,6 +112,7 @@ function endpointOf(name, prefixes) {
 const GEOMETRY = {
     margin: 14,
     nodeH: 26,       // a box's least height
+    noteH: 34,       // a box's least height with the small note under its label
     portGap: 11,     // between two ports on one side of a box: an arrow's width and a gap
     rowGap: 14,      // between two boxes of a column
     padX: 11,        // the label's inset
@@ -157,9 +172,19 @@ function elbows(points, radius) {
  * apart. A box's left side takes one port per neighbor in the column before it; its right side
  * one port for its trunk into the next column and one per bracket. Each arrow is its tip, the
  * way it points, and the machine it points into: the one that is dialed.
+ *
+ * A node is named by its `name` (the machine's key in the answer, what its links and clicks
+ * speak) and drawn with its `label` — `labels[name]` when the caller names one, the name
+ * otherwise — with an optional small `note` underneath it (notes[name]: the hostname:port the
+ * machine is reached at). The box is sized by the label it shows, never by a name it does not
+ * draw; a node with a note is tall enough for two lines.
  */
-function topologyLayout(graph) {
+function topologyLayout(graph, labels, notes) {
     const g = GEOMETRY;
+    const labelOf = (name) => (labels && labels[name] != null && String(labels[name]) !== "")
+        ? String(labels[name]) : name;
+    const noteOf = (name) => (notes && notes[name] != null && String(notes[name]) !== "")
+        ? String(notes[name]) : null;
     const near = new Map(graph.nodes.map((n) => [n.name, []]));
     graph.links.forEach((link) => {
         near.get(link.a).push(link.b);
@@ -194,15 +219,17 @@ function topologyLayout(graph) {
     bands.forEach((layers) => {
         /* the boxes: one width per column, each box as tall as its busier side's ports */
         const cols = layers.map((names) => {
-            const w = Math.max(g.minW, ...names.map((name) => Math.ceil(name.length * g.charW) + 2 * g.padX));
+            const w = Math.max(g.minW, ...names.map((name) => Math.ceil(labelOf(name).length * g.charW) + 2 * g.padX));
             const items = names.map((name) => {
                 const hop = hopOf.get(name);
                 const left = near.get(name).filter((n) => hopOf.get(n) === hop - 1);
                 const same = near.get(name).filter((n) => hopOf.get(n) === hop);
                 const right = near.get(name).filter((n) => hopOf.get(n) === hop + 1);
                 const ports = Math.max(left.length, same.length + (right.length ? 1 : 0));
+                const note = noteOf(name);
                 const box = {
-                    name, hop, w, h: Math.max(g.nodeH, (ports + 1) * g.portGap),
+                    name, label: labelOf(name), note, hop, w,
+                    h: Math.max(g.nodeH, (ports + 1) * g.portGap, note ? g.noteH : 0),
                     root: name === graph.root, source: source.get(name),
                     left, same, right, x: 0, y: 0, in: new Map(), out: new Map(), track: new Map()
                 };
@@ -306,7 +333,7 @@ function topologyLayout(graph) {
         };
     });
     const nodes = [...boxes.values()].map((box) => ({
-        name: box.name, x: box.x, y: box.y, w: box.w, h: box.h,
+        name: box.name, label: box.label, note: box.note, x: box.x, y: box.y, w: box.w, h: box.h,
         hop: box.hop, root: box.root, source: box.source
     }));
     return {width, height: bands.length ? top - g.bandGap + g.margin : 2 * g.margin, nodes, links};
@@ -378,13 +405,19 @@ function topologyElement(layout, open, prefixes) {
         const box = svg('g', {transform: 'translate(' + n.x + ',' + n.y + ')'},
             'ntopo-node' + (n.root ? ' root' : '') + (n.source ? '' : ' heard') + (door ? ' door' : ''));
         box.appendChild(svg('rect', {width: n.w, height: n.h, rx: 6}));
-        const label = svg('text', {x: n.w / 2, y: n.h / 2});
-        label.textContent = n.name;
+        const shown = n.label != null ? n.label : n.name;
+        const label = svg('text', {x: n.w / 2, y: n.note ? n.h / 2 - 5 : n.h / 2});
+        label.textContent = shown;
         box.appendChild(label);
+        if (n.note) {
+            const note = svg('text', {x: n.w / 2, y: n.h / 2 + 8}, 'ntopo-note');
+            note.textContent = n.note;
+            box.appendChild(note);
+        }
         const dials = layout.links.filter((l) => (l.a === n.name && l.ab) || (l.b === n.name && l.ba)).length;
         const dialed = layout.links.filter((l) => (l.a === n.name && l.ba) || (l.b === n.name && l.ab)).length;
         const title = svg('title');
-        title.textContent = n.name + (n.root ? ' · the machine this answer is about' : '')
+        title.textContent = shown + (n.note ? ' · ' + n.note : '') + (n.root ? ' · the machine this answer is about' : '')
             + (n.source ? ' · dials ' + dials + ' · dialed by ' + dialed : ' · its own connections are not in this answer')
             + (door ? ' · click to open its network' : '');
         box.appendChild(title);
@@ -429,4 +462,4 @@ function topologyElement(layout, open, prefixes) {
     return figure;
 }
 
-export { topologyGraph, topologyLayout, topologyElement, transportOf, endpointOf, GEOMETRY };
+export { topologyGraph, topologyLayout, topologyElement, transportOf, endpointOf, hostPortOf, GEOMETRY };

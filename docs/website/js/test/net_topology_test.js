@@ -18,7 +18,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../sdk/obj_mtron_serializer.js';
-import { topologyGraph, topologyLayout, transportOf, endpointOf, GEOMETRY } from '../ui/net-topology.js';
+import { topologyGraph, topologyLayout, transportOf, endpointOf, hostPortOf, GEOMETRY } from '../ui/net-topology.js';
 
 /* the answers NetworkInstSetTest pins (2026-12-09, f6db29507): /m/mach/inst/topology over three
    peers, the same after //35 hangs up on //36, an alias and a stack no peer has; and the door at
@@ -130,6 +130,33 @@ test('topology layout — the door\'s star: the root alone in the first column, 
     });
 });
 
+test('topology layout — a node draws its label, sized by the label; its name still speaks the links', () => {
+    const graph = graphOf('[::=>{//coordinator},//coordinator=>{::}]');
+    const layout = topologyLayout(graph, {'::': 'kiln-gauge.local'});
+    const root = node(layout, '::');
+    assert.equal(root.label, 'kiln-gauge.local', 'the node wears the label it was given');
+    assert.ok(root.w >= Math.ceil('kiln-gauge.local'.length * GEOMETRY.charW) + 2 * GEOMETRY.padX,
+        'the box holds the label it draws');
+    assert.equal(node(layout, '//coordinator').label, '//coordinator', 'a node with no label keeps its name');
+    assert.equal(layout.links.length, 1);
+    assert.equal(layout.links[0].a, '::', 'the link still names the machine by its key');
+    assert.equal(layout.links[0].b, '//coordinator');
+    assert.equal(layoutOf('[::=>{//coordinator}]').nodes.find((n) => n.name === '::').label, '::',
+        'no labels: the name is the label');
+});
+
+test('topology layout — a note sits under the label, the box grows for it, and the name is unchanged', () => {
+    const graph = graphOf('[::=>{//0},//0=>{::}]');
+    const layout = topologyLayout(graph, null, {'//0': 'localhost:1111'});
+    const peer = node(layout, '//0');
+    assert.equal(peer.label, '//0');
+    assert.equal(peer.note, 'localhost:1111');
+    assert.ok(peer.h >= GEOMETRY.noteH, 'the box is tall enough for the note');
+    assert.equal(node(layout, '::').note, null, 'a node with no note carries none');
+    assert.equal(layoutOf('[::=>{//0},//0=>{::}]').nodes.find((n) => n.name === '//0').h, GEOMETRY.nodeH,
+        'no note: the plain box height');
+});
+
 test('topology layout — the live coordinator: every peer dials back, so each link has two arrows and no box is dashed', () => {
     const layout = layoutOf(COORDINATOR);
     assert.deepEqual(layout.nodes.filter((n) => n.hop === 0).map((n) => n.name), ['//coordinator']);
@@ -237,6 +264,13 @@ test('topology transport — the scheme names it, tls folding into its transport
     assert.equal(transportOf('ws://localhost:1111/mcp/tools'), 'ws');
     assert.equal(transportOf('loop://local'), null);
     assert.equal(transportOf(null), null);
+});
+
+test('topology endpoint — the small line is the endpoint\'s hostname:port', () => {
+    assert.equal(hostPortOf('ws://localhost:1111/mtron'), 'localhost:1111');
+    assert.equal(hostPortOf('http://ginger:8777/mcp'), 'ginger:8777');
+    assert.equal(hostPortOf('ws://ginger/mtron'), 'ginger');
+    assert.equal(hostPortOf(null), null);
 });
 
 test('topology endpoint — a name\'s endpoint is its prefix row; an origin is its own; :: has none', () => {

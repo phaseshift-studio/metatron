@@ -23,7 +23,7 @@ import { parse as envelope } from '../sdk/mtron-envelope.js';
 import { toElement, iconButton, ICONS } from './mtron-dom.js';
 import { typesetMath } from './mathjax.js';
 import { explanationModel, explainExtension, explainBadge } from './explain-flow.js';
-import { topologyGraph, topologyLayout, topologyElement, endpointOf } from './net-topology.js';
+import { topologyGraph, topologyLayout, topologyElement, endpointOf, hostPortOf } from './net-topology.js';
 import { StartLess } from '../sdk/mfluent.js';
 import { Inst, fromJSON } from '../sdk/mtron-obj.js';
 
@@ -1657,7 +1657,21 @@ const { from_, move_ } = StartLess;
             const dials = graph ? graph.links.reduce((sum, link) => sum + link.ab + link.ba, 0) : 0;
             summary.textContent = machines ? machines + (machines === 1 ? " machine · " : " machines · ")
                 + dials + (dials === 1 ? " connection" : " connections") : "—";
-            const signature = machines ? JSON.stringify(graph) : write(value);
+            /* THE HOME NODE WEARS THE MACHINE'S HOST NAME: the answer names the frame's own
+               machine by its address (::); the label the reader wants is what the network
+               answers at ::net/host. an unread host leaves the name the answer gave it. */
+            let host = null;
+            if (machines) {
+                try {
+                    const name = await read(network.extend("host"));
+                    if (name && !(name.isNoObj && name.isNoObj())) {
+                        const text = String(write(name)).trim();
+                        if (text && text !== "noobj") host = text;
+                    }
+                } catch (ignored) { /* keep the name the answer gave it */ }
+                if (my !== token) return;
+            }
+            const signature = machines ? JSON.stringify({graph, host}) : write(value);
             if (signature === drawn) return;
             if (!machines) {
                 drawn = signature;
@@ -1674,7 +1688,17 @@ const { from_, move_ } = StartLess;
             prefixes = table;
             drawn = signature;
             stage.textContent = "";
-            stage.appendChild(topologyElement(topologyLayout(graph), open, prefixes));
+            const labels = host && graph.root != null ? {[graph.root]: host} : null;
+            /* THE OTHER NODES NAME THEIR MACHINE TOO: under the prefix the small line is the
+               hostname:port the prefix table gives that machine (//0 => ws://localhost:1111/mtron
+               → localhost:1111); a machine with no endpoint has no such line. */
+            const notes = {};
+            graph.nodes.forEach((n) => {
+                if (n.name === graph.root) return;
+                const note = hostPortOf(endpointOf(n.name, table));
+                if (note) notes[n.name] = note;
+            });
+            stage.appendChild(topologyElement(topologyLayout(graph, labels, notes), open, prefixes));
         }
 
         if (here) {
@@ -3798,23 +3822,48 @@ const { from_, move_ } = StartLess;
         });
         box.appendChild(toolsBox);
 
-        /* resources and prompts: the SERVER has them, the client does not — placeholders
-           that say so, so the shape of the panel is already right when it connects */
-        [["resources", "mcp_server::[resource] · not connected to the client yet"],
-         ["prompts", "mcp_server::[prompt] · not connected to the client yet"]].forEach(([label, reason]) => {
-            const section = node("div", "mcp-sec", label);
-            const pick = document.createElement("select");
-            pick.className = "mcp-pick";
-            pick.disabled = true;
-            pick.title = reason;
-            const option = document.createElement("option");
-            option.textContent = "— " + reason + " —";
-            pick.appendChild(option);
-            const line = node("div", "mcp-placeholder");
-            line.appendChild(pick);
-            box.appendChild(section);
-            box.appendChild(line);
+        /* resources: the client lists its server's resources onto its `resource` rec, so they
+           show the way tools do — one row per resource, naming it and its address. */
+        const resources = field(client, "resource");
+        const resourceEntries = resources && resources.isRec && resources.isRec() ? [...resources.js] : [];
+        const resourcesBox = node("div", "mcp-resources");
+        resourcesBox.appendChild(node("div", "mcp-sec", "resources · " + resourceEntries.length));
+        if (!resourceEntries.length)
+            resourcesBox.appendChild(node("div", "mpanel-empty", "this client announced no resources"));
+        resourceEntries.forEach(([key, spec]) => {
+            const name = field(spec, "name");
+            const desc = field(spec, "desc");
+            const uriText = field(spec, "uri");
+            const mime = field(spec, "mimeType");
+            const row = document.createElement("details");
+            row.className = "mcp-tool mcp-resource";
+            const summary = document.createElement("summary");
+            summary.className = "mcp-tool-row";
+            summary.appendChild(node("span", "mcp-tool-name", name ? String(name) : String(key)));
+            if (desc) summary.appendChild(node("span", "mcp-tool-desc", String(desc)));
+            row.appendChild(summary);
+            const body = node("div", "mcp-tool-body");
+            if (uriText) body.appendChild(node("div", "mcp-resource-uri", String(uriText)));
+            if (mime) body.appendChild(node("div", "mcp-resource-mime", String(mime)));
+            row.appendChild(body);
+            resourcesBox.appendChild(row);
         });
+        box.appendChild(resourcesBox);
+
+        /* prompts: the SERVER has them, the client does not carry them yet — a placeholder
+           that says so, so the shape of the panel is already right when it connects */
+        const section = node("div", "mcp-sec", "prompts");
+        const pick = document.createElement("select");
+        pick.className = "mcp-pick";
+        pick.disabled = true;
+        pick.title = "mcp_server::[prompt] · not connected to the client yet";
+        const option = document.createElement("option");
+        option.textContent = "— mcp_server::[prompt] · not connected to the client yet —";
+        pick.appendChild(option);
+        const line = node("div", "mcp-placeholder");
+        line.appendChild(pick);
+        box.appendChild(section);
+        box.appendChild(line);
         return box;
     }
 

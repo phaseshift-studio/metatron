@@ -1353,6 +1353,51 @@ test('network panel — clicking a roster endpoint glows it red for a moment', a
     }
 });
 
+test('network panel — the topology view labels its home node with the host name', async () => {
+    withFakeDocument();
+    const life = new AbortController();
+    try {
+        const factory = resolve('/m/mach/component/network');
+        const topology = '[::=>{//0},//0=>{::}]';
+        const calls = [];
+        const panel = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => {
+                calls.push(expr);
+                if (/topology$/.test(expr)) return Promise.resolve(topology);
+                if (/\/host$/.test(expr)) return Promise.resolve('booger');
+                if (/\/prefix$/.test(expr)) return Promise.resolve('[//0=>ws://localhost:1111/mtron]');
+                return Promise.resolve('');
+            },
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        assert.ok(calls.includes('/m/mach/inst/move(::).*~::net/host'), 'the host is read at ::net/host');
+        const texts = elementsIn(panel).filter((el) => el.tag === 'text').map((el) => el.textContent);
+        assert.ok(texts.includes('booger'), 'the home node wears the host name: ' + JSON.stringify(texts));
+        assert.ok(texts.includes('//0'), 'a peer node keeps its name');
+        assert.ok(!texts.includes('::'), 'the home node no longer says ::');
+        assert.ok(texts.includes('localhost:1111'),
+            'a peer node carries the hostname:port of its endpoint in a small line: ' + JSON.stringify(texts));
+        assert.equal(texts.filter((text) => text === 'localhost:1111').length, 1,
+            'only the peer node has the small line — never the home node');
+        /* a host that will not read leaves the name the answer gave the machine */
+        const second = await factory.views.topology({tid: '/m/mach/component/network', vid: '~::net'}, {
+            mtron: (expr) => Promise.resolve(/topology$/.test(expr) ? topology : ''),
+            currentFrame: () => '::',
+            signal: life.signal,
+            open: () => { }
+        });
+        await pause(20);
+        const fallback = elementsIn(second).filter((el) => el.tag === 'text').map((el) => el.textContent);
+        assert.ok(fallback.includes('::'), 'no host read: the home node keeps ::');
+    } finally {
+        life.abort();
+        globalThis.document = savedDocument;
+    }
+});
+
 test('instset panel — five tables, sugar among them: a sugar row is its token and the instruction it stands for', async () => {
     withFakeDocument();
     try {
