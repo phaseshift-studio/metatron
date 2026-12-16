@@ -102,6 +102,12 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     private static final String PACKED_LOCAL = "[</data/new/#>=>[[" + PACKED_ROWS + ",/data/new/bc/1=>[8,10,12]],[=>]]]";
     private static final String PACKED_SPLIT = "[</data/new/#>=>[[" + PACKED_ROWS + "],[/data/new/bc/1=>[8,10,12]]]]";
 
+    private static final String TAOS_LAYOUT = "[</data/new/#>=>[[/data/new/taos=>[temp=>23,wind_kph=>4.5]],"
+            + "[/data/new=>[taos=>[temp=>23,wind_kph=>4.5]]]]]";
+    private static final String STATION_PATHS = "*<//0/data/new/paths>";
+    private static final String REMOVE_MESA = ".plus({-1}</data/weather/mesa_ridge/temp>)";
+    private static final String RESTORE_MESA = ".plus(</data/weather/mesa_ridge/temp>)";
+
     private static PeerCluster cluster;
 
     protected static void startPeers(final PeerCluster.Builder peers) {
@@ -731,9 +737,24 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Right quotient must remove a matching suffix and yield zero on a mismatch. Descending a
      * stored prefix must return the subtree whose leaves answer the corresponding full paths.
      */
-    @Disabled("menu row M awaits test cases")
-    @Test
-    void test_M_subtree_quotient_and_checked_descent() {
+    @TestData({
+            "//0/data/new/taos -> [temp=>23,wind_kph=>4.5]",
+            "//1/data/new -> [taos=>[temp=>23,wind_kph=>4.5]]"
+    })
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            "</data/new/taos/wind_kph> << wind_kph                   % </data/new/taos> % " + TAOS_LAYOUT,
+            "</data/new/taos/wind_kph> << temp                       % noobj            % " + TAOS_LAYOUT,
+            "<//0/data/new/taos/wind_kph>.lshift(wind_kph).*_ >> wind_kph % 4.5          % " + TAOS_LAYOUT,
+            "<//1/data/new/taos/wind_kph>.lshift(wind_kph).*_ >> wind_kph % 4.5          % " + TAOS_LAYOUT,
+            "*<//0/data/new/taos> >> wind_kph                        % *<//0/data/new/taos/wind_kph> % " + TAOS_LAYOUT,
+            "*<//1/data/new/taos> >> wind_kph                        % *<//1/data/new/taos/wind_kph> % " + TAOS_LAYOUT,
+            "*<//0/data/new/taos> >> humidity                        % noobj            % " + TAOS_LAYOUT,
+            "*<//1/data/new/taos> >> humidity                        % noobj            % " + TAOS_LAYOUT
+    })
+    void test_M_subtree_quotient_and_checked_descent(final String code, final String expected, final String layout) {
+        checkCodeParseApply(LOG, code, expected);
+        checkLayout(cluster, layout);
     }
 
     /**
@@ -749,9 +770,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
      * Subtract one occurrence from a repeated path in a factored sum. Its sibling must survive,
      * the path must disappear when its count reaches zero, and adding the delta back must restore it.
      */
-    @Disabled("menu row O awaits test cases")
-    @Test
-    void test_O_algebraic_deltas_and_refcounting() {
+    @TestData({"//0/data/new/paths -> </data/weather/{{2}mesa_ridge,taos}/temp>"})
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            STATION_PATHS + " % {{2}18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{{2}mesa_ridge,taos}/temp>],[=>]]]",
+            STATION_PATHS + REMOVE_MESA + " % {18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{mesa_ridge,taos}/temp>],[=>]]]",
+            STATION_PATHS + REMOVE_MESA + REMOVE_MESA + " % 23 % [</data/new/#>=>[[/data/new/paths=></data/weather/taos/temp>],[=>]]]",
+            STATION_PATHS + REMOVE_MESA + REMOVE_MESA + RESTORE_MESA + " % {18,23} % [</data/new/#>=>[[/data/new/paths=></data/weather/{mesa_ridge,taos}/temp>],[=>]]]"
+    })
+    void test_O_algebraic_deltas_and_refcounting(final String paths, final String expected, final String layout) {
+        Machine.evaluate(paths + ".to(//0/data/new/paths)");
+        checkCodeParseApply(LOG, STATION_PATHS + ".*_", expected);
+        checkLayout(cluster, layout);
+        checkLayout(cluster, STATION_ROWS);
     }
 
     /**
