@@ -20,6 +20,7 @@ package studio.phaseshift.metatron.isa.m.mach.network;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.MultipleFailuresError;
@@ -111,6 +112,19 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     private static final String REMOVE_MESA = ".plus({-1}</data/weather/mesa_ridge/temp>)";
     private static final String RESTORE_MESA = ".plus(</data/weather/mesa_ridge/temp>)";
 
+    private static final String SCAN_STATIONS = "[mesa_ridge=>[temp=>18],santa_fe=>[temp=>18],taos=>[temp=>23]]";
+    private static final String SEED_SCAN = """
+            //0/data/new/mesa_ridge -> [temp=>18];
+            //0/data/new/santa_fe -> [temp=>18];
+            //0/data/new/taos -> [temp=>23];
+            //1/data/new/taos -> [temp=>23]
+            """;
+    private static final String SCAN_LAYOUT = "[</data/new/#>=>[[/data/new/mesa_ridge=>[temp=>18],/data/new/santa_fe=>[temp=>18],/data/new/taos=>[temp=>23]],"
+            + "[/data/new/taos=>[temp=>23]]]]";
+    private static final String SHARED_TEMPERATURE = "[mesa_ridge=>//0/data/new/mesa_ridge,santa_fe=>//0/data/new/mesa_ridge,taos=>//1/data/new/taos]";
+    private static final String ONE_OWNER = "[mesa_ridge=>//0/data/new/mesa_ridge,santa_fe=>//0/data/new/santa_fe,taos=>//0/data/new/taos]";
+    private static final String WRONG_TAOS = "[mesa_ridge=>//0/data/new/mesa_ridge,santa_fe=>//0/data/new/mesa_ridge,taos=>//0/data/new/mesa_ridge]";
+
     private static PeerCluster cluster;
 
     protected static void startPeers(final PeerCluster.Builder peers) {
@@ -128,8 +142,16 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
         Machine.evaluate("load_weather()");
     }
 
+    private Obj savedSelector;
+
+    @BeforeEach
+    void rememberSelector() {
+        this.savedSelector = Machine.current().compiler().decider().atDirect("apply");
+    }
+
     @AfterEach
     void clearNewData() {
+        Machine.current().compiler().decider().jvm().put(uri("apply"), this.savedSelector);
         // Row-wise layouts store descendants separately. Expand # at each peer so it stays out of MQTT publish topics.
         cluster.nodes().forEach(peer -> checkEquality(LOG, noobj(), peer.eval(Machine.parse("/data/new/# -> noobj")), true));
         Machine.evaluate("@::mem/space/data/route >>= [/data/new=>none,/data/new/+=>none,/data/new/+/name=>none,/data/new/+/temp=>none]");
@@ -857,6 +879,56 @@ public abstract class AbstractDistributedStructuresTest extends AbstractMetatron
     @Disabled("menu row T awaits test cases")
     @Test
     void test_T_pattern_subsumption_and_specificity() {
+    }
+
+    /** Share the two 18s: two subtree reads across two owners beat three reads at one owner. */
+    @TestData({SEED_SCAN, """
+            ~::compiler/decider/apply -> |inst?<=rec(){
+              plus(-<[selection=>-<[
+                choice=>rshift(candidates)>-
+                  .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
+                  .order?hop=0(rng().rshift(cost/per_operation/scan/requests)).rshift(0).dom(),
+                reason=>'fewest subtree reads']])
+            }
+            """})
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            SHARED_TEMPERATURE + " % " + ONE_OWNER + " % left  % " + SCAN_LAYOUT,
+            ONE_OWNER + " % " + SHARED_TEMPERATURE + " % right % " + SCAN_LAYOUT
+    })
+    void test_U_fewest_subtree_reads(final String left, final String right, final String choice, final String layout) {
+        checkScanSelection(left, right, choice, "requests", "fewest subtree reads", layout);
+    }
+
+    /** Keep the scan at one owner, even though it fetches one more subtree. */
+    @TestData({SEED_SCAN, """
+            ~::compiler/decider/apply -> |inst?<=rec(){
+              minus([objective=>[min=>requests]]).plus(-<[objective=>[min=>owners],selection=>-<[
+                choice=>rshift(candidates)>-
+                  .is(rng().rshift(cost/per_operation/scan/requests).count().gt(0))
+                  .order?hop=0(rng().rshift(partition/parts/by_owner).rshift(0).rshift(parts).dom().count()).rshift(0).dom(),
+                reason=>'fewest owners']])
+            }
+            """})
+    @ParameterizedTest
+    @CsvSource(delimiter = '%', value = {
+            SHARED_TEMPERATURE + " % " + ONE_OWNER + " % right % " + SCAN_LAYOUT,
+            ONE_OWNER + " % " + SHARED_TEMPERATURE + " % left  % " + SCAN_LAYOUT
+    })
+    void test_U_fewest_owners(final String left, final String right, final String choice, final String layout) {
+        checkScanSelection(left, right, choice, "owners", "fewest owners", layout);
+    }
+
+    private void checkScanSelection(final String left, final String right, final String choice, final String objective, final String reason, final String layout) {
+        final String layouts = "[wrong=>" + WRONG_TAOS + ",left=>" + left + ",right=>" + right + "]";
+        final Rec decision = Machine.evaluate("(*::compiler/structure).decide(" + SCAN_STATIONS
+                + ",[mesa_ridge/temp,santa_fe/temp,taos/temp]," + layouts + ")").asRec();
+        checkEquality(LOG, uri(objective), decision.at("objective/min"), true);
+        checkEquality(LOG, uri(choice), decision.at("selection/choice"), true);
+        checkEquality(LOG, str(reason), decision.at("selection/reason"), true);
+        final Rec winner = decision.atDirect("candidates").asRec().atDirect(choice);
+        checkEquality(LOG, Machine.evaluate(SCAN_STATIONS), Machine.evaluate(winner.atDirect("code").asCode()), true);
+        checkLayout(cluster, layout);
     }
 
     /**

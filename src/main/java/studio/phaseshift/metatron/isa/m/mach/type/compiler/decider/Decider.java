@@ -44,6 +44,9 @@ public interface Decider extends Compiler.Branch {
 
     @Override
     default Rec apply(final Obj source) {
-        return this.atDirect(APPLY).asInst().apply(source).asRec();
+        // Compiling a selector over its own report would record that report inside its observations.
+        final Report active = Report.current();
+        final Report observer = source == active ? Report.NoopReport.INSTANCE : active;
+        return observer.within(() -> this.atDirect(APPLY).asInst().apply(source).asRec());
     }
 }

@@ -270,6 +270,32 @@ public class CompilerTest extends AbstractMetatronTest {
     }
 
     @Test
+    void testMtronSelectorReadsItsActiveReport() {
+        final Report report = new Report().candidates(rec("local", rec()));
+        report.record("structure", "assigner", uri("a"), uri("//0/a"));
+        final Obj selector = Machine.evaluate("|inst?<=rec(){ plus(-<[selection=>-<[choice=>rshift(candidates).dom(),reason=>'only candidate']]) }");
+        final BasicDecider decider = new BasicDecider(mutableMap(uri("apply"), selector), null);
+        report.within(() -> {
+            final Rec decision = decider.apply(report);
+            checkEquality(LOG, uri("local"), decision.at("selection/choice"), true);
+            assertEquals(1, report.observations().jvm().size());
+            assertSame(report, Report.current());
+            return decision;
+        });
+    }
+
+    @Test
+    void testSelectorCanObserveASeparateReport() {
+        final Report enclosing = new Report();
+        final Report input = new Report();
+        final BasicDecider decider = new BasicDecider(mutableMap(uri("apply"), instLambda((lhs, inst) -> {
+            assertSame(enclosing, Report.current());
+            return lhs;
+        })), null);
+        assertSame(input, enclosing.within(() -> decider.apply(input)));
+    }
+
+    @Test
     void testStructureSubmitsItsReportToItsOwningDecider() {
         final AtomicInteger calls = new AtomicInteger();
         final BasicDecider replacement = new BasicDecider(mutableMap(uri("apply"), instLambda((lhs, inst) -> {
