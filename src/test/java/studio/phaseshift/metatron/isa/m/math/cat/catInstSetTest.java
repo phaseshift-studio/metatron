@@ -162,7 +162,7 @@ public class catInstSetTest extends AbstractInstSetTest {
     public void testIntFamilyShipsItsAlgebra() {
         // the declarations ship with the Int registrations — read the shipped algebra back through ?catq
         checkCodeParseApply(LOG, "*/m/inst/plus?int<=int&decq>>form", "mapper");
-        checkCodeParseApply(LOG, "*/m/inst/plus?int<=int&decq>>law", "[commutative,right_distributive,action,pure]");
+        checkCodeParseApply(LOG, "*/m/inst/plus?int<=int&decq>>law", "[commutative,right_distributive,action,pure,injective]");
         // checkCodeParseApply(LOG, "*/m/inst/plus?int<=int&decq>>analysis>>inverse",
         // "/m/inst/minus?rng=/m/int&dom=/m/int");
         // checkCodeParseApply(LOG, "*/m/inst/plus?int<=int&decq>>analysis>>position", "[incomparable,retract]");
@@ -1079,7 +1079,7 @@ public class catInstSetTest extends AbstractInstSetTest {
             value = {
                     // "*plus?int<=int.take(1).as(morphism::T)>>law   % [commutative,right_distributive,action,pure]",
                     // "|mult?int<=int(int::T).as(morphism::T)>>law     % [commutative,right_distributive,action,pure]",
-                    "|minus?int<=int(int::T).as(morphism::T)>>law    % [action,pure]",
+                    "|minus?int<=int(int::T).as(morphism::T)>>law    % [action,pure,injective]",
                     // right_distributive on a filter is TRUE in the stream ring (a filter applies pointwise) but is
                     // not declared, pending a theory that licenses it -- so the served list lacks it
                     "|gt?bool<=int(int::T).as(morphism::T)>>law      % [poset,pure]",
