@@ -3623,6 +3623,8 @@ dialog.portal-ask::backdrop {
 .ntopo-arrow { fill: var(--dim); }
 .ntopo-node rect { fill: var(--panel-hi); stroke: var(--line-hi); }
 .ntopo-node text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; }
+/* the small line under a machine's name: the hostname:port its endpoint reaches */
+.ntopo-node text.ntopo-note { font-size: 8px; fill: var(--dim); }
 /* the machine the answer is about */
 .ntopo-node.root rect { stroke: var(--mred); stroke-width: 1.6; }
 /* a machine only named as a peer: the answer does not hold its own connections */
