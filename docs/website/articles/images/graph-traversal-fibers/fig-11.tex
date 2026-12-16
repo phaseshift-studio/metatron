@@ -1,0 +1,53 @@
+\begin{equation*}
+% A FRIEND OF A FRIEND IS REACHED WITH THE PRODUCT OF THE CLOSENESSES. Left, the friend graph F without its loops,
+% {{3}(ana=>bo),{3}(bo=>ana),ana=>cy,cy=>ana}. Middle, *f.{0,1}mult(*f), F + F^2: F's arrows, and what F^2 adds in the
+% accent, bo and cy reaching each other through ana at {3} = 3 times 1, and each person back to themselves, {10} ana
+% (9 + 1), {9} bo, 1 cy. Right, one walk through a friend, bo => ana => cy, and the mask [_,<>,_] deleting the friend
+% in the middle: bo => cy, the composition. Additions take the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        coef/.style={font=\small\ttfamily, inner sep=2pt},
+        lbl/.style={font=\small}
+    ]
+        % F
+        \node[v] (a1) at (1.3, 1.2) {ana};
+        \node[v] (b1) at (0, -1.0) {bo};
+        \node[v] (c1) at (2.6, -1.0) {cy};
+        \draw[arr] (a1) to[bend left=14] (b1);
+        \draw[arr] (b1) to[bend left=14] (a1);
+        \draw[arr] (a1) to[bend left=14] (c1);
+        \draw[arr] (c1) to[bend left=14] (a1);
+        \node[coef] at (-0.2, 0.3) {\char123 3\char125};
+        \node[lbl] at (1.3, -2.2) {$F$};
+        % F + F^2
+        \node[v] (a2) at (7.0, 1.2) {ana};
+        \node[v] (b2) at (5.7, -1.0) {bo};
+        \node[v] (c2) at (8.3, -1.0) {cy};
+        \draw[arr] (a2) to[bend left=14] (b2);
+        \draw[arr] (b2) to[bend left=14] (a2);
+        \draw[arr] (a2) to[bend left=14] (c2);
+        \draw[arr] (c2) to[bend left=14] (a2);
+        \node[coef] at (5.5, 0.3) {\char123 3\char125};
+        \draw[whole] (b2) to[bend left=14] (c2);
+        \draw[whole] (c2) to[bend left=14] (b2);
+        \node[coef, text=lanecolor] at (7.0, -1.55) {\char123 3\char125};
+        \draw[whole] (a2) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 10\char125} (a2);
+        \draw[whole] (b2) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 9\char125} (b2);
+        \draw[whole] (c2) to[loop right, looseness=8] (c2);
+        \node[lbl] at (7.0, -2.2) {$F + F^{2}$};
+        % one walk through a friend, the friend deleted
+        \node[v] (b3) at (11.3, 0.8) {bo};
+        \node[v] (a3) at (13.0, 0.8) {ana};
+        \node[v] (c3) at (14.7, 0.8) {cy};
+        \draw[arr] (b3) -- (a3);
+        \draw[arr] (a3) -- (c3);
+        \node[v] (b4) at (11.3, -1.0) {bo};
+        \node[v] (c4) at (14.7, -1.0) {cy};
+        \draw[whole] (b4) -- (c4);
+        \draw[arr, densely dashed] (13.0, 0.45) -- (13.0, -0.7);
+        \node[lbl, font=\small\ttfamily] at (13.0, -2.2) {select([\char95,<>,\char95])};
+    \end{tikzpicture}
+\end{equation*}

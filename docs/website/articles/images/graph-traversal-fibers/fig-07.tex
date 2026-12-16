@@ -1,0 +1,38 @@
+\begin{equation*}
+% ROTATION FOLDS Z4 ONTO AN ORBIT. Left, the four steps k = 0..3 of x/y/x/y.{0,3}rot(1), each arrow one more rot(1):
+% the steps 0 and 2 give x/y/x/y, the steps 1 and 3 give y/x/y/x, so the steps fall into two fibers (boxed), each of
+% two steps, the stabilizer. Right, the orbit they project onto: -<(_ => _.rot(1)) sends each step's arrow to the orbit's
+% arrow, four onto two, {{2}(x/y/x/y=>y/x/y/x),{2}(y/x/y/x=>x/y/x/y)}. The orbit takes the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        k/.style={font=\small, inner sep=2pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        coef/.style={font=\small\ttfamily, inner sep=2pt},
+        fiber/.style={dashed, rounded corners=6pt},
+        lbl/.style={font=\small}
+    ]
+        % the four steps
+        \node[k] (k0) at (0, 0.9) {$0$};
+        \node[k] (k2) at (5.2, 0.9) {$2$};
+        \node[k] (k1) at (0, -0.9) {$1$};
+        \node[k] (k3) at (5.2, -0.9) {$3$};
+        \draw[arr] (k0) -- (k1);
+        \draw[arr] (k1) -- (k2);
+        \draw[arr] (k2) -- (k3);
+        \draw[arr] (k3) -- (k0);
+        \draw[fiber] (-0.6, 0.5) rectangle (5.8, 1.3);
+        \draw[fiber] (-0.6, -1.3) rectangle (5.8, -0.5);
+        \node[lbl] at (2.6, -2.0) {$\mathbb{Z}_{4}$, each arrow one $\mathtt{rot(1)}$};
+        % the projection
+        \draw[arr] (6.0, 0.9) -- (12.2, 0.9);
+        \draw[arr] (6.0, -0.9) -- (12.2, -0.9);
+        % the orbit
+        \node[v] (w0) at (13.3, 0.9) {x/y/x/y};
+        \node[v] (w1) at (13.3, -0.9) {y/x/y/x};
+        \draw[whole] ([xshift=-4pt]w0.south) -- node[coef, left, text=lanecolor] {\char123 2\char125} ([xshift=-4pt]w1.north);
+        \draw[whole] ([xshift=4pt]w1.north) -- node[coef, right, text=lanecolor] {\char123 2\char125} ([xshift=4pt]w0.south);
+        \node[lbl] at (13.3, -2.0) {the orbit of $\mathtt{x/y/x/y}$};
+    \end{tikzpicture}
+\end{equation*}

@@ -1,0 +1,55 @@
+\begin{equation*}
+% THE POWERS OF A CYCLE FILL THE COMPLETE RELATION. The 3-cycle C, its square and its cube, each a sum of arrows, and
+% their sum, every arrow among p, q and r: C + C^2 + C^3 = J, what {p=>q,q=>r,r=>p}.{0,2}mult({p=>q,q=>r,r=>p}) answers.
+% The sum takes the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        lbl/.style={font=\small},
+        sign/.style={font=\small}
+    ]
+        % C
+        \node[v] (p1) at (0, 1.1) {p};
+        \node[v] (q1) at (1, -0.6) {q};
+        \node[v] (r1) at (-1, -0.6) {r};
+        \draw[arr] (p1) -- (q1);
+        \draw[arr] (q1) -- (r1);
+        \draw[arr] (r1) -- (p1);
+        \node[lbl] at (0, -1.5) {$C$};
+        \node[sign] at (2.1, 0.2) {$+$};
+        % C^2
+        \node[v] (p2) at (4.2, 1.1) {p};
+        \node[v] (q2) at (5.2, -0.6) {q};
+        \node[v] (r2) at (3.2, -0.6) {r};
+        \draw[arr] (p2) -- (r2);
+        \draw[arr] (r2) -- (q2);
+        \draw[arr] (q2) -- (p2);
+        \node[lbl] at (4.2, -1.5) {$C^{2}$};
+        \node[sign] at (6.3, 0.2) {$+$};
+        % C^3
+        \node[v] (p3) at (8.4, 1.1) {p};
+        \node[v] (q3) at (9.4, -0.6) {q};
+        \node[v] (r3) at (7.4, -0.6) {r};
+        \draw[arr] (p3) to[loop above, looseness=8] (p3);
+        \draw[arr] (q3) to[loop right, looseness=8] (q3);
+        \draw[arr] (r3) to[loop left, looseness=8] (r3);
+        \node[lbl] at (8.4, -1.5) {$C^{3}$};
+        \node[sign] at (10.6, 0.2) {$=$};
+        % the sum
+        \node[v] (p4) at (12.9, 1.1) {p};
+        \node[v] (q4) at (13.9, -0.6) {q};
+        \node[v] (r4) at (11.9, -0.6) {r};
+        \draw[whole] (p4) to[bend left=14] (q4);
+        \draw[whole] (q4) to[bend left=14] (r4);
+        \draw[whole] (r4) to[bend left=14] (p4);
+        \draw[whole] (p4) to[bend left=14] (r4);
+        \draw[whole] (r4) to[bend left=14] (q4);
+        \draw[whole] (q4) to[bend left=14] (p4);
+        \draw[whole] (p4) to[loop above, looseness=8] (p4);
+        \draw[whole] (q4) to[loop right, looseness=8] (q4);
+        \draw[whole] (r4) to[loop left, looseness=8] (r4);
+        \node[lbl] at (12.9, -1.5) {$C + C^{2} + C^{3} = J$};
+    \end{tikzpicture}
+\end{equation*}

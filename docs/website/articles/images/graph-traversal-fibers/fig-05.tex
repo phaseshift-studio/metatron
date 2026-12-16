@@ -1,0 +1,56 @@
+\begin{equation*}
+% TWO WALKS SHUFFLE INTO THE WAYS AROUND A GRID. Left, (p=>q).shuffle((x=>y)): the outer step first, p/x => q/x => q/y,
+% or the inner step first, p/x => p/y => q/y; both end at p/x => q/y, so the ends are {2}(p/x=>q/y), twice the tensor.
+% Right, (p=>q=>r).shuffle((x=>y)): the three walks, the inner step taken last, second or first, one per lattice,
+% binomial(3,1) = 3. The lattice off a walk is faint. Ends and walks take the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        coef/.style={font=\small\ttfamily, inner sep=1pt},
+        faint/.style={opacity=0.4},
+        dot/.style={circle, fill, inner sep=0pt, minimum size=3.4pt},
+        lbl/.style={font=\small}
+    ]
+        % the square
+        \node[v] (px) at (0, 0.8) {p/x};
+        \node[v] (qx) at (2.8, 0.8) {q/x};
+        \node[v] (py) at (0, -0.8) {p/y};
+        \node[v] (qy) at (2.8, -0.8) {q/y};
+        \draw[arr] (px) -- (qx);
+        \draw[arr] (qx) -- (qy);
+        \draw[arr] (px) -- (py);
+        \draw[arr] (py) -- (qy);
+        \draw[whole] (px) -- node[coef, pos=0.4, above right, text=lanecolor] {\char123 2\char125} (qy);
+        \node[lbl] at (1.4, -1.9) {$(p \Rightarrow q) \sqcup\!\sqcup\, (x \Rightarrow y)$};
+        % three lattices, one walk each
+        \foreach \i/\ox in {0/5.4, 1/9.2, 2/13.0} {
+            \foreach \c/\n in {0/p, 1/q, 2/r} {
+                \node[v] at (\ox + 1.15*\c, 1.45) {\n};
+                \node[dot] (g\i\c0) at (\ox + 1.15*\c, 0.8) {};
+                \node[dot] (g\i\c1) at (\ox + 1.15*\c, -0.8) {};
+            }
+            \node[v] at (\ox - 0.55, 0.8) {x};
+            \node[v] at (\ox - 0.55, -0.8) {y};
+            \draw[faint] (\ox, 0.8) -- (\ox + 2.3, 0.8);
+            \draw[faint] (\ox, -0.8) -- (\ox + 2.3, -0.8);
+            \foreach \c in {0, 1, 2} {
+                \draw[faint] (\ox + 1.15*\c, 0.8) -- (\ox + 1.15*\c, -0.8);
+            }
+        }
+        % the inner step last
+        \draw[whole] (g000) -- (g010);
+        \draw[whole] (g010) -- (g020);
+        \draw[whole] (g020) -- (g021);
+        % the inner step second
+        \draw[whole] (g100) -- (g110);
+        \draw[whole] (g110) -- (g111);
+        \draw[whole] (g111) -- (g121);
+        % the inner step first
+        \draw[whole] (g200) -- (g201);
+        \draw[whole] (g201) -- (g211);
+        \draw[whole] (g211) -- (g221);
+        \node[lbl] at (10.35, -1.9) {$(p \Rightarrow q \Rightarrow r) \sqcup\!\sqcup\, (x \Rightarrow y)$, $\binom{3}{1} = 3$ walks};
+    \end{tikzpicture}
+\end{equation*}

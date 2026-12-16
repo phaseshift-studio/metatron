@@ -1,0 +1,57 @@
+\begin{equation*}
+% MEETING AND NEVER MEETING. Left, arrows that meet compose, (p => q)(q => r) = p => r, and arrows that never meet
+% compose to nothing, (p => q)(x => y) = 0. Right, the tensor pairs any two arrows: the nine pairs of {p,q,r} and
+% {x,y,z} are vertices, the factors run along the top and the left, and each arrow pair is one diagonal step,
+% {p/x=>q/y,q/x=>r/y,p/y=>q/z,q/y=>r/z}, what the inst() tensor of the two graphs answers. Answers take the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        lbl/.style={font=\small},
+        sign/.style={font=\small}
+    ]
+        % arrows that meet
+        \node[v] (pa) at (0, 0.4) {p};
+        \node[v] (qa) at (1.6, 0.4) {q};
+        \node[v] (ra) at (3.2, 0.4) {r};
+        \draw[arr] (pa) -- (qa);
+        \draw[arr] (qa) -- (ra);
+        \draw[whole] (pa) to[bend right=45] (ra);
+        \node[lbl] at (1.6, -1.9) {$(p \Rightarrow q)(q \Rightarrow r) = p \Rightarrow r$};
+        % arrows that never meet
+        \node[v] (pb) at (5.3, 0.8) {p};
+        \node[v] (qb) at (6.9, 0.8) {q};
+        \node[v] (xb) at (5.3, -0.2) {x};
+        \node[v] (yb) at (6.9, -0.2) {y};
+        \draw[arr] (pb) -- (qb);
+        \draw[arr] (xb) -- (yb);
+        \node[lbl] at (6.1, -1.9) {$(p \Rightarrow q)(x \Rightarrow y) = 0$};
+        % the factors along the top and the left
+        \node[v] (pt) at (10.5, 1.9) {p};
+        \node[v] (qt) at (12.55, 1.9) {q};
+        \node[v] (rt) at (14.6, 1.9) {r};
+        \draw[arr] (pt) -- (qt);
+        \draw[arr] (qt) -- (rt);
+        \node[v] (xl) at (9.0, 0.9) {x};
+        \node[v] (yl) at (9.0, -0.1) {y};
+        \node[v] (zl) at (9.0, -1.1) {z};
+        \draw[arr] (xl) -- (yl);
+        \draw[arr] (yl) -- (zl);
+        % the pairs
+        \node[v] (px) at (10.5, 0.9) {p/x};
+        \node[v] (qx) at (12.55, 0.9) {q/x};
+        \node[v] (rx) at (14.6, 0.9) {r/x};
+        \node[v] (py) at (10.5, -0.1) {p/y};
+        \node[v] (qy) at (12.55, -0.1) {q/y};
+        \node[v] (ry) at (14.6, -0.1) {r/y};
+        \node[v] (pz) at (10.5, -1.1) {p/z};
+        \node[v] (qz) at (12.55, -1.1) {q/z};
+        \node[v] (rz) at (14.6, -1.1) {r/z};
+        \draw[whole] (px) -- (qy);
+        \draw[whole] (qx) -- (ry);
+        \draw[whole] (py) -- (qz);
+        \draw[whole] (qy) -- (rz);
+        \node[lbl] at (12.55, -1.9) {$\{p \Rightarrow q, q \Rightarrow r\} \otimes \{x \Rightarrow y, y \Rightarrow z\}$};
+    \end{tikzpicture}
+\end{equation*}

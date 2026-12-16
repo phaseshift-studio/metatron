@@ -1,0 +1,46 @@
+\begin{equation*}
+% THE OUTER WALK PICKS THE INNER PRODUCT. Left, the outer cycle p => q => p, each arrow holding its own inner graph,
+% B1 = {x=>y,y=>z,z=>x} on p => q and B2 = {x=>y,y=>x,z=>z} on q => p. Middle, the two arrows flat: (p => q) (x) B1
+% and (q => p) (x) B2, what the inst() tensor builds for each. Right, their product, the walk once around the cycle,
+% (p => p) (x) B1 B2 = {p/x=>p/x,p/y=>p/z,p/z=>p/y}: the cycle returns the inner state transformed. The answer takes
+% the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        coef/.style={font=\small\ttfamily, inner sep=3pt},
+        lbl/.style={font=\small},
+        sign/.style={font=\small}
+    ]
+        % the outer cycle, each arrow holding its inner graph
+        \node[v] (p) at (0, 0) {p};
+        \node[v] (q) at (3.0, 0) {q};
+        \draw[arr] (p) to[bend left=40] node[coef, above] {$B_{1} = {}$\char123 x=>y,y=>z,z=>x\char125} (q);
+        \draw[arr] (q) to[bend left=40] node[coef, below] {$B_{2} = {}$\char123 x=>y,y=>x,z=>z\char125} (p);
+        \node[lbl] at (1.5, -1.9) {$\sum_{e} e \otimes B_{e}$};
+        % flat: p, then q, then p
+        \foreach \c/\o/\ox in {a/p/5.5, b/q/8.5, c/p/11.5} {
+            \node[v] (\c x) at (\ox, 1.1) {\o/x};
+            \node[v] (\c y) at (\ox, 0) {\o/y};
+            \node[v] (\c z) at (\ox, -1.1) {\o/z};
+        }
+        \draw[arr] (ax) -- (by);
+        \draw[arr] (ay) -- (bz);
+        \draw[arr] (az) -- (bx);
+        \draw[arr] (bx) -- (cy);
+        \draw[arr] (by) -- (cx);
+        \draw[arr] (bz) -- (cz);
+        \node[lbl] at (7.0, -1.9) {$(p \Rightarrow q) \otimes B_{1}$};
+        \node[lbl] at (10.0, -1.9) {$(q \Rightarrow p) \otimes B_{2}$};
+        \node[sign] at (12.6, 0) {$=$};
+        % once around the cycle
+        \node[v] (dx) at (13.7, 1.1) {p/x};
+        \node[v] (dy) at (13.7, 0) {p/y};
+        \node[v] (dz) at (13.7, -1.1) {p/z};
+        \draw[whole] (dx) to[out=-20, in=20, looseness=6] (dx);
+        \draw[whole] (dy) to[bend left=40] (dz);
+        \draw[whole] (dz) to[bend left=40] (dy);
+        \node[lbl] at (13.9, -1.9) {$(p \Rightarrow p) \otimes B_{1} B_{2}$};
+    \end{tikzpicture}
+\end{equation*}

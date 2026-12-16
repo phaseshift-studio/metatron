@@ -1,0 +1,54 @@
+\begin{equation*}
+% ONE COMPOSITION MAKES THE FRIEND GRAPH. Left, L = {ana=>jazz,ana=>bebop,bo=>bebop,bo=>rock,cy=>rock,cy=>jazz}, a
+% person to each topic they like, then its converse, each topic back to the people who like it. Right, L L^T, what
+% L.mult(L.conv()) answers: two people related by each topic they share (one each here), and each person related to
+% themselves by the two topics they like, {2}(ana=>ana). The friend graph takes the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        whole/.style={arr, color=lanecolor},
+        coef/.style={font=\small\ttfamily, inner sep=2pt},
+        lbl/.style={font=\small},
+        sign/.style={font=\small}
+    ]
+        % people, topics, people
+        \foreach \c/\ox in {a/0, c/7.2} {
+            \node[v] (\c ana) at (\ox, 1.2) {ana};
+            \node[v] (\c bo) at (\ox, 0) {bo};
+            \node[v] (\c cy) at (\ox, -1.2) {cy};
+        }
+        \node[v] (jazz) at (3.6, 1.2) {jazz};
+        \node[v] (bebop) at (3.6, 0) {bebop};
+        \node[v] (rock) at (3.6, -1.2) {rock};
+        \draw[arr] (aana) -- (jazz);
+        \draw[arr] (aana) -- (bebop);
+        \draw[arr] (abo) -- (bebop);
+        \draw[arr] (abo) -- (rock);
+        \draw[arr] (acy) -- (rock);
+        \draw[arr] (acy) -- (jazz);
+        \draw[arr] (jazz) -- (cana);
+        \draw[arr] (jazz) -- (ccy);
+        \draw[arr] (bebop) -- (cana);
+        \draw[arr] (bebop) -- (cbo);
+        \draw[arr] (rock) -- (cbo);
+        \draw[arr] (rock) -- (ccy);
+        \node[lbl] at (1.8, -2.2) {$L$};
+        \node[lbl] at (5.4, -2.2) {$L^{\top}$};
+        \node[sign] at (8.6, 0) {$=$};
+        % the friend graph
+        \node[v] (fana) at (12.4, 1.2) {ana};
+        \node[v] (fbo) at (10.6, -1.2) {bo};
+        \node[v] (fcy) at (14.2, -1.2) {cy};
+        \draw[whole] (fana) to[bend left=12] (fcy);
+        \draw[whole] (fcy) to[bend left=12] (fana);
+        \draw[whole] (fana) to[bend left=12] (fbo);
+        \draw[whole] (fbo) to[bend left=12] (fana);
+        \draw[whole] (fbo) to[bend left=12] (fcy);
+        \draw[whole] (fcy) to[bend left=12] (fbo);
+        \draw[whole] (fana) to[loop above, looseness=8] node[coef, above, text=lanecolor] {\char123 2\char125} (fana);
+        \draw[whole] (fbo) to[loop left, looseness=8] node[coef, left, text=lanecolor] {\char123 2\char125} (fbo);
+        \draw[whole] (fcy) to[loop right, looseness=8] node[coef, right, text=lanecolor] {\char123 2\char125} (fcy);
+        \node[lbl] at (12.4, -2.2) {$L L^{\top}$};
+    \end{tikzpicture}
+\end{equation*}

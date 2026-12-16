@@ -1,0 +1,45 @@
+\begin{equation*}
+% A CALL LIFTS AT EVERY PLACE A SPAN REACHES. Left, oak read as tree[{left,right}{1,2}]: the span reaches the words of
+% one and two steps over {left,right}, the places left, right, left/left, left/right and right/right (ringed), and not
+% the root. Right, what *oak.as(tree[{left,right}{1,2}]::T).grow() answers: grow adds 100 to val at each place, on what
+% the bundle held there, and the root, the bundle itself, keeps 1. The places take the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        nd/.style={circle, draw, font=\small\ttfamily, inner sep=1pt, minimum size=8.5mm},
+        place/.style={nd, color=lanecolor},
+        edge/.style={font=\small\ttfamily, inner sep=2pt},
+        lbl/.style={font=\small},
+        sign/.style={font=\small}
+    ]
+        % oak, the places ringed
+        \node[nd] (a) at (3.4, 1.7) {1};
+        \node[lbl, anchor=west] at ([xshift=4pt]a.east) {bundle};
+        \node[place] (al) at (1.4, 0.3) {2};
+        \node[place] (ar) at (5.4, 0.3) {3};
+        \node[place] (all) at (0.3, -1.1) {4};
+        \node[place] (alr) at (2.5, -1.1) {5};
+        \node[place] (arr) at (6.5, -1.1) {6};
+        \draw (a) -- node[edge, above left] {left} (al);
+        \draw (a) -- node[edge, above right] {right} (ar);
+        \draw (al) -- node[edge, left] {left} (all);
+        \draw (al) -- node[edge, right] {right} (alr);
+        \draw (ar) -- node[edge, right] {right} (arr);
+        \node[lbl, font=\small\ttfamily] at (3.4, -2.2) {tree[\char123 left,right\char125\char123 1,2\char125]};
+        % the call
+        \draw[->, >=stealth] (7.3, 0.3) -- node[above, font=\small\ttfamily] {grow()} (8.5, 0.3);
+        % the answer
+        \node[nd] (b) at (12.0, 1.7) {1};
+        \node[lbl, anchor=west] at ([xshift=4pt]b.east) {bundle};
+        \node[place] (bl) at (10.0, 0.3) {102};
+        \node[place] (br) at (14.0, 0.3) {103};
+        \node[place] (bll) at (8.9, -1.1) {104};
+        \node[place] (blr) at (11.1, -1.1) {105};
+        \node[place] (brr) at (15.1, -1.1) {106};
+        \draw (b) -- node[edge, above left] {left} (bl);
+        \draw (b) -- node[edge, above right] {right} (br);
+        \draw (bl) -- node[edge, left] {left} (bll);
+        \draw (bl) -- node[edge, right] {right} (blr);
+        \draw (br) -- node[edge, right] {right} (brr);
+        \node[lbl] at (12.0, -2.2) {each place's $\mathtt{val}$ plus $100$};
+    \end{tikzpicture}
+\end{equation*}

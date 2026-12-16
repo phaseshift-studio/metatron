@@ -1,0 +1,42 @@
+\begin{equation*}
+% THE POINT COUNTS THE WALKS. G = {p=>q, p=>r, q=>r}; its square is the one arrow p => r, the walk through q (dashed);
+% their sum is what {p=>q,p=>r,q=>r}.{0,1}mult({p=>q,p=>r,q=>r}) answers, {p=>q,{2}(p=>r),q=>r}: the span {0,1} sums
+% the two powers, and the point {2} counts the two walks from p to r. The sum takes the accent.
+    \definecolor{lanecolor}{RGB}{214,92,92}%
+    \begin{tikzpicture}[x=1cm, y=1cm,
+        v/.style={font=\small\ttfamily, inner sep=1.5pt},
+        arr/.style={->, >=stealth, shorten >=1pt, shorten <=1pt},
+        walk/.style={arr, densely dashed},
+        whole/.style={arr, color=lanecolor},
+        coef/.style={font=\small\ttfamily, inner sep=1pt},
+        lbl/.style={font=\small},
+        sign/.style={font=\small}
+    ]
+        % G
+        \node[v] (p1) at (0, 0) {p};
+        \node[v] (q1) at (1.8, 1.3) {q};
+        \node[v] (r1) at (3.6, 0) {r};
+        \draw[arr] (p1) -- (q1);
+        \draw[arr] (q1) -- (r1);
+        \draw[arr] (p1) -- (r1);
+        \node[lbl] at (1.8, -1.0) {$G$};
+        \node[sign] at (4.8, 0.45) {$+$};
+        % G^2: the walk through q composes to one arrow
+        \node[v] (p2) at (6, 0) {p};
+        \node[v] (q2) at (7.8, 1.3) {q};
+        \node[v] (r2) at (9.6, 0) {r};
+        \draw[walk] (p2) -- (q2);
+        \draw[walk] (q2) -- (r2);
+        \draw[arr] (p2) -- (r2);
+        \node[lbl] at (7.8, -1.0) {$G^{2}$};
+        \node[sign] at (10.8, 0.45) {$=$};
+        % G + G^2
+        \node[v] (p3) at (12, 0) {p};
+        \node[v] (q3) at (13.8, 1.3) {q};
+        \node[v] (r3) at (15.6, 0) {r};
+        \draw[whole] (p3) -- (q3);
+        \draw[whole] (q3) -- (r3);
+        \draw[whole] (p3) -- node[coef, below, text=lanecolor] {\char123 2\char125} (r3);
+        \node[lbl] at (13.8, -1.0) {$G + G^{2}$};
+    \end{tikzpicture}
+\end{equation*}
