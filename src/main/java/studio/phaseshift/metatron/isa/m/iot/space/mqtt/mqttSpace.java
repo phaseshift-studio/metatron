@@ -267,7 +267,7 @@ public class mqttSpace extends AbstractSpace<Mqtt5Client> {
         if (pattern.hasPattern()) {
             // a pattern write lands where the cache's own write would (stored entries, else the slots of a stored poly),
             // never on what a read answers: # reads only leaves, and a delete of x/# must remove the containers too
-            IteratorUtil.stream(this.cache.targets(pattern, obj.isNoObj())).map(IdObj::furi).toList().forEach(u -> this.write(u, obj));
+            IteratorUtil.stream(this.cache.targets(pattern)).map(IdObj::furi).toList().forEach(u -> this.write(u, obj));
         } else
             this.send(pattern, obj);
        /* final Obj result = Space.Helper.resolveWrite(this, vid.basePath(), obj, (key, value) -> {

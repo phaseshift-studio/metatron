@@ -123,7 +123,7 @@ public abstract class AbstractMemorySpace extends AbstractSpace<TopicTrie> {
         return this.targets(qpattern, false);
     }
 
-    public Iterator<IdObj> targets(final fURI qpattern, final boolean deleting) {
+    private Iterator<IdObj> targets(final fURI qpattern, final boolean deleting) {
         final fURI nodePattern = qpattern.qLessExceptDomRng().asNode();
         final List<Map.Entry<fURI, Obj>> directMatches = this.sjvm().match(nodePattern);
         Stream<Map.Entry<fURI, Obj>> polyParents = Stream.empty();
