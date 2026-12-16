@@ -611,7 +611,8 @@ public class mParserTest extends AbstractMetatronTest {
             "2{-1}                                    % <ERROR>",
             "2{2,3}                                   % <ERROR>",
             // ... but a quoted uri's span is its power (Marko, 2026-11-24), so it reads a range, the sum of its powers
-            // (Marko, 2026-12-15), the zeroth the unit <>, while an open range has no finite sum and is refused
+            // (Marko, 2026-12-15), the zeroth the unit <>, while an open range has no finite sum and is refused, but on
+            // the hole, whose every power but the unit is the hole
             "<left>{3}                                % left/left/left",
             "<left>{3,5}                              % <left/left/left{,/left,/left/left}>",
             "<left>{3,5}.-<                           % {left/left/left,left/left/left/left,left/left/left/left/left}",

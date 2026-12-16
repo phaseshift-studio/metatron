@@ -244,6 +244,10 @@ public class TyperTest extends AbstractMetatronTest {
             checkCodeParseApply(LOG, "<a>{2}", "a/a");
             checkCodeParseApply(LOG, "<a>{3}", "<ERROR>");
             checkCodeParseApply(LOG, "a.pow(-3)", "<ERROR>");
+            // a range is bounded by its farthest power and by the copies its powers hold together: {?} holds one copy,
+            // and {0,2}, whose farthest power the bound admits, holds three
+            checkCodeParseApply(LOG, "<a>{?}", "<{,a}>");
+            checkCodeParseApply(LOG, "<a>{0,2}", "<ERROR>");
             checkCodeParseApply(LOG, "@::compiler/process/typer/unfold >>= [uri => 'many']", "<ERROR>");
             // a rec's bound counts the powers a span joins, and an open span's closure is refused at the first power
             // past it

@@ -1792,10 +1792,12 @@ public class mParser {
     public static Parser m_uri() {
         // A SPAN AFTER THE BRACKETS IS A POWER (Marko, 2026-11-24): <w>{n} is the path concatenated n times, a negative
         // span its converse, and a span range the sum of its powers (Marko, 2026-12-15: <left>{3,5} is left/left/left +
-        // left/left/left/left + left/left/left/left/left, the zeroth power the unit <>, an open range refused), realized
-        // here by Uri.Helper.power, before the uri is made, so a vid stores the power (a span a uri takes later is
-        // realized by MUri). It reads only after a quoted uri, the brackets marking the locus: inside them a trailing {n}
-        // is the path's own point, as a bare a/b{n}'s is. A quoted uri is read once, its span optional
+        // left/left/left/left + left/left/left/left/left, the zeroth power the unit <>, an open range refused but on the
+        // hole), realized here by Uri.Helper.power, before the uri is made, so a vid stores the power (a span a uri takes
+        // later is realized by MUri). It reads only after a quoted uri, the brackets marking the locus: inside them a
+        // trailing {n} is the path's own point, as a bare a/b{n}'s is, and a span written right after them is the uri's,
+        // so <a>{0,1}plus(<b>) is <{,a}>.plus(<b>), while <a>.{0,1}plus(<b>) is a run of plus. A quoted uri is read
+        // once, its span optional
         return seq(m_type_prefix(Tokens.URI_TID),
                    choice(seq(of('<').and(), FuriRules.VALUE, opt(m_furi_coefficient(), null)).map(
                                   t -> null == pick(t, 2) ? pick(t, 1) :

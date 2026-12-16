@@ -35,7 +35,6 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static com.google.common.math.LongMath.saturatedAdd;
@@ -567,15 +566,11 @@ public interface Lst extends Poly<Lst, List<Obj>> {
          * refused, while each of its powers alone sums.
          */
         public static Lst power(final Lst lst, final cInt span) {
-            final Long low = span.min();
-            final Long high = span.max();
-            if (null != low && low.equals(high))
-                return copies(lst, low);
+            if (span.isExact() && null != span.min())
+                return copies(lst, span.min());
             if (words(lst.lstValue(), cInt.ONE()).values().stream().allMatch(cInt::isZero))
-                return (null == low || low <= 0L) && (null == high || high >= 0L) ? lst() : lst(noobj());
-            Typer.Helper.unfolds(Typer.UNFOLD_LST, null == low || null == high ? Long.MAX_VALUE : Math.max(Math.abs(Math.max(low, -Long.MAX_VALUE)), Math.abs(high)));
-            Typer.Helper.unfolds(Typer.UNFOLD_LST, LongStream.rangeClosed(low, high).map(Math::abs).sum());
-            final List<Lst> powers = LongStream.rangeClosed(low, high).mapToObj(k -> copies(lst, k)).toList();
+                return span.isZeroable() ? lst() : lst(noobj());
+            final List<Lst> powers = Typer.Helper.unfolds(Typer.UNFOLD_LST, span).mapToObj(k -> copies(lst, k)).toList();
             powers.stream().map(power -> unfolded(power.lstValue(), new IdentityHashMap<>()))
                     .reduce(0L, (together, more) -> Typer.Helper.unfolds(Typer.UNFOLD_LST, saturatedAdd(together, more)));
             return Helper.sum(powers.stream());

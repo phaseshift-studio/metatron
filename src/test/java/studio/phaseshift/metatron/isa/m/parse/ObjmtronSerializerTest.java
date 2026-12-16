@@ -487,6 +487,13 @@ public class ObjmtronSerializerTest extends AbstractSerializerTest<String> {
             "'a.b'{3}.as(uri::T)       % <a.b/a.b/a.b>",
             "'ab'{3}.as(uri::T)        % ab/ab/ab",
             "<a/b>{2}                  % a/b/a/b",
+            // a span range is the sum of its powers, whose spellings the writer brackets: a factored sum, a point on
+            // each power, the obj's point before the brackets, and the unit as an empty member
+            "<a>{1,2}                  % <a{,/a}>",
+            "<a/b{2}>{1,2}             % <a/b{{2},{4}/a/b}>",
+            "{2}<a>{1,2}               % {2}<a{,/a}>",
+            "<rev>{0,2}                % <{,rev,rev/rev}>",
+            "<http://m.com/a>{0,1}     % <{,http://m.com/a}>",
     })
     void testAUrisOwnPointIsWrittenInsideItsBrackets(final String source, final String written) {
         final Obj value = ObjmtronSerializer.single().read(source);

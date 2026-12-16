@@ -18,6 +18,8 @@
 
 package studio.phaseshift.metatron.isa.m.mach.type.compiler.process;
 
+import com.google.common.math.LongMath;
+import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 import studio.phaseshift.metatron.isa.m.mach.type.compiler.decider.Report;
 import studio.phaseshift.metatron.isa.m.mach.type.Compiler;
@@ -27,6 +29,7 @@ import studio.phaseshift.metatron.isa.m.type.*;
 import studio.phaseshift.metatron.util.MTronException;
 
 import java.util.*;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static studio.phaseshift.metatron.Tokens.*;
@@ -110,7 +113,8 @@ public interface Typer extends Component, Compiler.Stage<Code> {
      * the most copies a uri's span unfolds its path into: {@code <a/b>{n}}, {@code pow(n)}, and a span a uri takes
      * from its lhs ({@code 'a'{n}.as(uri::T)}). A span range ({@code <a/b>{m,n}}) is bounded by its farthest power, the
      * copies its powers hold together and the words their sum expands into, counted in copies of the uri's own words
-     * ({@code Uri.Helper.power}), so an open range is refused.
+     * ({@code Uri.Helper.power}), so an open range is refused, but on the hole, whose every power but the unit is the
+     * hole.
      */
     fURI UNFOLD_URI = f(URI);
     /**
@@ -478,6 +482,29 @@ public interface Typer extends Component, Compiler.Stage<Code> {
                         "%s copies unfold past the typer's bound for %s: ::compiler/process/typer/%s/%s is %s",
                         copies, carrier.name(), UNFOLD.name(), carrier.name(), most);
             return span;
+        }
+
+        /**
+         * MAY THIS SPAN RANGE UNFOLD? A range [m,n] unfolds into its powers m to n, so it is bounded by its farthest power
+         * and by the copies all of its powers hold together, both sides of zero, each read as {@link #unfolds(fURI, long)}
+         * reads one span, before any power is built. An open side has no farthest power, so it is refused whatever the
+         * bound. A lst's range and a uri's are bounded here (Lst.Helper.power, Uri.Helper.power), and then by the words
+         * their sum expands into, which only the carrier counts.
+         *
+         * @param carrier what the span unfolds into
+         * @param span    the range
+         * @return the powers the range unfolds into, m to n
+         * @throws MTronException when an open side, the farthest power or the copies pass the bound
+         */
+        public static LongStream unfolds(final fURI carrier, final cInt span) {
+            final Long low = span.min();
+            final Long high = span.max();
+            unfolds(carrier, null == low || null == high ? Long.MAX_VALUE :
+                             Math.max(Math.abs(Math.max(low, -Long.MAX_VALUE)), Math.abs(Math.max(high, -Long.MAX_VALUE))));
+            if (null == low || null == high)
+                throw MTronException.of("%s has no farthest power to unfold into a %s", span, carrier.name());
+            unfolds(carrier, LongStream.rangeClosed(low, high).map(Math::abs).reduce(0L, LongMath::saturatedAdd));
+            return LongStream.rangeClosed(low, high);
         }
 
         public static boolean codeResolve() {

@@ -28,11 +28,14 @@ import studio.phaseshift.metatron.algebra.AlgebraTool;
 import studio.phaseshift.metatron.algebra.Law;
 import studio.phaseshift.metatron.algebra.TheoryHelper;
 import studio.phaseshift.metatron.isa.AbstractObjTest;
+import studio.phaseshift.metatron.isa.m.mach.type.Machine;
 import studio.phaseshift.metatron.isa.m.web.type.ObjmtronSerializer;
 import studio.phaseshift.metatron.furi.c.cInt;
 import studio.phaseshift.metatron.furi.fURI;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static studio.phaseshift.metatron.Tokens.ACTION;
@@ -43,6 +46,7 @@ import static studio.phaseshift.metatron.isa.m.mInstSet.MONOID_ACTION_FORM_B;
 import static studio.phaseshift.metatron.isa.m.mInstSet.URI_PREFIX_STEPS_TID;
 import static studio.phaseshift.metatron.isa.m.mTypes.URI_TYPE;
 import static studio.phaseshift.metatron.furi.fURI.Singleton.f;
+import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
 import static studio.phaseshift.metatron.isa.m.type.impl.MUri.uri;
@@ -830,27 +834,73 @@ public class UriTest extends AbstractObjTest {
             "<a/b>{-2,1}.eq(<a/b>{-2}.plus(<a/b>{-1}).plus(<>).plus(<a/b>)) % true",
             "<../a>{0,1}                                              % <{,../a}>",
             "<../a>{-1,1}                                             % <ERROR>",
-            // an open range has no finite sum, but for the hole's
-            "<a>{+}                                                   % <ERROR>",
-            "<a>{*}                                                   % <ERROR>",
-            "<a>{2,}                                                  % <ERROR>",
-            "<a>{,2}                                                  % <ERROR>",
-            "<a>{-}                                                   % <ERROR>",
-            "<a>{**}                                                  % <ERROR>",
+            // a uri that holds no word has the ring's zero, the hole, for every power but the unit, so an open range of
+            // it is finite: the hole, a sum whose terms cancel, and a zero point
             "<noobj>{1,3}                                             % <noobj>",
             "<noobj>{0,3}                                             % <>",
             "<noobj>{+}                                               % <noobj>",
             "<noobj>{*}                                               % <>",
-            // a range is bounded by its farthest power, its copies together and its words together
-            "<a>{0,101}                                               % <ERROR>",
-            "<a>{1,13}.-<.count()                                     % 13",
-            "<a>{1,14}                                                % <ERROR>",
-            "<{a,b}>{1,6}.-<.count()                                  % 126",
-            "<{a,b}>{1,7}                                             % <ERROR>",
+            "<{a,{-1}a}>{+}                                           % <noobj>",
+            "<{a,{-1}a}>{0,2}                                         % <>",
+            "<a{0}>{2,3}                                              % <noobj>",
+            "<a{0}>{0,1}                                              % <>",
+            // a span written right after the brackets is the uri's, and one after a dot is the instruction's run
+            "<a>{0,1}plus(<b>).eq(<{,a}>.plus(<b>))                   % true",
+            "<a>.{0,1}plus(<b>).count()                               % 2",
             "<a>{5,3}                                                 % <ERROR>",
     }, delimiter = '%')
     public void testASpanRangeAfterTheBracketsIsTheSumOfItsPowers(final String code, final String expected) {
         AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+    }
+
+    /**
+     * A SPAN RANGE IS BOUNDED BEFORE ITS POWERS ARE BUILT, by the typer's unfold for uris: its farthest power and the
+     * copies of the path its powers hold together, both sides of zero (Typer.Helper.unfolds), then the words their sum
+     * expands into, in copies of the uri's own words, as a lst's range is (LstTest). An open side has no farthest power,
+     * so it is refused at any bound. A refusal is pinned by the copies it names, {@code <BOUND n>}, so a row fails if the
+     * bound that refuses it is gone; any other row is checked as it answers.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            // the farthest power, and an open side, which has none
+            "<a>{0,101}                     % <BOUND 101>",
+            "<a>{-101,-100}                 % <BOUND 101>",
+            "<a>{+}                         % <BOUND 9223372036854775807>",
+            "<a>{*}                         % <BOUND 9223372036854775807>",
+            "<a>{2,}                        % <BOUND 9223372036854775807>",
+            "<a>{,2}                        % <BOUND 9223372036854775807>",
+            "<a>{-}                         % <BOUND 9223372036854775807>",
+            "<a>{**}                        % <BOUND 9223372036854775807>",
+            // the copies all the powers hold together
+            "<a>{1,13}.-<.count()           % 13",
+            "<a>{1,14}                      % <BOUND 105>",
+            "<a>{-14,-1}                    % <BOUND 105>",
+            // the words their sum expands into, in copies of the uri's own: a branch multiplies them at every power
+            "<{a,b}>{1,6}.-<.count()        % 126",
+            "<{a,b}>{1,7}                   % <BOUND 127>",
+            "<{a,b,c}>{1,4}.-<.count()      % 120",
+            "<{a,b,c}>{1,5}                 % <BOUND 121>",
+    }, delimiter = '%')
+    public void testASpanRangeIsBoundedBeforeItsPowersAreBuilt(final String code, final String expected) {
+        final Machine machine = Machine.current();
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> Machine.Helper.evalAt(machine, () -> {
+            if (!expected.trim().startsWith("<BOUND "))
+                AbstractMetatronTest.checkCodeParseApply(LOG, code, expected);
+            else {
+                String refusal;
+                try {
+                    refusal = Machine.parse(code).apply(noobj()).stream()
+                            .map(o -> ObjmtronSerializer.single().write(o)).toList().toString();
+                } catch (final Exception e) {
+                    refusal = String.valueOf(e.getMessage());
+                }
+                final String bound = refusal;
+                final Pattern copies = Pattern.compile("(?<![0-9])" + expected.trim().substring(
+                        "<BOUND ".length(), expected.trim().length() - 1) + " copies unfold past the typer's bound for uri");
+                assertTrue(copies.matcher(bound).find(), () -> code + " => " + bound);
+            }
+            return noobj();
+        }), code);
     }
 
     /**
