@@ -152,8 +152,12 @@ public final class RouteAssigner extends Component.Base implements Assigner {
         final Rec byOwner = recording ? rec() : rec0();
         final Map<Obj, PartitionReport> owners = recording ? new LinkedHashMap<>() : Map.of();
         final List<Obj> parts = new ArrayList<>();
+        final Rec sources = rec();
         for (final Obj term : source.asRec().atDirect(PARTS).lstValue()) {
             for (final Obj part : invoke(assigner, PLACER, term).lstValue()) {
+                // Preserve the logical source of a renamed part, including repeated physical targets.
+                if (part.isRel() && !term.equals(part.asRel().secondDirect()))
+                    sources.jvm().put(jnt(parts.size()), term);
                 parts.add(part);
                 if (recording) {
                     final Obj owner = part.asRel().firstDirect();
@@ -166,6 +170,7 @@ public final class RouteAssigner extends Component.Base implements Assigner {
             }
         }
         final Rec placement = rec(PARTS, lst(parts, MACH_STRUCT_PLACEMENT_TID, null));
+        if (!sources.isEmpty()) placement.jvm().put(uri(SOURCE), sources);
         if (recording) {
             final Obj read = StructureCompiler.Helper.logicalRead(source);
             final PartitionReport partition = new PartitionReport(read.isUri() ? read.uriValue() : read.vid()).category("by_owner");

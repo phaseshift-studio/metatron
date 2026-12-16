@@ -23,6 +23,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import studio.phaseshift.metatron.AbstractMetatronTest;
 import studio.phaseshift.metatron.isa.m.type.Rec;
+import studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.assigner.RouteAssigner;
+import static studio.phaseshift.metatron.isa.m.parser.mFluent.StartLess.auto_from_;
 
 import static studio.phaseshift.metatron.Tokens.URI_TID;
 import static studio.phaseshift.metatron.isa.m.type.NoObj.noobj;
@@ -42,6 +44,19 @@ public class AddressReferencerTest extends AbstractMetatronTest {
         checkEquality(LOG, new AddressReferencer(null).apply(placement), placement, true);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"//east/archive/taos/temp:T", "//east/archive/taos/temp"})
+    void testRemappedArmKeepsItsLogicalSource(final String target) {
+        final var placer = instLambda(lst(T(URI_TID)), (_, inst) -> lst(rel(uri("//east"), uri(target))));
+        final var assigner = new RouteAssigner(rec("placer", placer), null);
+        final var walk = uri("/logical/taos/temp:T");
+        final Rec arrangement = new AddressReferencer(null).apply(assigner.apply(rec("parts", lst(walk))));
+        final Rec arm = arrangement.atDirect("references").lstValue().getFirst().asRec();
+        checkEquality(LOG, arm.atDirect("source"), walk, true);
+        checkEquality(LOG, arm.atDirect("place"), uri("//east"), true);
+        checkEquality(LOG, arm.atDirect("from"), auto_from_(uri("/archive/taos/temp")).tryToInst(), true);
+    }
+
     @Test
     void testNamedArmUsesConfiguredOwnerLocalReference() {
         final var from = instLambda(lst(T(URI_TID)), (_, inst) -> uri(inst.arg(0).uriValue().localize().extend("local")));
@@ -53,6 +68,6 @@ public class AddressReferencerTest extends AbstractMetatronTest {
         final Rec arm = arranged.atDirect("references").lstValue().getFirst().asRec();
         checkEquality(LOG, arm.atDirect("source"), uri("//east/data/taos/temp:T"), true);
         checkEquality(LOG, arm.atDirect("place"), uri("//east"), true);
-        checkEquality(LOG, arm.atDirect("from").asInst().arg(0), uri("/data/taos/temp/local"), true);
+        checkEquality(LOG, arm.atDirect("from"), auto_from_(uri("/data/taos/temp/local")).tryToInst(), true);
     }
 }

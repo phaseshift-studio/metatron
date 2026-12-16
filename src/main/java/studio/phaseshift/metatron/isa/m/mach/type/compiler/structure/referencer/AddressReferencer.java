@@ -40,6 +40,7 @@ import static studio.phaseshift.metatron.isa.m.mach.machInstSet.MACH_ADDRESS_REF
 import static studio.phaseshift.metatron.isa.m.mach.type.Component.Helper.configured;
 import static studio.phaseshift.metatron.isa.m.mach.type.compiler.structure.StructureCompiler.Helper.invoke;
 import static studio.phaseshift.metatron.isa.m.type.impl.MCode.code;
+import static studio.phaseshift.metatron.isa.m.type.impl.MInt.jnt;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instB;
 import static studio.phaseshift.metatron.isa.m.type.impl.MInst.instLambda;
 import static studio.phaseshift.metatron.isa.m.type.impl.MLst.lst;
@@ -82,17 +83,24 @@ public final class AddressReferencer extends Component.Base implements Reference
         if (!Assigner.Helper.isPlacement(parts)) return placement;
         final Referencer referencer = RECEIVER.isBound() ? RECEIVER.get() : Compiler.current().structure().referencer();
         final List<Obj> references = new ArrayList<>();
-        for (final Obj part : parts.lstValue()) {
+        final Obj sources = placement.atDirect(SOURCE);
+        final List<Obj> placed = parts.lstValue();
+        for (int i = 0; i < placed.size(); i++) {
+            final Obj part = placed.get(i);
             final fURI owner = part.asRel().firstDirect().uriValue();
             final fURI address = part.asRel().secondDirect().uriValue();
-            if (!address.hasBranches() && address.firstTag() == null) continue;
+            final Obj term = sources.isRec() ? sources.asRec().jvm().get(jnt(i)) : null;
+            final fURI logical = term == null ? address : term.uriValue();
+            if (!logical.hasBranches() && logical.firstTag() == null) continue;
             for (final fURI arm : address.branches().toList()) {
-                if (arm.firstTag() == null || arm.hasPattern() || arm.hasTemplates()) continue;
+                if (arm.hasPattern() || arm.hasTemplates()) continue;
+                final fURI source = logicalArm(logical, address, arm);
+                if (source == null || source.firstTag() == null || source.hasPattern() || source.hasTemplates()) continue;
                 final fURI path = Space.Helper.readArmPath(arm);
                 final List<fURI> targets = owner.hasHost() || path.hasHost() ? List.of() : Space.Helper.places(path);
                 for (final fURI target : targets.isEmpty() ? List.of(path) : targets) {
                     final fURI at = Machine.Helper.align(Machine.current(), target);
-                    references.add(rec(SOURCE, uri(arm), PLACE, uri(at.hasHost() ? at.origin() : owner),
+                    references.add(rec(SOURCE, uri(source), PLACE, uri(at.hasHost() ? at.origin() : owner),
                                        FROM, auto_from_(referencer.read(at)).tryToInst()));
                 }
             }
@@ -101,6 +109,15 @@ public final class AddressReferencer extends Component.Base implements Reference
         final Rec arrangement = placement.clone().asRec();
         arrangement.jvm().put(uri(REFERENCES), lst(references));
         return arrangement;
+    }
+
+    private static fURI logicalArm(final fURI logical, final fURI placed, final fURI arm) {
+        if (logical.equals(placed)) return arm;
+        if (!logical.hasBranches()) return logical;
+        // A grouped projection can move as a whole. Recover its arm by path, never by branch order.
+        final List<fURI> matches = logical.branches().filter(candidate ->
+                Space.Helper.readArmPath(candidate).localize().equals(Space.Helper.readArmPath(arm).localize())).limit(2).toList();
+        return matches.size() == 1 ? matches.getFirst() : null;
     }
 
     @Override
